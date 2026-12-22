@@ -173,6 +173,24 @@ describe('clearances', () => {
   })
 })
 
+it('leaves the whole time to answer the tower, even when the next call is already possible', () => {
+  const call = messageOf('base')
+  const answer = messageOf('base', 1)
+  // The base call, at the very end of its window.
+  let session = due(call)
+  for (let next = session; !next.late; next = tickLive(s, next)) session = next
+  session = speak(session, call, right(call))
+  session = wait(session, (x) => x.lineIndex === answer && x.openSinceT !== undefined)
+  const asked = session.flight.t
+  session = wait(session, (x) => x.flight.t >= asked + 11.5)
+  session = speak(session, nextMessage(s, session)!, right(answer))
+  expect(results(s, session).find((x) => x.line === answer)?.outcome).toBe('right')
+  // The final call is still possible afterwards.
+  session = wait(session, (x) => !x.onAir && x.openSinceT !== undefined)
+  expect(session.lineIndex).toBe(messageOf('final'))
+  expect(session.faults).toEqual([])
+})
+
 describe('composing', () => {
   const line = pilotLine(s, messageOf('final', 1))
   const [runway, landing, callsign, trap] = labels(s, line) as [string, string, string, string]

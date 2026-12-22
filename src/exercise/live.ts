@@ -188,7 +188,9 @@ function talk(s: Scenario, session: LiveSession): LiveSession {
   if (session.phase !== 'flying' || session.onAir) return session
   const lines = script(s)
   // The aircraft is already at the place of a later exchange: this one will never be finished.
-  const later = lines.findIndex((x, i) => i > session.lineIndex && x.opens && opened(s, session, x, x.opens))
+  // Except when the pilot still has time to talk: the later window opens right after.
+  const stillTime = session.openSinceT !== undefined && !session.late
+  const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && opened(s, session, x, x.opens))
   if (later >= 0) session = goTo(session, later)
 
   const now = lines[session.lineIndex]

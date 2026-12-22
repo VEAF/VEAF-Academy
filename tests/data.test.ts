@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { aircraft, airfields, exercises, exerciseTexts, maps, sources } from '../src/data'
+import { aircraftSchema, airfieldSchema, exerciseSchema, exerciseTextsSchema, mapSchema, sourcesSchema } from '../src/data/schema'
+import { loadScenario } from '../src/exercise/scenario'
+import { allRefs } from '../src/exercise/refs'
+
+describe('data files', () => {
+  it('have the expected shape', () => {
+    sourcesSchema.parse(sources)
+    Object.values(aircraft).forEach((x) => aircraftSchema.parse(x))
+    Object.values(airfields).forEach((x) => airfieldSchema.parse(x))
+    Object.values(maps).forEach((x) => mapSchema.parse(x))
+    Object.values(exercises).forEach((x) => exerciseSchema.parse(x))
+    Object.values(exerciseTexts).forEach((x) => exerciseTextsSchema.parse(x))
+  })
+  it('are named after their id', () => {
+    for (const files of [aircraft, airfields, exercises]) {
+      for (const [name, content] of Object.entries(files)) expect((content as { id: string }).id).toBe(name)
+    }
+  })
+})
+
+describe.each(Object.keys(exercises))('exercise %s', (id) => {
+  const s = loadScenario(id)
+
+  it('has one right answer per step, and a duration for each mistake', () => {
+    for (const step of s.exercise.steps) {
+      expect(step.options.filter((o) => o.correct), step.id).toHaveLength(1)
+      for (const o of step.options) expect(o.correct ? o.showForS === undefined : o.showForS! > 0, `${step.id}/${o.id}`).toBe(true)
+    }
+  })
+  it('has a text for each step and each option, and none left over', () => {
+    expect(Object.keys(s.texts.steps)).toEqual(s.exercise.steps.map((x) => x.id))
+    for (const step of s.exercise.steps) {
+      const texts = s.texts.steps[step.id]!
+      expect(Object.keys(texts.options).sort()).toEqual(step.options.map((o) => o.id).sort())
+      expect(Boolean(texts.radio), step.id).toBe(Boolean(step.radioAt))
+      expect(Boolean(texts.silence), step.id).toBe(!step.radioAt)
+    }
+  })
+  it('fills every placeholder', () => {
+    expect(s.interpolate(JSON.stringify(s.texts))).not.toMatch(/\{[a-zA-Z.]+\}/)
+  })
+  it('only quotes known sources', () => {
+    const refs = allRefs(s)
+    expect(refs.length).toBeGreaterThan(20)
+    for (const { ref } of refs) if ('source' in ref) expect(Object.keys(sources)).toContain(ref.source)
+  })
+})

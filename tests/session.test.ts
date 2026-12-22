@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest'
+import { aircraft, airfields, exercises, exerciseTexts, maps } from '../src/data'
+import type { Aircraft, Airfield, Exercise } from '../src/data/schema'
+import { flyPerfectly } from '../src/exercise/reference'
+import { buildScenario, inCircuit, loadScenario, type Scenario } from '../src/exercise/scenario'
+import {
+  backToDecision, chooseAction, currentLine, leaveRadio, messageMissed, messagePassed, shuffled, skipAhead, startSession, tick, type Session,
+} from '../src/exercise/session'
+import { heightFt, warnings, type Warning } from '../src/sim/flight'
+
+const ID = 'tour-de-piste'
+const s = loadScenario(ID)
+
+function correctId(sc: Scenario, session: Session) {
+  return sc.exercise.steps[session.stepIndex]!.options.find((o) => o.correct)!.id
+}
+
+/** The session at the decision of this step. */
+function at(stepId: string, sc = s): Session {
+  let found: Session | undefined
+  flyPerfectly(sc, (session) => {
+    if (sc.exercise.steps[session.stepIndex]!.id === stepId) found = session
+  })
+  return found!
+}
+
+/** Flies a wrong option. Returns the session, and every warning seen on the way. */
+function mistake(stepId: string, optionId: string) {
+  const before = at(stepId)
+  let session = chooseAction(s, before, optionId)
+  const seen = new Set<Warning>()
+  while (session.phase === 'consequence') {
+    session = tick(s, session)
+    warnings(session.flight, s.world.performance).forEach((w) => seen.add(w))
+  }
+  return { before, after: session, seen, where: inCircuit(s, session.flight) }
+}
+
+describe('a perfect circuit', () => {
+  it('goes from the holding point to the taxiway', () => {
+    const end = flyPerfectly(s)
+    expect(end.phase).toBe('finished')
+    expect(end.flight.onGround).toBe(true)
+    expect(end.scores.every((x) => x.actionErrors === 0 && x.radioErrors === 0)).toBe(true)
+  })
+
+  it('stays on its side of the runway, near 1000 ft above it, and never breaks a limit', () => {
+    let session = skipAhead(s, startSession(s))
+    let highest = 0
+    let landedAt: number | undefined
+    let flown = false
+    while (session.phase !== 'finished') {
+      if (session.phase === 'decision') session = chooseAction(s, session, correctId(s, session))
+      else if (session.phase === 'radio') session = messagePassed(s, session)
+      else if (session.phase === 'radioDone') session = leaveRadio(s, session)
+      else session = tick(s, session)
+      const f = session.flight
+      expect(warnings(f, s.world.performance)).toEqual([])
+      highest = Math.max(highest, f.altitudeFt)
+      if (!f.onGround) flown = true
+      if (!f.onGround) expect(inCircuit(s, f).out).toBeGreaterThan(-40)
+      if (flown && f.onGround) landedAt ??= inCircuit(s, f).along
+    }
+    expect(highest).toBeLessThan(s.patternAltitudeFt + 30)
+    expect(highest).toBeGreaterThan(s.patternAltitudeFt - 30)
+    expect(landedAt).toBeGreaterThan(100)
+    expect(landedAt).toBeLessThan(800)
+  })
+
+  it('flies a normal final: between 2.5 and 5 degrees', () => {
+    const { flight } = at('landing')
+    const toGo = 300 - inCircuit(s, flight).along
+    const slope = (Math.atan2(heightFt(flight, s.world) * 0.3048, toGo) * 180) / Math.PI
+    expect(slope).toBeGreaterThan(2.5)
+    expect(slope).toBeLessThan(5)
+  })
+})
+
+describe('mistakes', () => {
+  it('flies every wrong option, explains it, and comes back to the same place', () => {
+    for (const step of s.exercise.steps) {
+      for (const option of step.options.filter((o) => !o.correct)) {
+        const { before, after } = mistake(step.id, option.id)
+        expect(after.phase, `${step.id}/${option.id}`).toBe('correction')
+        expect(after.flight, `${step.id}/${option.id}`).not.toEqual(before.flight)
+        const back = backToDecision(after)
+        expect(back.flight).toEqual(before.flight)
+        expect(back.orders).toEqual(before.orders)
+        expect(back.trail).toEqual(before.trail)
+        expect(back.phase).toBe('decision')
+        expect(back.scores[back.stepIndex]!.actionErrors).toBe(1)
+      }
+    }
+  })
+
+  // The texts claim these consequences: the flight model must really produce them.
+  it('shows what the explanations say', () => {
+    expect(Math.abs(mistake('holding-point', 'line-up').where.out)).toBeLessThan(10)
+    expect(mistake('holding-point', 'take-off').after.flight.speedKt).toBeGreaterThan(20)
+    expect(mistake('take-off', 'full-flaps').seen).toContain('flaps')
+    expect(mistake('take-off', 'pull-early').after.flight.onGround).toBe(true)
+    expect(mistake('crosswind', 'wrong-side').where.out).toBeLessThan(-500)
+    expect(mistake('crosswind', 'level-off').after.flight.altitudeFt).toBeLessThan(s.patternAltitudeFt - 150)
+    expect(mistake('downwind', 'keep-climbing').after.flight.altitudeFt).toBeGreaterThan(s.patternAltitudeFt + 250)
+    expect(mistake('downwind', 'go-on').where.out).toBeGreaterThan(1852 * 1.2)
+    expect(mistake('abeam', 'full-flaps').seen).toContain('flaps')
+    expect(mistake('abeam', 'unchanged').after.flight.altitudeFt).toBeGreaterThan(s.patternAltitudeFt - 30)
+    expect(mistake('final', 'late').where.out).toBeLessThan(-100)
+    expect(mistake('final', 'too-fast').seen).toContain('flaps')
+    expect(mistake('final', 'too-slow').seen).toContain('stall')
+    expect(mistake('landing', 'pull-up').seen).toContain('stall')
+    expect(mistake('landing', 'dive').after.flight.speedKt).toBeGreaterThan(75)
+  })
+})
+
+describe('radio', () => {
+  it('counts a missed message and keeps waiting for the same one', () => {
+    let session = chooseAction(s, at('holding-point'), 'wait')
+    expect(session.phase).toBe('radio')
+    const line = currentLine(s, session)
+    session = messageMissed(session)
+    expect(currentLine(s, session)).toBe(line)
+    expect(session.scores[0]!.radioErrors).toBe(1)
+    expect(messagePassed(s, session).phase).toBe('radioDone')
+  })
+  it('waits for the pilot to pass both messages of the downwind leg', () => {
+    let session = skipAhead(s, chooseAction(s, at('downwind'), 'turn'))
+    expect(session.lineIndex).toBe(0)
+    session = messagePassed(s, session)
+    expect(session.phase).toBe('radio')
+    expect(session.lineIndex).toBe(2)
+  })
+  it('keeps flying while the pilot talks, on the same path, and waits at the next decision', () => {
+    const calling = skipAhead(s, chooseAction(s, at('downwind'), 'turn'))
+    let talking = calling
+    for (let i = 0; i < 50; i++) talking = tick(s, talking)
+    expect(talking.phase).toBe('radio')
+    expect(talking.flight.t).toBeCloseTo(calling.flight.t + 5)
+    for (let i = 0; i < 5000; i++) talking = tick(s, talking)
+    // However long the message takes, the next step starts from the same place.
+    expect(talking.flight).toEqual(at('abeam').flight)
+  })
+  it('stays where it is while the pilot talks on the ground', () => {
+    const waiting = chooseAction(s, at('holding-point'), 'wait')
+    expect(waiting.phase).toBe('radio')
+    expect(tick(s, waiting)).toBe(waiting)
+  })
+  it('ignores a click that comes at the wrong time', () => {
+    const session = at('take-off')
+    expect(messagePassed(s, session)).toBe(session)
+    expect(leaveRadio(s, session)).toBe(session)
+    expect(backToDecision(session)).toBe(session)
+  })
+})
+
+describe('other data, same code', () => {
+  const build = (exercise: Exercise, plane: Aircraft, field: Airfield) =>
+    buildScenario(exercise, exerciseTexts[ID]!, plane, field, maps[field.map]!)
+
+  it('flies another airfield: Batumi, runway 13, circuit on the right', () => {
+    const wind = { ...exercises[ID]!.wind, value: { fromDeg: 130, kt: 8 } }
+    const other = build({ ...exercises[ID]!, runway: '13', airfield: 'batumi', wind }, aircraft.c172s!, airfields.batumi!)
+    expect(other.circuitSign).toBe(1)
+    expect(other.interpolate('{side}')).toBe('droite')
+    expect(flyPerfectly(other).phase).toBe('finished')
+  })
+  it('flies a faster aircraft with a retractable gear', () => {
+    const base = structuredClone(aircraft.c172s!)
+    base.gear.value = { type: 'retractable', maxKt: 130 }
+    for (const name of ['climb', 'downwind'] as const) {
+      base.phases[name].value.gearDown = false
+      base.phases[name].value.speedKt += 20
+    }
+    const other = build(exercises[ID]!, base, airfields.kutaisi!)
+    expect(at('downwind', other).flight.gearDown).toBe(false)
+    expect(flyPerfectly(other).phase).toBe('finished')
+  })
+})
+
+describe('shuffled', () => {
+  it('keeps every item and repeats itself with the same seed', () => {
+    const items = ['a', 'b', 'c', 'd']
+    expect(shuffled(items, 7)).toEqual(shuffled(items, 7))
+    expect([...shuffled(items, 7)].sort()).toEqual(items)
+  })
+  it('puts the first item everywhere', () => {
+    const places = new Set(Array.from({ length: 60 }, (_, seed) => shuffled(['x', 'b', 'c', 'd'], seed).indexOf('x')))
+    expect(places.size).toBe(4)
+  })
+})

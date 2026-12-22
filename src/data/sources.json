@@ -1,0 +1,46 @@
+{
+  "dgac": {
+    "title": "Manuel de phraséologie à l'usage de la circulation aérienne générale (DGAC, DSNA)",
+    "edition": "10e édition, à jour au 15 avril 2023",
+    "url": "https://www.ffplum.fr/images/2022/Manuel_Phraseologie.pdf"
+  },
+  "sera": {
+    "title": "Règles de l'air européennes (SERA), texte français consolidé publié par le SIA",
+    "edition": "Règlement d'exécution (UE) n° 923/2012",
+    "url": "https://www.sia.aviation-civile.gouv.fr/pub/media/reglementation/file/s/e/sera_complet_1.pdf"
+  },
+  "dgac-is-2022-02": {
+    "title": "Info sécurité DGAC n° 2022/02",
+    "edition": "2022, cite l'arrêté du 12 juillet 2019 sur la circulation aux abords des aérodromes",
+    "url": "https://www.ecologie.gouv.fr/sites/default/files/documents/IS_2022_02_coactivite_rt.pdf"
+  },
+  "afh": {
+    "title": "Airplane Flying Handbook (FAA), chapitre 8, Airport Traffic Patterns",
+    "edition": "FAA-H-8083-3",
+    "url": "https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/09_afh_ch8.pdf"
+  },
+  "aip-ugsb": {
+    "title": "AIP Géorgie, AD 2.UGSB Batumi",
+    "edition": "AIRAC du 12 décembre 2024",
+    "url": "https://airnav.ge/eaip/2024-12-12-AIRAC/pdf/UG-AD-2.UGSB.pdf"
+  },
+  "aip-ugko": {
+    "title": "AIP Géorgie, AD 2.UGKO Kutaisi",
+    "edition": "AIRAC du 12 décembre 2024",
+    "url": "https://airnav.ge/eaip/2024-12-12-AIRAC/pdf/UG-AD-2.UGKO.pdf"
+  },
+  "vmct": {
+    "title": "VEAF Mission Creation Tools, données d'aérodromes relevées dans DCS World",
+    "edition": "Carte Caucasus : Batumi, aérodrome 22, et Kutaisi, aérodrome 25",
+    "url": "https://github.com/VEAF/VEAF-Mission-Creation-Tools"
+  },
+  "veaf": {
+    "title": "Documents d'instruction de la VEAF",
+    "edition": "Documents internes, non publiés"
+  },
+  "dubuque-c172": {
+    "title": "Cessna 172-SP, Private & Commercial Course (University of Dubuque)",
+    "edition": "Révision 1, 10 août 2016",
+    "url": "https://dbq.edu/media/Academics/VPAcademicAffairs/AcademicDepartments/Aviation/C172S-Private-and-Commercial-SOP.pdf"
+  }
+}

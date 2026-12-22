@@ -5,9 +5,80 @@ S'entraîner aux procédures de vol et aux communications radio sur DCS World, a
 Le schéma avance étape par étape.
 À chaque étape, le pilote décide de ce qu'il doit faire, puis passe le message radio qui va avec.
 
-**État : en conception.** Le premier essai est un tour de piste à Batumi, en avion léger.
+**État : premier essai jouable.** C'est un tour de piste à Kutaisi, seul, en Cessna 172S.
+
+![Une erreur en base : l'avion a gardé son altitude, et l'app explique ce qui ne va pas](docs/images/essai-grand-ecran.jpg)
+
+Cet entraînement sert à la simulation seulement.
+Ne vous en servez pas pour un vol réel.
+
+## Lancer l'app en local
+
+Il faut [Node.js](https://nodejs.org) 24 ou plus récent, et Git.
+Dans PowerShell ou dans l'invite de commandes, une ligne après l'autre :
+
+```powershell
+git clone https://github.com/VEAF/VEAF-Academy.git
+cd VEAF-Academy
+npm ci
+npm run dev -- --open
+```
+
+La page s'ouvre dans le navigateur.
+Pour arrêter l'app, appuyez sur `Ctrl+C` dans le terminal.
+
+Avec Docker :
+
+```powershell
+docker build -t veaf-academy .
+docker run --rm -p 8080:80 veaf-academy
+```
+
+L'app répond alors sur <http://localhost:8080>.
+
+## Corriger ou compléter le contenu
+
+Les textes, les avions, les terrains et les exercices sont des fichiers JSON, dans [`src/data`](src/data).
+Il n'y a pas de code à toucher pour ajouter un avion ou un terrain.
+
+Chaque message et chaque valeur porte sa source.
+Un élément sans source publiée est marqué « à valider ».
+Cette commande affiche la liste complète :
+
+```powershell
+npm run to-validate
+```
+
+Après une modification, lancez les contrôles :
+
+```powershell
+npm run check
+```
+
+## Refaire les sons
+
+Un son dépend de sa phrase.
+Si vous changez un message radio, un test échoue tant que les sons ne sont pas refaits.
+
+Il faut [uv](https://docs.astral.sh/uv/), ffmpeg et Node.js.
+Il faut aussi une carte graphique NVIDIA, pour les voix.
+La première fois, la commande télécharge les voix (plusieurs Go) et [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway).
+
+```powershell
+uv run tools/audio/make_audio.py
+```
+
+## Conception et licences
 
 La conception est dans [docs/CONCEPTION.md](docs/CONCEPTION.md).
 
 L'app est faite par la [VEAF](https://www.veaf.org), et toute autre escadrille peut s'en servir.
-Elle est publiée sous [licence MIT](LICENSE).
+Elle est publiée sous [licence MIT](LICENSE), sauf ces éléments :
+
+| Élément | Licence |
+|---|---|
+| Côtes et rivières de [`src/data/maps`](src/data/maps) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) |
+| [`tools/audio/gateway_bridge.py`](tools/audio/gateway_bridge.py), outil qui ne fait pas partie de l'app | [GPL-3.0 ou ultérieure](https://www.gnu.org/licenses/gpl-3.0.html) |
+| Police B612 | [OFL 1.1](https://openfontlicense.org) |
+
+Les voix sont inventées par un modèle de synthèse : [leur origine](public/audio/LICENSE.md) est décrite à côté des sons.

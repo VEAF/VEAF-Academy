@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+/* Colours of a French visual approach chart: blue water, pale green land, magenta for what matters. */
+@theme {
+  --font-sans: 'B612', system-ui, sans-serif;
+  --font-mono: 'B612 Mono', ui-monospace, monospace;
+  --color-ink: #17324d;
+  --color-ink-soft: #4a6076;
+  --color-paper: #ffffff;
+  --color-desk: #edf2f5;
+  --color-line: #c5d2dc;
+  --color-sea: #c4dfee;
+  --color-land: #e5ecd8;
+  --color-tarmac: #30373d;
+  --color-magenta: #a3155c;
+  --color-magenta-pale: #fae8f1;
+  --color-good: #14693f;
+  --color-good-pale: #e3f3ea;
+  --color-bad: #a8231a;
+  --color-bad-pale: #fcebe9;
+}
+
+@layer base {
+  body {
+    background: var(--color-desk);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-magenta); outline-offset: 2px; }
+  h2:focus, h3:focus { outline: none; }
+}
+
+@layer components {
+  .btn-main {
+    @apply min-h-11 rounded-md bg-ink px-5 py-2.5 font-bold text-white hover:bg-[#0d2238];
+  }
+  .btn-second {
+    @apply min-h-11 rounded-md border border-ink bg-paper px-5 py-2.5 font-bold text-ink hover:bg-desk;
+  }
+  .choice {
+    @apply w-full rounded-md border border-line bg-paper px-4 py-3 text-left hover:border-ink hover:bg-desk;
+  }
+  /* Only the handle shows: the bar under it is drawn by the page. */
+  .time-handle {
+    @apply absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none bg-transparent;
+  }
+  .time-handle::-webkit-slider-thumb {
+    @apply size-4 appearance-none rounded-full border-2 border-white bg-magenta shadow;
+  }
+  .time-handle::-moz-range-track { background: transparent; }
+  .time-handle::-moz-range-thumb {
+    @apply box-border size-4 rounded-full border-2 border-white bg-magenta shadow;
+  }
+  .link {
+    @apply inline-flex min-h-11 items-center underline decoration-line underline-offset-4 hover:decoration-ink;
+  }
+}

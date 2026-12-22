@@ -1,0 +1,27 @@
+{
+  "id": "kutaisi",
+  "name": "Kutaisi",
+  "station": "Kutaisi Tour",
+  "stationSpoken": "Koutaïssi Tour",
+  "elevationFt": { "value": 148, "ref": { "source": "vmct", "where": "elevation : 45 m", "match": "adapted", "note": "Converti en pieds. L'AIP donne 160 ft." } },
+  "magneticVariationDeg": { "value": 7, "ref": { "source": "aip-ugko", "where": "AD 2.2, ligne 5 (7° Est en 2021)", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
+  "towerMhz": { "value": 134.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 125,500 (AIP, AD 2.18)." } },
+  "apron": { "value": { "runway": "07", "side": "right" }, "ref": { "source": "vmct", "where": "Positions de parking, au sud de la piste", "match": "adapted" } },
+  "runway": {
+    "value": {
+      "widthM": 60,
+      "ends": [
+        { "name": "07", "lat": 42.17581, "lon": 42.46696 },
+        { "name": "25", "lat": 42.17942, "lon": 42.49562 }
+      ]
+    },
+    "ref": { "source": "vmct", "where": "Piste relevée dans DCS : position, axe, 2 419 m sur 60 m", "match": "adapted", "note": "Seuils calculés depuis le centre, l'axe et la longueur. La piste réelle s'appelle aussi 07/25, et fait 2 500 m sur 45 m (AIP, AD 2.12)." }
+  },
+  "circuits": {
+    "07": { "value": { "side": "left" }, "ref": { "source": "sera", "where": "SERA.3225 c) : virages à gauche, sauf instruction contraire", "match": "exact", "note": "L'AIP de Kutaisi n'indique pas d'autre sens." } },
+    "25": { "value": { "side": "left" }, "ref": { "source": "sera", "where": "SERA.3225 c) : virages à gauche, sauf instruction contraire", "match": "exact", "note": "L'AIP de Kutaisi n'indique pas d'autre sens." } }
+  },
+  "patternHeightFt": { "value": 1000, "ref": { "source": "dgac-is-2022-02", "where": "Vent arrière à 1 000 ft, sauf mention particulière", "match": "exact" } },
+  "downwindSpacingM": { "value": 1500, "ref": { "source": "afh", "where": "Vent arrière à 1/2 à 1 mile de la piste", "match": "adapted", "note": "1 500 m, soit 0,8 NM : dans la fourchette." } },
+  "map": "kutaisi"
+}

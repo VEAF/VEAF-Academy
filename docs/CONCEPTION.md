@@ -51,7 +51,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 
 | Mode | Déroulement | En cas d'erreur |
 |---|---|---|
-| Entraînement | Schéma figé à chaque étape, ou sans arrêt | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
+| Entraînement | Schéma figé à chaque décision, ou sans arrêt. L'avion continue de voler pendant les messages radio | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
 | Examen blanc | Sans arrêt | Bilan à la fin |
 | Examen | Sans arrêt | Réussi, il inscrit « théorie acquise » ; l'instructeur valide ensuite en vol |
 
@@ -61,9 +61,10 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **À chaque étape** : le pilote choisit l'action, puis passe le message radio.
 - **Message radio**, du plus facile au plus difficile : le dire à voix haute et s'évaluer ; choisir une phrase ; assembler les éléments du message, avec des intrus.
 - **Écran** : le circuit vu de dessus, le profil d'altitude et un bandeau (vitesse, altitude, cap, train, volets).
+- **Barre de temps** (demande de David, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas.
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
 - **Avion** : un avion léger pour apprendre, ou le module du pilote. Une fiche de valeurs par avion.
-- **Terrain** : Batumi. Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
+- **Terrain** : Kutaisi, piste 07, pour commencer. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de David en essayant l'app, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
 - **Validation du contenu** : David seul. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
 ### Le son
@@ -81,17 +82,36 @@ Donc :
 
 À montrer à quelques pilotes avant d'aller plus loin :
 
-- le tour de piste seul, sans autre trafic, en avion léger, à Batumi, avec un vent fixe ;
+- le tour de piste seul, sans autre trafic, en avion léger, à Kutaisi, avec un vent fixe ;
 - l'entraînement sur schéma figé : on montre la conséquence d'une erreur, puis on reprend l'étape ;
-- les messages à dire ou à choisir, et la bonne phrase avec l'effet radio.
+- les messages à dire ou à choisir, et la bonne phrase avec l'effet radio ;
+- la barre de temps, ajoutée après le premier essai de David.
 
 ### Ensuite
 
 1. Le reste de l'entraînement et l'examen blanc : sans arrêt, vivre avec l'erreur, assemblage du message, modules, vent au hasard.
 2. Le raccord au site et l'examen.
 3. Le break, puis les autres procédures. La passe air-sol est la mieux documentée côté VEAF.
+4. Le poste de pilotage (demande de David, 2026-12-22) :
+   - **Instruments à aiguilles** : badin et altimètre d'abord, soignés, à la place des chiffres du bandeau.
+   - **Radio à régler** : le pilote affiche lui-même la fréquence avant de parler. Le modèle est une radio classique, comme l'UHF de l'A-10. Un message passé sur une mauvaise fréquence reste sans réponse.
+   - **Deux radios à gérer** : par exemple la tour en VHF et l'AWACS en UHF. Le pilote choisit sur laquelle il parle, et écoute les deux.
 
 Plus tard, si possible : tracer sa trajectoire sur le schéma, et une vue 3D.
+
+### Le temps réel : ce qui est décidé
+
+Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
+
+- **L'avion vole seul**, à sa vraie vitesse, et ne s'arrête jamais. Le pilote ne gère que la radio. Les choix de pilotage restent dans le mode pas à pas.
+- **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
+- **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
+- **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
+- **Pendant la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler.
+- **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
+- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
+
+Le tour actuel, volé sans erreur, dure 367 secondes de vol.
 
 ### Choix par défaut, à changer si besoin
 

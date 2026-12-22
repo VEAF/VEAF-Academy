@@ -55,8 +55,7 @@
   "documents": "Documents",
   "credits": "Crédits",
   "creditsLines": [
-    "Voix de la tour : modèle Piper « siwis », entraîné sur le corpus SIWIS de l'université d'Édimbourg (CC BY 4.0).",
-    "Voix du pilote : modèle Piper « upmc », voix de Pierre, corpus MaryTTS de l'UPMC (CC BY-SA 4.0). Ses phrases restent sous cette licence.",
+    "Voix du pilote et de la tour : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
     "Effet radio : VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone.",
     "Côtes et rivières : © les contributeurs d'OpenStreetMap (ODbL).",
     "Police : B612, dessinée pour les cockpits d'Airbus (licence OFL)."

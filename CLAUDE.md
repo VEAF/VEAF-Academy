@@ -9,7 +9,7 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 - `npm run check`: lint, types, tests and build. CI runs the same four, plus the Docker image.
 - `npx vitest run tests/session.test.ts`: one test file.
 - `npm run to-validate`: Markdown list of what has no published source, then of what has one.
-- `uv run tools/audio/make_audio.py`: makes the sounds again (needs uv, ffmpeg, Node.js).
+- `uv run tools/audio/make_audio.py`: makes the sounds again (needs uv, ffmpeg, Node.js, an NVIDIA GPU).
 
 ## Architecture
 

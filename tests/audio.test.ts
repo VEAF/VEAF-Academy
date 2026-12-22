@@ -19,8 +19,9 @@ describe('sounds', () => {
   })
 })
 
-it('says every digit of a runway, also at the start of a sentence', () => {
+it('says runways and directions digit by digit, also at the start of a sentence', () => {
   const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)
-  expect(spoken).toContain("Piste zéro 7, j'atterris, Foxtrott Bravo X-ray.")
+  expect(spoken).toContain("Piste zéro sept, j'atterris, Foxtrot Bravo X-ray.")
+  expect(spoken).toContain('Foxtrot Bravo X-ray, piste zéro sept, autorisé atterrissage, vent zéro sept zéro degrés, 8 nœuds.')
   expect(spoken.filter((text) => /piste \d/i.test(text))).toEqual([])
 })

@@ -5,12 +5,19 @@ export interface SpokenLine {
   who: 'pilot' | 'tower'
   /** The words on screen. */
   text: string
-  /** The same words, written for the synthetic voice: spoken callsign, station, runway digits, pause inside the wind. */
+  /** The same words, written for the synthetic voice: spoken callsign, station, digits, pause inside the wind. */
   spoken: string
 }
 
-/** The voice would read « piste 07 » as « piste sept », and run the two numbers of the wind together. */
-const spell = (text: string) => text.replace(/(piste) 0(?=\d)/gi, '$1 zéro ').replace(/degrés (?=\d)/, 'degrés, ')
+const digits = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
+const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)]).join(' ')
+
+/** Runways and directions are said digit by digit. A comma keeps the two numbers of the wind apart. */
+const spell = (text: string) =>
+  text
+    .replace(/(?<=piste )\d\d/gi, digitByDigit)
+    .replace(/\d{3}(?= degrés)/g, digitByDigit)
+    .replace(/degrés (?=\d)/, 'degrés, ')
 
 export function spokenLine(s: Scenario, line: RadioLine): SpokenLine {
   const text = s.interpolate(line.who === 'tower' ? line.text : sentence(line))

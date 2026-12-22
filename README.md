@@ -61,7 +61,8 @@ Un son dépend de sa phrase.
 Si vous changez un message radio, un test échoue tant que les sons ne sont pas refaits.
 
 Il faut [uv](https://docs.astral.sh/uv/), ffmpeg et Node.js.
-La première fois, la commande télécharge les voix et [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway).
+Il faut aussi une carte graphique NVIDIA, pour les voix.
+La première fois, la commande télécharge les voix (plusieurs Go) et [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway).
 
 ```powershell
 uv run tools/audio/make_audio.py

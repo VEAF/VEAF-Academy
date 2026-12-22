@@ -1,6 +1,6 @@
 """Makes the sounds of the app: one voice per role, each sentence with and without the radio effect.
 
-Usage, from the root of the repository (needs uv, ffmpeg and Node.js):
+Usage, from the root of the repository (needs uv, ffmpeg, Node.js and an NVIDIA graphics card):
 
     uv run tools/audio/make_audio.py
 
@@ -18,7 +18,6 @@ import json
 import shutil
 import subprocess
 import sys
-import urllib.request
 import wave
 from pathlib import Path
 
@@ -31,12 +30,16 @@ OUTPUT = ROOT / "public" / "audio"
 
 # Pinned: the same command must give the same sounds in a year.
 GATEWAY = "srs-gateway @ git+https://github.com/VEAF/VEAF-SRS-Gateway@7a1981f03d9dd8bffdf46f3ddeedb32d9923d015"
-VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/fr/fr_FR"
-# Licences: public/audio/LICENSE.md. Do not add a voice without checking its own.
-VOICES = {
-    "pilot": {"model": "fr_FR-upmc-medium", "path": "upmc/medium", "speaker": "pierre", "slowdown": 1.2},
-    "tower": {"model": "fr_FR-siwis-medium", "path": "siwis/medium", "speaker": None, "slowdown": 1.0},
+# Licences: public/audio/LICENSE.md. A line that comes out wrong? Give it another seed here, by name.
+SEEDS = {
+    # « 8 nœuds » was not clear through the radio effect.
+    "bc259bfbbf6a2ad1": 3,
+    "7c0d576c5ecff92a": 3,
 }
+QWEN = [
+    "--index", "https://download.pytorch.org/whl/cu128", "--index-strategy", "unsafe-best-match",
+    "--with", "torch==2.8.0+cu128", "--with", "torchaudio==2.8.0+cu128", "--with", "qwen-tts==0.1.1",
+]  # fmt: skip
 RATE = 16_000
 
 
@@ -66,19 +69,22 @@ def write_wav(path: Path, samples: np.ndarray) -> None:
         w.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
 
 
-def fetch_voices() -> None:
-    folder = CACHE / "voices"
-    folder.mkdir(parents=True, exist_ok=True)
-    for voice in VOICES.values():
-        for suffix in (".onnx", ".onnx.json"):
-            target = folder / f"{voice['model']}{suffix}"
-            if target.is_file():
-                continue
-            print("Downloading", target.name)
-            part = target.with_suffix(".part")
-            with urllib.request.urlopen(f"{VOICES_URL}/{voice['path']}/{target.name}") as r, part.open("wb") as f:
-                shutil.copyfileobj(r, f)
-            part.replace(target)
+def say(uv: str, ffmpeg: str, lines: list[dict], work: Path) -> None:
+    """Writes `<name>-voice.wav` for each line. What was already said is kept in the cache."""
+    said = CACHE / "said"
+    said.mkdir(parents=True, exist_ok=True)
+    lines = [line | {"seed": SEEDS.get(line["name"], 1)} for line in lines]
+    missing = [line for line in lines if not (said / f"{line['name']}-{line['seed']}.wav").is_file()]
+    if missing:
+        (work / "missing.json").write_text(json.dumps(missing, ensure_ascii=False), encoding="utf-8")
+        command = [uv, "run", "--no-project", "--python", "3.12", *QWEN, "python", str(HERE / "qwen_voice.py")]
+        subprocess.run([*command, str(work / "missing.json"), str(CACHE / "qwen"), str(said)], check=True)
+    for line in lines:
+        subprocess.run(
+            [ffmpeg, "-y", "-loglevel", "error", "-i", str(said / f"{line['name']}-{line['seed']}.wav"),
+             "-af", "loudnorm=I=-20:TP=-2:LRA=11", "-ar", str(RATE), "-ac", "1", str(work / f"{line['name']}-voice.wav")],
+            check=True,
+        )  # fmt: skip
 
 
 def main() -> None:
@@ -88,14 +94,13 @@ def main() -> None:
     work = CACHE / "work"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    fetch_voices()
 
     subprocess.run([npm, "run", "--silent", "audio:lines", "--", str(work / "lines.json")], cwd=ROOT, check=True)
     lines = json.loads((work / "lines.json").read_text(encoding="utf-8"))
     write_wav(work / "click-start.wav", click(start=True))
     write_wav(work / "click-end.wav", click(start=False))
-    jobs = {"voices": VOICES, "voices_dir": str(CACHE / "voices"), "lines": lines}
-    (work / "jobs.json").write_text(json.dumps(jobs, ensure_ascii=False), encoding="utf-8")
+    say(uv, ffmpeg, lines, work)
+    (work / "jobs.json").write_text(json.dumps(lines, ensure_ascii=False), encoding="utf-8")
 
     bridge = [uv, "run", "--no-project", "--python", "3.12", "--with", GATEWAY]
     subprocess.run([*bridge, "python", str(HERE / "gateway_bridge.py"), str(work)], check=True)

@@ -88,12 +88,20 @@ const mistake = computed(() => {
   const id = session.value.mistake?.optionId
   return id ? texts.value.options[id] : undefined
 })
-const right = computed(() => {
-  const option = step.value.options.find((o) => o.correct)
-  return option ? texts.value.options[option.id] : undefined
-})
 /** True between the right decision and the end of the step. */
 const decided = computed(() => session.value.phase === 'flying' && session.value.next === 'radio')
+/** The step the aircraft is flying: after a step without a message, the next one has already begun. */
+const flownIndex = computed(() => {
+  const before = s.exercise.steps[stepIndex.value - 1]
+  return !decided.value && before && !before.radioAt ? stepIndex.value - 1 : stepIndex.value
+})
+/** What to say about the right decision while the aircraft carries it out. */
+const praise = computed(() => {
+  if (!decided.value && flownIndex.value === stepIndex.value) return undefined
+  const { id, options: all } = s.exercise.steps[flownIndex.value]!
+  const about = s.texts.steps[id]!
+  return { explain: about.options[all.find((o) => o.correct)!.id]!.explain, silence: about.silence }
+})
 const line = computed(() => engine.currentLine(s, session.value))
 /** How many lines have been said in this step. */
 const saidCount = computed(() => (session.value.phase === 'radio' || session.value.phase === 'radioDone' ? session.value.lineIndex : 0))
@@ -205,9 +213,11 @@ function restart() {
         </template>
 
         <template v-else-if="session.phase === 'flying'">
-          <RadioExchange v-if="!decided && lastSaid.length" :lines="lastSaid" @listen="(l) => player.play([l])" />
-          <p v-if="decided && right" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(right.explain) }}</p>
-          <p v-if="decided && texts.silence" class="mb-3">{{ s.interpolate(texts.silence) }}</p>
+          <RadioExchange v-if="!praise && lastSaid.length" :lines="lastSaid" @listen="(l) => player.play([l])" />
+          <template v-if="praise">
+            <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
+            <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
+          </template>
           <p class="mb-4 text-ink-soft">{{ ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>

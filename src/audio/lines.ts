@@ -10,7 +10,7 @@ export interface SpokenLine {
 }
 
 /** The voice would read « piste 07 » as « piste sept », and run the two numbers of the wind together. */
-const spell = (text: string) => text.replace(/piste 0(?=\d)/g, 'piste zéro ').replace(/degrés (?=\d)/, 'degrés, ')
+const spell = (text: string) => text.replace(/(piste) 0(?=\d)/gi, '$1 zéro ').replace(/degrés (?=\d)/, 'degrés, ')
 
 export function spokenLine(s: Scenario, line: RadioLine): SpokenLine {
   const text = s.interpolate(line.who === 'tower' ? line.text : sentence(line))

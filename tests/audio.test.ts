@@ -18,3 +18,9 @@ describe('sounds', () => {
     expect(files.sort()).toEqual([...new Set(wanted.map((w) => w.file))].sort())
   })
 })
+
+it('says every digit of a runway, also at the start of a sentence', () => {
+  const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)
+  expect(spoken).toContain("Piste zéro 7, j'atterris, Foxtrott Bravo X-ray.")
+  expect(spoken.filter((text) => /piste \d/i.test(text))).toEqual([])
+})

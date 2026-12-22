@@ -286,8 +286,10 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   const missing = line.elements.filter((x) => !parts.includes(s.interpolate(x.text))).map((x) => x.role)
   const order = !whys.length && !missing.length && parts.some((x, i) => x !== wanted[i])
   if (!whys.length && !missing.length && !order) return rightMessage(s, line)
-  const text = parts.join(', ') + '.'
-  return { text: text.charAt(0).toUpperCase() + text.slice(1), parts, problems: { whys, missing, order } }
+  // Only a name keeps its capital letter inside the sentence, and names come from the variables.
+  const names = [...line.elements, ...line.traps].filter((x) => x.text.startsWith('{')).map((x) => s.interpolate(x.text))
+  const inside = parts.map((x) => (names.includes(x) ? x : x.charAt(0).toLowerCase() + x.slice(1))).join(', ') + '.'
+  return { text: inside.charAt(0).toUpperCase() + inside.slice(1), parts, problems: { whys, missing, order } }
 }
 
 // --- Results ---------------------------------------------------------------------------------------

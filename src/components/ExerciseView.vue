@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { spokenLine } from '../audio/lines'
+import { spokenLine, type SpokenLine } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { flyPerfectly } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
@@ -10,14 +10,17 @@ import { format, ui } from '../ui'
 import AltitudeProfile from './AltitudeProfile.vue'
 import CircuitChart from './CircuitChart.vue'
 import InstrumentBand from './InstrumentBand.vue'
+import RadioExchange from './RadioExchange.vue'
 import RadioPanel from './RadioPanel.vue'
 
 const props = defineProps<{ scenario: Scenario }>()
 const s = props.scenario
 const reference = flyPerfectly(s).trail
 
-/** How many simulated seconds go by in one real second. */
-const PACE = { flying: 7, consequence: 4 }
+/** How many simulated seconds go by in one real second. Voices are heard in real time. */
+const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
+/** Time to read an exchange that was not heard, in milliseconds. */
+const readingTime = (lines: { text: string }[]) => 1500 + 60 * lines.reduce((n, l) => n + l.text.length, 0)
 
 const session = shallowRef(engine.startSession(s))
 const seed = ref(Math.floor(Math.random() * 1e6))
@@ -53,11 +56,11 @@ let last = 0
 let owed = 0
 function onFrame(now: number) {
   const phase = session.value.phase
-  if (phase === 'flying' || phase === 'consequence') {
+  if (engine.isMoving(s, session.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
-    owed += Math.min((now - last) / 1000, 0.25) * PACE[phase]
+    owed += Math.min((now - last) / 1000, 0.25) * PACE[phase as keyof typeof PACE]
     let next = session.value
-    for (; owed >= STEP_S && engine.isMoving(next); owed -= STEP_S) next = engine.tick(s, next)
+    for (; owed >= STEP_S && engine.isMoving(s, next); owed -= STEP_S) next = engine.tick(s, next)
     session.value = next
   } else owed = 0
   last = now
@@ -71,14 +74,16 @@ onMounted(() => {
 onBeforeUnmount(() => {
   wideScreen.removeEventListener('change', onResize)
   cancelAnimationFrame(frame)
+  clearTimeout(leaving)
   player.stop()
 })
 
 // --- What is on screen -------------------------------------------------------------------------
-const step = computed(() => s.exercise.steps[session.value.stepIndex]!)
+const stepIndex = computed(() => session.value.stepIndex)
+const step = computed(() => s.exercise.steps[stepIndex.value]!)
 const texts = computed(() => s.texts.steps[step.value.id]!)
 const titles = s.exercise.steps.map((x) => s.texts.steps[x.id]?.title ?? x.id)
-const options = computed(() => engine.shuffled(step.value.options, seed.value + session.value.stepIndex))
+const options = computed(() => engine.shuffled(step.value.options, seed.value + stepIndex.value))
 const mistake = computed(() => {
   const id = session.value.mistake?.optionId
   return id ? texts.value.options[id] : undefined
@@ -90,24 +95,32 @@ const right = computed(() => {
 /** True between the right decision and the end of the step. */
 const decided = computed(() => session.value.phase === 'flying' && session.value.next === 'radio')
 const line = computed(() => engine.currentLine(s, session.value))
-/** What has been said so far in this step. */
-const said = computed(() =>
-  session.value.phase === 'radio' || session.value.phase === 'radioDone'
-    ? engine.radioLines(s, session.value).slice(0, session.value.lineIndex).map((l) => spokenLine(s, l))
-    : [],
-)
+/** How many lines have been said in this step. */
+const saidCount = computed(() => (session.value.phase === 'radio' || session.value.phase === 'radioDone' ? session.value.lineIndex : 0))
+/** The lines themselves. The session changes at every frame: this list only when a line is added. */
+const said = computed(() => (texts.value.radio ?? []).slice(0, saidCount.value).map((l) => spokenLine(s, l)))
 const errors = computed(() =>
   session.value.scores
     .map((score, i) => ({ ...score, title: titles[i] }))
     .filter((x) => x.actionErrors + x.radioErrors > 0),
 )
 
+/** The last exchange stays readable until the next decision. */
+const lastSaid = shallowRef<SpokenLine[]>([])
+
 // The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
+// After the last line, the exercise goes on by itself.
 let sayAloudFirst = false
-watch(said, (now, before) => {
+let leaving: ReturnType<typeof setTimeout> | undefined
+watch(said, async (now, before) => {
   if (now.length <= before.length) return
-  player.autoPlay(now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst))
+  lastSaid.value = now
+  const fresh = now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst)
   sayAloudFirst = false
+  const heard = await player.autoPlay(fresh)
+  if (session.value.phase !== 'radioDone' || said.value !== now) return
+  clearTimeout(leaving)
+  leaving = setTimeout(() => (session.value = engine.leaveRadio(s, session.value)), heard || !fresh.length ? 600 : readingTime(fresh))
 })
 
 // Keyboard and screen reader users follow the exercise from one phase to the next.
@@ -128,12 +141,9 @@ function passed(alreadyHeard: boolean) {
   sayAloudFirst = !alreadyHeard
   session.value = engine.messagePassed(s, session.value)
 }
-function goOn() {
-  player.stop()
-  session.value = engine.leaveRadio(s, session.value)
-}
 function restart() {
   seed.value++
+  lastSaid.value = []
   session.value = engine.startSession(s)
 }
 </script>
@@ -195,6 +205,7 @@ function restart() {
         </template>
 
         <template v-else-if="session.phase === 'flying'">
+          <RadioExchange v-if="!decided && lastSaid.length" :lines="lastSaid" @listen="(l) => player.play([l])" />
           <p v-if="decided && right" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(right.explain) }}</p>
           <p v-if="decided && texts.silence" class="mb-3">{{ s.interpolate(texts.silence) }}</p>
           <p class="mb-4 text-ink-soft">{{ ui.flying }}</p>
@@ -217,25 +228,11 @@ function restart() {
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
-          <ul v-if="said.length" class="mb-4 grid gap-2" aria-live="polite">
-            <li
-              v-for="(l, i) in said" :key="i" class="rounded-md px-3 py-2"
-              :class="l.who === 'tower' ? 'mr-6 bg-desk' : 'ml-6 bg-magenta-pale'"
-            >
-              <span class="flex items-center justify-between text-sm font-bold">
-                {{ l.who === 'tower' ? ui.tower : ui.you }}
-                <button type="button" class="link font-normal" :aria-label="`${ui.listen} : ${l.text}`" @click="player.play([l])">
-                  {{ ui.listen }}
-                </button>
-              </span>
-              {{ l.text }}
-            </li>
-          </ul>
+          <RadioExchange v-if="said.length" :lines="said" aria-live="polite" @listen="(l) => player.play([l])" />
           <RadioPanel
             v-if="line" v-model:mode="mode" :scenario="s" :line="line" :seed="seed + session.stepIndex * 10 + session.lineIndex"
             :player="player" @missed="missed" @passed="passed"
           />
-          <button v-else type="button" class="btn-main w-full" @click="goOn">{{ ui.continue }}</button>
         </template>
 
         <template v-else-if="session.phase === 'finished'">

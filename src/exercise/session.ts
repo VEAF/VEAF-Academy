@@ -37,7 +37,7 @@ export type Phase =
   | 'correction'
   /** Waiting for the pilot's message. */
   | 'radio'
-  /** All the lines are said. Waiting for the pilot to go on. */
+  /** All the lines are said. The interface goes on once they have been heard. */
   | 'radioDone'
   | 'finished'
 
@@ -126,12 +126,23 @@ function nextStep(s: Scenario, session: Session): Session {
   return settle(s, { ...session, stepIndex: session.stepIndex + 1, phase: 'flying', next: 'decision', lineIndex: 0 })
 }
 
-/** Is the aircraft moving, or is it frozen until the pilot does something? */
-export const isMoving = (session: Session) => session.phase === 'flying' || session.phase === 'consequence'
+/** Between two moments that need the pilot. */
+const onItsWay = (session: Session) => session.phase === 'flying' || session.phase === 'consequence'
+
+/**
+ * Is the aircraft moving? In the air it keeps flying during the messages, up to the place of the next
+ * decision. On the ground it waits: nobody rolls before the end of a clearance.
+ */
+export function isMoving(s: Scenario, session: Session): boolean {
+  if (onItsWay(session)) return true
+  if (session.phase !== 'radio' && session.phase !== 'radioDone') return false
+  const next = s.exercise.steps[session.stepIndex + 1]
+  return !session.flight.onGround && !(next && reached(s, session.flight, next.decideAt))
+}
 
 /** One step of the simulation. */
 export function tick(s: Scenario, session: Session): Session {
-  if (!isMoving(session)) return session
+  if (!isMoving(s, session)) return session
   const flight = fly(session.flight, session.orders, s.world)
   return settle(s, { ...session, flight, trail: extendTrail(session.trail, session.flight, flight) })
 }
@@ -141,8 +152,8 @@ const PATIENCE_S = 600
 
 /** Goes straight to the next moment that needs the pilot. */
 export function skipAhead(s: Scenario, session: Session): Session {
-  for (let i = 0; i < PATIENCE_S / STEP_S && isMoving(session); i++) session = tick(s, session)
-  if (isMoving(session)) throw new Error(`Step ${currentStep(s, session).id}: the aircraft never gets there`)
+  for (let i = 0; i < PATIENCE_S / STEP_S && onItsWay(session); i++) session = tick(s, session)
+  if (onItsWay(session)) throw new Error(`Step ${currentStep(s, session).id}: the aircraft never gets there`)
   return session
 }
 

@@ -1,13 +1,13 @@
 {
   "id": "tour-de-piste",
   "aircraft": "c172s",
-  "airfield": "batumi",
-  "runway": "13",
+  "airfield": "kutaisi",
+  "runway": "07",
   "callsign": {
     "value": { "short": "F-BX", "spoken": "Foxtrott Bravo X-ray" },
     "ref": { "source": "dgac", "where": "p. 45 et 149, indicatif F-BGBX abrégé en F-BX", "match": "exact" }
   },
-  "wind": { "value": { "fromDeg": 130, "kt": 8 }, "ref": { "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 13." } },
+  "wind": { "value": { "fromDeg": 70, "kt": 8 }, "ref": { "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 07." } },
   "steps": [
     {
       "id": "holding-point",

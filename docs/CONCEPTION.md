@@ -51,7 +51,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 
 | Mode | Déroulement | En cas d'erreur |
 |---|---|---|
-| Entraînement | Schéma figé à chaque étape, ou sans arrêt | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
+| Entraînement | Schéma figé à chaque décision, ou sans arrêt. L'avion continue de voler pendant les messages radio | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
 | Examen blanc | Sans arrêt | Bilan à la fin |
 | Examen | Sans arrêt | Réussi, il inscrit « théorie acquise » ; l'instructeur valide ensuite en vol |
 
@@ -63,7 +63,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **Écran** : le circuit vu de dessus, le profil d'altitude et un bandeau (vitesse, altitude, cap, train, volets).
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
 - **Avion** : un avion léger pour apprendre, ou le module du pilote. Une fiche de valeurs par avion.
-- **Terrain** : Batumi. Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
+- **Terrain** : Kutaisi, piste 07, pour commencer. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de David en essayant l'app, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
 - **Validation du contenu** : David seul. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
 ### Le son
@@ -81,7 +81,7 @@ Donc :
 
 À montrer à quelques pilotes avant d'aller plus loin :
 
-- le tour de piste seul, sans autre trafic, en avion léger, à Batumi, avec un vent fixe ;
+- le tour de piste seul, sans autre trafic, en avion léger, à Kutaisi, avec un vent fixe ;
 - l'entraînement sur schéma figé : on montre la conséquence d'une erreur, puis on reprend l'étape ;
 - les messages à dire ou à choisir, et la bonne phrase avec l'effet radio.
 

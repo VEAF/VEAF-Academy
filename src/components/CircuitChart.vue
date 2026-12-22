@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FlightState } from '../sim/flight'
-import { fromAxis, project, type Point } from '../sim/geo'
+import { clamp, fromAxis, project, type Point } from '../sim/geo'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { format, ui } from '../ui'
@@ -60,10 +60,11 @@ const path = (points: Point[]) =>
 const ends = s.airfield.runway.value.ends
 const middle = { lat: (ends[0].lat + ends[1].lat) / 2, lon: (ends[0].lon + ends[1].lon) / 2 }
 const toPoints = (line: [number, number][]) => line.map(([lat, lon]) => project(lat, lon, middle.lat, middle.lon))
-const coast = toPoints(s.map.coastline)
-const river = toPoints(s.map.river)
+const rivers = s.map.rivers.map(toPoints)
 /** The land is on the left of the coastline: close the shape far away on that side. */
 const land = (() => {
+  if (!s.map.coastline) return []
+  const coast = toPoints(s.map.coastline)
   const first = coast[0]!
   const last = coast.at(-1)!
   const deg = (Math.atan2(last.x - first.x, last.y - first.y) * 180) / Math.PI
@@ -89,11 +90,13 @@ const labels = computed(() => {
   const farthest = Math.max(...along)
   const nearest = Math.min(...along)
   const spacing = s.airfield.downwindSpacingM.value
-  const at = (name: keyof typeof ui.legs, a: number, out: number) => ({
-    name,
-    text: ui.legs[name],
-    ...view.value.px(fromAxis(runway, a, out * s.circuitSign)),
-  })
+  const at = (name: keyof typeof ui.legs, a: number, out: number) => {
+    const text = ui.legs[name]
+    const { x, y } = view.value.px(fromAxis(runway, a, out * s.circuitSign))
+    // Kept inside the chart: about 7 px per letter, centred on x.
+    const half = text.length * 3.5 + 6
+    return { name, text, x: clamp(x, half, size.width - half), y }
+  }
   return [
     at('crosswind', farthest, spacing * 0.5),
     at('downwind', s.runwayLengthM / 2, spacing),
@@ -116,10 +119,10 @@ const mile = computed(() => 1852 * view.value.scale)
 </script>
 
 <template>
-  <div ref="element" class="relative h-full w-full overflow-hidden bg-sea">
+  <div ref="element" class="relative h-full w-full overflow-hidden" :class="land.length ? 'bg-sea' : 'bg-land'">
     <svg v-if="size.width" :width="size.width" :height="size.height" role="img" :aria-label="ui.chart" class="absolute inset-0">
       <path :d="path(land)" class="fill-land stroke-[#6d9db8]" stroke-width="1.5" />
-      <path :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
+      <path v-for="(river, i) in rivers" :key="i" :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
 
       <path
         v-if="showReference" :d="path(reference)" class="fill-none stroke-ink-soft"

@@ -3,7 +3,7 @@
   "intro": [
     "Vous êtes seul dans le circuit de {airfield}, en {aircraft}, piste {runway}, {wind}.",
     "Vous avez déjà contacté la tour sur {tower} et roulé jusqu'au point d'attente. Les essais moteur sont faits.",
-    "À chaque étape, le schéma se fige. Choisissez ce que fait l'avion, puis passez votre message."
+    "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis passez votre message : pendant ce temps, l'avion continue de voler."
   ],
   "steps": {
     "holding-point": {
@@ -328,7 +328,7 @@
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste." },
+            { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023." },
             { "text": "J'atterris, {callsign}.", "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir." },
             { "text": "Reçu, {wind}, {callsign}.", "why": "Il faut répéter la piste et l'autorisation. Le vent n'a pas besoin d'être répété." }
           ],

@@ -24,9 +24,14 @@
     "edition": "AIRAC du 12 décembre 2024",
     "url": "https://airnav.ge/eaip/2024-12-12-AIRAC/pdf/UG-AD-2.UGSB.pdf"
   },
+  "aip-ugko": {
+    "title": "AIP Géorgie, AD 2.UGKO Kutaisi",
+    "edition": "AIRAC du 12 décembre 2024",
+    "url": "https://airnav.ge/eaip/2024-12-12-AIRAC/pdf/UG-AD-2.UGKO.pdf"
+  },
   "vmct": {
     "title": "VEAF Mission Creation Tools, données d'aérodromes relevées dans DCS World",
-    "edition": "Batumi, aérodrome 22 de la carte Caucasus",
+    "edition": "Carte Caucasus : Batumi, aérodrome 22, et Kutaisi, aérodrome 25",
     "url": "https://github.com/VEAF/VEAF-Mission-Creation-Tools"
   },
   "veaf": {

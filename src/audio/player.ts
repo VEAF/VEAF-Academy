@@ -15,7 +15,8 @@ export function usePlayer() {
     current = undefined
   }
 
-  async function play(lines: SpokenLine[]) {
+  /** Resolves to true when everything has been heard, to false when it was stopped or failed. */
+  async function play(lines: SpokenLine[]): Promise<boolean> {
     stop()
     const mine = run
     failed.value = false
@@ -27,6 +28,8 @@ export function usePlayer() {
         await new Promise<void>((resolve, reject) => {
           audio.onended = audio.onpause = () => resolve()
           audio.onerror = () => reject(audio.error)
+          // A sound that stalls must not hold the exercise: no sentence lasts that long.
+          setTimeout(resolve, 20_000)
         })
       } catch (error) {
         // A sound stopped on purpose also ends up here.
@@ -34,10 +37,11 @@ export function usePlayer() {
           failed.value = true
           console.warn('Sound not played', error)
         }
-        return
+        return false
       }
-      if (mine !== run) return
+      if (mine !== run) return false
     }
+    return true
   }
 
   // Unticking the box also silences the sentence being said.
@@ -46,7 +50,11 @@ export function usePlayer() {
   })
 
   /** For the sounds that start on their own: silent when the pilot turned them off. */
-  const autoPlay = (lines: SpokenLine[]) => (enabled.value && lines.length ? play(lines) : stop())
+  async function autoPlay(lines: SpokenLine[]): Promise<boolean> {
+    if (enabled.value && lines.length) return play(lines)
+    stop()
+    return false
+  }
 
   return { enabled, effect, failed, play, autoPlay, stop }
 }

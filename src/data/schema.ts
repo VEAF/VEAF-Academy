@@ -66,6 +66,8 @@ export const airfieldSchema = z.strictObject({
   id: text,
   name: text,
   station: text,
+  /** How the synthetic voice must read it, when it gets the name wrong. */
+  stationSpoken: text.optional(),
   elevationFt: sourced(z.number()),
   /** Added to a magnetic direction to get the true one. */
   magneticVariationDeg: sourced(z.number()),
@@ -89,9 +91,9 @@ export const mapSchema = z.strictObject({
   attribution: text,
   license: text,
   url: z.url(),
-  /** Points as [latitude, longitude]. Land is on the left of the coastline. */
-  coastline: z.array(z.tuple([z.number(), z.number()])).min(2),
-  river: z.array(z.tuple([z.number(), z.number()])),
+  /** Points as [latitude, longitude]. Land is on the left of the coastline. Absent inland. */
+  coastline: z.array(z.tuple([z.number(), z.number()])).min(2).optional(),
+  rivers: z.array(z.array(z.tuple([z.number(), z.number()])).min(2)),
 })
 
 export const eventNames = [

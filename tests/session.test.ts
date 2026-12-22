@@ -44,7 +44,7 @@ describe('a perfect circuit', () => {
     expect(end.scores.every((x) => x.actionErrors === 0 && x.radioErrors === 0)).toBe(true)
   })
 
-  it('stays on the right of the runway, near 1000 ft, and never breaks a limit', () => {
+  it('stays on its side of the runway, near 1000 ft above it, and never breaks a limit', () => {
     let session = skipAhead(s, startSession(s))
     let highest = 0
     let landedAt: number | undefined
@@ -130,6 +130,21 @@ describe('radio', () => {
     expect(session.phase).toBe('radio')
     expect(session.lineIndex).toBe(2)
   })
+  it('keeps flying while the pilot talks, on the same path, and waits at the next decision', () => {
+    const calling = skipAhead(s, chooseAction(s, at('downwind'), 'turn'))
+    let talking = calling
+    for (let i = 0; i < 50; i++) talking = tick(s, talking)
+    expect(talking.phase).toBe('radio')
+    expect(talking.flight.t).toBeCloseTo(calling.flight.t + 5)
+    for (let i = 0; i < 5000; i++) talking = tick(s, talking)
+    // However long the message takes, the next step starts from the same place.
+    expect(talking.flight).toEqual(at('abeam').flight)
+  })
+  it('stays where it is while the pilot talks on the ground', () => {
+    const waiting = chooseAction(s, at('holding-point'), 'wait')
+    expect(waiting.phase).toBe('radio')
+    expect(tick(s, waiting)).toBe(waiting)
+  })
   it('ignores a click that comes at the wrong time', () => {
     const session = at('take-off')
     expect(messagePassed(s, session)).toBe(session)
@@ -140,13 +155,13 @@ describe('radio', () => {
 
 describe('other data, same code', () => {
   const build = (exercise: Exercise, plane: Aircraft, field: Airfield) =>
-    buildScenario(exercise, exerciseTexts[ID]!, plane, field, maps.batumi!)
+    buildScenario(exercise, exerciseTexts[ID]!, plane, field, maps[field.map]!)
 
-  it('flies runway 31, circuit on the left', () => {
-    const wind = { ...exercises[ID]!.wind, value: { fromDeg: 310, kt: 8 } }
-    const other = build({ ...exercises[ID]!, runway: '31', wind }, aircraft.c172s!, airfields.batumi!)
-    expect(other.circuitSign).toBe(-1)
-    expect(other.interpolate('{side}')).toBe('gauche')
+  it('flies another airfield: Batumi, runway 13, circuit on the right', () => {
+    const wind = { ...exercises[ID]!.wind, value: { fromDeg: 130, kt: 8 } }
+    const other = build({ ...exercises[ID]!, runway: '13', airfield: 'batumi', wind }, aircraft.c172s!, airfields.batumi!)
+    expect(other.circuitSign).toBe(1)
+    expect(other.interpolate('{side}')).toBe('droite')
     expect(flyPerfectly(other).phase).toBe('finished')
   })
   it('flies a faster aircraft with a retractable gear', () => {
@@ -156,7 +171,7 @@ describe('other data, same code', () => {
       base.phases[name].value.gearDown = false
       base.phases[name].value.speedKt += 20
     }
-    const other = build(exercises[ID]!, base, airfields.batumi!)
+    const other = build(exercises[ID]!, base, airfields.kutaisi!)
     expect(at('downwind', other).flight.gearDown).toBe(false)
     expect(flyPerfectly(other).phase).toBe('finished')
   })

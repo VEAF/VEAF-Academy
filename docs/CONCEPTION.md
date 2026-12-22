@@ -1,0 +1,136 @@
+# Conception de VEAF-Academy
+
+**Conception faite pour la partie procédures** (interview de David, 2026-12-22). David a donné son accord pour l'essai jouable (« Première livraison ») le même jour ; la suite attend son avis.
+La reconnaissance vocale viendra plus tard.
+
+## L'idée
+
+L'app a deux objectifs (précisé par David le 2026-12-22) : entraîner les pilotes de la VEAF aux **communications radio** et aux **procédures**.
+
+**Les communications radio.**
+Le pilote parle, l'app comprend, vérifie son message et lui répond.
+Un contrôleur simulé joue l'ATC, l'AWACS ou le JTAC.
+
+**Les procédures.**
+Un schéma animé montre la situation et avance étape par étape.
+À chaque étape, le pilote décide de ce qu'il doit faire, puis il passe le message radio qui va avec.
+Exemples donnés par David :
+
+- l'intégration dans une CTR ;
+- le tour de piste ;
+- le schéma d'attaque au sol ;
+- le grinder CAP ;
+- le Wild Weasel et la SEAD.
+
+## Ce que David veut
+
+- **Langue** : le français d'abord, avec les termes aéronautiques et militaires tels qu'on les dit, souvent en anglais (« vent arrière », mais « Splash 3 »). L'anglais est secondaire.
+- **ATC** : approche, atterrissage en patrouille, break, tour de piste, IFR, VFR.
+- **AWACS** : contrôle de vol, interception, engagement air-sol.
+- **JTAC** : 9-line, contrôle d'engagement, contrôle de tir.
+- **Intégration** : une image Docker et un raccord au site (voir « L'app »).
+- **Radio** : réutiliser les briques de [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway).
+- **Contenu** : les documents de la vraie vie et ceux de la VEAF.
+
+## Les procédures en schémas animés : ce qui est décidé
+
+Les réponses viennent de David, sauf la section « Choix par défaut ».
+
+### L'app
+
+- **Autonome** : un dépôt public dans l'organisation VEAF, sous licence MIT, avec une image Docker. Elle ne vit pas dans le site : elle y serait trop liée à notre infrastructure pour servir hors VEAF.
+- **Hors VEAF** : elle marche sans compte, et la progression reste dans le navigateur. L'examen officiel demande un site raccordé.
+- **Raccord facultatif à un site**, veaf.org en premier. Il apporte :
+  - la connexion, sans second compte (ticket à usage unique, comme pour la passerelle SRS) ;
+  - les modules du pilote ;
+  - le renvoi des résultats d'examen vers sa fiche.
+
+### Les usages
+
+Réviser seul avant un vol, travailler en cours avec un instructeur qui projette le schéma, et valider un niveau.
+
+| Mode | Déroulement | En cas d'erreur |
+|---|---|---|
+| Entraînement | Schéma figé à chaque étape, ou sans arrêt | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
+| Examen blanc | Sans arrêt | Bilan à la fin |
+| Examen | Sans arrêt | Réussi, il inscrit « théorie acquise » ; l'instructeur valide ensuite en vol |
+
+### L'exercice
+
+- **Première procédure** : le tour de piste seul. Le break, le trafic et les imprévus, puis la patrouille viennent ensuite.
+- **À chaque étape** : le pilote choisit l'action, puis passe le message radio.
+- **Message radio**, du plus facile au plus difficile : le dire à voix haute et s'évaluer ; choisir une phrase ; assembler les éléments du message, avec des intrus.
+- **Écran** : le circuit vu de dessus, le profil d'altitude et un bandeau (vitesse, altitude, cap, train, volets).
+- **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
+- **Avion** : un avion léger pour apprendre, ou le module du pilote. Une fiche de valeurs par avion.
+- **Terrain** : Batumi. Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
+- **Validation du contenu** : David seul. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
+
+### Le son
+
+La bonne phrase est jouée avec l'effet radio de SRS (demande de David).
+
+L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway) est sous GPL-3.0 et repris du client SRS, avec ses deux fichiers de clics.
+Donc :
+
+- les phrases sont préparées d'avance : la voix de synthèse, puis l'effet de la passerelle, qui sert d'outil. Son code n'entre pas dans l'app ;
+- les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
+- chaque phrase existe aussi sans effet, pour qui la comprend mal.
+
+### Première livraison : un essai jouable
+
+À montrer à quelques pilotes avant d'aller plus loin :
+
+- le tour de piste seul, sans autre trafic, en avion léger, à Batumi, avec un vent fixe ;
+- l'entraînement sur schéma figé : on montre la conséquence d'une erreur, puis on reprend l'étape ;
+- les messages à dire ou à choisir, et la bonne phrase avec l'effet radio.
+
+### Ensuite
+
+1. Le reste de l'entraînement et l'examen blanc : sans arrêt, vivre avec l'erreur, assemblage du message, modules, vent au hasard.
+2. Le raccord au site et l'examen.
+3. Le break, puis les autres procédures. La passe air-sol est la mieux documentée côté VEAF.
+
+Plus tard, si possible : tracer sa trajectoire sur le schéma, et une vue 3D.
+
+### Choix par défaut, à changer si besoin
+
+- L'app est en français, avec les textes rangés à part pour permettre une traduction.
+- Le nom, choisi par David le 2026-12-22 : VEAF-Academy.
+
+## Ce qui est déjà préparé pour la partie vocale
+
+Dans [davidp57/boarding-pass](https://github.com/davidp57/boarding-pass) :
+
+- [`.backlog/COMMS/PRD.md`](https://github.com/davidp57/boarding-pass/blob/develop/.backlog/COMMS/PRD.md) : le prototype, la correction par éléments, les seuils de réussite, l'intégration à la VEAF, le contrôleur simulé sur SRS et les licences ;
+- [`.backlog/COMMS/MODES.md`](https://github.com/davidp57/boarding-pass/blob/develop/.backlog/COMMS/MODES.md) : les modes, et l'ordre de priorité des sources ;
+- cinq tickets, de la reconnaissance vocale à l'exercice de collationnement ;
+- [davidp57/boarding-pass#33](https://github.com/davidp57/boarding-pass/pull/33) : l'essai de reconnaissance vocale en français, étape 1, avec le script d'enregistrement.
+
+Les documents de travail restent chez David et ne se publient pas.
+
+Ce travail ne couvre que les communications radio.
+Les procédures et leurs schémas animés sont décrits plus haut.
+
+## Le risque principal : la reconnaissance vocale
+
+Premières mesures de la session qui a préparé le prototype, avec le glossaire donné en aide.
+Le seuil visé est de 90 % d'éléments justes.
+
+| Modèle Whisper | Son propre | Son radio |
+|---|---|---|
+| `medium` | 84 % | 75 % |
+| `small` | 80 % | 61 % |
+
+Aucun des deux n'atteint le seuil.
+Ces mesures portent sur des **voix de synthèse seulement**.
+La durée, la mémoire et les vraies voix ne sont pas mesurées.
+
+## Pour reprendre la partie vocale
+
+1. Faire enregistrer les phrases par David et un ou deux pilotes.
+2. Refaire les mesures sur ces voix.
+3. Décider si on continue.
+4. L'ajouter à l'app décrite plus haut, comme quatrième façon de passer un message.
+
+Idée d'origine : [VEAF/website-2026#358](https://github.com/VEAF/website-2026/issues/358).

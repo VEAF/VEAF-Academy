@@ -150,9 +150,12 @@ export function tick(s: Scenario, session: Session): Session {
 /** Longest time between two decisions, in simulated seconds. Beyond that, the data are wrong. */
 const PATIENCE_S = 600
 
-/** Goes straight to the next moment that needs the pilot. */
-export function skipAhead(s: Scenario, session: Session): Session {
-  for (let i = 0; i < PATIENCE_S / STEP_S && onItsWay(session); i++) session = tick(s, session)
+/** Goes straight to the next moment that needs the pilot. `visit` sees what happens on the way. */
+export function skipAhead(s: Scenario, session: Session, visit?: (session: Session) => void): Session {
+  for (let i = 0; i < PATIENCE_S / STEP_S && onItsWay(session); i++) {
+    session = tick(s, session)
+    visit?.(session)
+  }
   if (onItsWay(session)) throw new Error(`Step ${currentStep(s, session).id}: the aircraft never gets there`)
   return session
 }

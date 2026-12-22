@@ -14,7 +14,7 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 ## Architecture
 
 - `src/sim`: flight model. `step(state, orders, world)` moves the aircraft by 0.1 s.
-- `src/exercise`: exercise engine. A state machine turns the pilot's choices into orders, and rewinds after a mistake.
+- `src/exercise`: exercise engine. A state machine turns the pilot's choices into orders, and rewinds after a mistake. `history.ts` keeps the film of the exercise for the time bar.
 - `src/audio/lines.ts`: which sentence goes with which sound file. `player.ts` plays them.
 - `src/components`: Vue interface, SVG charts.
 - `src/data`: aircraft, airfields, maps, exercises, French texts, sources. `schema.ts` describes them.

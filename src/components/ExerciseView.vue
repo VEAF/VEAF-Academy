@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { spokenLine, type SpokenLine } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { flyPerfectly } from '../exercise/reference'
+import * as history from '../exercise/history'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { STEP_S } from '../sim/flight'
@@ -12,6 +13,7 @@ import CircuitChart from './CircuitChart.vue'
 import InstrumentBand from './InstrumentBand.vue'
 import RadioExchange from './RadioExchange.vue'
 import RadioPanel from './RadioPanel.vue'
+import TimeBar from './TimeBar.vue'
 
 const props = defineProps<{ scenario: Scenario }>()
 const s = props.scenario
@@ -23,6 +25,12 @@ const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
 const readingTime = (lines: { text: string }[]) => 1500 + 60 * lines.reduce((n, l) => n + l.text.length, 0)
 
 const session = shallowRef(engine.startSession(s))
+const film = shallowRef(history.record([], session.value))
+/** Index in the film of the past moment being looked at. Nothing: the present, and the exercise goes on. */
+const past = ref<number>()
+/** What is drawn. The exercise itself is always `session`. */
+const view = computed(() => (past.value === undefined ? session.value : film.value[past.value]!.session))
+watch(session, (now) => (film.value = history.record(film.value, now)), { flush: 'sync' })
 const seed = ref(Math.floor(Math.random() * 1e6))
 const showReference = ref(true)
 const player = usePlayer()
@@ -56,7 +64,7 @@ let last = 0
 let owed = 0
 function onFrame(now: number) {
   const phase = session.value.phase
-  if (engine.isMoving(s, session.value) && phase in PACE) {
+  if (past.value === undefined && engine.isMoving(s, session.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * PACE[phase as keyof typeof PACE]
     let next = session.value
@@ -79,17 +87,17 @@ onBeforeUnmount(() => {
 })
 
 // --- What is on screen -------------------------------------------------------------------------
-const stepIndex = computed(() => session.value.stepIndex)
+const stepIndex = computed(() => view.value.stepIndex)
 const step = computed(() => s.exercise.steps[stepIndex.value]!)
 const texts = computed(() => s.texts.steps[step.value.id]!)
 const titles = s.exercise.steps.map((x) => s.texts.steps[x.id]?.title ?? x.id)
 const options = computed(() => engine.shuffled(step.value.options, seed.value + stepIndex.value))
 const mistake = computed(() => {
-  const id = session.value.mistake?.optionId
+  const id = view.value.mistake?.optionId
   return id ? texts.value.options[id] : undefined
 })
 /** True between the right decision and the end of the step. */
-const decided = computed(() => session.value.phase === 'flying' && session.value.next === 'radio')
+const decided = computed(() => view.value.phase === 'flying' && view.value.next === 'radio')
 /** The step the aircraft is flying: after a step without a message, the next one has already begun. */
 const flownIndex = computed(() => {
   const before = s.exercise.steps[stepIndex.value - 1]
@@ -103,37 +111,75 @@ const praise = computed(() => {
   return { explain: about.options[all.find((o) => o.correct)!.id]!.explain, silence: about.silence }
 })
 const line = computed(() => engine.currentLine(s, session.value))
-/** How many lines have been said in this step. */
-const saidCount = computed(() => (session.value.phase === 'radio' || session.value.phase === 'radioDone' ? session.value.lineIndex : 0))
-/** The lines themselves. The session changes at every frame: this list only when a line is added. */
-const said = computed(() => (texts.value.radio ?? []).slice(0, saidCount.value).map((l) => spokenLine(s, l)))
+const linesOf = (index: number, count?: number): SpokenLine[] =>
+  (s.texts.steps[s.exercise.steps[index]!.id]!.radio ?? []).slice(0, count).map((l) => spokenLine(s, l))
+const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
+// The session changes at every frame. These numbers do not, nor do the lists made from them.
+const liveStep = computed(() => session.value.stepIndex)
+const liveCount = computed(() => (onRadio(session.value) ? session.value.lineIndex : 0))
+/** The lines said in the present step. */
+const said = computed(() => linesOf(liveStep.value, liveCount.value))
+const viewPhase = computed(() => view.value.phase)
+const viewLine = computed(() => view.value.lineIndex)
+/** The lines on screen. The last exchange stays readable until the next decision. */
+const exchange = computed(() => {
+  if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(stepIndex.value, viewLine.value)
+  const before = s.exercise.steps[stepIndex.value - 1]
+  return viewPhase.value === 'flying' && !decided.value && before?.radioAt ? linesOf(stepIndex.value - 1) : []
+})
 const errors = computed(() =>
   session.value.scores
     .map((score, i) => ({ ...score, title: titles[i] }))
     .filter((x) => x.actionErrors + x.radioErrors > 0),
 )
 
-/** The last exchange stays readable until the next decision. */
-const lastSaid = shallowRef<SpokenLine[]>([])
-
 // The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
 // After the last line, the exercise goes on by itself.
 let sayAloudFirst = false
 let leaving: ReturnType<typeof setTimeout> | undefined
+function leaveRadioSoon(delay = 600) {
+  clearTimeout(leaving)
+  leaving = setTimeout(() => (session.value = engine.leaveRadio(s, session.value)), delay)
+}
+/** True while the exercise jumps to another moment: nothing has just been said. */
+let jumping = false
 watch(said, async (now, before) => {
-  if (now.length <= before.length) return
-  lastSaid.value = now
+  if (jumping || now.length <= before.length) return
   const fresh = now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst)
   sayAloudFirst = false
   const heard = await player.autoPlay(fresh)
-  if (session.value.phase !== 'radioDone' || said.value !== now) return
-  clearTimeout(leaving)
-  leaving = setTimeout(() => (session.value = engine.leaveRadio(s, session.value)), heard || !fresh.length ? 600 : readingTime(fresh))
+  if (past.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
+  leaveRadioSoon(heard || !fresh.length ? 600 : readingTime(fresh))
 })
+
+// --- Going back --------------------------------------------------------------------------------
+function look(index: number | undefined) {
+  if (index === undefined) return backToPresent()
+  if (past.value === undefined) {
+    clearTimeout(leaving)
+    player.stop()
+  }
+  past.value = index
+}
+function backToPresent() {
+  if (past.value === undefined) return
+  past.value = undefined
+  player.stop()
+  if (session.value.phase === 'radioDone') leaveRadioSoon()
+}
+async function resumeHere() {
+  if (past.value === undefined) return
+  film.value = history.resumeFrom(film.value, past.value)
+  jumping = true
+  session.value = film.value.at(-1)!.session
+  backToPresent()
+  await nextTick()
+  jumping = false
+}
 
 // Keyboard and screen reader users follow the exercise from one phase to the next.
 watch(
-  () => `${session.value.stepIndex}/${session.value.phase}/${session.value.lineIndex}`,
+  () => `${past.value === undefined}/${session.value.stepIndex}/${session.value.phase}/${session.value.lineIndex}`,
   async () => {
     await nextTick()
     heading.value?.focus({ preventScroll: true })
@@ -142,7 +188,7 @@ watch(
 )
 
 const choose = (id: string) => (session.value = engine.chooseAction(s, session.value, id))
-const skip = () => (session.value = engine.skipAhead(s, session.value))
+const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = () => (session.value = engine.messageMissed(session.value))
 function passed(alreadyHeard: boolean) {
@@ -151,7 +197,7 @@ function passed(alreadyHeard: boolean) {
 }
 function restart() {
   seed.value++
-  lastSaid.value = []
+  film.value = []
   session.value = engine.startSession(s)
 }
 </script>
@@ -163,11 +209,12 @@ function restart() {
       <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line max-lg:portrait:sticky max-lg:portrait:top-0 lg:min-h-0 lg:flex-1 lg:rounded-b-none lg:border-b-0">
         <div class="h-[34dvh] min-h-52 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
-            :scenario="s" :flight="session.flight" :trail="session.trail" :reference="reference"
-            :show-reference="showReference" :mistake-from="session.mistake?.resume.trail.length"
+            :scenario="s" :flight="view.flight" :trail="view.trail" :reference="reference"
+            :show-reference="showReference" :mistake-from="view.mistake?.resume.trail.length"
           />
         </div>
-        <InstrumentBand :scenario="s" :flight="session.flight" />
+        <InstrumentBand :scenario="s" :flight="view.flight" />
+        <TimeBar :film="film" :titles="titles" :shown="past" @look="look" />
       </div>
       <!-- Folded on a phone, always open on a large screen. -->
       <details class="group overflow-hidden rounded-md border border-line bg-paper lg:rounded-t-none lg:border-t-0" :open="wide">
@@ -177,8 +224,8 @@ function restart() {
         </summary>
         <div class="h-28 lg:h-32">
           <AltitudeProfile
-            :scenario="s" :trail="session.trail" :altitude-ft="session.flight.altitudeFt" :reference="reference"
-            :show-reference="showReference" :mistake-from="session.mistake?.resume.trail.length"
+            :scenario="s" :trail="view.trail" :altitude-ft="view.flight.altitudeFt" :reference="reference"
+            :show-reference="showReference" :mistake-from="view.mistake?.resume.trail.length"
           />
         </div>
       </details>
@@ -187,22 +234,42 @@ function restart() {
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
       <div class="border-b border-line px-4 pb-3 pt-3 sm:px-5">
         <p class="mb-1.5 text-sm text-ink-soft">
-          {{ format(ui.step, { n: session.stepIndex + 1, total: titles.length }) }}
+          {{ format(ui.step, { n: stepIndex + 1, total: titles.length }) }}
         </p>
         <ol class="flex gap-1" aria-hidden="true">
           <li
             v-for="(title, i) in titles" :key="title" class="h-1.5 flex-1 rounded-full" :title="title"
-            :class="i < session.stepIndex || session.phase === 'finished' ? 'bg-ink' : i === session.stepIndex ? 'bg-magenta' : 'bg-line'"
+            :class="i < stepIndex || view.phase === 'finished' ? 'bg-ink' : i === stepIndex ? 'bg-magenta' : 'bg-line'"
           ></li>
         </ol>
       </div>
 
       <div class="min-h-0 flex-1 px-4 py-4 sm:px-5 lg:overflow-y-auto">
-        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(34dvh+8.5rem)]">
-          {{ session.phase === 'finished' ? ui.finishedTitle : texts.title }}
+        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(34dvh+12rem)]">
+          {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
-        <template v-if="session.phase === 'decision'">
+        <template v-if="past !== undefined">
+          <p v-if="view.phase === 'decision'" class="mb-4">{{ s.interpolate(texts.situation) }}</p>
+          <template v-if="mistake">
+            <p class="mb-1 font-bold">{{ ui.yourChoice }}</p>
+            <p class="mb-3">{{ s.interpolate(mistake.text) }}</p>
+            <div class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
+              <p class="mb-1 font-bold">{{ ui.correction }}</p>
+              <p>{{ s.interpolate(mistake.explain) }}</p>
+            </div>
+          </template>
+          <p v-if="praise" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
+          <RadioExchange v-if="exchange.length" :lines="exchange" @listen="(l) => player.play([l])" />
+          <p role="status" class="mb-3 text-ink-soft">{{ ui.past }}</p>
+          <div class="mb-3 grid gap-2">
+            <button type="button" class="btn-main" @click="resumeHere">{{ ui.resumeHere }}</button>
+            <button type="button" class="btn-second" @click="backToPresent">{{ ui.backToPresent }}</button>
+          </div>
+          <p class="text-sm text-ink-soft">{{ ui.resumeHint }}</p>
+        </template>
+
+        <template v-else-if="session.phase === 'decision'">
           <p class="mb-4">{{ s.interpolate(texts.situation) }}</p>
           <p class="mb-3 font-bold">{{ s.interpolate(texts.question) }}</p>
           <div class="grid gap-2">
@@ -213,7 +280,7 @@ function restart() {
         </template>
 
         <template v-else-if="session.phase === 'flying'">
-          <RadioExchange v-if="!praise && lastSaid.length" :lines="lastSaid" @listen="(l) => player.play([l])" />
+          <RadioExchange v-if="!praise && exchange.length" :lines="exchange" @listen="(l) => player.play([l])" />
           <template v-if="praise">
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
@@ -238,7 +305,7 @@ function restart() {
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
-          <RadioExchange v-if="said.length" :lines="said" aria-live="polite" @listen="(l) => player.play([l])" />
+          <RadioExchange v-if="exchange.length" :lines="exchange" aria-live="polite" @listen="(l) => player.play([l])" />
           <RadioPanel
             v-if="line" v-model:mode="mode" :scenario="s" :line="line" :seed="seed + session.stepIndex * 10 + session.lineIndex"
             :player="player" @missed="missed" @passed="passed"

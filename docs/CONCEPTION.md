@@ -90,6 +90,10 @@ Donc :
 1. Le reste de l'entraînement et l'examen blanc : sans arrêt, vivre avec l'erreur, assemblage du message, modules, vent au hasard.
 2. Le raccord au site et l'examen.
 3. Le break, puis les autres procédures. La passe air-sol est la mieux documentée côté VEAF.
+4. Le poste de pilotage (demande de David, 2026-12-22) :
+   - **Instruments à aiguilles** : badin et altimètre d'abord, soignés, à la place des chiffres du bandeau.
+   - **Radio à régler** : le pilote affiche lui-même la fréquence avant de parler. Le modèle est une radio classique, comme l'UHF de l'A-10. Un message passé sur une mauvaise fréquence reste sans réponse.
+   - **Deux radios à gérer** : par exemple la tour en VHF et l'AWACS en UHF. Le pilote choisit sur laquelle il parle, et écoute les deux.
 
 Plus tard, si possible : tracer sa trajectoire sur le schéma, et une vue 3D.
 

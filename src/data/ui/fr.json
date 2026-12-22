@@ -31,7 +31,7 @@
     "remove": "Retirer : {label}",
     "send": "Émettre",
     "clear": "Tout effacer",
-    "slow": "Pendant ce temps, l'avion vole à vitesse ×{rate}.",
+    "slow": "Tant que vous préparez votre message, le temps passe à ×{rate}.",
     "keys": "Au clavier : un chiffre pour choisir, Échap pour fermer.",
     "keysCompose": "Au clavier : un chiffre pour poser, Retour arrière pour retirer, Entrée pour émettre."
   },

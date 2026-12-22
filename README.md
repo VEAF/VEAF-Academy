@@ -2,8 +2,12 @@
 
 S'entraîner aux procédures de vol et aux communications radio sur DCS World, avec des schémas animés.
 
-Le schéma avance étape par étape.
-À chaque étape, le pilote décide de ce qu'il doit faire, puis passe le message radio qui va avec.
+Il y a deux façons de s'entraîner :
+
+- **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis passe le message radio qui va avec.
+- **Temps réel** : l'avion fait le tour seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio, et doit savoir quand parler et quoi dire. Il choisit une phrase (niveau 1) ou la compose avec des étiquettes (niveau 2).
+
+Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
 
 **État : premier essai jouable.** C'est un tour de piste à Kutaisi, seul, en Cessna 172S.
 

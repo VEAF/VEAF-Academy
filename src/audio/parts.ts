@@ -27,13 +27,14 @@ export function piecesOf(files: string[], effect: boolean): Piece[] {
 export function place(pieces: Pick<Piece, 'lead' | 'tail'>[], durations: number[]): Placed[] {
   const { gap } = PART
   let voiceAt = pieces[0]?.lead ?? 0
+  let fadeIn: Placed['fadeIn']
   return pieces.map(({ lead, tail }, i) => {
     const start = voiceAt - lead
     const voiceEnd = start + durations[i]! - tail
-    const placed: Placed = { start }
-    if (i > 0) placed.fadeIn = { at: voiceAt - gap, for: gap }
-    if (i < pieces.length - 1) placed.fadeOut = { at: voiceEnd, for: gap }
+    const fadeOut = i < pieces.length - 1 ? { at: voiceEnd, for: gap } : undefined
+    const placed = { start, fadeIn, fadeOut }
     voiceAt = voiceEnd + gap
+    fadeIn = fadeOut
     return placed
   })
 }

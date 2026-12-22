@@ -113,6 +113,46 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 
 Le tour actuel, volé sans erreur, dure 367 secondes de vol.
 
+### Le temps réel : comment c'est fait
+
+Ces choix complètent les décisions de David.
+Ils restent à valider.
+
+**Les fenêtres.**
+Chaque message a une fenêtre, décrite par `calls` dans le fichier de l'exercice.
+Elle est comptée en secondes de vol : ralentir le temps laisse donc plus de temps pour parler.
+
+| Message | Début | Fin |
+|---|---|---|
+| Prêt au départ | dès le début | 30 s plus tard |
+| Vent arrière | établi en vent arrière | travers du seuil |
+| Base | établi en base | dernier virage |
+| Finale | dans l'axe | 200 ft du sol |
+| Piste dégagée | sorti de la piste | 20 s plus tard |
+| Réponse à la tour | la tour a fini de parler | 12 s plus tard |
+
+**Les erreurs.**
+
+- Un message faux ou trop tôt ne reçoit pas de réponse. La tour ne le corrige pas : aucune phrase n'a été inventée pour elle. Dans la réalité, le contrôleur corrige un collationnement faux (SERA.8015 e) 3)).
+- Un message juste mais trop tard reçoit sa réponse, et l'erreur est comptée.
+- Un message est oublié quand l'avion arrive à l'échange suivant. Si la tour n'a pas été appelée, elle ne demande rien : la réponse qui manque n'est pas une erreur.
+- En exercice, « Recommencer ce message » ramène l'avion un peu avant. L'erreur reste dans le bilan.
+
+**Les autorisations.**
+L'avion ne décolle pas sans autorisation : il reste au point d'attente, puis l'exercice s'arrête.
+Il décolle après le collationnement, ou à la fin du délai si le pilote l'oublie.
+Sans autorisation d'atterrir, l'exercice s'arrête à 200 ft du sol.
+
+**L'examen blanc.**
+Le nom de l'étape, le circuit de référence et le texte des messages sont cachés.
+Le texte s'affiche seulement si le son est coupé ou en panne.
+
+**Les étiquettes.**
+Le son d'une étiquette n'a pas de clic de micro.
+Avec l'effet radio, il commence et finit par 0,2 s de bruit de fond.
+L'app fond la fin d'une étiquette dans le début de la suivante : les voix sont à 0,12 s l'une de l'autre, et le bruit ne s'arrête pas.
+Les deux clics sont deux sons à part.
+
 ### Choix par défaut, à changer si besoin
 
 - L'app est en français, avec les textes rangés à part pour permettre une traduction.

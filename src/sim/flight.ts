@@ -1,4 +1,4 @@
-import { clamp, cosDeg, FT_TO_M, KT_TO_MS, norm360, onAxis, sinDeg, turnTo, type Axis, type Point } from './geo'
+import { clamp, cosDeg, KT_TO_MS, norm360, onAxis, sinDeg, turnTo, type Axis, type Point } from './geo'
 
 /** What the flight model needs to know about an aircraft: plain numbers, taken from its data sheet. */
 export interface Performance {
@@ -150,7 +150,7 @@ function turn(state: FlightState, orders: Orders, world: World): number {
 }
 
 function linedUp(state: FlightState, runway: Axis): boolean {
-  return Math.abs(onAxis(runway, state).right) < 4 && Math.abs(turnTo(state.headingDeg, runway.deg)) < 4
+  return Math.abs(onAxis(runway, state).right) < 8 && Math.abs(turnTo(state.headingDeg, runway.deg)) < 15
 }
 
 function nextSpeed(state: FlightState, orders: Orders, world: World): number {
@@ -216,7 +216,3 @@ export function step(state: FlightState, orders: Orders, world: World): FlightSt
 }
 
 export const heightFt = (state: FlightState, world: World) => state.altitudeFt - world.elevationFt
-
-/** Slope of a descent, in degrees. Used by tests and by the profile. */
-export const slopeDeg = (heightInFt: number, distanceM: number) =>
-  (Math.atan2(heightInFt * FT_TO_M, distanceM) * 180) / Math.PI

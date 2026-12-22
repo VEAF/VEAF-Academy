@@ -25,6 +25,10 @@ function must<T>(value: T | undefined, what: string): T {
   return value
 }
 
+/** French typography: no line break inside a number, before its unit, or next to « » : ? ! */
+const noBreak = (text: string) =>
+  text.replace(/(\d) (?=\d{3}\b|ft\b|kt\b)/g, '$1\u00a0').replace(/ (?=[»:;?!])/g, '\u00a0').replace(/« /g, '«\u00a0')
+
 export function buildScenario(
   exercise: Exercise,
   texts: ExerciseTexts,
@@ -94,7 +98,8 @@ export function buildScenario(
         bankDeg: plane.bankDeg.value,
       },
     },
-    interpolate: (text) => text.replace(/\{([\w.]+)\}/g, (_, key: string) => must(values[key], `placeholder {${key}}`)),
+    interpolate: (text) =>
+      noBreak(text.replace(/\{([\w.]+)\}/g, (_, key: string) => must(values[key], `placeholder {${key}}`))),
   }
 }
 

@@ -116,6 +116,7 @@ watch(
   async () => {
     await nextTick()
     heading.value?.focus({ preventScroll: true })
+    if (!wide.value) heading.value?.scrollIntoView({ block: 'nearest' })
   },
 )
 
@@ -138,18 +139,24 @@ function restart() {
 </script>
 
 <template>
-  <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <div class="flex min-h-0 flex-col overflow-hidden rounded-md border border-line">
-      <div class="h-[42dvh] min-h-64 lg:h-auto lg:min-h-0 lg:flex-1">
-        <CircuitChart
-          :scenario="s" :flight="session.flight" :trail="session.trail" :reference="reference"
-          :show-reference="showReference" :mistake-from="session.mistake?.resume.trail.length"
-        />
+  <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
+    <div class="contents min-h-0 flex-col lg:flex">
+      <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
+      <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line max-lg:portrait:sticky max-lg:portrait:top-0 lg:min-h-0 lg:flex-1 lg:rounded-b-none lg:border-b-0">
+        <div class="h-[34dvh] min-h-52 lg:h-auto lg:min-h-0 lg:flex-1">
+          <CircuitChart
+            :scenario="s" :flight="session.flight" :trail="session.trail" :reference="reference"
+            :show-reference="showReference" :mistake-from="session.mistake?.resume.trail.length"
+          />
+        </div>
+        <InstrumentBand :scenario="s" :flight="session.flight" />
       </div>
-      <InstrumentBand :scenario="s" :flight="session.flight" />
       <!-- Folded on a phone, always open on a large screen. -->
-      <details class="bg-paper" :open="wide">
-        <summary class="flex min-h-11 cursor-pointer items-center px-3 text-sm font-bold lg:hidden">{{ ui.profile }}</summary>
+      <details class="group overflow-hidden rounded-md border border-line bg-paper lg:rounded-t-none lg:border-t-0" :open="wide">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between px-4 text-sm font-bold lg:hidden">
+          {{ ui.profile }}
+          <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" class="group-open:rotate-180"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
+        </summary>
         <div class="h-28 lg:h-32">
           <AltitudeProfile
             :scenario="s" :trail="session.trail" :altitude-ft="session.flight.altitudeFt" :reference="reference"
@@ -173,7 +180,7 @@ function restart() {
       </div>
 
       <div class="min-h-0 flex-1 px-4 py-4 sm:px-5 lg:overflow-y-auto">
-        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold">
+        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(34dvh+8.5rem)]">
           {{ session.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 

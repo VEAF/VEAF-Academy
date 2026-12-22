@@ -14,7 +14,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
-from piper import PiperVoice, SynthesisConfig
+from piper_tts import PiperVoice, SynthesisConfig
 from srs_gateway import radio_effect
 from srs_gateway.audio import resample
 from srs_gateway.protocol import SAMPLE_RATE, Modulation
@@ -51,7 +51,7 @@ def main(work: Path) -> None:
     for who, v in jobs["voices"].items():
         voice = PiperVoice.load(Path(jobs["voices_dir"]) / f"{v['model']}.onnx")
         speaker = voice.config.speaker_id_map[v["speaker"]] if v["speaker"] else None
-        voices[who] = (voice, v["model"], SynthesisConfig(speaker_id=speaker))
+        voices[who] = (voice, v["model"], SynthesisConfig(speaker_id=speaker, length_scale=voice.config.length_scale * v["slowdown"]))
 
     for line in jobs["lines"]:
         voice, model, config = voices[line["who"]]

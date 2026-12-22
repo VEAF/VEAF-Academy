@@ -15,7 +15,7 @@
       "options": [
         { "id": "wait", "correct": true, "orders": [{ "do": "hold" }] },
         { "id": "line-up", "orders": [{ "do": "lineUp" }], "showForS": 30 },
-        { "id": "take-off", "orders": [{ "do": "takeoff" }], "showForS": 34 }
+        { "id": "take-off", "orders": [{ "do": "takeoff" }], "showForS": 45 }
       ],
       "radioAt": "now"
     },

@@ -34,15 +34,17 @@ const usual = bounds(props.reference)
 const view = computed(() => {
   const plane = props.flight
   const room = 500
+  // On a narrow chart, the wind label would cover the circuit.
+  const top = size.width < 480 ? 40 : 0
   const b = {
     minX: Math.min(usual.minX, plane.x) - room,
     maxX: Math.max(usual.maxX, plane.x) + room,
     minY: Math.min(usual.minY, plane.y) - room,
     maxY: Math.max(usual.maxY, plane.y) + room,
   }
-  const scale = Math.min(size.width / (b.maxX - b.minX), size.height / (b.maxY - b.minY))
+  const scale = Math.min(size.width / (b.maxX - b.minX), (size.height - top) / (b.maxY - b.minY))
   const x0 = size.width / 2 - ((b.minX + b.maxX) / 2) * scale
-  const y0 = size.height / 2 + ((b.minY + b.maxY) / 2) * scale
+  const y0 = (size.height + top) / 2 + ((b.minY + b.maxY) / 2) * scale
   return { scale, px: (p: Point) => ({ x: x0 + p.x * scale, y: y0 - p.y * scale }) }
 })
 
@@ -134,12 +136,12 @@ const mile = computed(() => 1852 * view.value.scale)
       />
       <text :x="strip.name.x" :y="strip.name.y" class="chart-text font-bold" dy="0.35em">{{ s.exercise.runway }}</text>
 
+      <path :d="path([...flown, ...(mistakeFrom === undefined ? [flight] : [])])" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
+      <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
+
       <template v-if="showReference">
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
-
-      <path :d="path([...flown, ...(mistakeFrom === undefined ? [flight] : [])])" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
-      <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
 
       <g :transform="`translate(${plane.x} ${plane.y}) rotate(${flight.headingDeg})`">
         <path

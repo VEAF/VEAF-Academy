@@ -34,8 +34,8 @@ GATEWAY = "srs-gateway @ git+https://github.com/VEAF/VEAF-SRS-Gateway@7a1981f03d
 VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR"
 # Licences: public/audio/LICENSE.md. Do not add a voice without checking its own.
 VOICES = {
-    "pilot": {"model": "fr_FR-siwis-medium", "path": "siwis/medium", "speaker": None},
-    "tower": {"model": "fr_FR-upmc-medium", "path": "upmc/medium", "speaker": "pierre"},
+    "pilot": {"model": "fr_FR-siwis-medium", "path": "siwis/medium", "speaker": None, "slowdown": 1.0},
+    "tower": {"model": "fr_FR-upmc-medium", "path": "upmc/medium", "speaker": "pierre", "slowdown": 1.2},
 }
 RATE = 16_000
 

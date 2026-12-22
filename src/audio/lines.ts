@@ -5,14 +5,14 @@ export interface SpokenLine {
   who: 'pilot' | 'tower'
   /** The words on screen. */
   text: string
-  /** The same words, with the callsign written the way it is said. */
+  /** The same words, written for the synthetic voice: spoken callsign, and a pause inside the wind. */
   spoken: string
 }
 
 export function spokenLine(s: Scenario, line: RadioLine): SpokenLine {
   const text = s.interpolate(line.who === 'tower' ? line.text : sentence(line))
   const { short, spoken } = s.exercise.callsign.value
-  return { who: line.who, text, spoken: text.replaceAll(short, spoken) }
+  return { who: line.who, text, spoken: text.replaceAll(short, spoken).replace(/degrés (?=\d)/, 'degrés, ') }
 }
 
 export const allSpokenLines = (s: Scenario): SpokenLine[] =>

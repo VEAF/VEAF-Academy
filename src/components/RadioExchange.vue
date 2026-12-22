@@ -1,9 +1,8 @@
-<script setup lang="ts">
-import type { SpokenLine } from '../audio/lines'
+<script setup lang="ts" generic="T extends { who: 'pilot' | 'tower'; text: string }">
 import { ui } from '../ui'
 
-defineProps<{ lines: SpokenLine[] }>()
-const emit = defineEmits<{ listen: [line: SpokenLine] }>()
+defineProps<{ lines: T[] }>()
+const emit = defineEmits<{ listen: [line: T] }>()
 </script>
 
 <template>

@@ -8,12 +8,12 @@ import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
-import AltitudeProfile from './AltitudeProfile.vue'
-import CircuitChart from './CircuitChart.vue'
-import InstrumentBand from './InstrumentBand.vue'
+import FlightDisplay from './FlightDisplay.vue'
 import RadioExchange from './RadioExchange.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
+import { useWideScreen } from './useSize'
+import { useStored } from './useStored'
 
 const props = defineProps<{ scenario: Scenario }>()
 const s = props.scenario
@@ -50,27 +50,9 @@ const showReference = ref(true)
 const player = usePlayer()
 const heading = ref<HTMLElement>()
 
-/** Same limit as the `lg:` classes of the template. */
-const wideScreen = window.matchMedia('(width >= 64rem)')
-const wide = ref(wideScreen.matches)
-const onResize = () => (wide.value = wideScreen.matches)
+const wide = useWideScreen()
 
-const MODE_KEY = 'veaf-academy.radio-mode'
-const readMode = () => {
-  try {
-    return localStorage.getItem(MODE_KEY) === 'say' ? 'say' : 'choose'
-  } catch {
-    return 'choose' // Storage blocked by the browser: the choice lasts as long as the page.
-  }
-}
-const mode = ref<'say' | 'choose'>(readMode())
-watch(mode, (value) => {
-  try {
-    localStorage.setItem(MODE_KEY, value)
-  } catch {
-    // Same as above.
-  }
-})
+const mode = useStored('radio-mode', ['choose', 'say'])
 
 // --- The clock ---------------------------------------------------------------------------------
 let frame = 0
@@ -89,12 +71,10 @@ function onFrame(now: number) {
   frame = requestAnimationFrame(onFrame)
 }
 onMounted(() => {
-  wideScreen.addEventListener('change', onResize)
   last = performance.now()
   frame = requestAnimationFrame(onFrame)
 })
 onBeforeUnmount(() => {
-  wideScreen.removeEventListener('change', onResize)
   cancelAnimationFrame(frame)
   clearTimeout(leaving)
   player.stop()
@@ -219,32 +199,9 @@ function restart() {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <div class="contents min-h-0 flex-col lg:flex">
-      <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
-      <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line max-lg:portrait:sticky max-lg:portrait:top-0 lg:min-h-0 lg:flex-1 lg:rounded-b-none lg:border-b-0">
-        <div class="h-[34dvh] min-h-52 lg:h-auto lg:min-h-0 lg:flex-1">
-          <CircuitChart
-            :scenario="s" :flight="view.flight" :trail="view.trail" :reference="reference"
-            :show-reference="showReference" :mistake-from="view.mistake?.resume.trail.length"
-          />
-        </div>
-        <InstrumentBand :scenario="s" :flight="view.flight" />
-        <TimeBar :film="whole" :titles="titles" :present="present" :shown="shown" @look="look" />
-      </div>
-      <!-- Folded on a phone, always open on a large screen. -->
-      <details class="group overflow-hidden rounded-md border border-line bg-paper lg:rounded-t-none lg:border-t-0" :open="wide">
-        <summary class="flex min-h-11 cursor-pointer items-center justify-between px-4 text-sm font-bold lg:hidden">
-          {{ ui.profile }}
-          <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" class="group-open:rotate-180"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
-        </summary>
-        <div class="h-28 lg:h-32">
-          <AltitudeProfile
-            :scenario="s" :trail="view.trail" :altitude-ft="view.flight.altitudeFt" :reference="reference"
-            :show-reference="showReference" :mistake-from="view.mistake?.resume.trail.length"
-          />
-        </div>
-      </details>
-    </div>
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :reference="reference" :show-reference="showReference" :mistake-from="view.mistake?.resume.trail.length">
+      <TimeBar :film="whole" :titles="titles" :present="present" :shown="shown" @look="look" />
+    </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
       <div class="border-b border-line px-4 pb-3 pt-3 sm:px-5">

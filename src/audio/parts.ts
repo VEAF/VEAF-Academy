@@ -1,0 +1,80 @@
+import { CLICKS, PART } from './lines'
+
+/** One sound to put after another: how much of it is only a margin, on each side. */
+interface Piece {
+  file: string
+  lead: number
+  tail: number
+}
+
+/** When a piece plays. Times in seconds from the beginning. */
+export interface Placed {
+  start: number
+  /** It takes over from the piece before, which fades out meanwhile. */
+  fadeIn?: { at: number; for: number }
+  fadeOut?: { at: number; for: number }
+}
+
+/** The labels, with a click of the microphone on both sides when they go through the radio. */
+export function piecesOf(files: string[], effect: boolean): Piece[] {
+  const { margin } = PART
+  const pieces = files.map((file) => ({ file, lead: margin, tail: margin }))
+  if (!effect) return pieces
+  return [{ file: CLICKS.press, lead: 0, tail: margin }, ...pieces, { file: CLICKS.release, lead: margin, tail: 0 }]
+}
+
+/** Puts the voices `PART.gap` apart. `durations` are those of the whole sounds, margins included. */
+export function place(pieces: Pick<Piece, 'lead' | 'tail'>[], durations: number[]): Placed[] {
+  const { gap } = PART
+  let voiceAt = pieces[0]?.lead ?? 0
+  return pieces.map(({ lead, tail }, i) => {
+    const start = voiceAt - lead
+    const voiceEnd = start + durations[i]! - tail
+    const placed: Placed = { start }
+    if (i > 0) placed.fadeIn = { at: voiceAt - gap, for: gap }
+    if (i < pieces.length - 1) placed.fadeOut = { at: voiceEnd, for: gap }
+    voiceAt = voiceEnd + gap
+    return placed
+  })
+}
+
+let context: AudioContext | undefined
+const decoded = new Map<string, Promise<AudioBuffer>>()
+
+function load(audio: AudioContext, file: string): Promise<AudioBuffer> {
+  const known = decoded.get(file)
+  if (known) return known
+  const buffer = fetch(`${import.meta.env.BASE_URL}audio/${file}`).then(async (answer) => {
+    if (!answer.ok) throw new Error(`${file}: ${answer.status}`)
+    return audio.decodeAudioData(await answer.arrayBuffer())
+  })
+  // Another try later, if it failed.
+  buffer.catch(() => decoded.delete(file))
+  decoded.set(file, buffer)
+  return buffer
+}
+
+/** Two noises that cross keep the same loudness when their powers, not their levels, add up to one. */
+const rise = Float32Array.from({ length: 17 }, (_, i) => Math.sin((i / 16) * (Math.PI / 2)))
+const fall = rise.toReversed()
+
+/** Plays labels as one sentence. `onStart` receives what stops it. Resolves at its end. */
+export async function playParts(files: string[], effect: boolean, onStart: (stop: () => void) => void): Promise<void> {
+  context ??= new AudioContext()
+  const audio = context
+  await audio.resume()
+  const pieces = piecesOf(files, effect)
+  const buffers = await Promise.all(pieces.map(({ file }) => load(audio, file)))
+  const zero = audio.currentTime + 0.05
+  const nodes = place(pieces, buffers.map((x) => x.duration)).map(({ start, fadeIn, fadeOut }, i) => {
+    const source = new AudioBufferSourceNode(audio, { buffer: buffers[i]! })
+    const gain = new GainNode(audio, { gain: fadeIn ? 0 : 1 })
+    if (fadeIn) gain.gain.setValueCurveAtTime(rise, zero + fadeIn.at, fadeIn.for)
+    if (fadeOut) gain.gain.setValueCurveAtTime(fall, zero + fadeOut.at, fadeOut.for)
+    source.connect(gain).connect(audio.destination)
+    source.start(zero + start)
+    return source
+  })
+  onStart(() => nodes.forEach((x) => x.stop()))
+  await new Promise<void>((resolve) => (nodes.at(-1)!.onended = () => resolve()))
+}

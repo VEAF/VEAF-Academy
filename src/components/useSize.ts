@@ -11,3 +11,13 @@ export function useSize() {
   onBeforeUnmount(() => observer.disconnect())
   return { element, size }
 }
+
+/** True on a large screen. Same limit as the `lg:` classes of the templates. */
+export function useWideScreen() {
+  const query = window.matchMedia('(width >= 64rem)')
+  const wide = ref(query.matches)
+  const onChange = () => (wide.value = query.matches)
+  onMounted(() => query.addEventListener('change', onChange))
+  onBeforeUnmount(() => query.removeEventListener('change', onChange))
+  return wide
+}

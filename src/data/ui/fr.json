@@ -1,5 +1,66 @@
 {
   "start": "Commencer",
+  "changeMode": "Changer de mode",
+  "modes": {
+    "legend": "Comment voulez-vous voler ?",
+    "steps": "Pas à pas",
+    "stepsHint": "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis passez votre message : pendant ce temps, l'avion continue de voler.",
+    "live": "Temps réel",
+    "liveHint": "L'avion fait le tour seul et ne s'arrête jamais. Vous ne vous occupez que de la radio : à vous de savoir quand parler et quoi dire. Un tour dure environ 6 minutes."
+  },
+  "goals": {
+    "legend": "Pour vous entraîner, ou pour vous tester ?",
+    "practice": "Exercice",
+    "practiceHint": "Chaque erreur est expliquée tout de suite, et vous pouvez recommencer. La vitesse du temps se règle.",
+    "exam": "Examen blanc",
+    "examHint": "Aucune aide pendant le vol. Le bilan arrive à la fin."
+  },
+  "levels": {
+    "legend": "Comment passez-vous vos messages ?",
+    "choose": "Niveau 1 : je choisis une phrase",
+    "compose": "Niveau 2 : je compose la phrase"
+  },
+  "talk": {
+    "button": "Parler à la radio",
+    "key": "touche R",
+    "busyTower": "La tour parle.",
+    "busyPilot": "Vous parlez.",
+    "chooseHint": "Quelle phrase dites-vous ?",
+    "composeHint": "Posez les étiquettes dans l'ordre. Certaines sont des pièges.",
+    "empty": "Votre phrase",
+    "remove": "Retirer : {label}",
+    "send": "Émettre",
+    "clear": "Tout effacer",
+    "slow": "Pendant ce temps, l'avion vole à vitesse ×{rate}.",
+    "keys": "Au clavier : un chiffre pour choisir, Échap pour fermer.",
+    "keysCompose": "Au clavier : un chiffre pour poser, Retour arrière pour retirer, Entrée pour émettre."
+  },
+  "speed": "Vitesse du temps",
+  "liveFlying": "L'avion vole. Appelez la tour quand il le faut.",
+  "examFlying": "Examen en cours. Appelez la tour quand il le faut.",
+  "faults": {
+    "wrong": "Message faux",
+    "early": "Trop tôt",
+    "late": "Trop tard",
+    "forgotten": "Oublié",
+    "earlyWhy": "Le message est bon, mais ce n'est pas le moment.",
+    "lateWhy": "Vous n'avez pas passé ce message à temps.",
+    "stillTime": "Vous pouvez encore le passer.",
+    "missing": "Il manque : {roles}.",
+    "order": "Tout y est, mais pas dans le bon ordre.",
+    "said": "Vous avez dit : « {text} »",
+    "expected": "Il fallait dire : « {text} »",
+    "retry": "Recommencer ce message",
+    "goOn": "Continuer le vol"
+  },
+  "report": {
+    "stopped": "Exercice arrêté",
+    "score": "Messages passés sans erreur : {n} sur {total}.",
+    "right": "Juste",
+    "skipped": "Sauté",
+    "unsaid": "Pas passé",
+    "unsaidWhy": "L'échange n'est pas allé jusque-là."
+  },
   "sources": "Sources et crédits",
   "close": "Fermer",
   "step": "Étape {n} sur {total}",
@@ -27,6 +88,7 @@
   "goToStep": "Aller à l'étape {n} : {title}",
   "past": "Vous revoyez un moment passé. L'exercice est en pause.",
   "future": "Vous voyez la suite, volée sans erreur. L'exercice est en pause.",
+  "skipHintLive": "Si vous sautez jusqu'ici, le bilan indique les messages sautés.",
   "skipHere": "Sauter jusqu'ici",
   "skipHint": "Si vous sautez jusqu'ici, le bilan indique les étapes sautées.",
   "skippedSteps": "Étapes sautées : {steps}.",

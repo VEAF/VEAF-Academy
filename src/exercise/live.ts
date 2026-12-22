@@ -126,8 +126,14 @@ export const SPEEDS = [1, 0.5, 0.25] as const
 /** Picking words takes longer than saying them: time slows down meanwhile. */
 const COMPOSING_SPEED = 0.5
 
-/** Seconds of flight in one real second. */
-export const timeRate = (chosen: number, composing: boolean) => (composing ? Math.min(chosen, COMPOSING_SPEED) : chosen)
+/** While the pilot holds the button to get to the next call sooner. */
+export const FAST_SPEED = 4
+
+/** Seconds of flight in one real second. A sentence always lasts its own time: nothing is fast while somebody talks. */
+export function timeRate(chosen: number, now: { composing?: boolean; fast?: boolean; talking?: boolean }): number {
+  if (now.composing) return Math.min(chosen, COMPOSING_SPEED)
+  return now.fast && !now.talking ? FAST_SPEED : chosen
+}
 
 /** One step of the simulation. */
 export function tickLive(s: Scenario, session: LiveSession): LiveSession {

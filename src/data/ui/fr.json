@@ -38,6 +38,11 @@
     "keysCompose": "Au clavier : un chiffre pour poser, Retour arrière pour retirer, Entrée pour émettre."
   },
   "speed": "Vitesse du temps",
+  "fast": {
+    "button": "Accélérer",
+    "key": "touche A",
+    "hint": "Maintenez pour passer le temps à ×{rate}. Dès que quelqu'un parle, le temps reprend sa vitesse : appuyez de nouveau pour accélérer."
+  },
   "liveFlying": "Le temps passe. Appelez la tour quand il le faut.",
   "examFlying": "Examen en cours. Appelez la tour quand il le faut.",
   "faults": {

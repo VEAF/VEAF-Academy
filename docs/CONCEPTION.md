@@ -107,6 +107,7 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
 - **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
+- **Accélérer** : en exercice, le temps passe à ×4 tant que le pilote maintient un bouton ou la touche A. Un message, du pilote ou de la tour, arrête l'accélération : il faut appuyer de nouveau.
 - **Pendant la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.

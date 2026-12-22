@@ -7,7 +7,7 @@ import * as engine from '../exercise/live'
 import { flyPerfectly } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
 import { STEP_S } from '../sim/flight'
-import { ui } from '../ui'
+import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import LiveReport from './LiveReport.vue'
@@ -54,7 +54,14 @@ watch(
 // --- The clock ---------------------------------------------------------------------------------
 /** The message being prepared. It stays the same if the exchange moves on meanwhile. */
 const composing = ref<number>()
-const rate = computed(() => engine.timeRate(props.exam ? 1 : speed.value, composing.value !== undefined))
+/** Practice only: the button or the key is being held. */
+const fast = ref(false)
+const slowDown = () => (fast.value = false)
+const rate = computed(() =>
+  engine.timeRate(props.exam ? 1 : speed.value, {
+    composing: composing.value !== undefined, fast: fast.value, talking: Boolean(session.value.onAir),
+  }),
+)
 let frame = 0
 let last = 0
 let owed = 0
@@ -73,10 +80,15 @@ onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(onFrame)
   window.addEventListener('keydown', onKey)
+  window.addEventListener('keyup', onKeyUp)
+  // The release may happen anywhere, or never be seen when the window loses the focus.
+  for (const end of RELEASES) window.addEventListener(end, slowDown)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keyup', onKeyUp)
+  for (const end of RELEASES) window.removeEventListener(end, slowDown)
   hearing++
   player.stop()
 })
@@ -121,11 +133,23 @@ function send(message: engine.Message) {
   session.value = engine.speak(session.value, composing.value, message)
   closeTalk()
 }
+// A message ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
+watch([() => session.value.onAir, composing], slowDown)
+const canSpeedUp = computed(() => flying.value && !onAir.value && composing.value === undefined)
+function speedUp(event?: KeyboardEvent | PointerEvent) {
+  if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = true
+}
+const RELEASES = ['pointerup', 'pointercancel', 'blur'] as const
 function onKey(event: KeyboardEvent) {
-  if (event.key.toLowerCase() !== 'r' || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
+  const key = event.key.toLowerCase()
+  if (!(key === 'r' || (key === 'a' && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
   if (document.querySelector('dialog[open]')) return
   event.preventDefault()
-  toggleTalk()
+  if (key === 'r') toggleTalk()
+  else speedUp()
+}
+function onKeyUp(event: KeyboardEvent) {
+  if (['a', ' ', 'enter'].includes(event.key.toLowerCase())) slowDown()
 }
 
 // --- Mistakes ----------------------------------------------------------------------------------
@@ -257,13 +281,19 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
 
       <!-- Always there, and never says when to talk. -->
-      <div v-if="!over || shown !== undefined" class="z-10 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
+      <div v-if="!over || shown !== undefined" class="z-10 flex gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
         <button
           ref="talkButton" type="button" class="btn-talk" :aria-expanded="composing !== undefined"
           :disabled="!flying || (Boolean(onAir) && composing === undefined)" @click="toggleTalk"
         >
           {{ onAir ? (onAir.who === 'tower' ? ui.talk.busyTower : ui.talk.busyPilot) : ui.talk.button }}
           <span v-if="!onAir" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span>
+        </button>
+        <button
+          v-if="!exam" type="button" class="btn-hold" :class="fast && 'bg-ink text-white'" :title="format(ui.fast.hint, { rate: engine.FAST_SPEED })"
+          :disabled="!canSpeedUp" @pointerdown.left="speedUp" @keydown.space.prevent="speedUp" @keydown.enter.prevent="speedUp" @contextmenu.prevent
+        >
+          {{ ui.fast.button }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ ui.fast.key }}</span>
         </button>
       </div>
 

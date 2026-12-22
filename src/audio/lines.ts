@@ -1,4 +1,5 @@
 import type { RadioLine } from '../data/schema'
+import { labels } from '../exercise/live'
 import { sentence, type Scenario } from '../exercise/scenario'
 
 export interface SpokenLine {
@@ -7,7 +8,18 @@ export interface SpokenLine {
   text: string
   /** The same words, written for the synthetic voice: spoken callsign, station, digits, pause inside the wind. */
   spoken: string
+  /** A label: a piece of a sentence, that the app puts together with others. See `PART`. */
+  part?: true
 }
+
+/**
+ * How the pieces of a composed sentence are put together, in seconds. Each sound has `margin` before and
+ * after the voice: silence, or the background noise of the radio. Two voices are `gap` apart, and one
+ * margin fades into the other meanwhile, so the noise never stops.
+ */
+export const PART = { margin: 0.2, gap: 0.12 }
+/** The two clicks of the microphone, on their own: a label has none. */
+export const CLICKS = { press: 'ptt-press-radio.mp3', release: 'ptt-release-radio.mp3' }
 
 const digits = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
 const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)]).join(' ')
@@ -18,16 +30,34 @@ const spell = (text: string) =>
     .replace(/(?<=piste )\d\d/gi, digitByDigit)
     .replace(/\d{3}(?= degrés)/g, digitByDigit)
     .replace(/degrés (?=\d)/, 'degrés, ')
+    // « 1 100 ft »
+    .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
+    .replace(/\sft\b/g, ' pieds')
 
-export function spokenLine(s: Scenario, line: RadioLine): SpokenLine {
-  const text = s.interpolate(line.who === 'tower' ? line.text : sentence(line))
+/** A sentence as it is on screen. */
+export function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
   const { short, spoken } = s.exercise.callsign.value
   const { station, stationSpoken = station } = s.airfield
-  return { who: line.who, text, spoken: spell(text.replaceAll(short, spoken).replaceAll(station, stationSpoken)) }
+  return { who, text, spoken: spell(text.replaceAll(short, spoken).replaceAll(station, stationSpoken)) }
 }
 
+export const spokenLine = (s: Scenario, line: RadioLine): SpokenLine =>
+  spokenText(s, line.who, s.interpolate(line.who === 'tower' ? line.text : sentence(line)))
+
+/** A label is said like a short sentence. The same words share one sound, capital letter or not. */
+export const spokenPart = (s: Scenario, text: string): SpokenLine => ({
+  ...spokenText(s, 'pilot', text.charAt(0).toUpperCase() + text.slice(1) + '.'), part: true,
+})
+
+/** Everything that is heard: right sentences, wrong ones, and labels. */
 export const allSpokenLines = (s: Scenario): SpokenLine[] =>
-  Object.values(s.texts.steps).flatMap((step) => (step.radio ?? []).map((line) => spokenLine(s, line)))
+  Object.values(s.texts.steps).flatMap((step) =>
+    (step.radio ?? []).flatMap((line) => [
+      spokenLine(s, line),
+      ...(line.who === 'pilot' ? line.wrong.map((w) => spokenText(s, 'pilot', s.interpolate(w.text))) : []),
+      ...(line.who === 'pilot' ? labels(s, line).map((text) => spokenPart(s, text)) : []),
+    ]),
+  )
 
 /**
  * Name of the sound of a line. It depends on the words: change the words, and the test that looks
@@ -35,7 +65,7 @@ export const allSpokenLines = (s: Scenario): SpokenLine[] =>
  */
 export function soundName(line: SpokenLine): string {
   // FNV-1a on the UTF-8 bytes, 2 × 32 bits.
-  const bytes = new TextEncoder().encode(`${line.who}|${line.spoken}`)
+  const bytes = new TextEncoder().encode(`${line.who}|${line.part ? 'part|' : ''}${line.spoken}`)
   const hash = (seed: number) => {
     let h = seed
     for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0

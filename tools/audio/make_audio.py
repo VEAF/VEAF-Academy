@@ -87,6 +87,24 @@ def say(uv: str, ffmpeg: str, lines: list[dict], work: Path) -> None:
         )  # fmt: skip
 
 
+def rms(ffmpeg: str, sound: Path) -> float:
+    pcm = subprocess.run(
+        [ffmpeg, "-loglevel", "error", "-i", str(sound), "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-"],
+        check=True, capture_output=True,
+    ).stdout  # fmt: skip
+    return float(np.sqrt(np.mean(np.frombuffer(pcm, dtype="<i2").astype(np.float64) ** 2)))
+
+
+def export(ffmpeg: str, source: Path, name: str, volume: str) -> None:
+    subprocess.run(
+        [ffmpeg, "-y", "-loglevel", "error", "-i", str(source),
+         "-af", volume, "-ar", "24000", "-ac", "1",
+         "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+         "-b:a", "48k", str(OUTPUT / f"{name}.mp3")],
+        check=True,
+    )  # fmt: skip
+
+
 def main() -> None:
     npm, ffmpeg, uv = (shutil.which(x) for x in ("npm", "ffmpeg", "uv"))
     if not (npm and ffmpeg and uv):
@@ -107,18 +125,24 @@ def main() -> None:
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
     wanted = set()
-    for line in lines:
-        for kind in ("clean", "radio"):
+    for kind in ("clean", "radio"):
+        gains = []
+        for line in lines:
+            if "margin" in line:
+                continue
             name = f"{line['name']}-{kind}"
             wanted.add(f"{name}.mp3")
             # Same loudness for every file, so that switching the effect does not change the volume.
-            subprocess.run(
-                [ffmpeg, "-y", "-loglevel", "error", "-i", str(work / f"{name}.wav"),
-                 "-af", "loudnorm=I=-18:TP=-2:LRA=11", "-ar", "24000", "-ac", "1",
-                 "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
-                 "-b:a", "48k", str(OUTPUT / f"{name}.mp3")],
-                check=True,
-            )  # fmt: skip
+            export(ffmpeg, work / f"{name}.wav", name, "loudnorm=I=-18:TP=-2:LRA=11")
+            gains.append(rms(ffmpeg, OUTPUT / f"{name}.mp3") / rms(ffmpeg, work / f"{name}.wav"))
+        # The labels all get the same gain, the usual one of a sentence. Setting the loudness of each one
+        # would also move its background noise, and the joins would be heard.
+        parts = [f"{line['name']}-{kind}" for line in lines if "margin" in line]
+        if parts and kind == "radio":
+            parts += ["ptt-press-radio", "ptt-release-radio"]
+        for name in parts:
+            wanted.add(f"{name}.mp3")
+            export(ffmpeg, work / f"{name}.wav", name, f"volume={np.median(gains):.3f},alimiter=limit=0.8:level=0")
     for old in OUTPUT.glob("*.mp3"):
         if old.name not in wanted:
             print("Removing", old.name)

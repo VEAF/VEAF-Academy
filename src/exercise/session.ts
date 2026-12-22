@@ -83,7 +83,7 @@ export function startSession(s: Scenario): Session {
   })
 }
 
-function extendTrail(trail: TrailPoint[], before: FlightState, after: FlightState): TrailPoint[] {
+export function extendTrail(trail: TrailPoint[], before: FlightState, after: FlightState): TrailPoint[] {
   if (Math.floor(after.t / TRAIL_EVERY_S) === Math.floor(before.t / TRAIL_EVERY_S)) return trail
   const last = trail.at(-1)
   const gone = last ? Math.hypot(after.x - last.x, after.y - last.y) : 0

@@ -28,6 +28,8 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
       return onLeg(s, state, 90)
     case 'downwindTurn':
       return onLeg(s, state, 90) && out >= s.airfield.downwindSpacingM.value - lead(s, state)
+    case 'downwindEstablished':
+      return onLeg(s, state, 180)
     case 'midDownwind':
       return onLeg(s, state, 180) && along <= s.runwayLengthM / 2
     case 'abeamThreshold':

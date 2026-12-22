@@ -101,6 +101,7 @@ export const eventNames = [
   'crosswindTurn',
   'crosswindEstablished',
   'downwindTurn',
+  'downwindEstablished',
   'midDownwind',
   'abeamThreshold',
   'baseTurn',
@@ -132,6 +133,16 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('vacate') }),
 ])
 
+/**
+ * When a message may be passed, in the real-time mode. `opens` is absent for an answer to the tower:
+ * its window opens as soon as the tower has spoken. Seconds are seconds of flight.
+ */
+const callSchema = z.strictObject({
+  opens: z.enum(eventNames).optional(),
+  closes: z.union([z.strictObject({ at: z.enum(eventNames) }), z.strictObject({ afterS: positive })]),
+  ref: refSchema,
+})
+
 export const exerciseSchema = z.strictObject({
   id: text,
   aircraft: text,
@@ -161,6 +172,13 @@ export const exerciseSchema = z.strictObject({
           .max(4),
         /** When the message is due. Absent when the step has no message. */
         radioAt: z.enum(eventNames).optional(),
+        /** One window for each message of the pilot, in the same order. */
+        calls: z.array(callSchema).min(1).optional(),
+        /**
+         * Real-time mode: this step needs the answer of the tower at the step `from`. Without it, the
+         * exercise stops once the aircraft has been at the place of the decision for `waitS` seconds.
+         */
+        needsClearance: z.strictObject({ from: text, waitS: z.number().min(0), ref: refSchema }).optional(),
       }),
     )
     .min(1),
@@ -171,8 +189,12 @@ const lineSchema = z.discriminatedUnion('who', [
   z.strictObject({
     who: z.literal('pilot'),
     cue: text,
+    /** Real-time mode: when this message is due. Shown after a mistake only. */
+    when: text,
     elements: z.array(z.strictObject({ role: text, text })).min(1),
     wrong: z.array(z.strictObject({ text, why: text })).min(2).max(3),
+    /** Real-time mode: labels that do not belong in this message. */
+    traps: z.array(z.strictObject({ text, why: text })).min(2).max(4),
     ref: refSchema,
   }),
 ])
@@ -192,6 +214,8 @@ export const exerciseTextsSchema = z.strictObject({
       radio: z.array(lineSchema).optional(),
       /** Why there is nothing to say, for a step without a message. */
       silence: text.optional(),
+      /** Why the exercise stops here without a clearance, for a step that needs one. */
+      noClearance: text.optional(),
     }),
   ),
 })
@@ -202,6 +226,7 @@ export type Aircraft = z.infer<typeof aircraftSchema>
 export type PhaseName = (typeof phaseNames)[number]
 export type Airfield = z.infer<typeof airfieldSchema>
 export type AirfieldMap = z.infer<typeof mapSchema>
+export type Call = z.infer<typeof callSchema>
 export type EventName = (typeof eventNames)[number]
 export type OrderData = z.infer<typeof orderSchema>
 export type Exercise = z.infer<typeof exerciseSchema>

@@ -1,6 +1,8 @@
 {
   "start": "Commencer",
   "changeMode": "Changer de mode",
+  "changeModeShort": "Modes",
+  "sourcesShort": "Sources",
   "modes": {
     "legend": "Comment voulez-vous voler ?",
     "steps": "Pas à pas",
@@ -36,7 +38,7 @@
     "keysCompose": "Au clavier : un chiffre pour poser, Retour arrière pour retirer, Entrée pour émettre."
   },
   "speed": "Vitesse du temps",
-  "liveFlying": "L'avion vole. Appelez la tour quand il le faut.",
+  "liveFlying": "Le temps passe. Appelez la tour quand il le faut.",
   "examFlying": "Examen en cours. Appelez la tour quand il le faut.",
   "faults": {
     "wrong": "Message faux",

@@ -20,8 +20,8 @@ const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
   <header class="flex h-14 items-center justify-between px-3 sm:px-4">
     <h1 class="font-bold">VEAF-Academy</h1>
     <div class="flex gap-4 text-sm">
-      <button v-if="started" type="button" class="link" @click="started = false">{{ ui.changeMode }}</button>
-      <button type="button" class="link" @click="sourcesDialog?.open()">{{ ui.sources }}</button>
+      <button v-if="started" type="button" class="link" @click="started = false"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
+      <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">

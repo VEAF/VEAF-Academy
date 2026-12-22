@@ -85,12 +85,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div class="mb-3 flex flex-wrap gap-1.5">
         <button
           v-for="(label, i) in pool" :key="label" type="button" class="tag border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
-          :disabled="chosen.includes(label)" @click="add(label)"
+          :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
         >
           <kbd class="digit mr-2">{{ i + 1 }}</kbd>{{ label }}
         </button>
       </div>
-      <div class="flex gap-2">
+      <!-- On a phone, just above the radio button: no need to scroll to send. -->
+      <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-16 max-lg:py-2">
         <button type="button" class="btn-main flex-1 disabled:opacity-50" :disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
         <button type="button" class="btn-second" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
       </div>

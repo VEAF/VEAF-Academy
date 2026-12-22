@@ -4,11 +4,14 @@ import { headingForTrack } from '../sim/flight'
 import { turnTo } from '../sim/geo'
 import { inCircuit, type Scenario } from './scenario'
 
+/** Rolling out of the turn: a pilot already calls this leg. */
+const JOINING_DEG = 15
+
 /** Is the aircraft flying this leg, give or take a few degrees? Angle seen from the runway heading. */
-function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number): boolean {
+function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance = 5): boolean {
   const track = s.world.runway.deg + fromRunwayDeg * s.circuitSign
   const heading = headingForTrack(track, state.speedKt, s.world.wind)
-  return Math.abs(turnTo(state.headingDeg, heading)) < 5
+  return Math.abs(turnTo(state.headingDeg, heading)) < tolerance
 }
 
 /** Room needed to turn onto a line, matching how the flight model joins it. */
@@ -28,8 +31,8 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
       return onLeg(s, state, 90)
     case 'downwindTurn':
       return onLeg(s, state, 90) && out >= s.airfield.downwindSpacingM.value - lead(s, state)
-    case 'downwindEstablished':
-      return onLeg(s, state, 180)
+    case 'downwindJoined':
+      return onLeg(s, state, 180, JOINING_DEG)
     case 'midDownwind':
       return onLeg(s, state, 180) && along <= s.runwayLengthM / 2
     case 'abeamThreshold':
@@ -37,10 +40,14 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
     case 'baseTurn':
       // The threshold is 45° behind (FAA AFH, chapter 8).
       return onLeg(s, state, 180) && -along >= out
+    case 'baseJoined':
+      return onLeg(s, state, 270, JOINING_DEG)
     case 'baseEstablished':
       return onLeg(s, state, 270)
     case 'finalTurn':
       return onLeg(s, state, 270) && out <= lead(s, state)
+    case 'finalJoined':
+      return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < 100
     case 'finalEstablished':
       return onLeg(s, state, 0) && along < 0 && Math.abs(out) < 30
     case 'shortFinal':

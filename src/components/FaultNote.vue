@@ -4,7 +4,7 @@ import { pilotLine, rightMessage, type Fault } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
-/** Explains a mistake. In the final report, `answer` also gives the right sentence. */
+/** Explains a mistake. In the final report, `answer` also gives what was said and the right sentence. */
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }>()
 
 const line = computed(() => pilotLine(props.scenario, props.fault.line))
@@ -29,7 +29,7 @@ const reasons = computed(() => {
 <template>
   <div class="border-l-4 border-bad bg-bad-pale px-3 py-2">
     <p class="mb-1 font-bold">{{ title }}</p>
-    <p v-if="fault.message" class="mb-1">{{ scenario.interpolate(format(ui.faults.said, { text: fault.message.text })) }}</p>
+    <p v-if="answer && fault.message" class="mb-1">{{ scenario.interpolate(format(ui.faults.said, { text: fault.message.text })) }}</p>
     <p v-for="reason in reasons" :key="reason">{{ reason }}</p>
     <p v-if="answer" class="mt-1 font-bold">{{ scenario.interpolate(format(ui.faults.expected, { text: rightMessage(scenario, line).text })) }}</p>
     <slot></slot>

@@ -176,7 +176,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes par le travers du milieu de la piste. La tour attend votre appel.",
-          "when": "Cet appel se fait une fois établi en vent arrière, avant le travers du seuil.",
+          "when": "Cet appel se fait dès la sortie du virage en vent arrière, avant le travers du seuil.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -273,7 +273,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes établi en base. La tour attend votre appel.",
-          "when": "Cet appel se fait une fois établi en base, avant le dernier virage.",
+          "when": "Cet appel se fait dès la sortie du virage en base, avant le dernier virage.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -345,7 +345,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes établi dans l'axe. La tour attend votre appel.",
-          "when": "Cet appel se fait dès que vous êtes dans l'axe, avant la courte finale. Il faut laisser à la tour le temps de vous autoriser à atterrir.",
+          "when": "Cet appel se fait dès la sortie du dernier virage, avant la courte finale. Il faut laisser à la tour le temps de vous autoriser à atterrir.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },

@@ -10,12 +10,14 @@ const emit = defineEmits<{ retry: [fault: Fault] }>()
 
 const s = props.scenario
 const all = computed(() => results(s, props.session))
+/** What the app said in place of the pilot does not count. */
+const total = computed(() => all.value.filter((x) => x.outcome !== 'skipped').length)
 const right = computed(() => all.value.filter((x) => x.outcome === 'right').length)
 const titleOf = (stepIndex: number) => s.texts.steps[s.exercise.steps[stepIndex]!.id]!.title
 </script>
 
 <template>
-  <p class="mb-3 text-lg font-bold">{{ format(ui.report.score, { n: right, total: all.length }) }}</p>
+  <p class="mb-3 text-lg font-bold">{{ format(ui.report.score, { n: right, total }) }}</p>
   <ol class="mb-5 grid gap-4">
     <li v-for="r in all" :key="r.line">
       <p class="flex items-baseline justify-between gap-3 border-b border-line pb-1">
@@ -26,7 +28,7 @@ const titleOf = (stepIndex: number) => s.texts.steps[s.exercise.steps[stepIndex]
         « {{ rightMessage(s, pilotLine(s, r.line)).text }} »
         <span v-if="r.outcome === 'unsaid'" class="block text-ink-soft">{{ ui.report.unsaidWhy }}</span>
       </p>
-      <FaultNote v-for="(f, i) in r.faults" :key="i" :scenario="s" :fault="f" :answer="i === r.faults.length - 1" class="mt-2 text-sm">
+      <FaultNote v-for="(f, i) in r.faults" :key="i" :scenario="s" :fault="f" answer class="mt-2 text-sm">
         <button v-if="canRetry && i === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
       </FaultNote>
     </li>

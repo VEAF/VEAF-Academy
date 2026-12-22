@@ -125,9 +125,9 @@ Elle est comptée en secondes de vol : ralentir le temps laisse donc plus de tem
 | Message | Début | Fin |
 |---|---|---|
 | Prêt au départ | dès le début | 30 s plus tard |
-| Vent arrière | établi en vent arrière | travers du seuil |
-| Base | établi en base | dernier virage |
-| Finale | dans l'axe | 200 ft du sol |
+| Vent arrière | sortie du virage, à 15° près | travers du seuil |
+| Base | sortie du virage, à 15° près | dernier virage |
+| Finale | sortie du dernier virage, à 15° près | 200 ft du sol |
 | Piste dégagée | sorti de la piste | 20 s plus tard |
 | Réponse à la tour | la tour a fini de parler | 12 s plus tard |
 

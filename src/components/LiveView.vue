@@ -137,6 +137,7 @@ watch(
     if (!props.exam && now > before) explained.value = session.value.faults.at(-1)
   },
 )
+const lastFault = computed(() => session.value.faults.at(-1))
 /** What stopped the exercise, in words. */
 const stopReason = computed(() => {
   if (session.value.phase !== 'stopped') return undefined
@@ -228,7 +229,10 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </template>
 
         <template v-else-if="over">
-          <p v-if="stopReason" class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ s.interpolate(stopReason) }}</p>
+          <template v-if="stopReason">
+            <p class="mb-3 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ s.interpolate(stopReason) }}</p>
+            <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
+          </template>
           <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" />
           <button type="button" class="btn-main w-full" @click="restart">{{ ui.again }}</button>
         </template>

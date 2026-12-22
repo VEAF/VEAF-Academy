@@ -1,0 +1,98 @@
+{
+  "id": "tour-de-piste",
+  "aircraft": "c172s",
+  "airfield": "batumi",
+  "runway": "13",
+  "callsign": {
+    "value": { "short": "F-BX", "spoken": "Foxtrott Bravo X-ray" },
+    "ref": { "source": "dgac", "where": "p. 45 et 149, indicatif F-BGBX abrégé en F-BX", "match": "exact" }
+  },
+  "wind": { "value": { "fromDeg": 130, "kt": 8 }, "ref": { "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 13." } },
+  "steps": [
+    {
+      "id": "holding-point",
+      "decideAt": "now",
+      "options": [
+        { "id": "wait", "correct": true, "orders": [{ "do": "hold" }] },
+        { "id": "line-up", "orders": [{ "do": "lineUp" }], "showForS": 30 },
+        { "id": "take-off", "orders": [{ "do": "takeoff" }], "showForS": 34 }
+      ],
+      "radioAt": "now"
+    },
+    {
+      "id": "take-off",
+      "decideAt": "now",
+      "options": [
+        { "id": "normal", "correct": true, "orders": [{ "do": "takeoff" }] },
+        { "id": "line-up-and-wait", "orders": [{ "do": "lineUp" }], "showForS": 30 },
+        { "id": "pull-early", "orders": [{ "do": "takeoff", "rotateFactor": 0.7 }], "showForS": 55 },
+        { "id": "full-flaps", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 60 }
+      ],
+      "radioAt": "now"
+    },
+    {
+      "id": "crosswind",
+      "decideAt": "crosswindTurn",
+      "options": [
+        { "id": "turn", "correct": true, "orders": [{ "do": "leg", "leg": "crosswind" }, { "do": "configure", "phase": "climb" }] },
+        { "id": "wrong-side", "orders": [{ "do": "turn", "towards": "outside", "byDeg": 90 }], "showForS": 45 },
+        { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 50 },
+        { "id": "level-off", "orders": [{ "do": "leg", "leg": "crosswind" }, { "do": "level" }, { "do": "speed", "phase": "downwind" }], "showForS": 35 }
+      ],
+      "radioAt": "crosswindEstablished"
+    },
+    {
+      "id": "downwind",
+      "decideAt": "downwindTurn",
+      "options": [
+        { "id": "turn", "correct": true, "orders": [{ "do": "leg", "leg": "downwind" }, { "do": "climb", "abovePatternFt": 0 }, { "do": "configure", "phase": "downwind" }] },
+        { "id": "keep-climbing", "orders": [{ "do": "leg", "leg": "downwind" }, { "do": "climb", "abovePatternFt": 600 }], "showForS": 55 },
+        { "id": "go-on", "orders": [{ "do": "leg", "leg": "crosswind" }, { "do": "configure", "phase": "downwind" }], "showForS": 50 }
+      ],
+      "radioAt": "midDownwind"
+    },
+    {
+      "id": "abeam",
+      "decideAt": "abeamThreshold",
+      "options": [
+        { "id": "configure", "correct": true, "orders": [{ "do": "configure", "phase": "approach" }, { "do": "descend", "fpm": 500 }] },
+        { "id": "full-flaps", "orders": [{ "do": "flaps", "phase": "final" }], "showForS": 20 },
+        { "id": "turn-now", "orders": [{ "do": "leg", "leg": "base" }, { "do": "configure", "phase": "approach" }, { "do": "descend", "fpm": 500 }], "showForS": 35 },
+        { "id": "unchanged", "orders": [{ "do": "level" }], "showForS": 45 }
+      ]
+    },
+    {
+      "id": "base",
+      "decideAt": "baseTurn",
+      "options": [
+        { "id": "turn", "correct": true, "orders": [{ "do": "leg", "leg": "base" }, { "do": "configure", "phase": "base" }] },
+        { "id": "too-far", "orders": [{ "do": "leg", "leg": "downwind" }], "showForS": 60 },
+        { "id": "stay-high", "orders": [{ "do": "leg", "leg": "base" }, { "do": "configure", "phase": "base" }, { "do": "level" }], "showForS": 40 },
+        { "id": "wrong-side", "orders": [{ "do": "turn", "towards": "outside", "byDeg": 90 }, { "do": "configure", "phase": "base" }], "showForS": 40 }
+      ],
+      "radioAt": "baseEstablished"
+    },
+    {
+      "id": "final",
+      "decideAt": "finalTurn",
+      "options": [
+        { "id": "turn", "correct": true, "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "land" }] },
+        { "id": "late", "orders": [{ "do": "leg", "leg": "base" }], "showForS": 35 },
+        { "id": "too-fast", "orders": [{ "do": "leg", "leg": "final" }, { "do": "flaps", "phase": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 25 },
+        { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 30 }
+      ],
+      "radioAt": "finalEstablished"
+    },
+    {
+      "id": "landing",
+      "decideAt": "shortFinal",
+      "options": [
+        { "id": "flare", "correct": true, "orders": [{ "do": "land" }], "then": { "at": "landed", "orders": [{ "do": "vacate" }] } },
+        { "id": "pull-up", "orders": [{ "do": "level" }, { "do": "speedFactorOfStall", "factor": 0.8 }], "showForS": 26 },
+        { "id": "flaps-up", "orders": [{ "do": "flaps", "phase": "climb" }, { "do": "speedFactorOfStall", "factor": 1.1 }], "showForS": 18 },
+        { "id": "dive", "orders": [{ "do": "descend", "fpm": 900 }, { "do": "speed", "phase": "downwind" }], "showForS": 14 }
+      ],
+      "radioAt": "vacated"
+    }
+  ]
+}

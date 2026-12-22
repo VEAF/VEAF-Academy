@@ -1,0 +1,38 @@
+{
+  "name": "veaf-academy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "vue-tsc -b",
+    "lint": "eslint .",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "to-validate": "node tools/run-ts.mjs tools/to-validate.ts",
+    "audio:lines": "node tools/run-ts.mjs tools/audio/list-lines.ts"
+  },
+  "dependencies": {
+    "@fontsource/b612": "^5.3.1",
+    "@fontsource/b612-mono": "^5.3.1",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "@vue/eslint-config-typescript": "^14.9.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "^2.2.12",
+    "zod": "^4.6.7"
+  }
+}

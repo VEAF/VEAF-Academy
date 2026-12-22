@@ -1,0 +1,51 @@
+import type { EventName } from '../data/schema'
+import { heightFt, turnRadius, type FlightState } from '../sim/flight'
+import { headingForTrack } from '../sim/flight'
+import { turnTo } from '../sim/geo'
+import { inCircuit, type Scenario } from './scenario'
+
+/** Is the aircraft flying this leg, give or take a few degrees? Angle seen from the runway heading. */
+function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number): boolean {
+  const track = s.world.runway.deg + fromRunwayDeg * s.circuitSign
+  const heading = headingForTrack(track, state.speedKt, s.world.wind)
+  return Math.abs(turnTo(state.headingDeg, heading)) < 5
+}
+
+/** Room needed to turn onto a line, matching how the flight model joins it. */
+const lead = (s: Scenario, state: FlightState) => 1.6 * turnRadius(state.speedKt, s.world.performance.bankDeg)
+
+/** Has the aircraft reached this point of the circuit? */
+export function reached(s: Scenario, state: FlightState, event: EventName): boolean {
+  const { along, out } = inCircuit(s, state)
+  const height = heightFt(state, s.world)
+  switch (event) {
+    case 'now':
+      return true
+    case 'crosswindTurn':
+      // Past the end of the runway and less than 300 ft below the circuit (FAA AFH, chapter 8).
+      return along > s.runwayLengthM && state.altitudeFt >= s.patternAltitudeFt - 300
+    case 'crosswindEstablished':
+      return onLeg(s, state, 90)
+    case 'downwindTurn':
+      return onLeg(s, state, 90) && out >= s.airfield.downwindSpacingM.value - lead(s, state)
+    case 'midDownwind':
+      return onLeg(s, state, 180) && along <= s.runwayLengthM / 2
+    case 'abeamThreshold':
+      return onLeg(s, state, 180) && along <= 0
+    case 'baseTurn':
+      // The threshold is 45° behind (FAA AFH, chapter 8).
+      return onLeg(s, state, 180) && -along >= out
+    case 'baseEstablished':
+      return onLeg(s, state, 270)
+    case 'finalTurn':
+      return onLeg(s, state, 270) && out <= lead(s, state)
+    case 'finalEstablished':
+      return onLeg(s, state, 0) && along < 0 && Math.abs(out) < 30
+    case 'shortFinal':
+      return along < 0 && Math.abs(out) < 30 && height <= 200
+    case 'landed':
+      return state.onGround && state.speedKt <= 12
+    case 'vacated':
+      return state.onGround && Math.abs(out) >= 60
+  }
+}

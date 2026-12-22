@@ -2,7 +2,7 @@
  * The film of an exercise: what the time bar shows, and where the pilot can go back to.
  * Pure functions, like the engine. Each moment is a whole session, so any of them can be flown again.
  */
-import type { Score, Session } from './session'
+import { shownStep, type Score, type Session } from './session'
 
 export interface Moment {
   session: Session
@@ -42,14 +42,15 @@ export function record(film: Moment[], session: Session): Moment[] {
  */
 export function places(film: Moment[]): number[] {
   const starts: number[] = []
-  for (const { session, at } of film) starts[session.stepIndex] ??= at
+  for (const { session, at } of film) starts[shownStep(session)] ??= at
   const end = film.at(-1)
   return film.map(({ session, at }) => {
-    const start = starts[session.stepIndex] ?? 0
-    const next = starts[session.stepIndex + 1] ?? (end?.session.phase === 'finished' ? end.at : undefined)
+    const step = shownStep(session)
+    const start = starts[step] ?? 0
+    const next = starts[step + 1] ?? (end?.session.phase === 'finished' ? end.at : undefined)
     const gone = at - start
-    if (next === undefined) return session.stepIndex + gone / (gone + HALF_S)
-    return session.stepIndex + gone / Math.max(next - start, 1)
+    if (next === undefined) return step + gone / (gone + HALF_S)
+    return step + gone / Math.max(next - start, 1)
   })
 }
 

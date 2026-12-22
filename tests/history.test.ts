@@ -63,9 +63,13 @@ describe('the film of an exercise', () => {
     })
   })
 
+  it('begins each step at its decision: the take-off is not yet the crosswind leg', () => {
+    s.exercise.steps.forEach((_, i) => expect(where[decisionOf(film, i)!]).toBe(i))
+  })
+
   it('does not give away the steps to come', () => {
     const early = film.slice(0, decisionOf(film, 2)! + 1)
-    expect(places(early).at(-1)).toBeLessThan(3)
+    expect(places(early).at(-1)).toBe(2)
     expect(decisionOf(early, 3)).toBeUndefined()
   })
 })

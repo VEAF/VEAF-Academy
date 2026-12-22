@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
 })
 
 // --- What is on screen -------------------------------------------------------------------------
-const stepIndex = computed(() => view.value.stepIndex)
+const stepIndex = computed(() => engine.shownStep(view.value))
 const step = computed(() => s.exercise.steps[stepIndex.value]!)
 const texts = computed(() => s.texts.steps[step.value.id]!)
 const titles = s.exercise.steps.map((x) => s.texts.steps[x.id]?.title ?? x.id)
@@ -98,17 +98,13 @@ const mistake = computed(() => {
 })
 /** True between the right decision and the end of the step. */
 const decided = computed(() => view.value.phase === 'flying' && view.value.next === 'radio')
-/** The step the aircraft is flying: after a step without a message, the next one has already begun. */
-const flownIndex = computed(() => {
-  const before = s.exercise.steps[stepIndex.value - 1]
-  return !decided.value && before && !before.radioAt ? stepIndex.value - 1 : stepIndex.value
-})
 /** What to say about the right decision while the aircraft carries it out. */
 const praise = computed(() => {
-  if (!decided.value && flownIndex.value === stepIndex.value) return undefined
-  const { id, options: all } = s.exercise.steps[flownIndex.value]!
-  const about = s.texts.steps[id]!
-  return { explain: about.options[all.find((o) => o.correct)!.id]!.explain, silence: about.silence }
+  // A step without a message has nothing else to say until the next decision.
+  const silent = view.value.phase === 'flying' && !step.value.radioAt && view.value.stepIndex > 0
+  if (!decided.value && !silent) return undefined
+  const right = step.value.options.find((o) => o.correct)!
+  return { explain: texts.value.options[right.id]!.explain, silence: texts.value.silence }
 })
 const line = computed(() => engine.currentLine(s, session.value))
 const linesOf = (index: number, count?: number): SpokenLine[] =>
@@ -124,8 +120,7 @@ const viewLine = computed(() => view.value.lineIndex)
 /** The lines on screen. The last exchange stays readable until the next decision. */
 const exchange = computed(() => {
   if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(stepIndex.value, viewLine.value)
-  const before = s.exercise.steps[stepIndex.value - 1]
-  return viewPhase.value === 'flying' && !decided.value && before?.radioAt ? linesOf(stepIndex.value - 1) : []
+  return viewPhase.value === 'flying' && !decided.value && step.value.radioAt ? linesOf(stepIndex.value) : []
 })
 const errors = computed(() =>
   session.value.scores

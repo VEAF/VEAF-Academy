@@ -126,6 +126,13 @@ function nextStep(s: Scenario, session: Session): Session {
   return settle(s, { ...session, stepIndex: session.stepIndex + 1, phase: 'flying', next: 'decision', lineIndex: 0 })
 }
 
+/**
+ * The step to show. The engine is on the next step as soon as a message is over, but for the pilot
+ * that step begins with its decision: until then, the aircraft is still taking off, for instance.
+ */
+export const shownStep = ({ phase, next, stepIndex }: Session): number =>
+  phase === 'flying' && next === 'decision' ? Math.max(stepIndex - 1, 0) : stepIndex
+
 /** Between two moments that need the pilot. */
 const onItsWay = (session: Session) => session.phase === 'flying' || session.phase === 'consequence'
 

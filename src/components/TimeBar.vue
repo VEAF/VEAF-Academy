@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { decisionOf, momentAt, places, type Moment } from '../exercise/history'
+import { shownStep } from '../exercise/session'
 import { format, ui } from '../ui'
 
 const props = defineProps<{ film: Moment[]; titles: string[]; shown?: number }>()
@@ -10,7 +11,10 @@ const emit = defineEmits<{ look: [index: number | undefined] }>()
 const where = computed(() => places(props.film))
 const present = computed(() => where.value.at(-1) ?? 0)
 const place = computed(() => (props.shown === undefined ? present.value : (where.value[props.shown] ?? 0)))
-const shownStep = computed(() => props.film[props.shown ?? props.film.length - 1]?.session.stepIndex ?? 0)
+const current = computed(() => {
+  const moment = props.film[props.shown ?? props.film.length - 1]
+  return moment ? shownStep(moment.session) : 0
+})
 const decisions = computed(() => props.titles.map((_, i) => decisionOf(props.film, i)))
 const errors = computed(() => where.value.filter((_, i) => props.film[i]!.error))
 const percent = (value: number) => `${(100 * value) / props.titles.length}%`
@@ -33,7 +37,7 @@ function slide(event: Event) {
       <button
         v-for="(title, i) in titles" :key="title" type="button" :disabled="decisions[i] === undefined"
         class="min-h-7 min-w-0 flex-1 truncate border-l border-line px-1 text-left text-xs enabled:hover:bg-desk disabled:cursor-default disabled:text-ink-soft/60"
-        :class="{ 'font-bold text-magenta': i === shownStep }"
+        :class="{ 'font-bold text-magenta': i === current }"
         :title="title" :aria-label="format(ui.goToStep, { n: i + 1, title })" @click="emit('look', decisions[i])"
       >
         <span class="lg:hidden">{{ i + 1 }}</span><span class="max-lg:hidden">{{ title }}</span>
@@ -46,7 +50,7 @@ function slide(event: Event) {
       </div>
       <input
         type="range" min="0" :max="titles.length" step="0.01" :value="place" class="time-handle"
-        :aria-label="ui.timeBar" :aria-valuetext="titles[shownStep]" @input="slide"
+        :aria-label="ui.timeBar" :aria-valuetext="titles[current]" @input="slide"
       />
     </div>
   </div>

@@ -54,6 +54,8 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
       return along < 0 && Math.abs(out) < 30 && height <= 200
     case 'landed':
       return state.onGround && state.speedKt <= 12
+    case 'offRunway':
+      return state.onGround && Math.abs(out) >= s.airfield.runway.value.widthM / 2
     case 'vacated':
       return state.onGround && Math.abs(out) >= 60
   }

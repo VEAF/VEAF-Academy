@@ -112,6 +112,7 @@ export const eventNames = [
   'finalEstablished',
   'shortFinal',
   'landed',
+  'offRunway',
   'vacated',
 ] as const
 

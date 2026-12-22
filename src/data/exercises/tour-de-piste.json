@@ -116,7 +116,7 @@
       ],
       "radioAt": "vacated",
       "calls": [
-        { "opens": "vacated", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes après la sortie de piste." } }
+        { "opens": "offRunway", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste." } }
       ],
       "needsClearance": { "from": "final", "waitS": 0, "ref": { "toValidate": "Hauteur choisie pour l'exercice : sans autorisation d'atterrir, il s'arrête à 200 ft du sol." } }
     }

@@ -99,6 +99,19 @@ Donc :
 
 Plus tard, si possible : tracer sa trajectoire sur le schéma, et une vue 3D.
 
+### Le temps réel : ce qui est décidé
+
+Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
+
+- **L'avion vole seul**, à sa vraie vitesse, et ne s'arrête jamais. Le pilote ne gère que la radio. Les choix de pilotage restent dans le mode pas à pas.
+- **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
+- **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
+- **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
+- **Pendant la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler.
+- **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
+
+Le tour actuel, volé sans erreur, dure 367 secondes de vol.
+
 ### Choix par défaut, à changer si besoin
 
 - L'app est en français, avec les textes rangés à part pour permettre une traduction.

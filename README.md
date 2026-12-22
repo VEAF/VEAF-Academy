@@ -15,19 +15,23 @@ Ne vous en servez pas pour un vol réel.
 ## Lancer l'app en local
 
 Il faut [Node.js](https://nodejs.org) 24 ou plus récent, et Git.
-Dans PowerShell :
+Dans PowerShell ou dans l'invite de commandes, une ligne après l'autre :
 
 ```powershell
-git clone https://github.com/VEAF/VEAF-Academy.git; cd VEAF-Academy; npm ci; npm run dev -- --open
+git clone https://github.com/VEAF/VEAF-Academy.git
+cd VEAF-Academy
+npm ci
+npm run dev -- --open
 ```
 
 La page s'ouvre dans le navigateur.
-Pour arrêter l'app, appuyez sur `Ctrl+C` dans PowerShell.
+Pour arrêter l'app, appuyez sur `Ctrl+C` dans le terminal.
 
 Avec Docker :
 
 ```powershell
-docker build -t veaf-academy .; docker run --rm -p 8080:80 veaf-academy
+docker build -t veaf-academy .
+docker run --rm -p 8080:80 veaf-academy
 ```
 
 L'app répond alors sur <http://localhost:8080>.

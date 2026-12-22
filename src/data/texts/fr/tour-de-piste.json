@@ -192,12 +192,12 @@
     },
     "abeam": {
       "title": "Travers du seuil",
-      "situation": "Vous êtes en vent arrière à {pattern} ft et {downwind.speed} kt. Le seuil de la piste {runway} passe sur votre {side}.",
+      "situation": "Vous êtes en vent arrière à {pattern} ft et {downwind.speed} kt. Le seuil de la piste {runway} est par le travers : juste sur le côté, à votre {side}.",
       "question": "Que faites-vous ?",
       "options": {
         "configure": {
           "text": "Je réduis les gaz, je sors {approach.flaps}° de volets, je ralentis vers {approach.speed} kt et je commence à descendre.",
-          "explain": "Exact. On commence l'approche au travers du seuil, et on continue tout droit."
+          "explain": "Exact. On commence à descendre quand le seuil est par le travers, et on continue tout droit."
         },
         "full-flaps": {
           "text": "Je sors tout de suite {final.flaps}° de volets pour ralentir.",

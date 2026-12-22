@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decisionOf, momentAt, places, record, resumeFrom, type Moment } from '../src/exercise/history'
+import { decisionOf, momentAt, places, record, resumeFrom, skippedSteps, toTheEnd, type Moment } from '../src/exercise/history'
 import { loadScenario } from '../src/exercise/scenario'
 import {
   backToDecision, chooseAction, leaveRadio, messageMissed, messagePassed, skipAhead, startSession, type Session,
@@ -66,12 +66,6 @@ describe('the film of an exercise', () => {
   it('begins each step at its decision: the take-off is not yet the crosswind leg', () => {
     s.exercise.steps.forEach((_, i) => expect(where[decisionOf(film, i)!]).toBe(i))
   })
-
-  it('does not give away the steps to come', () => {
-    const early = film.slice(0, decisionOf(film, 2)! + 1)
-    expect(places(early).at(-1)).toBe(2)
-    expect(decisionOf(early, 3)).toBeUndefined()
-  })
 })
 
 describe('going back', () => {
@@ -100,5 +94,40 @@ describe('going back', () => {
     const clean = flyFilm()
     const again = flyFilm(undefined, resumeFrom(clean, decisionOf(clean, 3)!))
     expect(again.at(-1)!.session.flight).toEqual(clean.at(-1)!.session.flight)
+  })
+})
+
+describe('jumping ahead', () => {
+  const flown = flyFilm(1)
+  const film = flown.slice(0, decisionOf(flown, 2)! + 1)
+  const whole = toTheEnd(s, film)
+
+  it('shows the rest of the exercise, without a mistake, after what the pilot did', () => {
+    expect(whole.slice(0, film.length)).toEqual(film)
+    expect(whole.at(-1)!.session.phase).toBe('finished')
+    expect(whole.slice(film.length).every((m) => m.skipped && !m.error)).toBe(true)
+  })
+
+  it('goes on from there: the steps in between are skipped, the mistakes stay', () => {
+    const jumped = resumeFrom(whole, decisionOf(whole, 5)!)
+    expect(skippedSteps(jumped)).toEqual([2, 3, 4])
+    const end = flyFilm(undefined, jumped)
+    expect(skippedSteps(end)).toEqual([2, 3, 4])
+    expect(end.at(-1)!.session.scores).toEqual(film.at(-1)!.session.scores)
+  })
+
+  it('forgets the jump when the pilot goes back to do these steps', () => {
+    const jumped = resumeFrom(whole, decisionOf(whole, 5)!)
+    expect(skippedSteps(flyFilm(undefined, resumeFrom(jumped, decisionOf(jumped, 2)!)))).toEqual([])
+  })
+
+  it('can leave from any kind of moment, even in the middle of a mistake', () => {
+    const seen = new Set<string>()
+    flown.forEach((m, i) => {
+      if (seen.has(m.session.phase)) return
+      seen.add(m.session.phase)
+      expect(toTheEnd(s, flown.slice(0, i + 1)).at(-1)!.session.phase).toBe('finished')
+    })
+    expect(seen.size).toBe(7)
   })
 })

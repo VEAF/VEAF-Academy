@@ -26,11 +26,25 @@ const readingTime = (lines: { text: string }[]) => 1500 + 60 * lines.reduce((n, 
 
 const session = shallowRef(engine.startSession(s))
 const film = shallowRef(history.record([], session.value))
-/** Index in the film of the past moment being looked at. Nothing: the present, and the exercise goes on. */
-const past = ref<number>()
+/** The same film, with the rest of the exercise flown by the app: what the time bar shows. */
+const whole = shallowRef(history.toTheEnd(s, film.value))
+/** Index in the whole film of the moment being looked at. Nothing: the present, and the exercise goes on. */
+const shown = ref<number>()
+const present = computed(() => {
+  if (shown.value !== undefined) return film.value.length - 1
+  const { at, session: now } = film.value.at(-1)!
+  return Math.max(whole.value.filter((m) => m.at <= at && m.session.stepIndex <= now.stepIndex).length - 1, 0)
+})
 /** What is drawn. The exercise itself is always `session`. */
-const view = computed(() => (past.value === undefined ? session.value : film.value[past.value]!.session))
-watch(session, (now) => (film.value = history.record(film.value, now)), { flush: 'sync' })
+const view = computed(() => (shown.value === undefined ? session.value : whole.value[shown.value]!.session))
+watch(
+  session,
+  (now, before) => {
+    film.value = history.record(film.value, now)
+    if (!history.sameEvent(now, before)) whole.value = history.toTheEnd(s, film.value)
+  },
+  { flush: 'sync' },
+)
 const seed = ref(Math.floor(Math.random() * 1e6))
 const showReference = ref(true)
 const player = usePlayer()
@@ -64,7 +78,7 @@ let last = 0
 let owed = 0
 function onFrame(now: number) {
   const phase = session.value.phase
-  if (past.value === undefined && engine.isMoving(s, session.value) && phase in PACE) {
+  if (shown.value === undefined && engine.isMoving(s, session.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * PACE[phase as keyof typeof PACE]
     let next = session.value
@@ -122,6 +136,7 @@ const exchange = computed(() => {
   if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(stepIndex.value, viewLine.value)
   return viewPhase.value === 'flying' && !decided.value && step.value.radioAt ? linesOf(stepIndex.value) : []
 })
+const skipped = computed(() => history.skippedSteps(film.value).map((i) => titles[i]).join(', '))
 const errors = computed(() =>
   session.value.scores
     .map((score, i) => ({ ...score, title: titles[i] }))
@@ -143,30 +158,33 @@ watch(said, async (now, before) => {
   const fresh = now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst)
   sayAloudFirst = false
   const heard = await player.autoPlay(fresh)
-  if (past.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
+  if (shown.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
   leaveRadioSoon(heard || !fresh.length ? 600 : readingTime(fresh))
 })
 
 // --- Going back --------------------------------------------------------------------------------
-function look(index: number | undefined) {
-  if (index === undefined) return backToPresent()
-  if (past.value === undefined) {
+function look(place: number) {
+  if (shown.value === undefined) {
     clearTimeout(leaving)
     player.stop()
+    whole.value = history.toTheEnd(s, film.value)
   }
-  past.value = index
+  shown.value = history.momentAt(history.places(whole.value), place)
+  if (shown.value === film.value.length - 1) backToPresent()
 }
+const inFuture = computed(() => shown.value !== undefined && shown.value > present.value)
 function backToPresent() {
-  if (past.value === undefined) return
-  past.value = undefined
+  if (shown.value === undefined) return
+  shown.value = undefined
   player.stop()
   if (session.value.phase === 'radioDone') leaveRadioSoon()
 }
-async function resumeHere() {
-  if (past.value === undefined) return
-  film.value = history.resumeFrom(film.value, past.value)
+async function goOnFromHere() {
+  if (shown.value === undefined) return
+  film.value = history.resumeFrom(whole.value, shown.value)
   jumping = true
   session.value = film.value.at(-1)!.session
+  whole.value = history.toTheEnd(s, film.value)
   backToPresent()
   await nextTick()
   jumping = false
@@ -174,7 +192,7 @@ async function resumeHere() {
 
 // Keyboard and screen reader users follow the exercise from one phase to the next.
 watch(
-  () => `${past.value === undefined}/${session.value.stepIndex}/${session.value.phase}/${session.value.lineIndex}`,
+  () => `${shown.value === undefined}/${session.value.stepIndex}/${session.value.phase}/${session.value.lineIndex}`,
   async () => {
     await nextTick()
     heading.value?.focus({ preventScroll: true })
@@ -209,7 +227,7 @@ function restart() {
           />
         </div>
         <InstrumentBand :scenario="s" :flight="view.flight" />
-        <TimeBar :film="film" :titles="titles" :shown="past" @look="look" />
+        <TimeBar :film="whole" :titles="titles" :present="present" :shown="shown" @look="look" />
       </div>
       <!-- Folded on a phone, always open on a large screen. -->
       <details class="group overflow-hidden rounded-md border border-line bg-paper lg:rounded-t-none lg:border-t-0" :open="wide">
@@ -244,7 +262,7 @@ function restart() {
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
-        <template v-if="past !== undefined">
+        <template v-if="shown !== undefined">
           <p v-if="view.phase === 'decision'" class="mb-4">{{ s.interpolate(texts.situation) }}</p>
           <template v-if="mistake">
             <p class="mb-1 font-bold">{{ ui.yourChoice }}</p>
@@ -256,12 +274,12 @@ function restart() {
           </template>
           <p v-if="praise" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
           <RadioExchange v-if="exchange.length" :lines="exchange" @listen="(l) => player.play([l])" />
-          <p role="status" class="mb-3 text-ink-soft">{{ ui.past }}</p>
+          <p role="status" class="mb-3 text-ink-soft">{{ inFuture ? ui.future : ui.past }}</p>
           <div class="mb-3 grid gap-2">
-            <button type="button" class="btn-main" @click="resumeHere">{{ ui.resumeHere }}</button>
+            <button type="button" class="btn-main" @click="goOnFromHere">{{ inFuture ? ui.skipHere : ui.resumeHere }}</button>
             <button type="button" class="btn-second" @click="backToPresent">{{ ui.backToPresent }}</button>
           </div>
-          <p class="text-sm text-ink-soft">{{ ui.resumeHint }}</p>
+          <p class="text-sm text-ink-soft">{{ inFuture ? ui.skipHint : ui.resumeHint }}</p>
         </template>
 
         <template v-else-if="session.phase === 'decision'">
@@ -308,7 +326,8 @@ function restart() {
         </template>
 
         <template v-else-if="session.phase === 'finished'">
-          <p class="mb-4">{{ errors.length ? ui.finishedErrors : ui.finishedPerfect }}</p>
+          <p class="mb-4">{{ errors.length ? ui.finishedErrors : skipped ? ui.finishedSkipped : ui.finishedPerfect }}</p>
+          <p v-if="skipped" class="mb-4">{{ format(ui.skippedSteps, { steps: skipped }) }}</p>
           <table v-if="errors.length" class="mb-5 w-full text-sm">
             <thead>
               <tr class="border-b border-ink text-left align-bottom">

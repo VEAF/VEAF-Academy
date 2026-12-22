@@ -1,33 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { decisionOf, momentAt, places, type Moment } from '../exercise/history'
+import { places, type Moment } from '../exercise/history'
 import { shownStep } from '../exercise/session'
 import { format, ui } from '../ui'
 
-const props = defineProps<{ film: Moment[]; titles: string[]; shown?: number }>()
-/** The moment to look at. Nothing: the present. */
-const emit = defineEmits<{ look: [index: number | undefined] }>()
+const props = defineProps<{
+  /** The whole film, up to the end of the exercise. */
+  film: Moment[]
+  titles: string[]
+  /** Index of the present in the film. */
+  present: number
+  /** Index of the moment being looked at, past or to come. Nothing: the present. */
+  shown?: number
+}>()
+/** The place to look at, on the bar. */
+const emit = defineEmits<{ look: [place: number] }>()
 
-const where = computed(() => places(props.film))
-const present = computed(() => where.value.at(-1) ?? 0)
-const place = computed(() => (props.shown === undefined ? present.value : (where.value[props.shown] ?? 0)))
-const current = computed(() => {
-  const moment = props.film[props.shown ?? props.film.length - 1]
+const stepOf = (index: number) => {
+  const moment = props.film[index]
   return moment ? shownStep(moment.session) : 0
-})
-const decisions = computed(() => props.titles.map((_, i) => decisionOf(props.film, i)))
+}
+const where = computed(() => places(props.film))
+const place = computed(() => where.value[props.shown ?? props.present] ?? 0)
+const reached = computed(() => stepOf(props.present))
+const current = computed(() => stepOf(props.shown ?? props.present))
 const errors = computed(() => where.value.filter((_, i) => props.film[i]!.error))
 const percent = (value: number) => `${(100 * value) / props.titles.length}%`
-
-function slide(event: Event) {
-  const input = event.target as HTMLInputElement
-  const wanted = Number(input.value)
-  // The film stops at the present: the handle goes no further.
-  if (wanted >= present.value) {
-    input.value = String(present.value)
-    emit('look', undefined)
-  } else emit('look', momentAt(where.value, wanted))
-}
 </script>
 
 <template>
@@ -35,22 +33,22 @@ function slide(event: Event) {
     <!-- The middle of the handle, 1 rem wide, travels between two points half a rem away from the edges. -->
     <div class="flex px-2">
       <button
-        v-for="(title, i) in titles" :key="title" type="button" :disabled="decisions[i] === undefined"
-        class="min-h-7 min-w-0 flex-1 truncate border-l border-line px-1 text-left text-xs enabled:hover:bg-desk disabled:cursor-default disabled:text-ink-soft/60"
-        :class="{ 'font-bold text-magenta': i === current }"
-        :title="title" :aria-label="format(ui.goToStep, { n: i + 1, title })" @click="emit('look', decisions[i])"
+        v-for="(title, i) in titles" :key="title" type="button"
+        class="min-h-7 min-w-0 flex-1 truncate border-l border-line px-1 text-left text-xs hover:bg-desk"
+        :class="i === current ? 'font-bold text-magenta' : i > reached ? 'text-ink-soft' : ''"
+        :title="title" :aria-label="format(ui.goToStep, { n: i + 1, title })" @click="emit('look', i)"
       >
         <span class="lg:hidden">{{ i + 1 }}</span><span class="max-lg:hidden">{{ title }}</span>
       </button>
     </div>
     <div class="relative h-6">
       <div class="pointer-events-none absolute inset-x-2 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-line">
-        <div class="h-full rounded-full bg-ink-soft" :style="{ width: percent(present) }"></div>
+        <div class="h-full rounded-full bg-ink-soft" :style="{ width: percent(where[present] ?? 0) }"></div>
         <span v-for="x in errors" :key="x" class="absolute -top-1 h-3.5 w-1 -translate-x-1/2 rounded-sm bg-bad" :style="{ left: percent(x) }"></span>
       </div>
       <input
         type="range" min="0" :max="titles.length" step="0.01" :value="place" class="time-handle"
-        :aria-label="ui.timeBar" :aria-valuetext="titles[current]" @input="slide"
+        :aria-label="ui.timeBar" :aria-valuetext="titles[current]" @input="emit('look', Number(($event.target as HTMLInputElement).value))"
       />
     </div>
   </div>

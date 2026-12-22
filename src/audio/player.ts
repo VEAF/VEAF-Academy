@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { soundFile, type SpokenLine } from './lines'
 
 /** Plays one or more sentences in a row. Starting a new one stops the previous one. */
@@ -39,6 +39,11 @@ export function usePlayer() {
       if (mine !== run) return
     }
   }
+
+  // Unticking the box also silences the sentence being said.
+  watch(enabled, (on) => {
+    if (!on) stop()
+  })
 
   /** For the sounds that start on their own: silent when the pilot turned them off. */
   const autoPlay = (lines: SpokenLine[]) => (enabled.value && lines.length ? play(lines) : stop())

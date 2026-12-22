@@ -31,7 +31,7 @@ OUTPUT = ROOT / "public" / "audio"
 
 # Pinned: the same command must give the same sounds in a year.
 GATEWAY = "srs-gateway @ git+https://github.com/VEAF/VEAF-SRS-Gateway@7a1981f03d9dd8bffdf46f3ddeedb32d9923d015"
-VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR"
+VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/fr/fr_FR"
 # Licences: public/audio/LICENSE.md. Do not add a voice without checking its own.
 VOICES = {
     "pilot": {"model": "fr_FR-siwis-medium", "path": "siwis/medium", "speaker": None, "slowdown": 1.0},

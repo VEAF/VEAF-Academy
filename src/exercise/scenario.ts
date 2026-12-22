@@ -17,7 +17,7 @@ export interface Scenario {
   apronSign: 1 | -1
   patternAltitudeFt: number
   /** Replaces the {placeholders} of the texts with the values of the data files. */
-  fill: (text: string) => string
+  interpolate: (text: string) => string
 }
 
 function must<T>(value: T | undefined, what: string): T {
@@ -94,7 +94,7 @@ export function buildScenario(
         bankDeg: plane.bankDeg.value,
       },
     },
-    fill: (text) => text.replace(/\{([\w.]+)\}/g, (_, key: string) => must(values[key], `placeholder {${key}}`)),
+    interpolate: (text) => text.replace(/\{([\w.]+)\}/g, (_, key: string) => must(values[key], `placeholder {${key}}`)),
   }
 }
 

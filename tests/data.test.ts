@@ -39,7 +39,7 @@ describe.each(Object.keys(exercises))('exercise %s', (id) => {
     }
   })
   it('fills every placeholder', () => {
-    expect(s.fill(JSON.stringify(s.texts))).not.toMatch(/\{[a-zA-Z.]+\}/)
+    expect(s.interpolate(JSON.stringify(s.texts))).not.toMatch(/\{[a-zA-Z.]+\}/)
   })
   it('only quotes known sources', () => {
     const refs = allRefs(s)

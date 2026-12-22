@@ -10,7 +10,7 @@ export interface SpokenLine {
 }
 
 export function spokenLine(s: Scenario, line: RadioLine): SpokenLine {
-  const text = s.fill(line.who === 'tower' ? line.text : sentence(line))
+  const text = s.interpolate(line.who === 'tower' ? line.text : sentence(line))
   const { short, spoken } = s.exercise.callsign.value
   return { who: line.who, text, spoken: text.replaceAll(short, spoken) }
 }

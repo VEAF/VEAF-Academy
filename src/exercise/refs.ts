@@ -35,15 +35,15 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
     { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
-    { about: `Vent de l'exercice, ${s.fill('{wind}')}`, ref: e.wind.ref },
+    { about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref },
   ]
-  if (circuit) list.push({ about: `${f.name} : circuit de la piste ${e.runway}, ${s.fill('main {side}')}`, ref: circuit.ref })
+  if (circuit) list.push({ about: `${f.name} : circuit de la piste ${e.runway}, ${s.interpolate('main {side}')}`, ref: circuit.ref })
   for (const step of e.steps) {
     const texts = s.texts.steps[step.id]
     if (!texts) continue
     list.push({ about: `Étape « ${texts.title} » : quoi faire`, ref: texts.ref })
     for (const line of texts.radio ?? []) {
-      const words = s.fill(line.who === 'tower' ? line.text : sentence(line))
+      const words = s.interpolate(line.who === 'tower' ? line.text : sentence(line))
       list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
     }
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aircraft, airfields, exercises, exerciseTexts, maps } from '../src/data'
 import type { Aircraft, Airfield, Exercise } from '../src/data/schema'
+import { flyPerfectly } from '../src/exercise/reference'
 import { buildScenario, inCircuit, loadScenario, type Scenario } from '../src/exercise/scenario'
 import {
   backToDecision, chooseAction, currentLine, leaveRadio, messageMissed, messagePassed, shuffled, skipAhead, startSession, tick, type Session,
@@ -14,24 +15,10 @@ function correctId(sc: Scenario, session: Session) {
   return sc.exercise.steps[session.stepIndex]!.options.find((o) => o.correct)!.id
 }
 
-/** Plays without a mistake, and calls `atDecision` before each choice. */
-function playThrough(sc: Scenario, atDecision?: (session: Session) => void): Session {
-  let session = skipAhead(sc, startSession(sc))
-  for (let guard = 0; session.phase !== 'finished' && guard < 100; guard++) {
-    if (session.phase === 'decision') {
-      atDecision?.(session)
-      session = chooseAction(sc, session, correctId(sc, session))
-    } else if (session.phase === 'radio') session = messagePassed(sc, session)
-    else session = leaveRadio(sc, session)
-    session = skipAhead(sc, session)
-  }
-  return session
-}
-
 /** The session at the decision of this step. */
 function at(stepId: string, sc = s): Session {
   let found: Session | undefined
-  playThrough(sc, (session) => {
+  flyPerfectly(sc, (session) => {
     if (sc.exercise.steps[session.stepIndex]!.id === stepId) found = session
   })
   return found!
@@ -51,7 +38,7 @@ function mistake(stepId: string, optionId: string) {
 
 describe('a perfect circuit', () => {
   it('goes from the holding point to the taxiway', () => {
-    const end = playThrough(s)
+    const end = flyPerfectly(s)
     expect(end.phase).toBe('finished')
     expect(end.flight.onGround).toBe(true)
     expect(end.scores.every((x) => x.actionErrors === 0 && x.radioErrors === 0)).toBe(true)
@@ -159,8 +146,8 @@ describe('other data, same code', () => {
     const wind = { ...exercises[ID]!.wind, value: { fromDeg: 310, kt: 8 } }
     const other = build({ ...exercises[ID]!, runway: '31', wind }, aircraft.c172s!, airfields.batumi!)
     expect(other.circuitSign).toBe(-1)
-    expect(other.fill('{side}')).toBe('gauche')
-    expect(playThrough(other).phase).toBe('finished')
+    expect(other.interpolate('{side}')).toBe('gauche')
+    expect(flyPerfectly(other).phase).toBe('finished')
   })
   it('flies a faster aircraft with a retractable gear', () => {
     const base = structuredClone(aircraft.c172s!)
@@ -171,7 +158,7 @@ describe('other data, same code', () => {
     }
     const other = build(exercises[ID]!, base, airfields.batumi!)
     expect(at('downwind', other).flight.gearDown).toBe(false)
-    expect(playThrough(other).phase).toBe('finished')
+    expect(flyPerfectly(other).phase).toBe('finished')
   })
 })
 

@@ -1,0 +1,264 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { spokenLine } from '../audio/lines'
+import { usePlayer } from '../audio/player'
+import { flyPerfectly } from '../exercise/reference'
+import type { Scenario } from '../exercise/scenario'
+import * as engine from '../exercise/session'
+import { STEP_S } from '../sim/flight'
+import { format, ui } from '../ui'
+import AltitudeProfile from './AltitudeProfile.vue'
+import CircuitChart from './CircuitChart.vue'
+import InstrumentBand from './InstrumentBand.vue'
+import RadioPanel from './RadioPanel.vue'
+
+const props = defineProps<{ scenario: Scenario }>()
+const s = props.scenario
+const reference = flyPerfectly(s).trail
+
+/** How many simulated seconds go by in one real second. */
+const PACE = { flying: 7, consequence: 4 }
+
+const session = shallowRef(engine.startSession(s))
+const seed = ref(Math.floor(Math.random() * 1e6))
+const showReference = ref(true)
+const player = usePlayer()
+const heading = ref<HTMLElement>()
+
+/** Same limit as the `lg:` classes of the template. */
+const wideScreen = window.matchMedia('(width >= 64rem)')
+const wide = ref(wideScreen.matches)
+const onResize = () => (wide.value = wideScreen.matches)
+
+const MODE_KEY = 'veaf-academy.radio-mode'
+const readMode = () => {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'say' ? 'say' : 'choose'
+  } catch {
+    return 'choose' // Storage blocked by the browser: the choice lasts as long as the page.
+  }
+}
+const mode = ref<'say' | 'choose'>(readMode())
+watch(mode, (value) => {
+  try {
+    localStorage.setItem(MODE_KEY, value)
+  } catch {
+    // Same as above.
+  }
+})
+
+// --- The clock ---------------------------------------------------------------------------------
+let frame = 0
+let last = 0
+let owed = 0
+function onFrame(now: number) {
+  const phase = session.value.phase
+  if (phase === 'flying' || phase === 'consequence') {
+    // At most a quarter of a second: a tab left in the background must not jump ahead.
+    owed += Math.min((now - last) / 1000, 0.25) * PACE[phase]
+    let next = session.value
+    for (; owed >= STEP_S && engine.isMoving(next); owed -= STEP_S) next = engine.tick(s, next)
+    session.value = next
+  } else owed = 0
+  last = now
+  frame = requestAnimationFrame(onFrame)
+}
+onMounted(() => {
+  wideScreen.addEventListener('change', onResize)
+  last = performance.now()
+  frame = requestAnimationFrame(onFrame)
+})
+onBeforeUnmount(() => {
+  wideScreen.removeEventListener('change', onResize)
+  cancelAnimationFrame(frame)
+  player.stop()
+})
+
+// --- What is on screen -------------------------------------------------------------------------
+const step = computed(() => s.exercise.steps[session.value.stepIndex]!)
+const texts = computed(() => s.texts.steps[step.value.id]!)
+const titles = s.exercise.steps.map((x) => s.texts.steps[x.id]?.title ?? x.id)
+const options = computed(() => engine.shuffled(step.value.options, seed.value + session.value.stepIndex))
+const mistake = computed(() => {
+  const id = session.value.mistake?.optionId
+  return id ? texts.value.options[id] : undefined
+})
+const right = computed(() => {
+  const option = step.value.options.find((o) => o.correct)
+  return option ? texts.value.options[option.id] : undefined
+})
+/** True between the right decision and the end of the step. */
+const decided = computed(() => session.value.phase === 'flying' && session.value.next === 'radio')
+const line = computed(() => engine.currentLine(s, session.value))
+/** What has been said so far in this step. */
+const said = computed(() =>
+  session.value.phase === 'radio' || session.value.phase === 'radioDone'
+    ? engine.radioLines(s, session.value).slice(0, session.value.lineIndex).map((l) => spokenLine(s, l))
+    : [],
+)
+const errors = computed(() =>
+  session.value.scores
+    .map((score, i) => ({ ...score, title: titles[i] }))
+    .filter((x) => x.actionErrors + x.radioErrors > 0),
+)
+
+// The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
+let sayAloudFirst = false
+watch(said, (now, before) => {
+  if (now.length <= before.length) return
+  player.autoPlay(now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst))
+  sayAloudFirst = false
+})
+
+// Keyboard and screen reader users follow the exercise from one phase to the next.
+watch(
+  () => `${session.value.stepIndex}/${session.value.phase}/${session.value.lineIndex}`,
+  async () => {
+    await nextTick()
+    heading.value?.focus({ preventScroll: true })
+  },
+)
+
+const choose = (id: string) => (session.value = engine.chooseAction(s, session.value, id))
+const skip = () => (session.value = engine.skipAhead(s, session.value))
+const retry = () => (session.value = engine.backToDecision(session.value))
+const missed = () => (session.value = engine.messageMissed(session.value))
+function passed(alreadyHeard: boolean) {
+  sayAloudFirst = !alreadyHeard
+  session.value = engine.messagePassed(s, session.value)
+}
+function goOn() {
+  player.stop()
+  session.value = engine.leaveRadio(s, session.value)
+}
+function restart() {
+  seed.value++
+  session.value = engine.startSession(s)
+}
+</script>
+
+<template>
+  <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
+    <div class="flex min-h-0 flex-col overflow-hidden rounded-md border border-line">
+      <div class="h-[42dvh] min-h-64 lg:h-auto lg:min-h-0 lg:flex-1">
+        <CircuitChart
+          :scenario="s" :flight="session.flight" :trail="session.trail" :reference="reference"
+          :show-reference="showReference" :mistake-from="session.mistake?.resume.trail.length"
+        />
+      </div>
+      <InstrumentBand :scenario="s" :flight="session.flight" />
+      <!-- Folded on a phone, always open on a large screen. -->
+      <details class="bg-paper" :open="wide">
+        <summary class="flex min-h-11 cursor-pointer items-center px-3 text-sm font-bold lg:hidden">{{ ui.profile }}</summary>
+        <div class="h-28 lg:h-32">
+          <AltitudeProfile
+            :scenario="s" :trail="session.trail" :altitude-ft="session.flight.altitudeFt" :reference="reference"
+            :show-reference="showReference" :mistake-from="session.mistake?.resume.trail.length"
+          />
+        </div>
+      </details>
+    </div>
+
+    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
+      <div class="border-b border-line px-4 pb-3 pt-3 sm:px-5">
+        <p class="mb-1.5 text-sm text-ink-soft">
+          {{ format(ui.step, { n: session.stepIndex + 1, total: titles.length }) }}
+        </p>
+        <ol class="flex gap-1" aria-hidden="true">
+          <li
+            v-for="(title, i) in titles" :key="title" class="h-1.5 flex-1 rounded-full" :title="title"
+            :class="i < session.stepIndex || session.phase === 'finished' ? 'bg-ink' : i === session.stepIndex ? 'bg-magenta' : 'bg-line'"
+          ></li>
+        </ol>
+      </div>
+
+      <div class="min-h-0 flex-1 px-4 py-4 sm:px-5 lg:overflow-y-auto">
+        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold">
+          {{ session.phase === 'finished' ? ui.finishedTitle : texts.title }}
+        </h2>
+
+        <template v-if="session.phase === 'decision'">
+          <p class="mb-4">{{ s.interpolate(texts.situation) }}</p>
+          <p class="mb-3 font-bold">{{ s.interpolate(texts.question) }}</p>
+          <div class="grid gap-2">
+            <button v-for="o in options" :key="o.id" type="button" class="choice" @click="choose(o.id)">
+              {{ s.interpolate(texts.options[o.id]?.text ?? '') }}
+            </button>
+          </div>
+        </template>
+
+        <template v-else-if="session.phase === 'flying'">
+          <p v-if="decided && right" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(right.explain) }}</p>
+          <p v-if="decided && texts.silence" class="mb-3">{{ s.interpolate(texts.silence) }}</p>
+          <p class="mb-4 text-ink-soft">{{ ui.flying }}</p>
+          <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
+        </template>
+
+        <template v-else-if="session.phase === 'consequence' && mistake">
+          <p class="mb-2 font-bold text-bad">{{ ui.consequence }}</p>
+          <p class="mb-4">{{ s.interpolate(mistake.text) }}</p>
+          <button type="button" class="btn-second" @click="skip">{{ ui.seeExplanation }}</button>
+        </template>
+
+        <template v-else-if="session.phase === 'correction' && mistake">
+          <p class="mb-3 text-ink-soft">{{ s.interpolate(mistake.text) }}</p>
+          <div role="status" class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
+            <p class="mb-1 font-bold">{{ ui.correction }}</p>
+            <p>{{ s.interpolate(mistake.explain) }}</p>
+          </div>
+          <button type="button" class="btn-main w-full" @click="retry">{{ ui.retryStep }}</button>
+        </template>
+
+        <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
+          <ul v-if="said.length" class="mb-4 grid gap-2" aria-live="polite">
+            <li
+              v-for="(l, i) in said" :key="i" class="rounded-md px-3 py-2"
+              :class="l.who === 'tower' ? 'mr-6 bg-desk' : 'ml-6 bg-magenta-pale'"
+            >
+              <span class="flex items-center justify-between text-sm font-bold">
+                {{ l.who === 'tower' ? ui.tower : ui.you }}
+                <button type="button" class="link font-normal" :aria-label="`${ui.listen} : ${l.text}`" @click="player.play([l])">
+                  {{ ui.listen }}
+                </button>
+              </span>
+              {{ l.text }}
+            </li>
+          </ul>
+          <RadioPanel
+            v-if="line" v-model:mode="mode" :scenario="s" :line="line" :seed="seed + session.stepIndex * 10 + session.lineIndex"
+            :player="player" @missed="missed" @passed="passed"
+          />
+          <button v-else type="button" class="btn-main w-full" @click="goOn">{{ ui.continue }}</button>
+        </template>
+
+        <template v-else-if="session.phase === 'finished'">
+          <p class="mb-4">{{ errors.length ? ui.finishedErrors : ui.finishedPerfect }}</p>
+          <table v-if="errors.length" class="mb-5 w-full text-sm">
+            <thead>
+              <tr class="border-b border-ink text-left align-bottom">
+                <th class="py-1.5 pr-2">{{ ui.stepColumn }}</th>
+                <th class="py-1.5 pr-2 text-right">{{ ui.actionErrors }}</th>
+                <th class="py-1.5 text-right">{{ ui.radioErrors }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="e in errors" :key="e.title" class="border-b border-line">
+                <td class="py-1.5 pr-2">{{ e.title }}</td>
+                <td class="py-1.5 pr-2 text-right font-mono">{{ e.actionErrors }}</td>
+                <td class="py-1.5 text-right font-mono">{{ e.radioErrors }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <button type="button" class="btn-main w-full" @click="restart">{{ ui.again }}</button>
+        </template>
+      </div>
+
+      <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
+        <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
+        <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
+        <label class="flex min-h-11 items-center gap-2"><input v-model="showReference" type="checkbox" class="size-4 accent-ink" />{{ ui.showCircuit }}</label>
+        <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
+      </div>
+    </div>
+  </div>
+</template>

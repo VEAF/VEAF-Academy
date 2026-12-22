@@ -25,6 +25,13 @@ const place = computed(() => where.value[props.shown ?? props.present] ?? 0)
 const reached = computed(() => stepOf(props.present))
 const current = computed(() => stepOf(props.shown ?? props.present))
 const errors = computed(() => where.value.filter((_, i) => props.film[i]!.error))
+/** With the arrow keys, one moment at a time: the range alone would move by less than that, and stay put. */
+function onKey(event: KeyboardEvent) {
+  const move = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key]
+  const next = move && where.value[(props.shown ?? props.present) + move]
+  if (move) event.preventDefault()
+  if (next !== undefined) emit('look', next)
+}
 const percent = (value: number) => `${(100 * value) / props.titles.length}%`
 </script>
 
@@ -48,7 +55,7 @@ const percent = (value: number) => `${(100 * value) / props.titles.length}%`
       </div>
       <input
         type="range" min="0" :max="titles.length" step="0.01" :value="place" class="time-handle"
-        :aria-label="ui.timeBar" :aria-valuetext="titles[current]" @input="emit('look', Number(($event.target as HTMLInputElement).value))"
+        :aria-label="ui.timeBar" :aria-valuetext="titles[current]" @keydown="onKey" @input="emit('look', Number(($event.target as HTMLInputElement).value))"
       />
     </div>
   </div>

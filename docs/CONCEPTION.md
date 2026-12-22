@@ -109,6 +109,7 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
 - **Pendant la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
+- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
 
 Le tour actuel, volé sans erreur, dure 367 secondes de vol.
 

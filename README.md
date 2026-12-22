@@ -77,7 +77,8 @@ Elle est publiée sous [licence MIT](LICENSE), sauf ces éléments :
 
 | Élément | Licence |
 |---|---|
-| Sons de [`public/audio`](public/audio) | [CC BY 4.0 et CC BY-SA 4.0](public/audio/LICENSE.md) |
 | Côtes et rivières de [`src/data/maps`](src/data/maps) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) |
 | [`tools/audio/gateway_bridge.py`](tools/audio/gateway_bridge.py), outil qui ne fait pas partie de l'app | [GPL-3.0 ou ultérieure](https://www.gnu.org/licenses/gpl-3.0.html) |
 | Police B612 | [OFL 1.1](https://openfontlicense.org) |
+
+Les voix sont inventées par un modèle de synthèse : [leur origine](public/audio/LICENSE.md) est décrite à côté des sons.

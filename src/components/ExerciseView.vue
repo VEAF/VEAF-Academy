@@ -195,6 +195,8 @@ watch(
   () => `${shown.value === undefined}/${session.value.stepIndex}/${session.value.phase}/${session.value.lineIndex}`,
   async () => {
     await nextTick()
+    // Whoever moves along the time bar with the keyboard stays on it.
+    if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'range') return
     heading.value?.focus({ preventScroll: true })
     if (!wide.value) heading.value?.scrollIntoView({ block: 'nearest' })
   },

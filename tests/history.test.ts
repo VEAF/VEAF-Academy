@@ -116,6 +116,20 @@ describe('jumping ahead', () => {
     expect(end.at(-1)!.session.scores).toEqual(film.at(-1)!.session.scores)
   })
 
+  it('counts the step being done when the jump leaves from its decision or its last message', () => {
+    const jump = (from: number, to: number) => {
+      const all = toTheEnd(s, flown.slice(0, from + 1))
+      return skippedSteps(resumeFrom(all, decisionOf(all, to)!))
+    }
+    const lastOf = (step: number, phase: string) =>
+      flown.reduce((found, { session }, i) => (session.stepIndex === step && session.phase === phase ? i : found), -1)
+    // « abeam » has no message: only its decision tells that it was skipped.
+    expect(jump(decisionOf(flown, 4)!, 5)).toEqual([4])
+    expect(jump(lastOf(6, 'radio'), 7)).toEqual([6])
+    // Nothing was left to do in this step: it is not skipped.
+    expect(jump(lastOf(6, 'radioDone'), 7)).toEqual([])
+  })
+
   it('forgets the jump when the pilot goes back to do these steps', () => {
     const jumped = resumeFrom(whole, decisionOf(whole, 5)!)
     expect(skippedSteps(flyFilm(undefined, resumeFrom(jumped, decisionOf(jumped, 2)!)))).toEqual([])

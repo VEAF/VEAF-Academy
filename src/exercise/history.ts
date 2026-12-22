@@ -90,11 +90,16 @@ export function resumeFrom(whole: Moment[], index: number): Moment[] {
   const chosen = whole[index]
   const last = whole.at(-1)
   if (!chosen || !last) return whole
-  return [...whole.slice(0, index), { ...chosen, skipped: false, session: { ...chosen.session, scores: last.session.scores } }]
+  return [...whole.slice(0, index), { ...chosen, session: { ...chosen.session, scores: last.session.scores } }]
 }
 
-/** The steps where the app decided or spoke in place of the pilot. */
+/**
+ * The steps where the app decided or spoke in place of the pilot: what follows a decision or a message
+ * was flown by the app.
+ */
 export function skippedSteps(film: Moment[]): number[] {
-  const steps = film.filter((m) => m.skipped && (m.session.phase === 'decision' || m.session.phase === 'radio'))
-  return [...new Set(steps.map((m) => m.session.stepIndex))]
+  const steps = film.flatMap(({ session }, i) =>
+    film[i + 1]?.skipped && (session.phase === 'decision' || session.phase === 'radio') ? [session.stepIndex] : [],
+  )
+  return [...new Set(steps)]
 }

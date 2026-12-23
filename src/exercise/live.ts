@@ -8,7 +8,7 @@ import type { Call, EventName, OrderData, PilotLine, RadioLine } from '../data/s
 import { step as fly, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { choicesOf, isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
+import { choicesOf, intentsOf, isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 
@@ -25,7 +25,7 @@ export interface Problems {
 export interface Message {
   text: string
   /** What the pilot announces that the aircraft will do. */
-  intent?: string
+  intent?: string | null
   /** The labels it is made of, when the pilot composed it and it is wrong. */
   parts?: string[]
   problems?: Problems
@@ -351,15 +351,15 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
 // --- What the pilot can say ------------------------------------------------------------------------
 
 /** With this intention, when the message announces one. */
-export function rightMessage(s: Scenario, line: PilotLine, intent?: string): Message {
+export function rightMessage(s: Scenario, line: PilotLine, intent?: string | null): Message {
   const said = usualIntent(line, intent)
-  return { text: s.interpolate(sentence(line, said)), ...(said && { intent: said }) }
+  return { text: s.interpolate(sentence(line, said)), ...(said !== undefined && { intent: said }) }
 }
 
 /** Every right way to pass this message: one for each thing the pilot may announce. */
 export function rightMessages(s: Scenario, line: PilotLine): Message[] {
-  const choices = choicesOf(line)
-  return choices.length ? choices.map((x) => rightMessage(s, line, x.intent)) : [rightMessage(s, line)]
+  const intents = intentsOf(line)
+  return intents.length ? intents.map((x) => rightMessage(s, line, x)) : [rightMessage(s, line)]
 }
 
 /** Level 1: the right sentences first, then the wrong ones. */
@@ -381,11 +381,11 @@ const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' i
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
   const has = (text: string) => parts.includes(s.interpolate(text))
   const announced = choicesOf(line).filter((x) => has(x.text))
-  const intent = announced[0]?.intent
+  const intent = announced[0]?.intent ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
   const wanted = wordsOf(line, intent).map(s.interpolate)
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
-  const missing = line.elements.filter((x) => ('text' in x ? !has(x.text) : !announced.length)).map((x) => x.role)
+  const missing = line.elements.filter((x) => ('text' in x ? !has(x.text) : !announced.length && !x.optional)).map((x) => x.role)
   const order = !whys.length && !missing.length && parts.some((x, i) => x !== wanted[i])
   if (!whys.length && !missing.length && !order) return rightMessage(s, line, intent)
   // Only a name keeps its capital letter inside the sentence, and names come from the variables.

@@ -2,6 +2,7 @@
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import type { FlightState } from '../sim/flight'
+import type { Point } from '../sim/geo'
 import CircuitChart from './CircuitChart.vue'
 import FlightInstruments from './FlightInstruments.vue'
 
@@ -10,8 +11,8 @@ defineProps<{
   scenario: Scenario
   flight: FlightState
   trail: TrailPoint[]
-  reference: TrailPoint[]
-  showReference: boolean
+  circuit: Point[]
+  showCircuit: boolean
   mistakeFrom?: number
 }>()
 </script>
@@ -22,8 +23,8 @@ defineProps<{
     <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line max-lg:portrait:sticky max-lg:portrait:top-0 lg:min-h-0 lg:flex-1">
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
-          :scenario="scenario" :flight="flight" :trail="trail" :reference="reference"
-          :show-reference="showReference" :mistake-from="mistakeFrom"
+          :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
+          :show-circuit="showCircuit" :mistake-from="mistakeFrom"
         />
       </div>
       <FlightInstruments :scenario="scenario" :flight="flight" />

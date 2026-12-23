@@ -83,6 +83,7 @@
   "showCircuit": "Circuit affiché",
   "chart": "Le circuit vu de dessus",
   "or": "ou",
+  "optional": "facultatif",
   "weather": "Météo",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",
   "selfAnnounce": "Auto-information sur {mhz} VHF",

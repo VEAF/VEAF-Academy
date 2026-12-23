@@ -53,8 +53,8 @@ export interface Session {
   stepIndex: number
   /** What the pilot last announced, until the aircraft does it. */
   intent?: string
-  /** The intention announced in each step, by place in the route. */
-  announced: Record<number, string>
+  /** The intention announced in each step, by place in the route. `null`: the pilot announced none. */
+  announced: Record<number, string | null>
   phase: Phase
   /** While flying: what comes next. */
   next: 'decision' | 'radio' | 'end'
@@ -241,14 +241,15 @@ export function messageMissed(session: Session): Session {
 }
 
 /** `intent`: what the pilot announced, for a message that decides what the aircraft does. */
-export function messagePassed(s: Scenario, session: Session, intent?: string): Session {
+export function messagePassed(s: Scenario, session: Session, intent?: string | null): Session {
   const line = currentLine(s, session)
   if (!line) return session
-  const said = usualIntent(line, intent ?? session.intent)
+  const said = usualIntent(line, intent === undefined ? session.intent : intent)
   return waitForPilot(s, {
     ...session,
     lineIndex: session.lineIndex + 1,
-    ...(said && { intent: said, announced: { ...session.announced, [session.stepIndex]: said } }),
+    ...(said && { intent: said }),
+    ...(said !== undefined && { announced: { ...session.announced, [session.stepIndex]: said } }),
   })
 }
 

@@ -238,9 +238,12 @@ export function startState(s: Scenario): FlightState {
   }
 }
 
-/** The labels of a pilot message, in order. With this intention, when the message announces one. */
-export const wordsOf = (line: PilotLine, intent?: string): string[] =>
-  line.elements.map((e) => ('text' in e ? e.text : (e.choices.find((x) => x.intent === intent) ?? e.choices[0]!).text))
+/** The labels of a pilot message, in order. With this intention, when the message announces one. `null`: with none, where the data allow it. */
+export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>
+  line.elements.flatMap((e) => {
+    if ('text' in e) return [e.text]
+    return intent === null && e.optional ? [] : [(e.choices.find((x) => x.intent === intent) ?? e.choices[0]!).text]
+  })
 
 /** The exact words of a pilot message. */
-export const sentence = (line: PilotLine, intent?: string) => wordsOf(line, intent).join(', ') + '.'
+export const sentence = (line: PilotLine, intent?: string | null) => wordsOf(line, intent).join(', ') + '.'

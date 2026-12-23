@@ -206,16 +206,16 @@
       "radio": [
         {
           "who": "pilot",
-          "cue": "Annoncez que vous êtes en l'air, et ce que vous allez faire.",
+          "cue": "Annoncez que vous êtes en l'air. Vous pouvez aussi dire ce que vous allez faire.",
           "when": "Ce message se passe dès que vous avez quitté le sol, avant le premier virage.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "airborne" },
-            { "role": "Intention", "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }], "whyOne": "Annoncez une seule intention." }
+            { "role": "Intention", "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }], "whyOne": "Annoncez une seule intention.", "optional": true }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, airborne.", "why": "Il manque votre intention : les autres ne savent pas si vous partez ou si vous restez." },
+            { "text": "{station}, {callsign}, je reste dans le circuit.", "why": "Il manque « airborne ». Dites-le après chaque envol, même après un toucher." },
             { "text": "{station}, {callsign}, aligné {runway}, je décolle.", "why": "Vous avez déjà décollé." },
             { "text": "{station}, {callsign}, vent arrière {runway}, je reste dans le circuit.", "why": "Vous montez encore dans l'axe de la piste." }
           ],
@@ -224,7 +224,7 @@
             { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." },
             { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." }
           ],
-          "ref": { "toValidate": "« Airborne » est un usage de la VEAF, à valider. « Je reste dans le circuit » vient de la VEAF. Les deux sont réunis dans un seul message." }
+          "ref": { "toValidate": "« Airborne » est obligatoire après chaque envol, et l'intention est facultative : décision de la VEAF, sans document publié." }
         }
       ]
     },
@@ -488,24 +488,25 @@
       "radio": [
         {
           "who": "pilot",
-          "cue": "Vous avez redécollé. Annoncez ce que vous allez faire.",
+          "cue": "Vous avez redécollé. Annoncez que vous êtes en l'air. Vous pouvez aussi dire ce que vous allez faire.",
           "when": "Ce message se passe après le toucher, dès que vous avez quitté le sol, avant le premier virage.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Intention", "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }], "whyOne": "Annoncez une seule intention." }
+            { "role": "Position", "text": "airborne" },
+            { "role": "Intention", "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }], "whyOne": "Annoncez une seule intention.", "optional": true }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, je remets les gaz.", "why": "« Je remets les gaz » se dit quand on interrompt une approche. Vous avez fait votre toucher." },
             { "text": "{station}, {callsign}, piste dégagée.", "why": "« Piste dégagée » se dit au sol, une fois sorti de la piste." },
-            { "text": "{station}, je reste dans le circuit.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, je reste dans le circuit.", "why": "Il manque « airborne ». Dites-le après chaque envol, même après un toucher." }
           ],
           "traps": [
             { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." },
             { "text": "piste dégagée", "why": "« Piste dégagée » se dit au sol, une fois sorti de la piste." },
             { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." }
           ],
-          "ref": { "source": "veaf-radio", "where": "Après le décollage ou un toucher", "match": "exact" }
+          "ref": { "toValidate": "« Airborne » est obligatoire après chaque envol, toucher compris, et l'intention est facultative : décision de la VEAF, sans document publié." }
         }
       ]
     },

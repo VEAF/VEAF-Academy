@@ -44,8 +44,8 @@ export function spokenText(s: Scenario, who: SpokenLine['who'], text: string): S
   return { who, text, spoken: spell(said, [s.runway, s.otherRunway]) }
 }
 
-/** `intent`: what the pilot announces, for a message that lets them choose. */
-export const spokenLine = (s: Scenario, line: RadioLine, intent?: string): SpokenLine =>
+/** `intent`: what the pilot announces, for a message that lets them choose. `null`: nothing. */
+export const spokenLine = (s: Scenario, line: RadioLine, intent?: string | null): SpokenLine =>
   spokenText(s, line.who, s.interpolate(line.who === 'tower' ? line.text : sentence(line, intent)))
 
 /** A label is said like a short sentence. The same words share one sound, capital letter or not. */

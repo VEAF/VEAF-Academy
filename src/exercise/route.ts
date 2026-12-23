@@ -42,13 +42,18 @@ export function stepAfter(s: Scenario, step: number, intent?: string): number | 
   return indexOf(s, next.byIntent[intent ?? next.otherwise] ?? next.byIntent[next.otherwise]!)
 }
 
-/** What the pilot announces when the app talks for them: what they have already announced, if they have. */
-export function usualIntent(line: PilotLine, intent?: string): string | undefined {
+/** What the pilot announces when the app talks for them: what they have already announced, if they have. `null`: they chose to announce nothing. */
+export function usualIntent(line: PilotLine, intent?: string | null): string | null | undefined {
+  if (intent === null) return null
   const choices = choicesOf(line)
   return (choices.find((x) => x.intent === intent) ?? choices[0])?.intent
 }
 
 export const choicesOf = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
+
+/** Each thing this message may announce. `null`: nothing. Empty: the pilot has no choice here. */
+export const intentsOf = (line: PilotLine): (string | null)[] =>
+  line.elements.flatMap((x) => ('choices' in x ? [...x.choices.map((c) => c.intent), ...(x.optional ? [null] : [])] : []))
 
 const known = new WeakMap<Scenario, Map<string, Route>>()
 

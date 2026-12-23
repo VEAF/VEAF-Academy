@@ -4,7 +4,7 @@ import { spokenPart, spokenText } from '../audio/lines'
 import { usePlayer, type Sound } from '../audio/player'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
-import { flyPerfectly } from '../exercise/reference'
+import { circuitCorners } from '../exercise/reference'
 import { stepAfter } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { STEP_S } from '../sim/flight'
@@ -23,7 +23,7 @@ const emit = defineEmits<{ again: [] }>()
 const speed = defineModel<number>('speed', { required: true })
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
-const reference = flyPerfectly(s).trail
+const circuit = circuitCorners(s)
 
 const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
@@ -235,7 +235,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :reference="reference" :show-reference="showReference && !exam">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :circuit="circuit" :show-circuit="showReference && !exam">
       <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
     </FlightDisplay>
 

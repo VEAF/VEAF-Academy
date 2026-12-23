@@ -13,9 +13,9 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
-  /** A circuit flown without a mistake. */
-  reference: TrailPoint[]
-  showReference: boolean
+  /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
+  circuit: Point[]
+  showCircuit: boolean
 }>()
 
 const { element, size } = useSize()
@@ -28,7 +28,7 @@ const bounds = (points: Point[]) => ({
   minY: Math.min(...points.map((p) => p.y)),
   maxY: Math.max(...points.map((p) => p.y)),
 })
-const usualCircuit = bounds(props.reference)
+const usualCircuit = bounds(props.circuit)
 
 /** The airfield, for an exercise that taxis: its taxiway, with the way to the runway and to the parking. */
 const field = (() => {
@@ -109,28 +109,21 @@ const strip = computed(() => {
 })
 
 const labels = computed(() => {
-  const along = props.reference.map((p) => inRunway(p))
-  const farthest = Math.max(...along)
-  const nearest = Math.min(...along)
-  const spacing = s.spacingM
-  const at = (name: keyof typeof ui.legs, a: number, out: number) => {
+  const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
+  const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
     const text = ui.legs[name]
-    const { x, y } = view.value.px(fromAxis(runway, a, out * s.circuitSign))
+    const { x, y } = view.value.px({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
     // Kept inside the chart: about 7 px per letter, centred on x.
     const half = text.length * 3.5 + 6
     return { name, text, x: clamp(x, half, size.width - half), y }
   }
   return [
-    at('crosswind', farthest, spacing * 0.5),
-    at('downwind', s.runwayLengthM / 2, spacing),
-    at('base', nearest, spacing * 0.5),
-    at('final', nearest * 0.5, 0),
+    at('crosswind', climbEnd, crosswindEnd),
+    at('downwind', crosswindEnd, downwindEnd),
+    at('base', downwindEnd, baseEnd),
+    at('final', baseEnd, runway),
   ]
 })
-function inRunway(p: Point): number {
-  const far = fromAxis(runway, 1, 0)
-  return (p.x - runway.x) * (far.x - runway.x) + (p.y - runway.y) * (far.y - runway.y)
-}
 
 const plane = computed(() => view.value.px(props.flight))
 const flown = computed(() => (props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)))
@@ -148,7 +141,7 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
       <path v-for="(river, i) in rivers" :key="i" :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
 
       <path
-        v-if="showReference && !onField" :d="path(reference)" class="fill-none stroke-ink-soft"
+        v-if="showCircuit && !onField" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft"
         stroke-width="1.5" stroke-dasharray="7 6"
       />
 
@@ -172,7 +165,7 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
       <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
 
       <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
-      <template v-if="showReference && !onField">
+      <template v-if="showCircuit && !onField">
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
 

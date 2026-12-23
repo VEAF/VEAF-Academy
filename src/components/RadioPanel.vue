@@ -18,7 +18,7 @@ const props = defineProps<{
   mode: 'say' | 'choose'
   player: ReturnType<typeof usePlayer>
 }>()
-const emit = defineEmits<{ missed: []; passed: [heard: boolean, intent?: string]; 'update:mode': [mode: 'say' | 'choose'] }>()
+const emit = defineEmits<{ missed: []; passed: [heard: boolean, intent?: string | null]; 'update:mode': [mode: 'say' | 'choose'] }>()
 
 const revealed = ref(false)
 const tried = ref<string[]>([])
@@ -34,7 +34,7 @@ watch(
 const rights = computed(() => rightMessages(props.scenario, props.line))
 interface Phrase {
   text: string
-  intent?: string
+  intent?: string | null
   /** Why it is wrong. Nothing: it is right. */
   why?: string
 }
@@ -46,8 +46,8 @@ const phrases = computed(() =>
 )
 const lastWrong = computed(() => phrases.value.find((p) => p.text === tried.value.at(-1)))
 
-const listen = (intent?: string) => props.player.play([spokenLine(props.scenario, props.line, intent)])
-const intentText = (intent?: string) => choicesOf(props.line).find((x) => x.intent === intent)?.text ?? ''
+const listen = (intent?: string | null) => props.player.play([spokenLine(props.scenario, props.line, intent)])
+const intentText = (intent?: string | null) => choicesOf(props.line).find((x) => x.intent === intent)?.text
 
 function reveal() {
   revealed.value = true
@@ -92,12 +92,12 @@ function choose(phrase: Phrase) {
         <p class="mb-1 font-bold">{{ ui.checkList }}</p>
         <ul class="mb-4 text-sm">
           <li v-for="e in line.elements" :key="e.role" class="flex flex-wrap gap-x-2 border-b border-line py-1.5">
-            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}</span>
+            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ 'optional' in e && e.optional ? ` (${ui.optional})` : '' }}</span>
           </li>
         </ul>
         <div class="grid gap-2">
           <button v-for="r in rights" :key="r.text" type="button" class="btn-main" @click="emit('passed', true, r.intent)">
-            {{ rights.length > 1 ? format(ui.sayGoodIntent, { intent: intentText(r.intent) }) : ui.sayGood }}
+            {{ rights.length > 1 && intentText(r.intent) ? format(ui.sayGoodIntent, { intent: intentText(r.intent)! }) : ui.sayGood }}
           </button>
           <button type="button" class="btn-second" @click="sayAgain">{{ ui.sayMissed }}</button>
         </div>

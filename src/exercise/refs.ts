@@ -1,5 +1,5 @@
 import type { Ref } from '../data/schema'
-import { choicesOf } from './route'
+import { intentsOf } from './route'
 import { flapsName, sentence, type Scenario } from './scenario'
 
 export interface NamedRef {
@@ -53,7 +53,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     if (step.needsClearance) list.push({ about: `Étape « ${texts.title} » : arrêt sans autorisation`, ref: step.needsClearance.ref })
     let calls = 0
     for (const line of texts.radio ?? []) {
-      const intents = line.who === 'pilot' ? choicesOf(line).map((x) => x.intent) : []
+      const intents = line.who === 'pilot' ? intentsOf(line) : []
       const said = line.who === 'tower' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
       const words = said.map(s.interpolate).join(' » ou « ')
       list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })

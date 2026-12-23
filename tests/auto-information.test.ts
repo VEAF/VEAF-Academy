@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exercises } from '../src/data'
 import { drawConditions, weatherMessage } from '../src/exercise/conditions'
-import { flyPerfectly } from '../src/exercise/reference'
+import { circuitCorners, flyPerfectly } from '../src/exercise/reference'
 import { laps } from '../src/exercise/route'
 import { everyRunway, inCircuit, loadScenario, runwayDirections, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, skipAhead, startSession, tick, type Session } from '../src/exercise/session'
@@ -211,7 +211,7 @@ describe('what the pilot announces', () => {
     if (line.who === 'pilot') line.elements.forEach((x) => 'choices' in x && x.choices.push({ intent: 'leave', text: 'je rappelle en sortie de zone' }))
     const sc: Scenario = { ...s, ...other }
     const index = script(sc).findIndex((x) => idsOf(sc, [x.id.step])[0] === 'airborne')
-    const said = rightMessages(sc, pilotLine(sc, index)).at(-1)!
+    const said = rightMessages(sc, pilotLine(sc, index)).find((x) => x.intent === 'leave')!
     expect(said).toEqual({ text: 'Kobuleti, Archer 1, airborne, je rappelle en sortie de zone.', intent: 'leave' })
     let session = startLive(sc)
     while (session.lineIndex < index || session.openSinceT === undefined) {
@@ -240,7 +240,7 @@ describe('the messages', () => {
         [`Kobuleti, Archer 1, je roule pour la ${r}.`],
         [`Kobuleti, Archer 1, point d'attente ${r}, je m'aligne.`],
         [`Kobuleti, Archer 1, aligné ${r}, je décolle.`],
-        ['Kobuleti, Archer 1, airborne, je reste dans le circuit.'],
+        ['Kobuleti, Archer 1, airborne, je reste dans le circuit.', 'Kobuleti, Archer 1, airborne.'],
         [`Kobuleti, Archer 1, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer 1, vent arrière ${r}, pour un toucher.`],
         [`Kobuleti, Archer 1, base ${r}.`],
         [`Kobuleti, Archer 1, finale ${r}, pour un complet.`, `Kobuleti, Archer 1, finale ${r}, pour un toucher.`],
@@ -248,6 +248,46 @@ describe('the messages', () => {
         ['Kobuleti, Archer 1, je roule pour le parking.'],
       ])
     }
+  })
+  it.each(['airborne', 'touch-and-go'])('« airborne » is mandatory, and the intention is not: %s', (step) => {
+    const line = s.texts.steps[step]!.radio![0]!
+    if (line.who !== 'pilot') throw new Error('Not for the pilot')
+    const [station, callsign, airborne, stay] = labels(s, line) as [string, string, string, string]
+    expect(airborne).toBe('airborne')
+    expect(rightMessages(s, line).map((x) => x.text)).toEqual(['Kobuleti, Archer 1, airborne, je reste dans le circuit.', 'Kobuleti, Archer 1, airborne.'])
+    expect(compose(s, line, [station, callsign, airborne, stay])).toEqual(rightMessages(s, line)[0])
+    expect(compose(s, line, [station, callsign, airborne])).toEqual(rightMessages(s, line)[1])
+    expect(compose(s, line, [station, callsign, stay]).problems?.missing).toEqual(['Position'])
+    expect(compose(s, line, [callsign, airborne]).problems?.missing).toEqual(['Terrain'])
+    expect(compose(s, line, [station, airborne, callsign]).problems?.order).toBe(true)
+    expect(sentences(s, line).find((x) => x.text === 'Kobuleti, Archer 1, je reste dans le circuit.')?.problems).toBeDefined()
+  })
+  it('« airborne » alone keeps the aircraft in the circuit, after the take-off and after a touch', () => {
+    let session = startLive(s)
+    while (session.phase === 'flying') {
+      const line = pilotLine(s, session.lineIndex, wholeRouteOf(s, session))
+      if (session.onAir) session = lineOver(s, session)
+      else if (session.openSinceT === undefined) session = tickLive(s, session)
+      else {
+        const alone = rightMessages(s, line).find((x) => x.intent === null)
+        const lap = laps(session.route).at(-1)
+        session = speak(s, session, session.lineIndex, alone ?? rightMessage(s, line, lap === 1 ? 'touch' : 'stop'))
+      }
+    }
+    expect(session.log.filter((x) => x.text === 'Kobuleti, Archer 1, airborne.')).toHaveLength(2)
+    expect(session.faults).toEqual([])
+    expect(idsOf(s, session.route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'touch-and-go', ...LAP, 'roll-out', 'taxi-back'])
+  })
+  it('« airborne » alone is kept as said, step by step', () => {
+    let session = startSession(s)
+    while (idOf(s, session) !== 'crosswind') {
+      if (session.phase === 'decision') session = chooseAction(s, session, s.exercise.steps[session.route[session.stepIndex]!]!.options.find((o) => o.correct)!.id)
+      else if (session.phase === 'radio') session = messagePassed(s, session, idOf(s, session) === 'airborne' ? null : undefined)
+      else if (session.phase === 'radioDone') session = leaveRadio(s, session)
+      else session = tick(s, session)
+    }
+    expect(session.announced[TO_THE_CIRCUIT.indexOf('airborne')]).toBeNull()
+    expect(session.intent).toBeUndefined()
   })
   it('have no tower to answer them', () => {
     expect(Object.values(s.texts.steps).flatMap((x) => x.radio ?? []).every((x) => x.who === 'pilot')).toBe(true)
@@ -355,6 +395,22 @@ describe('the shape of the circuit', () => {
     })
     expect(straight.crosswind).toBeGreaterThan(800)
     expect(straight.base).toBeGreaterThan(800)
+  })
+  it.each(everyRunway(ID).map((sc) => [sc.runway, sc] as const))('is drawn as a rectangle, with the aircraft close to it, runway %s', (_, sc) => {
+    const corners = circuitCorners(sc).map((p) => inCircuit(sc, p))
+    const [far, near] = [corners[0]!.along, corners[3]!.along]
+    expect(far).toBeGreaterThan(sc.runwayLengthM)
+    expect(near).toBeLessThan(-sc.spacingM)
+    corners.forEach((c, i) => {
+      expect(c.along).toBeCloseTo(i < 2 ? far : near, 3)
+      expect(c.out).toBeCloseTo(i === 1 || i === 2 ? sc.spacingM : 0, 3)
+    })
+    // Off the rectangle in the turns only: by less than a mile, and never far outside.
+    for (const p of flyPerfectly(sc).trail) {
+      const { along, out } = inCircuit(sc, p)
+      expect(Math.min(far - along, along - near, Math.abs(out), Math.abs(sc.spacingM - out))).toBeLessThan(0.8 * 1852)
+      expect(out).toBeLessThan(sc.spacingM + 200)
+    }
   })
   it('fits on the map, with its rivers all around', () => {
     const points = s.map.rivers.flat()

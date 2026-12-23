@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { spokenLine, type SpokenLine } from '../audio/lines'
 import { usePlayer } from '../audio/player'
-import { flyPerfectly } from '../exercise/reference'
+import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
 import { stepAt, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -22,7 +22,7 @@ const props = defineProps<{ scenario: Scenario }>()
 const emit = defineEmits<{ again: [] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
-const reference = flyPerfectly(s).trail
+const circuit = circuitCorners(s)
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
@@ -194,7 +194,7 @@ const choose = (id: string) => (session.value = engine.chooseAction(s, session.v
 const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = () => (session.value = engine.messageMissed(session.value))
-function passed(alreadyHeard: boolean, intent?: string) {
+function passed(alreadyHeard: boolean, intent?: string | null) {
   sayAloudFirst = !alreadyHeard
   session.value = engine.messagePassed(s, session.value, intent)
 }
@@ -202,7 +202,7 @@ function passed(alreadyHeard: boolean, intent?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :reference="reference" :show-reference="showReference" :mistake-from="view.mistake?.resume.trail.length">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :circuit="circuit" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
     </FlightDisplay>
 

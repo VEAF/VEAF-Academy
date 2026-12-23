@@ -274,6 +274,8 @@ const elementSchema = z.union([
     choices: z.array(z.strictObject({ intent: text, text })).min(1),
     /** What is wrong when a message has two of them. */
     whyOne: text,
+    /** The message is also right without it: it then announces nothing new. */
+    optional: z.literal(true).optional(),
   }),
 ])
 

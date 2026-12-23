@@ -4,7 +4,7 @@ import { choicesOf } from '../src/exercise/route'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
-  FAST_SPEEDS, flyFor, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
+  dueIntent, FAST_SPEEDS, flyFor, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
 import { busy, othersAt } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
@@ -45,7 +45,7 @@ function flyLive(s: Scenario, plan: Plan, visit?: (x: LiveSession) => void, star
     else if (readyToTalk(s, x)) {
       const firstLap = x.route.some((i) => s.exercise.steps[i]!.id === 'touch-and-go') ? undefined : said.firstLap
       const step = idOf(s, { route: wholeRouteOf(s, x), stepIndex: script(s, wholeRouteOf(s, x))[x.lineIndex]!.stepIndex })
-      x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), firstLap && LAPS.includes(step) ? firstLap : said[step]))
+      x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), firstLap && LAPS.includes(step) ? firstLap : dueIntent(s, x) === 'delay' ? 'delay' : said[step]))
     } else x = tickLive(s, x)
     if (x.flight.t > 3000) throw new Error(`Never ends: ${idOf(s, x)}`)
   }
@@ -70,11 +70,14 @@ const TO_THE_RUNWAY = ['contact', 'taxi', 'line-up', 'take-off', 'airborne']
 const AWAY = ['leave', 'zone-exit', 'arrival']
 const LANDING = ['short-final', 'roll-out', 'taxi-back']
 const WAYS: Record<string, string[]> = {
-  downwind: ['join-downwind', 'enter-downwind', 'abeam', 'base', 'final'],
+  downwind: ['join-downwind', 'enter-downwind', 'descend-downwind', 'abeam', 'base', 'final'],
   base: ['join-base', 'final'],
   final: ['join-final', 'direct-final'],
   break: ['join-initial', 'initial', 'break', 'base', 'final'],
 }
+
+/** Where the downwind leg begins, past the end of the runway. */
+const entryAlong = loadScenario(ID).runwayLengthM + 2000
 
 describe('a departure', () => {
   it('begins with the message after the take-off, and comes back with an arrival from the same side', () => {
@@ -170,6 +173,30 @@ describe('an arrival', () => {
       expect(touchdown, about).toBeLessThan(900)
     }
   })
+  it.each(cases.filter((x) => !x.off))('turns wide above the circuit, and comes down at the end of the turn, runway $name, from the $from', ({ name, from }) => {
+    for (const arrival of ['downwind', 'overhead']) {
+      const s = flight(name, { from })
+      let joined = false
+      let overhead = false
+      flyLive(s, { arrival, overhead: 'downwind' }, ({ flight: f, ...session }) => {
+        const step = idOf(s, session)
+        const { along, out } = inCircuit(s, f)
+        overhead ||= step === 'overhead'
+        // Never far from the airfield, once above it.
+        if (overhead && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) {
+          expect(Math.hypot(along - s.runwayLengthM / 2, out)).toBeLessThan(4 * NM)
+        }
+        if (['overhead', 'join-downwind', 'enter-downwind'].includes(step)) expect(heightFt(f, s.world)).toBeCloseTo(3000, -1)
+        if (step !== 'descend-downwind') return
+        // High above the aircraft that climb, and level at the beginning of the downwind leg.
+        if (out < s.spacingM / 4) expect(heightFt(f, s.world)).toBeGreaterThan(2000)
+        if (joined || out < s.spacingM * 0.95 || along > entryAlong) return
+        joined = true
+        expect(heightFt(f, s.world)).toBeLessThan(1050)
+      })
+      expect(joined).toBe(true)
+    }
+  })
   it('flies the same steps in the step-by-step mode', () => {
     for (const [way, steps] of Object.entries(WAYS)) {
       const s = flight('25', { from: 'south' })
@@ -201,7 +228,7 @@ describe('an arrival', () => {
         if (step.id === 'overhead' && option.id === 'descend') expect(height).toBeLessThan(1000)
         if (step.id === 'break' && option.id === 'wrong-side') expect(out).toBeLessThan(-NM / 2)
         if (step.id === 'break' && option.id === 'descend') expect(height).toBeLessThan(700)
-        if (step.id === 'enter-downwind' && option.id === 'high') expect(height).toBeGreaterThan(1500)
+        if (step.id === 'descend-downwind' && option.id === 'high') expect(height).toBeGreaterThan(1500)
         if (step.id === 'leave' && option.id === 'crosswind') expect(out).toBeGreaterThan(NM)
       }
     }
@@ -312,18 +339,54 @@ describe('the other aircraft', () => {
     const again = speak(s, lineOver(s, after), x.lineIndex, message)
     expect(again.onAir).toMatchObject({ who: 'pilot', passed: true })
   })
-  it('has the priority: who enters in front of it is told why, and waits outside', () => {
-    const x = firstTime((now) => idOf(s, now) === 'enter-downwind' && now.openSinceT !== undefined && !now.onAir && busy(s, 'entry', now.flight.t))
+  it('has the priority: who comes down in front of it is told why, and may still announce a 360', () => {
+    const x = firstTime((now) => idOf(s, now) === 'enter-downwind' && now.openSinceT !== undefined && !now.onAir && busy(s, 'entry', now.flight))
     const said = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), 'stop'))
     expect(said.onAir?.passed).toBe(false)
     expect(said.faults).toMatchObject([{ kind: 'busy' }])
     expect(s.texts.steps['enter-downwind']!.busy).toBeDefined()
-    let outside = Infinity
     const end = flyLive(s, {}, (now) => {
-      if (idOf(s, now) === 'enter-downwind' && !now.ordered) outside = Math.min(outside, inCircuit(s, now.flight).out - s.spacingM)
+      if (['enter-downwind', 'delay'].includes(idOf(s, now))) expect(heightFt(now.flight, s.world)).toBeGreaterThan(2950)
     }, said)
-    expect(outside).toBeGreaterThan(NM / 2)
+    expect(ids(s, end).filter((id) => id === 'delay').length).toBeGreaterThan(0)
+    expect(end.log.map((l) => l.text)).toContain('Kobuleti, Archer 1, 360 de retardement en vent arrière 07.')
     expect(end.faults).toHaveLength(1)
+  })
+  it('lets the pilot turn as often as they want, and keeps what they announce for the runway', () => {
+    let turns = 0
+    const alone = flight('25', { from: 'south' })
+    let x = startLive(alone)
+    while (x.phase === 'flying') {
+      if (x.onAir) x = lineOver(alone, x)
+      else if (readyToTalk(alone, x)) {
+        const now = pilotLine(alone, x.lineIndex, wholeRouteOf(alone, x))
+        const intents = choicesOf(now).map((c) => c.intent)
+        const intent = !intents.includes('delay') ? (x.intent ?? 'downwind') : turns++ < 2 ? 'delay' : 'touch'
+        x = speak(alone, x, x.lineIndex, rightMessage(alone, now, intent))
+        if (idOf(alone, x) === 'final') break
+      } else x = tickLive(alone, x)
+    }
+    expect(ids(alone, x).filter((id) => id === 'delay')).toHaveLength(2)
+    expect(x.faults).toEqual([])
+    expect(x.log.at(-1)!.text).toContain('pour un toucher')
+  })
+  it('waits above the circuit in the step-by-step mode too', () => {
+    for (const call of [0, 1, 2]) {
+      const sc = flight('07', { from: 'north', others: [{ callsign: colt, before: { call, s: 15 } }] })
+      flySteps(sc, { arrival: 'overhead', overhead: 'downwind' }, (x) => {
+        if (x.phase === 'decision' && idOf(sc, x) === 'enter-downwind') expect(busy(sc, 'entry', x.flight)).toBe(false)
+      })
+    }
+  })
+  it('leaves the entry free most of the time', () => {
+    let free = 0
+    const at = flight('07', { others: s.others })
+    let x = startSession(at).flight
+    for (let t = 0; t < 700; t += 5) {
+      x = { ...x, t }
+      if (!busy(at, 'entry', x)) free++
+    }
+    expect(free / 140).toBeGreaterThan(0.5)
   })
 })
 

@@ -3,9 +3,10 @@
  * pilot, and never see them: the pilot gives way. So each one is only a function of the time, and the time
  * bar shows them right in the past too.
  */
-import type { EventName, OrderData, Zone } from '../data/schema'
+import type { EventName, ExerciseStep, OrderData, Zone } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
-import { turnTo } from '../sim/geo'
+import { NM_TO_M, turnTo } from '../sim/geo'
+import { entryPlace, secondsToEntry } from './arrival'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
@@ -152,16 +153,36 @@ export function nextCall(s: Scenario, afterT: number, t: number): OtherCall | un
     .toSorted((a, b) => a.t - b.t)[0]
 }
 
+/** Closer than that to the beginning of the downwind leg when the pilot gets there, another aircraft has the place. */
+const ENTRY_CLEAR_M = 3.5 * NM_TO_M
+
 /**
- * Is another aircraft about to use this place? A pilot can hear it: the runway belongs to an aircraft from
- * its call on the base leg until it is airborne. The entry of the circuit is free from its call on the
- * downwind leg until the one on the base leg: who enters then lands well after it, and well before it is back.
+ * Is another aircraft about to use this place? The runway belongs to an aircraft from its call on the base
+ * leg until it is airborne. The entry of the circuit is a matter of distance: where the other one is when
+ * the pilot gets there, at the end of the wide turn.
  */
-export function busy(s: Scenario, zone: Zone, t: number): boolean {
-  return othersAt(s, t).some(({ flight, call }) => {
+export function busy(s: Scenario, zone: Zone, state: FlightState): boolean {
+  if (zone === 'entry') {
+    const place = entryPlace(s)
+    return othersAt(s, state.t + secondsToEntry(s, state)).some(({ flight }) => Math.hypot(flight.x - place.x, flight.y - place.y) < ENTRY_CLEAR_M)
+  }
+  return othersAt(s, state.t).some(({ flight, call }) => {
     const last = call && s.exercise.steps.find((x) => x.id === call.step)!.calls![0]!.opens
-    return flight.onGround || (zone === 'runway' ? last === 'baseStarted' || last === 'finalRollOut' : last !== 'downwindJoined')
+    return flight.onGround || last === 'baseStarted' || last === 'finalRollOut'
   })
+}
+
+/** What must be announced now at a fork, if another aircraft decides of it. */
+export function forcedIntent(s: Scenario, { next }: ExerciseStep, state: FlightState): string | undefined {
+  const whenBusy = typeof next === 'object' ? next.whenBusy : undefined
+  return whenBusy && busy(s, 'entry', state) ? whenBusy : undefined
+}
+
+/** Does another aircraft keep the pilot from doing what they announce? */
+export function mustWait(s: Scenario, step: ExerciseStep, state: FlightState, intent?: string | null): boolean {
+  if (step.waitsFor) return busy(s, step.waitsFor, state)
+  const forced = forcedIntent(s, step, state)
+  return forced !== undefined && intent !== forced
 }
 
 /** Everything the others may say, for the sounds. */

@@ -743,64 +743,114 @@
     },
     "join-downwind": {
       "title": "Vers le début de vent arrière",
-      "situation": "Vous avez annoncé le début de vent arrière {runway}. Le circuit est au sud de la piste.",
+      "situation": "Vous avez annoncé le début de vent arrière {runway}. Vous êtes à {overhead} ft. Le circuit est au sud de la piste, à {pattern} ft.",
       "question": "Par où passez-vous ?",
       "options": {
-        "outside": {
-          "text": "Je contourne le circuit par l'extérieur, et j'arrive à hauteur du début de vent arrière, à {pattern} ft.",
-          "explain": "Exact. Vous entrez par le côté, sans couper le circuit. Si un autre avion arrive, vous attendez dehors."
+        "above": {
+          "text": "Je reste à {overhead} ft, et je prends un virage large au-dessus du circuit, du même côté que lui.",
+          "explain": "Exact. Le virage vous amène au début de vent arrière, et vous gardez tout le circuit en vue. Vous descendrez en fin de virage."
         },
         "to-base": { "text": "Je coupe au plus court, vers la base.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le début de vent arrière." },
-        "to-runway": { "text": "Je descends à {pattern} ft et je traverse la piste.", "explain": "Vous coupez l'axe à la hauteur du circuit, face à un avion qui décolle. Contournez." }
+        "to-runway": { "text": "Je descends à {pattern} ft et je traverse la piste.", "explain": "Vous coupez l'axe à la hauteur du circuit, face à un avion qui décolle. Restez au-dessus." }
       },
-      "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 7.1 : intégration en début de vent arrière, à la hauteur du circuit", "match": "adapted" },
-      "silence": "Pas de message ici : le prochain se passe à l'entrée du circuit."
+      "ref": {
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+      },
+      "silence": "Pas de message ici : le prochain se passe dans le virage, avant de descendre."
     },
     "enter-downwind": {
-      "title": "Entrée dans le circuit",
-      "situation": "Vous êtes à hauteur du début de vent arrière {runway}, à l'extérieur du circuit. La place est libre.",
-      "question": "Comment entrez-vous ?",
+      "title": "Au-dessus du circuit",
+      "situation": "Vous êtes dans le virage large, à {overhead} ft. Vous voyez tout le circuit. La descente commence bientôt.",
+      "question": "Que faites-vous avant de descendre ?",
       "options": {
-        "behind": {
-          "text": "Je m'annonce et j'entre à {pattern} ft, derrière ceux qui sont déjà passés.",
-          "explain": "Exact. Ceux qui sont déjà dans le circuit ont la priorité : on entre derrière eux."
+        "look": {
+          "text": "Je reste haut, je regarde qui approche du début de vent arrière, puis j'annonce ce que je fais.",
+          "explain": "Exact. S'il y a la place, vous vous intégrez. Sinon, vous annoncez un 360 de retardement, et vous restez au-dessus."
         },
-        "high": { "text": "J'entre plus haut, et je descendrai dans le circuit.", "explain": "Vous descendrez sur un avion que vous ne voyez pas, sous votre nez. On entre à la hauteur du circuit." },
+        "descend-now": {
+          "text": "Je descends tout de suite, je regarderai en bas.",
+          "explain": "Vous arrivez à la hauteur du circuit sans savoir qui s'y trouve. Restez haut tant que vous n'avez pas jugé la place."
+        },
         "to-base": { "text": "Je file droit vers la base.", "explain": "Vous doublez ceux qui sont en vent arrière et vous leur coupez la route." }
       },
       "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 7.1 : séparation visuelle avec ceux qui sont dans le circuit, en leur laissant la priorité", "match": "adapted" },
-      "busy": "L'autre avion a la priorité. Après son annonce en base, il se pose, repart et revient vers vous. Attendez sa prochaine annonce en vent arrière, puis entrez derrière lui.",
+      "busy": "L'autre avion est trop près du début de vent arrière au moment où vous y arrivez. Il a la priorité. Restez haut, et annoncez un 360 de retardement.",
       "radio": [
         {
           "who": "pilot",
-          "cue": "Vous entrez dans le circuit. Annoncez votre position, et ce que vous ferez sur la piste.",
-          "when": "Ce message se passe à l'entrée du circuit, quand la place est libre.",
+          "cue": "Vous êtes au-dessus du circuit. Regardez où est l'autre avion, puis annoncez ce que vous faites.",
+          "when": "Ce message se passe dans le virage large, avant de descendre.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "début de vent arrière {runway}" },
             {
-              "role": "Intention",
-              "choices": [{ "intent": "stop", "text": "pour un complet" }, { "intent": "touch", "text": "pour un toucher" }],
-              "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
+              "role": "Manœuvre et intention",
+              "choices": [
+                { "intent": "stop", "text": "je m'intègre en début de vent arrière {runway}, pour un complet" },
+                { "intent": "touch", "text": "je m'intègre en début de vent arrière {runway}, pour un toucher" },
+                { "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }
+              ],
+              "whyOne": "Vous descendez, ou vous refaites un tour : annoncez seulement ce que vous allez faire."
             }
           ],
           "wrong": [
             {
-              "text": "{station}, {callsign}, début de vent arrière {otherRunway}, pour un complet.",
+              "text": "{station}, {callsign}, je m'intègre en début de vent arrière {otherRunway}, pour un complet.",
               "why": "Vous entrez dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit."
             },
-            { "text": "{station}, {callsign}, début de vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet." },
-            { "text": "{station}, {callsign}, finale {runway}, pour un complet.", "why": "Vous êtes à l'entrée du circuit, pas dans l'axe de la piste." }
+            { "text": "{station}, {callsign}, je m'intègre en début de vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet." },
+            { "text": "{station}, {callsign}, finale {runway}, pour un complet.", "why": "Vous êtes au-dessus du circuit, pas dans l'axe de la piste." }
           ],
           "traps": [
-            { "text": "début de vent arrière {otherRunway}", "why": "Vous entrez dans le circuit de la {runway}." },
-            { "text": "finale {runway}", "why": "Vous êtes à l'entrée du circuit, pas dans l'axe de la piste." },
-            { "text": "je m'aligne", "why": "Vous êtes en l'air. Donnez votre position." }
+            { "text": "je m'intègre en début de vent arrière {otherRunway}, pour un complet", "why": "Vous entrez dans le circuit de la {runway}." },
+            { "text": "360 de retardement en vent arrière {otherRunway}", "why": "Vous êtes au-dessus du circuit de la {runway}." },
+            { "text": "finale {runway}", "why": "Vous êtes au-dessus du circuit, pas dans l'axe de la piste." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment et la priorité viennent de l'arrêté du 12 juillet 2019, § 7.1 et 8.2 a)." }
+          "ref": {
+            "toValidate": "Phrases composées pour l'exercice. « 360 de retardement en vent arrière » est proposée et pas encore confirmée par la VEAF. « Je m'intègre » dit que l'avion n'est pas encore en vent arrière : il descend pour y arriver. La priorité vient de l'arrêté du 12 juillet 2019, § 7.1 et 8.2 a)."
+          }
         }
       ]
+    },
+    "delay": {
+      "title": "360 de retardement",
+      "situation": "Vous avez annoncé un 360 de retardement. Vous êtes à {overhead} ft, au-dessus du circuit.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "turn": {
+          "text": "Je continue le virage large à {overhead} ft, et je garde l'autre avion en vue.",
+          "explain": "Exact. Vous refaites un tour au-dessus de tout le monde. Vous jugerez à nouveau avant de descendre."
+        },
+        "descend": {
+          "text": "Je descends pendant le 360, pour gagner du temps.",
+          "explain": "Vous descendez sur l'avion que vous vouliez laisser passer. Le 360 se fait en palier, au-dessus du circuit."
+        },
+        "go-away": { "text": "Je m'éloigne tout droit, et je reviendrai.", "explain": "Vous perdez de vue le circuit et l'autre avion. Restez au-dessus." }
+      },
+      "ref": {
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+      },
+      "silence": "Pas de message ici : le prochain se passe avant de descendre."
+    },
+    "descend-downwind": {
+      "title": "Descente en fin de virage",
+      "situation": "Il y a la place, et vous l'avez annoncé. Vous êtes à {overhead} ft, dans le virage.",
+      "question": "Comment descendez-vous ?",
+      "options": {
+        "end-of-turn": {
+          "text": "Je descends dans la fin du virage, pour commencer le vent arrière à {pattern} ft.",
+          "explain": "Exact. Vous êtes à la bonne hauteur en entrant, derrière ceux qui sont déjà passés."
+        },
+        "high": {
+          "text": "Je reste haut, et je descendrai une fois en vent arrière.",
+          "explain": "Vous descendrez sur un avion que vous ne voyez pas, sous votre nez. On entre à la hauteur du circuit."
+        },
+        "to-base": { "text": "Je coupe vers la base en descendant.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le vent arrière." }
+      },
+      "ref": {
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+      },
+      "silence": "Pas de message ici : le prochain se passe en base."
     },
     "join-base": {
       "title": "Entrée directe en base",

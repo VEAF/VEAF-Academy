@@ -6,9 +6,9 @@ import type { EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { firstStep, isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
+import { firstStep, intentAfter, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { startState, type Scenario } from './scenario'
-import { busy } from './traffic'
+import { mustWait } from './traffic'
 
 export interface TrailPoint {
   x: number
@@ -122,8 +122,7 @@ function settle(s: Scenario, session: Session): Session {
   }
   if (session.next === 'decision') {
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
-    const free = !step.waitsFor || !busy(s, step.waitsFor, session.flight.t)
-    return free && reached(s, session.flight, step.decideAt) ? { ...session, phase: 'decision' } : session
+    return reached(s, session.flight, step.decideAt) && !mustWait(s, step, session.flight) ? { ...session, phase: 'decision' } : session
   }
   if (step.radioAt) return reached(s, session.flight, step.radioAt) ? startRadio(s, session) : session
   return nextStep(s, session)
@@ -149,7 +148,7 @@ function nextStep(s: Scenario, session: Session): Session {
     ...session,
     route: [...session.route, after],
     stepIndex: session.stepIndex + 1,
-    intent: isFork(s, step) ? undefined : session.intent,
+    intent: intentAfter(s, step, session.intent),
     phase: 'flying',
     next: 'decision',
     lineIndex: 0,

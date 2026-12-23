@@ -36,7 +36,7 @@ export interface Orders {
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
     | { mode: 'path'; points: Point[] }
     /** In the air: go there, then turn around that place. */
-    | { mode: 'orbit'; centre: Point; turn: 'left' | 'right' }
+    | { mode: 'orbit'; centre: Point; radius: number; turn: 'left' | 'right' }
   /** `rollout` brings the aircraft down to walking pace, `brake` does it faster; `takeoff` is full power until it flies. */
   power: 'speed' | 'takeoff' | 'rollout' | 'brake'
   speedKt: number
@@ -161,11 +161,8 @@ function alongPath(state: Point, points: Point[], ahead = LOOK_AHEAD_M): { deg: 
   return { deg: norm360((Math.atan2(aim.x - state.x, aim.y - state.y) * 180) / Math.PI), maxKt }
 }
 
-/** Wider than the tightest turn: the wind must not push the aircraft out of it. */
-const ORBIT_MARGIN = 1.2
-
 /** Far away: straight to the place. On the circle: along it. */
-function aroundPlace(state: Point, { centre, turn }: { centre: Point; turn: 'left' | 'right' }, radius: number): number {
+function aroundPlace(state: Point, { centre, radius, turn }: { centre: Point; radius: number; turn: 'left' | 'right' }): number {
   const dx = centre.x - state.x
   const dy = centre.y - state.y
   const towards = (Math.atan2(dx, dy) * 180) / Math.PI
@@ -176,7 +173,7 @@ function aroundPlace(state: Point, { centre, turn }: { centre: Point; turn: 'lef
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
   if (orders.lateral.mode === 'track') return orders.lateral.deg
   if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : radius).deg
-  if (orders.lateral.mode === 'orbit') return aroundPlace(state, orders.lateral, radius * ORBIT_MARGIN)
+  if (orders.lateral.mode === 'orbit') return aroundPlace(state, orders.lateral)
   const { axis } = orders.lateral
   const { right } = onAxis(axis, state)
   // The closer to the line, the smaller the angle towards it. Perpendicular beyond 1.6 turn radii.
@@ -192,6 +189,11 @@ function turn(state: FlightState, orders: Orders, world: World): number {
   let delta = turnTo(state.headingDeg, heading)
   // A forced side only matters for a real turn: near the target, take the short way.
   if (orders.lateral.mode === 'track' && Math.abs(delta) > 20) {
+    if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
+    if (orders.lateral.turn === 'right' && delta < 0) delta += 360
+  }
+  // Almost a half turn: on the same side as the wide turn itself.
+  if (orders.lateral.mode === 'orbit' && Math.abs(delta) > 120) {
     if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }

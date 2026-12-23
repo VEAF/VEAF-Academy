@@ -54,6 +54,13 @@ export function stepAfter(s: Scenario, step: number, intent?: string): number | 
   return indexOf(s, next.byIntent[intent ?? next.otherwise] ?? next.byIntent[next.otherwise]!)
 }
 
+/** The intention that still counts after this step. It has been used by a fork, unless that fork was only about waiting. */
+export function intentAfter(s: Scenario, step: number, intent: string | undefined): string | undefined {
+  const { next } = s.exercise.steps[step]!
+  if (typeof next !== 'object') return intent
+  return next.whenBusy && intent !== next.whenBusy ? intent : undefined
+}
+
 /** What the pilot announces when the app talks for them: what they have already announced, if they have. `null`: they chose to announce nothing. */
 export function usualIntent(line: PilotLine, intent?: string | null): string | null | undefined {
   if (intent === null) return null
@@ -86,7 +93,7 @@ export function wholeRoute(s: Scenario, route: Route, intent?: string): Route {
       routes.set(key, whole)
       return whole
     }
-    if (isFork(s, step)) intent = undefined
+    intent = intentAfter(s, step, intent)
     step = next
   }
   throw new Error('The exercise never ends')

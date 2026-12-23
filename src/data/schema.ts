@@ -152,8 +152,12 @@ export const eventNames = [
   'nearField',
   /** Above the airfield. */
   'overField',
-  /** Just outside the beginning of the downwind leg: where an arrival waits for its turn. */
-  'nearEntry',
+  /** On the wide turn above the circuit, not yet where the pilot has to decide. */
+  'entryAhead',
+  /** On the wide turn, a little before the last place where the descent may begin. */
+  'entryJudge',
+  /** On the wide turn: from here, the aircraft is at the height of the circuit just in time for the downwind leg. */
+  'entryDescent',
   'downwindEntry',
   /** On the base leg, for an arrival that comes straight to it. */
   'baseEntry',
@@ -173,9 +177,9 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('takeoff'), rotateFactor: positive.optional() }),
   z.strictObject({ do: z.literal('leg'), leg: z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final']) }),
   /** An arrival: the way to this place, clear of the circuit. */
-  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'entry', 'base', 'final', 'initial']) }),
-  /** Turn around the place where an arrival enters the circuit. */
-  z.strictObject({ do: z.literal('orbit') }),
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial']) }),
+  /** A wide turn. `entry`: above the circuit, up to the beginning of the downwind leg. `here`: to the left, whatever the runway. */
+  z.strictObject({ do: z.literal('orbit'), place: z.enum(['entry', 'here']) }),
   /** The half turn from the runway line to the downwind leg. */
   z.strictObject({ do: z.literal('break') }),
   /** Turn by this angle, towards the circuit side or away from it. */
@@ -229,6 +233,8 @@ const nextSchema = z.union([
     byIntent: z.record(text, text),
     /** The intention that counts when the pilot has announced none. */
     otherwise: text,
+    /** The only right intention while another aircraft is at the entry of the circuit. Who announced nothing does it too. */
+    whenBusy: text.optional(),
   }),
 ])
 
@@ -321,7 +327,7 @@ export const exerciseSchema = z.strictObject({
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
-        waitsFor: z.enum(zones).optional(),
+        waitsFor: z.literal('runway').optional(),
         next: nextSchema.optional(),
       }),
     )
@@ -407,6 +413,7 @@ export type Need = (typeof needs)[number]
 export type Direction = 'north' | 'east' | 'south' | 'west'
 export type OrderData = z.infer<typeof orderSchema>
 export type Exercise = z.infer<typeof exerciseSchema>
+export type ExerciseStep = Exercise['steps'][number]
 export type ExerciseTexts = z.infer<typeof exerciseTextsSchema>
 export type RadioLine = z.infer<typeof lineSchema>
 export type PilotLine = Extract<RadioLine, { who: 'pilot' }>

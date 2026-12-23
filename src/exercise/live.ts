@@ -8,10 +8,10 @@ import type { Call, EventName, OrderData, PilotLine, RadioLine } from '../data/s
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { choicesOf, firstStep, intentsOf, isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
+import { choicesOf, firstStep, intentAfter, intentsOf, isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
-import { busy, nextCall } from './traffic'
+import { busy, forcedIntent, mustWait, nextCall } from './traffic'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -224,7 +224,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     // Somebody else is about to use the place: only a message that passed lets the aircraft go.
     const waiting = step.waitsFor && line?.stepIndex === session.stepIndex
     if ((flight.onGround || waiting) && talking) return session
-    if (waiting && busy(s, step.waitsFor!, flight.t)) return session
+    if (waiting && busy(s, step.waitsFor!, flight)) return session
     const right = step.options.find((o) => o.correct)
     if (!right) throw new Error(`Step ${step.id} has no right answer`)
     session = { ...session, ordered: true, orders: giveOrders(s, flight, session.orders, right.orders), pending: right.then }
@@ -234,7 +234,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   const open = script(s, session.route)[session.lineIndex]
   const undecided = open?.who === 'pilot' && !open.line.optional && open.stepIndex === session.stepIndex && session.openSinceT !== undefined
   if (isFork(s, present) && undecided && !session.late && !session.onAir?.passed) return session
-  const after = stepAfter(s, present, session.intent)
+  // Who has not said anything does not cut the way of another aircraft either.
+  const after = stepAfter(s, present, session.intent ?? forcedIntent(s, step, flight))
   const next = after === undefined ? undefined : s.exercise.steps[after]
   if (after === undefined || !next || !reached(s, flight, next.decideAt)) return session
   if (next.needsClearance) {
@@ -251,7 +252,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     ...session,
     route: [...session.route, after],
     stepIndex: session.stepIndex + 1,
-    intent: isFork(s, present) ? undefined : session.intent,
+    intent: intentAfter(s, present, session.intent),
     ordered: false,
     waitingSinceT: undefined,
   }
@@ -321,7 +322,7 @@ function talk(s: Scenario, session: LiveSession): LiveSession {
   }
   // The time to talk is counted once the place is free.
   const { waitsFor } = stepAt(s, wholeRouteOf(s, session), now.stepIndex)
-  if (waitsFor && busy(s, waitsFor, t)) session = { ...session, dueSinceT: undefined }
+  if (waitsFor && busy(s, waitsFor, session.flight)) session = { ...session, dueSinceT: undefined }
   else if (due && session.dueSinceT === undefined) session = { ...session, dueSinceT: t }
   const last = session.lineIndex === lines.length - 1 && atTheEnd(s, session)
   if (session.late && last) return { ...session, phase: 'finished' }
@@ -379,7 +380,7 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   }
   if (session.onAir) return session
   const step = stepAt(s, wholeRouteOf(s, session), wholeScript(s, session)[index]!.stepIndex)
-  const wait = step.waitsFor !== undefined && busy(s, step.waitsFor, t)
+  const wait = mustWait(s, step, session.flight, message.intent)
   const open = index === session.lineIndex && session.openSinceT !== undefined
   const said: Transmission = {
     who: 'pilot', text: message.text, line: index, passed: open && !message.problems && !wait, t,
@@ -496,7 +497,14 @@ export function readyToTalk(s: Scenario, session: LiveSession): boolean {
   const line = script(s, route)[session.lineIndex]
   if (line?.who !== 'pilot' || line.line.optional || session.onAir || session.openSinceT === undefined) return false
   const { waitsFor } = stepAt(s, route, line.stepIndex)
-  return !waitsFor || !busy(s, waitsFor, session.flight.t)
+  return !waitsFor || !busy(s, waitsFor, session.flight)
+}
+
+/** What the app announces in place of the pilot. */
+export function dueIntent(s: Scenario, session: LiveSession): string | null | undefined {
+  const route = wholeRouteOf(s, session)
+  const line = script(s, route)[session.lineIndex]
+  return (line && forcedIntent(s, stepAt(s, route, line.stepIndex), session.flight)) ?? session.intent
 }
 
 /** Flies the rest of the exercise, and passes each message as soon as it is due. */
@@ -512,7 +520,7 @@ export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: L
     if (said && session.flight.t - said.t >= SENTENCE_S) now(lineOver(s, session))
     else if (!said && session.openSinceT !== undefined && readyToTalk(s, session)) {
       const line = pilotLine(s, session.lineIndex, wholeRouteOf(s, session))
-      now(speak(s, session, session.lineIndex, rightMessage(s, line, session.intent), true))
+      now(speak(s, session, session.lineIndex, rightMessage(s, line, dueIntent(s, session)), true))
     } else now(tickLive(s, session))
   }
   return session

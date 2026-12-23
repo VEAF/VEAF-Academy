@@ -40,7 +40,7 @@ const field = (() => {
 })()
 /** Faster than that, the aircraft is taking off or landing: the whole circuit is worth more. */
 const TAXIING_KT = 40
-/** The circuit is not drawn on the ground: its shape would tell which runway to take. */
+/** The circuit is not drawn on the ground: it does not fit on the airfield. */
 const onField = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
 /** Metres to pixels. Zooms out when a mistake takes the aircraft off the chart. */

@@ -8,7 +8,7 @@
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
-      "toValidate": "Limites choisies pour l'exercice. Le vent reste assez proche de l'axe pour que la piste à prendre soit claire. La présentation du message est celle de VEAF Mission Creation Tools."
+      "toValidate": "Limites choisies pour l'exercice. Le vent reste assez proche de l'axe pour que la piste en service soit claire. La présentation du message est celle de VEAF Mission Creation Tools."
     }
   },
   "ground": {
@@ -72,7 +72,7 @@
       "decideAt": "airborne",
       "options": [
         { "id": "clean", "correct": true, "orders": [{ "do": "configure", "phase": "climb" }] },
-        { "id": "early-turn", "orders": [{ "do": "leg", "leg": "crosswind" }], "showForS": 25 },
+        { "id": "early-turn", "orders": [{ "do": "leg", "leg": "crosswind" }], "showForS": 15 },
         { "id": "stay-low", "orders": [{ "do": "level" }], "showForS": 25 }
       ],
       "radioAt": "now",
@@ -124,7 +124,7 @@
           "id": "configure",
           "correct": true,
           "orders": [{ "do": "gear", "phase": "approach" }, { "do": "speed", "phase": "approach" }],
-          "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }, { "do": "descend", "fpm": 400 }] }
+          "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }, { "do": "descend", "fpm": 200 }] }
         },
         { "id": "flaps-first", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "turn-now", "orders": [{ "do": "leg", "leg": "base" }, { "do": "descend", "fpm": 500 }], "showForS": 40 },
@@ -135,7 +135,7 @@
       "id": "base",
       "decideAt": "baseTurn",
       "options": [
-        { "id": "turn", "correct": true, "orders": [{ "do": "leg", "leg": "base" }, { "do": "configure", "phase": "base" }, { "do": "descend", "fpm": 400 }] },
+        { "id": "turn", "correct": true, "orders": [{ "do": "leg", "leg": "base" }, { "do": "configure", "phase": "base" }, { "do": "descend", "fpm": 250 }] },
         { "id": "too-far", "orders": [{ "do": "leg", "leg": "downwind" }], "showForS": 50 },
         { "id": "stay-high", "orders": [{ "do": "leg", "leg": "base" }, { "do": "configure", "phase": "base" }, { "do": "level" }], "showForS": 40 },
         { "id": "wrong-side", "orders": [{ "do": "turn", "towards": "outside", "byDeg": 90 }, { "do": "configure", "phase": "base" }], "showForS": 35 }
@@ -155,7 +155,12 @@
       "id": "final",
       "decideAt": "finalTurn",
       "options": [
-        { "id": "turn", "correct": true, "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "land" }] },
+        {
+          "id": "turn",
+          "correct": true,
+          "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }],
+          "then": { "at": "finalJoined", "orders": [{ "do": "land" }] }
+        },
         { "id": "late", "orders": [{ "do": "leg", "leg": "base" }], "showForS": 35 },
         { "id": "too-fast", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 25 },
         { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 }

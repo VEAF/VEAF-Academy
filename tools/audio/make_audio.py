@@ -35,6 +35,8 @@ SEEDS = {
     # « 8 nœuds » was not clear through the radio effect.
     "bc259bfbbf6a2ad1": 3,
     "7c0d576c5ecff92a": 3,
+    # « 1060 pieds »: the voice said 160.
+    "58bdca8c1f447d7a": 2,
 }
 QWEN = [
     "--index", "https://download.pytorch.org/whl/cu128", "--index-strategy", "unsafe-best-match",

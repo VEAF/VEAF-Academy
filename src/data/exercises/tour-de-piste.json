@@ -8,6 +8,7 @@
     "value": { "short": "F-BX", "spoken": "Foxtrot Bravo X-ray" },
     "ref": { "source": "dgac", "where": "p. 45 et 149, indicatif F-BGBX abrégé en F-BX", "match": "exact" }
   },
+  "spoken": { "1\\s150": "mille cent cinquante" },
   "wind": { "value": { "fromDeg": 70, "kt": 8 }, "ref": { "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 07." } },
   "steps": [
     {

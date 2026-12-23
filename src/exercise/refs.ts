@@ -1,6 +1,6 @@
 import type { Ref } from '../data/schema'
 import { choicesOf } from './route'
-import { sentence, type Scenario } from './scenario'
+import { flapsName, sentence, type Scenario } from './scenario'
 
 export interface NamedRef {
   /** What the reference is about, in words a pilot understands. */
@@ -24,7 +24,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${a.name} : train d'atterrissage`, ref: a.gear.ref },
     { about: `${a.name} : inclinaison en virage, ${a.bankDeg.value}°`, ref: a.bankDeg.ref },
     ...Object.entries(a.phases).map(([name, phase]) => ({
-      about: `${a.name} : ${phaseLabels[name as keyof typeof phaseLabels]}, ${phase.value.speedKt} kt, volets ${phase.value.flapsDeg}°`,
+      about: `${a.name} : ${phaseLabels[name as keyof typeof phaseLabels]}, ${phase.value.speedKt} kt, volets ${flapsName(a, phase.value.flapsDeg) ?? `${phase.value.flapsDeg}°`}`,
       ref: phase.ref,
     })),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },

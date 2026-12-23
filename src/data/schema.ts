@@ -41,7 +41,7 @@ export const aircraftSchema = z.strictObject({
   climbFpm: sourced(positive),
   stallCleanKt: sourced(positive),
   stallLandingKt: sourced(positive),
-  flapLimits: sourced(z.array(z.strictObject({ deg: positive, maxKt: positive })).min(1)),
+  flapLimits: sourced(z.array(z.strictObject({ name: z.string().optional(), deg: positive, maxKt: positive })).min(1)),
   gear: sourced(
     z.discriminatedUnion('type', [
       z.strictObject({ type: z.literal('fixed') }),

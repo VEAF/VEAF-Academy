@@ -4,7 +4,7 @@
   "intro": [
     "Vous êtes au parking de {airfield}, en {aircraft}, indicatif {callsign}. Il n'y a personne d'autre.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec le terrain et votre indicatif.",
-    "Le vent change à chaque exercice. Lisez la météo pour trouver la piste.",
+    "Le vent change à chaque exercice, et la piste avec lui. La météo donne la piste en service : reprenez-la dans vos annonces.",
     "L'avion fait ce que vous annoncez : « pour un toucher », il redécolle pour un autre tour ; « pour un complet », il rentre au parking."
   ],
   "steps": {
@@ -56,17 +56,17 @@
     },
     "taxi": {
       "title": "Roulage",
-      "situation": "Vous vous êtes annoncé. Personne n'a répondu : vous êtes seul. Il vous reste à choisir la piste.",
-      "question": "D'après la météo, quelle piste prenez-vous ?",
+      "situation": "Vous vous êtes annoncé. Personne n'a répondu : vous êtes seul. La météo donne la piste en service.",
+      "question": "Quelle piste prenez-vous ?",
       "options": {
-        "into-wind": { "text": "La {runway}.", "explain": "Exact. Le vent vient du {windDeg}°. On décolle et on se pose face au vent : c'est la piste {runway}." },
+        "into-wind": { "text": "La {runway}.", "explain": "Exact. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent." },
         "downwind": {
           "text": "La {otherRunway}.",
-          "explain": "Vous décolleriez avec le vent dans le dos, et il faudrait plus de piste. Le vent vient du {windDeg}°. On décolle et on se pose face au vent : c'est la piste {runway}."
+          "explain": "Vous décolleriez avec le vent dans le dos, et il faudrait plus de piste. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
         },
         "ask": {
           "text": "Je demande la piste en service.",
-          "explain": "Personne ne vous répondra : vous êtes seul, et il n'y a pas de tour. Le vent vient du {windDeg}°. On décolle et on se pose face au vent : c'est la piste {runway}."
+          "explain": "Personne ne vous répondra : vous êtes seul, et il n'y a pas de tour. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
         }
       },
       "ref": {
@@ -85,15 +85,15 @@
           "wrong": [
             {
               "text": "{station}, {callsign}, je roule pour la {otherRunway}.",
-              "why": "Ce n'est pas la bonne piste. Le vent vient du {windDeg}°. On décolle et on se pose face au vent : c'est la piste {runway}."
+              "why": "Ce n'est pas la bonne piste. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
             },
-            { "text": "{station}, {callsign}, demande roulage pour la {otherRunway}.", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
+            { "text": "{station}, {callsign}, demande roulage pour la {runway}.", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
             { "text": "{station}, je roule pour la {runway}.", "why": "Il manque votre indicatif : personne ne sait qui roule." }
           ],
           "traps": [
             {
               "text": "je roule pour la {otherRunway}",
-              "why": "Ce n'est pas la bonne piste. Le vent vient du {windDeg}°. On décolle et on se pose face au vent : c'est la piste {runway}."
+              "why": "Ce n'est pas la bonne piste. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
             },
             { "text": "demande roulage", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
             { "text": "je m'aligne", "why": "Vous êtes encore au parking." }
@@ -155,7 +155,7 @@
       "question": "Comment décollez-vous ?",
       "options": {
         "normal": {
-          "text": "Je m'annonce, plein gaz, volets {takeoff.flaps}°, et je tire à {rotate} kt.",
+          "text": "Je m'annonce, plein gaz, volets sur {takeoff.flaps}, et je tire à {rotate} kt.",
           "explain": "Exact. {rotate} kt est la vitesse de rotation. On garde l'axe de la piste."
         },
         "pull-early": {
@@ -163,8 +163,8 @@
           "explain": "Nez haut trop tôt, l'avion traîne et n'accélère presque plus. Vous avez roulé bien plus loin que nécessaire. Attendez {rotate} kt pour tirer."
         },
         "full-flaps": {
-          "text": "Je sors les volets à {final.flaps}° pour mieux monter, plein gaz.",
-          "explain": "À {final.flaps}°, les volets freinent beaucoup, et la vitesse dépasse leur limite de {flaps.fullLimit} kt. Le décollage normal se fait volets {takeoff.flaps}°."
+          "text": "Je sors les volets sur {final.flaps} pour mieux monter, plein gaz.",
+          "explain": "Sur {final.flaps}, les volets freinent beaucoup, et la vitesse dépasse leur limite de {flaps.fullLimit} kt. Le décollage normal se fait volets sur {takeoff.flaps}."
         }
       },
       "ref": { "source": "dcs-a10c", "where": "Normal Takeoff", "match": "adapted" },
@@ -318,7 +318,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "configure": {
-          "text": "Je sors le train et je ralentis vers {approach.speed} kt. Sous {flaps.fullLimit} kt, je sors les volets, puis je commence à descendre.",
+          "text": "Je sors le train et je ralentis vers {approach.speed} kt. Sous {flaps.fullLimit} kt, je sors les volets sur {approach.flaps}, puis je commence à descendre.",
           "explain": "Exact. {approach.speed} kt une fois le train et les volets sortis. Les volets attendent {flaps.fullLimit} kt."
         },
         "flaps-first": {
@@ -339,7 +339,7 @@
     },
     "base": {
       "title": "Base",
-      "situation": "Vous descendez en vent arrière, train et volets sortis. Le seuil est maintenant à 45° derrière vous, sur votre {side}.",
+      "situation": "Vous descendez en vent arrière, train sorti, volets sur {approach.flaps}. Le seuil est maintenant à 45° derrière vous, sur votre {side}.",
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
@@ -352,7 +352,7 @@
         },
         "stay-high": {
           "text": "Je vire à {side}, et je me mets en palier jusqu'en finale.",
-          "explain": "Vous arrivez trop haut en finale. Il faudrait une pente bien plus forte pour se poser au début de la piste. Continuez de descendre pendant la base."
+          "explain": "Vous arrivez trop haut en finale. Il faudrait une pente plus forte pour se poser au début de la piste. Continuez de descendre pendant la base."
         },
         "wrong-side": {
           "text": "Je vire à {otherSide}, à 30° d'inclinaison et {base.speed} kt.",
@@ -391,7 +391,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
-          "text": "Je vire à {side} pour finir dans l'axe, et je ralentis vers {final.speed} kt.",
+          "text": "Je vire à {side} pour finir dans l'axe, je sors les volets sur {final.flaps} et je ralentis vers {final.speed} kt.",
           "explain": "Exact. On commence le virage bien avant l'axe : à cette vitesse, il est large."
         },
         "late": {
@@ -472,7 +472,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "go": {
-          "text": "Je garde l'axe, volets {takeoff.flaps}°, plein gaz, et je redécolle.",
+          "text": "Je garde l'axe, volets sur {takeoff.flaps}, plein gaz, et je redécolle.",
           "explain": "Exact. Vous faites ce que vous avez annoncé. Une fois en l'air, rentrez le train et les volets."
         },
         "brake": {
@@ -481,7 +481,7 @@
         },
         "full-flaps": {
           "text": "Plein gaz, sans toucher aux volets.",
-          "explain": "La vitesse dépasse la limite des volets, {flaps.fullLimit} kt. Ramenez-les à {takeoff.flaps}° avant de redécoller."
+          "explain": "La vitesse dépasse la limite des volets, {flaps.fullLimit} kt. Ramenez-les sur {takeoff.flaps} avant de redécoller."
         }
       },
       "ref": { "toValidate": "Déroulé d'un toucher en A-10, volets ramenés en position de décollage : à valider." },

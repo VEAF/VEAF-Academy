@@ -57,6 +57,10 @@ function runwayEnds(field: Airfield): { name: string; axis: Axis; lengthM: numbe
   })
 }
 
+/** What the pilots call this flap setting, for an aircraft that names them. While they move, the next setting. */
+export const flapsName = (plane: Aircraft, deg: number): string | undefined =>
+  deg < 0.5 ? undefined : plane.flapLimits.value.find((x) => deg <= x.deg + 0.5)?.name
+
 /** Magnetic direction of each end of the runway. */
 export const runwayDirections = (field: Airfield) =>
   runwayEnds(field).map(({ name, axis }) => ({ name, deg: norm360(axis.deg - field.magneticVariationDeg.value) }))
@@ -82,7 +86,7 @@ export function buildScenario(
   const apronSide = apron.runway === runwayName ? apron.side : apron.side === 'left' ? 'right' : 'left'
   const variation = field.magneticVariationDeg.value
   const gear = plane.gear.value
-  const patternAltitudeFt = Math.round((field.elevationFt.value + field.patternHeightFt.value) / 100) * 100
+  const patternAltitudeFt = Math.round((field.elevationFt.value + field.patternHeightFt.value) / 10) * 10
 
   const spacingM = Math.max(field.downwindSpacingM.value, halfTurn(plane))
   const windDeg = String(wind.fromDeg).padStart(3, '0')
@@ -105,7 +109,7 @@ export function buildScenario(
   }
   for (const [name, phase] of Object.entries(plane.phases)) {
     values[`${name}.speed`] = String(phase.value.speedKt)
-    values[`${name}.flaps`] = String(phase.value.flapsDeg)
+    values[`${name}.flaps`] = flapsName(plane, phase.value.flapsDeg) ?? String(phase.value.flapsDeg)
   }
   const limits = plane.flapLimits.value
   values['flaps.fullLimit'] = String(must(limits.at(-1), 'flap limits').maxKt)

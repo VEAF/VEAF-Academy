@@ -164,9 +164,11 @@ Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 
 - **Terrain et avion** : Kobuleti, en A-10C, seul, du parking au parking.
 - **Vitesses** : 200 kt en début de vent arrière, 180 kt une fois le train et les volets sortis, 180 kt en base, 140 kt en finale.
+- **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
+- **Hauteur du circuit** : toujours 1 000 ft au-dessus du sol, soit 1 060 ft d'altitude à Kobuleti. La carte de DCS écrit 1500.
 - **Inclinaison** : 30° au maximum. Un demi-tour à 200 kt prend donc environ 2 NM.
 - **Vent** : il change à chaque exercice, et il décide de la piste. Les deux sens se jouent.
-- **Météo** : le pilote la lit, avec la présentation de VEAF Mission Creation Tools. Il en déduit la piste. L'app ne dit jamais quelle piste est en service.
+- **Météo** : le pilote la lit, avec la présentation de VEAF Mission Creation Tools. Le message donne la piste en service. Le pilote la reprend juste dans ses annonces.
 - **L'annonce du pilote choisit la suite** : « pour un toucher » ou « pour un complet ». Les deux sont justes, et l'avion fait ce qui est annoncé.
 - **Nombre de tours** : libre.
 - **Changement d'avis** : permis entre la vent arrière et la finale.
@@ -197,8 +199,9 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
-- **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste à prendre est toujours claire.
-- **Piste cachée** : le schéma montre les deux numéros. Il ne montre ni le vent, ni le circuit tant que l'avion est au parking ou au roulage.
+- **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
+- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Au parking et au roulage, il montre le terrain, pas le circuit.
+- **Descente** : 200 ft/min depuis le travers du seuil, puis 250 en base. L'avion arrive ainsi en finale sur une pente d'environ 3°. Taux choisis pour l'exercice.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
 - **« Je rappelle en sortie de zone »** : il suffira d'ajouter une intention et ses étapes. L'app ne propose pas ce choix tant qu'il ne mène nulle part.
 - **Finale oubliée** : l'avion fait ce qui était annoncé en vent arrière. Si rien n'était annoncé, il fait un complet.

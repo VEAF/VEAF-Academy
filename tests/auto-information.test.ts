@@ -10,7 +10,7 @@ import {
   startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
 import { lastLap, liveFilm, places, record, resumeFrom, toTheEnd, type Moment } from '../src/exercise/history'
-import { heightFt, turnRadius, warnings, type Warning } from '../src/sim/flight'
+import { heightFt, TOUCHDOWN_M, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
 
 const ID = 'auto-information'
 const weather = exercises[ID]!.weather!.value
@@ -84,22 +84,15 @@ describe('the weather', () => {
     const draw = () => drawConditions(weather, directions.map((x) => x.deg), numbers(5))
     expect(draw()).toEqual(draw())
   })
-  it('tells the wind, never the runway', () => {
+  it('is written as in DCS', () => {
     const lines = weatherMessage({ wind: { fromDeg: 65, kt: 8 }, temperatureC: 18, dewPointC: 11, qnhHpa: 1016 })
     expect(lines).toEqual(['Vent 065°M @ 8kts', 'Plafond et visibilité OK, CAVOK', 'Température 18°C, point de rosée 11°C', 'QNH 1016Hpa|30.00inHg'])
   })
-  it('does not give the runway away before the pilot has to choose it', () => {
-    expect([...s.texts.intro, JSON.stringify(s.texts.steps.contact)].join(' ')).not.toMatch(/\{(runway|otherRunway|side|otherSide)\}/)
-    // Both runways are offered as many times: counting them tells nothing.
-    const line = s.texts.steps.taxi!.radio![0]!
-    if (line.who !== 'pilot') throw new Error('Not a message of the pilot')
-    for (const words of [sentences(s, line).map((x) => x.text), labels(s, line)]) {
-      const times = (runway: string) => words.filter((x) => x.includes(runway)).length
-      expect(times(s.runway)).toBeGreaterThan(0)
-      expect(times(s.runway)).toBe(times(s.otherRunway))
-    }
-  })
 })
+
+/** Angle between the ground and the line from the aircraft to the place where it lands. */
+const slopeDeg = (sc: Scenario, f: FlightState) =>
+  (Math.atan2(heightFt(f, sc.world) * 0.3048, TOUCHDOWN_M - inCircuit(sc, f).along) * 180) / Math.PI
 
 describe('the aircraft', () => {
   it('never banks more than 30°, and has room for its half turn', () => {
@@ -115,12 +108,16 @@ describe('the aircraft', () => {
     const sc = loadScenario(ID, { wind, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
     expect(sc.runway).toBe(name)
     const speeds: Record<string, number> = {}
+    const slopes: number[] = []
     const warned = new Set<Warning>()
     let touchdowns = 0
     let before = true
     const watch = ({ flight: f, ...session }: Session | LiveSession) => {
       warnings(f, sc.world.performance).forEach((w) => warned.add(w))
-      if (session.phase === 'decision') speeds[idOf(sc, session)] ??= f.speedKt
+      if (session.phase === 'decision') {
+        speeds[idOf(sc, session)] ??= f.speedKt
+        if (idOf(sc, session) === 'short-final') slopes.push(slopeDeg(sc, f))
+      }
       if (f.onGround && !before) {
         touchdowns++
         expect(inCircuit(sc, f).along).toBeGreaterThan(100)
@@ -141,6 +138,9 @@ describe('the aircraft', () => {
     expect(touchdowns).toBe(2)
     expect([...warned]).toEqual([])
     expect(speeds.abeam).toBeCloseTo(200, 0)
+    expect(slopes).toHaveLength(2)
+    expect(Math.min(...slopes)).toBeGreaterThan(2.3)
+    expect(Math.max(...slopes)).toBeLessThan(3.7)
     expect(speeds.base).toBeCloseTo(180, 0)
     expect(speeds.final).toBeCloseTo(180, 0)
     expect(speeds['short-final']).toBeCloseTo(140, 0)
@@ -156,7 +156,7 @@ describe('the aircraft', () => {
     let slope = 0
     const end = flySteps(s, [], (session) => {
       if (session.phase !== 'decision' || idOf(s, session) !== 'short-final') return
-      slope = (Math.atan2(heightFt(session.flight, s.world) * 0.3048, 300 - inCircuit(s, session.flight).along) * 180) / Math.PI
+      slope = slopeDeg(s, session.flight)
     })
     expect(slope).toBeGreaterThan(2.3)
     expect(slope).toBeLessThan(4)
@@ -280,7 +280,7 @@ describe('the messages', () => {
 })
 
 describe('the ground', () => {
-  it('nobody moves before the end of the announcement, and the pilot has the time to find the runway', () => {
+  it('nobody moves before the end of the announcement, and the pilot has the time to read the weather', () => {
     let moved = 0
     flyLive(s, () => 'stop', (x) => {
       if (!moved && x.flight.speedKt > 0) moved = x.stepIndex
@@ -346,8 +346,8 @@ describe('mistakes', () => {
     expect(m('airborne', 'early-turn').height).toBeLessThan(sc.patternAltitudeFt - 400)
     expect(m('airborne', 'stay-low').height).toBeLessThan(400)
     expect(m('crosswind', 'wrong-side').where.out).toBeLessThan(-1000)
-    expect(m('crosswind', 'level-off').height).toBeLessThan(1500 - 100)
-    expect(m('downwind', 'keep-climbing').height).toBeGreaterThan(1500 + 400)
+    expect(m('crosswind', 'level-off').height).toBeLessThan(1000 - 100)
+    expect(m('downwind', 'keep-climbing').height).toBeGreaterThan(1000 + 400)
     expect(m('downwind', 'go-on').where.out).toBeGreaterThan(sc.spacingM + 1500)
     expect(m('abeam', 'flaps-first').seen).toContain('flaps')
     expect(m('abeam', 'turn-now').where.out).toBeLessThan(sc.spacingM / 2)

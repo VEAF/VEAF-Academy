@@ -34,7 +34,7 @@ export function runwayIntoWind<T extends { deg: number }>(ends: readonly T[], wi
 
 /**
  * The weather message a pilot reads in DCS on the servers of the VEAF: same lines and same units as the
- * report of VEAF Mission Creation Tools. It does not give the runway in use: the pilot has to find it.
+ * report of VEAF Mission Creation Tools. The interface adds the airfield and the runway in use.
  */
 export function weatherMessage({ wind, temperatureC, dewPointC, qnhHpa }: Conditions): string[] {
   const inHg = (qnhHpa * 0.02953).toFixed(2)

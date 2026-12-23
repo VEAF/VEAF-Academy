@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { magnetic, type Scenario } from '../exercise/scenario'
+import { flapsName, magnetic, type Scenario } from '../exercise/scenario'
 import { warnings, type FlightState } from '../sim/flight'
 import { ui } from '../ui'
 
@@ -14,7 +14,10 @@ const gear = computed(() => {
   if (props.scenario.aircraft.gear.value.type === 'fixed') return ui.band.gearFixed
   return props.flight.gearDown ? ui.band.gearDown : ui.band.gearUp
 })
-const flaps = computed(() => (props.flight.flapsDeg < 0.5 ? ui.band.flapsUp : `${Math.round(props.flight.flapsDeg)}°`))
+const flaps = computed(() => {
+  const { flapsDeg } = props.flight
+  return flapsDeg < 0.5 ? ui.band.flapsUp : (flapsName(props.scenario.aircraft, flapsDeg) ?? `${Math.round(flapsDeg)}°`)
+})
 const cells = computed(() => [
   { name: 'speed', label: ui.band.speed, value: `${Math.round(props.flight.speedKt)} kt` },
   { name: 'altitude', label: ui.band.altitude, value: `${Math.round(props.flight.altitudeFt / 10) * 10} ft` },
@@ -29,10 +32,10 @@ const isAlert = (cell: string) =>
 
 <template>
   <div class="relative bg-ink text-white">
-    <dl class="grid grid-cols-5">
+    <dl class="grid grid-cols-[repeat(4,1fr)_1.3fr]">
       <div
         v-for="c in cells" :key="c.name"
-        class="px-1.5 py-1.5 text-center sm:px-3" :class="isAlert(c.name) ? 'bg-bad' : ''"
+        class="px-1 py-1.5 text-center sm:px-3" :class="isAlert(c.name) ? 'bg-bad' : ''"
       >
         <dt class="text-xs text-[#b9cbdb]" :class="isAlert(c.name) && 'text-white'">{{ c.label }}</dt>
         <dd class="whitespace-nowrap font-mono text-[13px] sm:text-lg">{{ c.value }}</dd>

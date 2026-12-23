@@ -82,6 +82,7 @@
   "circuitAltitude": "Altitude du circuit : {ft} ft",
   "or": "ou",
   "weather": "Météo",
+  "welcome": "Bienvenue à {airfield} — piste en service {runway}",
   "selfAnnounce": "Auto-information sur {mhz} VHF",
   "wind": "Vent {deg}° / {kt} kt",
   "north": "Nord",

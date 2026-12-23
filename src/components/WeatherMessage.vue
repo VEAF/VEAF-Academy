@@ -5,13 +5,13 @@ import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
 /**
- * The weather, as the pilot reads it in DCS. It never says which runway to take: finding it is part of
- * the exercise.
+ * The weather, as the pilot reads it in DCS: the runway in use comes first. Saying it right in each
+ * message is part of the exercise.
  */
 const props = defineProps<{ scenario: Scenario; onGround: boolean }>()
-const { conditions, airfield } = props.scenario
+const { conditions, airfield, runway } = props.scenario
 const lines = conditions && [
-  airfield.name, ...weatherMessage(conditions), format(ui.selfAnnounce, { mhz: airfield.towerMhz.value.toFixed(3) }),
+  format(ui.welcome, { airfield: airfield.name, runway }), ...weatherMessage(conditions), format(ui.selfAnnounce, { mhz: airfield.towerMhz.value.toFixed(3) }),
 ]
 /** In the air, the pilot has read it: it folds, and stays within reach. */
 const open = ref(props.onGround)

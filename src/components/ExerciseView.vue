@@ -7,7 +7,7 @@ import * as history from '../exercise/history'
 import { stepAt, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
-import { busy, lastCalls, type OtherCall } from '../exercise/traffic'
+import { lastCalls, mustWait, type OtherCall } from '../exercise/traffic'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FlightDisplay from './FlightDisplay.vue'
@@ -136,8 +136,10 @@ const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, 
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight } = session.value
-  const { waitsFor } = stepAt(s, session.value.route, now)
-  return phase === 'flying' && next === 'decision' && waitsFor !== undefined && busy(s, waitsFor, flight.t)
+  if (phase !== 'flying' || next !== 'decision') return undefined
+  const step = stepAt(s, session.value.route, now)
+  if (!mustWait(s, step, flight)) return undefined
+  return step.waitsFor ? ui.waiting : ui.waitingAbove
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))
@@ -277,7 +279,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
           </template>
-          <p class="mb-4 text-ink-soft">{{ waiting ? ui.waiting : ui.flying }}</p>
+          <p class="mb-4 text-ink-soft">{{ waiting ?? ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>
 

@@ -5,7 +5,7 @@
  */
 import type { Direction, OrderData } from '../data/schema'
 import { turnRadius, type FlightState } from '../sim/flight'
-import { fromAxis, NM_TO_M, norm360, turnTo, type Point } from '../sim/geo'
+import { fromAxis, KT_TO_MS, NM_TO_M, norm360, turnTo, type Point } from '../sim/geo'
 import { inCircuit, phaseOf, type Scenario } from './scenario'
 
 type Place = Extract<OrderData, { do: 'goTo' }>['place']
@@ -20,8 +20,40 @@ export function fromField(s: Scenario, state: FlightState): { m: number; offDeg:
   return { m: Math.hypot(field.x - state.x, field.y - state.y), offDeg: Math.abs(turnTo(state.headingDeg, bearing)) }
 }
 
-/** Where an arrival waits for its turn: outside the circuit, level with the beginning of the downwind leg. */
-export const entryPlace = (s: Scenario): Point => at(s, s.runwayLengthM + 4000, s.spacingM + 4000)
+/** The downwind leg begins here for an arrival, past the end of the runway. */
+const ENTRY_PAST_M = 2000
+/** Time to lose the height between the wide turn and the circuit, levelling off included. */
+const DESCENT_S = 75
+
+/** The wide turn of an arrival, above the circuit. It crosses the runway line, then touches the beginning of the downwind leg. */
+export function wideTurn(s: Scenario): { centre: Point; radius: number; turn: 'left' | 'right' } {
+  const radius = s.spacingM / 2
+  return { centre: at(s, s.runwayLengthM + ENTRY_PAST_M, radius), radius, turn: s.circuitSign === 1 ? 'right' : 'left' }
+}
+
+/** Where the downwind leg begins. */
+export const entryPlace = (s: Scenario): Point => at(s, s.runwayLengthM + ENTRY_PAST_M, s.spacingM)
+
+/** Seconds along the wide turn, from here to the beginning of the downwind leg. */
+export function secondsToEntry(s: Scenario, state: FlightState): number {
+  const { radius } = wideTurn(s)
+  return ((360 - turned(s, state)) * Math.PI * radius) / 180 / (state.speedKt * KT_TO_MS)
+}
+
+/** Degrees flown around the wide turn since the beginning of the downwind leg, from 0 to 360. */
+function turned(s: Scenario, state: Point): number {
+  const { along, out } = inCircuit(s, state)
+  return norm360((Math.atan2(s.runwayLengthM + ENTRY_PAST_M - along, out - s.spacingM / 2) * 180) / Math.PI)
+}
+
+/** Seconds left before the descent has to begin. Nothing: the aircraft is not on the wide turn, or it is too late for this time around. */
+export function descentIn(s: Scenario, state: FlightState, offM: number): number | undefined {
+  const { centre, radius } = wideTurn(s)
+  if (Math.abs(Math.hypot(state.x - centre.x, state.y - centre.y) - radius) > offM) return undefined
+  const along = s.world.runway.deg + 180 + turned(s, state) * s.circuitSign
+  if (Math.abs(turnTo(state.headingDeg, along)) > 60) return undefined
+  return secondsToEntry(s, state) - DESCENT_S
+}
 
 /** Clear of the circuit on every side. */
 const OUTSIDE_M = 4000
@@ -36,14 +68,6 @@ export function wayTo(s: Scenario, state: FlightState, place: Place): Point[] {
   switch (place) {
     case 'field':
       return [here, fieldOf(s)]
-    case 'entry': {
-      const beyond = s.runwayLengthM + 9000
-      if (out > 0 && along > s.runwayLengthM + 4000) return [here, entryPlace(s)]
-      // From the other side: around the end of the runway, far from the aircraft that take off.
-      if (out < s.spacingM && along > -2000) return [here, at(s, beyond, Math.min(out, 0)), at(s, beyond, wide), entryPlace(s)]
-      if (out < 0) return [here, at(s, 0, Math.min(out, -3000)), at(s, beyond, -3000), at(s, beyond, wide), entryPlace(s)]
-      return along < 0 && out < wide ? [here, at(s, -2000, wide + 1000), entryPlace(s)] : [here, entryPlace(s)]
-    }
     case 'base': {
       // Where an aircraft of the circuit flies it.
       const x = -s.spacingM - turnRadius(phaseOf(s, 'base').speedKt, s.world.performance.bankDeg)

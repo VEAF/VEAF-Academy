@@ -1,7 +1,7 @@
 import type { EventName } from '../data/schema'
 import { flapLimit, headingForTrack, heightFt, linedUp, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
 import { FT_TO_M, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { entryPlace, fromField } from './arrival'
+import { descentIn, fromField } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
@@ -15,9 +15,15 @@ const TURNING_DEG = 15
 /** A pilot calls the base leg while reaching the turn. */
 const NEAR_BASE_S = 5
 
-/** Around the place where an arrival enters the circuit: on its way, then turning there. */
-const NEAR_ENTRY_M = 6000
-const ENTRY_M = 3000
+/** The pilot judges the place this long before the descent: time to look, then to talk. */
+const JUDGE_S = [25, 45] as const
+/** A message that comes sooner still speaks of this time around. */
+const AHEAD_S = 75
+/** The descent does not begin later than this: the aircraft would enter too high. */
+const DESCENT_LATE_S = 10
+/** How far from the wide turn an aircraft may be, on its way to it and then on it. */
+const NEAR_TURN_M = 3500
+const ON_TURN_M = 1500
 const LONG_FINAL_M = 5 * NM_TO_M
 /** Usual place of the initial point, from the threshold. */
 const INITIAL_M = 3 * NM_TO_M
@@ -123,11 +129,20 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
       return fromField(s, state).m <= arrivalOf(s).nearNm * NM_TO_M
     case 'overField':
       return fromField(s, state).m <= 1000
-    case 'nearEntry':
-    case 'downwindEntry': {
-      const place = entryPlace(s)
-      return Math.hypot(state.x - place.x, state.y - place.y) <= (event === 'nearEntry' ? NEAR_ENTRY_M : ENTRY_M)
+    case 'entryAhead': {
+      const left = descentIn(s, state, NEAR_TURN_M)
+      return left !== undefined && left >= JUDGE_S[0] && left <= AHEAD_S
     }
+    case 'entryJudge': {
+      const left = descentIn(s, state, NEAR_TURN_M)
+      return left !== undefined && left >= JUDGE_S[0] && left <= JUDGE_S[1]
+    }
+    case 'entryDescent': {
+      const left = descentIn(s, state, ON_TURN_M)
+      return left !== undefined && left <= 0 && left >= -DESCENT_LATE_S
+    }
+    case 'downwindEntry':
+      return onLeg(s, state, 180, JOINING_DEG) && out > s.spacingM / 2
     case 'baseEntry':
       return onLeg(s, state, 270, JOINING_DEG) && along < -s.spacingM / 2 && out <= s.spacingM
     case 'longFinal':

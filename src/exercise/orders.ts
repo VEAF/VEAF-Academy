@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, norm360, onAxis, type Point } from '../sim/geo'
-import { entryPlace, wayTo } from './arrival'
+import { wayTo, wideTurn } from './arrival'
 import { phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
@@ -79,8 +79,12 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, bankDeg: undefined, lateral: legOrder(s, order.leg) }
     case 'goTo':
       return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place) } }
-    case 'orbit':
-      return { ...before, lateral: { mode: 'orbit', centre: entryPlace(s), turn: s.circuitSign === 1 ? 'right' : 'left' } }
+    case 'orbit': {
+      if (order.place === 'entry') return { ...before, lateral: { mode: 'orbit', ...wideTurn(s) } }
+      const { radius } = wideTurn(s)
+      const centre = fromAxis({ x: state.x, y: state.y, deg: state.headingDeg }, 0, -radius)
+      return { ...before, lateral: { mode: 'orbit', centre, radius, turn: 'left' } }
+    }
     case 'break': {
       const { breakTurn } = s.aircraft
       if (!breakTurn) throw new Error(`No break for ${s.aircraft.id}`)

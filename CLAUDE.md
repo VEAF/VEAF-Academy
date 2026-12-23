@@ -26,13 +26,12 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 ## Rules
 
 - `src/sim` and `src/exercise` stay pure TypeScript: no Vue, no clock, no `Math.random`. Same input, same flight.
-- The aircraft only follows orders. Never draw a path in advance: the reference circuit is itself flown by the model.
+- The aircraft only follows orders. The circuit on the map is a picture: no aircraft follows it.
 - A new aircraft, airfield or exercise is a new data file. If it needs code, the model is missing something general.
 - Never invent a radio call or a value. Each one has a `ref`: a source, or `toValidate` with the reason.
 - Instruction documents of the VEAF are not public: never commit them, nor their paths, nor a person's name.
 - Changing a radio line changes the name of its sound: make the sounds again, or a test fails.
 - `tools/audio/gateway_bridge.py` is the only GPL-3.0 file. Do not import it, or VEAF-SRS-Gateway, from anywhere else.
 - Never ship the two clicks of SRS. Check the licence of a voice's corpus before using it.
-- Never display the runway in use of an exercise with a weather message: the pilot has to find it.
 - The real-time interface never hints when to call, nor which message is due. In a mock exam it explains nothing before the end.
 - Texts for pilots are in French, in `src/data`. Code, comments and commits are in English (Conventional Commits).

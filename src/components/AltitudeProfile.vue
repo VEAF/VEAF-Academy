@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { lastLap } from '../exercise/history'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { format, ui } from '../ui'
@@ -20,21 +21,28 @@ const GROUND = 14
 const ground = props.scenario.world.elevationFt
 const circuit = props.scenario.patternAltitudeFt
 const total = props.reference.at(-1)?.distance ?? 1
+const referenceLiftOffM = lastLap(props.reference, ground)?.liftOffM ?? 0
+/** Only the last lap is drawn. It leaves the ground at the same place as the reference. */
+const lap = computed(() => {
+  const last = lastLap(props.trail, ground)
+  return { from: last?.from ?? 0, shiftM: last ? referenceLiftOffM - last.liftOffM : 0 }
+})
+const noseM = computed(() => (props.trail.at(-1)?.distance ?? 0) + lap.value.shiftM)
 
 const scale = computed(() => {
-  const farthest = Math.max(total, props.trail.at(-1)?.distance ?? 0)
+  const farthest = Math.max(total, noseM.value)
   const highest = Math.max(circuit * 1.25, props.altitudeFt * 1.1)
   return {
     x: (m: number) => LEFT + (m / farthest) * (size.width - 2 * LEFT),
     y: (ft: number) => size.height - GROUND - ((ft - ground) / (highest - ground)) * (size.height - GROUND - 6),
   }
 })
-const path = (points: TrailPoint[]) =>
-  points.map((p, i) => `${i ? 'L' : 'M'}${scale.value.x(p.distance).toFixed(1)} ${scale.value.y(p.altitudeFt).toFixed(1)}`).join('')
+const path = (points: TrailPoint[], shiftM = 0) =>
+  points.map((p, i) => `${i ? 'L' : 'M'}${scale.value.x(p.distance + shiftM).toFixed(1)} ${scale.value.y(p.altitudeFt).toFixed(1)}`).join('')
 
-const flown = computed(() => (props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)))
-const mistaken = computed(() => (props.mistakeFrom === undefined ? [] : props.trail.slice(Math.max(props.mistakeFrom - 1, 0))))
-const nose = computed(() => ({ x: scale.value.x(props.trail.at(-1)?.distance ?? 0), y: scale.value.y(props.altitudeFt) }))
+const flown = computed(() => props.trail.slice(lap.value.from, props.mistakeFrom))
+const mistaken = computed(() => (props.mistakeFrom === undefined ? [] : props.trail.slice(Math.max(props.mistakeFrom - 1, lap.value.from))))
+const nose = computed(() => ({ x: scale.value.x(noseM.value), y: scale.value.y(props.altitudeFt) }))
 </script>
 
 <template>
@@ -47,8 +55,8 @@ const nose = computed(() => ({ x: scale.value.x(props.trail.at(-1)?.distance ?? 
         {{ format(ui.circuitAltitude, { ft: scenario.interpolate('{pattern}') }) }}
       </text>
       <path v-if="showReference" :d="path(reference)" class="fill-none stroke-ink-soft" stroke-width="1.5" stroke-dasharray="7 6" />
-      <path :d="path(flown)" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
-      <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
+      <path :d="path(flown, lap.shiftM)" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
+      <path v-if="mistaken.length" :d="path(mistaken, lap.shiftM)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
       <circle :cx="nose.x" :cy="nose.y" r="5" class="fill-ink stroke-white" stroke-width="1.5" />
     </svg>
   </div>

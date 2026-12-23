@@ -9,10 +9,12 @@ export type Sound = SpokenLine | { parts: SpokenLine[] }
 const LONGEST_MS = 20_000
 const tooLong = () => new Promise<void>((resolve) => setTimeout(resolve, LONGEST_MS))
 
+// Kept from one exercise to the next.
+const enabled = ref(true)
+const effect = ref(true)
+
 /** Plays one or more sentences in a row. Starting a new one stops the previous one. */
 export function usePlayer() {
-  const enabled = ref(true)
-  const effect = ref(true)
   const failed = ref(false)
   let stopCurrent: (() => void) | undefined
   let run = 0

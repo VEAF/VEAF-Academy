@@ -1,7 +1,7 @@
 import { aircraft, airfields, exercises, exerciseTexts, maps } from '../data'
 import type { Aircraft, Airfield, AirfieldMap, Exercise, ExerciseTexts, PhaseName, PilotLine, Wind } from '../data/schema'
 import { turnRadius, type FlightState, type World } from '../sim/flight'
-import { runwayIntoWind, type Conditions } from './conditions'
+import { drawConditions, runwayIntoWind, type Conditions } from './conditions'
 import { fromAxis, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
 export interface Scenario {
@@ -158,6 +158,14 @@ export function loadScenario(id: string, conditions?: Conditions): Scenario {
   )
 }
 
+/** The exercise with a new weather, when it draws one. `random`: see `drawConditions`. */
+export function newFlight(id: string, random: () => number): Scenario {
+  const { weather, airfield } = must(exercises[id], `exercise ${id}`)
+  if (!weather) return loadScenario(id)
+  const runways = runwayDirections(must(airfields[airfield], `airfield ${airfield}`))
+  return loadScenario(id, drawConditions(weather.value, runways.map((x) => x.deg), random))
+}
+
 /** An ordinary weather for each end of the runway, always the same: for the sounds, the sources and the tests. */
 const steadyConditions = (field: Airfield): Conditions[] =>
   runwayDirections(field).map(({ deg }) => ({
@@ -188,6 +196,8 @@ export const magnetic = (s: Scenario, trueDeg: number) =>
 /** Distance between the centre line and the holding point where the exercise starts. */
 export const HOLDING_POINT_M = 75
 const HOLDING_ALONG_M = 20
+/** The exits cut the runway in that many equal parts. */
+const EXITS = 6
 
 /** The places of the ground the aircraft taxis to. A drawing, not a survey: see `ground` in the exercise. */
 export function places(s: Scenario) {
@@ -196,6 +206,8 @@ export function places(s: Scenario) {
   const middle = s.runwayLengthM / 2
   return {
     at,
+    /** Where the exits of the runway are, from the threshold: the same ones for both directions. */
+    exits: Array.from({ length: EXITS - 1 }, (_, i) => ((i + 1) * s.runwayLengthM) / EXITS),
     parking: at(middle, parkingM),
     parkingTurn: at(middle, taxiwayM),
     holdingPoint: at(HOLDING_ALONG_M, HOLDING_POINT_M),

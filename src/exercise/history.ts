@@ -5,7 +5,7 @@
 import { flyLiveOn, type LiveSession } from './live'
 import { flyOn } from './reference'
 import type { Scenario } from './scenario'
-import { shownStep, type Score, type Session } from './session'
+import { shownStep, type Score, type Session, type TrailPoint } from './session'
 
 export interface Moment<S = Session> {
   session: S
@@ -155,4 +155,18 @@ export function skippedSteps(film: Moment[]): number[] {
     film[i + 1]?.skipped && (session.phase === 'decision' || session.phase === 'radio') ? [session.stepIndex] : [],
   )
   return [...new Set(steps)]
+}
+
+/**
+ * The last lap of a flight, from the moment the aircraft was last on the ground before it took off. `from`
+ * is the index of its first point, `liftOffM` the distance flown when the aircraft left the ground.
+ */
+export function lastLap(trail: TrailPoint[], groundFt: number): { from: number; liftOffM: number } | undefined {
+  const inTheAir = (i: number) => trail[i]!.altitudeFt > groundFt + 5
+  let liftOff = trail.length - 1
+  while (liftOff > 0 && !(inTheAir(liftOff) && !inTheAir(liftOff - 1))) liftOff--
+  if (liftOff <= 0) return undefined
+  let from = liftOff - 1
+  while (from > 0 && !inTheAir(from - 1)) from--
+  return { from, liftOffM: trail[liftOff - 1]!.distance }
 }

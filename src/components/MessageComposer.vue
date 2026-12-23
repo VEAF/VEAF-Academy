@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { compose, labels, pilotLine, sentences, type Message } from '../exercise/live'
+import type { PilotLine } from '../data/schema'
+import { compose, labels, sentences, type Message } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import { shuffled } from '../exercise/session'
 import { format, ui } from '../ui'
 
 const props = defineProps<{
   scenario: Scenario
-  /** Index in the script of the message to pass. */
-  index: number
+  /** The message to pass. */
+  line: PilotLine
   level: 'choose' | 'compose'
   seed: number
   /** Somebody is talking: the message can be prepared, not sent. */
@@ -18,11 +19,10 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ send: [message: Message]; close: [] }>()
 
-const line = computed(() => pilotLine(props.scenario, props.index))
-const phrases = computed(() => shuffled(sentences(props.scenario, line.value), props.seed))
-const pool = computed(() => shuffled(labels(props.scenario, line.value), props.seed))
+const phrases = computed(() => shuffled(sentences(props.scenario, props.line), props.seed))
+const pool = computed(() => shuffled(labels(props.scenario, props.line), props.seed))
 const chosen = ref<string[]>([])
-watch(line, () => (chosen.value = []))
+watch(() => props.line, () => (chosen.value = []))
 
 const root = ref<HTMLElement>()
 const rate = computed(() => String(props.rate).replace('.', ','))
@@ -34,7 +34,7 @@ const add = (label: string) => (chosen.value = [...chosen.value, label])
 const remove = (label: string) => (chosen.value = chosen.value.filter((x) => x !== label))
 const toggle = (label: string) => (chosen.value.includes(label) ? remove(label) : add(label))
 function send() {
-  if (chosen.value.length) pick(compose(props.scenario, line.value, chosen.value))
+  if (chosen.value.length) pick(compose(props.scenario, props.line, chosen.value))
 }
 
 function onKey(event: KeyboardEvent) {

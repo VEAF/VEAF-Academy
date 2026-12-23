@@ -44,7 +44,7 @@ function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData, { do: 
   return to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd]
 }
 
-/** An exit is this far after the place where the aircraft decides to leave the runway. */
+/** The aircraft needs this much room to turn into an exit. */
 const EXIT_M = 40
 /** The aircraft stops there, clear of the runway: past the holding point. */
 const CLEAR_M = 90
@@ -106,8 +106,9 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     }
     case 'vacate': {
       if (s.exercise.ground) {
-        const exit = Math.min(onAxis(s.world.runway, state).along + EXIT_M, s.runwayLengthM)
-        const { at } = places(s)
+        const { at, exits, otherEnd } = places(s)
+        const { along } = onAxis(s.world.runway, state)
+        const exit = exits.find((x) => x >= along + EXIT_M) ?? onAxis(s.world.runway, otherEnd).along
         const points = [{ x: state.x, y: state.y }, at(exit, 0), at(exit, CLEAR_M)]
         return { ...before, power: 'speed', speedKt: s.exercise.ground.value.taxiKt, lateral: { mode: 'path', points } }
       }

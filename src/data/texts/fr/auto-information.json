@@ -1,6 +1,6 @@
 {
   "title": "Tour de piste en auto-information",
-  "summary": "Kobuleti, en A-10C. Personne ne répond : vous annoncez ce que vous faites.",
+  "summary": "Kobuleti, en A-10C. Personne ne répond : vous annoncez ce que vous faites. Environ 11 minutes en temps réel pour un seul tour.",
   "intro": [
     "Vous êtes au parking de {airfield}, en {aircraft}, indicatif {callsign}. Il n'y a personne d'autre.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec le terrain et votre indicatif.",

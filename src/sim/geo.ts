@@ -9,6 +9,7 @@ export interface Point {
 
 export const KT_TO_MS = 1852 / 3600
 export const FT_TO_M = 0.3048
+export const NM_TO_M = 1852
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 

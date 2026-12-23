@@ -9,7 +9,7 @@ export interface NamedRef {
 }
 
 const phaseLabels = {
-  takeoff: 'décollage', climb: 'montée', downwind: 'vent arrière', approach: 'travers du seuil', base: 'base', final: 'finale',
+  takeoff: 'décollage', climb: 'montée', arrival: 'arrivée', downwind: 'vent arrière', approach: 'travers du seuil', base: 'base', final: 'finale',
 } as const
 
 /** Every value and every sentence of the exercise, with where it comes from. */
@@ -27,6 +27,7 @@ export function allRefs(s: Scenario): NamedRef[] {
       about: `${a.name} : ${phaseLabels[name as keyof typeof phaseLabels]}, ${phase.value.speedKt} kt, volets ${flapsName(a, phase.value.flapsDeg) ?? `${phase.value.flapsDeg}°`}`,
       ref: phase.ref,
     })),
+    ...(a.breakTurn ? [{ about: `${a.name} : break, ${a.breakTurn.value.bankDeg}° d'inclinaison, vent arrière à ${(a.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',')} NM`, ref: a.breakTurn.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     { about: `${f.name} : piste`, ref: f.runway.ref },
     { about: `${f.name} : déclinaison magnétique, ${f.magneticVariationDeg.value}°`, ref: f.magneticVariationDeg.ref },
@@ -41,6 +42,11 @@ export function allRefs(s: Scenario): NamedRef[] {
     const { windKt, offRunwayDeg } = e.weather.value
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
   }
+  if (e.arrival) {
+    const { startNm, nearNm, zoneNm, cruiseFt, overheadFt } = e.arrival.value
+    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit. Sortie de zone à ${zoneNm} NM`, ref: e.arrival.ref })
+  }
+  if (e.traffic) list.push({ about: `Trafic : ${e.traffic.value.callsigns.map((x) => x.short).join(' et ')}, qui font des touchers`, ref: e.traffic.ref })
   if (e.ground) list.push({ about: `${f.name} : roulage, taxiway et parking`, ref: e.ground.ref })
   for (const [runway, circuit] of Object.entries(f.circuits)) {
     if (e.runway && e.runway !== runway) continue

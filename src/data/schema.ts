@@ -32,7 +32,7 @@ const phaseSchema = z.strictObject({
   flapsDeg: z.number().min(0),
   gearDown: z.boolean(),
 })
-export const phaseNames = ['takeoff', 'climb', 'downwind', 'approach', 'base', 'final'] as const
+export const phaseNames = ['takeoff', 'climb', 'arrival', 'downwind', 'approach', 'base', 'final'] as const
 
 export const aircraftSchema = z.strictObject({
   id: text,
@@ -49,9 +49,13 @@ export const aircraftSchema = z.strictObject({
     ]),
   ),
   bankDeg: sourced(positive),
+  /** The half turn above the runway: its bank, and where its downwind leg is. */
+  breakTurn: sourced(z.strictObject({ bankDeg: positive, spacingM: positive })).optional(),
   phases: z.strictObject({
     takeoff: sourced(phaseSchema),
     climb: sourced(phaseSchema),
+    /** On the way to the circuit, and up to the break. Absent when no exercise arrives with this aircraft. */
+    arrival: sourced(phaseSchema).optional(),
     downwind: sourced(phaseSchema),
     approach: sourced(phaseSchema),
     base: sourced(phaseSchema),
@@ -139,6 +143,25 @@ export const eventNames = [
   'vacated',
   /** Stopped on the apron. */
   'parked',
+  /** Leaving, at the edge of the zone. */
+  'zoneLimit',
+  /** Leaving, far enough to turn back for an arrival. */
+  'farAway',
+  /** Flying towards the airfield, before the place where the pilot joins one way or another. */
+  'inbound',
+  'nearField',
+  /** Above the airfield. */
+  'overField',
+  /** Just outside the beginning of the downwind leg: where an arrival waits for its turn. */
+  'nearEntry',
+  'downwindEntry',
+  /** On the base leg, for an arrival that comes straight to it. */
+  'baseEntry',
+  /** On a long final, for an arrival that comes straight to it. */
+  'longFinal',
+  /** On the runway line, before the break. */
+  'initial',
+  'breakPoint',
 ] as const
 
 const phase = z.enum(phaseNames)
@@ -149,6 +172,12 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('lineUp') }),
   z.strictObject({ do: z.literal('takeoff'), rotateFactor: positive.optional() }),
   z.strictObject({ do: z.literal('leg'), leg: z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final']) }),
+  /** An arrival: the way to this place, clear of the circuit. */
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'entry', 'base', 'final', 'initial']) }),
+  /** Turn around the place where an arrival enters the circuit. */
+  z.strictObject({ do: z.literal('orbit') }),
+  /** The half turn from the runway line to the downwind leg. */
+  z.strictObject({ do: z.literal('break') }),
   /** Turn by this angle, towards the circuit side or away from it. */
   z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside']), byDeg: positive }),
   z.strictObject({ do: z.literal('configure'), phase }),
@@ -182,8 +211,12 @@ const callSchema = z.strictObject({
   ref: refSchema,
 })
 
+/** The places a pilot does not enter while another aircraft is about to use them: see `busy` in `traffic.ts`. */
+export const zones = ['runway', 'entry'] as const
+
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
 const range = z.tuple([z.number(), z.number()])
+const callsignSchema = z.strictObject({ short: text, spoken: text })
 
 /**
  * What follows a step. A name: that step. Several names: the last intention announced on the radio
@@ -207,7 +240,7 @@ export const exerciseSchema = z.strictObject({
   airfield: text,
   /** Absent when the wind decides: see `weather`. */
   runway: text.optional(),
-  callsign: sourced(z.strictObject({ short: text, spoken: text })),
+  callsign: sourced(callsignSchema),
   /** How the synthetic voice must read some words of the messages. */
   spoken: z.record(text, text).optional(),
   /** Magnetic direction, as a pilot hears it. Absent when it is drawn: see `weather`. */
@@ -229,6 +262,32 @@ export const exerciseSchema = z.strictObject({
   ).optional(),
   /** The exercise starts on the apron. Absent: it starts at the holding point. Distances from the centre line. */
   ground: sourced(z.strictObject({ taxiwayM: positive, parkingM: positive, taxiKt: positive })).optional(),
+  /** The exercise may begin away from the airfield. Distances from the middle of the runway, heights above the circuit. */
+  arrival: sourced(
+    z.strictObject({
+      /** Name of the step where it begins. */
+      step: text,
+      startNm: positive,
+      /** The pilot has said how they join before this distance. */
+      nearNm: positive,
+      zoneNm: positive,
+      /** A pilot who leaves turns back there. */
+      farNm: positive,
+      cruiseFt: positive,
+      /** To look at the airfield, above the circuit. */
+      overheadFt: positive,
+      /** How often the weather is missing, from 0 to 1. */
+      noWeather: z.number().min(0).max(1),
+    }),
+  ).optional(),
+  /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight. */
+  traffic: sourced(
+    z.strictObject({
+      callsigns: z.array(callsignSchema).min(1),
+      /** How often somebody is there, from 0 to 1. */
+      share: z.number().min(0).max(1),
+    }),
+  ).optional(),
   /** The exercise goes on until the aircraft gets there. Absent: it ends with the last message. */
   endsAt: z.enum(eventNames).optional(),
   steps: z
@@ -259,11 +318,16 @@ export const exerciseSchema = z.strictObject({
          * exercise stops once the aircraft has been at the place of the decision for `waitS` seconds.
          */
         needsClearance: z.strictObject({ from: text, waitS: z.number().min(0), ref: refSchema }).optional(),
+        /** The aircraft stays where it is while another one is about to use this place. */
+        waitsFor: z.enum(zones).optional(),
         next: nextSchema.optional(),
       }),
     )
     .min(1),
 }).refine((x) => (x.weather ? !x.runway && !x.wind : x.runway && x.wind), 'Needs a runway and a wind, or a weather to draw')
+
+/** What must be true of a flight for a choice to be right: the runway is known, nobody else is there, the base leg is on this side. */
+export const needs = ['runway', 'empty', 'baseSide'] as const
 
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
@@ -271,7 +335,12 @@ const elementSchema = z.union([
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */
-    choices: z.array(z.strictObject({ intent: text, text })).min(1),
+    choices: z.array(z.strictObject({
+      intent: text,
+      text,
+      /** Why this choice is wrong when one of these is missing. */
+      needs: z.partialRecord(z.enum(needs), text).optional(),
+    })).min(1),
     /** What is wrong when a message has two of them. */
     whyOne: text,
     /** The message is also right without it: it then announces nothing new. */
@@ -290,6 +359,8 @@ const lineSchema = z.discriminatedUnion('who', [
     wrong: z.array(z.strictObject({ text, why: text })).min(2).max(3),
     /** Real-time mode: labels that do not belong in this message. */
     traps: z.array(z.strictObject({ text, why: text })).min(2).max(4),
+    /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet. */
+    optional: z.literal(true).optional(),
     ref: refSchema,
   }),
 ])
@@ -313,6 +384,8 @@ export const exerciseTextsSchema = z.strictObject({
       silence: text.optional(),
       /** Why the exercise stops here without a clearance, for a step that needs one. */
       noClearance: text.optional(),
+      /** Why the pilot must wait, for a step that waits for the other aircraft. */
+      busy: text.optional(),
     }),
   ),
 })
@@ -327,6 +400,9 @@ export type Wind = z.infer<typeof windSchema>
 export type Weather = NonNullable<Exercise['weather']>['value']
 export type Call = z.infer<typeof callSchema>
 export type EventName = (typeof eventNames)[number]
+export type Zone = (typeof zones)[number]
+export type Need = (typeof needs)[number]
+export type Direction = 'north' | 'east' | 'south' | 'west'
 export type OrderData = z.infer<typeof orderSchema>
 export type Exercise = z.infer<typeof exerciseSchema>
 export type ExerciseTexts = z.infer<typeof exerciseTextsSchema>

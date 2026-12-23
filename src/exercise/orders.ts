@@ -1,6 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, norm360, onAxis, type Point } from '../sim/geo'
+import { entryPlace, wayTo } from './arrival'
 import { phaseOf, places, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
@@ -16,6 +17,10 @@ export function startOrders(s: Scenario): Orders {
   }
 }
 
+const downwindLine = (s: Scenario, spacingM: number): Orders['lateral'] => ({
+  mode: 'line', axis: { ...fromAxis(s.world.runway, 0, spacingM * s.circuitSign), deg: norm360(s.world.runway.deg + 180) },
+})
+
 function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): Orders['lateral'] {
   const { runway } = s.world
   const turn = s.circuitSign === 1 ? 'right' : 'left'
@@ -26,10 +31,8 @@ function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): O
       return { mode: 'line', axis: runway }
     case 'crosswind':
       return { mode: 'track', deg: norm360(runway.deg + quarter), turn }
-    case 'downwind': {
-      const start = fromAxis(runway, 0, s.spacingM * s.circuitSign)
-      return { mode: 'line', axis: { ...start, deg: norm360(runway.deg + 180) } }
-    }
+    case 'downwind':
+      return downwindLine(s, s.spacingM)
     case 'base':
       return { mode: 'track', deg: norm360(runway.deg - quarter), turn }
   }
@@ -71,7 +74,16 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         vertical: { mode: 'altitude', ft: s.patternAltitudeFt, fpm: p.climbFpm },
       }
     case 'leg':
-      return { ...before, lateral: legOrder(s, order.leg) }
+      return { ...before, bankDeg: undefined, lateral: legOrder(s, order.leg) }
+    case 'goTo':
+      return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place) } }
+    case 'orbit':
+      return { ...before, lateral: { mode: 'orbit', centre: entryPlace(s), turn: s.circuitSign === 1 ? 'right' : 'left' } }
+    case 'break': {
+      const { breakTurn } = s.aircraft
+      if (!breakTurn) throw new Error(`No break for ${s.aircraft.id}`)
+      return { ...before, bankDeg: breakTurn.value.bankDeg, lateral: downwindLine(s, breakTurn.value.spacingM) }
+    }
     case 'turn': {
       const sign = order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
       const deg = norm360(state.headingDeg + sign * order.byDeg)

@@ -31,6 +31,9 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
   return texts
 }
 
+/** Where the exercise begins. */
+export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : 0)
+
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 
@@ -67,7 +70,7 @@ export function wholeRoute(s: Scenario, route: Route, intent?: string): Route {
   const whole = [...route]
   for (let step = route.at(-1)!; whole.length < LONGEST; whole.push(step)) {
     for (const line of s.texts.steps[s.exercise.steps[step]!.id]?.radio ?? []) {
-      if (line.who === 'pilot') intent = usualIntent(line, intent) ?? intent
+      if (line.who === 'pilot' && !line.optional) intent = usualIntent(line, intent) ?? intent
     }
     const next = stepAfter(s, step, intent)
     if (next === undefined) {

@@ -1,6 +1,7 @@
 import type { EventName } from '../data/schema'
 import { flapLimit, headingForTrack, heightFt, linedUp, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
-import { FT_TO_M, KT_TO_MS, turnTo, type Point } from '../sim/geo'
+import { FT_TO_M, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
+import { entryPlace, fromField } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
@@ -14,11 +15,23 @@ const TURNING_DEG = 15
 /** A pilot calls the base leg while reaching the turn. */
 const NEAR_BASE_S = 5
 
+/** Around the place where an arrival enters the circuit: on its way, then turning there. */
+const NEAR_ENTRY_M = 6000
+const ENTRY_M = 3000
+const LONG_FINAL_M = 5 * NM_TO_M
+/** Usual place of the initial point, from the threshold. */
+const INITIAL_M = 3 * NM_TO_M
+
 /** Is the aircraft flying this leg, give or take a few degrees? Angle seen from the runway heading. */
 function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance = 5): boolean {
   const track = s.world.runway.deg + fromRunwayDeg * s.circuitSign
   const heading = headingForTrack(track, state.speedKt, s.world.wind)
   return Math.abs(turnTo(state.headingDeg, heading)) < tolerance
+}
+
+function arrivalOf(s: Scenario) {
+  if (!s.exercise.arrival) throw new Error(`${s.exercise.id} has no arrival`)
+  return s.exercise.arrival.value
 }
 
 /** Room needed to turn onto a line, matching how the flight model joins it. */
@@ -99,5 +112,28 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
       return state.onGround && Math.abs(out) >= 60
     case 'parked':
       return stoppedAt(state, places(s).parking)
+    case 'zoneLimit':
+      return fromField(s, state).m >= arrivalOf(s).zoneNm * NM_TO_M
+    case 'farAway':
+      return fromField(s, state).m >= arrivalOf(s).farNm * NM_TO_M
+    case 'inbound':
+      return !state.onGround && fromField(s, state).offDeg < JOINING_DEG
+    case 'nearField':
+      return fromField(s, state).m <= arrivalOf(s).nearNm * NM_TO_M
+    case 'overField':
+      return fromField(s, state).m <= 1000
+    case 'nearEntry':
+    case 'downwindEntry': {
+      const place = entryPlace(s)
+      return Math.hypot(state.x - place.x, state.y - place.y) <= (event === 'nearEntry' ? NEAR_ENTRY_M : ENTRY_M)
+    }
+    case 'baseEntry':
+      return onLeg(s, state, 270, JOINING_DEG) && along < -s.spacingM / 2 && out <= s.spacingM
+    case 'longFinal':
+      return onLeg(s, state, 0, JOINING_DEG) && along < 0 && along >= -LONG_FINAL_M && Math.abs(out) < 600
+    case 'initial':
+      return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -INITIAL_M && Math.abs(out) < 300
+    case 'breakPoint':
+      return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
   }
 }

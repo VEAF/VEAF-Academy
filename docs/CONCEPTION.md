@@ -337,8 +337,8 @@ L'app enchaîne donc quatre morceaux, comme les étiquettes du niveau 2 : le ter
 
 | Solution | Fichiers des deux exercices |
 |---|---|
-| Avant, avec un seul indicatif pour le pilote | 498 |
-| La patrouille et le numéro à part (retenue) | 498 |
+| Avant, avec un seul indicatif pour le pilote | 510 (11,4 Mo) |
+| La patrouille et le numéro à part (retenue) | 502 (8 Mo) |
 | Un son par indicatif complet, soit 90 | environ 640 |
 
 Couper aussi le reste de la phrase à chaque virgule donnerait environ 340 fichiers, mais une phrase plus hachée.

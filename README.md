@@ -14,7 +14,7 @@ Le temps réel se fait en exercice, où chaque erreur est expliquée tout de sui
 - **Tour de piste en auto-information**, à Kobuleti, en A-10C. Personne ne répond au pilote. Il lit la météo, qui donne la piste en service, et annonce ce qu'il fait. L'avion fait ce qui est annoncé : un toucher et un autre tour, ou un complet.
 - **Tour de piste avec une tour**, à Kutaisi, en Cessna 172S. La tour répond au pilote et l'autorise.
 
-![Une erreur en base : l'avion a gardé son altitude, et l'app explique ce qui ne va pas](docs/images/essai-grand-ecran.jpg)
+![Une erreur en vent traversier : l'avion a viré du mauvais côté, et l'app explique ce qui ne va pas](docs/images/essai-grand-ecran.jpg)
 
 Cet entraînement sert à la simulation seulement.
 Ne vous en servez pas pour un vol réel.

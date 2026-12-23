@@ -204,7 +204,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
 | Limite de la zone | « sortie de zone » | à valider |
 | Arrivée | « un A-10 au nord, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
-| Entrée du circuit | « début de vent arrière 07, pour un complet » ou « pour un toucher » | à valider |
+| Virage large, avant de descendre | « je m'intègre en début de vent arrière 07, pour un complet », « pour un toucher », ou « 360 de retardement en vent arrière 07 » | à valider |
 | Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
 | Base | « base 07 » | à valider |
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
@@ -256,7 +256,9 @@ Décrit par la VEAF le 2026-12-23.
 
 - On peut aussi commencer par elle, et choisir d'où l'on vient.
 - Le pilote trouve la piste par la météo, ou par les messages des autres si la météo manque.
-- S'il ne connaît ni la piste ni le vent, il passe à la verticale du terrain, au-dessus du circuit.
+- S'il ne connaît ni la piste ni le vent, il passe à la verticale du terrain, à 3 000 ft au-dessus du sol.
+- Après la verticale, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière. Il descend en fin de virage. C'est la méthode enseignée en aéroclub, donnée par David.
+- Du haut, il voit tout le circuit. S'il y a la place, il descend derrière l'autre avion. Sinon, il annonce un 360 de retardement et reste au-dessus.
 - Il choisit son approche par ce qu'il annonce.
 
 **Les autres avions.**
@@ -287,6 +289,12 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Sources** : le début de vent arrière et la priorité viennent de l'arrêté du 12 juillet 2019, § 7.1, cité par l'info sécurité DGAC 2022/02. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC de 2024. Les autres phrases sont à valider.
 - **Le break** : 250 kt à l'initial, à 3 NM du seuil, puis un virage à 45° d'inclinaison au-dessus du seuil. Le vent arrière passe à 2 NM. Tout est à valider : aucun document public lisible n'a été trouvé. La limite de 30° vaut pour le circuit.
 - **Le fan break n'est pas proposé.** C'est une manœuvre de patrouille : les avions virent ensemble, et l'ailier ralentit pour créer l'écart. L'instruction de l'US Navy sur le vol en formation, [P-870](https://navyflightmanuals.tpub.com/P-870/The-Break-P-8700056-56.htm), le décrit ainsi. Seul, il n'a pas de sens. Le type d'approche est une intention dans les données : le lot des ailiers n'aura qu'à en ajouter une.
+- **Le virage large** : un cercle de 3 NM de diamètre au-dessus du circuit. Il coupe l'axe après le bout de la piste, puis touche le début de vent arrière. L'avion y vole à 200 kt, à 30° d'inclinaison au plus.
+- **La descente** commence quand l'avion coupe l'axe, 75 secondes avant le début de vent arrière. Perdre 2 000 ft à 2 000 ft/min prend ce temps, mise en palier comprise. L'avion est à 1 000 ft au-dessus du sol en entrant.
+- **La phrase « je m'intègre »** : le pilote parle avant de descendre. « Début de vent arrière » seul donnerait une position fausse.
+- **Le 360 de retardement** : un tour complet du virage large, en palier, en un peu moins de 3 minutes. Le pilote juge à nouveau à chaque tour, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
+- **Un pilote qui ne dit rien** : si la place est prise, l'avion refait un tour. Si elle est libre, il descend. Le message est compté en retard.
+- **L'arrivée directe en début de vent arrière** rejoint le même virage large, à la même hauteur.
 - **Distances** : la zone fait 5 NM. Une arrivée commence à 15 NM, et le premier message se passe avant 8 NM. Un départ fait demi-tour à 13 NM.
 - **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
@@ -294,12 +302,12 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne voit pas le pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place ne dépend que de l'heure, donc la barre de temps le montre juste aussi dans le passé.
 - **La piste est à lui** de son annonce en base jusqu'à son « airborne ».
-- **L'entrée du circuit est libre** entre son annonce en vent arrière et son annonce en base. Le reste du temps, l'avion du pilote attend dehors, en virage. Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre.
+- **L'entrée du circuit est prise** si l'autre avion est à moins de 3,5 NM du début de vent arrière quand le pilote y arrive. L'app le calcule avec la vraie place des deux avions. L'entrée est libre plus de la moitié du temps. Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre, et jamais ensemble sur la piste.
 - **Message envoyé quand la place est prise** : il ne passe pas, et l'app explique qui a la priorité.
 - **Message envoyé pendant qu'un autre parle** : il ne passe pas. La phrase reste prête, et le pilote la renvoie.
 - **Un message en retard à cause d'un autre avion** n'est pas compté : le délai part quand la place est libre.
 - **Le deuxième message après « airborne » seul** n'existe qu'en temps réel. S'il n'est pas dit, personne ne le reproche.
-- **Pas à pas** : le temps y passe trop vite pour écouter. Les derniers messages de l'autre avion restent affichés, avec un bouton pour les entendre. L'app attend à la place du pilote quand la place est prise.
+- **Pas à pas** : le temps y passe trop vite pour écouter. Les derniers messages de l'autre avion restent affichés, avec un bouton pour les entendre. Quand la place est prise, l'app attend à la place du pilote : au point d'attente, ou au-dessus du circuit.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
 
 ### Les réglages du pilote : ce qui est décidé

@@ -25,6 +25,9 @@ const ENTRY_PAST_M = 2000
 /** Time to lose the height between the wide turn and the circuit, levelling off included. */
 const DESCENT_S = 75
 
+/** Nobody flies the wide turn slower. */
+const SLOWEST_KT = 100
+
 /** The wide turn of an arrival, above the circuit. It crosses the runway line, then touches the beginning of the downwind leg. */
 export function wideTurn(s: Scenario): { centre: Point; radius: number; turn: 'left' | 'right' } {
   const radius = s.spacingM / 2
@@ -37,7 +40,7 @@ export const entryPlace = (s: Scenario): Point => at(s, s.runwayLengthM + ENTRY_
 /** Seconds along the wide turn, from here to the beginning of the downwind leg. */
 export function secondsToEntry(s: Scenario, state: FlightState): number {
   const { radius } = wideTurn(s)
-  return ((360 - turned(s, state)) * Math.PI * radius) / 180 / (state.speedKt * KT_TO_MS)
+  return ((360 - turned(s, state)) * Math.PI * radius) / 180 / (Math.max(state.speedKt, SLOWEST_KT) * KT_TO_MS)
 }
 
 /** Degrees flown around the wide turn since the beginning of the downwind leg, from 0 to 360. */

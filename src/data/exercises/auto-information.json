@@ -4,7 +4,7 @@
   "aircraft": "a10c",
   "airfield": "kobuleti",
   "callsign": { "value": { "short": "Archer 1", "spoken": "Archer unité" }, "ref": { "source": "veaf-radio", "where": "Indicatif des exemples", "match": "exact" } },
-  "spoken": { "A-10": "A dix", "airborne": "èrborne" },
+  "spoken": { "A-10": "A dix", "airborne": "èrborne", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {

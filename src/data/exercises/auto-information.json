@@ -168,7 +168,7 @@
       "radioAt": "finalEstablished",
       "calls": [
         {
-          "opens": "finalJoined",
+          "opens": "finalRollOut",
           "closes": { "at": "shortFinal" },
           "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 15° près), jusqu'à 200 ft du sol." }
         }

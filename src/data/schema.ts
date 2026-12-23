@@ -117,6 +117,9 @@ export const eventNames = [
   'baseJoined',
   'baseEstablished',
   'finalTurn',
+  /** Rolling out of the last turn: a pilot already calls the final. */
+  'finalRollOut',
+  /** On the final, close enough to the runway line to come down. */
   'finalJoined',
   'finalEstablished',
   'shortFinal',

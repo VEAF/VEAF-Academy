@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { indexAtTime, liveFilm, places, type Moment } from '../src/exercise/history'
+import { liveFilm, retryIndex, places, type Moment } from '../src/exercise/history'
 import {
   compose, flyLiveOn, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, speak, startLive, tickLive, timeRate,
   type LiveSession, type Message,
@@ -246,7 +246,7 @@ describe('the film', () => {
   it('marks the mistake, and goes back before it with the mistake still counted', () => {
     expect(film.filter((m) => m.error)).toHaveLength(1)
     const fault = film.at(-1)!.session.faults[0]!
-    const back = liveFilm.resumeFrom(film, indexAtTime(film, fault.backToT))
+    const back = liveFilm.resumeFrom(film, retryIndex(film, fault.backToT))
     const { session } = back.at(-1)!
     expect(session.flight.t).toBeLessThanOrEqual(fault.backToT)
     expect(session.openSinceT).toBeUndefined()

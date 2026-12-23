@@ -76,7 +76,11 @@ function onFrame(now: number) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * rate.value
     let next = session.value
-    for (; owed >= STEP_S; owed -= STEP_S) next = engine.tickLive(s, next)
+    for (; owed >= STEP_S; owed -= STEP_S) {
+      next = engine.tickLive(s, next)
+      // The film needs each event at its own time, even when a frame lasts several steps.
+      if (!history.sameLiveEvent(next, session.value)) session.value = next
+    }
     if (next !== session.value) session.value = next
   }
   last = now
@@ -190,7 +194,7 @@ function jumpTo(from: history.Moment<engine.LiveSession>[], index: number) {
   composing.value = undefined
   jumps.value++
 }
-const retry = (fault: engine.Fault) => jumpTo(film.value, history.indexAtTime(film.value, fault.backToT))
+const retry = (fault: engine.Fault) => jumpTo(film.value, history.retryIndex(film.value, fault.backToT))
 function look(place: number) {
   if (shown.value === undefined) {
     composing.value = undefined

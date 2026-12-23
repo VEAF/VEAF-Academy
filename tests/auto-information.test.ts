@@ -9,7 +9,7 @@ import {
   compose, finishNow, flyLiveOn, labels, lineOver, nextMessage, nothingLeft, pilotLine, results, rightMessage, rightMessages, script, sentences, speak,
   startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
-import { lastLap, liveFilm, places, record, resumeFrom, toTheEnd, type Moment } from '../src/exercise/history'
+import { lastLap, liveFilm, places, record, resumeFrom, retryIndex, toTheEnd, type Moment } from '../src/exercise/history'
 import { heightFt, TOUCHDOWN_M, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
 
 const ID = 'auto-information'
@@ -277,6 +277,82 @@ describe('the messages', () => {
     expect(session.log.at(-1)!.text).toContain('piste dégagée')
     expect(session.faults).toMatchObject([{ kind: 'early' }])
   })
+})
+
+describe('the final call', () => {
+  const winds = runwayDirections(s.airfield).flatMap(({ deg }) => weather.windKt.flatMap((kt) =>
+    [-weather.offRunwayDeg, 0, weather.offRunwayDeg].map((off) => ({ fromDeg: Math.round(deg + off), kt }))))
+
+  it.each(winds)('may be made as soon as the last turn ends, for 30 seconds at least: wind $fromDeg / $kt kt', (wind) => {
+    const sc = loadScenario(ID, { wind, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
+    let opened: LiveSession | undefined
+    let closed: LiveSession | undefined
+    flyLive(sc, (id) => (id === 'final' ? undefined : 'stop'), (x) => {
+      const line = script(sc, x.route)[x.lineIndex]
+      if (!line || sc.exercise.steps[line.id.step]!.id !== 'final' || x.openSinceT === undefined) return
+      if (x.late) closed ??= x
+      else opened ??= x
+    })
+    expect(closed!.flight.t - opened!.flight.t).toBeGreaterThan(30)
+    // Rolling out of the turn, still far from the runway line. The aircraft comes down later.
+    expect(inCircuit(sc, opened!.flight).out).toBeGreaterThan(200)
+    expect(opened!.pending).toMatchObject({ at: 'finalJoined', orders: [{ do: 'land' }] })
+    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(30)
+  })
+})
+
+describe('another try after a wrong message', () => {
+  /** Flies to the message of this step, always talking at once, and gets it wrong at once. */
+  function wrongAtOnce(stepId: string, delayS = 0) {
+    let film: Moment<LiveSession>[] = []
+    let session = startLive(s)
+    const to = (next: LiveSession) => { session = next; film = liveFilm.record(film, next) }
+    to(session)
+    for (;;) {
+      const line = script(s, session.route)[session.lineIndex]
+      const open = line?.who === 'pilot' && !session.onAir && session.openSinceT !== undefined
+      const here = open && s.exercise.steps[line.id.step]!.id === stepId
+      if (session.onAir) to(session.flight.t - session.onAir.t >= 4 ? lineOver(s, session) : tickLive(s, session))
+      else if (here && session.flight.t - session.openSinceT! >= delayS) break
+      else if (open && !here) to(speak(s, session, session.lineIndex, rightMessage(s, line.line, 'stop')))
+      else to(tickLive(s, session))
+    }
+    const index = session.lineIndex
+    const wrong = () => sentences(s, pilotLine(s, index, session.route)).find((x) => x.problems)!
+    to(speak(s, session, index, wrong()))
+    const retry = () => {
+      film = liveFilm.resumeFrom(film, retryIndex(film, session.faults.at(-1)!.backToT))
+      session = film.at(-1)!.session
+      return session
+    }
+    return { index, retry, again: () => to(speak(s, session, index, wrong())), run: (seconds: number) => {
+      const { t } = session.flight
+      while (session.flight.t < t + seconds) to(session.onAir && session.flight.t - session.onAir.t >= 4 ? lineOver(s, session) : tickLive(s, session))
+    } }
+  }
+  const usable = (x: LiveSession, index: number) => {
+    expect(x.onAir).toBeUndefined()
+    expect(x.lineIndex).toBe(index)
+    expect(x.openSinceT).toBeDefined()
+    const said = speak(s, x, index, rightMessage(s, pilotLine(s, index, x.route), 'stop'))
+    expect(said.onAir?.passed).toBe(true)
+    expect(said.faults).toEqual(x.faults)
+  }
+
+  it.each(['contact', 'taxi', 'roll-out', 'taxi-back'].flatMap((id) => [0, 0.5, 3].map((delay) => [id, delay] as const)))(
+    '%s, wrong %s s after its window opens: the right one is accepted at once',
+    (id, delay) => {
+      const flown = wrongAtOnce(id, delay)
+      usable(flown.retry(), flown.index)
+      // Wrong again at once, then heard to its end and wrong again: still the same place to go back to.
+      flown.again()
+      usable(flown.retry(), flown.index)
+      flown.again()
+      flown.run(4.2)
+      flown.again()
+      usable(flown.retry(), flown.index)
+    },
+  )
 })
 
 describe('the ground', () => {

@@ -323,7 +323,8 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
     ...(message.parts && { parts: message.parts }), ...(byApp && { byApp }),
   }
   let { faults } = session
-  const backToT = Math.max(t - 1, 0)
+  // A message in its window is tried again in its window: before, it would be too early.
+  const backToT = Math.max(t - 1, open ? session.openSinceT! : 0)
   if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, backToT }]
   // An exchange that is over was already counted as late.
   else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, backToT }]

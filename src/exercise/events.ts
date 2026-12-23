@@ -61,6 +61,9 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
       return onLeg(s, state, 270)
     case 'finalTurn':
       return onLeg(s, state, 270) && out <= lead(s, state)
+    case 'finalRollOut':
+      // A fast aircraft rolls out far from the runway line: the room it has depends on its turn.
+      return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < turnRadius(state.speedKt, s.world.performance.bankDeg) / 2
     case 'finalJoined':
       return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < 100
     case 'finalEstablished':

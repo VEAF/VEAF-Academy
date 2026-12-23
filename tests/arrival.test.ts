@@ -33,7 +33,9 @@ const offered = (s: Scenario, step: string) => choicesOf(line(s, step)).map((x) 
 type Plan = Record<string, string>
 const LAND = { downwind: 'stop', final: 'stop', break: 'stop', 'enter-downwind': 'stop', 'direct-final': 'stop' }
 
-/** Flies in real time, without a mistake. */
+const LAPS = ['downwind', 'final']
+
+/** Flies in real time, without a mistake. `firstLap`: what the pilot announces before the first touch. */
 function flyLive(s: Scenario, plan: Plan, visit?: (x: LiveSession) => void, start = startLive(s)): LiveSession {
   let x = start
   const said: Plan = { ...LAND, ...plan }
@@ -41,8 +43,9 @@ function flyLive(s: Scenario, plan: Plan, visit?: (x: LiveSession) => void, star
     visit?.(x)
     if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
     else if (readyToTalk(s, x)) {
+      const firstLap = x.route.some((i) => s.exercise.steps[i]!.id === 'touch-and-go') ? undefined : said.firstLap
       const step = idOf(s, { route: wholeRouteOf(s, x), stepIndex: script(s, wholeRouteOf(s, x))[x.lineIndex]!.stepIndex })
-      x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), said[step]))
+      x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), firstLap && LAPS.includes(step) ? firstLap : said[step]))
     } else x = tickLive(s, x)
     if (x.flight.t > 3000) throw new Error(`Never ends: ${idOf(s, x)}`)
   }
@@ -256,10 +259,13 @@ describe('the other aircraft', () => {
   it.each(ends.flatMap(({ name }) => starts.map((x) => [name, x.from ?? 'the parking', x] as const)))(
     'never comes close when the pilot waits for their turn, runway %s, from %s',
     (name, _, start) => {
-      for (const call of [0, 1, 2]) {
+      const plans: Plan[] = start.start === 'parking'
+        ? [{ airborne: 'leave', arrival: 'downwind' }, { ...LAND, 'touch-and-go': 'leave', arrival: 'downwind', firstLap: 'touch' }, { firstLap: 'touch' }, {}]
+        : [{ arrival: 'downwind' }, { arrival: 'overhead', overhead: 'downwind' }]
+      for (const [call, plan] of [0, 1, 2].flatMap((c) => plans.map((p) => [c, p] as const))) {
         const s = flight(name, { ...start, weatherKnown: false, others: [{ callsign: colt, before: { call, s: 15 } }] })
         let second = -1
-        const x = flyLive(s, { airborne: 'leave', arrival: 'downwind' }, ({ flight: f }) => {
+        const x = flyLive(s, plan, ({ flight: f }) => {
           if (Math.floor(f.t) === second) return
           second = Math.floor(f.t)
           const [other] = othersAt(s, f.t)
@@ -267,7 +273,7 @@ describe('the other aircraft', () => {
           if (onRunway) expect(other!.flight.onGround).toBe(false)
           if (f.onGround && !onRunway) return
           const apart = Math.hypot(f.x - other!.flight.x, f.y - other!.flight.y)
-          if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `t ${f.t}`).toBeGreaterThan(NM)
+          if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(NM)
         })
         expect(x.faults).toEqual([])
         expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Colt 1' && said.text.startsWith('Kobuleti, Colt 1, '))).toBe(true)

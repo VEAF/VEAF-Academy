@@ -7,7 +7,7 @@ import * as history from '../exercise/history'
 import { stepAt, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
-import { lastCalls, mustWait, type OtherCall } from '../exercise/traffic'
+import { busy, lastCalls, type OtherCall } from '../exercise/traffic'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FlightDisplay from './FlightDisplay.vue'
@@ -111,7 +111,7 @@ const praise = computed(() => {
 })
 const line = computed(() => engine.currentLine(s, session.value))
 const linesOf = ({ route, announced }: Pick<engine.Session, 'route' | 'announced'>, index: number, count?: number) =>
-  engine.spokenAt(s, route, index).slice(0, count).map((l) => lineText(s, l, announced[index]))
+  engine.spokenAt(s, route, index, announced[index]).slice(0, count).map((l) => lineText(s, l, announced[index]))
 const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
 // The session changes at every frame. These numbers do not, nor do the lists made from them.
 const liveStep = computed(() => session.value.stepIndex)
@@ -135,11 +135,10 @@ const listenTo = ({ text }: OtherCall) => player.play([soundOf(s, { who: 'other'
 const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
-  const { phase, next, stepIndex: now, flight } = session.value
+  const { phase, next, stepIndex: now, flight, orders } = session.value
   if (phase !== 'flying' || next !== 'decision') return undefined
   const step = stepAt(s, session.value.route, now)
-  if (!mustWait(s, step, flight)) return undefined
-  return step.waitsFor ? ui.waiting : ui.waitingAbove
+  return step.waitsFor && busy(s, step.waitsFor, flight, orders) ? ui.waiting : undefined
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))

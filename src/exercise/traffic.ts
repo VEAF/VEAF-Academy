@@ -6,7 +6,7 @@
 import type { EventName, ExerciseStep, OrderData, Zone } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { NM_TO_M, turnTo } from '../sim/geo'
-import { entryPlace, secondsToEntry } from './arrival'
+import { entryPlace, entryTime } from './arrival'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
@@ -57,14 +57,14 @@ function filmOf(s: Scenario): Film {
     while (film.states.length <= t + 1) {
       for (let i = 0; i < 1 / STEP_S; i++) {
         flight = fly(flight, orders, s.world)
-        if (pending && reached(s, flight, pending.at)) {
+        if (pending && reached(s, flight, orders, pending.at)) {
           orders = giveOrders(s, flight, orders, pending.orders)
           pending = undefined
         }
         const next = stepAfter(s, index, INTENT)!
-        if (reached(s, flight, steps[next]!.decideAt)) enter(next)
+        if (reached(s, flight, orders, steps[next]!.decideAt)) enter(next)
         const opens = toSay === undefined ? undefined : steps[toSay]!.calls?.[0]?.opens
-        if (opens && reached(s, flight, opens)) {
+        if (opens && reached(s, flight, orders, opens)) {
           const { id } = steps[toSay!]!
           const line = s.texts.steps[id]!.radio!.find((x) => x.who === 'pilot')
           if (line) {
@@ -159,12 +159,14 @@ const ENTRY_CLEAR_M = 3.5 * NM_TO_M
 /**
  * Is another aircraft about to use this place? The runway belongs to an aircraft from its call on the base
  * leg until it is airborne. The entry of the circuit is a matter of distance: where the other one is when
- * the pilot gets there, at the end of the wide turn.
+ * the pilot gets there, at the end of the wide turn. Out of that turn, nobody is in the way.
  */
-export function busy(s: Scenario, zone: Zone, state: FlightState): boolean {
+export function busy(s: Scenario, zone: Zone, state: FlightState, orders: Orders): boolean {
   if (zone === 'entry') {
-    const place = entryPlace(s)
-    return othersAt(s, state.t + secondsToEntry(s, state)).some(({ flight }) => Math.hypot(flight.x - place.x, flight.y - place.y) < ENTRY_CLEAR_M)
+    const t = entryTime(orders)
+    if (t === undefined || orders.lateral.mode !== 'orbit') return false
+    const place = entryPlace(s, orders.lateral)
+    return othersAt(s, t).some(({ flight }) => Math.hypot(flight.x - place.x, flight.y - place.y) < ENTRY_CLEAR_M)
   }
   return othersAt(s, state.t).some(({ flight, call }) => {
     const last = call && s.exercise.steps.find((x) => x.id === call.step)!.calls![0]!.opens
@@ -173,15 +175,15 @@ export function busy(s: Scenario, zone: Zone, state: FlightState): boolean {
 }
 
 /** What must be announced now at a fork, if another aircraft decides of it. */
-export function forcedIntent(s: Scenario, { next }: ExerciseStep, state: FlightState): string | undefined {
+export function forcedIntent(s: Scenario, { next }: ExerciseStep, state: FlightState, orders: Orders): string | undefined {
   const whenBusy = typeof next === 'object' ? next.whenBusy : undefined
-  return whenBusy && busy(s, 'entry', state) ? whenBusy : undefined
+  return whenBusy && busy(s, 'entry', state, orders) ? whenBusy : undefined
 }
 
 /** Does another aircraft keep the pilot from doing what they announce? */
-export function mustWait(s: Scenario, step: ExerciseStep, state: FlightState, intent?: string | null): boolean {
-  if (step.waitsFor) return busy(s, step.waitsFor, state)
-  const forced = forcedIntent(s, step, state)
+export function mustWait(s: Scenario, step: ExerciseStep, state: FlightState, orders: Orders, intent?: string | null): boolean {
+  if (step.waitsFor) return busy(s, step.waitsFor, state, orders)
+  const forced = forcedIntent(s, step, state, orders)
   return forced !== undefined && intent !== forced
 }
 

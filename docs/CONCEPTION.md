@@ -129,7 +129,8 @@ Elle est comptée en secondes de vol : ralentir le temps laisse donc plus de tem
 | Message | Début | Fin |
 |---|---|---|
 | Prêt au départ | dès le début | 30 s plus tard |
-| Vent arrière | sortie du virage, à 30° près | travers du seuil |
+| Début de vent arrière, en arrivée | 10 secondes avant d'y être |
+| Vent arrière | sortie du virage, à 30° près |
 | Base | sortie du virage, à 30° près | dernier virage |
 | Finale | sortie du dernier virage, à 30° près, à moins de trois quarts d'un rayon de virage de l'axe | 200 ft du sol |
 | Piste dégagée | bord de la piste passé | 20 s plus tard |
@@ -204,7 +205,8 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
 | Limite de la zone | « sortie de zone » | à valider |
 | Arrivée | « un A-10 au nord, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
-| Virage large, avant de descendre | « je m'intègre en début de vent arrière 07, pour un complet », « pour un toucher », ou « 360 de retardement en vent arrière 07 » | à valider |
+| Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
+| Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
 | Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
 | Base | « base 07 » | à valider |
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
@@ -257,8 +259,9 @@ Décrit par la VEAF le 2026-12-23.
 - On peut aussi commencer par elle, et choisir d'où l'on vient.
 - Le pilote trouve la piste par la météo, ou par les messages des autres si la météo manque.
 - S'il ne connaît ni la piste ni le vent, il passe à la verticale du terrain, à 3 000 ft au-dessus du sol.
-- Après la verticale, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière. Il descend en fin de virage. C'est la méthode enseignée en aéroclub, donnée par David.
-- Du haut, il voit tout le circuit. S'il y a la place, il descend derrière l'autre avion. Sinon, il annonce un 360 de retardement et reste au-dessus.
+- Après la verticale, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière dès ce premier virage. Il descend de lui-même en fin de virage. C'est la méthode enseignée en aéroclub, donnée par David.
+- Du haut, il voit tout le circuit. S'il y a la place, il descend sans rien annoncer, puis annonce « début de vent arrière » une fois arrivé. Sinon, il annonce un 360 de retardement avant de descendre, et reste au-dessus.
+- Descendre alors que la place est prise est une erreur, et l'app l'explique. Une fois la descente commencée, le 360 vient trop tard.
 - Il choisit son approche par ce qu'il annonce.
 
 **Les autres avions.**
@@ -289,13 +292,25 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Sources** : le début de vent arrière et la priorité viennent de l'arrêté du 12 juillet 2019, § 7.1, cité par l'info sécurité DGAC 2022/02. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC de 2024. Les autres phrases sont à valider.
 - **Le break** : 250 kt à l'initial, à 3 NM du seuil, puis un virage à 45° d'inclinaison au-dessus du seuil. Le vent arrière passe à 2 NM. Tout est à valider : aucun document public lisible n'a été trouvé. La limite de 30° vaut pour le circuit.
 - **Le fan break n'est pas proposé.** C'est une manœuvre de patrouille : les avions virent ensemble, et l'ailier ralentit pour créer l'écart. L'instruction de l'US Navy sur le vol en formation, [P-870](https://navyflightmanuals.tpub.com/P-870/The-Break-P-8700056-56.htm), le décrit ainsi. Seul, il n'a pas de sens. Le type d'approche est une intention dans les données : le lot des ailiers n'aura qu'à en ajouter une.
-- **Le virage large** : un cercle de 3 NM de diamètre au-dessus du circuit. Il coupe l'axe après le bout de la piste, puis touche le début de vent arrière. L'avion y vole à 200 kt, à 30° d'inclinaison au plus.
-- **La descente** commence quand l'avion coupe l'axe, 75 secondes avant le début de vent arrière. Perdre 2 000 ft à 2 000 ft/min prend ce temps, mise en palier comprise. L'avion est à 1 000 ft au-dessus du sol en entrant.
-- **La phrase « je m'intègre »** : le pilote parle avant de descendre. « Début de vent arrière » seul donnerait une position fausse.
-- **Le 360 de retardement** : un tour complet du virage large, en palier, en un peu moins de 3 minutes. Le pilote juge à nouveau à chaque tour, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
-- **Un pilote qui ne dit rien** : si la place est prise, l'avion refait un tour. Si elle est libre, il descend. Le message est compté en retard.
-- **L'arrivée directe en début de vent arrière** rejoint le même virage large, à la même hauteur.
-- **Distances** : la zone fait 5 NM. Une arrivée commence à 15 NM, et le premier message se passe avant 8 NM. Un départ fait demi-tour à 13 NM.
+- **À la verticale**, l'avion continue tout droit, à 200 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
+- **Le virage large** commence à l'annonce. Il tourne toujours du côté du circuit, à 30° d'inclinaison au plus, et finit par un grand demi-tour jusqu'au début de vent arrière. L'avion reste à moins de 5 NM du terrain.
+- **Le temps de juger** : 100 secondes au moins entre le début du virage et le début de vent arrière, donc 25 secondes avant la descente. Quand le chemin est trop court, le vent arrière commence plus loin. C'est le cas d'une arrivée dans le sens de la piste, comme par l'est en 25.
+- **La descente** commence 75 secondes avant le début de vent arrière. Perdre 2 000 ft à 2 000 ft/min prend ce temps, mise en palier comprise. L'app calcule cette heure en volant d'avance le même virage, vent compris.
+- **Durée du virage** : elle dépend de l'angle à tourner, et du moment où le pilote parle.
+
+| Arrivée | Virage à faire | De la verticale au début de vent arrière |
+|---|---|---|
+| Dans le sens de la piste (est en 25, ouest en 07) | un demi-tour | 1 min 30 à 2 min |
+| Par le sud, du côté du circuit | trois quarts de tour | 1 min 40 à 3 min |
+| Face à la piste (ouest en 25, est en 07) | un tour | 2 min 30 à 3 min 50 |
+| Par le nord, à l'opposé du circuit | un tour et quart | 3 min 20 à 3 min 50 |
+
+- **Par le nord**, le tour et quart vient de la règle « toujours du côté du circuit ». Pour raccourcir, il faudrait d'abord s'écarter de l'autre côté : à valider.
+- **Le 360 de retardement** : un tour complet en palier, du côté du circuit, en un peu plus de 2 minutes. Le pilote juge à nouveau ensuite, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
+- **Descendre quand la place est prise** : l'erreur est comptée au début de la descente. « Réessayer » ramène dans le virage, là où l'appel du 360 s'ouvre.
+- **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.
+- **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
+- **Distances** : la zone fait 5 NM. Une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un départ fait demi-tour à 13 NM.
 - **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
@@ -307,7 +322,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Message envoyé pendant qu'un autre parle** : il ne passe pas. La phrase reste prête, et le pilote la renvoie.
 - **Un message en retard à cause d'un autre avion** n'est pas compté : le délai part quand la place est libre.
 - **Le deuxième message après « airborne » seul** n'existe qu'en temps réel. S'il n'est pas dit, personne ne le reproche.
-- **Pas à pas** : le temps y passe trop vite pour écouter. Les derniers messages de l'autre avion restent affichés, avec un bouton pour les entendre. Quand la place est prise, l'app attend à la place du pilote : au point d'attente, ou au-dessus du circuit.
+- **Pas à pas** : le temps y passe trop vite pour écouter. Les derniers messages de l'autre avion restent affichés, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, elle lui demande d'annoncer un 360 quand la place est prise.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
 
 ### Les réglages du pilote : ce qui est décidé

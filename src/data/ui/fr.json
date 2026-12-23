@@ -139,7 +139,6 @@
   "noWeather": "Le message météo est indisponible.",
   "heard": "Entendu sur la fréquence",
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
-  "waitingAbove": "Un autre avion est au début de vent arrière. Vous tournez au-dessus du circuit, sans descendre.",
   "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",
   "selfAnnounce": "Auto-information sur {mhz} VHF",

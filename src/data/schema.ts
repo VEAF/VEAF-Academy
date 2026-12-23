@@ -166,12 +166,14 @@ export const eventNames = [
   'nearField',
   /** Above the airfield. */
   'overField',
-  /** On the wide turn above the circuit, not yet where the pilot has to decide. */
+  /** On the way to the downwind leg, above the circuit, not yet where the pilot has to decide. */
   'entryAhead',
-  /** On the wide turn, a little before the last place where the descent may begin. */
+  /** On the same way, a little before the descent. */
   'entryJudge',
-  /** On the wide turn: from here, the aircraft is at the height of the circuit just in time for the downwind leg. */
+  /** On the same way: from here, the aircraft is at the height of the circuit just in time for the downwind leg. */
   'entryDescent',
+  /** A few seconds before the downwind leg. */
+  'nearEntry',
   'downwindEntry',
   /** On the base leg, for an arrival that comes straight to it. */
   'baseEntry',
@@ -192,8 +194,13 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('leg'), leg: z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final']) }),
   /** An arrival: the way to this place, clear of the circuit. */
   z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial']) }),
-  /** A wide turn. `entry`: above the circuit, up to the beginning of the downwind leg. `here`: to the left, whatever the runway. */
+  /**
+   * A wide turn, always towards the circuit side, above the circuit. `entry`: up to the beginning of the downwind
+   * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.
+   */
   z.strictObject({ do: z.literal('orbit'), place: z.enum(['entry', 'here']) }),
+  /** Along the same track. */
+  z.strictObject({ do: z.literal('straightOn') }),
   /** The half turn from the runway line to the downwind leg. */
   z.strictObject({ do: z.literal('break') }),
   /** Turn by this angle, towards the circuit side or away from it. */
@@ -246,7 +253,10 @@ const nextSchema = z.union([
     byIntent: z.record(text, text),
     /** The intention that counts when the pilot has announced none. */
     otherwise: text,
-    /** The only right intention while another aircraft is at the entry of the circuit. Who announced nothing does it too. */
+    /**
+     * The only right intention while another aircraft is at the entry of the circuit. In the real-time mode, who
+     * announces nothing goes on, and it is a mistake.
+     */
     whenBusy: text.optional(),
   }),
 ])
@@ -381,7 +391,7 @@ const lineSchema = z.discriminatedUnion('who', [
     wrong: z.array(z.strictObject({ text, why: text })).min(2).max(4),
     /** Real-time mode: labels that do not belong in this message. */
     traps: z.array(z.strictObject({ text, why: text })).min(2).max(4),
-    /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet. */
+    /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
     optional: z.literal(true).optional(),
     ref: refSchema,
   }),

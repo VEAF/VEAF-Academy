@@ -8,7 +8,7 @@ import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { firstStep, intentAfter, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { startState, type Scenario } from './scenario'
-import { mustWait } from './traffic'
+import { busy, forcedIntent } from './traffic'
 
 export interface TrailPoint {
   x: number
@@ -75,11 +75,17 @@ const TRAIL_EVERY_S = 1
 
 const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, session.stepIndex)
 
-/** The lines of a step. The pilot chooses in the first message: a later chance to do it is only for the real time. */
-export const spokenAt = (s: Scenario, route: Route, stepIndex: number): RadioLine[] =>
-  (textsAt(s, route, stepIndex).radio ?? []).filter((x) => x.who === 'tower' || !x.optional)
+/**
+ * The lines of a step. The pilot chooses in the first message: a later chance to do it is only for the real
+ * time. A message that asks for more time is there when the place is taken: `intent` says it.
+ */
+export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: string | null): RadioLine[] {
+  const { next } = stepAt(s, route, stepIndex)
+  const waits = typeof next === 'object' && next.whenBusy !== undefined && next.whenBusy === intent
+  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => x.who === 'tower' || !x.optional || waits)
+}
 
-export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex)
+export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
 
 export function startSession(s: Scenario): Session {
   const flight = startState(s)
@@ -111,20 +117,21 @@ function settle(s: Scenario, session: Session): Session {
     return session.mistake && session.flight.t >= session.mistake.untilT ? { ...session, phase: 'correction' } : session
   }
   if (session.phase !== 'flying') return session
-  if (session.pending && reached(s, session.flight, session.pending.at)) {
+  if (session.pending && reached(s, session.flight, session.orders, session.pending.at)) {
     const orders = giveOrders(s, session.flight, session.orders, session.pending.orders)
     session = { ...session, orders, pending: undefined }
   }
   const step = currentStep(s, session)
   if (session.next === 'end') {
-    const over = !s.exercise.endsAt || reached(s, session.flight, s.exercise.endsAt)
+    const over = !s.exercise.endsAt || reached(s, session.flight, session.orders, s.exercise.endsAt)
     return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
-    return reached(s, session.flight, step.decideAt) && !mustWait(s, step, session.flight) ? { ...session, phase: 'decision' } : session
+    const waits = step.waitsFor && busy(s, step.waitsFor, session.flight, session.orders)
+    return reached(s, session.flight, session.orders, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }
-  if (step.radioAt) return reached(s, session.flight, step.radioAt) ? startRadio(s, session) : session
+  if (step.radioAt && radioLines(s, session).length) return reached(s, session.flight, session.orders, step.radioAt) ? startRadio(s, session) : session
   return nextStep(s, session)
 }
 
@@ -177,7 +184,7 @@ export function isMoving(s: Scenario, session: Session): boolean {
   if (session.phase !== 'radio' && session.phase !== 'radioDone') return false
   const after = stepAfter(s, session.route[session.stepIndex]!, session.intent)
   const next = after === undefined ? undefined : s.exercise.steps[after]
-  return !session.flight.onGround && !(next && reached(s, session.flight, next.decideAt))
+  return !session.flight.onGround && !(next && reached(s, session.flight, session.orders, next.decideAt))
 }
 
 /** One step of the simulation. */
@@ -215,7 +222,8 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   const { flight, trail } = session
   const orders = giveOrders(s, flight, session.orders, option.orders)
   if (option.correct) {
-    return settle(s, { ...session, orders, pending: option.then, phase: 'flying', next: 'radio' })
+    const intent = session.intent ?? forcedIntent(s, currentStep(s, session), flight, orders)
+    return settle(s, { ...session, orders, intent, pending: option.then, phase: 'flying', next: 'radio' })
   }
   return {
     ...session,

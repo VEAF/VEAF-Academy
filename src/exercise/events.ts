@@ -78,10 +78,11 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
     case 'flapSpeed':
       return state.speedKt <= flapLimit(s.world.performance, phaseOf(s, 'approach').flapsDeg)
     case 'nearBase':
-      return onLeg(s, state, 180) && -along >= out - state.speedKt * KT_TO_MS * NEAR_BASE_S
+      return onLeg(s, state, 180) && -along >= Math.max(out, s.spacingM) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'baseTurn':
-      // The threshold is 45° behind (FAA AFH, chapter 8).
-      return onLeg(s, state, 180) && -along >= out
+      // The threshold is 45° behind (FAA AFH, chapter 8). After a break the leg is closer to the runway, but the
+      // final needs the same length to come down.
+      return onLeg(s, state, 180) && -along >= Math.max(out, s.spacingM)
     case 'baseStarted': {
       const turned = turnTo(s.world.runway.deg + 180, state.headingDeg) * s.circuitSign
       return along < 0 && turned >= TURNING_DEG && turned <= 90 + TURNING_DEG
@@ -91,7 +92,7 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
     case 'baseEstablished':
       return onLeg(s, state, 270)
     case 'finalTurn':
-      return onLeg(s, state, 270) && out <= lead(s, state)
+      return onLeg(s, state, 270) && along < 0 && out <= lead(s, state)
     case 'finalRollOut':
       // A fast aircraft rolls out far from the runway line: the room it has depends on its turn.
       return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < turnRadius(state.speedKt, s.world.performance.bankDeg) * 0.75

@@ -48,6 +48,8 @@ export function wayTo(s: Scenario, state: FlightState, place: Place): Point[] {
       // Where an aircraft of the circuit flies it.
       const x = -s.spacingM - turnRadius(phaseOf(s, 'base').speedKt, s.world.performance.bankDeg)
       const start = [at(s, x, s.spacingM + 3000), at(s, x, 0)]
+      // From above the airfield: a line that the aircraft meets again, whatever the side it turns to.
+      if (Math.abs(along) < OUTSIDE_M && Math.abs(out) < OUTSIDE_M) return [at(s, -2000, -OUTSIDE_M), at(s, -2000, wide + 1000), ...start]
       return along > x + 3000 && out < wide ? [here, at(s, 0, wide + 1000), ...start] : [here, ...start]
     }
     case 'final':

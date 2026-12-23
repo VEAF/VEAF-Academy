@@ -22,8 +22,6 @@ export interface Other {
   callsign: { short: string; spoken: string }
   /** When the exercise begins, it is this long before one of its calls, in seconds. */
   before: { call: number; s: number }
-  /** Behind the first one, as a part of a lap. */
-  behind: number
 }
 
 const QUIET: Flight = { start: 'parking', weatherKnown: true, others: [] }
@@ -263,9 +261,8 @@ function drawFlight({ arrival, traffic }: Exercise, wishes: Wishes, random: () =
     const { callsigns } = traffic.value
     // Early enough for the pilot to hear which runway they use.
     const before = { call: Math.floor(random() * 3), s: 8 + Math.floor(random() * 20) }
-    // A second one leaves no room for a take-off, but enough for an arrival.
-    const count = start === 'arrival' && random() < 0.5 ? 2 : 1
-    others.push(...callsigns.slice(0, count).map((x, i) => ({ callsign: x, before, behind: i / count })))
+    // Only one: they never see the pilot, and a second one would leave no room to land between them.
+    others.push({ callsign: pick(callsigns), before })
   }
   return { start, from, weatherKnown, others }
 }

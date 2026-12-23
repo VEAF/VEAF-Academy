@@ -24,7 +24,7 @@ export interface OtherCall {
 /** What these pilots always announce. */
 const INTENT = 'touch'
 
-/** One aircraft that never stops flying the circuit. Every other one flies the same laps, at another time. */
+/** The laps of an aircraft that never stops flying the circuit. */
 interface Film {
   /** Once per second. */
   states: FlightState[]
@@ -41,8 +41,9 @@ function filmOf(s: Scenario): Film {
   const { steps } = s.exercise
   const right = (index: number) => steps[index]!.options.find((o) => o.correct)!
   let index = steps.findIndex((_, i) => right(i).orders.some((x) => x.do === 'takeoff'))
-  let flight: FlightState = { ...startState({ ...s, start: 'parking' }), x: s.world.runway.x, y: s.world.runway.y, headingDeg: s.world.runway.deg }
-  let orders: Orders = startOrders(s)
+  const parked: Scenario = { ...s, start: 'parking' }
+  let flight: FlightState = { ...startState(parked), x: s.world.runway.x, y: s.world.runway.y, headingDeg: s.world.runway.deg }
+  let orders: Orders = startOrders(parked)
   let pending: { at: EventName; orders: OrderData[] } | undefined
   let toSay: number | undefined
   const film: Film = { states: [flight], calls: [], upTo }
@@ -92,8 +93,7 @@ function startOf(s: Scenario, other: Other): number {
   const perLap = 3
   const index = perLap + (other.before.call % perLap)
   for (let t = 0; withRunway().length <= index; t += 60) film.upTo(t)
-  const [first, second] = [withRunway()[index - perLap]!, withRunway()[index]!]
-  const start = second.t - other.before.s - other.behind * (second.t - first.t)
+  const start = withRunway()[index]!.t - other.before.s
   starts.set(other, (starts.get(other) ?? new WeakMap<Scenario, number>()).set(s, start))
   return start
 }
@@ -143,14 +143,13 @@ export function nextCall(s: Scenario, afterT: number, t: number): OtherCall | un
 
 /**
  * Is another aircraft about to use this place? A pilot can hear it: the runway belongs to an aircraft from
- * its call on the base leg until it is airborne, and the entry of the circuit from there until its call on
- * the downwind leg.
+ * its call on the base leg until it is airborne. The entry of the circuit is free from its call on the
+ * downwind leg until the one on the base leg: who enters then lands well after it, and well before it is back.
  */
 export function busy(s: Scenario, zone: Zone, t: number): boolean {
   return othersAt(s, t).some(({ flight, call }) => {
     const last = call && s.exercise.steps.find((x) => x.id === call.step)!.calls![0]!.opens
-    const landing = last === 'baseStarted' || last === 'finalRollOut'
-    return flight.onGround || (zone === 'runway' ? landing : !landing && last !== 'downwindJoined')
+    return flight.onGround || (zone === 'runway' ? last === 'baseStarted' || last === 'finalRollOut' : last !== 'downwindJoined')
   })
 }
 

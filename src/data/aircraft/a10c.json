@@ -14,6 +14,12 @@
   },
   "gear": { "value": { "type": "retractable", "maxKt": 200 }, "ref": { "source": "dcs-a10c", "where": "Anémomètre : repère jaune à 200 kt, vitesse maximale de sortie des volets et du train", "match": "exact", "note": "Une autre page du manuel dit de ne sortir le train qu'en dessous de 250 kt. La plus basse des deux est retenue." } },
   "bankDeg": { "value": 30, "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "exact" } },
+  "breakTurn": {
+    "value": { "bankDeg": 45, "spacingM": 3704 },
+    "ref": {
+      "toValidate": "Le vent arrière passe à 2 NM : le schéma de break du cours VEAF indique 1,5 à 2 NM. L'inclinaison de 45° est choisie pour l'exercice. La limite de 30° de la VEAF vaut pour le circuit : à confirmer pour le break."
+    }
+  },
   "phases": {
     "takeoff": {
       "value": { "speedKt": 135, "flapsDeg": 7, "gearDown": true },
@@ -22,6 +28,10 @@
     "climb": {
       "value": { "speedKt": 200, "flapsDeg": 0, "gearDown": false },
       "ref": { "source": "dcs-a10c", "where": "Missed Approach : train rentré, volets UP, 200 à 220 KIAS", "match": "adapted", "note": "Vitesse donnée pour la remise de gaz, reprise pour la montée après le décollage." }
+    },
+    "arrival": {
+      "value": { "speedKt": 250, "flapsDeg": 0, "gearDown": false },
+      "ref": { "toValidate": "250 kt en arrivée et à l'initial, avant le break. Des pilotes de DCS citent 250 à 300 kt pour l'A-10. Aucun manuel public n'a été lu pour le confirmer." }
     },
     "downwind": {
       "value": { "speedKt": 200, "flapsDeg": 0, "gearDown": false },

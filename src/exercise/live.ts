@@ -215,6 +215,10 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     session = { ...session, ordered: true, orders: giveOrders(s, flight, session.orders, right.orders), pending: right.then }
   }
   const present = session.route[session.stepIndex]!
+  // The way depends on what the pilot is about to say: not before their time is over.
+  const open = script(s, session.route)[session.lineIndex]
+  const undecided = open?.who === 'pilot' && !open.line.optional && open.stepIndex === session.stepIndex && session.openSinceT !== undefined
+  if (isFork(s, present) && undecided && !session.late && !session.onAir?.passed) return session
   const after = stepAfter(s, present, session.intent)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   if (after === undefined || !next || !reached(s, flight, next.decideAt)) return session
@@ -279,7 +283,7 @@ function talk(s: Scenario, session: LiveSession): LiveSession {
   // The aircraft is already at the place of a later exchange: this one will never be finished.
   // Except when the pilot still has time to talk: the later window opens right after.
   const stillTime = session.openSinceT !== undefined && !session.late
-  const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && (opened(s, session, x, x.opens) || (session.late && nearly(s, session, x))))
+  const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && !(x.who === 'pilot' && x.line.optional) && (opened(s, session, x, x.opens) || (session.late && nearly(s, session, x))))
   if (later >= 0) session = goTo(session, later)
 
   const now = lines[session.lineIndex]

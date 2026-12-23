@@ -2,19 +2,21 @@ import type { OrderData } from '../data/schema'
 import { stallSpeed, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, norm360, onAxis, type Point } from '../sim/geo'
 import { entryPlace, wayTo } from './arrival'
-import { phaseOf, places, type Scenario } from './scenario'
+import { phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
-  const start = phaseOf(s, 'takeoff')
-  return {
+  const parked: Orders = {
     lateral: { mode: 'line', axis: s.world.runway },
     power: 'speed',
     speedKt: 0,
     vertical: { mode: 'altitude', ft: s.world.elevationFt, fpm: 500 },
-    flapsDeg: start.flapsDeg,
+    flapsDeg: phaseOf(s, 'takeoff').flapsDeg,
     gearDown: true,
     rotateKt: s.world.performance.rotateKt,
   }
+  if (s.start === 'parking') return parked
+  const { altitudeFt: ft, headingDeg: deg } = startState(s)
+  return { ...parked, ...phaseOf(s, 'arrival'), lateral: { mode: 'track', deg }, vertical: { mode: 'altitude', ft, fpm: 500 } }
 }
 
 const downwindLine = (s: Scenario, spacingM: number): Orders['lateral'] => ({

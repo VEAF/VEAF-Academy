@@ -318,6 +318,8 @@ export const exerciseSchema = z.strictObject({
          * exercise stops once the aircraft has been at the place of the decision for `waitS` seconds.
          */
         needsClearance: z.strictObject({ from: text, waitS: z.number().min(0), ref: refSchema }).optional(),
+        /** From here, the pilot sees the windsock. */
+        showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
         waitsFor: z.enum(zones).optional(),
         next: nextSchema.optional(),

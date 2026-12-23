@@ -98,9 +98,15 @@ export const mapSchema = z.strictObject({
 
 export const eventNames = [
   'now',
+  /** Past the last turn of the taxiway, on the way to the holding point. */
+  'nearHoldingPoint',
   /** Stopped at the holding point of the runway in use. */
   'holdingPoint',
+  /** On the ground, inside the edges of the runway. */
+  'onRunway',
   'linedUp',
+  /** The wheels have just left the ground. */
+  'liftOff',
   /** Off the ground, 50 ft above it. */
   'airborne',
   'crosswindTurn',
@@ -111,6 +117,8 @@ export const eventNames = [
   'abeamThreshold',
   /** Slow enough for the flaps of the approach. */
   'flapSpeed',
+  /** A few seconds before the turn to the base leg. */
+  'nearBase',
   'baseTurn',
   /** Turning from the downwind leg to the base leg, or on it. */
   'baseStarted',
@@ -119,8 +127,8 @@ export const eventNames = [
   'finalTurn',
   /** Rolling out of the last turn: a pilot already calls the final. */
   'finalRollOut',
-  /** On the final, close enough to the runway line to come down. */
-  'finalJoined',
+  /** On the final, where a slope of 3° leads to the runway: time to come down. */
+  'descentPoint',
   'finalEstablished',
   'shortFinal',
   /** The wheels are on the runway. */
@@ -163,9 +171,13 @@ export const orderSchema = z.discriminatedUnion('do', [
 /**
  * When a message may be passed, in the real-time mode. `opens` is absent for an answer to the tower:
  * its window opens as soon as the tower has spoken. Seconds are seconds of flight.
+ * `ahead`: a pilot calls while arriving, not at the exact second. The message is accepted from there, in
+ * the step before. Nothing else depends on it: the aircraft waits for its own event, and `afterS` is
+ * counted from `opens`.
  */
 const callSchema = z.strictObject({
   opens: z.enum(eventNames).optional(),
+  ahead: z.enum(eventNames).optional(),
   closes: z.union([z.strictObject({ at: z.enum(eventNames) }), z.strictObject({ afterS: positive })]),
   ref: refSchema,
 })

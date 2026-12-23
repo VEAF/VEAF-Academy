@@ -30,10 +30,10 @@ it('says runways and directions digit by digit, also at the start of a sentence'
 it('has every announcement of both runways, written for the voice', () => {
   const spoken = everyRunway('auto-information').flatMap(allSpokenLines).map((line) => line.spoken)
   for (const runway of ['zéro sept', 'deux cinq']) {
-    expect(spoken).toContain(`Kobouléti, Archer un, finale ${runway}, pour un toucher.`)
-    expect(spoken).toContain(`Kobouléti, Archer un, finale ${runway}, pour un complet.`)
+    expect(spoken).toContain(`Kobouléti, Archer unité, finale ${runway}, pour un toucher.`)
+    expect(spoken).toContain(`Kobouléti, Archer unité, finale ${runway}, pour un complet.`)
     expect(spoken).toContain(`Finale ${runway}.`)
   }
-  expect(spoken).toContain('Kobouléti, Archer un, un A dix au parking, bonjour.')
+  expect(spoken).toContain('Kobouléti, Archer unité, un A dix au parking, bonjour.')
   expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
 })

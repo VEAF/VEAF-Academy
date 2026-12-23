@@ -86,6 +86,8 @@ export interface LiveSession {
   lineIndex: number
   /** Since when the next line, one of the pilot's, may be said. Absent: too early. */
   openSinceT?: number
+  /** Since when that line is due. A pilot may say it a little ahead: see `ahead` in the data. */
+  dueSinceT?: number
   /** The window of that line is over. */
   late: boolean
   /** A wrong message was sent in that window. */
@@ -98,7 +100,7 @@ export interface LiveSession {
   faults: Fault[]
 }
 
-export type ScriptLine = { stepIndex: number; id: LineId; opens?: EventName } & (
+export type ScriptLine = { stepIndex: number; id: LineId; opens?: EventName; ahead?: EventName } & (
   | { who: 'tower'; line: Extract<RadioLine, { who: 'tower' }> }
   | { who: 'pilot'; line: PilotLine; call: Call }
 )
@@ -124,7 +126,7 @@ export function script(s: Scenario, route: Route = wholeRoute(s, [0])): ScriptLi
       if (line.who === 'tower') return { who: 'tower', line, id, stepIndex, opens: nth === 0 ? step.radioAt : undefined }
       const call = step.calls?.[calls++]
       if (!call) throw new Error(`Step ${step.id}: message ${calls} has no window`)
-      return { who: 'pilot', line, call, id, stepIndex, opens: call.opens }
+      return { who: 'pilot', line, call, id, stepIndex, opens: call.opens, ahead: call.ahead }
     })
   })
   ofScenario.set(route, lines)
@@ -161,7 +163,7 @@ export const SPEEDS = [1, 0.5, 0.25] as const
 const COMPOSING_SPEED = 0.5
 
 /** While the pilot holds the button to get to the next call sooner. */
-export const FAST_SPEED = 4
+export const FAST_SPEED = 5
 
 /** Seconds of flight in one real second. A sentence always lasts its own time: nothing is fast while somebody talks. */
 export function timeRate(chosen: number, now: { composing?: boolean; fast?: boolean; talking?: boolean }): number {
@@ -231,8 +233,12 @@ const opened = (s: Scenario, session: LiveSession, x: ScriptLine, event: EventNa
   (session.stepIndex > x.stepIndex || (session.stepIndex === x.stepIndex && (session.ordered || event === 'now'))) &&
   reached(s, session.flight, event)
 
+/** Is the aircraft arriving where this message is due, in the step before? */
+const nearly = (s: Scenario, session: LiveSession, x: ScriptLine) =>
+  x.ahead !== undefined && x.stepIndex === session.stepIndex + 1 && reached(s, session.flight, x.ahead)
+
 const goTo = (session: LiveSession, lineIndex: number): LiveSession => ({
-  ...session, lineIndex, openSinceT: undefined, late: false, tried: false,
+  ...session, lineIndex, openSinceT: undefined, dueSinceT: undefined, late: false, tried: false,
 })
 
 /** Is this the last step, with the aircraft where the exercise ends? */
@@ -252,29 +258,32 @@ export const finishNow = (s: Scenario, session: LiveSession): LiveSession =>
 /** Moves the exchange on: the tower speaks when it has to, windows open and close. */
 function talk(s: Scenario, session: LiveSession): LiveSession {
   if (session.phase !== 'flying' || session.onAir) return session
-  const lines = script(s, session.route)
+  // With the steps to come: the next message may be passed a little ahead of its step.
+  const lines = wholeScript(s, session)
   // The aircraft is already at the place of a later exchange: this one will never be finished.
   // Except when the pilot still has time to talk: the later window opens right after.
   const stillTime = session.openSinceT !== undefined && !session.late
-  const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && opened(s, session, x, x.opens))
+  const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && (opened(s, session, x, x.opens) || (session.late && nearly(s, session, x))))
   if (later >= 0) session = goTo(session, later)
 
   const now = lines[session.lineIndex]
   // Nothing more to say in this step.
   if (!now) return atTheEnd(s, session) ? { ...session, phase: 'finished' } : session
   const { t } = session.flight
+  const due = !now.opens || opened(s, session, now, now.opens)
   if (session.openSinceT === undefined) {
-    if (now.opens && !opened(s, session, now, now.opens)) return session
+    if (!due && !nearly(s, session, now)) return session
     if (now.who === 'tower') {
       return transmit(session, { who: 'tower', text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t })
     }
     session = { ...session, openSinceT: t }
   }
+  if (due && session.dueSinceT === undefined) session = { ...session, dueSinceT: t }
   const last = session.lineIndex === lines.length - 1 && atTheEnd(s, session)
   if (session.late && last) return { ...session, phase: 'finished' }
   if (now.who !== 'pilot' || session.late) return session
   const { closes } = now.call
-  const over = 'at' in closes ? reached(s, session.flight, closes.at) : t - session.openSinceT! >= closes.afterS
+  const over = 'at' in closes ? reached(s, session.flight, closes.at) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
   if (!over) return session
   session = { ...session, late: true }
   if (!session.tried) {
@@ -437,7 +446,7 @@ export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: L
     const said = session.onAir
     if (said && session.flight.t - said.t >= SENTENCE_S) now(lineOver(s, session))
     else if (!said && session.openSinceT !== undefined) {
-      const line = pilotLine(s, session.lineIndex, session.route)
+      const line = pilotLine(s, session.lineIndex, wholeRouteOf(s, session))
       now(speak(s, session, session.lineIndex, rightMessage(s, line, session.intent), true))
     } else now(tickLive(s, session))
   }

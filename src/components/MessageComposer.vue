@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { PilotLine } from '../data/schema'
 import { compose, labels, sentences, type Message } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
@@ -17,24 +17,23 @@ const props = defineProps<{
   /** Speed of time meanwhile. */
   rate: number
 }>()
-const emit = defineEmits<{ send: [message: Message]; close: [] }>()
+/** `ready`: the sentence is kept, and time goes on. Nothing is said before `send`. */
+const emit = defineEmits<{ ready: [message: Message]; send: [message: Message]; close: [] }>()
+/** The labels already placed. Kept outside: the pilot may come back to them. */
+const chosen = defineModel<string[]>('chosen', { required: true })
 
 const phrases = computed(() => shuffled(sentences(props.scenario, props.line), props.seed))
 const pool = computed(() => shuffled(labels(props.scenario, props.line), props.seed))
-const chosen = ref<string[]>([])
-watch(() => props.line, () => (chosen.value = []))
 
 const root = ref<HTMLElement>()
 const rate = computed(() => String(props.rate).replace('.', ','))
 
-function pick(message: Message) {
-  if (!props.busy) emit('send', message)
-}
 const add = (label: string) => (chosen.value = [...chosen.value, label])
 const remove = (label: string) => (chosen.value = chosen.value.filter((x) => x !== label))
 const toggle = (label: string) => (chosen.value.includes(label) ? remove(label) : add(label))
+const composed = () => compose(props.scenario, props.line, chosen.value)
 function send() {
-  if (chosen.value.length) pick(compose(props.scenario, props.line, chosen.value))
+  if (chosen.value.length && !props.busy) emit('send', composed())
 }
 
 function onKey(event: KeyboardEvent) {
@@ -44,7 +43,7 @@ function onKey(event: KeyboardEvent) {
   const digit = Number(/^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1] ?? 0)
   if (props.level === 'choose') {
     const phrase = digit && phrases.value[digit - 1]
-    if (phrase) pick(phrase)
+    if (phrase) emit('ready', phrase)
     return
   }
   const label = digit && pool.value[digit - 1]
@@ -64,11 +63,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(34dvh+9rem)]" :aria-label="ui.talk.button">
+  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+12rem)]" :aria-label="ui.talk.button">
     <p class="mb-2 font-bold">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
 
     <div v-if="level === 'choose'" class="grid gap-2">
-      <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3 disabled:opacity-50" :disabled="busy" @click="pick(p)">
+      <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3" @click="emit('ready', p)">
         <kbd class="digit">{{ i + 1 }}</kbd><span>{{ p.text }}</span>
       </button>
     </div>
@@ -93,7 +92,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <!-- On a phone, just above the radio button: no need to scroll to send. -->
       <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-16 max-lg:py-2">
         <button type="button" class="btn-main flex-1 disabled:opacity-50" :disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
-        <button type="button" class="btn-second" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
+        <button type="button" class="btn-second px-3 disabled:opacity-50" :disabled="!chosen.length" @click="emit('ready', composed())">{{ ui.talk.keep }}</button>
+        <button type="button" class="btn-second px-3" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
       </div>
     </template>
     <p class="mt-2 text-sm text-ink-soft">

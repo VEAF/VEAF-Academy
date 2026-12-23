@@ -11,10 +11,10 @@ import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
+import FlownBar from './FlownBar.vue'
 import LiveReport from './LiveReport.vue'
 import MessageComposer from './MessageComposer.vue'
 import RadioExchange from './RadioExchange.vue'
-import TimeBar from './TimeBar.vue'
 import { placesOf } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
@@ -33,39 +33,30 @@ const talkButton = ref<HTMLButtonElement>()
 
 // --- The film: practice only -------------------------------------------------------------------
 const film = shallowRef(history.liveFilm.record([], session.value))
-/** The same film, with the rest of the exercise flown by the app: what the time bar shows. */
-const whole = shallowRef(film.value)
-const updateWhole = () => (whole.value = history.liveFilm.toTheEnd(s, film.value))
-if (!props.exam) updateWhole()
-/** The steps of the time bar, up to the end of the exercise if the pilot announces nothing new. */
-const wholeRoute = computed(() => whole.value.at(-1)!.session.route)
-const steps = computed(() => placesOf(s, wholeRoute.value))
-/** Index in the whole film of the moment being looked at. Nothing: the present, and the aircraft flies. */
+/** Index in the film of the past moment being looked at. Nothing: the present, and the aircraft flies. */
 const shown = ref<number>()
-const present = computed(() =>
-  shown.value === undefined ? history.indexAtTime(whole.value, session.value.flight.t) : film.value.length - 1,
-)
-const inFuture = computed(() => shown.value !== undefined && shown.value > present.value)
-const view = computed(() => (shown.value === undefined ? session.value : whole.value[shown.value]!.session))
+const view = computed(() => (shown.value === undefined ? session.value : film.value[shown.value]!.session))
 watch(
   session,
-  (now, before) => {
-    if (props.exam) return
-    film.value = history.liveFilm.record(film.value, now)
-    if (!history.sameLiveEvent(now, before)) updateWhole()
+  (now) => {
+    if (!props.exam) film.value = history.liveFilm.record(film.value, now)
   },
   { flush: 'sync' },
 )
 
 // --- The clock ---------------------------------------------------------------------------------
-/** The message being prepared. It stays the same if the exchange moves on meanwhile. */
-const composing = ref<number>()
+/**
+ * The message being prepared. `index` stays the same if the exchange moves on meanwhile: the pilot says
+ * what they have prepared, on time or not. With `message`, the sentence is ready and waits to be sent.
+ */
+const draft = shallowRef<{ index: number; chosen: string[]; message?: engine.Message }>()
+const composing = computed(() => draft.value !== undefined && !draft.value.message)
 /** Practice only: the button or the key is being held. */
 const fast = ref(false)
 const slowDown = () => (fast.value = false)
 const rate = computed(() =>
   engine.timeRate(props.exam ? 1 : speed.value, {
-    composing: composing.value !== undefined, fast: fast.value, talking: Boolean(session.value.onAir),
+    composing: composing.value, fast: fast.value, talking: Boolean(session.value.onAir),
   }),
 )
 let frame = 0
@@ -129,37 +120,55 @@ function listen(said: engine.Transmission) {
 // --- The pilot talks ---------------------------------------------------------------------------
 const onAir = computed(() => (shown.value === undefined ? session.value.onAir : undefined))
 const flying = computed(() => shown.value === undefined && session.value.phase === 'flying')
-function toggleTalk() {
+/** Opens the choice of the words, at any time: even while somebody talks. Again: back to a sentence already prepared. */
+function openTalk() {
   if (!flying.value) return
-  if (composing.value !== undefined) closeTalk()
-  else if (!onAir.value) composing.value = engine.nextMessage(s, session.value)
+  const index = draft.value?.index ?? engine.nextMessage(s, session.value)
+  if (index !== undefined) draft.value = { index, chosen: draft.value?.chosen ?? [] }
 }
 const composedLine = computed(() =>
-  composing.value === undefined ? undefined : engine.pilotLine(s, composing.value, engine.wholeRouteOf(s, session.value)),
+  draft.value && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
 )
-function closeTalk() {
-  composing.value = undefined
-  talkButton.value?.focus({ preventScroll: true })
+const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, chosen })
+/** The button at the bottom sends the sentence once it is ready: the focus goes there. */
+const toTheButton = () => talkButton.value?.focus({ preventScroll: true })
+function keep(message: engine.Message) {
+  if (draft.value) draft.value = { ...draft.value, message }
+  toTheButton()
 }
-function send(message: engine.Message) {
-  if (composing.value === undefined) return
+function closeTalk() {
+  draft.value = undefined
+  toTheButton()
+}
+/** Too early, on time or too late: only this instant counts. */
+function send(message = draft.value?.message) {
+  if (!draft.value || !message || !flying.value || onAir.value) return
   explained.value = undefined
-  session.value = engine.speak(s, session.value, composing.value, message)
+  session.value = engine.speak(s, session.value, draft.value.index, message)
   closeTalk()
+}
+function pressTalk() {
+  if (!draft.value) openTalk()
+  else if (composing.value) closeTalk()
+  else send()
 }
 // A message ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
 watch([() => session.value.onAir, composing], slowDown)
-const canSpeedUp = computed(() => flying.value && !onAir.value && composing.value === undefined)
+const canSpeedUp = computed(() => flying.value && !onAir.value && !composing.value)
 function speedUp(event?: KeyboardEvent | PointerEvent) {
   if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = true
 }
 const RELEASES = ['pointerup', 'pointercancel', 'blur'] as const
 function onKey(event: KeyboardEvent) {
   const key = event.key.toLowerCase()
+  // On a button, Enter already presses it.
+  const free = !(event.target instanceof HTMLElement && event.target.closest('button, a, summary, input'))
+  if (key === 'enter' && free && draft.value?.message && !event.repeat && !document.querySelector('dialog[open]')) return send()
   if (!(key === 'r' || (key === 'a' && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
   if (document.querySelector('dialog[open]')) return
   event.preventDefault()
-  if (key === 'r') toggleTalk()
+  if (key === 'r' && composing.value) closeTalk()
+  else if (key === 'r') openTalk()
   else speedUp()
 }
 function onKeyUp(event: KeyboardEvent) {
@@ -188,21 +197,17 @@ const stopReason = computed(() => {
 function jumpTo(from: history.Moment<engine.LiveSession>[], index: number) {
   film.value = history.liveFilm.resumeFrom(from, index)
   session.value = film.value.at(-1)!.session
-  updateWhole()
   shown.value = undefined
   explained.value = undefined
-  composing.value = undefined
+  // Prepared for a flight that no longer exists.
+  draft.value = undefined
   jumps.value++
 }
 const retry = (fault: engine.Fault) => jumpTo(film.value, history.retryIndex(film.value, fault.backToT))
-function look(place: number) {
-  if (shown.value === undefined) {
-    composing.value = undefined
-    updateWhole()
-  }
-  const index = history.momentAt(history.places(whole.value), place)
-  shown.value = index === film.value.length - 1 ? undefined : index
-}
+/** While looking at the past, the sentence being prepared waits: it is still there in the present. */
+const look = (index: number) => (shown.value = index === film.value.length - 1 ? undefined : index)
+/** Just before this mistake, where the pilot can take over. */
+const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
 const backToPresent = () => (shown.value = undefined)
 const nothingLeft = computed(() => flying.value && engine.nothingLeft(s, session.value))
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
@@ -211,14 +216,14 @@ const seeReport = () => (session.value = engine.finishNow(s, session.value))
 const over = computed(() => view.value.phase !== 'flying')
 /** The last exchange. In an exam, only for who cannot hear it. */
 const exchange = computed(() => {
-  if (inFuture.value || over.value || (props.exam && player.enabled.value && !player.failed.value)) return []
+  if (over.value || (props.exam && player.enabled.value && !player.failed.value)) return []
   const { log } = view.value
   const at = log.at(-1)
   return at ? log.filter((x) => at.t - x.t < 30 && Math.abs(x.line - at.line) <= 2).slice(-3) : []
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : ui.finishedTitle
-  return props.exam ? ui.goals.exam : steps.value[view.value.stepIndex]!.title
+  return props.exam ? ui.goals.exam : placesOf(s, view.value.route)[view.value.stepIndex]!.title
 })
 watch([() => session.value.phase, () => shown.value === undefined], async () => {
   await nextTick()
@@ -231,7 +236,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :reference="reference" :show-reference="showReference && !exam">
-      <TimeBar v-if="!exam" :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
+      <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
     </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
@@ -249,16 +254,16 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
 
       <div class="min-h-0 flex-1 px-4 py-4 sm:px-5 lg:overflow-y-auto">
-        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(34dvh+12rem)]">{{ title }}</h2>
+        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="shown !== undefined">
           <RadioExchange v-if="exchange.length" :lines="exchange" @listen="listen" />
-          <p role="status" class="mb-3 text-ink-soft">{{ inFuture ? ui.future : ui.past }}</p>
+          <p role="status" class="mb-3 text-ink-soft">{{ ui.past }}</p>
           <div class="mb-3 grid gap-2">
-            <button type="button" class="btn-main" @click="jumpTo(whole, shown)">{{ inFuture ? ui.skipHere : ui.resumeHere }}</button>
+            <button type="button" class="btn-main" @click="jumpTo(film, shown)">{{ ui.resumeHere }}</button>
             <button type="button" class="btn-second" @click="backToPresent">{{ ui.backToPresent }}</button>
           </div>
-          <p class="text-sm text-ink-soft">{{ inFuture ? ui.skipHintLive : ui.resumeHint }}</p>
+          <p class="text-sm text-ink-soft">{{ ui.resumeHint }}</p>
         </template>
 
         <template v-else-if="over">
@@ -271,10 +276,18 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </template>
 
         <template v-else>
-          <RadioExchange v-if="exchange.length && composing === undefined" :lines="exchange" aria-live="polite" @listen="listen" />
+          <section v-if="draft?.message" :aria-label="ui.talk.ready" class="mb-4 rounded-md border-2 border-magenta p-3">
+            <p class="text-sm text-ink-soft">{{ ui.talk.ready }}</p>
+            <p class="mb-2 font-bold">« {{ draft.message.text }} »</p>
+            <div class="flex gap-2">
+              <button type="button" class="btn-second flex-1 px-3" @click="openTalk">{{ ui.talk.edit }}</button>
+              <button type="button" class="btn-second flex-1 px-3" @click="closeTalk">{{ ui.talk.drop }}</button>
+            </div>
+          </section>
+          <RadioExchange v-if="exchange.length && !composing" :lines="exchange" aria-live="polite" @listen="listen" />
           <MessageComposer
-            v-if="composedLine" :scenario="s" :line="composedLine" :level="level" :seed="seed + composing!" :busy="Boolean(onAir)" :rate="rate"
-            @send="send" @close="closeTalk"
+            v-if="composedLine" :chosen="draft!.chosen" :scenario="s" :line="composedLine" :level="level" :seed="seed + draft!.index" :busy="Boolean(onAir)" :rate="rate"
+            @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">
             <FaultNote :scenario="s" :fault="explained">
@@ -296,11 +309,12 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <!-- Always there, and never says when to talk. -->
       <div v-if="!over || shown !== undefined" class="z-10 flex gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
         <button
-          ref="talkButton" type="button" class="btn-talk" :aria-expanded="composing !== undefined"
-          :disabled="!flying || (Boolean(onAir) && composing === undefined)" @click="toggleTalk"
+          ref="talkButton" type="button" class="btn-talk" :disabled="!flying || (Boolean(onAir) && Boolean(draft?.message))"
+          @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
-          {{ onAir ? (onAir.who === 'tower' ? ui.talk.busyTower : ui.talk.busyPilot) : ui.talk.button }}
-          <span v-if="!onAir" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span>
+          <template v-if="composing">{{ ui.close }}</template>
+          <template v-else-if="draft">{{ onAir ? ui.talk.busy : ui.talk.send }} <span v-if="!onAir" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.sendKey }})</span></template>
+          <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span></template>
         </button>
         <button
           v-if="!exam" type="button" class="btn-hold" :class="fast && 'bg-ink text-white'" :title="format(ui.fast.hint, { rate: engine.FAST_SPEED })"

@@ -9,7 +9,7 @@ import {
   compose, finishNow, flyLiveOn, labels, lineOver, nextMessage, nothingLeft, pilotLine, results, rightMessage, rightMessages, script, sentences, speak,
   startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
-import { lastLap, liveFilm, places, record, resumeFrom, retryIndex, toTheEnd, type Moment } from '../src/exercise/history'
+import { liveFilm, places, record, resumeFrom, retryIndex, toTheEnd, type Moment } from '../src/exercise/history'
 import { heightFt, TOUCHDOWN_M, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
 
 const ID = 'auto-information'
@@ -47,7 +47,7 @@ function flyLive(sc: Scenario, say: (stepId: string, lap: number) => string | un
   let session = startLive(sc)
   while (session.phase === 'flying') {
     visit?.(session)
-    const line = script(sc, session.route)[session.lineIndex]
+    const line = script(sc, wholeRouteOf(sc, session))[session.lineIndex]
     if (session.onAir) session = session.flight.t - session.onAir.t >= 4 ? lineOver(sc, session) : tickLive(sc, session)
     else if (session.openSinceT !== undefined && !session.late && line?.who === 'pilot') {
       const intent = say(sc.exercise.steps[line.id.step]!.id, line.id.lap)
@@ -216,7 +216,7 @@ describe('what the pilot announces', () => {
     let session = startLive(sc)
     while (session.lineIndex < index || session.openSinceT === undefined) {
       if (session.onAir) session = lineOver(sc, session)
-      else if (session.openSinceT !== undefined) session = speak(sc, session, session.lineIndex, rightMessage(sc, pilotLine(sc, session.lineIndex, session.route)))
+      else if (session.openSinceT !== undefined) session = speak(sc, session, session.lineIndex, rightMessage(sc, pilotLine(sc, session.lineIndex, wholeRouteOf(sc, session))))
       else session = tickLive(sc, session)
     }
     session = speak(sc, session, index, said)
@@ -279,6 +279,94 @@ describe('the messages', () => {
   })
 })
 
+describe('a call made while arriving', () => {
+  it.each(everyRunway(ID).map((sc) => [sc.runway, sc] as const))('is accepted a little ahead, and the aircraft does not hurry, runway %s', (_, sc) => {
+    const said: Record<string, FlightState> = {}
+    const ordered: Record<string, FlightState> = {}
+    let before: LiveSession | undefined
+    const end = flyLive(sc, (_id, lap) => (lap === 1 ? 'touch' : 'stop'), (x) => {
+      const line = x.onAir && script(sc, wholeRouteOf(sc, x))[x.onAir.line]
+      if (line) said[`${sc.exercise.steps[line.id.step]!.id} ${line.id.lap}`] ??= x.flight
+      if (x.ordered && !(before?.ordered && before.stepIndex === x.stepIndex)) ordered[`${idOf(sc, x)} ${laps(x.route).at(-1)}`] ??= x.flight
+      before = x
+    })
+    expect(end.faults).toEqual([])
+    const out = (f: FlightState) => Math.abs(inCircuit(sc, f).out)
+    // Still taxiing, past the last turn; then on the runway, before the line; then as soon as the wheels leave the ground.
+    expect(said['line-up 1']!.speedKt).toBeGreaterThan(5)
+    expect(out(said['line-up 1']!)).toBeLessThan(150)
+    expect(out(said['take-off 1']!)).toBeGreaterThan(20)
+    expect(out(said['take-off 1']!)).toBeLessThan(30)
+    for (const call of ['airborne 1', 'touch-and-go 1']) expect(heightFt(said[call]!, sc.world)).toBeLessThan(25)
+    const { along, out: abeam } = inCircuit(sc, said['base 1']!)
+    expect(-along).toBeLessThan(abeam)
+    expect(-along).toBeGreaterThan(abeam - 600)
+    // Not before the aircraft has left the runway.
+    expect(out(said['roll-out 2']!)).toBeGreaterThanOrEqual(30)
+    // The orders wait for their own event.
+    expect(ordered['line-up 1']!.speedKt).toBeLessThan(0.5)
+    expect(out(ordered['take-off 1']!)).toBeLessThan(3)
+    expect(heightFt(ordered['airborne 1']!, sc.world)).toBeGreaterThanOrEqual(50)
+    expect(-inCircuit(sc, ordered['base 1']!).along).toBeGreaterThanOrEqual(out(ordered['base 1']!) - 30)
+  })
+  it.each(['contact', 'roll-out'])('is accepted as soon as the message before is over: %s', (first) => {
+    let session = startLive(s)
+    let over: LiveSession | undefined
+    flyLive(s, () => 'stop', (x) => {
+      if (over || idOf(s, x) !== first || !x.onAir || x.flight.t - x.onAir.t < 4) return
+      over = lineOver(s, x)
+    })
+    session = over!
+    const index = nextMessage(s, session)!
+    session = speak(s, session, index, rightMessage(s, pilotLine(s, index, wholeRouteOf(s, session))))
+    expect(session.onAir?.passed).toBe(true)
+    expect(session.faults).toEqual([])
+  })
+  it('is too early before that, and keeps its whole time after the aircraft has arrived', () => {
+    let session = startLive(s)
+    let taxiing: LiveSession | undefined
+    let arrived: LiveSession | undefined
+    let late: LiveSession | undefined
+    flyLive(s, (id) => (id === 'line-up' ? undefined : 'stop'), (x) => {
+      if (x.stepIndex === 1 && x.ordered && x.flight.speedKt > 10) taxiing ??= x
+      if (x.stepIndex === 2) arrived ??= x
+      if (x.late) late ??= x
+    })
+    session = taxiing!
+    const index = nextMessage(s, session)!
+    session = speak(s, session, index, rightMessage(s, pilotLine(s, index)))
+    expect(session.faults).toMatchObject([{ kind: 'early' }])
+    expect(late!.flight.t - arrived!.flight.t).toBeCloseTo(30, 0)
+  })
+})
+
+describe('the shape of the circuit', () => {
+  const winds = runwayDirections(s.airfield).flatMap(({ deg }) =>
+    [-weather.offRunwayDeg, 0, weather.offRunwayDeg].map((off) => ({ fromDeg: Math.round(deg + off), kt: weather.windKt[1] })))
+  it.each(winds)('is a rectangle: straight in the crosswind and in the base leg, wind $fromDeg / $kt kt', (wind) => {
+    const sc = loadScenario(ID, { wind, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
+    const straight = { crosswind: 0, base: 0 }
+    let before: Session | undefined
+    flySteps(sc, [], (x) => {
+      const step = idOf(sc, x)
+      const turned = before && Math.abs(x.flight.headingDeg - before.flight.headingDeg)
+      if (before && turned! < 0.01 && x.flight.t > before.flight.t && (step === 'crosswind' || step === 'base')) straight[step] += Math.hypot(x.flight.x - before.flight.x, x.flight.y - before.flight.y)
+      before = x
+    })
+    expect(straight.crosswind).toBeGreaterThan(800)
+    expect(straight.base).toBeGreaterThan(800)
+  })
+  it('fits on the map, with its rivers all around', () => {
+    const points = s.map.rivers.flat()
+    const ends = s.airfield.runway.value.ends
+    // 3 NM of circuit and the room for a turn, in degrees.
+    const lat = 9000 / 111_000
+    expect(Math.min(...points.map((x) => x[0]))).toBeLessThan(ends[0].lat - lat)
+    expect(Math.min(...points.map((x) => x[1]))).toBeLessThan(ends[0].lon - lat)
+    expect(Math.max(...points.map((x) => x[1]))).toBeGreaterThan(ends[1].lon + lat)
+  })
+})
+
 describe('the final call', () => {
   const winds = runwayDirections(s.airfield).flatMap(({ deg }) => weather.windKt.flatMap((kt) =>
     [-weather.offRunwayDeg, 0, weather.offRunwayDeg].map((off) => ({ fromDeg: Math.round(deg + off), kt }))))
@@ -288,7 +376,7 @@ describe('the final call', () => {
     let opened: LiveSession | undefined
     let closed: LiveSession | undefined
     flyLive(sc, (id) => (id === 'final' ? undefined : 'stop'), (x) => {
-      const line = script(sc, x.route)[x.lineIndex]
+      const line = script(sc, wholeRouteOf(sc, x))[x.lineIndex]
       if (!line || sc.exercise.steps[line.id.step]!.id !== 'final' || x.openSinceT === undefined) return
       if (x.late) closed ??= x
       else opened ??= x
@@ -296,8 +384,8 @@ describe('the final call', () => {
     expect(closed!.flight.t - opened!.flight.t).toBeGreaterThan(30)
     // Rolling out of the turn, still far from the runway line. The aircraft comes down later.
     expect(inCircuit(sc, opened!.flight).out).toBeGreaterThan(200)
-    expect(opened!.pending).toMatchObject({ at: 'finalJoined', orders: [{ do: 'land' }] })
-    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(30)
+    expect(opened!.pending).toMatchObject({ at: 'descentPoint', orders: [{ do: 'land' }] })
+    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(40)
   })
 })
 
@@ -309,7 +397,7 @@ describe('another try after a wrong message', () => {
     const to = (next: LiveSession) => { session = next; film = liveFilm.record(film, next) }
     to(session)
     for (;;) {
-      const line = script(s, session.route)[session.lineIndex]
+      const line = script(s, wholeRouteOf(s, session))[session.lineIndex]
       const open = line?.who === 'pilot' && !session.onAir && session.openSinceT !== undefined
       const here = open && s.exercise.steps[line.id.step]!.id === stepId
       if (session.onAir) to(session.flight.t - session.onAir.t >= 4 ? lineOver(s, session) : tickLive(s, session))
@@ -318,7 +406,7 @@ describe('another try after a wrong message', () => {
       else to(tickLive(s, session))
     }
     const index = session.lineIndex
-    const wrong = () => sentences(s, pilotLine(s, index, session.route)).find((x) => x.problems)!
+    const wrong = () => sentences(s, pilotLine(s, index, wholeRouteOf(s, session))).find((x) => x.problems)!
     to(speak(s, session, index, wrong()))
     const retry = () => {
       film = liveFilm.resumeFrom(film, retryIndex(film, session.faults.at(-1)!.backToT))
@@ -334,7 +422,7 @@ describe('another try after a wrong message', () => {
     expect(x.onAir).toBeUndefined()
     expect(x.lineIndex).toBe(index)
     expect(x.openSinceT).toBeDefined()
-    const said = speak(s, x, index, rightMessage(s, pilotLine(s, index, x.route), 'stop'))
+    const said = speak(s, x, index, rightMessage(s, pilotLine(s, index, wholeRouteOf(s, x)), 'stop'))
     expect(said.onAir?.passed).toBe(true)
     expect(said.faults).toEqual(x.faults)
   }
@@ -425,6 +513,7 @@ describe('mistakes', () => {
     expect(m('crosswind', 'level-off').height).toBeLessThan(1000 - 100)
     expect(m('downwind', 'keep-climbing').height).toBeGreaterThan(1000 + 400)
     expect(m('downwind', 'go-on').where.out).toBeGreaterThan(sc.spacingM + 1500)
+    expect(m('base', 'too-low').height).toBeLessThan(700)
     expect(m('abeam', 'flaps-first').seen).toContain('flaps')
     expect(m('abeam', 'turn-now').where.out).toBeLessThan(sc.spacingM / 2)
     expect(m('final', 'late').where.out).toBeLessThan(-300)
@@ -442,12 +531,6 @@ describe('mistakes', () => {
 })
 
 describe('the film of several laps', () => {
-  it('knows where the last lap begins, on the ground', () => {
-    const trail = [0, 0, 500, 900, 0, 0, 0, 700].map((altitudeFt, i) => ({ x: 0, y: 0, altitudeFt, distance: i * 100 }))
-    expect(lastLap(trail, 0)).toEqual({ from: 4, liftOffM: 600 })
-    expect(lastLap(trail.slice(0, 6), 0)).toEqual({ from: 0, liftOffM: 100 })
-    expect(lastLap(trail.slice(0, 2), 0)).toBeUndefined()
-  })
   function film(plan: string[]) {
     let all: Moment[] = []
     flySteps(s, plan, (x) => (all = record(all, x)))
@@ -477,7 +560,7 @@ describe('the film of several laps', () => {
     const index = all.findIndex(({ session: x }) => idOf(s, x) === 'final')
     let { session } = liveFilm.resumeFrom(all, index).at(-1)!
     while (session.openSinceT === undefined) session = tickLive(s, session)
-    session = speak(s, session, session.lineIndex, rightMessage(s, pilotLine(s, session.lineIndex, session.route), 'stop'))
+    session = speak(s, session, session.lineIndex, rightMessage(s, pilotLine(s, session.lineIndex, wholeRouteOf(s, session)), 'stop'))
     const end = flyLiveOn(s, session)
     expect(laps(end.route).at(-1)).toBe(1)
     const faulty = results(s, end).filter((x) => x.outcome === 'faulty')

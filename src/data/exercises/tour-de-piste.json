@@ -63,7 +63,7 @@
       ],
       "radioAt": "midDownwind",
       "calls": [
-        { "opens": "downwindJoined", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en vent arrière (à 15° près), jusqu'au travers du seuil. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
+        { "opens": "downwindJoined", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en vent arrière (à 30° près), jusqu'au travers du seuil. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
         { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
@@ -88,7 +88,7 @@
       ],
       "radioAt": "baseEstablished",
       "calls": [
-        { "opens": "baseJoined", "closes": { "at": "finalTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en base (à 15° près), jusqu'au dernier virage." } },
+        { "opens": "baseJoined", "closes": { "at": "finalTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en base (à 30° près), jusqu'au dernier virage." } },
         { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
@@ -103,7 +103,7 @@
       ],
       "radioAt": "finalEstablished",
       "calls": [
-        { "opens": "finalRollOut", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 15° près), jusqu'à 200 ft du sol." } },
+        { "opens": "finalRollOut", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 30° près), jusqu'à 200 ft du sol." } },
         { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },

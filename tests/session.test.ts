@@ -41,7 +41,7 @@ describe('a perfect circuit', () => {
     const end = flyPerfectly(s)
     expect(end.phase).toBe('finished')
     expect(end.flight.onGround).toBe(true)
-    expect(end.scores.every((x) => x.actionErrors === 0 && x.radioErrors === 0)).toBe(true)
+    expect(end.scores).toEqual([])
   })
 
   it('stays on its side of the runway, near 1000 ft above it, and never breaks a limit', () => {
@@ -88,7 +88,7 @@ describe('mistakes', () => {
         expect(back.orders).toEqual(before.orders)
         expect(back.trail).toEqual(before.trail)
         expect(back.phase).toBe('decision')
-        expect(back.scores[back.stepIndex]!.actionErrors).toBe(1)
+        expect(back.scores).toEqual([{ step: back.stepIndex, lap: 1, actionErrors: 1, radioErrors: 0 }])
       }
     }
   })
@@ -158,7 +158,7 @@ describe('other data, same code', () => {
     buildScenario(exercise, exerciseTexts[ID]!, plane, field, maps[field.map]!)
 
   it('flies another airfield: Batumi, runway 13, circuit on the right', () => {
-    const wind = { ...exercises[ID]!.wind, value: { fromDeg: 130, kt: 8 } }
+    const wind = { ...exercises[ID]!.wind!, value: { fromDeg: 130, kt: 8 } }
     const other = build({ ...exercises[ID]!, runway: '13', airfield: 'batumi', wind }, aircraft.c172s!, airfields.batumi!)
     expect(other.circuitSign).toBe(1)
     expect(other.interpolate('{side}')).toBe('droite')

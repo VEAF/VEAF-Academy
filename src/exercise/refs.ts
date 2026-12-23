@@ -1,4 +1,5 @@
 import type { Ref } from '../data/schema'
+import { choicesOf } from './route'
 import { sentence, type Scenario } from './scenario'
 
 export interface NamedRef {
@@ -14,7 +15,6 @@ const phaseLabels = {
 /** Every value and every sentence of the exercise, with where it comes from. */
 export function allRefs(s: Scenario): NamedRef[] {
   const { aircraft: a, airfield: f, exercise: e } = s
-  const circuit = f.circuits[e.runway]
   const list: NamedRef[] = [
     { about: `${a.name} : vitesse de rotation, ${a.rotateKt.value} kt`, ref: a.rotateKt.ref },
     { about: `${a.name} : montée, ${a.climbFpm.value} ft/min`, ref: a.climbFpm.ref },
@@ -35,9 +35,17 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
     { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
-    { about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref },
   ]
-  if (circuit) list.push({ about: `${f.name} : circuit de la piste ${e.runway}, ${s.interpolate('main {side}')}`, ref: circuit.ref })
+  if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
+  if (e.weather) {
+    const { windKt, offRunwayDeg } = e.weather.value
+    list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
+  }
+  if (e.ground) list.push({ about: `${f.name} : roulage, taxiway et parking`, ref: e.ground.ref })
+  for (const [runway, circuit] of Object.entries(f.circuits)) {
+    if (e.runway && e.runway !== runway) continue
+    list.push({ about: `${f.name} : circuit de la piste ${runway}, main ${circuit.value.side === 'right' ? 'droite' : 'gauche'}`, ref: circuit.ref })
+  }
   for (const step of e.steps) {
     const texts = s.texts.steps[step.id]
     if (!texts) continue
@@ -45,7 +53,9 @@ export function allRefs(s: Scenario): NamedRef[] {
     if (step.needsClearance) list.push({ about: `Étape « ${texts.title} » : arrêt sans autorisation`, ref: step.needsClearance.ref })
     let calls = 0
     for (const line of texts.radio ?? []) {
-      const words = s.interpolate(line.who === 'tower' ? line.text : sentence(line))
+      const intents = line.who === 'pilot' ? choicesOf(line).map((x) => x.intent) : []
+      const said = line.who === 'tower' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
+      const words = said.map(s.interpolate).join(' » ou « ')
       list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })

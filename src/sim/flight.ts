@@ -1,4 +1,4 @@
-import { clamp, cosDeg, KT_TO_MS, norm360, onAxis, sinDeg, turnTo, type Axis, type Point } from './geo'
+import { clamp, cosDeg, fromAxis, KT_TO_MS, norm360, onAxis, sinDeg, turnTo, type Axis, type Point } from './geo'
 
 /** What the flight model needs to know about an aircraft: plain numbers, taken from its data sheet. */
 export interface Performance {
@@ -33,6 +33,8 @@ export interface Orders {
   lateral:
     | { mode: 'track'; deg: number; turn?: 'left' | 'right' }
     | { mode: 'line'; axis: Axis }
+    /** On the ground: along these points, at `speedKt` at most, then stop at the last one. */
+    | { mode: 'path'; points: Point[] }
   /** `rollout` brings the aircraft down to walking pace; `takeoff` is full power until it flies. */
   power: 'speed' | 'takeoff' | 'rollout'
   speedKt: number
@@ -65,6 +67,9 @@ const G = 9.81
 const LIFTOFF_FT = 0.5
 const TAXI_KT = 10
 const GROUND_TURN_DEG_S = 15
+/** A taxiing pilot looks this far ahead, and brakes this gently, in m/s². */
+const LOOK_AHEAD_M = 15
+const TAXI_BRAKE = 0.5
 const FLAPS_DEG_S = 3
 /** The aircraft aims this far past the threshold. */
 export const TOUCHDOWN_M = 300
@@ -125,8 +130,36 @@ export function turnRadius(speedKt: number, bankDeg: number): number {
   return (v * v) / (G * Math.tan((bankDeg * Math.PI) / 180))
 }
 
+/** Where to steer, and how fast at most, to follow a path on the ground. */
+function alongPath(state: Point, points: Point[]): { deg: number; maxKt: number } {
+  const legs = points.slice(1).flatMap((end, i) => {
+    const from = points[i]!
+    const length = Math.hypot(end.x - from.x, end.y - from.y)
+    if (length < 0.1) return []
+    const axis: Axis = { ...from, deg: norm360((Math.atan2(end.x - from.x, end.y - from.y) * 180) / Math.PI) }
+    const along = clamp(onAxis(axis, state).along, 0, length)
+    const near = fromAxis(axis, along, 0)
+    return [{ axis, length, along, away: Math.hypot(near.x - state.x, near.y - state.y) }]
+  })
+  if (!legs.length) return { deg: 0, maxKt: 0 }
+  // The nearest leg. At a corner, the one that begins there.
+  let index = 0
+  legs.forEach((leg, i) => {
+    if (leg.away <= legs[index]!.away + 0.01) index = i
+  })
+  const leg = legs[index]!
+  const next = legs[index + 1]
+  const toGo = leg.length - leg.along
+  const beyond = LOOK_AHEAD_M - toGo
+  const aim = next && beyond > 0 ? fromAxis(next.axis, beyond, 0) : fromAxis(leg.axis, leg.along + LOOK_AHEAD_M, 0)
+  const cornerKt = next ? TAXI_KT : 0
+  const maxKt = !next && toGo < 1 ? 0 : Math.max(Math.sqrt(cornerKt ** 2 + (2 * TAXI_BRAKE * toGo) / KT_TO_MS ** 2), 1)
+  return { deg: norm360((Math.atan2(aim.x - state.x, aim.y - state.y) * 180) / Math.PI), maxKt }
+}
+
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
   if (orders.lateral.mode === 'track') return orders.lateral.deg
+  if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points).deg
   const { axis } = orders.lateral
   const { right } = onAxis(axis, state)
   // The closer to the line, the smaller the angle towards it. Perpendicular beyond 1.6 turn radii.
@@ -149,13 +182,16 @@ function turn(state: FlightState, orders: Orders, world: World): number {
   return moving ? norm360(state.headingDeg + clamp(delta, -rate * STEP_S, rate * STEP_S)) : state.headingDeg
 }
 
-function linedUp(state: FlightState, runway: Axis): boolean {
-  return Math.abs(onAxis(runway, state).right) < 8 && Math.abs(turnTo(state.headingDeg, runway.deg)) < 15
+export function linedUp(state: FlightState, runway: Axis, tolerance = { m: 8, deg: 15 }): boolean {
+  return Math.abs(onAxis(runway, state).right) < tolerance.m && Math.abs(turnTo(state.headingDeg, runway.deg)) < tolerance.deg
 }
 
 function nextSpeed(state: FlightState, orders: Orders, world: World): number {
   const dv = (kt: number) => kt * STEP_S
   if (state.onGround) {
+    if (orders.lateral.mode === 'path') {
+      return approach(state.speedKt, Math.min(orders.speedKt, alongPath(state, orders.lateral.points).maxKt), dv(2))
+    }
     if (orders.power === 'takeoff') {
       if (!linedUp(state, world.runway) && state.speedKt <= TAXI_KT) return approach(state.speedKt, TAXI_KT, dv(2))
       // Nose high too early: the drag eats most of the acceleration.

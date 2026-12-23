@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, type FlightState, type Orders } from '../sim/flight'
-import { fromAxis, norm360 } from '../sim/geo'
-import { phaseOf, type Scenario } from './scenario'
+import { fromAxis, norm360, onAxis, type Point } from '../sim/geo'
+import { phaseOf, places, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
   const start = phaseOf(s, 'takeoff')
@@ -27,7 +27,7 @@ function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): O
     case 'crosswind':
       return { mode: 'track', deg: norm360(runway.deg + quarter), turn }
     case 'downwind': {
-      const start = fromAxis(runway, 0, s.airfield.downwindSpacingM.value * s.circuitSign)
+      const start = fromAxis(runway, 0, s.spacingM * s.circuitSign)
       return { mode: 'line', axis: { ...start, deg: norm360(runway.deg + 180) } }
     }
     case 'base':
@@ -35,12 +35,30 @@ function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): O
   }
 }
 
+/** The way there along the taxiway, from the apron or from an exit of the runway. */
+function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData, { do: 'taxi' }>['to']): Point[] {
+  const place = places(s)
+  const { along } = onAxis(s.world.runway, state)
+  const start = [{ x: state.x, y: state.y }, place.at(along, s.exercise.ground?.value.taxiwayM ?? 0)]
+  if (to === 'parking') return [...start, place.parkingTurn, place.parking]
+  return to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd]
+}
+
+/** An exit is this far after the place where the aircraft decides to leave the runway. */
+const EXIT_M = 40
+/** The aircraft stops there, clear of the runway: past the holding point. */
+const CLEAR_M = 90
+/** Speed gained on the ground between the two parts of a touch-and-go. */
+const TOUCH_KT = 12
+
 /** Applies one order from the data files on top of the orders already given. */
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData): Orders {
   const p = s.world.performance
   switch (order.do) {
     case 'hold':
       return { ...before, power: 'speed', speedKt: 0 }
+    case 'taxi':
+      return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: { mode: 'path', points: taxiPath(s, state, order.to) } }
     case 'lineUp':
       return { ...before, power: 'speed', speedKt: 6, lateral: legOrder(s, 'upwind') }
     case 'takeoff':
@@ -78,12 +96,23 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, vertical: { mode: 'altitude', ft: s.world.elevationFt, fpm: order.fpm } }
     case 'land':
       return { ...before, power: 'rollout', vertical: { mode: 'land' } }
-    case 'vacate':
+    case 'touchAndGo': {
+      const takeoff = giveOrder(s, state, before, { do: 'takeoff' })
+      return { ...takeoff, flapsDeg: phaseOf(s, 'takeoff').flapsDeg, rotateKt: Math.max(p.rotateKt, state.speedKt + TOUCH_KT) }
+    }
+    case 'vacate': {
+      if (s.exercise.ground) {
+        const exit = Math.min(onAxis(s.world.runway, state).along + EXIT_M, s.runwayLengthM)
+        const { at } = places(s)
+        const points = [{ x: state.x, y: state.y }, at(exit, 0), at(exit, CLEAR_M)]
+        return { ...before, power: 'speed', speedKt: s.exercise.ground.value.taxiKt, lateral: { mode: 'path', points } }
+      }
       return {
         ...before,
         power: 'rollout',
         lateral: { mode: 'track', deg: norm360(s.world.runway.deg + 90 * s.apronSign) },
       }
+    }
   }
 }
 

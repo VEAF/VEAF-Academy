@@ -1,4 +1,5 @@
 import { backToDecision, chooseAction, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
+import { stepAt } from './route'
 import type { Scenario } from './scenario'
 
 /** Flies the rest of the exercise without a mistake. `visit` sees everything that happens. */
@@ -9,7 +10,7 @@ export function flyOn(s: Scenario, session: Session, visit?: (session: Session) 
   }
   while (session.phase !== 'finished') {
     if (session.phase === 'decision') {
-      const right = s.exercise.steps[session.stepIndex]?.options.find((o) => o.correct)
+      const right = stepAt(s, session.route, session.stepIndex).options.find((o) => o.correct)
       if (!right) throw new Error(`Step ${session.stepIndex} has no right answer`)
       now(chooseAction(s, session, right.id))
     } else if (session.phase === 'correction') now(backToDecision(session))

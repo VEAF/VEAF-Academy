@@ -31,7 +31,7 @@ function due(index: number): LiveSession {
   for (;;) {
     session = wait(session, (x) => !x.onAir && x.openSinceT !== undefined)
     if (session.lineIndex === index) return session
-    session = speak(session, session.lineIndex, right(session.lineIndex))
+    session = speak(s, session, session.lineIndex, right(session.lineIndex))
   }
 }
 const kinds = (session: LiveSession) => session.faults.map((f) => f.kind)
@@ -65,7 +65,7 @@ describe('a circuit without a mistake', () => {
       expect(session.faults).toHaveLength(1)
       const lastT = session.flight.t - 0.5
       session = wait(due(index), (y) => y.flight.t >= lastT)
-      session = speak(session, index, right(index))
+      session = speak(s, session, index, right(index))
       expect(flyLiveOn(s, session).faults, pilotLine(s, index).cue).toEqual([])
     }
   })
@@ -75,21 +75,21 @@ describe('the windows', () => {
   it('refuses a right message that comes too early, and still waits for it', () => {
     const base = messageOf('base')
     let session = wait(due(messageOf('downwind', 1)), () => true)
-    session = wait(speak(session, session.lineIndex, right(session.lineIndex)), (x) => !x.onAir)
+    session = wait(speak(s, session, session.lineIndex, right(session.lineIndex)), (x) => !x.onAir)
     expect(nextMessage(s, session)).toBe(base)
-    session = speak(session, base, right(base))
+    session = speak(s, session, base, right(base))
     expect(kinds(session)).toEqual(['early'])
     expect(session.onAir?.passed).toBe(false)
     session = wait(session, (x) => x.openSinceT !== undefined && !x.onAir)
     expect(session.lineIndex).toBe(base)
     expect(session.log.at(-1)!.who).toBe('pilot')
-    expect(flyLiveOn(s, speak(session, base, right(base))).faults).toHaveLength(1)
+    expect(flyLiveOn(s, speak(s, session, base, right(base))).faults).toHaveLength(1)
   })
   it('counts a late message once, and the tower still answers it', () => {
     const base = messageOf('base')
     let session = wait(due(base), (x) => x.late)
     expect(kinds(session)).toEqual(['late'])
-    session = wait(speak(session, base, right(base)), (x) => x.log.at(-1)!.who === 'tower')
+    session = wait(speak(s, session, base, right(base)), (x) => x.log.at(-1)!.who === 'tower')
     expect(session.log.at(-1)!.line).toBe(base + 1)
     expect(session.faults).toMatchObject([{ kind: 'late', line: base, saidLate: true }])
   })
@@ -111,7 +111,7 @@ describe('the windows', () => {
   it('does not mistake a message composed for the previous exchange for the present one', () => {
     const old = messageOf('downwind', 1)
     let session = wait(due(old), (x) => x.lineIndex === messageOf('base'))
-    session = speak(session, old, right(old))
+    session = speak(s, session, old, right(old))
     expect(session.onAir!.passed).toBe(false)
     expect(session.faults).toMatchObject([{ kind: 'late', line: old, saidLate: true }])
   })
@@ -120,22 +120,22 @@ describe('the windows', () => {
 describe('wrong messages', () => {
   it('gets no answer, and may be said again', () => {
     const final = messageOf('final')
-    let session = speak(due(final), final, wrong(final))
+    let session = speak(s, due(final), final, wrong(final))
     expect(kinds(session)).toEqual(['wrong'])
     session = wait(session, (x) => !x.onAir)
     expect(session.lineIndex).toBe(final)
-    session = flyLiveOn(s, speak(session, final, right(final)))
+    session = flyLiveOn(s, speak(s, session, final, right(final)))
     expect(session.phase).toBe('finished')
     expect(kinds(session)).toEqual(['wrong'])
   })
   it('is counted once when the pilot does not correct it', () => {
     const base = messageOf('base')
-    const session = wait(speak(due(base), base, wrong(base)), (x) => x.lineIndex === messageOf('final'))
+    const session = wait(speak(s, due(base), base, wrong(base)), (x) => x.lineIndex === messageOf('final'))
     expect(kinds(session)).toEqual(['wrong'])
   })
   it('waits while somebody talks', () => {
-    const session = speak(due(0), 0, right(0))
-    expect(speak(session, 0, right(0))).toBe(session)
+    const session = speak(s, due(0), 0, right(0))
+    expect(speak(s, session, 0, right(0))).toBe(session)
   })
 })
 
@@ -152,7 +152,7 @@ describe('clearances', () => {
     const final = messageOf('final')
     const stop = wait(due(final), () => false).flight.t
     const session = wait(due(final), (x) => x.flight.t > stop - 1)
-    expect(flyLiveOn(s, speak(session, final, right(final))).phase).toBe('finished')
+    expect(flyLiveOn(s, speak(s, session, final, right(final))).phase).toBe('finished')
   })
   it('lands with a clearance that was not read back', () => {
     const session = wait(due(messageOf('final', 1)), () => false)
@@ -179,11 +179,11 @@ it('leaves the whole time to answer the tower, even when the next call is alread
   // The base call, at the very end of its window.
   let session = due(call)
   for (let next = session; !next.late; next = tickLive(s, next)) session = next
-  session = speak(session, call, right(call))
+  session = speak(s, session, call, right(call))
   session = wait(session, (x) => x.lineIndex === answer && x.openSinceT !== undefined)
   const asked = session.flight.t
   session = wait(session, (x) => x.flight.t >= asked + 11.5)
-  session = speak(session, nextMessage(s, session)!, right(answer))
+  session = speak(s, session, nextMessage(s, session)!, right(answer))
   expect(results(s, session).find((x) => x.line === answer)?.outcome).toBe('right')
   // The final call is still possible afterwards.
   session = wait(session, (x) => !x.onAir && x.openSinceT !== undefined)
@@ -233,7 +233,7 @@ describe('the film', () => {
     let film: Moment<LiveSession>[] = liveFilm.record([], session)
     while (session.phase === 'flying') {
       const message = !session.onAir && session.openSinceT !== undefined && !session.tried ? messages(session.lineIndex) : undefined
-      if (message) session = speak(session, session.lineIndex, message)
+      if (message) session = speak(s, session, session.lineIndex, message)
       else if (session.onAir && session.flight.t - session.onAir.t >= 4) session = lineOver(s, session)
       else session = tickLive(s, session)
       film = liveFilm.record(film, session)

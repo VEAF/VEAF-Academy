@@ -9,10 +9,10 @@ Il y a deux façons de s'entraîner :
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
 
-**État : essai jouable.** Il y a deux exercices, seul dans le circuit :
+**État : essai jouable.** Il y a deux exercices :
 
-- **Tour de piste en auto-information**, à Kobuleti, en A-10C. Personne ne répond au pilote. Il lit la météo, qui donne la piste en service, et annonce ce qu'il fait. L'avion fait ce qui est annoncé : un toucher et un autre tour, ou un complet.
-- **Tour de piste avec une tour**, à Kutaisi, en Cessna 172S. La tour répond au pilote et l'autorise.
+- **Circuit et arrivée en auto-information**, à Kobuleti, en A-10C. Personne n'autorise le pilote : il annonce ce qu'il fait, et l'avion le fait. Il part du parking ou arrive de l'extérieur, de la direction de son choix. Il trouve la piste en service, puis choisit comment rejoindre le circuit : vent arrière, base, finale, verticale ou break. Un autre avion est parfois là : on le voit, on l'entend, et il faut attendre son tour.
+- **Tour de piste avec une tour**, à Kutaisi, en Cessna 172S, seul. La tour répond au pilote et l'autorise.
 
 ![Une erreur en vent traversier : l'avion a viré du mauvais côté, et l'app explique ce qui ne va pas](docs/images/essai-grand-ecran.jpg)
 

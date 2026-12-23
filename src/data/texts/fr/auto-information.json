@@ -713,11 +713,24 @@
               "text": "{station}, {callsign}, à la verticale, je rappelle en début de vent arrière {otherRunway}.",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
+            {
+              "text": "{station}, {callsign}, à la verticale, je rappelle en finale {otherRunway}.",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
+            {
+              "text": "{station}, {callsign}, à la verticale, je rappelle à l'initial {otherRunway} pour un break.",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
             { "text": "{station}, {callsign}, à la verticale.", "why": "Il manque ce que vous allez faire. Les autres doivent savoir par où vous entrez." }
           ],
           "traps": [
             {
               "text": "je rappelle en début de vent arrière {otherRunway}",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
+            { "text": "je rappelle en finale {otherRunway}", "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres." },
+            {
+              "text": "je rappelle à l'initial {otherRunway} pour un break",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
             { "text": "je m'aligne", "why": "Vous êtes en l'air, au-dessus du terrain." }

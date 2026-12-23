@@ -62,9 +62,10 @@ const view = computed(() => {
     minY: Math.min(usual.minY, plane.y) - room,
     maxY: Math.max(usual.maxY, plane.y) + room,
   }
-  // On the airfield, both ends are close to the edges: leave room for their numbers.
-  const width = size.width - (onField.value ? 60 : 0)
-  const scale = Math.min(width / (b.maxX - b.minX), (size.height - top) / (b.maxY - b.minY))
+  // On the airfield, both ends are close to the edges: leave room for their numbers. In the air, for an aircraft.
+  const width = size.width - (onField.value ? 60 : 30)
+  const height = size.height - top - (onField.value ? 0 : 30)
+  const scale = Math.min(width / (b.maxX - b.minX), height / (b.maxY - b.minY))
   const x0 = size.width / 2 - ((b.minX + b.maxX) / 2) * scale
   const y0 = (size.height + top) / 2 + ((b.minY + b.maxY) / 2) * scale
   return { scale, px: (p: Point) => ({ x: x0 + p.x * scale, y: y0 - p.y * scale }) }

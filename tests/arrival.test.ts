@@ -216,13 +216,13 @@ describe('what an arrival may announce', () => {
     expect(offered(alone, 'arrival')).toEqual(['downwind', 'final', 'base', 'break', 'overhead'])
     const lost = flight('07', { from: 'south', weatherKnown: false })
     expect(offered(lost, 'arrival')).toEqual(['overhead'])
-    expect(why(lost, 'arrival', 'je rappelle en finale 07')).toContain('verticale')
+    expect(why(lost, 'arrival', 'je rappelle en finale')).toContain('verticale')
     // Once above the airfield, the pilot has seen the windsock.
     expect(offered(lost, 'overhead')).toEqual(['downwind', 'final', 'base', 'break'])
     const together = flight('07', { from: 'south', weatherKnown: false, others: [{ callsign: colt, before: { call: 0, s: 10 } }] })
     expect(offered(together, 'arrival')).toEqual(['downwind', 'overhead'])
     expect(offered(together, 'overhead')).toEqual(['downwind'])
-    expect(why(together, 'arrival', 'je rappelle en finale 07')).toContain('début de vent arrière')
+    expect(why(together, 'arrival', 'je rappelle en finale')).toContain('début de vent arrière')
   })
   it('refuses the base leg from the other side of the runway', () => {
     for (const { name } of ends) {
@@ -234,6 +234,15 @@ describe('what an arrival may announce', () => {
   })
   it('never gives the runway away to a pilot who has to find it', () => {
     const s = loadScenario(ID)
+    // Nor do the sentences to choose from: both ends of the runway are there, as often or nearly.
+    const others = [{ callsign: colt, before: { call: 0, s: 10 } }]
+    for (const { name } of ends) {
+      for (const [step, x] of [['arrival', { others }], ['arrival', {}], ['overhead', {}], ['overhead', { others }]] as const) {
+        const today = flight(name, { from: 'south', weatherKnown: false, ...x })
+        const count = (end: string) => sentences(today, line(today, step)).filter((m) => m.text.includes(end)).length
+        expect(Math.abs(count('07') - count('25')), step).toBeLessThanOrEqual(1)
+      }
+    }
     for (const id of ['arrival', 'overhead']) {
       const { situation, question } = s.texts.steps[id]!
       expect(situation + question).not.toMatch(/runway|windDeg/)

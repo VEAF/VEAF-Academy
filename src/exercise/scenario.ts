@@ -95,22 +95,24 @@ export const runwayDirections = (field: Airfield) =>
 
 /**
  * The texts of this flight. A choice that would be wrong today, for instance a direct final while somebody
- * is in the circuit, goes with the wrong sentences and the traps, with its explanation.
+ * is in the circuit, goes with the wrong sentences and the traps, with its explanation. Every other one
+ * names the other end of the runway: the list must not give the right one away.
  */
 function textsToday(texts: ExerciseTexts, holds: Record<Need, boolean>): ExerciseTexts {
   const steps = Object.entries(texts.steps).map(([id, step]) => {
     const radio = step.radio?.map((line) => {
       if (line.who !== 'pilot') return line
-      const wrong = line.elements.flatMap((x) => ('choices' in x ? x.choices : [])).flatMap(({ intent, text, needs = {} }) => {
+      const wrong = line.elements.flatMap((x) => ('choices' in x ? x.choices : [])).flatMap(({ intent, text, needs = {} }, i) => {
         const why = (Object.entries(needs) as [Need, string][]).find(([need]) => !holds[need])?.[1]
-        return why ? [{ intent, text, why }] : []
+        const today = (words: string) => (i % 2 ? words.replaceAll('{runway}', '{otherRunway}') : words)
+        return why ? [{ intent, text: today(text), said: today(sentence(line, intent)), why }] : []
       })
       if (!wrong.length) return line
       return {
         ...line,
         elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => !wrong.some((w) => w.intent === c.intent)) } : x)),
-        wrong: [...wrong.map(({ intent, why }) => ({ text: sentence(line, intent), why })), ...line.wrong],
-        traps: [...wrong.map(({ text, why }) => ({ text, why })), ...line.traps],
+        wrong: [...wrong.map(({ said, why }) => ({ text: said, why })), ...line.wrong.filter((x) => !wrong.some((w) => w.said === x.text))],
+        traps: [...wrong.map(({ text, why }) => ({ text, why })), ...line.traps.filter((x) => !wrong.some((w) => w.text === x.text))],
       }
     })
     return [id, radio ? { ...step, radio } : step] as const

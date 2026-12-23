@@ -358,7 +358,7 @@ const lineSchema = z.discriminatedUnion('who', [
     /** Real-time mode: when this message is due. Shown after a mistake only. */
     when: text,
     elements: z.array(elementSchema).min(1),
-    wrong: z.array(z.strictObject({ text, why: text })).min(2).max(3),
+    wrong: z.array(z.strictObject({ text, why: text })).min(2).max(4),
     /** Real-time mode: labels that do not belong in this message. */
     traps: z.array(z.strictObject({ text, why: text })).min(2).max(4),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet. */

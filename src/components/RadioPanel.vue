@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { spokenLine } from '../audio/lines'
+import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
 import { rightMessages } from '../exercise/live'
@@ -46,12 +46,13 @@ const phrases = computed(() =>
 )
 const lastWrong = computed(() => phrases.value.find((p) => p.text === tried.value.at(-1)))
 
-const listen = (intent?: string | null) => props.player.play([spokenLine(props.scenario, props.line, intent)])
+const soundOfLine = (intent?: string | null) => soundOf(props.scenario, lineText(props.scenario, props.line, intent))
+const listen = (intent?: string | null) => props.player.play([soundOfLine(intent)])
 const intentText = (intent?: string | null) => choicesOf(props.line).find((x) => x.intent === intent)?.text
 
 function reveal() {
   revealed.value = true
-  props.player.autoPlay([spokenLine(props.scenario, props.line, usualIntent(props.line, props.intent))])
+  props.player.autoPlay([soundOfLine(usualIntent(props.line, props.intent))])
 }
 function sayAgain() {
   revealed.value = false

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { spokenPart, spokenText } from '../audio/lines'
-import { usePlayer, type Sound } from '../audio/player'
+import { soundOf, soundOfLabels } from '../audio/lines'
+import { usePlayer } from '../audio/player'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { stepAfter } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
+import { keyOf, withKeys } from '../settings/keys'
+import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
@@ -26,6 +28,7 @@ const circuit = circuitCorners(s)
 
 const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
+const { keys } = useSettings()
 const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
 const talkButton = ref<HTMLButtonElement>()
@@ -95,8 +98,7 @@ onBeforeUnmount(() => {
 })
 
 // --- What is heard -----------------------------------------------------------------------------
-const soundOf = ({ who, text, parts }: engine.Transmission): Sound =>
-  parts ? { parts: parts.map((x) => spokenPart(s, x)) } : spokenText(s, who, text)
+const heardAs = (said: engine.Transmission) => (said.parts ? soundOfLabels(s, said.parts) : soundOf(s, said))
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Changes when the exercise jumps to another moment: what was on air there is heard again. */
@@ -106,14 +108,14 @@ watch([() => (shown.value === undefined ? session.value.onAir : undefined), jump
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
-  const heard = await player.autoPlay([soundOf(said)])
+  const heard = await player.autoPlay([heardAs(said)])
   // Not heard: leave the time to read it.
   if (!heard) await pause(Math.max(1500 + 60 * said.text.length - (performance.now() - began), 0))
   await pause(400)
   if (mine === hearing) session.value = engine.lineOver(s, session.value)
 })
 function listen(said: engine.Transmission) {
-  if (shown.value !== undefined || !session.value.onAir) void player.play([soundOf(said)])
+  if (shown.value !== undefined || !session.value.onAir) void player.play([heardAs(said)])
 }
 
 // --- The pilot talks ---------------------------------------------------------------------------
@@ -161,25 +163,28 @@ const canSpeedUp = computed(() => flying.value && !onAir.value && !composing.val
 function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
   if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = rate
 }
-/** Next to each other on a French keyboard. */
-const FAST_KEYS: Record<string, engine.FastSpeed> = { a: 5, z: 10 }
+const fastKeys: Record<string, engine.FastSpeed> = { [keys.fast5]: 5, [keys.fast10]: 10 }
+/** The key held down, by its place: what it writes may change before it is released, with the shift key. */
+let heldKey: string | undefined
 const RELEASES = ['pointerup', 'pointercancel', 'blur'] as const
 function onKey(event: KeyboardEvent) {
-  const key = event.key.toLowerCase()
+  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || document.querySelector('dialog[open]')) return
+  const key = keyOf(event)
   // On a button, Enter already presses it.
-  const free = !(event.target instanceof HTMLElement && event.target.closest('button, a, summary, input'))
-  if (key === 'enter' && free && draft.value?.message && !event.repeat && !document.querySelector('dialog[open]')) return send()
-  if (!(key === 'r' || (FAST_KEYS[key] && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
-  if (document.querySelector('dialog[open]')) return
+  if (key === 'enter' && event.target instanceof HTMLElement && event.target.closest('button, a, summary, input')) return
+  if (key === keys.talk) {
+    if (composing.value) closeTalk()
+    else openTalk()
+  } else if (key === keys.send && draft.value?.message) send()
+  else if (fastKeys[key] && !props.exam) {
+    heldKey = event.code
+    speedUp(fastKeys[key])
+  } else return
   event.preventDefault()
-  if (key === 'r' && composing.value) closeTalk()
-  else if (key === 'r') openTalk()
-  else speedUp(FAST_KEYS[key]!)
 }
 function onKeyUp(event: KeyboardEvent) {
-  const key = event.key.toLowerCase()
-  // The other key may still be held.
-  if ([' ', 'enter'].includes(key) || (fast.value && FAST_KEYS[key] === fast.value)) slowDown()
+  // Another key may still be held.
+  if ([' ', 'Enter'].includes(event.key) || event.code === heldKey) slowDown()
 }
 
 // --- Mistakes ----------------------------------------------------------------------------------
@@ -322,15 +327,15 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           <template v-if="composing">{{ ui.close }}</template>
-          <template v-else-if="draft">{{ held ? ui.talk.busy : ui.talk.send }} <span v-if="!held" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.sendKey }})</span></template>
-          <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span></template>
+          <template v-else-if="draft">{{ held ? ui.talk.busy : ui.talk.send }} <span v-if="!held" class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
+          <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.key, keys) }})</span></template>
         </button>
         <button
           v-for="x in exam ? [] : engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
           :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
           @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
         >
-          ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ ui.fast.keys[x] }}</span>
+          ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ withKeys(ui.fast.keys[x], keys) }}</span>
         </button>
       </div>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { spokenLine, spokenText, type SpokenLine } from '../audio/lines'
+import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
@@ -110,8 +110,8 @@ const praise = computed(() => {
   return { explain: texts.value.options[right.id]!.explain, silence: texts.value.silence }
 })
 const line = computed(() => engine.currentLine(s, session.value))
-const linesOf = ({ route, announced }: Pick<engine.Session, 'route' | 'announced'>, index: number, count?: number): SpokenLine[] =>
-  engine.spokenAt(s, route, index).slice(0, count).map((l) => spokenLine(s, l, announced[index]))
+const linesOf = ({ route, announced }: Pick<engine.Session, 'route' | 'announced'>, index: number, count?: number) =>
+  engine.spokenAt(s, route, index).slice(0, count).map((l) => lineText(s, l, announced[index]))
 const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
 // The session changes at every frame. These numbers do not, nor do the lists made from them.
 const liveStep = computed(() => session.value.stepIndex)
@@ -131,7 +131,8 @@ const exchange = computed(() => {
 })
 /** Time goes too fast here to hear the others: their last calls stay on screen. */
 const heard = computed(() => lastCalls(s, view.value.flight.t).map((x) => ({ who: 'other' as const, ...x })))
-const listenTo = ({ text }: OtherCall) => player.play([spokenText(s, 'other', text)])
+const listenTo = ({ text }: OtherCall) => player.play([soundOf(s, { who: 'other', text })])
+const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight } = session.value
@@ -155,7 +156,7 @@ watch(said, async (now, before) => {
   if (jumping || now.length <= before.length) return
   const fresh = now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst)
   sayAloudFirst = false
-  const heard = await player.autoPlay(fresh)
+  const heard = await player.autoPlay(fresh.map((x) => soundOf(s, x)))
   if (shown.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
   leaveRadioSoon(heard || !fresh.length ? 600 : readingTime(fresh))
 })
@@ -251,7 +252,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
             </div>
           </template>
           <p v-if="praise" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
-          <RadioExchange v-if="exchange.length" :lines="exchange" @listen="(l) => player.play([l])" />
+          <RadioExchange v-if="exchange.length" :lines="exchange" @listen="listen" />
           <p role="status" class="mb-3 text-ink-soft">{{ inFuture ? ui.future : ui.past }}</p>
           <div class="mb-3 grid gap-2">
             <button type="button" class="btn-main" @click="goOnFromHere">{{ inFuture ? ui.skipHere : ui.resumeHere }}</button>
@@ -271,7 +272,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
         </template>
 
         <template v-else-if="session.phase === 'flying'">
-          <RadioExchange v-if="!praise && exchange.length" :lines="exchange" @listen="(l) => player.play([l])" />
+          <RadioExchange v-if="!praise && exchange.length" :lines="exchange" @listen="listen" />
           <template v-if="praise">
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
@@ -296,7 +297,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
-          <RadioExchange v-if="exchange.length" :lines="exchange" aria-live="polite" @listen="(l) => player.play([l])" />
+          <RadioExchange v-if="exchange.length" :lines="exchange" aria-live="polite" @listen="listen" />
           <RadioPanel
             v-if="line" v-model:mode="mode" :scenario="s" :line="line" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"

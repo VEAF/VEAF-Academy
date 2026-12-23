@@ -34,9 +34,23 @@ const phaseSchema = z.strictObject({
 })
 export const phaseNames = ['takeoff', 'climb', 'arrival', 'downwind', 'approach', 'base', 'final'] as const
 
+/** Words on screen, and how the synthetic voice says them. */
+const spokenSchema = z.strictObject({ short: text, spoken: text })
+
+/** The callsigns a pilot chooses from: a name, and a number. */
+export const callsignsSchema = sourced(
+  z.strictObject({
+    names: z.array(spokenSchema).min(2),
+    /** How each number is said, from 1. */
+    numbers: z.array(text).length(9),
+  }),
+)
+
 export const aircraftSchema = z.strictObject({
   id: text,
   name: text,
+  /** What the pilots call it on the radio, for the exercises that say it: `{type}`. */
+  radioName: sourced(spokenSchema).optional(),
   rotateKt: sourced(positive),
   climbFpm: sourced(positive),
   stallCleanKt: sourced(positive),
@@ -216,7 +230,6 @@ export const zones = ['runway', 'entry'] as const
 
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
 const range = z.tuple([z.number(), z.number()])
-const callsignSchema = z.strictObject({ short: text, spoken: text })
 
 /**
  * What follows a step. A name: that step. Several names: the last intention announced on the radio
@@ -236,11 +249,13 @@ export const exerciseSchema = z.strictObject({
   id: text,
   /** Place in the list of exercises. The first one is the default. */
   order: z.number(),
-  aircraft: text,
+  /** The aircraft the pilot may choose. The first one is the default. */
+  aircraft: z.array(text).min(1),
   airfield: text,
   /** Absent when the wind decides: see `weather`. */
   runway: text.optional(),
-  callsign: sourced(callsignSchema),
+  /** `chosen`: the pilot takes one of `callsigns.json`. */
+  callsign: z.union([z.literal('chosen'), sourced(spokenSchema)]),
   /** How the synthetic voice must read some words of the messages. */
   spoken: z.record(text, text).optional(),
   /** Magnetic direction, as a pilot hears it. Absent when it is drawn: see `weather`. */
@@ -280,10 +295,9 @@ export const exerciseSchema = z.strictObject({
       noWeather: z.number().min(0).max(1),
     }),
   ).optional(),
-  /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight. */
+  /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight, with a callsign of `callsigns.json`. */
   traffic: sourced(
     z.strictObject({
-      callsigns: z.array(callsignSchema).min(1),
       /** How often somebody is there, from 0 to 1. */
       share: z.number().min(0).max(1),
     }),
@@ -395,6 +409,7 @@ export const exerciseTextsSchema = z.strictObject({
 export type Ref = z.infer<typeof refSchema>
 export type Sources = z.infer<typeof sourcesSchema>
 export type Aircraft = z.infer<typeof aircraftSchema>
+export type Callsigns = z.infer<typeof callsignsSchema>
 export type PhaseName = (typeof phaseNames)[number]
 export type Airfield = z.infer<typeof airfieldSchema>
 export type AirfieldMap = z.infer<typeof mapSchema>

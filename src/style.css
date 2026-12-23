@@ -53,6 +53,9 @@
   .option {
     @apply mb-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-line px-3 py-2 hover:border-ink has-checked:border-ink has-checked:bg-desk;
   }
+  .field {
+    @apply min-h-11 w-full rounded-md border border-ink bg-paper px-2;
+  }
   /* A piece of a sentence to compose. */
   .tag {
     @apply inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-left;

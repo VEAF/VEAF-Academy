@@ -1,6 +1,6 @@
 {
   "title": "Circuit et arrivée en auto-information",
-  "summary": "Kobuleti, en A-10C. Personne ne vous autorise : vous annoncez ce que vous faites. Du parking ou en arrivée, avec ou sans autres avions.",
+  "summary": "{airfield}, en {aircraft}. Personne ne vous autorise : vous annoncez ce que vous faites. Du parking ou en arrivée, avec ou sans autres avions.",
   "intro": [
     "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec le terrain et votre indicatif.",
@@ -32,7 +32,7 @@
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "un A-10 au parking" },
+            { "role": "Avion et position", "text": "un {type} au parking" },
             { "role": "Salutation", "text": "bonjour" }
           ],
           "wrong": [
@@ -600,7 +600,7 @@
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "un A-10 {from}" },
+            { "role": "Position", "text": "un {type} {from}" },
             {
               "role": "Intention",
               "choices": [
@@ -641,10 +641,10 @@
           ],
           "wrong": [
             {
-              "text": "{station}, {callsign}, un A-10 {from}, je rappelle en début de vent arrière {otherRunway}.",
+              "text": "{station}, {callsign}, un {type} {from}, je rappelle en début de vent arrière {otherRunway}.",
               "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres."
             },
-            { "text": "{station}, {callsign}, un A-10 {from}, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites ce que vous allez faire, et où vous rappellerez." }
+            { "text": "{station}, {callsign}, un {type} {from}, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites ce que vous allez faire, et où vous rappellerez." }
           ],
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." },

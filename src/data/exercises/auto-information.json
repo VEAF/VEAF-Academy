@@ -1,10 +1,10 @@
 {
   "id": "auto-information",
   "order": 1,
-  "aircraft": "a10c",
+  "aircraft": ["a10c"],
   "airfield": "kobuleti",
-  "callsign": { "value": { "short": "Archer 1", "spoken": "Archer unité" }, "ref": { "source": "veaf-radio", "where": "Indicatif des exemples", "match": "exact" } },
-  "spoken": { "A-10": "A dix", "airborne": "èrborne" },
+  "callsign": "chosen",
+  "spoken": { "airborne": "èrborne" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
@@ -22,8 +22,8 @@
     }
   },
   "traffic": {
-    "value": { "callsigns": [{ "short": "Colt 1", "spoken": "Colt unité" }, { "short": "Dodge 1", "spoken": "Dodge unité" }], "share": 0.5 },
-    "ref": { "toValidate": "Indicatifs de la liste de DCS World, choisis pour l'exercice. Les autres avions sont des A-10C, volent le même circuit et ne font que des touchers." }
+    "value": { "share": 0.5 },
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, avec le numéro 1. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers." }
   },
   "endsAt": "parked",
   "steps": [

@@ -4,6 +4,8 @@ import type { PilotLine } from '../data/schema'
 import { compose, labels, sentences, type Message } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import { shuffled } from '../exercise/session'
+import { keyOf, withKeys } from '../settings/keys'
+import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 
 const props = defineProps<{
@@ -25,6 +27,7 @@ const chosen = defineModel<string[]>('chosen', { required: true })
 const phrases = computed(() => shuffled(sentences(props.scenario, props.line), props.seed))
 const pool = computed(() => shuffled(labels(props.scenario, props.line), props.seed))
 
+const { keys } = useSettings()
 const root = ref<HTMLElement>()
 const rate = computed(() => String(props.rate).replace('.', ','))
 
@@ -38,7 +41,13 @@ function send() {
 
 function onKey(event: KeyboardEvent) {
   if (event.ctrlKey || event.altKey || event.metaKey) return
-  if (event.key === 'Escape') return emit('close')
+  const key = keyOf(event)
+  // On a button, Enter already presses it.
+  if (key === 'enter' && event.target instanceof HTMLButtonElement) return
+  if (key === keys.close) {
+    event.preventDefault()
+    return emit('close')
+  }
   // `code` too: on a French keyboard, a digit of the top row needs the shift key.
   const digit = Number(/^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1] ?? 0)
   if (props.level === 'choose') {
@@ -48,9 +57,8 @@ function onKey(event: KeyboardEvent) {
   }
   const label = digit && pool.value[digit - 1]
   if (label) toggle(label)
-  else if (event.key === 'Backspace') chosen.value = chosen.value.slice(0, -1)
-  // On a button, Enter already presses it.
-  else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) send()
+  else if (key === keys.undo) chosen.value = chosen.value.slice(0, -1)
+  else if (key === keys.send) send()
   else return
   event.preventDefault()
 }
@@ -98,7 +106,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     </template>
     <p class="mt-2 text-sm text-ink-soft">
       {{ format(ui.talk.slow, { rate }) }}
-      <span class="max-lg:hidden">{{ level === 'choose' ? ui.talk.keys : ui.talk.keysCompose }}</span>
+      <span class="max-lg:hidden">{{ withKeys(level === 'choose' ? ui.talk.keys : ui.talk.keysCompose, keys) }}</span>
     </p>
   </section>
 </template>

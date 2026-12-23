@@ -1,0 +1,18 @@
+{
+  "value": {
+    "names": [
+      { "short": "Archer", "spoken": "Archer" },
+      { "short": "Arctic", "spoken": "Arctique" },
+      { "short": "Astro", "spoken": "Astro" },
+      { "short": "Nickel", "spoken": "Nickel" },
+      { "short": "Nitro", "spoken": "Nitro" },
+      { "short": "Ninja", "spoken": "Ninja" },
+      { "short": "Pinder", "spoken": "Pinder" },
+      { "short": "Bengal", "spoken": "Bengale" },
+      { "short": "Blade", "spoken": "Bléïde" },
+      { "short": "Gordon", "spoken": "Gordon" }
+    ],
+    "numbers": ["unité", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"]
+  },
+  "ref": { "source": "veaf-radio", "where": "Liste des patrouilles de la VEAF. « 1 » se dit « unité »", "match": "exact" }
+}

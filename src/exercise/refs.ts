@@ -1,3 +1,4 @@
+import { callsigns } from '../data'
 import type { Ref } from '../data/schema'
 import { intentsOf } from './route'
 import { flapsName, sentence, type Scenario } from './scenario'
@@ -35,7 +36,10 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
-    { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
+    e.callsign === 'chosen'
+      ? { about: `Indicatifs : ${callsigns.value.names.map((x) => x.short).join(', ')}`, ref: callsigns.ref }
+      : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
+    ...(a.radioName ? [{ about: `${a.name} : « ${a.radioName.value.short} » à la radio`, ref: a.radioName.ref }] : []),
   ]
   if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
   if (e.weather) {
@@ -46,7 +50,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     const { startNm, nearNm, zoneNm, cruiseFt, overheadFt } = e.arrival.value
     list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit. Sortie de zone à ${zoneNm} NM`, ref: e.arrival.ref })
   }
-  if (e.traffic) list.push({ about: `Trafic : ${e.traffic.value.callsigns.map((x) => x.short).join(' et ')}, qui font des touchers`, ref: e.traffic.ref })
+  if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers`, ref: e.traffic.ref })
   if (e.ground) list.push({ about: `${f.name} : roulage, taxiway et parking`, ref: e.ground.ref })
   for (const [runway, circuit] of Object.entries(f.circuits)) {
     if (e.runway && e.runway !== runway) continue

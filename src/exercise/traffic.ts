@@ -9,7 +9,7 @@ import { turnTo } from '../sim/geo'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
-import { sentence, startState, type Other, type Scenario } from './scenario'
+import { callsignOf, sentence, startState, type Other, type Scenario } from './scenario'
 
 /** What another pilot says. */
 export interface OtherCall {
@@ -164,7 +164,7 @@ export function busy(s: Scenario, zone: Zone, t: number): boolean {
   })
 }
 
-/** Everything the others may say, for the sounds. */
+/** Everything the others may say, with one callsign, for the sounds: the callsign has its own sound. */
 export function everyCall(s: Scenario): string[] {
   const { traffic, steps } = s.exercise
   if (!traffic) return []
@@ -174,5 +174,5 @@ export function everyCall(s: Scenario): string[] {
   // All the calls of the first lap, and the ones after a touch.
   for (let t = film.states.length + 60; film.calls.length < steps.length; t += 60) film.upTo(t)
   const texts = [...new Set(film.calls.map((x) => x.text))]
-  return traffic.value.callsigns.flatMap(({ short }) => texts.map((x) => s.fill(x, { callsign: short })))
+  return texts.map((x) => s.fill(x, { callsign: callsignOf().short }))
 }

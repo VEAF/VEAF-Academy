@@ -229,7 +229,7 @@ describe('what the pilot announces', () => {
 
 describe('the messages', () => {
   const pilot = script(s).flatMap((x) => (x.who === 'pilot' ? [x.line] : []))
-  const plan = pilot.find((line) => rightMessages(s, line).length === 2)!
+  const plan = pilot.find((line) => rightMessages(s, line).some((x) => x.intent === 'touch'))!
 
   it('are the ones of the VEAF, on both runways', () => {
     for (const sc of everyRunway(ID)) {
@@ -265,10 +265,10 @@ describe('the messages', () => {
   it('« airborne » alone keeps the aircraft in the circuit, after the take-off and after a touch', () => {
     let session = startLive(s)
     while (session.phase === 'flying') {
-      const line = pilotLine(s, session.lineIndex, wholeRouteOf(s, session))
       if (session.onAir) session = lineOver(s, session)
       else if (session.openSinceT === undefined) session = tickLive(s, session)
       else {
+        const line = pilotLine(s, session.lineIndex, wholeRouteOf(s, session))
         const alone = rightMessages(s, line).find((x) => x.intent === null)
         const lap = laps(session.route).at(-1)
         session = speak(s, session, session.lineIndex, alone ?? rightMessage(s, line, lap === 1 ? 'touch' : 'stop'))

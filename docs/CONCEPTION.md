@@ -159,7 +159,7 @@ Il décolle après le collationnement, ou à la fin du délai si le pilote l'oub
 Sans autorisation d'atterrir, l'exercice s'arrête à 200 ft du sol.
 
 **L'examen blanc.**
-Le nom de l'étape, le circuit de référence et le texte des messages sont cachés.
+Le nom de l'étape, le circuit et le texte des messages sont cachés.
 Le texte s'affiche seulement si le son est coupé ou en panne.
 
 **Les étiquettes.**
@@ -187,12 +187,13 @@ Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 - **Nombre de tours** : libre.
 - **Changement d'avis** : permis entre la vent arrière et la finale.
 - **« Pour un complet »** : jamais « atterrissage complet ».
-- **« Je remets les gaz »** : réservé à une approche interrompue. Après un toucher, le pilote dit « je reste dans le circuit ».
+- **« Je remets les gaz »** : réservé à une approche interrompue. Après un toucher, le pilote dit « airborne ».
 - **« Piste dégagée »** : seulement une fois l'avion sorti de la piste.
 
 **Les annonces.**
 Les moments viennent de l'arrêté du 12 juillet 2019, § 8.2, cité par l'info sécurité DGAC 2022/02.
 La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VEAF.
+« Airborne » est obligatoire après chaque envol, toucher compris. « Je reste dans le circuit » est facultatif : après « airborne » seul, l'avion reste dans le circuit, et le message suivant dit la suite.
 
 | Moment | Annonce, après le terrain et l'indicatif | Phrase |
 |---|---|---|
@@ -200,11 +201,10 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Avant de rouler | « je roule pour la 07 » | VEAF |
 | Point d'attente | « point d'attente 07, je m'aligne » | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
-| Après le décollage | « airborne, je reste dans le circuit » | « airborne » à valider, le reste de la VEAF |
+| Après le décollage ou un toucher | « airborne », ou « airborne, je reste dans le circuit » | VEAF |
 | Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
 | Base | « base 07 » | à valider |
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
-| Après un toucher | « je reste dans le circuit » | VEAF |
 | Hors de la piste | « piste dégagée » | VEAF |
 | Avant de rouler | « je roule pour le parking » | VEAF |
 
@@ -215,8 +215,10 @@ Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
 - **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Au parking et au roulage, il montre le terrain, pas le circuit.
+- **Circuit sur la carte** : un rectangle, demandé par la VEAF. Ses coins viennent de la piste, du côté du circuit, de l'écartement et de l'endroit où l'avion vole le vent traversier et la base. C'est un schéma : l'avion ne le suit pas, et son vrai trajet se dessine par-dessus.
 - **Descente** : seulement en finale, sur une pente de 3°. À 3 NM de la piste, l'avion garde 1 060 ft en vent arrière et en base : s'il descendait avant, la finale serait trop plate.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
+- **Intention facultative** : `optional`, dans les données, dit qu'un message est juste aussi sans son intention.
 - **« Je rappelle en sortie de zone »** : il suffira d'ajouter une intention et ses étapes. L'app ne propose pas ce choix tant qu'il ne mène nulle part.
 - **Finale oubliée** : l'avion fait ce qui était annoncé en vent arrière. Si rien n'était annoncé, il fait un complet.
 - **Message faux ou trop tôt** : il n'annonce rien. L'avion garde l'intention d'avant.
@@ -241,6 +243,8 @@ Ils restent à valider.
 ### Lot suivant : le départ et l'arrivée
 
 Décrit par la VEAF le 2026-12-23, pas encore codé.
+
+Après « airborne » seul, le pilote pourra annoncer son départ tant que le virage en vent traversier n'a pas commencé.
 
 **Le départ.**
 
@@ -287,6 +291,11 @@ Ce travail ne couvre que les communications radio.
 Les procédures et leurs schémas animés sont décrits plus haut.
 
 ## Le risque principal : la reconnaissance vocale
+
+Avec la voix, l'app devra accepter plusieurs constructions d'un même message.
+« Kobuleti, Archer 1, bonjour » vaut « Kobuleti, bonjour de Archer 1 ».
+Elle vérifiera les informations présentes, pas l'ordre des mots.
+Au niveau 2, l'ordre des étiquettes reste imposé pour l'instant.
 
 Premières mesures de la session qui a préparé le prototype, avec le glossaire donné en aide.
 Le seuil visé est de 90 % d'éléments justes.

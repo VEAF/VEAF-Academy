@@ -36,6 +36,10 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
+    ...(e.arrival && f.zone ? [{ about: `${f.name} : limite de la zone de contrôle`, ref: f.zone.ref }] : []),
+    ...(e.arrival && f.reportingPoints
+      ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => x.name).join(', ')}`, ref: f.reportingPoints.ref }]
+      : []),
     e.callsign === 'chosen'
       ? { about: `Indicatifs : ${callsigns.value.names.map((x) => x.short).join(', ')}`, ref: callsigns.ref }
       : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
@@ -47,8 +51,8 @@ export function allRefs(s: Scenario): NamedRef[] {
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
   }
   if (e.arrival) {
-    const { startNm, nearNm, zoneNm, cruiseFt, overheadFt } = e.arrival.value
-    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit. Sortie de zone à ${zoneNm} NM`, ref: e.arrival.ref })
+    const { startNm, nearNm, cruiseFt, overheadFt } = e.arrival.value
+    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit`, ref: e.arrival.ref })
   }
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers`, ref: e.traffic.ref })
   if (e.ground) list.push({ about: `${f.name} : roulage, taxiway et parking`, ref: e.ground.ref })

@@ -61,6 +61,9 @@ export interface Scenario {
   weatherKnown: boolean
   others: Other[]
   runwayLengthM: number
+  /** Limit of the control zone, and points where pilots report: absent from the data of some airfields. */
+  zone?: Point[]
+  reportingPoints: (Point & { name: string })[]
   /** +1 when the circuit is on the right of the runway in use, -1 on the left. */
   circuitSign: 1 | -1
   /** Same thing for the apron. */
@@ -100,11 +103,16 @@ const TURN_MARGIN = 1.1
 
 const halfTurn = (plane: Aircraft) => 2 * turnRadius(plane.phases.downwind.value.speedKt, plane.bankDeg.value) * TURN_MARGIN
 
+/** Every place of an airfield is measured from the middle of its runway. */
+function placeOn(field: Airfield): (place: { lat: number; lon: number }) => Point {
+  const [a, b] = field.runway.value.ends
+  return ({ lat, lon }) => project(lat, lon, (a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
+}
+
 /** The two ends of a runway: thresholds, and true directions. */
 function runwayEnds(field: Airfield): { name: string; axis: Axis; lengthM: number }[] {
   const ends = field.runway.value.ends
-  const middle = { lat: (ends[0].lat + ends[1].lat) / 2, lon: (ends[0].lon + ends[1].lon) / 2 }
-  const [a, b] = ends.map((x) => project(x.lat, x.lon, middle.lat, middle.lon)) as [Point, Point]
+  const [a, b] = ends.map(placeOn(field)) as [Point, Point]
   return [[a, b], [b, a]].map(([threshold, far], i) => {
     const dx = far!.x - threshold!.x
     const dy = far!.y - threshold!.y
@@ -199,7 +207,6 @@ export function buildScenario(
     airfield: field.name,
     from: fromWords[from],
     ...(arrival && {
-      zone: String(arrival.zoneNm),
       overhead: (patternAltitudeFt + arrival.overheadFt).toLocaleString('fr-FR').replace(/\s/g, ' '),
       cruise: (patternAltitudeFt + arrival.cruiseFt).toLocaleString('fr-FR').replace(/\s/g, ' '),
     }),
@@ -232,6 +239,8 @@ export function buildScenario(
     weatherKnown: flight.weatherKnown,
     others: flight.others,
     runwayLengthM: used.lengthM,
+    zone: field.zone?.value.corners.map(placeOn(field)),
+    reportingPoints: (field.reportingPoints?.value ?? []).map((x) => ({ name: x.name, ...placeOn(field)(x) })),
     circuitSign: circuitSide === 'right' ? 1 : -1,
     apronSign: apronSide === 'right' ? 1 : -1,
     patternAltitudeFt,

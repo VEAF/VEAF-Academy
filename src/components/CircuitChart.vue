@@ -49,11 +49,31 @@ const TAXIING_KT = 40
 /** The circuit is not drawn on the ground: it does not fit on the airfield. */
 const onField = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
+const zone = s.zone
+/** The control zone and its reporting points: only an exercise that leaves the circuit needs them. */
+const around = s.exercise.arrival && zone && bounds([...zone, ...s.reportingPoints])
+/** The chart opens onto them little by little, while the aircraft moves away from the circuit. From 0 to 1. */
+const opening = computed(() => {
+  if (!around) return 0
+  const { x, y } = props.flight
+  const away = Math.max(usualCircuit.minX - x, x - usualCircuit.maxX, usualCircuit.minY - y, y - usualCircuit.maxY)
+  return clamp((away - 500) / 1500, 0, 1)
+})
+const towards = (from: number, to: number) => from + (to - from) * opening.value
+
 /** Metres to pixels. Zooms out when a mistake takes the aircraft off the chart. */
 const view = computed(() => {
   const plane = props.flight
-  const room = onField.value ? 100 : 500
-  const usual = onField.value ? field!.bounds : usualCircuit
+  // Room for the names of the reporting points too.
+  const room = towards(onField.value ? 100 : 500, 1800)
+  const near = onField.value ? field!.bounds : usualCircuit
+  const wide = around ?? near
+  const usual = {
+    minX: towards(near.minX, Math.min(near.minX, wide.minX)),
+    maxX: towards(near.maxX, Math.max(near.maxX, wide.maxX)),
+    minY: towards(near.minY, Math.min(near.minY, wide.minY)),
+    maxY: towards(near.maxY, Math.max(near.maxY, wide.maxY)),
+  }
   // On a narrow chart, the wind label would cover the circuit.
   const top = size.width < 480 ? 40 : 0
   const b = {
@@ -115,8 +135,22 @@ const strip = computed(() => {
   return { start, end, width, names }
 })
 
+/** Written inside the zone, along the side in sight that is the farthest above or below the circuit. */
+const zoneName = computed(() => {
+  if (!zone) return undefined
+  const centre = (points: Point[]) => ({ x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length })
+  const circuit = centre(props.circuit)
+  const middle = view.value.px(centre(zone))
+  return zone
+    .map((corner, i) => centre([corner, zone.at(i - 1)!]))
+    .sort((a, b) => Math.abs(b.y - circuit.y) - Math.abs(a.y - circuit.y))
+    .map(view.value.px)
+    .map(({ x, y }) => ({ x: x + Math.sign(middle.x - x) * 8, y: y + Math.sign(middle.y - y) * 20 }))
+    .find(({ x, y }) => x > 60 && x < size.width - 60 && y > 15 && y < size.height - 15)
+})
+
 /** On a smaller circuit, seen from far away, the names would cover each other. */
-const LABELS_PX = 50
+const LABELS_PX = 100
 const labels = computed(() => {
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
   const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
@@ -148,6 +182,16 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
     <svg v-if="size.width" :width="size.width" :height="size.height" role="img" :aria-label="ui.chart" class="absolute inset-0">
       <path :d="path(land)" class="fill-land stroke-[#6d9db8]" stroke-width="1.5" />
       <path v-for="(river, i) in rivers" :key="i" :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
+
+      <g v-if="zone && opening" :opacity="opening">
+        <path :d="`${path(zone)}Z`" class="fill-none stroke-zone" stroke-width="8" stroke-opacity="0.2" />
+        <path :d="`${path(zone)}Z`" class="fill-none stroke-zone" stroke-width="2" />
+        <g v-for="p in s.reportingPoints" :key="p.name" :transform="`translate(${view.px(p).x} ${view.px(p).y})`">
+          <path d="M0 -8 L7 5 L-7 5 Z" class="fill-zone stroke-white" stroke-width="1" />
+          <text y="20" class="chart-text zone-text">{{ p.name }}</text>
+        </g>
+        <text v-if="zoneName" :x="zoneName.x" :y="zoneName.y" dy="0.35em" class="chart-text zone-text">{{ ui.zone }}</text>
+      </g>
 
       <path
         v-if="showCircuit && !onField" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft"
@@ -221,4 +265,5 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
   text-anchor: middle;
   font-size: 13px;
 }
+.zone-text { fill: var(--color-zone); }
 </style>

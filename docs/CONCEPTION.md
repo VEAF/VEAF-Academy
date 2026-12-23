@@ -129,8 +129,7 @@ Elle est comptée en secondes de vol : ralentir le temps laisse donc plus de tem
 | Message | Début | Fin |
 |---|---|---|
 | Prêt au départ | dès le début | 30 s plus tard |
-| Début de vent arrière, en arrivée | 10 secondes avant d'y être |
-| Vent arrière | sortie du virage, à 30° près |
+| Vent arrière | sortie du virage, à 30° près | travers du seuil |
 | Base | sortie du virage, à 30° près | dernier virage |
 | Finale | sortie du dernier virage, à 30° près, à moins de trois quarts d'un rayon de virage de l'axe | 200 ft du sol |
 | Piste dégagée | bord de la piste passé | 20 s plus tard |
@@ -203,7 +202,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Point d'attente | « point d'attente 07, je m'aligne » | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
-| Limite de la zone | « sortie de zone » | à valider |
+| Limite de la zone de contrôle, tracée sur la carte | « sortie de zone » | à valider |
 | Arrivée | « un A-10 au nord, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
 | Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
@@ -237,6 +236,8 @@ Ils restent à valider.
 | Point d'attente | dernier virage du taxiway |
 | Aligné | entrée sur la piste |
 | Après le décollage, après un toucher | les roues quittent le sol |
+| Limite de la zone | 10 secondes avant de la passer |
+| Début de vent arrière, en arrivée | 10 secondes avant d'y être |
 | Vent arrière | sortie du virage, à 30° près |
 | Base | 5 secondes avant le virage |
 | Finale | sortie du dernier virage, à 30° près |
@@ -310,7 +311,11 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Descendre quand la place est prise** : l'erreur est comptée au début de la descente. « Réessayer » ramène dans le virage, là où l'appel du 360 s'ouvre.
 - **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.
 - **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
-- **Distances** : la zone fait 5 NM. Une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un départ fait demi-tour à 13 NM.
+- **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
+- **La hauteur de la zone** : la carte l'arrête à 2 500 ft. Un départ monte à 3 060 ft, et en sort donc aussi par le haut. L'exercice ne retient que la limite vue de dessus : à valider.
+- **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. Ce sont des repères. Leur emploi dans les phrases viendra plus tard, comme les points « Initial 07 » et « Initial 25 », que la carte dessine sans coordonnées.
+- **Sur la carte de l'app**, la zone et les points apparaissent dès que l'avion s'éloigne du circuit, en même temps que la vue s'élargit. Le pilote les a sur sa propre carte : ce n'est pas lui souffler le moment.
+- **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un départ fait demi-tour à 13 NM.
 - **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
@@ -329,7 +334,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 
 Demande de David du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif, l'avion et les touches, et d'autres réglages plus tard.
 
-- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Pinder, Bengal, Blade, Gordon), et un numéro de 1 à 9. « 1 » se dit « unité ». Il vaut pour l'auto-information. À Kutaisi, le Cessna garde son immatriculation.
+- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal, Blade), et un numéro de 1 à 9. « 1 » se dit « unité ». Il vaut pour l'auto-information. À Kutaisi, le Cessna garde son immatriculation.
 - **Avion** : parmi ceux que l'exercice accepte. En auto-information, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
 - **Son et effet radio** : les mêmes réglages que pendant le vol.

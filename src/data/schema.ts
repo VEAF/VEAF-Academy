@@ -101,6 +101,10 @@ export const airfieldSchema = z.strictObject({
   circuits: z.record(text, sourced(z.strictObject({ side }))),
   patternHeightFt: sourced(positive),
   downwindSpacingM: sourced(positive),
+  /** Limit of the control zone on the chart, seen from above. */
+  zone: sourced(z.strictObject({ corners: z.array(latLon).min(3) })).optional(),
+  /** Named as on the chart of the airfield. */
+  reportingPoints: sourced(z.array(latLon.extend({ name: text })).min(1)).optional(),
   /** Name of a file in `maps/`. */
   map: text,
 })
@@ -159,6 +163,8 @@ export const eventNames = [
   'parked',
   /** Leaving, at the edge of the zone. */
   'zoneLimit',
+  /** About to cross it. */
+  'nearZoneLimit',
   /** Leaving, far enough to turn back for an arrival. */
   'farAway',
   /** Flying towards the airfield, before the place where the pilot joins one way or another. */
@@ -301,7 +307,6 @@ export const exerciseSchema = z.strictObject({
       startNm: positive,
       /** The pilot has said how they join before this distance. */
       nearNm: positive,
-      zoneNm: positive,
       /** A pilot who leaves turns back there. */
       farNm: positive,
       cruiseFt: positive,

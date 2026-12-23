@@ -1,6 +1,6 @@
 import type { EventName } from '../data/schema'
-import { flapLimit, headingForTrack, heightFt, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
-import { FT_TO_M, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
+import { flapLimit, groundVelocity, headingForTrack, heightFt, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { atEntry, DESCENT_S, entryTime, fromField } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
@@ -23,6 +23,8 @@ const AHEAD_S = 75
 const NEAR_ENTRY_S = 10
 /** Almost above the airfield: from this height, the pilot already sees the windsock. */
 const OVER_FIELD_M = 2500
+/** A pilot who leaves calls while reaching the limit of the control zone. */
+const NEAR_ZONE_S = 10
 const LONG_FINAL_M = 5 * NM_TO_M
 /** Usual place of the initial point, from the threshold. */
 const INITIAL_M = 3 * NM_TO_M
@@ -37,6 +39,17 @@ function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance
 function arrivalOf(s: Scenario) {
   if (!s.exercise.arrival) throw new Error(`${s.exercise.id} has no arrival`)
   return s.exercise.arrival.value
+}
+
+function zoneOf(s: Scenario): Point[] {
+  if (!s.zone) throw new Error(`${s.airfield.id} has no control zone`)
+  return s.zone
+}
+
+/** Where the aircraft will be in so many seconds, straight on. */
+function ahead(s: Scenario, state: FlightState, seconds: number): Point {
+  const v = groundVelocity(state, s.world.wind)
+  return { x: state.x + v.x * seconds, y: state.y + v.y * seconds }
 }
 
 /** Room needed to turn onto a line, matching how the flight model joins it. */
@@ -121,7 +134,9 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'parked':
       return stoppedAt(state, places(s).parking)
     case 'zoneLimit':
-      return fromField(s, state).m >= arrivalOf(s).zoneNm * NM_TO_M
+      return !inside(zoneOf(s), state)
+    case 'nearZoneLimit':
+      return !inside(zoneOf(s), ahead(s, state, NEAR_ZONE_S))
     case 'farAway':
       return fromField(s, state).m >= arrivalOf(s).farNm * NM_TO_M
     case 'inbound':

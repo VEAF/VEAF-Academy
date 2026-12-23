@@ -16,7 +16,7 @@
     "ref": { "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kobuleti. La vitesse de roulage est estimée." }
   },
   "arrival": {
-    "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "zoneNm": 5, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35 },
+    "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35 },
     "ref": {
       "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Les vraies limites de la zone de Kobuleti ne sont pas reprises."
     }
@@ -259,7 +259,7 @@
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "afterS": 40 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 40 secondes après la limite de la zone." } }],
+      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délais choisis pour l'exercice : de 10 secondes avant la limite de la zone à 30 secondes après." } }],
       "next": "arrival"
     },
     {

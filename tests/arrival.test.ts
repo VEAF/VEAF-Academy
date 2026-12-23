@@ -9,7 +9,7 @@ import {
 } from '../src/exercise/live'
 import { busy, othersAt } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
-import { KT_TO_MS, turnTo } from '../src/sim/geo'
+import { inside, KT_TO_MS, turnTo } from '../src/sim/geo'
 
 const ID = 'auto-information'
 const NM = 1852
@@ -136,6 +136,31 @@ describe('a departure', () => {
     x = flyLive(s, { arrival: 'downwind' }, undefined, x)
     expect(ids(s, x)).toContain('zone-exit')
     expect(x.faults).toEqual([])
+  })
+  it.each(ends)('ends at the limit of the control zone drawn on the chart, runway $name', ({ name }) => {
+    const s = flight(name, { start: 'parking' })
+    const zone = s.zone!
+    expect(inside(zone, { x: 0, y: 0 })).toBe(true)
+    expect(s.reportingPoints.map((p) => [p.name, inside(zone, p)])).toEqual([['Black Sea', false], ['North-East', false], ['East', false], ['South', false]])
+    let x = alone(s)
+    while (x.openSinceT === undefined) x = tickLive(s, x)
+    x = lineOver(s, speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), 'leave')))
+    const exit = s.exercise.steps.findIndex((step) => step.id === 'zone-exit')
+    const atExit = () => script(s, wholeRouteOf(s, x))[x.lineIndex]?.id.step === exit
+    while (!atExit() || x.openSinceT === undefined) x = tickLive(s, x)
+    // Accepted a little before the line.
+    const opens = x.flight.t
+    expect(inside(zone, x.flight)).toBe(true)
+    const said = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x))))
+    expect(said.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer 1, sortie de zone.', passed: true })
+    while (inside(zone, x.flight)) x = tickLive(s, x)
+    const crossed = x.flight.t
+    expect(crossed - opens).toBeGreaterThan(8)
+    expect(crossed - opens).toBeLessThan(12)
+    // And a little after it.
+    while (!x.faults.length) x = tickLive(s, x)
+    expect(x.flight.t - crossed).toBeGreaterThan(28)
+    expect(x.flight.t - crossed).toBeLessThan(32)
   })
   it('« airborne » alone keeps the aircraft in the circuit, and nobody blames the pilot', () => {
     const s = flight('07', { start: 'parking' })
@@ -540,10 +565,10 @@ describe('the draw', () => {
   it('never gives the flight of the pilot to somebody else, and may give any other one', () => {
     const flights = (name: string) =>
       new Set(seeds.map((x) => draw(x, { start: 'arrival', from: 'any', traffic: 'some', callsign: { name, number: 4 } }).others[0]!.callsign.short))
-    expect(flights('Archer').size).toBe(9)
+    expect(flights('Archer').size).toBe(7)
     expect(flights('Archer')).not.toContain('Archer 1')
-    expect(flights('Gordon')).toContain('Archer 1')
-    expect(flights('Gordon')).not.toContain('Gordon 1')
+    expect(flights('Blade')).toContain('Archer 1')
+    expect(flights('Blade')).not.toContain('Blade 1')
   })
   it('takes the callsign of the pilot everywhere, and the default one when it is unknown', () => {
     const as = (name: string, number: number) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name, number }, aircraft: 'none' })

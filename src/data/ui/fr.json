@@ -145,6 +145,7 @@
   "wind": "Vent {deg}° / {kt} kt",
   "north": "Nord",
   "parking": "Parking",
+  "zone": "Zone de contrôle",
   "legs": { "upwind": "Montée initiale", "crosswind": "Vent traversier", "downwind": "Vent arrière", "base": "Base", "final": "Finale" },
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",

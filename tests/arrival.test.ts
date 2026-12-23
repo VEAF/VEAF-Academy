@@ -575,7 +575,7 @@ describe('the draw', () => {
     const s = as('Nitro', 7)
     expect(s.interpolate(JSON.stringify(s.texts))).toContain('Kobuleti, Nitro 7, ')
     expect(s.interpolate(JSON.stringify(s.texts))).not.toContain('Archer')
-    expect(as('Enfield', 12)).toMatchObject({ callsign: { short: 'Archer 1', spoken: 'Archer unité' }, aircraft: { id: 'a10c' } })
+    expect(as('Enfield', 12)).toMatchObject({ callsign: { short: 'Archer 1', spoken: 'Artcheur unité' }, aircraft: { id: 'a10c' } })
     expect(newFlight('tour-de-piste', Math.random, { start: 'parking', from: 'any', traffic: 'any', callsign: { name: 'Nitro', number: 7 } }).callsign.short).toBe('F-BX')
   })
   it('comes from where the pilot asks, or from anywhere', () => {

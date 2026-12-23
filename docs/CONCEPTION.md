@@ -177,7 +177,7 @@ Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 - **Terrain et avion** : Kobuleti, en A-10C, du parking au parking. Un autre avion est parfois dans le circuit.
 - **Vitesses** : 200 kt en début de vent arrière, 180 kt une fois le train et les volets sortis, 180 kt en base, 140 kt en finale.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
-- **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer 1 » à l'écran, « Archer unité » à l'oral. « Archer leader » servira dans le lot avec des ailiers.
+- **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer 1 » à l'écran, « Archer unité » à l'oral, avec la prononciation américaine. « Archer leader » servira dans le lot avec des ailiers.
 - **Forme du circuit** : un rectangle, avec une vraie ligne droite en vent traversier et en base.
 - **Hauteur du circuit** : toujours 1 000 ft au-dessus du sol, soit 1 060 ft d'altitude à Kobuleti. La carte de DCS écrit 1500.
 - **Inclinaison** : 30° au maximum. Un demi-tour à 200 kt prend donc environ 2 NM.
@@ -358,8 +358,8 @@ L'app enchaîne donc quatre morceaux, comme les étiquettes du niveau 2 : le ter
 | Solution | Fichiers des deux exercices |
 |---|---|
 | Avant, avec un seul indicatif pour le pilote | 510 (11,4 Mo) |
-| La patrouille et le numéro à part (retenue) | 502 (8 Mo) |
-| Un son par indicatif complet, soit 90 | environ 640 |
+| La patrouille et le numéro à part (retenue) | 494 (8 Mo) |
+| Un son par indicatif complet, soit 72 | environ 600 |
 
 Couper aussi le reste de la phrase à chaque virgule donnerait environ 340 fichiers, mais une phrase plus hachée.
 

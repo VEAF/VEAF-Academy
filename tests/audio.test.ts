@@ -66,6 +66,6 @@ describe('a callsign that the pilot chooses', () => {
   })
   it('adds no other sound: each one needs the same files', () => {
     const files = (x: typeof s) => new Set(allSpokenLines(x).map((line) => soundFile(line, true)))
-    expect(files(s)).toEqual(files(as('Gordon', 9)))
+    expect(files(s)).toEqual(files(as('Blade', 9)))
   })
 })

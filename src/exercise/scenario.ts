@@ -42,6 +42,8 @@ const noBreak = (text: string) =>
 /** A half turn at the speed of the downwind leg must fit between that leg and the runway, with this margin. */
 const TURN_MARGIN = 1.1
 
+const halfTurn = (plane: Aircraft) => 2 * turnRadius(plane.phases.downwind.value.speedKt, plane.bankDeg.value) * TURN_MARGIN
+
 /** The two ends of a runway: thresholds, and true directions. */
 function runwayEnds(field: Airfield): { name: string; axis: Axis; lengthM: number }[] {
   const ends = field.runway.value.ends
@@ -82,7 +84,7 @@ export function buildScenario(
   const gear = plane.gear.value
   const patternAltitudeFt = Math.round((field.elevationFt.value + field.patternHeightFt.value) / 100) * 100
 
-  const halfTurnM = 2 * turnRadius(plane.phases.downwind.value.speedKt, plane.bankDeg.value) * TURN_MARGIN
+  const spacingM = Math.max(field.downwindSpacingM.value, halfTurn(plane))
   const windDeg = String(wind.fromDeg).padStart(3, '0')
 
   const values: Record<string, string> = {
@@ -94,6 +96,7 @@ export function buildScenario(
     side: circuitSide === 'right' ? 'droite' : 'gauche',
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
     wind: `vent ${windDeg} degrés ${wind.kt} nœuds`,
+    spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
     pattern: patternAltitudeFt.toLocaleString('fr-FR').replace(/\s/g, ' '),
     rotate: String(plane.rotateKt.value),
     tower: field.towerMhz.value.toFixed(3).replace('.', ','),
@@ -121,7 +124,7 @@ export function buildScenario(
     circuitSign: circuitSide === 'right' ? 1 : -1,
     apronSign: apronSide === 'right' ? 1 : -1,
     patternAltitudeFt,
-    spacingM: Math.max(field.downwindSpacingM.value, halfTurnM),
+    spacingM,
     world: {
       runway,
       elevationFt: field.elevationFt.value,

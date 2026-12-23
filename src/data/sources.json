@@ -46,6 +46,10 @@
     "title": "Valeurs de circuit de l'A-10C, données par la VEAF pour VEAF-Academy",
     "edition": "23 décembre 2026, non publiées"
   },
+  "veaf-radio": {
+    "title": "Usages radio de la VEAF en auto-information, donnés pour VEAF-Academy",
+    "edition": "23 décembre 2026, non publiés"
+  },
   "veaf": {
     "title": "Documents d'instruction de la VEAF",
     "edition": "Documents internes, non publiés"

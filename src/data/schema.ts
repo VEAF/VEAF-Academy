@@ -109,6 +109,8 @@ export const eventNames = [
   'downwindJoined',
   'midDownwind',
   'abeamThreshold',
+  /** Slow enough for the flaps of the approach. */
+  'flapSpeed',
   'baseTurn',
   /** Turning from the downwind leg to the base leg, or on it. */
   'baseStarted',
@@ -140,6 +142,7 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside']), byDeg: positive }),
   z.strictObject({ do: z.literal('configure'), phase }),
   z.strictObject({ do: z.literal('flaps'), phase }),
+  z.strictObject({ do: z.literal('gear'), phase }),
   z.strictObject({ do: z.literal('speed'), phase }),
   z.strictObject({ do: z.literal('speedFactorOfStall'), factor: positive }),
   /** Height above the circuit height, in feet. */
@@ -149,6 +152,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('land') }),
   /** Full power again, just after the wheels have touched the runway. */
   z.strictObject({ do: z.literal('touchAndGo') }),
+  /** Firmly, once on the runway. */
+  z.strictObject({ do: z.literal('brake') }),
   z.strictObject({ do: z.literal('vacate') }),
 ])
 

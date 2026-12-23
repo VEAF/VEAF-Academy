@@ -1,8 +1,8 @@
 import type { EventName } from '../data/schema'
-import { heightFt, linedUp, turnRadius, type FlightState } from '../sim/flight'
+import { flapLimit, heightFt, linedUp, turnRadius, type FlightState } from '../sim/flight'
 import { headingForTrack } from '../sim/flight'
 import { turnTo, type Point } from '../sim/geo'
-import { inCircuit, places, type Scenario } from './scenario'
+import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
 const JOINING_DEG = 15
@@ -46,6 +46,8 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
       return onLeg(s, state, 180) && along <= s.runwayLengthM / 2
     case 'abeamThreshold':
       return onLeg(s, state, 180) && along <= 0
+    case 'flapSpeed':
+      return state.speedKt <= flapLimit(s.world.performance, phaseOf(s, 'approach').flapsDeg)
     case 'baseTurn':
       // The threshold is 45° behind (FAA AFH, chapter 8).
       return onLeg(s, state, 180) && -along >= out

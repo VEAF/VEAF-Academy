@@ -81,6 +81,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, ...phaseOf(s, order.phase) }
     case 'flaps':
       return { ...before, flapsDeg: phaseOf(s, order.phase).flapsDeg }
+    case 'gear':
+      return { ...before, gearDown: phaseOf(s, order.phase).gearDown }
     case 'speed':
       return { ...before, speedKt: phaseOf(s, order.phase).speedKt }
     case 'speedFactorOfStall':
@@ -96,6 +98,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, vertical: { mode: 'altitude', ft: s.world.elevationFt, fpm: order.fpm } }
     case 'land':
       return { ...before, power: 'rollout', vertical: { mode: 'land' } }
+    case 'brake':
+      return { ...before, power: 'brake' }
     case 'touchAndGo': {
       const takeoff = giveOrder(s, state, before, { do: 'takeoff' })
       return { ...takeoff, flapsDeg: phaseOf(s, 'takeoff').flapsDeg, rotateKt: Math.max(p.rotateKt, state.speedKt + TOUCH_KT) }

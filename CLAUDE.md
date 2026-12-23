@@ -15,6 +15,8 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 
 - `src/sim`: flight model. `step(state, orders, world)` moves the aircraft by 0.1 s.
 - `src/exercise`: exercise engine. A state machine turns the pilot's choices into orders, and rewinds after a mistake. `history.ts` keeps the film of the exercise for the time bar.
+- `src/exercise/route.ts`: the steps gone through. What the pilot announces decides the next one, so a step may come back: `stepIndex` is a place in the route, not in the file.
+- `src/exercise/conditions.ts`: the weather of a flight, drawn with numbers given by the interface.
 - `src/exercise/live.ts`: real-time mode. The aircraft flies alone; the pilot's messages have windows, described by `calls` in the exercise data.
 - `src/audio/lines.ts`: which sentence goes with which sound file. `player.ts` plays them, `parts.ts` joins the labels of a composed sentence.
 - `src/components`: Vue interface, SVG charts.
@@ -31,5 +33,6 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 - Changing a radio line changes the name of its sound: make the sounds again, or a test fails.
 - `tools/audio/gateway_bridge.py` is the only GPL-3.0 file. Do not import it, or VEAF-SRS-Gateway, from anywhere else.
 - Never ship the two clicks of SRS. Check the licence of a voice's corpus before using it.
+- Never display the runway in use of an exercise with a weather message: the pilot has to find it.
 - The real-time interface never hints when to call, nor which message is due. In a mock exam it explains nothing before the end.
 - Texts for pilots are in French, in `src/data`. Code, comments and commits are in English (Conventional Commits).

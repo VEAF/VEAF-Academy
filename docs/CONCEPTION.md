@@ -89,7 +89,7 @@ Donc :
 
 ### Ensuite
 
-1. Le reste de l'entraînement et l'examen blanc : sans arrêt, vivre avec l'erreur, assemblage du message, modules, vent au hasard.
+1. Le reste de l'entraînement et l'examen blanc : sans arrêt, vivre avec l'erreur, assemblage du message, modules, vent au hasard. L'auto-information vient ensuite, puis le départ et l'arrivée, puis les ailiers (voir plus bas).
 2. Le raccord au site et l'examen.
 3. Le break, puis les autres procédures. La passe air-sol est la mieux documentée côté VEAF.
 4. Le poste de pilotage (demande de David, 2026-12-22) :
@@ -112,7 +112,8 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
 
-Le tour actuel, volé sans erreur, dure 367 secondes de vol.
+Le tour à Kutaisi, volé sans erreur, dure 367 secondes de vol.
+Celui de Kobuleti, du parking au parking, en dure environ 660 pour un seul tour.
 
 ### Le temps réel : comment c'est fait
 
@@ -154,6 +155,88 @@ Le son d'une étiquette n'a pas de clic de micro.
 Avec l'effet radio, il commence et finit par 0,2 s de bruit de fond.
 L'app fond la fin d'une étiquette dans le début de la suivante : les voix sont à 0,12 s l'une de l'autre, et le bruit ne s'arrête pas.
 Les deux clics sont deux sons à part.
+
+### L'auto-information en A-10 : ce qui est décidé
+
+Décisions de David du 2026-12-23.
+C'est l'exercice par défaut.
+Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
+
+- **Terrain et avion** : Kobuleti, en A-10C, seul, du parking au parking.
+- **Vitesses** : 200 kt en début de vent arrière, 180 kt une fois le train et les volets sortis, 180 kt en base, 140 kt en finale.
+- **Inclinaison** : 30° au maximum. Un demi-tour à 200 kt prend donc environ 2 NM.
+- **Vent** : il change à chaque exercice, et il décide de la piste. Les deux sens se jouent.
+- **Météo** : le pilote la lit, avec la présentation de VEAF Mission Creation Tools. Il en déduit la piste. L'app ne dit jamais quelle piste est en service.
+- **L'annonce du pilote choisit la suite** : « pour un toucher » ou « pour un complet ». Les deux sont justes, et l'avion fait ce qui est annoncé.
+- **Nombre de tours** : libre.
+- **Changement d'avis** : permis entre la vent arrière et la finale.
+- **« Pour un complet »** : jamais « atterrissage complet ».
+- **« Je remets les gaz »** : réservé à une approche interrompue. Après un toucher, le pilote dit « je reste dans le circuit ».
+- **« Piste dégagée »** : seulement une fois l'avion sorti de la piste.
+
+**Les annonces.**
+Les moments viennent de l'arrêté du 12 juillet 2019, § 8.2, cité par l'info sécurité DGAC 2022/02.
+La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VEAF.
+
+| Moment | Annonce, après le terrain et l'indicatif | Phrase |
+|---|---|---|
+| Parking | « un A-10 au parking, bonjour » | David |
+| Avant de rouler | « je roule pour la 07 » | David |
+| Point d'attente | « point d'attente 07, je m'aligne » | à valider |
+| Aligné | « aligné 07, je décolle » | à valider |
+| Après le décollage | « airborne, je reste dans le circuit » | « airborne » à valider, le reste de David |
+| Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
+| Base | « base 07 » | à valider |
+| Finale | « finale 07, pour un toucher » ou « pour un complet » | David |
+| Après un toucher | « je reste dans le circuit » | David |
+| Hors de la piste | « piste dégagée » | David |
+| Avant de rouler | « je roule pour le parking » | David |
+
+### L'auto-information en A-10 : comment c'est fait
+
+Ces choix complètent les décisions de David.
+Ils restent à valider.
+
+- **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste à prendre est toujours claire.
+- **Piste cachée** : le schéma montre les deux numéros. Il ne montre ni le vent, ni le circuit tant que l'avion est au parking ou au roulage.
+- **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
+- **« Je rappelle en sortie de zone »** : il suffira d'ajouter une intention et ses étapes. L'app ne propose pas ce choix tant qu'il ne mène nulle part.
+- **Finale oubliée** : l'avion fait ce qui était annoncé en vent arrière. Si rien n'était annoncé, il fait un complet.
+- **Message faux ou trop tôt** : il n'annonce rien. L'avion garde l'intention d'avant.
+- **Barre de temps** : elle suit les étapes volées, puis la suite prévue. Quand les étapes sont trop étroites, elle montre les tours.
+- **Reprise** : si le pilote revient en arrière et annonce autre chose, les tours suivants disparaissent. Leurs erreurs restent dans le bilan.
+- **Roulage** : taxiway parallèle et parking au milieu. C'est un tracé simplifié, pas le plan de Kobuleti.
+- **Écartement** : le plus grand des deux entre celui du terrain et un demi-tour de l'avion, avec 10 % de marge. À 200 kt, cela donne 2,2 NM.
+- **Fenêtres des messages** : au sol, elles durent de 20 à 90 s. En vol, elles suivent la branche. La base s'annonce dès le début du virage : à cette vitesse, les deux derniers virages s'enchaînent presque.
+
+### Lot suivant : le départ et l'arrivée
+
+Décrit par David le 2026-12-23, pas encore codé.
+
+**Le départ.**
+
+- « Je rappelle en sortie de zone » devient un vrai choix après le décollage ou le toucher.
+- Il mène à un départ, puis à une arrivée depuis à peu près la même direction.
+- Le pilote peut aussi choisir d'où il arrive.
+
+**L'arrivée.**
+
+- Le pilote déduit la piste des messages des autres. S'il n'y a personne, il la déduit de la météo.
+- S'il ne connaît ni la piste ni le vent, il passe à la verticale du terrain, au-dessus du circuit.
+- Il choisit son approche : circuit, break ou fan break.
+
+**Les autres avions.**
+
+- Le trafic est simulé. Il est parfois là, parfois non.
+- Circuit vide : une entrée directe en base ou en finale est acceptée à la VEAF. L'app précise que les textes sont plus stricts.
+- S'il y a du monde : le pilote entre en début de vent arrière, et laisse passer ceux qui y sont.
+
+### Le lot d'après : les ailiers
+
+Décrit par David le 2026-12-23, pas encore codé.
+
+- Le pilote choisit s'il a des ailiers. Ce n'est jamais tiré au hasard.
+- Les points d'entrée et de sortie de la carte d'approche sont une option, plus difficile.
 
 ### Choix par défaut, à changer si besoin
 

@@ -547,7 +547,7 @@
     },
     "taxi-back": {
       "title": "Retour au parking",
-      "situation": "Vous avez dégagé la piste. Vous êtes arrêté sur le taxiway.",
+      "situation": "Vous avez dégagé la piste. Vous êtes sur le taxiway.",
       "question": "Que faites-vous ?",
       "options": {
         "parking": { "text": "Je m'annonce, puis je roule jusqu'au parking.", "explain": "Exact. Les autres savent que vous êtes sur le taxiway." },

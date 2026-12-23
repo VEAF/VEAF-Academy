@@ -46,7 +46,7 @@ const onField = computed(() => field && props.flight.onGround && props.flight.sp
 /** Metres to pixels. Zooms out when a mistake takes the aircraft off the chart. */
 const view = computed(() => {
   const plane = props.flight
-  const room = onField.value ? 200 : 500
+  const room = onField.value ? 100 : 500
   const usual = onField.value ? field!.bounds : usualCircuit
   // On a narrow chart, the wind label would cover the circuit.
   const top = size.width < 480 ? 40 : 0
@@ -56,7 +56,9 @@ const view = computed(() => {
     minY: Math.min(usual.minY, plane.y) - room,
     maxY: Math.max(usual.maxY, plane.y) + room,
   }
-  const scale = Math.min(size.width / (b.maxX - b.minX), (size.height - top) / (b.maxY - b.minY))
+  // On the airfield, both ends are close to the edges: leave room for their numbers.
+  const width = size.width - (onField.value ? 60 : 0)
+  const scale = Math.min(width / (b.maxX - b.minX), (size.height - top) / (b.maxY - b.minY))
   const x0 = size.width / 2 - ((b.minX + b.maxX) / 2) * scale
   const y0 = (size.height + top) / 2 + ((b.minY + b.maxY) / 2) * scale
   return { scale, px: (p: Point) => ({ x: x0 + p.x * scale, y: y0 - p.y * scale }) }
@@ -135,7 +137,8 @@ const flown = computed(() => (props.mistakeFrom === undefined ? props.trail : pr
 const mistaken = computed(() =>
   props.mistakeFrom === undefined ? [] : [...props.trail.slice(Math.max(props.mistakeFrom - 1, 0)), props.flight],
 )
-const mile = computed(() => 1852 * view.value.scale)
+/** The scale: a mile would not fit on the airfield. */
+const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1852, text: '1 NM' }))
 </script>
 
 <template>
@@ -151,7 +154,7 @@ const mile = computed(() => 1852 * view.value.scale)
 
       <template v-if="field && onField">
         <path
-          v-for="(line, i) in field.lines" :key="i" :d="path(line)" class="fill-none stroke-tarmac/45"
+          v-for="(line, i) in field.lines" :key="i" :d="path(line)" class="fill-none stroke-[#9aa19d]"
           :stroke-width="Math.max(25 * view.scale, 4)" stroke-linejoin="round"
         />
         <text :x="view.px(field.parking).x" :y="view.px(field.parking).y + 30" class="chart-text">{{ ui.parking }}</text>
@@ -164,11 +167,11 @@ const mile = computed(() => 1852 * view.value.scale)
         :x1="strip.start.x" :y1="strip.start.y" :x2="strip.end.x" :y2="strip.end.y"
         class="stroke-white" stroke-width="1.2" stroke-dasharray="8 6"
       />
-      <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
 
       <path :d="path([...flown, ...(mistakeFrom === undefined ? [flight] : [])])" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
       <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
 
+      <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
       <template v-if="showReference && !onField">
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
@@ -192,8 +195,8 @@ const mile = computed(() => 1852 * view.value.scale)
       {{ format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) }}
     </div>
     <div class="absolute bottom-3 left-3 rounded bg-white/85 px-2 py-1 text-xs">
-      <div class="mb-0.5 border-x-2 border-b-2 border-ink" :style="{ width: `${mile}px`, height: '5px' }"></div>
-      1 NM
+      <div class="mb-0.5 border-x-2 border-b-2 border-ink" :style="{ width: `${ruler.m * view.scale}px`, height: '5px' }"></div>
+      {{ ruler.text }}
     </div>
     <div class="absolute right-3 top-3 grid place-items-center rounded bg-white/85 px-2 py-1 text-xs" :title="ui.north">
       <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true"><path d="M7 1 L12 18 L7 14 L2 18 Z" class="fill-ink" /></svg>

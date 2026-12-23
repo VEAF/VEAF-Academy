@@ -51,7 +51,7 @@ export function readSettings(text: string | null | undefined): Settings {
   if (names.some((x) => x.short === name)) settings.callsign.name = name as string
   if (Number.isInteger(number) && numbers[(number as number) - 1]) settings.callsign.number = number as number
   for (const [id, plane] of Object.entries(asObject(saved.aircraft))) {
-    if (exercises[id]?.aircraft.includes(plane as string)) settings.aircraft[id] = plane as string
+    if (Object.hasOwn(exercises, id) && exercises[id]!.aircraft.includes(plane as string)) settings.aircraft[id] = plane as string
   }
   settings.keys = readKeys(saved.keys)
   if (typeof saved.sound === 'boolean') settings.sound = saved.sound

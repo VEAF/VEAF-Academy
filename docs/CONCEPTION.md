@@ -107,8 +107,8 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
 - **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
-- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier : `A` pour ×5, `Z` pour ×10. Un message, du pilote, de la tour ou d'un autre avion, arrête l'accélération : il faut appuyer de nouveau.
-- **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier : `R` ouvre, `Entrée` envoie.
+- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un message, du pilote, de la tour ou d'un autre avion, arrête l'accélération : il faut appuyer de nouveau.
+- **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend sa vitesse, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
@@ -177,7 +177,7 @@ Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 - **Terrain et avion** : Kobuleti, en A-10C, du parking au parking. Un autre avion est parfois dans le circuit.
 - **Vitesses** : 200 kt en début de vent arrière, 180 kt une fois le train et les volets sortis, 180 kt en base, 140 kt en finale.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
-- **Indicatif** : « Archer 1 » à l'écran, « Archer unité » à l'oral. « Archer leader » servira dans le lot avec des ailiers.
+- **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer 1 » à l'écran, « Archer unité » à l'oral. « Archer leader » servira dans le lot avec des ailiers.
 - **Forme du circuit** : un rectangle, avec une vraie ligne droite en vent traversier et en base.
 - **Hauteur du circuit** : toujours 1 000 ft au-dessus du sol, soit 1 060 ft d'altitude à Kobuleti. La carte de DCS écrit 1500.
 - **Inclinaison** : 30° au maximum. Un demi-tour à 200 kt prend donc environ 2 NM.
@@ -291,7 +291,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
-- **Un seul autre avion**, « Colt 1 » ou « Dodge 1 ». Il fait des touchers sans fin et ne voit pas le pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.
+- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne voit pas le pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place ne dépend que de l'heure, donc la barre de temps le montre juste aussi dans le passé.
 - **La piste est à lui** de son annonce en base jusqu'à son « airborne ».
 - **L'entrée du circuit est libre** entre son annonce en vent arrière et son annonce en base. Le reste du temps, l'avion du pilote attend dehors, en virage. Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre.
@@ -301,6 +301,51 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Le deuxième message après « airborne » seul** n'existe qu'en temps réel. S'il n'est pas dit, personne ne le reproche.
 - **Pas à pas** : le temps y passe trop vite pour écouter. Les derniers messages de l'autre avion restent affichés, avec un bouton pour les entendre. L'app attend à la place du pilote quand la place est prise.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
+
+### Les réglages du pilote : ce qui est décidé
+
+Demande de David du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif, l'avion et les touches, et d'autres réglages plus tard.
+
+- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Pinder, Bengal, Blade, Gordon), et un numéro de 1 à 9. « 1 » se dit « unité ». Il vaut pour l'auto-information. À Kutaisi, le Cessna garde son immatriculation.
+- **Avion** : parmi ceux que l'exercice accepte. En auto-information, il n'y a que l'A-10C.
+- **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
+- **Son et effet radio** : les mêmes réglages que pendant le vol.
+
+### Les réglages du pilote : comment c'est fait
+
+Ces choix restent à valider.
+
+**L'enregistrement.**
+
+- Les réglages sont un seul objet, enregistré en JSON dans le navigateur, avec un numéro de version.
+- `src/settings/useSettings.ts` est le seul fichier qui sait où ils sont gardés. Le raccord à un compte de la VEAF se fera là.
+- Chaque valeur est contrôlée à la lecture. Une valeur illisible, ou qui n'est plus proposée, revient à sa valeur par défaut. Les autres restent.
+- Le moteur ne lit pas les réglages : l'interface lui donne l'indicatif et l'avion, comme la météo.
+
+**Le son de l'indicatif.**
+Enregistrer chaque phrase pour chaque indicatif demanderait environ 20 000 fichiers.
+L'app enchaîne donc quatre morceaux, comme les étiquettes du niveau 2 : le terrain, la patrouille, le numéro, puis le reste de la phrase d'un seul tenant.
+« Kobuleti », « Archer », « unité », « finale 07, pour un toucher ».
+
+| Solution | Fichiers des deux exercices |
+|---|---|
+| Avant, avec un seul indicatif pour le pilote | 498 |
+| La patrouille et le numéro à part (retenue) | 498 |
+| Un son par indicatif complet, soit 90 | environ 640 |
+
+Couper aussi le reste de la phrase à chaque virgule donnerait environ 340 fichiers, mais une phrase plus hachée.
+
+**Les touches.**
+
+- Une touche est repérée par ce qu'elle écrit, pas par sa place : `A` reste la lettre A sur un clavier AZERTY comme sur un QWERTY.
+- Sont refusés : les chiffres et leurs touches sur la rangée du haut, l'espace, Tab, les flèches, les touches F1 à F12, et les combinaisons avec Ctrl, Alt ou Maj.
+- Une touche déjà prise est refusée, et l'app dit à quoi elle sert.
+- Sur un bouton, `Entrée` et l'espace appuient toujours sur ce bouton.
+
+**L'avion.**
+Un exercice donne la liste des avions qu'il accepte dans `aircraft`.
+Ajouter un avion demande son fichier de données, et son nom dans cette liste.
+Le nom dit à la radio (« un A-10 ») vient de la fiche de l'avion.
 
 ### Lot suivant : les ailiers
 

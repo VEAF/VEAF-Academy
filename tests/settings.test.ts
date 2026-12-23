@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { actions, defaultKeys, keyName, ownerOf, usableKey, withKeys } from '../src/settings/keys'
+import { defaultSettings, readSettings, writeSettings } from '../src/settings/settings'
+import { ui } from '../src/ui'
+
+describe('saved settings', () => {
+  const mine = {
+    ...defaultSettings(),
+    callsign: { name: 'Gordon', number: 9 }, aircraft: { 'auto-information': 'a10c' }, sound: false, radioEffect: false,
+    keys: { ...defaultKeys, talk: 't', undo: 'delete' },
+  }
+
+  it('are read back as they were', () => {
+    expect(readSettings(writeSettings(mine))).toEqual(mine)
+    expect(JSON.parse(writeSettings(mine))).toMatchObject({ version: 1 })
+  })
+  it('start with Archer 1, and the usual keys', () => {
+    expect(defaultSettings()).toMatchObject({ callsign: { name: 'Archer', number: 1 }, sound: true, radioEffect: true })
+    expect(defaultSettings().keys).toMatchObject({ talk: 'r', send: 'enter', fast5: 'a', fast10: 'z' })
+  })
+  it.each([null, undefined, '', '{', 'null', '3', '"text"', '[]', '{"callsign":null,"keys":7,"aircraft":[1]}'])('are the default ones when %j is saved', (text) => {
+    expect(readSettings(text)).toEqual(defaultSettings())
+  })
+  it('lose only what cannot be read, or is no longer offered', () => {
+    const change = (values: object) => readSettings(JSON.stringify({ ...mine, ...values }))
+    expect(change({ callsign: { name: 'Enfield', number: 9 } })).toEqual({ ...mine, callsign: { name: 'Archer', number: 9 } })
+    for (const number of [0, 10, 1.5, '2', null]) expect(change({ callsign: { name: 'Gordon', number } }).callsign).toEqual({ name: 'Gordon', number: 1 })
+    expect(change({ aircraft: { 'auto-information': 'c172s', gone: 'a10c', constructor: 'a10c' } })).toEqual({ ...mine, aircraft: {} })
+    expect(change({ sound: 'yes', later: true })).toEqual({ ...mine, sound: true })
+    expect(change({ keys: { ...mine.keys, talk: 'f5', send: '7' } }).keys).toEqual({ ...mine.keys, talk: 'r', send: 'enter' })
+  })
+  it('never give one key to two actions', () => {
+    // `talk` cannot be read, and its default key is taken.
+    expect(readSettings(JSON.stringify({ keys: { talk: 1, send: 'r' } })).keys).toEqual(defaultKeys)
+  })
+})
+
+describe('keys', () => {
+  const press = (key: string, code = '', held: object = {}) =>
+    usableKey({ key, code, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...held })
+
+  it('are what they write: the same letter on any keyboard, capital or not', () => {
+    expect(press('a', 'KeyQ')).toBe('a')
+    expect(press('A', 'KeyQ', { shiftKey: true })).toBe('a')
+    expect(press('ù', 'Quote')).toBe('ù')
+    expect(press('Enter', 'Enter')).toBe('enter')
+  })
+  it('leave the digits to the labels, also on a French keyboard, where they need the shift key', () => {
+    for (const [key, code] of [['1', 'Digit1'], ['&', 'Digit1'], ['é', 'Digit2'], ['7', 'Numpad7'], ['Home', 'Numpad7']] as const) expect(press(key, code), key).toBeUndefined()
+  })
+  it('leave the others to the system, to the browser and to the page', () => {
+    for (const key of ['Tab', ' ', 'F5', 'ArrowLeft', 'Shift', 'Dead', 'Unidentified', 'PageDown', 'constructor']) expect(press(key), key).toBeUndefined()
+    for (const held of ['ctrlKey', 'altKey', 'metaKey']) expect(press('s', 'KeyS', { [held]: true }), held).toBeUndefined()
+    expect(press('.', 'Comma', { shiftKey: true })).toBeUndefined()
+  })
+  it('know who has them', () => {
+    expect(ownerOf(defaultKeys, 'a', 'talk')).toBe('fast5')
+    expect(ownerOf(defaultKeys, 'r', 'talk')).toBeUndefined()
+  })
+  it('are named in the texts', () => {
+    expect(keyName('escape')).toBe('Échap')
+    const keys = { ...defaultKeys, talk: 't', send: 's', close: 'x', undo: 'delete', fast5: 'q', fast10: 'w' }
+    const texts = [ui.talk.key, ui.talk.sendKey, ui.talk.keys, ui.talk.keysCompose, ...Object.values(ui.fast.keys)].map((x) => withKeys(x, keys))
+    expect(texts.join(' ')).not.toMatch(/\{|Entrée|Échap|Retour arrière/)
+    expect(texts[0]).toBe('touche T')
+    expect(Object.keys(ui.settings.actions)).toEqual(actions)
+  })
+})

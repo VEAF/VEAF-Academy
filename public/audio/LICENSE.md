@@ -6,6 +6,7 @@ Ce sont des voix de synthèse : personne n'a enregistré ces phrases.
 La commande `npm run audio:lines` donne la phrase et la voix de chaque fichier.
 Un fichier `-clean.mp3` contient la voix seule, un fichier `-radio.mp3` la même voix avec l'effet radio.
 Les phrases fausses des exercices ont aussi leur son, comme les étiquettes qui servent à composer une phrase.
+Les indicatifs sont à part : l'app enchaîne la patrouille, le numéro et le reste de la phrase.
 Les fichiers `ptt-press-radio.mp3` et `ptt-release-radio.mp3` sont les deux clics du micro, pour les phrases composées.
 
 ## Les voix

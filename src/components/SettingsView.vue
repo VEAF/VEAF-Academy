@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { aircraft, callsigns } from '../data'
-import { aircraftFor, callsignOf, exerciseIds, loadScenario } from '../exercise/scenario'
+import { aircraftFor, exerciseIds, loadScenario } from '../exercise/scenario'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
@@ -16,7 +16,8 @@ onMounted(() => {
 })
 
 const { names, numbers } = callsigns.value
-const spoken = computed(() => callsignOf(settings.callsign).spoken)
+/** The name as it is written: the data have another spelling, only for the synthetic voice. */
+const spoken = computed(() => `${settings.callsign.name} ${numbers[settings.callsign.number - 1]}`)
 
 const planes = exerciseIds.map((id) => {
   const { exercise, texts: { title } } = loadScenario(id)

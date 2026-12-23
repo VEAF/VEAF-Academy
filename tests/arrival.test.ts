@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { directions } from '../src/exercise/arrival'
 import { choicesOf } from '../src/exercise/route'
-import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
+import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
   FAST_SPEEDS, flyFor, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
@@ -14,7 +14,7 @@ const NM = 1852
 const field = loadScenario(ID).airfield
 const conditions = (fromDeg: number) => ({ wind: { fromDeg, kt: 15 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
 const ends = runwayDirections(field)
-const colt = { short: 'Colt 1', spoken: 'Colt unité' }
+const colt = callsignOf({ name: 'Blade', number: 1 })
 const nobody: Flight['others'] = []
 
 function flight(runway: string, other: Partial<Flight> = {}, offDeg = 0): Scenario {
@@ -276,7 +276,7 @@ describe('the other aircraft', () => {
           if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(NM)
         })
         expect(x.faults).toEqual([])
-        expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Colt 1' && said.text.startsWith('Kobuleti, Colt 1, '))).toBe(true)
+        expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Blade 1' && said.text.startsWith('Kobuleti, Blade 1, '))).toBe(true)
       }
     },
   )
@@ -357,7 +357,7 @@ describe('the fast time', () => {
     expect(slow.some((x) => x.includes('late'))).toBe(true)
     // Even a pilot who never speaks gets into the circuit, and lands.
     expect(slow.at(-1)).toContain('taxi-back')
-    expect(slow.some((x) => x.includes('Colt 1'))).toBe(true)
+    expect(slow.some((x) => x.includes('Blade 1'))).toBe(true)
     // An ordinary screen, then the longest frame the interface allows.
     for (const rate of FAST_SPEEDS) for (const frame of [1 / 60, 0.25]) expect(events(rate * frame).join('\n') === slow.join('\n'), `x${rate}`).toBe(true)
   })
@@ -382,6 +382,22 @@ describe('the draw', () => {
     expect(count('some')).toBe(seeds.length)
     expect(count('any')).toBeGreaterThan(60)
     expect(count('any')).toBeLessThan(140)
+  })
+  it('never gives the flight of the pilot to somebody else, and may give any other one', () => {
+    const flights = (name: string) =>
+      new Set(seeds.map((x) => draw(x, { start: 'arrival', from: 'any', traffic: 'some', callsign: { name, number: 4 } }).others[0]!.callsign.short))
+    expect(flights('Archer').size).toBe(9)
+    expect(flights('Archer')).not.toContain('Archer 1')
+    expect(flights('Gordon')).toContain('Archer 1')
+    expect(flights('Gordon')).not.toContain('Gordon 1')
+  })
+  it('takes the callsign of the pilot everywhere, and the default one when it is unknown', () => {
+    const as = (name: string, number: number) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name, number }, aircraft: 'none' })
+    const s = as('Nitro', 7)
+    expect(s.interpolate(JSON.stringify(s.texts))).toContain('Kobuleti, Nitro 7, ')
+    expect(s.interpolate(JSON.stringify(s.texts))).not.toContain('Archer')
+    expect(as('Enfield', 12)).toMatchObject({ callsign: { short: 'Archer 1', spoken: 'Archer unité' }, aircraft: { id: 'a10c' } })
+    expect(newFlight('tour-de-piste', Math.random, { start: 'parking', from: 'any', traffic: 'any', callsign: { name: 'Nitro', number: 7 } }).callsign.short).toBe('F-BX')
   })
   it('comes from where the pilot asks, or from anywhere', () => {
     expect(seeds.every((x) => draw(x, { start: 'arrival', from: 'west', traffic: 'any' }).from === 'west')).toBe(true)

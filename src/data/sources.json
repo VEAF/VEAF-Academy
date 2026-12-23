@@ -31,8 +31,20 @@
   },
   "vmct": {
     "title": "VEAF Mission Creation Tools, données d'aérodromes relevées dans DCS World",
-    "edition": "Carte Caucasus : Batumi, aérodrome 22, et Kutaisi, aérodrome 25",
+    "edition": "Carte Caucasus : Batumi, aérodrome 22, Kobuleti, aérodrome 24, et Kutaisi, aérodrome 25",
     "url": "https://github.com/VEAF/VEAF-Mission-Creation-Tools"
+  },
+  "dcs-kobuleti": {
+    "title": "DCS World, cartes de l'aérodrome de Kobuleti (UG5X), livrées avec le terrain Caucasus",
+    "edition": "Cartes VAD 01 et GND 01, révision 3.5.0 du 12 mars 2012"
+  },
+  "dcs-a10c": {
+    "title": "DCS A-10C II, manuel de vol (Eagle Dynamics), livré avec le module",
+    "edition": "Version anglaise, DCS World 2.9"
+  },
+  "veaf-a10": {
+    "title": "Valeurs de circuit de l'A-10C, données par la VEAF pour VEAF-Academy",
+    "edition": "23 décembre 2026, non publiées"
   },
   "veaf": {
     "title": "Documents d'instruction de la VEAF",

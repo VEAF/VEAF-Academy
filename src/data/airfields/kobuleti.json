@@ -1,0 +1,27 @@
+{
+  "id": "kobuleti",
+  "name": "Kobuleti",
+  "station": "Kobuleti",
+  "stationSpoken": "Kobouléti",
+  "elevationFt": { "value": 59, "ref": { "source": "dcs-kobuleti", "where": "GND 01 : ELEV 59 ft (18 m)", "match": "exact" } },
+  "magneticVariationDeg": { "value": 6, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : VAR 6° E (2010)", "match": "exact", "note": "La carte annonce la piste au 064°. L'axe relevé sur ses seuils est au 076° vrai, soit 070° avec cette déclinaison : l'écart de 6° vient sans doute du nord de la grille DCS. La déclinaison de DCS dépend aussi de la date de la mission." } },
+  "towerMhz": { "value": 133.0, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : Tower 133.000 MHz", "match": "exact", "note": "VHF. En UHF : 262,0 (VEAF Mission Creation Tools). En auto-information, la fréquence à utiliser reste à confirmer avec la VEAF." } },
+  "apron": { "value": { "runway": "07", "side": "right" }, "ref": { "source": "dcs-kobuleti", "where": "GND 01 : Apron South, postes 1 à 21", "match": "adapted", "note": "Parking principal au sud. D'autres postes sont au nord de la piste." } },
+  "runway": {
+    "value": {
+      "widthM": 60,
+      "ends": [
+        { "name": "07", "lat": 41.92733, "lon": 41.84958 },
+        { "name": "25", "lat": 41.93253, "lon": 41.87737 }
+      ]
+    },
+    "ref": { "source": "dcs-kobuleti", "where": "GND 01 : piste 07/25, 2 400 m sur 60 m, position des seuils", "match": "adapted", "note": "Seuils convertis en degrés décimaux. Les seuils sont à 2 376 m l'un de l'autre. La fonction getRunways de DCS rend 2 258 m, avec le même centre." }
+  },
+  "circuits": {
+    "07": { "value": { "side": "right" }, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : circuit tracé au sud de la piste", "match": "adapted" } },
+    "25": { "value": { "side": "left" }, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : circuit tracé au sud de la piste", "match": "adapted" } }
+  },
+  "patternHeightFt": { "value": 1500, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : 1500 à côté du circuit", "match": "adapted", "note": "La carte ne dit pas si ces 1 500 ft sont une altitude ou une hauteur. Le terrain est à 59 ft." } },
+  "downwindSpacingM": { "value": 3700, "ref": { "toValidate": "Écartement de 2 NM. Un virage de 180° à 200 kt et 30° d'inclinaison fait environ 3 750 m de diamètre. Le schéma de break du cours VEAF sur le tour de piste indique 1,5 à 2 NM, pour un break et non pour ce circuit." } },
+  "map": "kobuleti"
+}

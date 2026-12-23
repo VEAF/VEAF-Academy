@@ -320,7 +320,7 @@
       "radioAt": "now",
       "calls": [
         {
-          "opens": "downwindEntry",
+          "opens": "now",
           "ahead": "nearEntry",
           "closes": { "afterS": 60 },
           "ref": { "toValidate": "Limites choisies pour l'exercice : en arrivant à l'entrée du circuit, jusqu'à 60 secondes après que la place est libre. L'avion attend dehors, en virage." }

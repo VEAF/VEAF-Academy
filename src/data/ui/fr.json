@@ -57,8 +57,8 @@
   },
   "speed": "Vitesse du temps",
   "fast": {
-    "button": "Accélérer",
-    "key": "touche A",
+    "button": "Accélérer à ×{rate}",
+    "keys": { "5": "touche A", "10": "touche Z" },
     "hint": "Maintenez pour passer le temps à ×{rate}. Dès que quelqu'un parle, le temps reprend sa vitesse : appuyez de nouveau pour accélérer."
   },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",

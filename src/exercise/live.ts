@@ -5,7 +5,7 @@
  * when a sentence has been heard.
  */
 import type { Call, EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
-import { step as fly, type FlightState, type Orders } from '../sim/flight'
+import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { choicesOf, firstStep, intentsOf, isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
@@ -171,12 +171,27 @@ export const SPEEDS = [1, 0.5, 0.25] as const
 const COMPOSING_SPEED = 0.5
 
 /** While the pilot holds the button to get to the next call sooner. */
-export const FAST_SPEED = 5
+export const FAST_SPEEDS = [5, 10] as const
+export type FastSpeed = (typeof FAST_SPEEDS)[number]
 
 /** Seconds of flight in one real second. A sentence always lasts its own time: nothing is fast while somebody talks. */
-export function timeRate(chosen: number, now: { composing?: boolean; fast?: boolean; talking?: boolean }): number {
+export function timeRate(chosen: number, now: { composing?: boolean; fast?: FastSpeed; talking?: boolean }): number {
   if (now.composing) return Math.min(chosen, COMPOSING_SPEED)
-  return now.fast && !now.talking ? FAST_SPEED : chosen
+  return now.talking ? chosen : now.fast ?? chosen
+}
+
+/**
+ * Lets this much flying time go by, in whole steps, and gives back what is left of it. `visit` sees every
+ * step. Somebody starts to talk: it stops there, or a fast flight would go on for seconds under the first words.
+ */
+export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit: (session: LiveSession) => void): number {
+  for (; seconds >= STEP_S && session.phase === 'flying'; seconds -= STEP_S) {
+    const quiet = !session.onAir
+    session = tickLive(s, session)
+    visit(session)
+    if (quiet && session.onAir) return 0
+  }
+  return seconds
 }
 
 /** One step of the simulation. */

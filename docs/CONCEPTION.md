@@ -107,7 +107,7 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
 - **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
-- **Accélérer** : en exercice, le temps passe à ×5 tant que le pilote maintient un bouton ou la touche A. Un message, du pilote ou de la tour, arrête l'accélération : il faut appuyer de nouveau.
+- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier : `A` pour ×5, `Z` pour ×10. Un message, du pilote, de la tour ou d'un autre avion, arrête l'accélération : il faut appuyer de nouveau.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier : `R` ouvre, `Entrée` envoie.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend sa vitesse, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.

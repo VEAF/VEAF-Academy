@@ -7,7 +7,6 @@ import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { stepAfter } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
-import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
@@ -52,8 +51,8 @@ watch(
 const draft = shallowRef<{ index: number; chosen: string[]; message?: engine.Message }>()
 const composing = computed(() => draft.value !== undefined && !draft.value.message)
 /** Practice only: the button or the key is being held. */
-const fast = ref(false)
-const slowDown = () => (fast.value = false)
+const fast = ref<engine.FastSpeed>()
+const slowDown = () => (fast.value = undefined)
 const rate = computed(() =>
   engine.timeRate(props.exam ? 1 : speed.value, {
     composing: composing.value, fast: fast.value, talking: Boolean(session.value.onAir),
@@ -67,11 +66,11 @@ function onFrame(now: number) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * rate.value
     let next = session.value
-    for (; owed >= STEP_S; owed -= STEP_S) {
-      next = engine.tickLive(s, next)
+    owed = engine.flyFor(s, next, owed, (now) => {
+      next = now
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
-    }
+    })
     if (next !== session.value) session.value = next
   }
   last = now
@@ -159,24 +158,28 @@ function pressTalk() {
 // A message ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
 watch([() => session.value.onAir, composing], slowDown)
 const canSpeedUp = computed(() => flying.value && !onAir.value && !composing.value)
-function speedUp(event?: KeyboardEvent | PointerEvent) {
-  if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = true
+function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
+  if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = rate
 }
+/** Next to each other on a French keyboard. */
+const FAST_KEYS: Record<string, engine.FastSpeed> = { a: 5, z: 10 }
 const RELEASES = ['pointerup', 'pointercancel', 'blur'] as const
 function onKey(event: KeyboardEvent) {
   const key = event.key.toLowerCase()
   // On a button, Enter already presses it.
   const free = !(event.target instanceof HTMLElement && event.target.closest('button, a, summary, input'))
   if (key === 'enter' && free && draft.value?.message && !event.repeat && !document.querySelector('dialog[open]')) return send()
-  if (!(key === 'r' || (key === 'a' && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
+  if (!(key === 'r' || (FAST_KEYS[key] && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
   if (document.querySelector('dialog[open]')) return
   event.preventDefault()
   if (key === 'r' && composing.value) closeTalk()
   else if (key === 'r') openTalk()
-  else speedUp()
+  else speedUp(FAST_KEYS[key]!)
 }
 function onKeyUp(event: KeyboardEvent) {
-  if (['a', ' ', 'enter'].includes(event.key.toLowerCase())) slowDown()
+  const key = event.key.toLowerCase()
+  // The other key may still be held.
+  if ([' ', 'enter'].includes(key) || (fast.value && FAST_KEYS[key] === fast.value)) slowDown()
 }
 
 // --- Mistakes ----------------------------------------------------------------------------------
@@ -323,10 +326,11 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span></template>
         </button>
         <button
-          v-if="!exam" type="button" class="btn-hold" :class="fast && 'bg-ink text-white'" :title="format(ui.fast.hint, { rate: engine.FAST_SPEED })"
-          :disabled="!canSpeedUp" @pointerdown.left="speedUp" @keydown.space.prevent="speedUp" @keydown.enter.prevent="speedUp" @contextmenu.prevent
+          v-for="x in exam ? [] : engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
+          :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
+          @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
         >
-          {{ ui.fast.button }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ ui.fast.key }}</span>
+          ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ ui.fast.keys[x] }}</span>
         </button>
       </div>
 

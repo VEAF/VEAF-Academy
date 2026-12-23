@@ -4,10 +4,10 @@ import { choicesOf } from '../src/exercise/route'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
-  lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
+  FAST_SPEEDS, flyFor, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
 import { busy, othersAt } from '../src/exercise/traffic'
-import { heightFt, warnings } from '../src/sim/flight'
+import { heightFt, STEP_S, warnings } from '../src/sim/flight'
 
 const ID = 'auto-information'
 const NM = 1852
@@ -324,6 +324,42 @@ describe('the other aircraft', () => {
     }, said)
     expect(outside).toBeGreaterThan(NM / 2)
     expect(end.faults).toHaveLength(1)
+  })
+})
+
+describe('the fast time', () => {
+  /** Everything that happens to a pilot who only says how they arrive, with frames of this many seconds. */
+  function events(frameS: number) {
+    const s = flight('07', { from: 'south', weatherKnown: false, others: [{ callsign: colt, before: { call: 1, s: 12 } }] })
+    let x = startLive(s)
+    let owed = 0
+    const seen: string[] = []
+    while (x.phase === 'flying') {
+      if (x.flight.t > 3000) throw new Error(`Never ends: ${idOf(s, x)}`)
+      while (x.onAir) {
+        // Whoever starts to talk stops the fast time at once: nothing is left to fly.
+        expect(x.flight.t - x.onAir.t).toBeLessThan(0.05)
+        const until = x.flight.t + 4
+        while (x.flight.t < until) x = tickLive(s, x)
+        x = lineOver(s, x)
+        owed = 0
+      }
+      owed = flyFor(s, x, owed + frameS, (now) => {
+        const about = [idOf(s, now), now.lineIndex, now.openSinceT, now.dueSinceT, now.late, now.log.map((l) => `${l.t} ${l.text}`), now.faults.map((f) => f.kind)]
+        if (seen.at(-1) !== JSON.stringify(about)) seen.push(JSON.stringify(about))
+        x = now
+      })
+    }
+    return seen
+  }
+  it('skips nothing: calls that open, mistakes and the other aircraft come at the same second', () => {
+    const slow = events(STEP_S)
+    expect(slow.some((x) => x.includes('late'))).toBe(true)
+    // Even a pilot who never speaks gets into the circuit, and lands.
+    expect(slow.at(-1)).toContain('taxi-back')
+    expect(slow.some((x) => x.includes('Colt 1'))).toBe(true)
+    // An ordinary screen, then the longest frame the interface allows.
+    for (const rate of FAST_SPEEDS) for (const frame of [1 / 60, 0.25]) expect(events(rate * frame).join('\n') === slow.join('\n'), `x${rate}`).toBe(true)
   })
 })
 

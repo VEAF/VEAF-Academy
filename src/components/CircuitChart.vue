@@ -115,6 +115,8 @@ const strip = computed(() => {
   return { start, end, width, names }
 })
 
+/** On a smaller circuit, seen from far away, the names would cover each other. */
+const LABELS_PX = 50
 const labels = computed(() => {
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
   const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
@@ -172,7 +174,7 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
       <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
 
       <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
-      <template v-if="showCircuit && !onField">
+      <template v-if="showCircuit && !onField && s.spacingM * view.scale > LABELS_PX">
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
 

@@ -41,15 +41,12 @@ function arrivalOf(s: Scenario) {
   return s.exercise.arrival.value
 }
 
-function zoneOf(s: Scenario): Point[] {
+/** Out of the control zone in so many seconds, straight on: by its side or by the top, whichever comes first. */
+function outOfZone(s: Scenario, state: FlightState, inS = 0): boolean {
   if (!s.zone) throw new Error(`${s.airfield.id} has no control zone`)
-  return s.zone
-}
-
-/** Where the aircraft will be in so many seconds, straight on. */
-function ahead(s: Scenario, state: FlightState, seconds: number): Point {
   const v = groundVelocity(state, s.world.wind)
-  return { x: state.x + v.x * seconds, y: state.y + v.y * seconds }
+  const there = { x: state.x + v.x * inS, y: state.y + v.y * inS }
+  return state.altitudeFt + (state.verticalFpm / 60) * inS > s.zone.ceilingFt || !inside(s.zone.corners, there)
 }
 
 /** Room needed to turn onto a line, matching how the flight model joins it. */
@@ -134,9 +131,9 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'parked':
       return stoppedAt(state, places(s).parking)
     case 'zoneLimit':
-      return !inside(zoneOf(s), state)
+      return outOfZone(s, state)
     case 'nearZoneLimit':
-      return !inside(zoneOf(s), ahead(s, state, NEAR_ZONE_S))
+      return outOfZone(s, state, NEAR_ZONE_S)
     case 'farAway':
       return fromField(s, state).m >= arrivalOf(s).farNm * NM_TO_M
     case 'inbound':

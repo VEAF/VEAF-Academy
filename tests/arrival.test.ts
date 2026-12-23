@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { directions } from '../src/exercise/arrival'
+import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
-import { choicesOf } from '../src/exercise/route'
+import { choicesOf, leavesZone } from '../src/exercise/route'
 import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
@@ -137,30 +138,68 @@ describe('a departure', () => {
     expect(ids(s, x)).toContain('zone-exit')
     expect(x.faults).toEqual([])
   })
-  it.each(ends)('ends at the limit of the control zone drawn on the chart, runway $name', ({ name }) => {
-    const s = flight(name, { start: 'parking' })
-    const zone = s.zone!
-    expect(inside(zone, { x: 0, y: 0 })).toBe(true)
-    expect(s.reportingPoints.map((p) => [p.name, inside(zone, p)])).toEqual([['Black Sea', false], ['North-East', false], ['East', false], ['South', false]])
-    let x = alone(s)
-    while (x.openSinceT === undefined) x = tickLive(s, x)
-    x = lineOver(s, speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), 'leave')))
-    const exit = s.exercise.steps.findIndex((step) => step.id === 'zone-exit')
-    const atExit = () => script(s, wholeRouteOf(s, x))[x.lineIndex]?.id.step === exit
-    while (!atExit() || x.openSinceT === undefined) x = tickLive(s, x)
-    // Accepted a little before the line.
-    const opens = x.flight.t
-    expect(inside(zone, x.flight)).toBe(true)
+  const exits = ends.flatMap(({ name }) => [-40, 40].flatMap((off): { name: string; off: number; after: string; plan: Plan }[] => [
+    { name, off, after: 'the take-off', plan: { airborne: 'leave' } },
+    { name, off, after: 'a touch', plan: { airborne: 'stay', downwind: 'touch', final: 'touch', 'touch-and-go': 'leave' } },
+  ]))
+  it.each(exits)('leaves the control zone by the top, during the climb, after $after, runway $name, wind $off° off', ({ name, off, plan }) => {
+    const s = flight(name, { start: 'parking' }, off)
+    let opened: LiveSession | undefined
+    const end = flyLive(s, { ...plan, arrival: 'final' }, (x) => {
+      if (idOf(s, x) === 'leave' && x.openSinceT !== undefined) opened ??= x
+    })
+    expect(end.faults).toEqual([])
+    // Accepted a little before the ceiling, and long after the message that announces it.
+    let x = opened!
+    const announced = x.log.findLast((said) => said.text.includes('je rappelle en sortie de zone'))!.t
+    expect(x.flight.altitudeFt).toBeLessThan(2500)
+    expect(x.flight.t - announced).toBeGreaterThan(60)
     const said = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x))))
     expect(said.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer 1, sortie de zone.', passed: true })
-    while (inside(zone, x.flight)) x = tickLive(s, x)
-    const crossed = x.flight.t
-    expect(crossed - opens).toBeGreaterThan(8)
-    expect(crossed - opens).toBeLessThan(12)
+    const opens = x.flight.t
+    while (x.flight.altitudeFt <= 2500) x = tickLive(s, x)
+    const left = x.flight.t
+    expect(inside(s.zone!.corners, x.flight)).toBe(true)
+    expect(left - opens).toBeGreaterThan(8)
+    expect(left - opens).toBeLessThan(12)
     // And a little after it.
     while (!x.faults.length) x = tickLive(s, x)
-    expect(x.flight.t - crossed).toBeGreaterThan(28)
-    expect(x.flight.t - crossed).toBeLessThan(32)
+    expect(x.flight.t - left).toBeGreaterThan(28)
+    expect(x.flight.t - left).toBeLessThan(32)
+  })
+  it('leaves time between the two messages, even when the departure is announced at the last second', () => {
+    const s = flight('07', { start: 'parking' })
+    let x = alone(s)
+    let last = x
+    while (['take-off', 'airborne'].includes(idOf(s, x))) {
+      if (x.openSinceT !== undefined && pilotLine(s, x.lineIndex, wholeRouteOf(s, x)).optional) last = x
+      x = tickLive(s, x)
+    }
+    x = speak(s, last, last.lineIndex, rightMessage(s, pilotLine(s, last.lineIndex, wholeRouteOf(s, last)), 'leave'))
+    expect(x.log.at(-1)).toMatchObject({ passed: true })
+    x = lineOver(s, x)
+    while (idOf(s, x) !== 'leave' || x.openSinceT === undefined) x = tickLive(s, x)
+    expect(x.flight.t - last.flight.t).toBeGreaterThan(30)
+  })
+  it('shows the control zone on the chart as soon as the departure begins, and not before', () => {
+    const s = flight('07', { start: 'parking' })
+    const shown = new Set<string>()
+    flyLive(s, { airborne: 'leave', arrival: 'final' }, (x) => void (leavesZone(s, x.route) && shown.add(idOf(s, x))))
+    expect([...shown]).toEqual(['leave', 'zone-exit'])
+  })
+  it('also ends at the line drawn on the chart, below the ceiling', () => {
+    const s = flight('07', { start: 'parking' })
+    const { corners, ceilingFt } = s.zone!
+    expect(ceilingFt).toBe(2500)
+    expect(s.reportingPoints.map((p) => [p.name, inside(corners, p)])).toEqual([['Black Sea', false], ['North-East', false], ['East', false], ['South', false]])
+    const { flight: parked, orders } = startLive(s)
+    const at = (alongNm: number, altitudeFt: number) => {
+      const place = { x: Math.sin((s.world.runway.deg * Math.PI) / 180) * alongNm * NM, y: Math.cos((s.world.runway.deg * Math.PI) / 180) * alongNm * NM }
+      return { ...parked, ...place, headingDeg: s.world.runway.deg, speedKt: 250, altitudeFt, onGround: false }
+    }
+    expect([[4, 1500], [6, 1500], [4, 2600]].map(([nm, ft]) => reached(s, at(nm!, ft!), orders, 'zoneLimit'))).toEqual([false, true, true])
+    // Ten seconds at 250 kt: 0.7 NM.
+    expect([4, 5].map((nm) => reached(s, at(nm, 1500), orders, 'nearZoneLimit'))).toEqual([false, true])
   })
   it('« airborne » alone keeps the aircraft in the circuit, and nobody blames the pilot', () => {
     const s = flight('07', { start: 'parking' })

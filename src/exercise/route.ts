@@ -43,6 +43,12 @@ export function knowsRunway(s: Scenario, route: Route): boolean {
   return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind)
 }
 
+/** Is the aircraft on its way out of the control zone? */
+export function leavesZone(s: Scenario, route: Route): boolean {
+  const step = stepAt(s, route, route.length - 1)
+  return step.decideAt === 'zoneLimit' || s.exercise.steps.some((x) => x.id === step.next && x.decideAt === 'zoneLimit')
+}
+
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 

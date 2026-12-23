@@ -20,6 +20,8 @@ const props = defineProps<{
   others: OtherNow[]
   /** The pilot is, or has been, above the airfield. */
   windsock: boolean
+  /** On the way out of the control zone. */
+  leaving: boolean
 }>()
 
 const PLANE = 'M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 15 L-6 15 L-6 13 L-2 10 L-2.5 3 L-16 4 L-16 0 L-2.5 -4 L-2.5 -9 Z'
@@ -49,15 +51,16 @@ const TAXIING_KT = 40
 /** The circuit is not drawn on the ground: it does not fit on the airfield. */
 const onField = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
-const zone = s.zone
+const zone = s.zone?.corners
 /** The control zone and its reporting points: only an exercise that leaves the circuit needs them. */
 const around = s.exercise.arrival && zone && bounds([...zone, ...s.reportingPoints])
-/** The chart opens onto them little by little, while the aircraft moves away from the circuit. From 0 to 1. */
+/** The chart opens onto them little by little, while the aircraft climbs to leave, or moves away from the circuit. From 0 to 1. */
 const opening = computed(() => {
   if (!around) return 0
-  const { x, y } = props.flight
+  const { x, y, altitudeFt } = props.flight
+  const climbed = props.leaving ? (altitudeFt - s.patternAltitudeFt) / 300 + 1 : 0
   const away = Math.max(usualCircuit.minX - x, x - usualCircuit.maxX, usualCircuit.minY - y, y - usualCircuit.maxY)
-  return clamp((away - 500) / 1500, 0, 1)
+  return clamp(Math.max(climbed, (away - 500) / 1500), 0, 1)
 })
 const towards = (from: number, to: number) => from + (to - from) * opening.value
 
@@ -146,7 +149,7 @@ const zoneName = computed(() => {
     .sort((a, b) => Math.abs(b.y - circuit.y) - Math.abs(a.y - circuit.y))
     .map(view.value.px)
     .map(({ x, y }) => ({ x: x + Math.sign(middle.x - x) * 8, y: y + Math.sign(middle.y - y) * 20 }))
-    .find(({ x, y }) => x > 60 && x < size.width - 60 && y > 15 && y < size.height - 15)
+    .find(({ x, y }) => x > 110 && x < size.width - 110 && y > 15 && y < size.height - 15)
 })
 
 /** On a smaller circuit, seen from far away, the names would cover each other. */
@@ -190,7 +193,7 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
           <path d="M0 -8 L7 5 L-7 5 Z" class="fill-zone stroke-white" stroke-width="1" />
           <text y="20" class="chart-text zone-text">{{ p.name }}</text>
         </g>
-        <text v-if="zoneName" :x="zoneName.x" :y="zoneName.y" dy="0.35em" class="chart-text zone-text">{{ ui.zone }}</text>
+        <text v-if="zoneName" :x="zoneName.x" :y="zoneName.y" dy="0.35em" class="chart-text zone-text">{{ s.interpolate(ui.zone) }}</text>
       </g>
 
       <path

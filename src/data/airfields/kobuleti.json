@@ -32,8 +32,9 @@
         { "lat": 41.8556, "lon": 41.7695 }
       ]
     },
-    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : rectangle tireté « D (HX), GND - 2500 »", "match": "adapted", "note": "La carte ne donne pas les coordonnées des coins. Ils sont relevés sur le dessin, calé sur les quatre points de report, à environ 200 m près : 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte arrête la zone à 2 500 ft. L'exercice ne retient que sa limite vue de dessus." }
+    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : rectangle tireté « D (HX), GND - 2500 »", "match": "adapted", "note": "La carte ne donne pas les coordonnées des coins. Ils sont relevés sur le dessin, calé sur les quatre points de report, à environ 200 m près : 10,5 NM sur 6,5 NM, dans l'axe de la piste." }
   },
+  "zoneCeilingFt": { "value": 2500, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : « D (HX), GND - 2500 »", "match": "exact", "note": "C'est une altitude : la légende des cartes écrit « AGL » quand la limite est une hauteur (« 2500 AGL »)." } },
   "reportingPoints": {
     "value": [
       { "name": "Black Sea", "lat": 42.01877, "lon": 41.75207 },

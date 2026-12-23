@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { knowsRunway, seesWind, type Route } from '../exercise/route'
+import { knowsRunway, leavesZone, seesWind, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { othersAt } from '../exercise/traffic'
@@ -30,7 +30,7 @@ const others = computed(() => othersAt(props.scenario, props.flight.t))
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
           :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :mistake-from="mistakeFrom"
+          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :leaving="leavesZone(scenario, route)" :mistake-from="mistakeFrom"
         />
       </div>
       <FlightInstruments :scenario="scenario" :flight="flight" />

@@ -37,6 +37,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
     ...(e.arrival && f.zone ? [{ about: `${f.name} : limite de la zone de contrôle`, ref: f.zone.ref }] : []),
+    ...(e.arrival && f.zoneCeilingFt ? [{ about: `${f.name} : plafond de la zone de contrôle, ${f.zoneCeilingFt.value} ft`, ref: f.zoneCeilingFt.ref }] : []),
     ...(e.arrival && f.reportingPoints
       ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => x.name).join(', ')}`, ref: f.reportingPoints.ref }]
       : []),

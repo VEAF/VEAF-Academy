@@ -103,6 +103,8 @@ export const airfieldSchema = z.strictObject({
   downwindSpacingM: sourced(positive),
   /** Limit of the control zone on the chart, seen from above. */
   zone: sourced(z.strictObject({ corners: z.array(latLon).min(3) })).optional(),
+  /** The zone goes from the ground to this altitude. */
+  zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
   reportingPoints: sourced(z.array(latLon.extend({ name: text })).min(1)).optional(),
   /** Name of a file in `maps/`. */

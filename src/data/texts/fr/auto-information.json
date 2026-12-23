@@ -540,7 +540,7 @@
     },
     "zone-exit": {
       "title": "Sortie de zone",
-      "situation": "Vous arrivez à la limite de la zone de contrôle, et vous vous éloignez du terrain.",
+      "situation": "Vous sortez de la zone de contrôle, et vous vous éloignez du terrain.",
       "question": "Que faites-vous ?",
       "options": {
         "go-on": { "text": "Je garde mon cap et j'annonce que je sors.", "explain": "Exact. Vous avez dit que vous rappelleriez ici : les autres savent maintenant que vous êtes parti." },
@@ -552,7 +552,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe à la limite de la zone de contrôle, tracée sur la carte.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le haut, à {ceiling} ft, ou par le côté, au trait de la carte. Le premier des deux compte.",
           "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position", "text": "sortie de zone" }],
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : annoncez votre position." },

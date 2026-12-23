@@ -202,7 +202,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Point d'attente | « point d'attente 07, je m'aligne » | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
-| Limite de la zone de contrôle, tracée sur la carte | « sortie de zone » | à valider |
+| Sortie de la zone de contrôle, par le haut ou par le côté | « sortie de zone » | à valider |
 | Arrivée | « un A-10 au nord, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
 | Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
@@ -236,7 +236,7 @@ Ils restent à valider.
 | Point d'attente | dernier virage du taxiway |
 | Aligné | entrée sur la piste |
 | Après le décollage, après un toucher | les roues quittent le sol |
-| Limite de la zone | 10 secondes avant de la passer |
+| Sortie de zone | 10 secondes avant le plafond ou la limite, au premier des deux |
 | Début de vent arrière, en arrivée | 10 secondes avant d'y être |
 | Vent arrière | sortie du virage, à 30° près |
 | Base | 5 secondes avant le virage |
@@ -312,9 +312,10 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.
 - **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
-- **La hauteur de la zone** : la carte l'arrête à 2 500 ft. Un départ monte à 3 060 ft, et en sort donc aussi par le haut. L'exercice ne retient que la limite vue de dessus : à valider.
+- **Le plafond de la zone** : 2 500 ft, décision de David. L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. C'est une altitude : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
+- **Au départ**, l'avion sort par le haut, pendant la montée : 77 secondes après « airborne, je rappelle en sortie de zone », à 4 NM du terrain. Il s'éloigne ensuite jusqu'à 13 NM, puis revient en arrivée.
 - **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. Ce sont des repères. Leur emploi dans les phrases viendra plus tard, comme les points « Initial 07 » et « Initial 25 », que la carte dessine sans coordonnées.
-- **Sur la carte de l'app**, la zone et les points apparaissent dès que l'avion s'éloigne du circuit, en même temps que la vue s'élargit. Le pilote les a sur sa propre carte : ce n'est pas lui souffler le moment.
+- **Sur la carte de l'app**, la zone et les points apparaissent dès que le départ commence, ou quand l'avion s'éloigne du circuit. La vue s'élargit en même temps. Le nom de la zone donne son plafond : « Zone de contrôle, sol à 2 500 ft ». Le pilote les a sur sa propre carte : ce n'est pas lui souffler le moment.
 - **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un départ fait demi-tour à 13 NM.
 - **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.

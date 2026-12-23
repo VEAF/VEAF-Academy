@@ -62,7 +62,7 @@ export interface Scenario {
   others: Other[]
   runwayLengthM: number
   /** Limit of the control zone, and points where pilots report: absent from the data of some airfields. */
-  zone?: Point[]
+  zone?: { corners: Point[]; ceilingFt: number }
   reportingPoints: (Point & { name: string })[]
   /** +1 when the circuit is on the right of the runway in use, -1 on the left. */
   circuitSign: 1 | -1
@@ -205,6 +205,7 @@ export function buildScenario(
     aircraft: plane.name,
     ...(plane.radioName && { type: plane.radioName.value.short }),
     airfield: field.name,
+    ...(field.zoneCeilingFt && { ceiling: field.zoneCeilingFt.value.toLocaleString('fr-FR').replace(/\s/g, ' ') }),
     from: fromWords[from],
     ...(arrival && {
       overhead: (patternAltitudeFt + arrival.overheadFt).toLocaleString('fr-FR').replace(/\s/g, ' '),
@@ -239,7 +240,7 @@ export function buildScenario(
     weatherKnown: flight.weatherKnown,
     others: flight.others,
     runwayLengthM: used.lengthM,
-    zone: field.zone?.value.corners.map(placeOn(field)),
+    zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     reportingPoints: (field.reportingPoints?.value ?? []).map((x) => ({ name: x.name, ...placeOn(field)(x) })),
     circuitSign: circuitSide === 'right' ? 1 : -1,
     apronSign: apronSide === 'right' ? 1 : -1,

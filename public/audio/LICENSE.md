@@ -10,8 +10,9 @@ Les fichiers `ptt-press-radio.mp3` et `ptt-release-radio.mp3` sont les deux clic
 
 ## Les voix
 
-Les deux voix viennent du modèle [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base), publié sous licence Apache 2.0.
-Le modèle les a inventées à partir d'une description écrite : elles n'imitent personne.
+Les voix viennent du modèle [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base), publié sous licence Apache 2.0.
+Le modèle a inventé la voix du pilote et celle de la tour à partir d'une description écrite : elles n'imitent personne.
+La voix des autres avions est celle du pilote, rendue plus aiguë, puis reprise par le même modèle.
 Les descriptions sont dans `tools/audio/qwen_voice.py`, et les extraits qui servent de référence dans `tools/audio/voice-*.wav`.
 Nos sons sont sous la licence MIT du dépôt.
 

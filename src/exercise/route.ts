@@ -34,6 +34,15 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
 /** Where the exercise begins. */
 export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : 0)
 
+/** Has the pilot seen the windsock? */
+export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
+
+/** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. */
+export function knowsRunway(s: Scenario, route: Route): boolean {
+  const step = stepAt(s, route, route.length - 1)
+  return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind)
+}
+
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 

@@ -2,9 +2,9 @@ import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { allSpokenLines, CLICKS, soundFile } from '../src/audio/lines'
 import { exercises } from '../src/data'
-import { everyRunway, loadScenario } from '../src/exercise/scenario'
+import { everyFlight, everyRunway, loadScenario, newFlight } from '../src/exercise/scenario'
 
-const wanted = Object.keys(exercises).flatMap(everyRunway).flatMap((s) =>
+const wanted = Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
   allSpokenLines(s).flatMap((line) => [true, false].map((effect) => ({ text: line.text, file: soundFile(line, effect) }))),
 )
 
@@ -17,6 +17,16 @@ describe('sounds', () => {
     const files = readdirSync('public/audio').filter((f) => f.endsWith('.mp3'))
     expect(files.sort()).toEqual([...new Set([...wanted.map((w) => w.file), ...Object.values(CLICKS)])].sort())
   })
+})
+
+it('has the sentences of any flight, whatever is drawn', () => {
+  const known = new Set(wanted.map((x) => x.file))
+  let state = 1
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 60; i++) {
+    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any' })
+    expect(allSpokenLines(flight).filter((line) => !known.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
+  }
 })
 
 it('says runways and directions digit by digit, also at the start of a sentence', () => {
@@ -35,5 +45,6 @@ it('has every announcement of both runways, written for the voice', () => {
     expect(spoken).toContain(`Finale ${runway}.`)
   }
   expect(spoken).toContain('Kobouléti, Archer unité, un A dix au parking, bonjour.')
+  expect(spoken).toContain('Kobouléti, Colt unité, vent arrière deux cinq, pour un toucher.')
   expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
 })

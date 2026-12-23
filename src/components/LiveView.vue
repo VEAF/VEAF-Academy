@@ -119,6 +119,8 @@ function listen(said: engine.Transmission) {
 
 // --- The pilot talks ---------------------------------------------------------------------------
 const onAir = computed(() => (shown.value === undefined ? session.value.onAir : undefined))
+/** The answer of the tower cannot be cut. Another pilot can: it is a mistake, and the message is kept. */
+const held = computed(() => onAir.value !== undefined && onAir.value.who !== 'other')
 const flying = computed(() => shown.value === undefined && session.value.phase === 'flying')
 /** Opens the choice of the words, at any time: even while somebody talks. Again: back to a sentence already prepared. */
 function openTalk() {
@@ -142,10 +144,12 @@ function closeTalk() {
 }
 /** Too early, on time or too late: only this instant counts. */
 function send(message = draft.value?.message) {
-  if (!draft.value || !message || !flying.value || onAir.value) return
+  if (!draft.value || !message || !flying.value || held.value) return
   explained.value = undefined
+  const over = onAir.value !== undefined
   session.value = engine.speak(s, session.value, draft.value.index, message)
-  closeTalk()
+  if (over) keep(message)
+  else closeTalk()
 }
 function pressTalk() {
   if (!draft.value) openTalk()
@@ -219,7 +223,9 @@ const exchange = computed(() => {
   if (over.value || (props.exam && player.enabled.value && !player.failed.value)) return []
   const { log } = view.value
   const at = log.at(-1)
-  return at ? log.filter((x) => at.t - x.t < 30 && Math.abs(x.line - at.line) <= 2).slice(-3) : []
+  // What the others say belongs to no exchange.
+  const near = (x: engine.Transmission) => x.who === 'other' || at?.who === 'other' || Math.abs(x.line - at!.line) <= 2
+  return at ? log.filter((x) => at.t - x.t < 30 && near(x)).slice(-3) : []
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : ui.finishedTitle
@@ -235,7 +241,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :circuit="circuit" :show-circuit="showReference && !exam">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :circuit="circuit" :show-circuit="showReference && !exam">
       <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -286,7 +292,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           </section>
           <RadioExchange v-if="exchange.length && !composing" :lines="exchange" aria-live="polite" @listen="listen" />
           <MessageComposer
-            v-if="composedLine" :chosen="draft!.chosen" :scenario="s" :line="composedLine" :level="level" :seed="seed + draft!.index" :busy="Boolean(onAir)" :rate="rate"
+            v-if="composedLine" :chosen="draft!.chosen" :scenario="s" :line="composedLine" :level="level" :seed="seed + draft!.index" :busy="held" :rate="rate"
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">
@@ -309,11 +315,11 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <!-- Always there, and never says when to talk. -->
       <div v-if="!over || shown !== undefined" class="z-10 flex gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
         <button
-          ref="talkButton" type="button" class="btn-talk" :disabled="!flying || (Boolean(onAir) && Boolean(draft?.message))"
+          ref="talkButton" type="button" class="btn-talk" :disabled="!flying || (held && Boolean(draft?.message))"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           <template v-if="composing">{{ ui.close }}</template>
-          <template v-else-if="draft">{{ onAir ? ui.talk.busy : ui.talk.send }} <span v-if="!onAir" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.sendKey }})</span></template>
+          <template v-else-if="draft">{{ held ? ui.talk.busy : ui.talk.send }} <span v-if="!held" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.sendKey }})</span></template>
           <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span></template>
         </button>
         <button

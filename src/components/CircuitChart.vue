@@ -4,6 +4,7 @@ import type { FlightState } from '../sim/flight'
 import { clamp, fromAxis, project, type Point } from '../sim/geo'
 import { places, type Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
+import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
 import { useSize } from './useSize'
 
@@ -16,7 +17,12 @@ const props = defineProps<{
   /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
+  others: OtherNow[]
+  /** The pilot is, or has been, above the airfield. */
+  windsock: boolean
 }>()
+
+const PLANE = 'M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 15 L-6 15 L-6 13 L-2 10 L-2.5 3 L-16 4 L-16 0 L-2.5 -4 L-2.5 -9 Z'
 
 const { element, size } = useSize()
 const s = props.scenario
@@ -169,23 +175,24 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
 
+      <g v-for="{ callsign, flight: o } in others" :key="callsign" :transform="`translate(${view.px(o).x} ${view.px(o).y})`">
+        <path :d="PLANE" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round" :transform="`rotate(${o.headingDeg}) scale(0.8)`" />
+        <text y="26" class="chart-text">{{ callsign }}</text>
+      </g>
       <g :transform="`translate(${plane.x} ${plane.y}) rotate(${flight.headingDeg})`">
-        <path
-          d="M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 15 L-6 15 L-6 13 L-2 10 L-2.5 3 L-16 4 L-16 0 L-2.5 -4 L-2.5 -9 Z"
-          class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round"
-        />
+        <path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />
       </g>
     </svg>
 
     <!-- When the pilot has to read the weather, the chart does not do it for them. -->
-    <div v-if="!s.conditions" class="absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
+    <div v-if="!s.conditions || windsock" class="absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
       <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">
         <path
           d="M0 -9 V9 M-4 4 L0 9 L4 4" class="fill-none stroke-ink" stroke-width="2"
           :transform="`rotate(${s.world.wind.fromDeg})`"
         />
       </svg>
-      {{ format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) }}
+      {{ s.conditions ? ui.windsock : format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) }}
     </div>
     <div class="absolute bottom-3 left-3 rounded bg-white/85 px-2 py-1 text-xs">
       <div class="mb-0.5 border-x-2 border-b-2 border-ink" :style="{ width: `${ruler.m * view.scale}px`, height: '5px' }"></div>

@@ -128,6 +128,17 @@ const said = (s: Scenario, other: Other, call: Film['calls'][number]): OtherCall
   t: call.t - startOf(s, other), callsign: other.callsign.short, step: call.step, text: s.fill(call.text, { callsign: other.callsign.short }),
 })
 
+/** The last calls before this second, for a pilot who has not listened in real time. Two of them always give the runway. */
+export function lastCalls(s: Scenario, t: number, count = 2): OtherCall[] {
+  const calls = s.others.flatMap((other) => {
+    const film = filmOf(s)
+    const at = t + startOf(s, other)
+    film.upTo(at)
+    return film.calls.filter((x) => x.t <= at).slice(-count).map((x) => said(s, other, x))
+  })
+  return calls.toSorted((a, b) => a.t - b.t).slice(-count)
+}
+
 /** The first call made after this second, and at this one at the latest. */
 export function nextCall(s: Scenario, afterT: number, t: number): OtherCall | undefined {
   return s.others

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { spokenLine, type SpokenLine } from '../audio/lines'
+import { spokenLine, spokenText, type SpokenLine } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
 import { stepAt, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
+import { busy, lastCalls, type OtherCall } from '../exercise/traffic'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FlightDisplay from './FlightDisplay.vue'
@@ -110,7 +111,7 @@ const praise = computed(() => {
 })
 const line = computed(() => engine.currentLine(s, session.value))
 const linesOf = ({ route, announced }: Pick<engine.Session, 'route' | 'announced'>, index: number, count?: number): SpokenLine[] =>
-  (textsAt(s, route, index).radio ?? []).slice(0, count).map((l) => spokenLine(s, l, announced[index]))
+  engine.spokenAt(s, route, index).slice(0, count).map((l) => spokenLine(s, l, announced[index]))
 const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
 // The session changes at every frame. These numbers do not, nor do the lists made from them.
 const liveStep = computed(() => session.value.stepIndex)
@@ -127,6 +128,15 @@ const exchange = computed(() => {
   const now = { route: viewRoute.value, announced: viewAnnounced.value }
   if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(now, stepIndex.value, viewLine.value)
   return viewPhase.value === 'flying' && !decided.value && step.value.radioAt ? linesOf(now, stepIndex.value) : []
+})
+/** Time goes too fast here to hear the others: their last calls stay on screen. */
+const heard = computed(() => lastCalls(s, view.value.flight.t).map((x) => ({ who: 'other' as const, ...x })))
+const listenTo = ({ text }: OtherCall) => player.play([spokenText(s, 'other', text)])
+/** The place is taken: the aircraft waits for the next decision. */
+const waiting = computed(() => {
+  const { phase, next, stepIndex: now, flight } = session.value
+  const { waitsFor } = stepAt(s, session.value.route, now)
+  return phase === 'flying' && next === 'decision' && waitsFor !== undefined && busy(s, waitsFor, flight.t)
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))
@@ -202,7 +212,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :circuit="circuit" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :circuit="circuit" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
     </FlightDisplay>
 
@@ -219,6 +229,11 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
         </ol>
       </div>
       <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
+
+      <div v-if="heard.length && view.phase !== 'finished'" class="border-b border-line px-4 pt-2 sm:px-5">
+        <p class="mb-1 text-sm font-bold">{{ ui.heard }}</p>
+        <RadioExchange :lines="heard" @listen="listenTo" />
+      </div>
 
       <div class="min-h-0 flex-1 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">
@@ -261,7 +276,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
           </template>
-          <p class="mb-4 text-ink-soft">{{ ui.flying }}</p>
+          <p class="mb-4 text-ink-soft">{{ waiting ? ui.waiting : ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>
 

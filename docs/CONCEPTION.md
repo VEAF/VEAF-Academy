@@ -158,7 +158,7 @@ Les deux clics sont deux sons à part.
 
 ### L'auto-information en A-10 : ce qui est décidé
 
-Décisions de David du 2026-12-23.
+Décisions de la VEAF du 2026-12-23.
 C'est l'exercice par défaut.
 Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 
@@ -180,21 +180,21 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 
 | Moment | Annonce, après le terrain et l'indicatif | Phrase |
 |---|---|---|
-| Parking | « un A-10 au parking, bonjour » | David |
-| Avant de rouler | « je roule pour la 07 » | David |
+| Parking | « un A-10 au parking, bonjour » | VEAF |
+| Avant de rouler | « je roule pour la 07 » | VEAF |
 | Point d'attente | « point d'attente 07, je m'aligne » | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
-| Après le décollage | « airborne, je reste dans le circuit » | « airborne » à valider, le reste de David |
+| Après le décollage | « airborne, je reste dans le circuit » | « airborne » à valider, le reste de la VEAF |
 | Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
 | Base | « base 07 » | à valider |
-| Finale | « finale 07, pour un toucher » ou « pour un complet » | David |
-| Après un toucher | « je reste dans le circuit » | David |
-| Hors de la piste | « piste dégagée » | David |
-| Avant de rouler | « je roule pour le parking » | David |
+| Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
+| Après un toucher | « je reste dans le circuit » | VEAF |
+| Hors de la piste | « piste dégagée » | VEAF |
+| Avant de rouler | « je roule pour le parking » | VEAF |
 
 ### L'auto-information en A-10 : comment c'est fait
 
-Ces choix complètent les décisions de David.
+Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste à prendre est toujours claire.
@@ -211,7 +211,7 @@ Ils restent à valider.
 
 ### Lot suivant : le départ et l'arrivée
 
-Décrit par David le 2026-12-23, pas encore codé.
+Décrit par la VEAF le 2026-12-23, pas encore codé.
 
 **Le départ.**
 
@@ -233,7 +233,7 @@ Décrit par David le 2026-12-23, pas encore codé.
 
 ### Le lot d'après : les ailiers
 
-Décrit par David le 2026-12-23, pas encore codé.
+Décrit par la VEAF le 2026-12-23, pas encore codé.
 
 - Le pilote choisit s'il a des ailiers. Ce n'est jamais tiré au hasard.
 - Les points d'entrée et de sortie de la carte d'approche sont une option, plus difficile.

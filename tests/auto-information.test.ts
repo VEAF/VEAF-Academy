@@ -9,7 +9,7 @@ import {
   compose, finishNow, flyLiveOn, labels, lineOver, nextMessage, nothingLeft, pilotLine, results, rightMessage, rightMessages, script, sentences, speak,
   startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
-import { liveFilm, places, record, resumeFrom, toTheEnd, type Moment } from '../src/exercise/history'
+import { lastLap, liveFilm, places, record, resumeFrom, toTheEnd, type Moment } from '../src/exercise/history'
 import { heightFt, turnRadius, warnings, type Warning } from '../src/sim/flight'
 
 const ID = 'auto-information'
@@ -88,8 +88,16 @@ describe('the weather', () => {
     const lines = weatherMessage({ wind: { fromDeg: 65, kt: 8 }, temperatureC: 18, dewPointC: 11, qnhHpa: 1016 })
     expect(lines).toEqual(['Vent 065°M @ 8kts', 'Plafond et visibilité OK, CAVOK', 'Température 18°C, point de rosée 11°C', 'QNH 1016Hpa|30.00inHg'])
   })
-  it('does not give the runway away in the introduction', () => {
-    expect(s.texts.intro.join(' ')).not.toMatch(/\{(runway|otherRunway|side|otherSide)\}/)
+  it('does not give the runway away before the pilot has to choose it', () => {
+    expect([...s.texts.intro, JSON.stringify(s.texts.steps.contact)].join(' ')).not.toMatch(/\{(runway|otherRunway|side|otherSide)\}/)
+    // Both runways are offered as many times: counting them tells nothing.
+    const line = s.texts.steps.taxi!.radio![0]!
+    if (line.who !== 'pilot') throw new Error('Not a message of the pilot')
+    for (const words of [sentences(s, line).map((x) => x.text), labels(s, line)]) {
+      const times = (runway: string) => words.filter((x) => x.includes(runway)).length
+      expect(times(s.runway)).toBeGreaterThan(0)
+      expect(times(s.runway)).toBe(times(s.otherRunway))
+    }
   })
 })
 
@@ -358,6 +366,12 @@ describe('mistakes', () => {
 })
 
 describe('the film of several laps', () => {
+  it('knows where the last lap begins, on the ground', () => {
+    const trail = [0, 0, 500, 900, 0, 0, 0, 700].map((altitudeFt, i) => ({ x: 0, y: 0, altitudeFt, distance: i * 100 }))
+    expect(lastLap(trail, 0)).toEqual({ from: 4, liftOffM: 600 })
+    expect(lastLap(trail.slice(0, 6), 0)).toEqual({ from: 0, liftOffM: 100 })
+    expect(lastLap(trail.slice(0, 2), 0)).toBeUndefined()
+  })
   function film(plan: string[]) {
     let all: Moment[] = []
     flySteps(s, plan, (x) => (all = record(all, x)))

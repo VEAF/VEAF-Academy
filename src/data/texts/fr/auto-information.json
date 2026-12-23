@@ -43,7 +43,7 @@
           "traps": [
             { "text": "demande roulage", "why": "Il n'y a personne pour vous autoriser. On annonce, on ne demande pas." },
             { "text": "prêt au départ", "why": "« Prêt au départ » se dit à une tour, au point d'attente." },
-            { "text": "point d'attente {runway}", "why": "Vous êtes encore au parking." }
+            { "text": "je m'aligne", "why": "Vous êtes encore au parking." }
           ],
           "ref": {
             "source": "veaf-radio",
@@ -87,7 +87,7 @@
               "text": "{station}, {callsign}, je roule pour la {otherRunway}.",
               "why": "Ce n'est pas la bonne piste. Le vent vient du {windDeg}°. On décolle et on se pose face au vent : c'est la piste {runway}."
             },
-            { "text": "{station}, {callsign}, demande roulage pour la {runway}.", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
+            { "text": "{station}, {callsign}, demande roulage pour la {otherRunway}.", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
             { "text": "{station}, je roule pour la {runway}.", "why": "Il manque votre indicatif : personne ne sait qui roule." }
           ],
           "traps": [

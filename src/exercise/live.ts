@@ -54,6 +54,8 @@ export interface LineId {
   nth: number
 }
 
+const sameLine = (a: LineId, b: LineId) => a.step === b.step && a.lap === b.lap && a.nth === b.nth
+
 export interface Fault {
   kind: 'wrong' | 'early' | 'late'
   line: number
@@ -326,7 +328,8 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   // An exchange that is over was already counted as late.
   else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, backToT }]
   else if (session.late || index < session.lineIndex) {
-    const last = faults.findLastIndex((x) => x.line === index && x.kind === 'late')
+    // By identity: the same index was another message, in a lap that the pilot flew again otherwise.
+    const last = faults.findLastIndex((x) => sameLine(x.id, id) && x.kind === 'late')
     faults = faults.map((x, i) => (i === last ? { ...x, saidLate: true } : x))
   }
   const tried = session.tried || (open && Boolean(message.problems))
@@ -395,17 +398,16 @@ export interface Result {
 /** What became of each message of the pilot. */
 export function results(s: Scenario, session: LiveSession): Result[] {
   const lines = wholeScript(s, session)
-  const same = (a: LineId, b: LineId) => a.step === b.step && a.lap === b.lap && a.nth === b.nth
   const said = lines.flatMap((x, line): Result[] => {
     if (x.who !== 'pilot') return []
-    const faults = session.faults.filter((f) => same(f.id, x.id))
+    const faults = session.faults.filter((f) => sameLine(f.id, x.id))
     const passed = session.log.find((said) => said.who === 'pilot' && said.line === line && said.passed)
     const outcome = faults.length ? 'faulty' : !passed ? 'unsaid' : passed.byApp ? 'skipped' : 'right'
     return [{ id: x.id, line, outcome, faults }]
   })
-  const elsewhere = session.faults.filter((f) => !lines.some((x) => same(x.id, f.id)))
-  const first = elsewhere.filter((f, i) => elsewhere.findIndex((x) => same(x.id, f.id)) === i)
-  return [...said, ...first.map(({ id }): Result => ({ id, outcome: 'faulty', faults: elsewhere.filter((x) => same(x.id, id)) }))]
+  const elsewhere = session.faults.filter((f) => !lines.some((x) => sameLine(x.id, f.id)))
+  const first = elsewhere.filter((f, i) => elsewhere.findIndex((x) => sameLine(x.id, f.id)) === i)
+  return [...said, ...first.map(({ id }): Result => ({ id, outcome: 'faulty', faults: elsewhere.filter((x) => sameLine(x.id, id)) }))]
 }
 
 /** The message a mistake or a result is about. */

@@ -70,7 +70,7 @@ const FINGERS: Record<number, [number, number]> = { 2: [1, -1], 3: [1, 1], 4: [2
 const ROW = 0.3
 
 function placeOf(s: Scenario, n: number, leader: FlightState, now?: FlightState): Point {
-  const m = dataOf(s).offsetM
+  const m = s.exercise.flights!.value.offsetM
   const [, side] = FINGERS[n]!
   let [back, out] = FINGERS[n]!
   if (now) {
@@ -129,10 +129,10 @@ export function startWing(s: Scenario, flight: FlightState, orders: Orders): Win
 const turnsBehindM = (s: Scenario, { fan, flight }: Wingman) => (fan ? fanOf(s).finalNm * NM_TO_M : Math.max(inCircuit(s, flight).out, s.spacingM))
 /** The turn to the runway. After a fan break, it goes down to the usual slope of a final, and never lower than the leader. */
 function lastTurn(s: Scenario, w: Wingman): OrderData[] {
-  const { finalHeightFt, descentFpm } = fanOf(s)
+  const { finalHeightFt } = fanOf(s)
   const slopeFt = slopeHeightFt(inCircuit(s, w.flight).along)
   const low = w.fan && slopeFt < heightFt(w.flight, s.world)
-  return [{ do: 'lastTurn', tight: w.fan }, { do: 'configure', phase: 'base' }, ...(low ? [{ do: 'descend', fpm: descentFpm, toHeightFt: Math.max(finalHeightFt, slopeFt) } as const] : [])]
+  return [{ do: 'lastTurn', tight: w.fan }, { do: 'configure', phase: 'base' }, ...(low ? [{ do: 'descend', fpm: s.aircraft.fanLastTurn!.value.descentFpm, toHeightFt: Math.max(finalHeightFt, slopeFt) } as const] : [])]
 }
 
 const CLIMB: OrderData[] = [{ do: 'leg', leg: 'upwind' }, { do: 'configure', phase: 'climb' }, { do: 'climb', abovePatternFt: 0 }]

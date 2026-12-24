@@ -179,7 +179,7 @@ Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 - **Terrain et avion** : Kobuleti, en A-10C, du parking au parking. Un autre avion est parfois dans le circuit.
 - **Vitesses** : 200 kt en début de vent arrière, 180 kt une fois le train et les volets sortis, 180 kt en base, 140 kt en finale.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
-- **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer 1 » à l'écran, « Archer unité » à l'oral, avec la prononciation américaine. « Archer leader » servira dans le lot avec des ailiers.
+- **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer 1 » à l'écran, « Archer unité » à l'oral, avec la prononciation américaine. Avec des ailiers, il est « Archer leader ». Ses ailiers sont « Archer 2 » à « Archer 4 ».
 - **Forme du circuit** : un rectangle, avec une vraie ligne droite en vent traversier et en base.
 - **Hauteur du circuit** : toujours 1 000 ft au-dessus du sol, soit 1 060 ft d'altitude à Kobuleti. La carte de DCS écrit 1500.
 - **Inclinaison** : 30° au maximum. Un demi-tour à 200 kt prend donc environ 2 NM.
@@ -290,14 +290,15 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 | « je rappelle en début de vent arrière 07 » | le pilote peut connaître la piste |
 | « je rappelle en finale 07 » | il peut la connaître, et le circuit est vide |
 | « je rappelle en base 07 » | pareil, et il arrive du côté du circuit : sinon, il couperait l'axe |
-| « je rappelle à l'initial 07 pour un break » | il peut connaître la piste, et le circuit est vide |
+| « je rappelle à l'initial 07 pour un break » | il est seul, il peut connaître la piste, et le circuit est vide |
+| « je rappelle à l'initial 07 pour un fan break » | il a des ailiers, il peut connaître la piste, et le circuit est vide |
 | « je rappelle verticale terrain » | toujours |
 
 Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 
 - **Sources** : le début de vent arrière et la priorité viennent de l'arrêté du 12 juillet 2019, § 7.1, cité par l'info sécurité DGAC 2022/02. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC de 2024. Les autres phrases sont à valider.
 - **Le break** : 250 kt à l'initial, à 3 NM du seuil, puis un virage à 45° d'inclinaison au-dessus du seuil. Le vent arrière passe à 2 NM. Tout est à valider : aucun document public lisible n'a été trouvé. La limite de 30° vaut pour le circuit.
-- **Le fan break n'est pas proposé.** C'est une manœuvre de patrouille : les avions virent ensemble, et l'ailier ralentit pour créer l'écart. L'instruction de l'US Navy sur le vol en formation, [P-870](https://navyflightmanuals.tpub.com/P-870/The-Break-P-8700056-56.htm), le décrit ainsi. Seul, il n'a pas de sens. Le type d'approche est une intention dans les données : le lot des ailiers n'aura qu'à en ajouter une.
+- **Le fan break n'est proposé qu'avec des ailiers** (voir plus bas). C'est une manœuvre de patrouille : les avions virent ensemble, et l'ailier ralentit pour créer l'écart. L'instruction de l'US Navy sur le vol en formation, [P-870](https://navyflightmanuals.tpub.com/P-870/The-Break-P-8700056-56.htm), le décrit ainsi. Seul, il n'a pas de sens.
 - **Verticale terrain**, l'avion continue tout droit, à 200 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
 - **Le virage large** commence à l'annonce. Il tourne toujours du côté du circuit, à 30° d'inclinaison au plus, et finit par un grand demi-tour jusqu'au début de vent arrière. L'avion reste à moins de 5 NM du terrain.
 - **Le temps de juger** : 100 secondes au moins entre le début du virage et le début de vent arrière, donc 25 secondes avant la descente. Quand le chemin est trop court, le vent arrière commence plus loin. C'est le cas d'une arrivée dans le sens de la piste, comme par l'est en 25.
@@ -549,12 +550,40 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - Il prend la place libre du panneau. Pendant le choix des mots, il se réduit aux derniers messages.
 - En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
 
-### Lot suivant : les ailiers
+### Les ailiers et le fan break
 
-Décrit par la VEAF le 2026-12-23, pas encore codé.
+Le pilote choisit s'il a des ailiers : ce n'est jamais tiré au hasard (décision de David).
+Il vole seul par défaut, ou il mène une patrouille de deux ou de quatre.
+Seul, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
 
-- Le pilote choisit s'il a des ailiers. Ce n'est jamais tiré au hasard.
-- Le fan break les attend.
+**Le fan break**, d'après la procédure de la VEAF.
+
+1. L'initial se vole dans l'axe, à 250 kt et 1 500 ft au-dessus du sol. Les ailiers passent en échelon, du côté opposé au virage.
+2. Au milieu de la piste, le leader dit « A, fan, top. ». Il vire à 55°, et le numéro 2 à 40° : le numéro 2 reste à l'extérieur.
+3. La deuxième paire vire 20 secondes plus tard. Le numéro 3 dit « B, fan, top. ».
+4. Le vent arrière se vole à 1 000 ft au-dessus du sol et à 180 kt, train sorti, volets Manœuvre.
+5. Le dernier virage finit à 1 NM du seuil et 300 ft au-dessus du sol. Chacun vise 40 secondes entre deux touchers.
+6. Chacun annonce sa finale, puis sa piste dégagée.
+
+- **Le leader** parle pour tous jusqu'au break. Son premier message dit le nombre d'avions : « quatre A-10 au nord ».
+- **Un circuit vide** est nécessaire. Avec un autre avion, le fan break est une erreur expliquée.
+- **Le break d'un avion seul** disparaît de la liste quand on a des ailiers. La liste a neuf choix au plus.
+- **Une entrée directe** en finale ou en base est une erreur expliquée : elle amènerait tous les avions ensemble sur la piste.
+- **Un toucher** aussi : une patrouille finit par un complet.
+- **L'entrée en début de vent arrière** reste possible, et c'est la bonne s'il y a du monde. Les ailiers suivent en formation, puis chacun allonge son vent arrière pour garder 40 secondes.
+- **« Un seul avion par branche »** vaut entre la patrouille et les autres, pas à l'intérieur de la patrouille. Personne ne passe entre deux de ses avions, et celui qui suit est « numéro 2 derrière » le dernier.
+- **Aucun avion de passage** ne vient quand le pilote a des ailiers.
+- **Le départ en patrouille n'est pas fait.** Le choix n'apparaît qu'en arrivée.
+
+**Comment c'est fait** (`wingmen.ts`).
+
+- Les ailiers volent avec le même modèle que tous les avions. Ils reçoivent des ordres, sans trajet dessiné d'avance.
+- En formation, chacun vise sa place à côté du leader. Il ralentit avant de passer derrière un autre avion.
+- Avant son dernier virage, un ailier calcule l'heure de son toucher avec le modèle de vol, vent compris. Il vire quand il se pose au moins 40 secondes après l'avion précédent.
+- Il remet les gaz si un avion occupe encore la première moitié de la piste.
+- L'exercice s'arrête quand tous les ailiers sont au parking.
+- La patrouille est dans l'état du vol : la barre de temps et « Réessayer » la ramènent aussi.
+- Les phrases du leader avant le break, l'inclinaison de 45° dans le dernier virage et les règles ci-dessus sont à valider.
 
 ### Choix par défaut, à changer si besoin
 

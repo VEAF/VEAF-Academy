@@ -21,11 +21,15 @@
       "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 20 NM et personne ne dépasse l'altitude de la carte : la verticale se fait donc plus bas."
     }
   },
+  "flights": {
+    "value": { "wingmen": [1, 3], "offsetM": 90 },
+    "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, et seulement en arrivée. Le leader parle pour tous jusqu'au break. Le fan break demande un circuit vide et finit par un complet. L'écart de 90 m entre les avions est choisi pour le dessin." }
+  },
   "wingmen": {
-    "value": { "offsetM": 90, "initialFt": 500, "pairDelayS": 20, "gapS": 40 },
+    "value": { "initialFt": 500, "pairDelayS": 20, "gapS": 40 },
     "ref": {
       "source": "veaf-a10", "where": "Break d'une patrouille : initial à 1 500 ft au-dessus du sol, 20 s entre les deux paires, 40 s entre les touchers", "match": "adapted",
-      "note": "Procédure écrite pour un autre terrain, transposée au côté du circuit de Kobuleti. L'écart de 90 m entre les avions est choisi pour le dessin. À valider : une patrouille de deux, et des ailiers seulement en arrivée."
+      "note": "Procédure écrite pour un autre terrain, transposée au côté du circuit de Kobuleti."
     }
   },
   "traffic": {

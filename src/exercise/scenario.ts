@@ -135,6 +135,10 @@ export function callsignOf(chosen?: ChosenCallsign, names = planeNames): Callsig
   return { short: `${name.short} ${number}`, spoken: `${name.spoken} ${numbers[number - 1]}` }
 }
 
+/** How many wingmen the pilot may take. */
+export const wingmenOf = (exercise: Exercise, plane: Aircraft): Wingmen[] =>
+  exercise.wingmen && plane.fanBreak && plane.fanLastTurn ? (exercise.flights?.value.wingmen ?? []) : []
+
 /** The first aircraft of a flight has a name instead of a number. */
 export const LEADER = { short: 'leader', spoken: 'lideur' }
 function leaderOf(chosen?: ChosenCallsign): Callsign {
@@ -280,7 +284,7 @@ export function buildScenario(
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
-  const wingmen = exercise.wingmen && plane.fanBreak && flight.start === 'arrival' ? (flight.wingmen ?? 0) : 0
+  const wingmen = wingmenOf(exercise, plane).find((x) => flight.start === 'arrival' && x === flight.wingmen) ?? 0
   const callsign = exercise.callsign !== 'chosen' ? exercise.callsign.value : wingmen ? leaderOf(flight.callsign) : callsignOf(flight.callsign)
 
   const values: Record<string, string> = {
@@ -485,7 +489,7 @@ export const everyFlight = (id: string): Scenario[] =>
       [
         ...(s.exercise.arrival ? directions : [undefined]).map((from) => ({ from })),
         ...(s.exercise.arrival?.value.points ? [{ points: true }] : []),
-        ...(s.exercise.wingmen ? ([1, 3] as const).flatMap((wingmen) => [...directions.map((from) => ({ from })), { points: true }].map((x) => ({ ...x, wingmen, start: 'arrival' as const }))) : []),
+        ...wingmenOf(s.exercise, s.aircraft).flatMap((wingmen) => [...directions.map((from) => ({ from })), { points: true }].map((x) => ({ ...x, wingmen, start: 'arrival' as const }))),
       ].map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane })),
     ),
   )

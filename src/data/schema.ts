@@ -71,13 +71,13 @@ export const aircraftSchema = z.strictObject({
     z.strictObject({
       leadBankDeg: positive,
       wingBankDeg: positive,
-      /** From the downwind leg to the runway, in one turn that ends that far from the threshold, at that height. */
-      lastTurnBankDeg: positive,
+      /** Where the turn to the runway ends: from the threshold, and above the ground. */
       finalNm: positive,
       finalHeightFt: positive,
-      descentFpm: positive,
     }),
   ).optional(),
+  /** After a fan break, from the downwind leg to the runway in one turn. */
+  fanLastTurn: sourced(z.strictObject({ bankDeg: positive, descentFpm: positive })).optional(),
   phases: z.strictObject({
     takeoff: sourced(phaseSchema),
     climb: sourced(phaseSchema),
@@ -376,11 +376,10 @@ export const exerciseSchema = z.strictObject({
       points: z.strictObject({ startNm: positive, instead: z.record(text, text) }).optional(),
     }),
   ).optional(),
-  /** The pilot may lead a flight, on arrival. */
+  /** The pilot may lead a flight, on arrival. `offsetM`: between two places of the formation. */
+  flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive })).optional(),
   wingmen: sourced(
     z.strictObject({
-      /** Between two places of the formation. */
-      offsetM: positive,
       /** Height at the initial point, above the circuit. */
       initialFt: positive,
       /** From the top of the first pair to the one of the second pair. */

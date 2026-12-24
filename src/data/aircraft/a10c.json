@@ -22,11 +22,14 @@
     }
   },
   "fanBreak": {
-    "value": { "leadBankDeg": 55, "wingBankDeg": 40, "lastTurnBankDeg": 45, "finalNm": 1, "finalHeightFt": 300, "descentFpm": 1200 },
+    "value": { "leadBankDeg": 55, "wingBankDeg": 40, "finalNm": 1, "finalHeightFt": 300 },
     "ref": {
-      "source": "veaf-a10", "where": "Break d'une patrouille : 55° pour le premier de chaque paire, 40° pour le second, ailes à plat à 1 NM et 300 ft", "match": "adapted",
-      "note": "L'inclinaison de 45° dans le dernier virage et la descente à 1 200 ft/min sont choisies pour l'exercice : à 30°, l'avion dépasserait l'axe. À valider."
+      "source": "veaf-a10", "where": "Break d'une patrouille : 55° pour le premier de chaque paire, 40° pour le second, ailes à plat à 1 NM et 300 ft", "match": "adapted"
     }
+  },
+  "fanLastTurn": {
+    "value": { "bankDeg": 45, "descentFpm": 1200 },
+    "ref": { "toValidate": "Inclinaison et descente choisies pour l'exercice : à 30° d'inclinaison, l'avion dépasserait l'axe de la piste." }
   },
   "phases": {
     "takeoff": {

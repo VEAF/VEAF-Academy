@@ -7,7 +7,7 @@ import ModeChoice from './components/ModeChoice.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import { useStored } from './components/useStored'
-import { exerciseIds, loadScenario, newFlight, wingmenCounts } from './exercise/scenario'
+import { exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf } from './exercise/scenario'
 import { useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
@@ -80,7 +80,7 @@ function start() {
         </label>
       </fieldset>
       <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
-      <FlightChoice v-if="scenario.exercise.arrival" v-model:start="from" v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :has-wingmen="Boolean(scenario.exercise.wingmen && scenario.aircraft.fanBreak)" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
+      <FlightChoice v-if="scenario.exercise.arrival" v-model:start="from" v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
       <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
       <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>

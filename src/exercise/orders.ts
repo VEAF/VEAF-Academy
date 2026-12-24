@@ -123,7 +123,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       if (!s.aircraft.fanBreak) throw new Error(`No fan break for ${s.aircraft.id}`)
       return fanTurn(s, before, s.aircraft.fanBreak.value.leadBankDeg)
     case 'lastTurn':
-      return { ...before, bankDeg: order.tight && s.aircraft.fanBreak?.value.lastTurnBankDeg, lateral: landingLine(s) }
+      return { ...before, bankDeg: order.tight && s.aircraft.fanLastTurn?.value.bankDeg, lateral: landingLine(s) }
     case 'turn': {
       const sign = order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
       const deg = norm360(state.headingDeg + sign * order.byDeg)

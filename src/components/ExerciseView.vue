@@ -44,6 +44,7 @@ const present = computed(() => {
   const { at, session: now } = film.value.at(-1)!
   return Math.max(whole.value.filter((m) => m.at <= at && m.session.stepIndex <= now.stepIndex).length - 1, 0)
 })
+const marks = computed(() => history.marksOf(whole.value.slice(0, present.value + 1), (x) => Boolean(x.refused)))
 /** What is drawn. The exercise itself is always `session`. */
 const view = computed(() => (shown.value === undefined ? session.value : whole.value[shown.value]!.session))
 watch(
@@ -213,7 +214,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
-      <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
+      <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">

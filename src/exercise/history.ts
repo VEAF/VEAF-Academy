@@ -5,7 +5,7 @@
 import { flyLiveOn, type LiveSession } from './live'
 import { flyOn } from './reference'
 import type { Scenario } from './scenario'
-import { shownStep, type Score, type Session } from './session'
+import { shownStep, type Said, type Score, type Session } from './session'
 
 export interface Moment<S = Session> {
   session: S
@@ -133,6 +133,48 @@ export function momentAt(where: number[], place: number): number {
   let index = 0
   while (index + 1 < where.length && where[index + 1]! <= place) index++
   return index
+}
+
+/** A mistake, or a message, on the time bar. */
+export interface Mark {
+  /** Index of its moment in the film. */
+  i: number
+  kind: 'error' | 'sent' | 'received'
+  /** Second of flight. */
+  t: number
+  /** Absent for a mistake that is not a message. */
+  said?: Pick<Said, 'who' | 'callsign' | 'text'>
+}
+
+/**
+ * What to show on the time bar. A message refused, or said when a mistake was made, is this mistake: it has no other
+ * mark. What the app said in place of the pilot is not theirs, and what came before the exercise has no place here.
+ */
+export function marksOf<S extends Flown & { log: readonly Said[] }>(film: readonly Moment<S>[], refused: (said: S['log'][number]) => boolean): Mark[] {
+  const known = new Set<Said>(film[0]?.session.log.filter((x) => x.t <= 0))
+  let log: readonly Said[] = []
+  return film.flatMap(({ session, error, skipped }, i) => {
+    const said = session.log === log ? [] : session.log.filter((x) => !known.has(x))
+    log = session.log
+    for (const x of said) known.add(x)
+    const wrong = said.filter((x) => x.who === 'pilot' && (error || refused(x)))
+    const marks = said
+      .filter((x) => !wrong.includes(x) && !(x.who === 'pilot' && skipped))
+      .map((x): Mark => ({ i, kind: x.who === 'pilot' ? 'sent' : 'received', t: x.t, said: x }))
+    if (wrong.length) return [...marks, ...wrong.map((x): Mark => ({ i, kind: 'error', t: x.t, said: x }))]
+    return error ? [...marks, { i, kind: 'error', t: session.flight.t }] : marks
+  })
+}
+
+/** Marks too close to each other to be told apart, together: `gap` is a part of the bar, like `at`. */
+export function grouped<T extends { at: number }>(marks: readonly T[], gap: number): T[][] {
+  const groups: T[][] = []
+  for (const x of [...marks].sort((a, b) => a.at - b.at)) {
+    const last = groups.at(-1)
+    if (last && x.at - last[0]!.at < gap) last.push(x)
+    else groups.push([x])
+  }
+  return groups
 }
 
 /** Index of the moment when the pilot had to decide, for this step. */

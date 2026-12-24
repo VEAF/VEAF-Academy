@@ -288,6 +288,8 @@ function jumpTo(from: history.Moment<engine.LiveSession>[], index: number) {
 }
 const retry = (fault: engine.Fault) => jumpTo(film.value, history.retryIndex(film.value, fault.backToT))
 /** While looking at the past, the sentence being prepared waits: it is still there in the present. */
+/** The mistakes of now count for the whole film: a message may be refused after it was said. */
+const marks = computed(() => history.marksOf(film.value, (x) => engine.isRefused(session.value, x)))
 const look = (index: number) => (shown.value = index === film.value.length - 1 ? undefined : index)
 /** Just before this mistake, where the pilot can take over. */
 const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
@@ -326,7 +328,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam">
-      <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
+      <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">

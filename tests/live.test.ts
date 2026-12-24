@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { liveFilm, retryIndex, places, type Moment } from '../src/exercise/history'
+import { liveFilm, marksOf, retryIndex, places, type Moment } from '../src/exercise/history'
 import {
-  compose, flyLiveOn, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, speak, startLive, tickLive, timeRate,
+  compose, flyLiveOn, isRefused, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, speak, startLive, tickLive, timeRate,
   type LiveSession, type Message,
 } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
@@ -254,6 +254,15 @@ describe('the film', () => {
     const end = flyLiveOn(s, session)
     expect(end.phase).toBe('finished')
     expect(kinds(end)).toEqual(['late'])
+  })
+  it('has a mark for each message, and only a red one for a message in error', () => {
+    const first = messageOf('holding-point')
+    const right = marksOf(film, () => false).filter((x) => x.kind !== 'error')
+    expect(right.map((x) => x.said!.text)).toEqual(film.at(-1)!.session.log.map((x) => x.text))
+    expect(new Set(right.map((x) => x.kind))).toEqual(new Set(['sent', 'received']))
+    const bad = recorded(startLive(s), (i) => (i === first ? wrong(i) : undefined))
+    const marks = marksOf(bad, (x) => isRefused(bad.at(-1)!.session, x))
+    expect(marks.map((x) => [x.kind, x.said?.text])).toEqual([['error', wrong(first).text]])
   })
   it('shows the rest without a mistake, and tells what the app said', () => {
     const whole = liveFilm.toTheEnd(s, film.slice(0, 20))

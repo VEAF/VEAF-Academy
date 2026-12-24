@@ -196,6 +196,7 @@
   "timeBar": "Le film de l'exercice",
   "flownBar": "Le film du vol",
   "reviewError": "Revoir l'erreur à {time}",
+  "marks": { "title": "Messages radio et erreurs", "error": "Erreur", "sent": "Envoyé", "received": "Reçu" },
   "lap": "Tour {n}",
   "titleOfLap": "{title} (tour {n})",
   "goToLap": "Aller au tour {n}",

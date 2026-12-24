@@ -4,7 +4,7 @@
   "aircraft": ["a10c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
-  "spoken": { "airborne": "èrborne", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
+  "spoken": { "break main": "brèque main", "airborne": "èrborne", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {

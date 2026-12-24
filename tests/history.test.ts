@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decisionOf, momentAt, places, record, resumeFrom, skippedSteps, toTheEnd, type Moment } from '../src/exercise/history'
+import { decisionOf, grouped, marksOf, momentAt, places, record, resumeFrom, skippedSteps, toTheEnd, type Moment } from '../src/exercise/history'
 import { loadScenario } from '../src/exercise/scenario'
 import {
   backToDecision, chooseAction, leaveRadio, messageMissed, messagePassed, skipAhead, startSession, type Session,
@@ -26,7 +26,7 @@ function flyFilm(wrongStep?: number, film: Moment[] = []): Moment[] {
     } else if (session.phase === 'correction') add(backToDecision(session))
     else if (session.phase === 'radio' && !missed) {
       missed = true
-      add(messageMissed(session))
+      add(messageMissed(session, 'Kobuleti, erreur.'))
     } else if (session.phase === 'radio') add(messagePassed(s, session))
     else if (session.phase === 'radioDone') add(leaveRadio(s, session))
     else skipAhead(s, session, add)
@@ -65,6 +65,28 @@ describe('the film of an exercise', () => {
 
   it('begins each step at its decision: the take-off is not yet the crosswind leg', () => {
     s.exercise.steps.forEach((_, i) => expect(where[decisionOf(film, i)!]).toBe(i))
+  })
+})
+
+describe('the marks of the time bar', () => {
+  const film = flyFilm(4)
+  const marks = marksOf(film, (x) => Boolean(x.refused))
+
+  it('gives a message in error its red mark only, and every other message one mark', () => {
+    const errors = marks.filter((x) => x.kind === 'error')
+    expect(errors.map((x) => x.said?.text)).toEqual(['Kobuleti, erreur.', undefined])
+    expect(marks.filter((x) => x.said?.text === 'Kobuleti, erreur.')).toHaveLength(1)
+    const said = film.at(-1)!.session.log
+    expect(marks.filter((x) => x.said).map((x) => x.said!.text)).toEqual(said.map((x) => x.text))
+    for (const x of marks) if (x.kind !== 'error') expect(x.kind).toBe(x.said!.who === 'pilot' ? 'sent' : 'received')
+  })
+  it('does not say that the pilot sent what the app said for them', () => {
+    const jumped = marksOf(toTheEnd(s, film.slice(0, 1)), (x) => Boolean(x.refused))
+    expect(jumped.filter((x) => x.kind === 'sent')).toEqual([])
+  })
+  it('puts together the marks that are too close to be told apart', () => {
+    const at = [0.5, 0.1, 0.11, 0.13, 0.52].map((x) => ({ at: x }))
+    expect(grouped(at, 0.025).map((group) => group.map((x) => x.at))).toEqual([[0.1, 0.11], [0.13], [0.5, 0.52]])
   })
 })
 

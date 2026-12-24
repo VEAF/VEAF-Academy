@@ -13,6 +13,7 @@ import { ui } from './ui'
 
 const exercise = useStored('exercise', exerciseIds as [string, ...string[]])
 const settings = useSettings()
+const mode = useStored('mode', ['steps', 'live'])
 const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
 /** The engine draws nothing by itself: the weather of each flight is drawn here. */
 const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: settings.slips && mode.value === 'live', ...chosen(exercise.value) })
@@ -31,7 +32,6 @@ const summaries = computed(() =>
 /** Changes with each flight: everything starts again with it. */
 const flight = ref(0)
 const started = ref(false)
-const mode = useStored('mode', ['steps', 'live'])
 const goal = useStored('goal', ['practice', 'exam'])
 const level = useStored('level', ['choose', 'compose'])
 const speed = ref(1)

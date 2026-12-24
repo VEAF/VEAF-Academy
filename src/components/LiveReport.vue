@@ -13,9 +13,9 @@ const emit = defineEmits<{ retry: [fault: Fault] }>()
 
 const s = props.scenario
 const all = computed(() => results(s, props.session))
-/** What the app said in place of the pilot does not count. */
 /** The answers to the mistakes of the others count like messages. */
 const replies = computed(() => replyResults(props.session, props.session.faults))
+/** What the app said in place of the pilot does not count. */
 const total = computed(() => [...all.value, ...replies.value].filter((x) => x.outcome !== 'skipped').length)
 const right = computed(() => [...all.value, ...replies.value].filter((x) => x.outcome === 'right').length)
 /** What the pilot said, or could have said. */

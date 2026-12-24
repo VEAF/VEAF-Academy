@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { places } from '../src/exercise/history'
-import { cardsOf, flyLesson, goOn, lessonFilm, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { cardsOf, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
 import { flyLiveOn, script, startLive } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { stepAt } from '../src/exercise/route'
@@ -118,6 +118,35 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     }
   })
 
+  it('goes on at its speed without the voices, and says the same things', () => {
+    let [session, owed, frames] = [startLesson(lesson, s), 0, 0]
+    while (session.phase === 'flying' && frames++ < 100_000) {
+      if (session.explaining) session = goOn(session)
+      const rate = lessonRate(session, { fast: 10, voices: false })
+      expect(rate).toBe(10)
+      const t = session.flight.t
+      const next = flyLessonFor(lesson, s, session, owed + rate / 60, false)
+      // A message costs no time: only an explanation stops the flight.
+      if (!next.session.explaining && next.session.phase === 'flying') expect(next.session.flight.t + next.owed).toBeCloseTo(t + owed + rate / 60)
+      ;({ session, owed } = next)
+    }
+    expect(session.phase).toBe('finished')
+    expect(session.reached).toBe(lesson.pauses.length)
+    expect(session.log.map((x) => x.text)).toEqual(end.log.map((x) => x.text))
+  })
+  it('gives its own time to a voice, and takes its speed back as soon as the voices are cut', () => {
+    const { session: talking, owed } = flyLessonFor(lesson, s, goOn(startLesson(lesson, s)), 60, true)
+    expect(talking.onAir).toBeDefined()
+    expect(owed).toBe(0)
+    expect(lessonRate(talking, { fast: 10, voices: true })).toBe(1)
+    // As long as the voice is heard, the sentence is there.
+    expect(flyLessonFor(lesson, s, talking, 3, true).session.onAir).toBe(talking.onAir)
+    expect(lessonRate(talking, { fast: 10, voices: false })).toBe(10)
+    const cut = flyLessonFor(lesson, s, talking, 1, false).session
+    expect(cut.onAir).toBeUndefined()
+    expect(cut.log).toEqual(talking.log)
+    expect(cut.flight.t).toBeCloseTo(talking.flight.t + 1)
+  })
   it('leaves time for an answer after the first call of a flight from the parking', () => {
     const pause = lesson.pauses.findIndex((x) => x.quietS)
     if (lesson.flight.start !== 'parking') return expect(pause).toBe(-1)

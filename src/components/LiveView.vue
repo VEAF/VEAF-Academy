@@ -12,6 +12,7 @@ import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
+import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import { useChart } from './useChart'
 import { format, ui } from '../ui'
@@ -333,7 +334,7 @@ const faults = computed(() => view.value.faults)
 /** Everything said on the frequency. In an exam, not before the end: only the last sentence, for who cannot hear it. */
 const log = computed(() => {
   const hidden = props.exam && !over.value
-  if (hidden && player.enabled.value && !player.failed.value) return undefined
+  if (hidden && player.voices.value && !player.failed.value) return undefined
   return (hidden ? said.value.slice(-1) : said.value).map((x) => ({ ...x, refused: !hidden && engine.isRefused({ faults: faults.value }, x) ? (true as const) : undefined }))
 })
 const title = computed(() => {
@@ -454,8 +455,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
+        <SoundBoxes :beep="!exam" />
         <CircuitBox v-model="circuitShown" :hidden="circuitHidden" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>

@@ -11,6 +11,7 @@ import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
+import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
 import CircuitBox from './CircuitBox.vue'
@@ -329,8 +330,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
       <RadioLog :lines="log" @listen="listen" />
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
+        <SoundBoxes />
         <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>

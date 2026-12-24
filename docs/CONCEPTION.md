@@ -112,7 +112,7 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
   - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. ×5 et ×10 sont inactifs.
 - **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
   - Le pilote peut accélérer pendant un message, quel que soit celui qui parle (demande de David). Le son s'arrête, et le message compte comme passé en entier. Il reste dans le journal radio, où « Écouter » joue toute la phrase. Il ne reprend pas au retour à ×1.
-  - Un message d'un autre avion ne l'arrête pas (demande de David). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Son » coupe aussi le bip. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
+  - Un message d'un autre avion ne l'arrête pas (demande de David). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Bip » le coupe. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
@@ -447,7 +447,7 @@ Demande de David du 2026-12-23 : un écran de réglages lié au pilote, avec l'i
 - **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
 - **Avion** : parmi ceux que l'exercice accepte. Pour l'instant, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
-- **Son et effet radio** : les mêmes réglages que pendant le vol.
+- **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip ne sert qu'en temps réel. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
 - **Erreurs des autres avions** : cochées au départ, en temps réel seulement.
 
 ### Les réglages du pilote : comment c'est fait
@@ -804,7 +804,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Au téléphone**, la page va à la fiche quand le vol se fige, et à la carte quand il repart.
 - **Les cadrans** portent un repère rose : la valeur que le pilote vise.
   Pendant une pause en vol, ils montrent déjà ce que la fiche explique.
-- **Le journal radio** est ouvert sous les fiches, et prend la place qui reste.
+- **Le journal radio** est ouvert sous les fiches, avec une hauteur fixe.
   Le pilote peut le replier : l'app retient ce choix.
 - **La roulette** : un cran, une fiche, aussi vite qu'on la roule (`wheel.ts`).
   Un pavé tactile avance d'une fiche tous les 100 pixels.
@@ -819,7 +819,8 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **La durée des phrases** dépend des voix, et le vol en dépend un peu.
   La place sur la barre se calcule donc avec ce qui est déjà fait et le chemin parcouru, pas avec l'heure.
 - **La vitesse** se règle à ×1, ×5 ou ×10.
-  Les phrases passent toujours en entier, à ×1.
+  Avec les voix, une phrase passe toujours en entier, à ×1.
+  Sans les voix, le message va tout de suite dans le journal, et le vol garde sa vitesse (demande de la VEAF du 2026-12-24).
 - **Les trois vols** se font en piste 07, avec un vent du 080° à 8 kt, sans autre avion.
   Les deux arrivées viennent du sud, du côté du circuit.
 - **L'indicatif** est celui des réglages.

@@ -183,12 +183,13 @@
     "resetKeys": "Revenir aux touches d'origine",
     "keysReset": "Les touches d'origine sont revenues.",
     "sound": "Son",
-    "soundHint": "Ces deux réglages sont aussi sous la fenêtre des messages, pendant le vol."
+    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol."
   },
   "sources": "Sources et crédits",
   "close": "Fermer",
   "step": "Étape {n} sur {total}",
-  "sound": "Son",
+  "voices": "Voix",
+  "beep": "Bip",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
   "circuitHidden": "Circuit masqué pour ne pas donner la piste en service.",

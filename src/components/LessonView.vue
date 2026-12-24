@@ -5,17 +5,17 @@ import { usePlayer } from '../audio/player'
 import type { Lesson } from '../data/schema'
 import { marksOf, momentAt, places } from '../exercise/history'
 import * as engine from '../exercise/lesson'
-import { FAST_SPEEDS, timeRate, type FastSpeed, type Transmission } from '../exercise/live'
+import { FAST_SPEEDS, type FastSpeed, type Transmission } from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
-import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FlightDisplay from './FlightDisplay.vue'
 import CircuitBox from './CircuitBox.vue'
 import LessonCards from './LessonCards.vue'
 import LessonSpread from './LessonSpread.vue'
+import SoundBoxes from './SoundBoxes.vue'
 import { useStored } from './useStored'
 import RadioLog from './RadioLog.vue'
 import TimeBar from './TimeBar.vue'
@@ -58,20 +58,10 @@ let owed = 0
 const sinceStep = () => owed
 function onFrame(now: number) {
   if (moves.value) {
-    let next = session.value
+    const voices = player.voices.value
     // At most a quarter of a second: a tab left in the background must not jump ahead.
-    owed += Math.min((now - last) / 1000, 0.25) * timeRate({ fast: speed.value === 1 ? undefined : speed.value, talking: Boolean(next.onAir) })
-    while (owed >= STEP_S) {
-      owed -= STEP_S
-      const before = next
-      next = engine.flyLesson(lesson, s, next)
-      // Somebody begins to talk, or an explanation: what is left of a fast image must not go by under it.
-      if (next.phase !== 'flying' || next.explaining || (next.onAir && !before.onAir)) {
-        owed = 0
-        break
-      }
-    }
-    session.value = next
+    owed += Math.min((now - last) / 1000, 0.25) * engine.lessonRate(session.value, { fast: speed.value === 1 ? undefined : speed.value, voices })
+    ;({ session: session.value, owed } = engine.flyLessonFor(lesson, s, session.value, owed, voices))
   }
   last = now
   frame = requestAnimationFrame(onFrame)
@@ -101,7 +91,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 let hearing = 0
 /** Changes when the lesson jumps to another moment: what was on air there is heard again. */
 const jumps = ref(0)
-// After a pause, the sentence is heard again from its beginning.
+// After a pause, the sentence is heard again from its beginning. Without the voices, the clock does not wait for this.
 watch([() => (paused.value ? undefined : session.value.onAir), jumps], async ([said]) => {
   const mine = ++hearing
   if (!said) return player.stop()
@@ -188,7 +178,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
         <p ref="panelCards" role="status" class="shrink-0 truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
         <LessonCards
           :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining"
-          :class="log === 'open' ? 'lg:h-125' : 'lg:h-auto lg:min-h-125 lg:flex-1'" class="h-[28rem] shrink-0 px-2 sm:px-3" @listen="again" @review="review"
+          class="h-[28rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="again" @review="review"
         />
         <div class="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5">
           <!-- One button for both: it keeps the focus. -->
@@ -202,24 +192,22 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
           </div>
         </div>
       </template>
-      <div v-else class="grid content-start gap-2 px-4 py-3 sm:px-5" :class="log === 'closed' && 'flex-1'">
+      <div v-else class="grid flex-1 content-start gap-2 px-4 py-3 sm:px-5">
         <p class="mb-1">{{ ui.lesson.overHint }}</p>
         <button type="button" class="btn-main" @click="emit('yours')">{{ ui.lesson.yours }}</button>
         <button type="button" class="btn-second" @click="emit('again')">{{ ui.lesson.again }}</button>
       </div>
 
-      <!-- The room that is left: on a low screen, two messages. -->
-      <section class="flex flex-col border-t border-line" :class="log === 'open' ? 'lg:flex-1' : 'shrink-0'">
-        <button type="button" class="flex min-h-11 shrink-0 items-center justify-between px-4 text-sm font-bold sm:px-5 lg:min-h-9" :aria-expanded="log === 'open'" @click="log = log === 'open' ? 'closed' : 'open'">
+      <section class="shrink-0 border-t border-line">
+        <button type="button" class="flex min-h-11 w-full items-center justify-between px-4 text-sm font-bold sm:px-5" :aria-expanded="log === 'open'" @click="log = log === 'open' ? 'closed' : 'open'">
           {{ ui.log.title }}
           <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" :class="log === 'open' && 'rotate-180'"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
         </button>
-        <div v-if="log === 'open'" class="flex h-36 shrink-0 flex-col lg:h-auto lg:min-h-28 lg:flex-1"><RadioLog compact :lines="session.log" @listen="listen" /></div>
+        <div v-if="log === 'open'" class="flex h-40 flex-col"><RadioLog compact :lines="session.log" @listen="listen" /></div>
       </section>
 
       <div class="flex shrink-0 flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
+        <SoundBoxes />
         <template v-if="flying">
           <CircuitBox v-model="showReference" />
           <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>

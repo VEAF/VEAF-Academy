@@ -5,11 +5,11 @@
  */
 import { lessons } from '../data'
 import type { Lesson, LessonPause } from '../data/schema'
-import type { Orders } from '../sim/flight'
+import { STEP_S, type Orders } from '../sim/flight'
 import { fromAxis, type Point } from '../sim/geo'
 import { entryPlace } from './arrival'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, type LiveSession, type Transmission } from './live'
+import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, type FastSpeed, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
 import { stepAt } from './route'
 import { loadScenario, places, type ChosenCallsign, type Scenario } from './scenario'
@@ -84,6 +84,31 @@ export function flyLesson(lesson: Lesson, s: Scenario, session: LessonSession, h
       ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
       : tickLive(s, session)
   return atPause(lesson, s, { ...next, reached, explaining })
+}
+
+/** Seconds of flight in one real second. Only a voice that is heard needs its own time. */
+export const lessonRate = ({ onAir }: LessonSession, { fast, voices }: { fast?: FastSpeed; voices: boolean }): number =>
+  timeRate({ fast, talking: voices && onAir !== undefined })
+
+/**
+ * Flies for that many seconds. `owed`: what is left of them. Without the voices, a message goes to the radio log at
+ * once and the flight goes on. With them, it stops where somebody begins to talk: the interface says when they are heard.
+ */
+export function flyLessonFor(lesson: Lesson, s: Scenario, session: LessonSession, owed: number, voices: boolean): { session: LessonSession; owed: number } {
+  while (owed >= STEP_S && session.phase === 'flying' && !session.explaining) {
+    if (session.onAir && !voices) {
+      session = flyLesson(lesson, s, session, true)
+      continue
+    }
+    const { onAir: before, flight } = session
+    session = flyLesson(lesson, s, session)
+    // To begin a message takes no time.
+    if (session.flight !== flight) owed -= STEP_S
+    // What is left of a fast image must not go by under the first words.
+    if (voices && session.onAir && !before) return { session, owed: 0 }
+  }
+  // Nor under an explanation.
+  return { session, owed: session.explaining || session.phase !== 'flying' ? 0 : owed }
 }
 
 // --- The film, for the time bar --------------------------------------------------------------------

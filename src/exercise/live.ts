@@ -16,7 +16,7 @@ import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
-import { flyWing, startWing, wingDone, type Wingman } from './wingmen'
+import { flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -273,6 +273,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   const open = script(s, session.route)[session.lineIndex]
   const undecided = open?.who === 'pilot' && !open.line.optional && open.stepIndex === session.stepIndex && session.openSinceT !== undefined
   if (isFork(s, present) && undecided && !session.late && !session.onAir?.passed) return session
+  // The leader waits for the wingmen, then says that the runway is free.
+  if (step.radioAt === 'flightClear' && open?.stepIndex === session.stepIndex && !session.late) return session
   const after = stepAfter(s, present, session.intent)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   if (after === undefined || !next || !reached(s, flight, session.orders, next.decideAt)) return session
@@ -300,7 +302,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
 
 const opened = (s: Scenario, session: LiveSession, x: ScriptLine, event: EventName) =>
   (session.stepIndex > x.stepIndex || (session.stepIndex === x.stepIndex && (session.ordered || event === 'now'))) &&
-  reached(s, session.flight, session.orders, event)
+  happened(s, session, event)
 
 /** Is the aircraft arriving where this message is due, in the step before? */
 const nearly = (s: Scenario, session: LiveSession, x: ScriptLine) =>

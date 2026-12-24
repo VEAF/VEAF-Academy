@@ -156,8 +156,42 @@ export function pointAhead(s: Scenario, state: FlightState, { lateral }: Orders)
   return undefined
 }
 
+/** Usual place of the initial point, from the threshold. */
+export const INITIAL_M = 3 * NM_TO_M
+/** Along the runway line before the initial point: that close to it, and to its direction. */
+const LINED_UP = { m: 100, deg: 5 }
+/** Where a way to the initial point may meet the runway line, and how far aside it may begin. */
+const MEETS_M = [-8000, -10_000, -12_000, -14_000, -16_000]
+const ASIDE_M = [0, 5000, -5000, 8000, -8000]
+
+/** The second when this way brings the aircraft along the runway line, before the initial point. Nothing: too late, or through the control zone. */
+function linesUpAt(s: Scenario, state: FlightState, points: Point[]): number | undefined {
+  const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'arrival')
+  const orders: Orders = { lateral: { mode: 'path', points }, power: 'speed', speedKt, flapsDeg, gearDown, rotateKt: Infinity, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }
+  for (let now = state; now.t < state.t + LONGEST_S; now = fly(now, orders, s.world)) {
+    const { along, out } = inCircuit(s, now)
+    const off = Math.abs(turnTo(now.headingDeg, headingForTrack(s.world.runway.deg, now.speedKt, s.world.wind)))
+    if (along <= -INITIAL_M && Math.abs(out) < LINED_UP.m && off < LINED_UP.deg) return now.t
+    // The way in through a reporting point is free: the others know that the pilot is there.
+    if (along > 0 || (!s.points && s.zone && inside(s.zone.corners, now))) return undefined
+  }
+  return undefined
+}
+
 /** The way there from here. It goes around the circuit, never through it. `named`: what the pilot announced. */
 export function wayTo(s: Scenario, state: FlightState, place: Place, named?: string): Point[] {
+  const usual = usualWay(s, state, place, named)
+  if (place !== 'initial' || linesUpAt(s, state, usual) !== undefined) return usual
+  // Too short to be along the runway at the initial point: the soonest of the longer ways.
+  const ways = MEETS_M.flatMap((x) => ASIDE_M.map((aside) => [{ x: state.x, y: state.y }, ...(aside ? [at(s, x, aside)] : []), at(s, x, 0), at(s, 0, 0)]))
+  const good = ways.flatMap((points) => {
+    const t = linesUpAt(s, state, points)
+    return t === undefined ? [] : [{ points, t }]
+  })
+  return good.toSorted((a, b) => a.t - b.t)[0]?.points ?? usual
+}
+
+function usualWay(s: Scenario, state: FlightState, place: Place, named?: string): Point[] {
   const { along, out } = inCircuit(s, state)
   const here = { x: state.x, y: state.y }
   const wide = s.spacingM + OUTSIDE_M

@@ -85,8 +85,10 @@ const WAYS: Record<string, string[]> = {
   downwind: ['join-downwind', 'enter-downwind', 'descend-downwind', 'abeam', 'base', 'final'],
   base: ['join-base', 'final'],
   final: ['join-final', 'direct-final'],
-  break: ['join-initial', 'initial', 'break', 'base', 'final'],
+  break: ['join-initial', 'initial', 'break', 'short-downwind', 'last-turn', 'short-turn'],
 }
+/** After a break, the last turn ends on the short final. */
+const landing = (way: string) => (way === 'break' ? LANDING.slice(1) : LANDING)
 
 /** The bank of a turn at this rate, in degrees per second. */
 const bankFor = (rate: number, kt: number) => (Math.atan(((Math.abs(rate) * Math.PI) / 180) * kt * KT_TO_MS / 9.81) * 180) / Math.PI
@@ -231,8 +233,8 @@ describe('an arrival', () => {
     const known = flight(name, { from }, off)
     const lost = flight(name, { from, weatherKnown: false }, off)
     const ways = [
-      ...offered(known, 'arrival').filter((x) => x !== 'overhead').map((way) => ({ s: known, plan: { arrival: way }, steps: ['arrival', ...WAYS[way]!] })),
-      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...WAYS[way]!] })),
+      ...offered(known, 'arrival').filter((x) => x !== 'overhead').map((way) => ({ s: known, plan: { arrival: way }, steps: ['arrival', ...WAYS[way]!, ...landing(way)] })),
+      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...WAYS[way]!, ...landing(way)] })),
     ]
     expect(ways.length).toBeGreaterThanOrEqual(7)
     for (const { s, plan, steps } of ways) {
@@ -242,11 +244,11 @@ describe('an arrival', () => {
       const x = flyLive(s, plan, ({ flight: f, ...session }) => {
         expect(warnings(f, s.world.performance), about).toEqual([])
         const step = idOf(s, session)
-        if (step === 'short-final') slow ??= f.speedKt
-        else if (!f.onGround && !step.includes('final')) expect(heightFt(f, s.world), about).toBeGreaterThan(950)
+        if (step === 'short-final' || (step === 'short-turn' && heightFt(f, s.world) < 200)) slow ??= f.speedKt
+        else if (!f.onGround && !step.includes('final') && !['last-turn', 'short-turn', 'roll-out'].includes(step)) expect(heightFt(f, s.world), about).toBeGreaterThan(950)
         if (f.onGround) touchdown ??= inCircuit(s, f).along
       })
-      expect(ids(s, x), about).toEqual([...steps, ...LANDING])
+      expect(ids(s, x), about).toEqual(steps)
       expect(x.faults, about).toEqual([])
       expect(slow, about).toBeCloseTo(140, 0)
       expect(touchdown, about).toBeGreaterThan(100)
@@ -345,7 +347,7 @@ describe('an arrival', () => {
   it('flies the same steps in the step-by-step mode', () => {
     for (const [way, steps] of Object.entries(WAYS)) {
       const s = flight('25', { from: 'south' })
-      expect(ids(s, flySteps(s, { arrival: way }))).toEqual(['arrival', ...steps, ...LANDING])
+      expect(ids(s, flySteps(s, { arrival: way }))).toEqual(['arrival', ...steps, ...landing(way)])
     }
   })
   it('explains each mistake, and leads back to the same place', () => {
@@ -372,7 +374,7 @@ describe('an arrival', () => {
         if (option.id === 'flaps-first') expect([...found]).toContain('flaps')
         if (step.id === 'overhead' && option.id === 'descend') expect(height).toBeLessThan(1000)
         if (step.id === 'break' && option.id === 'wrong-side') expect(out).toBeLessThan(-NM / 2)
-        if (step.id === 'break' && option.id === 'descend') expect(height).toBeLessThan(700)
+        if (step.id === 'break' && option.id === 'descend') expect(height).toBeLessThan(950)
         if (step.id === 'descend-downwind' && option.id === 'high') expect(height).toBeGreaterThan(1500)
         if (step.id === 'leave' && option.id === 'crosswind') expect(out).toBeGreaterThan(NM)
       }

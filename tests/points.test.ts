@@ -61,6 +61,8 @@ function flySteps(s: Scenario, plan: Plan, x = steps.startSession(s)): steps.Ses
 
 const ENTRIES = { '07': ['Black Sea', 'South'], '25': ['North-East', 'East'] }
 const EXITS = { '07': ['North-East', 'East'], '25': ['Black Sea', 'South'] }
+/** A pilot says a compass point in French. The chart keeps its own name. */
+const SAID: Record<string, string> = { 'Black Sea': 'Black Sea', 'North-East': 'Nord-Est', East: 'Est', South: 'Sud' }
 const RUNWAYS = ['07', '25'] as const
 
 describe('an arrival by the reporting points', () => {
@@ -79,7 +81,7 @@ describe('an arrival by the reporting points', () => {
     expect(closest(end, at(s, point))).toBeLessThan(NM)
     // Into the zone on the side of the point, not somewhere else on the way to it.
     expect(Math.hypot(entered!.x - at(s, point).x, entered!.y - at(s, point).y)).toBeLessThan(5 * NM)
-    expect(end.log.map((x) => x.text)).toContain(`Kobuleti, Archer 1, un A-10 au point ${point}, je rappelle en début de vent arrière ${runway}.`)
+    expect(end.log.map((x) => x.text)).toContain(`Kobuleti, Archer 1, un A-10 au point d'entrée ${SAID[point]}, je rappelle en début de vent arrière ${runway}.`)
   })
   it('joins in every way from every point, in both modes', () => {
     for (const runway of RUNWAYS) for (const point of ENTRIES[runway]) for (const way of ['base', 'final', 'break', 'overhead']) {
@@ -98,12 +100,12 @@ describe('an arrival by the reporting points', () => {
       const s = flight(runway, other)
       const line = raw(s, 'entry-point')
       const all = sentences(s, line)
-      for (const point of s.chart!.points.map((x) => x.name)) {
-        const message = all.find((x) => x.text.endsWith(`je rappelle au point ${point}.`))!
+      for (const { name: point, said } of s.chart!.points) {
+        const message = all.find((x) => x.text.endsWith(`je rappelle au point d'entrée ${said}.`))!
         const why = message.problems?.whys[0]
         if (ENTRIES[runway].includes(point)) expect(why).toBeUndefined()
-        else expect(why).toContain(`entrez par ${ENTRIES[runway].join(' ou ')}`)
-        const composed = compose(s, line, ['Kobuleti', 'Archer 1', 'un A-10 en arrivée', `je rappelle au point ${point}`])
+        else expect(why).toContain(`entrez par ${ENTRIES[runway].map((x) => SAID[x]).join(' ou ')}`)
+        const composed = compose(s, line, ['Kobuleti', 'Archer 1', 'un A-10 en arrivée', `je rappelle au point d'entrée ${said}`])
         expect(composed.problems?.whys[0]).toBe(why)
       }
     }
@@ -143,7 +145,7 @@ describe('a departure by the reporting points', () => {
       const end = flyLive(s, plan, (x) => expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10))
       expect(end.faults).toEqual([])
       expect(ids(s, end).slice(-3)).toEqual(['airborne', 'exit-point', 'to-exit'])
-      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer 1, au point ${point}, je quitte la zone, je quitte la fréquence.`)
+      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer 1, au point de sortie ${SAID[point]}, je quitte la zone, je quitte la fréquence.`)
       expect(closest(end, at(s, point))).toBeLessThan(2 * NM)
       const back = flyLive(s, plan, undefined, comeBack(s, end))
       expect(back.faults).toEqual([])
@@ -156,8 +158,8 @@ describe('a departure by the reporting points', () => {
   })
   it('explains a point where the chart does not go after this take-off', () => {
     const s = flight('07', { start: 'parking' })
-    const wrong = sentences(s, raw(s, 'exit-point')).find((x) => x.text.endsWith('je rappelle au point South.'))!
-    expect(wrong.problems?.whys[0]).toContain('Sortez par North-East ou East')
+    const wrong = sentences(s, raw(s, 'exit-point')).find((x) => x.text.endsWith('je rappelle au point de sortie Sud.'))!
+    expect(wrong.problems?.whys[0]).toContain('Sortez par Nord-Est ou Est')
   })
 })
 

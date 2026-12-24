@@ -12,6 +12,7 @@ import { TURN_ROOM } from './orders'
 import { inCircuit, phaseOf, type Scenario } from './scenario'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
+import type { Route } from './route'
 import type { Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
@@ -158,11 +159,18 @@ function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boole
   return (toGo(s, flight) ?? 0) / speedOf(flight) > BASE_S + LEAVING_S
 }
 
+/** From its last turn, the runway belongs to a flight until its leader says that it is free. */
+function holdsRunway(s: Scenario, leader: FlightState, wing: readonly Wingman[], route: Route): boolean {
+  if (!wing.length || route.slice(0, -1).some((x) => s.exercise.steps[x]!.radioAt === 'flightClear')) return false
+  const where = leader.onGround ? 'runway' : whereIs(s, leader)
+  return where === 'base' || where === 'final' || where === 'runway' || wing.some((x) => x.lands)
+}
+
 /**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
  * circuit, and looks again. Who is on a leg never waits for who is behind, so nobody waits for ever.
  */
-export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = []): { detour: Detour; says?: string } | undefined {
+export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = []): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {
     const delays = detour === 'delay'
@@ -178,7 +186,7 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
     }
     if (!before) continue
     const { leg, from } = before
-    if (pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
+    if (pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x)) || (leg === 'base' && holdsRunway(s, pilot, wing, route))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }
   }
   return undefined

@@ -12,7 +12,7 @@ import { sentence, startState, type Scenario } from './scenario'
 import { busy, forcedIntent, giveWay } from './spacing'
 import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
-import { flyWing, startWing, wingDone, type Wingman } from './wingmen'
+import { flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -165,7 +165,7 @@ function settle(s: Scenario, session: Session): Session {
     return reached(s, session.flight, session.orders, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }
   if (!step.radioAt || !textsAt(s, session.route, session.stepIndex).radio) return nextStep(s, session)
-  if (!reached(s, session.flight, session.orders, step.radioAt)) return session
+  if (!happened(s, session, step.radioAt)) return session
   // Somebody has the place: the pilot has to say that they wait. The app judges it here, as in real time.
   const forced = forcedIntent(s, step, session.flight, session.orders, session.detours)
   if (forced) session = { ...session, ...announce(session, forced, forced) }
@@ -232,7 +232,7 @@ export function tick(s: Scenario, session: Session): Session {
   const flight = fly(session.flight, session.orders, s.world)
   const flown = flyWing(s, session.wing, { flight, orders: session.orders })
   const { wing } = flown
-  const way = giveWay(s, session.detours, flight, session.orders, wing)
+  const way = giveWay(s, session.detours, flight, session.orders, wing, session.route)
   const detours = way ? [...session.detours, way.detour] : session.detours
   const said: Said[] = [
     ...flown.says.map((x): Said => ({ ...x, who: 'other', t: flight.t })),

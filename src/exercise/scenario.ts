@@ -2,7 +2,7 @@ import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '
 import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Wind } from '../data/schema'
 import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
-import { turnRadius, type FlightState, type World } from '../sim/flight'
+import { bankFor, turnRadius, type FlightState, type World } from '../sim/flight'
 import { drawConditions, runwayIntoWind, type Conditions } from './conditions'
 import { fromAxis, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
@@ -137,7 +137,24 @@ export function callsignOf(chosen?: ChosenCallsign, names = planeNames): Callsig
 
 /** How many wingmen the pilot may take. */
 export const wingmenOf = (exercise: Exercise, plane: Aircraft): Wingmen[] =>
-  exercise.wingmen && plane.fanBreak && plane.fanLastTurn ? (exercise.flights?.value.wingmen ?? []) : []
+  exercise.breakEveryS && canBreak(plane) ? (exercise.flights?.value.wingmen ?? []) : []
+
+/** A break needs all of this. */
+const canBreak = (x: Aircraft) => Boolean(x.breakTurn && x.initialHeightFt && x.lastTurn && x.landingGapFt)
+
+/** 2 G. The break of an aircraft stays well below. */
+const STEEPEST_DEG = 60
+/** The bank that brings an aircraft from the runway to its downwind leg in half a turn. */
+export function breakBankDeg({ id, breakTurn, phases }: Aircraft): number {
+  if (!breakTurn || !phases.arrival) throw new Error(`No break for ${id}`)
+  return Math.min(bankFor(phases.arrival.value.speedKt, breakTurn.value.spacingM / 2), STEEPEST_DEG)
+}
+
+/** To the closest ten feet, like the height of the circuit. */
+export const initialFt = (s: Pick<Scenario, 'aircraft' | 'airfield'>): number => {
+  if (!s.aircraft.initialHeightFt) throw new Error(`No initial point for ${s.aircraft.id}`)
+  return Math.round((s.airfield.elevationFt.value + s.aircraft.initialHeightFt.value) / 10) * 10
+}
 
 /** The first aircraft of a flight has a name instead of a number. */
 export const LEADER = { short: 'leader', spoken: 'lideur' }
@@ -191,7 +208,7 @@ export const runwayDirections = (field: Airfield) =>
 export type Holds = Record<Need, boolean | ((intent: string) => boolean)>
 
 /** The message with a choice for each of these reporting points, where it asks for them. */
-function withPoints(line: PilotLine, points: string[]): PilotLine {
+function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine {
   const named = (text: string, point: string) => text.replaceAll('{point}', point)
   return {
     ...line,
@@ -201,7 +218,7 @@ function withPoints(line: PilotLine, points: string[]): PilotLine {
             ...x,
             choices: x.choices.flatMap(({ eachPoint, ...c }): typeof x.choices =>
               eachPoint
-                ? points.map((point) => ({ intent: point, text: named(c.text, point), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, point)])) }))
+                ? points.map(({ name, said }) => ({ intent: name, text: named(c.text, said), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, said)])) }))
                 : [c],
             ),
           }
@@ -225,7 +242,7 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
   const wrong = all.flatMap((choice, i) => {
     const why = whyNot(choice)
     const { intent, text } = choice
-    const today = (words: string) => (bothEnds && i % 2 ? words.replaceAll('{runway}', '{otherRunway}') : words)
+    const today = (words: string) => (bothEnds && i % 2 ? words.replaceAll('{runway}', '{otherRunway}').replaceAll('{side}', '{otherSide}') : words)
     return why ? [{ intent, text: today(text), said: today(sentence(line, intent)), why }] : []
   })
   if (!wrong.length) return line
@@ -238,10 +255,10 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
 }
 
 /** The texts of this flight. */
-function textsToday(texts: ExerciseTexts, points: string[], holds: Holds, bothEnds: boolean, leads: boolean): ExerciseTexts {
+function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean): ExerciseTexts {
   const mine = (line: PilotLine): PilotLine => ({
     ...line,
-    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => c.wingmen === undefined || c.wingmen === leads) } : x)),
+    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => !c.breaks || breaks) } : x)),
   })
   const steps = Object.entries(texts.steps).map(([id, step]) => {
     const radio = step.radio?.map((line) => (line.who === 'pilot' ? lineToday(withPoints(mine(line), points), holds, bothEnds) : line))
@@ -284,6 +301,7 @@ export function buildScenario(
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
+  const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
   const wingmen = wingmenOf(exercise, plane).find((x) => flight.start === 'arrival' && x === flight.wingmen) ?? 0
   const callsign = exercise.callsign !== 'chosen' ? exercise.callsign.value : wingmen ? leaderOf(flight.callsign) : callsignOf(flight.callsign)
 
@@ -302,8 +320,9 @@ export function buildScenario(
     tower: field.towerMhz.value.toFixed(3).replace('.', ','),
     aircraft: plane.name,
     ...(plane.radioName && { type: plane.radioName.value.short, planes: `${({ 0: 'un', 1: 'deux', 3: 'quatre' } as const)[wingmen]} ${plane.radioName.value.short}` }),
-    ...(exercise.wingmen && { fanInitial: feet(patternAltitudeFt + exercise.wingmen.value.initialFt), pairDelay: String(exercise.wingmen.value.pairDelayS) }),
-    ...(plane.fanBreak && { fanBank: String(plane.fanBreak.value.leadBankDeg), fanFinal: String(plane.fanBreak.value.finalHeightFt) }),
+    ...(plane.initialHeightFt && { initial: feet(initialFt({ aircraft: plane, airfield: field })) }),
+    ...(plane.lastTurn && { lastTurnHeight: String(plane.lastTurn.value.finalHeightFt), lastTurnNm: String(plane.lastTurn.value.finalNm).replace('.', ',') }),
+    ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     ...(field.zoneCeilingFt && { ceiling: feet(field.zoneCeilingFt.value) }),
@@ -311,8 +330,8 @@ export function buildScenario(
       overhead: feet(aboveCircuit(arrival.overheadFt)),
       cruise: feet(aboveCircuit(arrival.cruiseFt)),
     }),
-    ...(chart && { entries: waysOf('entries').join(' ou '), exits: waysOf('exits').join(' ou ') }),
-    ...(plane.breakTurn && { breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
+    ...(chart && { entries: saidOf('entries'), exits: saidOf('exits') }),
+    ...(plane.breakTurn && { breakBank: String(Math.round(breakBankDeg(plane))), breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
   }
   for (const [name, phase] of Object.entries(plane.phases)) {
     if (!phase) continue
@@ -379,7 +398,7 @@ export function buildScenario(
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),
     exit: (point) => waysOf('exits').includes(point),
   }
-  return { ...scenario, texts: textsToday(texts, chart?.points.map((x) => x.name) ?? [], holds, !flight.weatherKnown, wingmen > 0) }
+  return { ...scenario, texts: textsToday(texts, chart?.points ?? [], holds, !flight.weatherKnown, canBreak(plane)) }
 }
 
 /** `conditions`: see `drawConditions`. Without them, an exercise that draws its weather has a light wind on the first runway. */

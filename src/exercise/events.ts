@@ -1,7 +1,7 @@
 import type { EventName } from '../data/schema'
 import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { atEntry, DESCENT_S, entryTime, fromField, pointAhead } from './arrival'
+import { atEntry, DESCENT_S, entryTime, fromField, INITIAL_M, pointAhead } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
@@ -30,8 +30,6 @@ const NEAR_ZONE_S = 10
 /** A pilot calls a reporting point from that far, and has as much again to say it. */
 const AROUND_POINT_M = 1.5 * NM_TO_M
 const LONG_FINAL_M = 5 * NM_TO_M
-/** Usual place of the initial point, from the threshold. */
-const INITIAL_M = 3 * NM_TO_M
 
 /** Is the aircraft flying this leg, give or take a few degrees? Angle seen from the runway heading. */
 function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance = 5): boolean {
@@ -67,6 +65,11 @@ const legEvents: readonly EventName[] = [
 
 /** From the order itself: the turn has not begun yet at that very instant. */
 const inFullTurn = (state: FlightState, { lateral }: Orders) => lateral.mode === 'fullTurn' && (state.turning?.sinceT !== lateral.sinceT || isTurning(state))
+
+/** The last metres of the turn bring the aircraft slowly onto the line: it begins that much further. */
+const ROLL_OUT_M = 600
+/** Where the turn to the runway begins, before the threshold, for wings level at the right place on the final. */
+export const lastTurnM = (s: Scenario) => (s.aircraft.lastTurn?.value.finalNm ?? Infinity) * NM_TO_M - TOUCHDOWN_M + ROLL_OUT_M
 
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
@@ -183,9 +186,13 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -INITIAL_M && Math.abs(out) < 300
     case 'breakPoint':
       return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
-    case 'overMidfield':
-      return onLeg(s, state, 0, LANDING_DEG) && along >= s.runwayLengthM / 2 && Math.abs(out) < 300
+    case 'nearBreak':
+      return onLeg(s, state, 0, LANDING_DEG) && along >= -state.speedKt * KT_TO_MS * NEAR_BASE_S && Math.abs(out) < 300
     case 'lastTurn':
-      return onLeg(s, state, 180) && -along >= (s.aircraft.fanBreak?.value.finalNm ?? Infinity) * NM_TO_M
+      return onLeg(s, state, 180) && -along >= lastTurnM(s)
+    case 'nearLastTurn':
+      return onLeg(s, state, 180) && -along >= lastTurnM(s) - state.speedKt * KT_TO_MS * NEAR_BASE_S
+    case 'flightClear':
+      throw new Error('One aircraft does not tell for a whole flight: see `happened`')
   }
 }

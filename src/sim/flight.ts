@@ -174,6 +174,9 @@ export function turnRadius(speedKt: number, bankDeg: number): number {
   return (v * v) / (G * Math.tan((bankDeg * Math.PI) / 180))
 }
 
+/** Bank of a turn of this radius at this speed. */
+export const bankFor = (speedKt: number, radiusM: number): number => (Math.atan((speedKt * KT_TO_MS) ** 2 / (G * radiusM)) * 180) / Math.PI
+
 /** Where to steer, and how fast at most on the ground, to follow a path. The pilot looks `ahead` metres further. */
 function alongPath(state: Point, points: Point[], ahead = LOOK_AHEAD_M): { deg: number; maxKt: number } {
   const legs = points.slice(1).flatMap((end, i) => {

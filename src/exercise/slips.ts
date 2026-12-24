@@ -15,6 +15,7 @@ import { inCircuit, planeNames, type Scenario } from './scenario'
 import { busy, giveWay } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
+import type { Route } from './route'
 import type { Wingman } from './wingmen'
 
 /** One mistake of another aircraft. */
@@ -284,8 +285,8 @@ function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
 const LONG_CLIMB_M = 4 * NM_TO_M
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
-export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[] }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
-  const way = giveWay(s, state.detours, flight, state.orders, state.wing)
+export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
+  const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route)
   if (way) {
     const { detour, says } = way
     return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }

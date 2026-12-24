@@ -16,20 +16,26 @@
   "gear": { "value": { "type": "retractable", "maxKt": 200 }, "ref": { "source": "dcs-a10c", "where": "Anémomètre : repère jaune à 200 kt, vitesse maximale de sortie des volets et du train", "match": "exact", "note": "Une autre page du manuel dit de ne sortir le train qu'en dessous de 250 kt. La plus basse des deux est retenue." } },
   "bankDeg": { "value": 30, "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "exact" } },
   "breakTurn": {
-    "value": { "bankDeg": 45, "spacingM": 3704 },
+    "value": { "spacingM": 3150 },
     "ref": {
-      "toValidate": "Le vent arrière passe à 2 NM : le schéma de break du cours VEAF indique 1,5 à 2 NM. L'inclinaison de 45° est choisie pour l'exercice. La limite de 30° de la VEAF vaut pour le circuit : à confirmer pour le break."
+      "source": "veaf-a10", "where": "Schéma du break : vent arrière à 1,5 ou 2 NM de la piste", "match": "adapted",
+      "note": "1,7 NM, choisi avec David : assez loin pour un dernier virage à 30° d'inclinaison. L'inclinaison du break est calculée avec cet écart et la vitesse à l'initial."
     }
   },
-  "fanBreak": {
-    "value": { "leadBankDeg": 55, "wingBankDeg": 40, "finalNm": 1, "finalHeightFt": 300 },
+  "initialHeightFt": {
+    "value": 1500,
     "ref": {
-      "source": "veaf-a10", "where": "Break d'une patrouille : 55° pour le premier de chaque paire, 40° pour le second, ailes à plat à 1 NM et 300 ft", "match": "adapted"
+      "source": "veaf-a10", "where": "Break : initial à 1 500 ft au-dessus du sol", "match": "exact",
+      "note": "Le manuel DCS donne 2 000 ft. L'AFMAN 11-2A-10C, volume 3, § 3.23.1, renvoie au manuel de l'avion ou aux consignes locales. À Kobuleti, la carte limite les arrivées à 2 000 ft MSL."
     }
   },
-  "fanLastTurn": {
-    "value": { "bankDeg": 45, "descentFpm": 1200 },
-    "ref": { "toValidate": "Inclinaison et descente choisies pour l'exercice : à 30° d'inclinaison, l'avion dépasserait l'axe de la piste." }
+  "lastTurn": {
+    "value": { "finalNm": 1, "finalHeightFt": 300 },
+    "ref": { "source": "afman-a10c", "where": "§ 3.23.5 : ailes à plat en finale vers 300 ft au-dessus du sol, à 1 mile du point de toucher", "match": "exact" }
+  },
+  "landingGapFt": {
+    "value": 3000,
+    "ref": { "source": "afman-a10c", "where": "§ 3.22.1 : 3 000 ft au minimum entre deux A-10C au toucher", "match": "exact" }
   },
   "phases": {
     "takeoff": {
@@ -42,7 +48,7 @@
     },
     "arrival": {
       "value": { "speedKt": 250, "flapsDeg": 0, "gearDown": false },
-      "ref": { "toValidate": "250 kt en arrivée et à l'initial, avant le break. Des pilotes de DCS citent 250 à 300 kt pour l'A-10. Aucun manuel public n'a été lu pour le confirmer." }
+      "ref": { "source": "dcs-a10c", "where": "Circling 360° Landing Approach, p. 605 : 250 à 300 KIAS à l'initial", "match": "exact", "note": "La VEAF vole l'initial à 240 ou 250 kt." }
     },
     "downwind": {
       "value": { "speedKt": 200, "flapsDeg": 0, "gearDown": false },

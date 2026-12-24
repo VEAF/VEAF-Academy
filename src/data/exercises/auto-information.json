@@ -4,7 +4,7 @@
   "aircraft": ["a10c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
-  "spoken": { "airborne": "èrborne", "numéro 2": "numéro deux", "fan": "fanne", "Huey": "Hioui", "360": "trois cent soixante" },
+  "spoken": { "airborne": "èrborne", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
@@ -22,15 +22,12 @@
     }
   },
   "flights": {
-    "value": { "wingmen": [1, 3], "offsetM": 90 },
-    "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, et seulement en arrivée. Le leader parle pour tous jusqu'au break. Le fan break demande un circuit vide et finit par un complet. L'écart de 90 m entre les avions est choisi pour le dessin." }
+    "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "initial": "lead-initial", "roll-out": "lead-out" } },
+    "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, et seulement en arrivée. Le leader parle pour tous jusqu'au break. L'écart de 90 m entre les avions est choisi pour le dessin." }
   },
-  "wingmen": {
-    "value": { "initialFt": 500, "pairDelayS": 20, "gapS": 40 },
-    "ref": {
-      "source": "veaf-a10", "where": "Break d'une patrouille : initial à 1 500 ft au-dessus du sol, 20 s entre les deux paires, 40 s entre les touchers", "match": "adapted",
-      "note": "Procédure écrite pour un autre terrain, transposée au côté du circuit de Kobuleti."
-    }
+  "breakEveryS": {
+    "value": 10,
+    "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : 10 secondes entre deux avions", "match": "exact", "note": "Décision de David. L'AFMAN 11-2A-10C, volume 3, § 3.23.4, demande 5 secondes au minimum." }
   },
   "traffic": {
     "value": { "share": 0.5, "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
@@ -348,7 +345,7 @@
       "radioAt": "now",
       "calls": [{ "opens": "now", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : jusqu'à 9 NM du terrain. L'arrêté dit seulement « avant de s'intégrer dans la circulation d'aérodrome »." } }],
       "next": {
-        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "fan": "join-fan", "overhead": "overhead" },
+        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "overhead": "overhead" },
         "otherwise": "overhead"
       }
     },
@@ -379,7 +376,7 @@
       "radioAt": "nearPoint",
       "calls": [{ "opens": "nearPoint", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : de 1,5 NM avant le point à 1,5 NM après." } }],
       "next": {
-        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "fan": "join-fan", "overhead": "overhead" },
+        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "overhead": "overhead" },
         "otherwise": "overhead"
       }
     },
@@ -396,7 +393,7 @@
       "radioAt": "now",
       "calls": [{ "opens": "now", "closes": { "afterS": 40 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 40 secondes pour lire la manche à air et choisir la piste." } }],
       "next": {
-        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "fan": "join-fan" },
+        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial" },
         "otherwise": "downwind"
       }
     },
@@ -561,9 +558,9 @@
       "chart": true,
       "decideAt": "nearField",
       "options": [
-        { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 0 }] },
-        { "id": "flaps-first", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
-        { "id": "to-downwind", "orders": [{ "do": "orbit", "place": "entry" }], "showForS": 60 }
+        { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
+        { "id": "flaps-first", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
       ],
       "next": "initial"
     },
@@ -572,9 +569,22 @@
       "chart": true,
       "decideAt": "initial",
       "options": [
-        { "id": "hold", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 0 }] },
+        { "id": "hold", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
         { "id": "break-now", "orders": [{ "do": "break" }], "showForS": 40 },
         { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 30 }
+      ],
+      "radioAt": "now",
+      "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, dans l'axe, jusqu'au break." } }],
+      "next": "break"
+    },
+    {
+      "id": "lead-initial",
+      "chart": true,
+      "decideAt": "initial",
+      "options": [
+        { "id": "echelon", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
+        { "id": "same-side", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 15 },
+        { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 25 }
       ],
       "radioAt": "now",
       "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, dans l'axe, jusqu'au break." } }],
@@ -594,105 +604,58 @@
         { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 40 },
         { "id": "descend", "orders": [{ "do": "break" }, { "do": "descend", "fpm": 1500 }], "showForS": 30 }
       ],
-      "radioAt": "downwindJoined",
-      "calls": [{ "opens": "downwindJoined", "closes": { "at": "baseTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du break, à 30° près, jusqu'au virage en base." } }],
-      "next": "base"
-    },
-    {
-      "id": "join-fan",
-      "chart": true,
-      "decideAt": "nearField",
-      "options": [
-        { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 500 }] },
-        { "id": "flaps-first", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "approach" }, { "do": "speed", "phase": "arrival" }], "showForS": 30 },
-        { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
-      ],
-      "next": "fan-initial"
-    },
-    {
-      "id": "fan-initial",
-      "chart": true,
-      "decideAt": "initial",
-      "options": [
-        { "id": "echelon", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 500 }] },
-        { "id": "same-side", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 15 },
-        { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 25 }
-      ],
       "radioAt": "now",
       "calls": [
         {
           "opens": "now",
-          "closes": { "at": "breakPoint" },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, dans l'axe, jusqu'au seuil." }
-        }
-      ],
-      "next": "fan-break"
-    },
-    {
-      "id": "fan-break",
-      "decideAt": "overMidfield",
-      "options": [
-        {
-          "id": "fan", "correct": true, "orders": [{ "do": "fanBreak" }, { "do": "speed", "phase": "approach" }],
-          "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] }
-        },
-        { "id": "wrong-side", "orders": [{ "do": "turn", "towards": "outside", "byDeg": 170 }], "showForS": 45 },
-        { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 40 }
-      ],
-      "radioAt": "now",
-      "calls": [
-        {
-          "opens": "now",
-          "ahead": "breakPoint",
+          "ahead": "nearBreak",
           "closes": { "afterS": 8 },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès le seuil, jusqu'à 8 secondes après le milieu de la piste." }
+          "ref": { "toValidate": "Limites choisies pour l'exercice : de 5 secondes avant le seuil à 8 secondes après. L'avion suivant annonce son break au bout de 10 secondes." }
         }
       ],
-      "next": "fan-downwind"
+      "next": "short-downwind"
     },
     {
-      "id": "fan-downwind",
+      "id": "short-downwind",
       "decideAt": "downwindJoined",
       "options": [
         { "id": "down", "correct": true, "orders": [{ "do": "climb", "abovePatternFt": 0 }], "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] } },
         { "id": "high", "orders": [{ "do": "level" }], "showForS": 20 },
         { "id": "wait", "orders": [{ "do": "climb", "abovePatternFt": 0 }, { "do": "speed", "phase": "arrival" }], "showForS": 25 }
       ],
-      "next": "fan-base"
+      "next": "last-turn"
     },
     {
-      "id": "fan-base",
+      "id": "last-turn",
       "decideAt": "lastTurn",
       "options": [
-        {
-          "id": "turn", "correct": true,
-          "orders": [{ "do": "lastTurn", "tight": true }, { "do": "configure", "phase": "base" }, { "do": "descend", "fpm": 1200, "toHeightFt": 300 }]
-        },
+        { "id": "turn", "correct": true, "orders": [{ "do": "lastTurn" }, { "do": "configure", "phase": "base" }] },
         { "id": "too-far", "orders": [{ "do": "straightOn" }], "showForS": 40 },
         { "id": "wrong-side", "orders": [{ "do": "turn", "towards": "outside", "byDeg": 90 }], "showForS": 30 }
       ],
-      "next": "fan-final"
+      "radioAt": "now",
+      "calls": [
+        {
+          "opens": "now",
+          "ahead": "nearLastTurn",
+          "closes": { "at": "finalRollOut" },
+          "ref": { "toValidate": "Limites choisies pour l'exercice : de 5 secondes avant le dernier virage jusqu'à la fin de ce virage, à 30° près." }
+        }
+      ],
+      "next": "short-turn"
     },
     {
-      "id": "fan-final",
+      "id": "short-turn",
       "decideAt": "finalTurn",
       "options": [
         { "id": "stable", "correct": true, "orders": [{ "do": "configure", "phase": "final" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] } },
         { "id": "too-fast", "orders": [{ "do": "speed", "phase": "downwind" }], "showForS": 20 },
         { "id": "force", "orders": [{ "do": "descend", "fpm": 1800 }], "showForS": 15 }
       ],
-      "radioAt": "finalRollOut",
-      "calls": [
-        {
-          "opens": "finalRollOut",
-          "closes": { "at": "touchdown" },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 30° près), jusqu'au toucher. Cette finale est courte." }
-        }
-      ],
-      "next": "fan-roll-out"
+      "next": "roll-out"
     },
     {
-      "id": "fan-roll-out",
+      "id": "lead-out",
       "decideAt": "touchdown",
       "options": [
         { "id": "brake", "correct": true, "orders": [{ "do": "brake" }], "then": { "at": "landed", "orders": [{ "do": "vacate" }] } },
@@ -700,13 +663,19 @@
         { "id": "stop", "orders": [{ "do": "hold" }], "showForS": 30 }
       ],
       "radioAt": "vacated",
-      "calls": [
-        {
-          "opens": "offRunway",
-          "closes": { "afterS": 20 },
-          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste." }
-        }
+      "calls": [{ "opens": "offRunway", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste." } }],
+      "next": "runway-clear"
+    },
+    {
+      "id": "runway-clear",
+      "decideAt": "vacated",
+      "options": [
+        { "id": "aside", "correct": true, "orders": [{ "do": "taxi", "to": "aside" }] },
+        { "id": "stay", "orders": [{ "do": "hold" }], "showForS": 20 },
+        { "id": "runway", "orders": [{ "do": "lineUp" }], "showForS": 25 }
       ],
+      "radioAt": "flightClear",
+      "calls": [{ "opens": "flightClear", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 30 secondes dès que le dernier ailier a dégagé la piste." } }],
       "next": "taxi-back"
     },
     {

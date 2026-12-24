@@ -40,7 +40,7 @@ const byPoint = (line: PilotLine) => line.elements.some((x) => 'text' in x && x.
 const named = (point: string): Words => ({ from: '', by: '', point })
 /** The reporting points of the chart, from the closest one. */
 const pointsFrom = (s: Scenario, flight: Point): Words[] =>
-  (s.chart?.points ?? []).map((p) => ({ name: p.name, m: Math.hypot(p.x - flight.x, p.y - flight.y) })).toSorted((a, b) => a.m - b.m).map((x) => named(x.name))
+  (s.chart?.points ?? []).map((p) => ({ said: p.said, m: Math.hypot(p.x - flight.x, p.y - flight.y) })).toSorted((a, b) => a.m - b.m).map((x) => named(x.said))
 const opposite = (x: Words) => directions[(directions.indexOf(x) + directions.length / 2) % directions.length]!
 
 /** From the closest direction to the farthest. */
@@ -111,7 +111,7 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
 /** This message from everywhere, for the sounds. */
 export function everywhere(s: Scenario, raw: PilotLine): PilotLine[] {
   if (!raw.direction) return [raw]
-  const all = byPoint(raw) ? (s.chart?.points ?? []).map((x) => named(x.name)) : directions
+  const all = byPoint(raw) ? (s.chart?.points ?? []).map((x) => named(x.said)) : directions
   const other = (x: Words) => (byPoint(raw) ? all.find((y) => y !== x)! : opposite(x))
   return all.flatMap((x) => [true, false].map((base) => lineFor(raw, x, [other(x)], base, true)))
 }

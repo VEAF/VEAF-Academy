@@ -64,20 +64,14 @@ export const aircraftSchema = z.strictObject({
     ]),
   ),
   bankDeg: sourced(positive),
-  /** The half turn above the runway: its bank, and where its downwind leg is. */
-  breakTurn: sourced(z.strictObject({ bankDeg: positive, spacingM: positive })).optional(),
-  /** The break of a whole flight. The first of each pair turns tighter than the second one. */
-  fanBreak: sourced(
-    z.strictObject({
-      leadBankDeg: positive,
-      wingBankDeg: positive,
-      /** Where the turn to the runway ends: from the threshold, and above the ground. */
-      finalNm: positive,
-      finalHeightFt: positive,
-    }),
-  ).optional(),
-  /** After a fan break, from the downwind leg to the runway in one turn. */
-  fanLastTurn: sourced(z.strictObject({ bankDeg: positive, descentFpm: positive })).optional(),
+  /** The half turn above the runway: how far its downwind leg is. The bank follows from it, and from the speed of the arrival. */
+  breakTurn: sourced(z.strictObject({ spacingM: positive })).optional(),
+  /** Height above the ground from the initial point to the end of the break. */
+  initialHeightFt: sourced(positive).optional(),
+  /** After a break, the base leg and the final are one turn. Where it ends: from the place where the wheels touch, and above the ground. */
+  lastTurn: sourced(z.strictObject({ finalNm: positive, finalHeightFt: positive })).optional(),
+  /** Between two aircraft of a flight, when the second one touches the runway. */
+  landingGapFt: sourced(positive).optional(),
   phases: z.strictObject({
     takeoff: sourced(phaseSchema),
     climb: sourced(phaseSchema),
@@ -119,7 +113,8 @@ export const airfieldSchema = z.strictObject({
   /** The zone goes from the ground to this altitude. */
   zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
-  reportingPoints: sourced(z.array(latLon.extend({ name: text })).min(1)).optional(),
+  /** `name`: on the chart. `radio`: how pilots say it, when it is not the same. */
+  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
   /** The ways in and out of the approach chart. Courses are magnetic. */
@@ -226,10 +221,13 @@ export const eventNames = [
   /** On the runway line, before the break. */
   'initial',
   'breakPoint',
-  /** Above the middle of the runway, along it. */
-  'overMidfield',
-  /** On the downwind leg, where a flight turns to the runway after a fan break. */
+  /** A few seconds before it. */
+  'nearBreak',
+  /** On the downwind leg after a break: the turn to the runway. */
   'lastTurn',
+  'nearLastTurn',
+  /** All the wingmen of the pilot are out of the runway. */
+  'flightClear',
   /** About to be above the reporting point on the way of the aircraft, or past it. */
   'nearPoint',
 ] as const
@@ -237,8 +235,8 @@ export const eventNames = [
 const phase = z.enum(phaseNames)
 export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('hold') }),
-  /** Along the taxiway. `otherEnd` is the holding point of the runway that is not in use. */
-  z.strictObject({ do: z.literal('taxi'), to: z.enum(['holdingPoint', 'otherEnd', 'parking']) }),
+  /** Along the taxiway. `aside`: only as far as needed to leave room for the wingmen. `otherEnd` is the holding point of the runway that is not in use. */
+  z.strictObject({ do: z.literal('taxi'), to: z.enum(['holdingPoint', 'otherEnd', 'parking', 'aside']) }),
   z.strictObject({ do: z.literal('lineUp') }),
   z.strictObject({ do: z.literal('takeoff'), rotateFactor: positive.optional() }),
   z.strictObject({ do: z.literal('leg'), leg: z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final']) }),
@@ -258,10 +256,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('straightOn') }),
   /** The half turn from the runway line to the downwind leg. */
   z.strictObject({ do: z.literal('break') }),
-  /** The same for the leader of a flight: its bank gives the distance of the downwind leg. */
-  z.strictObject({ do: z.literal('fanBreak') }),
-  /** From the downwind leg to the runway line, in one go. `tight`: after a fan break. */
-  z.strictObject({ do: z.literal('lastTurn'), tight: z.literal(true).optional() }),
+  /** From the downwind leg to the runway line, in one turn, going down. */
+  z.strictObject({ do: z.literal('lastTurn') }),
   /** Turn by this angle, towards the circuit side or away from it. */
   z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside']), byDeg: positive }),
   z.strictObject({ do: z.literal('configure'), phase }),
@@ -273,8 +269,10 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('climb'), abovePatternFt: z.number() }),
   /** To the highest altitude of the arrivals and departures of this airfield. */
   z.strictObject({ do: z.literal('climbToTransit') }),
+  /** To the height of the initial point. */
+  z.strictObject({ do: z.literal('climbToInitial') }),
   z.strictObject({ do: z.literal('level') }),
-  z.strictObject({ do: z.literal('descend'), fpm: positive, toHeightFt: positive.optional() }),
+  z.strictObject({ do: z.literal('descend'), fpm: positive }),
   z.strictObject({ do: z.literal('land') }),
   /** Full power again, just after the wheels have touched the runway. */
   z.strictObject({ do: z.literal('touchAndGo') }),
@@ -376,18 +374,10 @@ export const exerciseSchema = z.strictObject({
       points: z.strictObject({ startNm: positive, instead: z.record(text, text) }).optional(),
     }),
   ).optional(),
-  /** The pilot may lead a flight, on arrival. `offsetM`: between two places of the formation. */
-  flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive })).optional(),
-  wingmen: sourced(
-    z.strictObject({
-      /** Height at the initial point, above the circuit. */
-      initialFt: positive,
-      /** From the top of the first pair to the one of the second pair. */
-      pairDelayS: positive,
-      /** Between two landings. */
-      gapS: positive,
-    }),
-  ).optional(),
+  /** The pilot may lead a flight, on arrival. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. */
+  flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive, instead: z.record(text, text) })).optional(),
+  /** Seconds between the breaks of two aircraft of a flight. */
+  breakEveryS: sourced(positive).optional(),
   /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight, with a callsign of `callsigns.json`. */
   traffic: sourced(
     z.strictObject({
@@ -480,8 +470,8 @@ const elementSchema = z.union([
       text,
       /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. */
       eachPoint: z.literal(true).optional(),
-      /** True: only for the leader of a flight. False: only for a pilot alone. */
-      wingmen: z.boolean().optional(),
+      /** Only for an aircraft that has the values of a break. */
+      breaks: z.literal(true).optional(),
       /** Why this choice is wrong when one of these is missing. */
       needs: z.partialRecord(z.enum(needs), text).optional(),
     })).min(1),
@@ -527,7 +517,7 @@ export const exerciseTextsSchema = z.strictObject({
   /** What a helicopter says. {from}: where it comes from. */
   helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /** What the wingmen say by themselves. {callsign}: of the one who talks. */
-  wingmen: z.strictObject({ secondTop: sourced(text), final: sourced(text), goAround: sourced(text), clear: sourced(text) }).optional(),
+  wingmen: z.strictObject({ break: sourced(text), lastTurn: sourced(text), goAround: sourced(text), clear: sourced(text) }).optional(),
   /** What the pilot answers to the mistake of another one. {other}: the one who made it. {leg}: where the pilot is, one of `legs`. */
   replies: z.strictObject({
     legs: z.strictObject({ downwind: text, base: text, final: text }),

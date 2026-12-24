@@ -46,7 +46,7 @@ const zoneNames = computed((): Label[] => {
 
 const labels = computed(() => {
   const { chart } = props
-  const points = chart.points.map((p): Label => ({ text: p.name, ...at(p, 16), kind: 'zone' }))
+  const points = chart.points.map((p): Label => ({ text: p.said === p.name ? p.name : `${p.said} (${p.name})`, ...at(p, 16), kind: 'zone' }))
   const zone = zoneNames.value.find((x) => fitting([...points, x], props.size, props.taken).includes(x))
   const courses = [...chart.entries.map((x) => ({ ...x, kind: 'zone' })), ...chart.exits.map((x) => ({ ...x, kind: 'exit' }))]
   const names = (small: boolean) =>

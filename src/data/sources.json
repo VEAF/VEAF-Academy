@@ -47,6 +47,11 @@
     "title": "DCS A-10C II, manuel de vol (Eagle Dynamics), livré avec le module",
     "edition": "Version anglaise, DCS World 2.9"
   },
+  "afman-a10c": {
+    "title": "AFMAN 11-2A-10C, volume 3, A-10C Operations Procedures (US Air Force)",
+    "edition": "22 janvier 2020, certifié à jour le 6 novembre 2023",
+    "url": "https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2a-10cv3/afman11-2a-10cv3.pdf"
+  },
   "veaf-a10": {
     "title": "Valeurs de circuit de l'A-10C, données par la VEAF pour VEAF-Academy",
     "edition": "23 décembre 2026, non publiées"

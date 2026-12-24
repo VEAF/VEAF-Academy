@@ -2,7 +2,7 @@ import { callsigns } from '../data'
 import type { Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf } from './route'
-import { flapsName, sentence, type Scenario } from './scenario'
+import { breakBankDeg, flapsName, sentence, type Scenario } from './scenario'
 
 export interface NamedRef {
   /** What the reference is about, in words a pilot understands. */
@@ -29,9 +29,10 @@ export function allRefs(s: Scenario): NamedRef[] {
       about: `${a.name} : ${phaseLabels[name as keyof typeof phaseLabels]}, ${phase.value.speedKt} kt, volets ${flapsName(a, phase.value.flapsDeg) ?? `${phase.value.flapsDeg}°`}`,
       ref: phase.ref,
     })),
-    ...(a.breakTurn ? [{ about: `${a.name} : break, ${a.breakTurn.value.bankDeg}° d'inclinaison, vent arrière à ${(a.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',')} NM`, ref: a.breakTurn.ref }] : []),
-    ...(a.fanBreak ? [{ about: `${a.name} : fan break, ${a.fanBreak.value.leadBankDeg}° pour le premier de chaque paire, ${a.fanBreak.value.wingBankDeg}° pour le second, ailes à plat à ${a.fanBreak.value.finalNm} NM et ${a.fanBreak.value.finalHeightFt} ft`, ref: a.fanBreak.ref }] : []),
-    ...(a.fanLastTurn ? [{ about: `${a.name} : dernier virage après un fan break, ${a.fanLastTurn.value.bankDeg}° d'inclinaison, descente à ${a.fanLastTurn.value.descentFpm} ft/min`, ref: a.fanLastTurn.ref }] : []),
+    ...(a.breakTurn ? [{ about: `${a.name} : break, ${Math.round(breakBankDeg(a))}° d'inclinaison (calculée), vent arrière à ${(a.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',')} NM`, ref: a.breakTurn.ref }] : []),
+    ...(a.initialHeightFt ? [{ about: `${a.name} : hauteur de l'initial, ${a.initialHeightFt.value} ft au-dessus du sol`, ref: a.initialHeightFt.ref }] : []),
+    ...(a.lastTurn ? [{ about: `${a.name} : fin du dernier virage à ${a.lastTurn.value.finalNm} NM du point de toucher et ${a.lastTurn.value.finalHeightFt} ft`, ref: a.lastTurn.ref }] : []),
+    ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     { about: `${f.name} : piste`, ref: f.runway.ref },
     { about: `${f.name} : déclinaison magnétique, ${f.magneticVariationDeg.value}°`, ref: f.magneticVariationDeg.ref },
@@ -50,7 +51,7 @@ export function allRefs(s: Scenario): NamedRef[] {
         ]
       : []),
     ...(e.arrival && f.reportingPoints
-      ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => x.name).join(', ')}`, ref: f.reportingPoints.ref }]
+      ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => (x.radio ? `${x.radio} (${x.name})` : x.name)).join(', ')}`, ref: f.reportingPoints.ref }]
       : []),
     e.callsign === 'chosen'
       ? { about: `Indicatifs : ${callsigns.value.names.map((x) => x.short).join(', ')}`, ref: callsigns.ref }
@@ -69,10 +70,7 @@ export function allRefs(s: Scenario): NamedRef[] {
   const byPoints = e.arrival?.value.points
   if (e.arrival && byPoints && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point`, ref: e.arrival.ref })
   if (e.flights) list.push({ about: `Patrouille : la taille au choix, et les règles du vol avec des ailiers`, ref: e.flights.ref })
-  if (e.wingmen) {
-    const { initialFt, pairDelayS, gapS } = e.wingmen.value
-    list.push({ about: `Patrouille : initial à ${initialFt} ft au-dessus du circuit, ${pairDelayS} s entre les paires, ${gapS} s entre les touchers`, ref: e.wingmen.ref })
-  }
+  if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })
   if (s.texts.wingmen) for (const { value, ref } of Object.values(s.texts.wingmen)) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…' })} »`, ref })
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
   if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })

@@ -225,7 +225,7 @@ export function isMoving(s: Scenario, session: Session): boolean {
 export function tick(s: Scenario, session: Session): Session {
   if (!isMoving(s, session)) return session
   const flight = fly(session.flight, session.orders, s.world)
-  const way = giveWay(s, session.detours, flight)
+  const way = giveWay(s, session.detours, flight, session.orders)
   const detours = way ? [...session.detours, way.detour] : session.detours
   const said: Said[] = way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t }] : []
   const call = nextCall(s, session.flight.t, flight, detours)

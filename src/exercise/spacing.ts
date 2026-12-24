@@ -28,12 +28,16 @@ const ON_AXIS_M = 600
 
 /** The other one is about to leave the place: who comes behind sees it, and does not wait. */
 const LEAVING_S = 10
-/** An arrival lets an aircraft of the circuit pass when it gets to the downwind leg at the same time, or up to that long after. */
-const TOGETHER_S = 20
+/** An arrival is on the downwind leg this long before the end of its wide turn. Who is there at the same time, or before, passes. */
+const ENTRY_S = 5
+/** An arrival this close to the downwind leg is on its way down: it does not wait any more. */
+const COMMITTED_S = 60
 /** From the turn to the base leg to the last turn, measured in flight: 43 to 50 seconds. */
 const BASE_S = 43
 /** The others look at who is on the leg this long before they turn to it. */
 const LOOK_S = 1
+/** They see an arrival from further: its wide turn ends where they are about to turn. */
+const LOOK_ARRIVAL_S = 15
 
 const whereIs = (s: Scenario, flight: FlightState): Where =>
   flight.onGround ? 'runway' : (legNow(s, flight) ?? (onCrosswind(s, flight) ? 'crosswind' : 'upwind'))
@@ -53,6 +57,10 @@ function beforeTurn(s: Scenario, leg: SharedLeg, flight: FlightState): number {
   return turnLeft(s, flight) + m / speedOf(flight)
 }
 
+/** Is this aircraft on the downwind leg before an arrival that gets there at `t`? */
+const firstOnDownwind = (s: Scenario, callsign: string, t: number, detours?: readonly Detour[]) =>
+  lappingAt(s, t - ENTRY_S, detours).some((x) => x.callsign === callsign && whereIs(s, x.flight) === 'downwind')
+
 /** The other one that the pilot has to let pass before they enter this leg. The way of the others is known in advance. */
 function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: readonly Detour[]): OtherNow | undefined {
   const at = pilot.t + beforeTurn(s, leg, pilot)
@@ -67,7 +75,7 @@ function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: 
 
 /**
  * Who is about to use this place, if anybody. The runway belongs to an aircraft from its call on the base leg until
- * it is airborne. A leg belongs to who is on it. An arrival looks at who will be on the downwind leg when it gets there.
+ * it is airborne. A leg belongs to who is on it. An arrival looks at who gets to the downwind leg before it.
  */
 export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Orders, detours?: readonly Detour[]): Blocker | undefined {
   const named = (x?: OtherNow): Blocker | undefined => x && { callsign: x.callsign, where: whereIs(s, x.flight) }
@@ -81,8 +89,7 @@ export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Ord
     case 'entry': {
       const t = entryTime(orders)
       if (t === undefined) return undefined
-      const there = [0, TOGETHER_S].flatMap((x) => lappingAt(s, t + x, detours)).find(({ flight }) => whereIs(s, flight) === 'downwind')
-      return named(lappingAt(s, state.t, detours).find((x) => x.callsign === there?.callsign))
+      return named(lappingAt(s, state.t, detours).find((x) => firstOnDownwind(s, x.callsign, t, detours)))
     }
     case 'downwind':
     case 'base':
@@ -123,11 +130,13 @@ export function busyWhy(s: Scenario, step: ExerciseStep, { callsign, where }: Bl
 
 // --- The others ------------------------------------------------------------------------------------
 
-/** Is the pilot on this leg, for an aircraft that is about to turn to it? */
-function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState): boolean {
+/** Is the pilot on this leg, or there first, for an aircraft that is about to turn to it? */
+function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState, orders: Orders, callsign: string, detours: readonly Detour[]): boolean {
   // On the ground, the pilot is gone before the other one lands, or waits for their turn.
   if (pilot.onGround) return false
   const where = whereIs(s, pilot)
+  const arrives = entryTime(orders)
+  if (leg === 'downwind' && arrives !== undefined && arrives > pilot.t) return arrives < pilot.t + COMMITTED_S && !firstOnDownwind(s, callsign, arrives, detours)
   if (leg === 'downwind') return where === 'downwind' && beforeTurn(s, 'base', pilot) > LOOK_S
   if (where !== 'final') return where === 'base'
   const slow = (phaseOf(s, 'final').speedKt - s.world.wind.kt) * KT_TO_MS
@@ -138,7 +147,7 @@ function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState): boolean {
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
  * circuit, and looks again. Who is on a leg never waits for who is behind, so nobody waits for ever.
  */
-export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState): { detour: Detour; says?: string } | undefined {
+export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {
     const delays = detour === 'delay'
@@ -147,14 +156,14 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
       if (flight.turning && !isTurning(flight)) ({ before } = detours.findLast((x) => x.callsign === callsign && x.t <= t)!)
     } else {
       const { film, start } = courseAt(s, callsign, t, detours)!
-      const at = t + start + LOOK_S
+      const at = t + start + (entryTime(orders) === undefined ? LOOK_S : LOOK_ARRIVAL_S)
       film.upTo(at)
       // Once: the exercise goes on by one step at a time.
       before = film.turns.find((x) => x.t <= at && x.t > at - 1.5 * STEP_S)
     }
     if (!before) continue
     const { leg, from } = before
-    if (pilotHas(s, leg, pilot)) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
+    if (pilotHas(s, leg, pilot, orders, callsign, detours)) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }
   }
   return undefined

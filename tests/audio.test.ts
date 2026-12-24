@@ -66,7 +66,7 @@ it('has the sound of every sentence really said in flight', () => {
   }
   const all = [...said.keys()]
   // The kinds of sentences that this test is for.
-  for (const kind of [/^other: .*numéro 2 derrière Archer 2/, /^pilot: .*numéro 2 derrière Bengal 1/, /^other: Correction/, /^other: .*je remets les gaz/, /^pilot: Négatif \w+ 1, Archer 2/, /^other: .*un Huey au/]) {
+  for (const kind of [/^other: .*numéro 2 derrière Archer 2/, /^pilot: .*numéro 2 derrière Bengal 1/, /^other: Correction/, /^other: .*je remets les gaz/, /^pilot: Négatif \w+ 1, Archer 2/, /^other: .*un Huey au/, /^other: .*360 de retardement/, /^pilot: .*360 de retardement/]) {
     expect(all.some((x) => kind.test(x)), String(kind)).toBe(true)
   }
   expect([...said].filter(([, missing]) => missing.length)).toEqual([])

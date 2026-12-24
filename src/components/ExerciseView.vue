@@ -289,8 +289,9 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
-          <RadioPanel :detours="session.detours"
-            v-if="line" v-model:mode="mode" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
+          <RadioPanel
+            v-if="line"
+            v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
           />
         </template>

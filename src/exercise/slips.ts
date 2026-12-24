@@ -6,7 +6,7 @@
  * flight, so the same past always gives the same mistake.
  */
 import { slipKinds, type OrderData, type SlipKind } from '../data/schema'
-import type { FlightState } from '../sim/flight'
+import type { FlightState, Orders } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
@@ -259,8 +259,8 @@ function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
 const LONG_CLIMB_M = 4 * NM_TO_M
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
-export function moveOthers<T extends OthersState>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
-  const way = giveWay(s, state.detours, flight)
+export function moveOthers<T extends OthersState & { orders: Orders }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
+  const way = giveWay(s, state.detours, flight, state.orders)
   if (way) {
     const { detour, says } = way
     return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }

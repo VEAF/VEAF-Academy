@@ -230,8 +230,9 @@ function holdsRunway(s: Scenario, leader: FlightState, wing: readonly Wingman[],
  * Once a flight has reached its initial point, whoever is not on the base leg yet lets it pass, until its leader says that
  * the runway is free. The same for a pilot alone who comes back there: nobody goes around twice for the same aircraft.
  */
-function goesFirst(s: Scenario, leader: FlightState, wing: readonly Wingman[], route: Route): boolean {
-  const times = route.filter((x) => s.exercise.steps[x]!.decideAt === 'initial').length
+function goesFirst(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): boolean {
+  // Step by step, the route already has the next step while the aircraft is still on its way there.
+  const times = route.filter((x, i) => s.exercise.steps[x]!.decideAt === 'initial' && (i < route.length - 1 || reached(s, leader, orders, 'initial'))).length
   if (!wing.length) return times > 1 && !leader.onGround
   return times > 0 && !saidClear(s, route)
 }
@@ -243,7 +244,7 @@ const saidClear = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => 
  */
 export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = []): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
-  const first = goesFirst(s, pilot, wing, route)
+  const first = goesFirst(s, pilot, orders, wing, route)
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {
     const delays = detour === 'delay'
     let before: Detour['before']

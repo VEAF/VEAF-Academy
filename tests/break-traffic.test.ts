@@ -162,8 +162,7 @@ describe('a break with somebody in the circuit', () => {
   })
   it('brings a flight back to the initial point when the place is taken, step by step too', () => {
     expect(around).toBeGreaterThan(0)
-    const [wingmen, ...of] = TAKEN
-    const at = flySteps(flight([...of], wingmen))
+    const at = flySteps(flight(['07', 'south', 15, 1, 30], 3))
     expect(at.get('back-to-initial')).toBeLessThan(100)
     expect([...at.keys()]).toContain('runway-clear')
   })

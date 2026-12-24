@@ -243,13 +243,29 @@ Ils restent à valider.
 | Point d'attente | dernier virage du taxiway |
 | Aligné | entrée sur la piste |
 | Après le décollage, après un toucher | les roues quittent le sol |
-| Sortie de zone | 10 secondes avant le plafond ou la limite, au premier des deux |
-| Début de vent arrière, en arrivée | 10 secondes avant d'y être |
-| Vent arrière | sortie du virage, à 30° près |
+| Sortie de zone | 15 secondes avant le plafond ou la limite, au premier des deux |
+| Début de vent arrière, en arrivée | 15 secondes avant d'y être |
+| Vent arrière | 15 secondes avant la sortie du virage, jamais avant le virage |
 | Base | 5 secondes avant le virage |
-| Finale | sortie du dernier virage, à 30° près |
+| Finale | 15 secondes avant la sortie du dernier virage, jamais avant ce virage |
+| Base ou finale directe, en arrivée | 15 secondes avant d'y être |
+| Point de report | 1,5 NM avant, soit une vingtaine de secondes |
+| Initial | 15 secondes avant, jamais avant le virage vers l'axe |
+| Break, dernier virage | 5 secondes avant |
 | Piste dégagée | bord de la piste passé, jamais avant |
 | Retour au parking | bord de la piste passé |
+
+- **La marge de 15 secondes** vaut pour les annonces liées à un endroit. Elle est à valider. L'app vole ce virage d'avance pour connaître sa fin, vent compris.
+- **Jamais dans la branche d'avant** : la marge commence au plus tôt une fois le virage commencé. La base garde ses 5 secondes avant le virage : avec 15, on l'annoncerait en pleine vent arrière.
+- **Un fait accompli** garde sa limite : « airborne », « sorti », « piste dégagée ».
+- Une annonce en avance ne change pas la place de l'avion : les autres regardent où il est, pas ce qu'il a dit.
+
+**Le nom du terrain** (demande de la VEAF) est obligatoire au premier appel, facultatif ensuite.
+
+- Le premier appel est la prise de contact au parking ou en arrivée. Un pilote qui revient après avoir quitté la fréquence le dit de nouveau.
+- Avec ou sans, le message est juste, sans remarque. L'étiquette reste proposée. Après une erreur, l'app montre « (Kobuleti,) Archer, base 07. »
+- Dans les données, `spare` marque cette étiquette. Les autres avions et les ailiers disent toujours le terrain.
+- Avec la tour, la station appelée reste obligatoire.
 
 
 ### Le départ, l'arrivée et le trafic : ce qui est décidé

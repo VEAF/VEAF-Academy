@@ -248,7 +248,7 @@ describe('the messages', () => {
     expect(compose(s, line, [station, callsign, airborne, stay])).toEqual(rightMessages(s, line)[0])
     expect(compose(s, line, [station, callsign, airborne])).toEqual(rightMessages(s, line)[2])
     expect(compose(s, line, [station, callsign, stay]).problems?.missing).toEqual(['Position'])
-    expect(compose(s, line, [callsign, airborne]).problems?.missing).toEqual(['Terrain'])
+    expect(compose(s, line, [callsign, airborne])).toEqual({ text: 'Archer, airborne.', intent: null })
     expect(compose(s, line, [station, airborne, callsign]).problems?.order).toBe(true)
     expect(sentences(s, line).find((x) => x.text === 'Kobuleti, Archer, je reste dans le circuit.')?.problems).toBeDefined()
   })
@@ -421,7 +421,7 @@ describe('the final call', () => {
   const winds = runwayDirections(s.airfield).flatMap(({ deg }) => weather.windKt.flatMap((kt) =>
     [-weather.offRunwayDeg, 0, weather.offRunwayDeg].map((off) => ({ fromDeg: Math.round(deg + off), kt }))))
 
-  it.each(winds)('may be made as soon as the last turn ends, for 30 seconds at least: wind $fromDeg / $kt kt', (wind) => {
+  it.each(winds)('may be made a little before the last turn ends, for 30 seconds at least: wind $fromDeg / $kt kt', (wind) => {
     const sc = loadScenario(ID, { wind, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
     let opened: LiveSession | undefined
     let closed: LiveSession | undefined
@@ -432,10 +432,10 @@ describe('the final call', () => {
       else opened ??= x
     })
     expect(closed!.flight.t - opened!.flight.t).toBeGreaterThan(30)
-    // Rolling out of the turn, still far from the runway line. The aircraft comes down later.
+    // In the turn, 15 seconds before its end, still far from the runway line. The aircraft comes down later.
     expect(inCircuit(sc, opened!.flight).out).toBeGreaterThan(200)
     expect(opened!.pending).toMatchObject({ at: 'descentPoint', orders: [{ do: 'land' }] })
-    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(40)
+    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(75)
   })
 })
 

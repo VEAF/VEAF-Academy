@@ -171,9 +171,9 @@
       "radioAt": "midDownwind",
       "calls": [
         {
-          "opens": "downwindJoined",
+          "opens": "downwindJoined", "ahead": "nearDownwind",
           "closes": { "at": "abeamThreshold" },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en vent arrière (à 30° près), jusqu'au travers du seuil." }
+          "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en vent arrière (à 30° près), jusqu'au travers du seuil. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage." }
         }
       ]
     },
@@ -240,9 +240,9 @@
       "radioAt": "finalEstablished",
       "calls": [
         {
-          "opens": "finalRollOut",
+          "opens": "finalRollOut", "ahead": "nearFinal",
           "closes": { "at": "shortFinal" },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 30° près), jusqu'à 200 ft du sol." }
+          "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 30° près), jusqu'à 200 ft du sol. Le message est accepté 15 secondes plus tôt, mais jamais avant le dernier virage." }
         }
       ]
     },
@@ -300,7 +300,7 @@
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
       "radioAt": "now",
-      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délais choisis pour l'exercice : de 10 secondes avant la limite de la zone à 30 secondes après." } }],
+      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délais choisis pour l'exercice : de 15 secondes avant la limite de la zone à 30 secondes après." } }],
       "comeBack": "come-back"
     },
     {
@@ -536,7 +536,7 @@
         { "id": "fast", "orders": [{ "do": "goTo", "place": "base" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 }
       ],
       "radioAt": "baseEntry",
-      "calls": [{ "opens": "baseEntry", "closes": { "at": "finalTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès que l'avion est en base, jusqu'au dernier virage." } }],
+      "calls": [{ "opens": "baseEntry", "ahead": "nearBaseEntry", "closes": { "at": "finalTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès que l'avion est en base, jusqu'au dernier virage. Le message est accepté 15 secondes plus tôt." } }],
       "next": "final"
     },
     {
@@ -570,7 +570,7 @@
         { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 5 NM du seuil, dans l'axe, jusqu'à 200 ft du sol." } }],
+      "calls": [{ "opens": "now", "ahead": "nearLongFinal", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 5 NM du seuil, dans l'axe, jusqu'à 200 ft du sol. Le message est accepté 15 secondes plus tôt." } }],
       "next": "short-final"
     },
     {
@@ -606,7 +606,7 @@
         { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 30 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break." } }],
+      "calls": [{ "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } }],
       "next": "break"
     },
     {
@@ -619,7 +619,7 @@
         { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 25 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break." } }],
+      "calls": [{ "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } }],
       "next": "break"
     },
     {

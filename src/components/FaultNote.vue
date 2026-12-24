@@ -17,7 +17,7 @@ const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(prop
 const advice = computed(() => (line.value && closestIsBest(props.scenario, line.value) ? props.scenario.texts.noRunway?.value : undefined))
 const expected = computed(() => {
   const { slip, turn, flight, message } = props.fault
-  if (line.value) return rightWords(rightMessages(props.scenario, line.value, turn), props.answer ? undefined : message?.intent, advice.value !== undefined)
+  if (line.value) return rightWords(props.scenario, line.value, rightMessages(props.scenario, line.value, turn), props.answer ? undefined : message?.intent, advice.value !== undefined)
   return slip && rightReply(props.scenario, slip, flight).text
 })
 const expectedAs = computed(() => {

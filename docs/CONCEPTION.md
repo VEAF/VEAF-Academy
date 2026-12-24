@@ -714,6 +714,8 @@ Le but : un mode pour découvrir une procédure avant d'être interrogé, où «
 Il sert aussi à un instructeur qui projette la leçon et la commente.
 
 - La leçon est le premier mode proposé, avant « Pas à pas ».
+- Le pilote choisit une leçon toute prête, avec un titre et une ligne de description.
+  Il ne règle rien : ni exercice, ni départ, ni arrivée, ni trafic, ni météo, ni ailiers.
 - L'app vole et dit les bonnes phrases, avec les voix et le journal radio des autres modes.
 - À chaque moment important, le vol se fige.
   Une explication courte dit ce qu'on fait, ce qu'on dit et pourquoi.

@@ -290,7 +290,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 | « je rappelle en début de vent arrière 07 » | le pilote peut connaître la piste |
 | « je rappelle en finale 07 » | il peut la connaître, et le circuit est vide |
 | « je rappelle en base 07 » | pareil, et il arrive du côté du circuit : sinon, il couperait l'axe |
-| « je rappelle à l'initial 07 pour un break main droite » | il peut connaître la piste, le circuit est vide, et le côté est le bon |
+| « je rappelle à l'initial 07 pour un break main droite » | il peut connaître la piste et le côté est le bon ; avec des ailiers, le circuit est vide |
 | « je rappelle verticale terrain » | toujours |
 
 Verticale terrain, il voit la manche à air, puis annonce comment il entre.
@@ -356,7 +356,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - La place se calcule quand le message part, pas quand le pilote le prépare.
   - Pour le pilote, les deux réponses sont justes quand l'ordre vient de changer ou va changer : de 10 secondes avant que l'autre change de branche, ou touche la piste, à 20 secondes après. Ces durées sont un choix de l'app, à valider. Un mauvais indicatif reste faux.
   - La liste des phrases ne dépend pas de l'endroit où est l'autre avion. S'il n'y a personne, elle propose l'indicatif d'un avion absent.
-  - Le break n'a pas de numéro : il demande un circuit vide.
+  - Les messages du break n'ont pas de numéro, même avec un autre avion dans le circuit. C'est à valider.
   - La phrase de l'autre avion est gardée dans le journal du vol. Le même passé redonne donc la même phrase.
 - **La piste est à lui** de son annonce en base jusqu'à son « airborne ».
 - **Un seul avion par branche** (règle de David) : un seul avion en vent traversier, en vent arrière, en base et en finale. La règle est la même pour le pilote et pour l'autre avion, dans un seul fichier (`spacing.ts`).
@@ -483,6 +483,9 @@ Ces choix restent à valider.
 
 - Son vol dépendait seulement de l'heure. Il dépend maintenant aussi des messages du pilote.
 - L'état du vol garde la liste des **détours** : quel avion, à quelle heure, et lequel (longue finale, roulage, remise de gaz, nouveau tour, départ). La place d'un avion se calcule avec cette liste et l'heure.
+- La barre de temps montre les messages radio : un triangle vert au-dessus pour un message du pilote, un disque bleu au-dessous pour un message reçu, une croix rouge au-dessus pour une erreur. Un message en erreur n'a que sa croix.
+- Les marqueurs trop proches partagent un seul bouton, avec leur nombre. Au survol, au focus ou au toucher, une bulle donne l'heure, qui parle et la phrase. Les flèches passent d'un marqueur à l'autre.
+- Les messages à venir et ceux que l'app a dits à la place du pilote n'ont pas de marqueur vert. En examen blanc, il n'y a pas de barre, donc pas de marqueur.
 - La barre de temps garde l'état entier. Revoir un moment, reprendre de là et « Recommencer ce message » redonnent donc le même vol.
 - Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre en vol, que le pilote réponde ou se taise.
 
@@ -553,6 +556,21 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - Il prend la place libre du panneau. Pendant le choix des mots, il se réduit aux derniers messages.
 - En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
 
+### Le break avec du trafic
+
+La VEAF accepte le break d'un avion seul quand un autre avion est dans le circuit.
+La règle reste la même : un seul avion dans chaque phase du circuit, et jamais deux avions en finale.
+
+- **Au seuil**, si la place est libre, le pilote vire.
+- **Si la place est prise**, il continue dans l'axe à la même altitude, et il vire dès qu'elle est libre. Virer quand même est une erreur expliquée.
+- **La place** couvre tout le circuit court du break : le vent arrière à son arrivée, puis la base et la finale à son dernier virage, puis la piste. `spacing.ts` calcule où sera l'autre avion à ces moments.
+- **L'autre avion** applique la même règle. Du break au dernier virage, il voit le pilote en vent arrière. Au dernier virage, il le voit en base, puis en finale. Il attend avec un 360, comme d'habitude.
+- **Si la place ne peut pas se libérer avant la limite de la zone de contrôle**, le pilote abandonne le break. Il vire serré en vent traversier, puis il rejoint le circuit normal avec les messages habituels. L'app le décide assez tôt pour qu'un 360 tienne encore dans la zone.
+- **Aucun message nouveau** : ni pour prolonger dans l'axe, ni pour abandonner.
+
+Prolonger dans l'axe et abandonner le break sont des choix de l'app, sans source : ils sont à valider.
+En temps réel, l'avion prolonge ou abandonne seul. L'écran ne dit pas quand annoncer le break.
+
 ### Les ailiers et le break
 
 Le pilote choisit s'il a des ailiers : ce n'est jamais tiré au hasard (décision de la VEAF).
@@ -582,7 +600,7 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 - **Le silence** : annoncer le vent arrière ou la base après un break est une erreur expliquée.
 - **« Piste dégagée »** rend la piste aux autres. Le dire avant que le dernier ailier soit sorti est une erreur expliquée. Jusque-là, la piste appartient à la patrouille.
 - **Seul**, le pilote suit la même séquence. Il dit « piste dégagée » dès qu'il est sorti, sans « sorti » avant : à valider.
-- **Le circuit vide** est nécessaire. Avec un autre avion, le break est une erreur expliquée.
+- **Le circuit vide** est nécessaire avec des ailiers. Avec un autre avion, leur break est une erreur expliquée. Seul, le pilote peut faire un break avec du trafic : voir « Le break avec du trafic ».
 - **Une entrée directe** en finale ou en base, avec des ailiers, est une erreur expliquée : elle amènerait tous les avions ensemble sur la piste.
 - **Un toucher** aussi : une patrouille finit par un complet.
 - **L'entrée en début de vent arrière** reste possible, et c'est la bonne s'il y a du monde. Les ailiers suivent en formation, puis chacun allonge son vent arrière.

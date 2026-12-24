@@ -11,7 +11,8 @@ import { giveOrders, startOrders } from './orders'
 import { choicesOf, firstStep, intentAfter, intentsOf, isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
-import { busy, forcedIntent, mustWait, nextCall } from './traffic'
+import { busy, forcedIntent, mustWait, nextCall, turnNow, turnProblem } from './traffic'
+import { offeredTurns, withTurn } from './turn'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -27,6 +28,8 @@ export interface Message {
   text: string
   /** What the pilot announces that the aircraft will do. */
   intent?: string | null
+  /** The place it gives, behind another aircraft. Right or wrong depends on where they are: see `turnProblem`. */
+  turn?: string
   /** The labels it is made of, when the pilot composed it and it is wrong. */
   parts?: string[]
   problems?: Problems
@@ -66,6 +69,8 @@ export interface Fault {
   line: number
   id: LineId
   message?: Message
+  /** The place that the message had to give then. */
+  turn?: string
   /** Too late, but said in the end. Otherwise it was forgotten. */
   saidLate?: true
   /** Second of flight to go back to for another try. */
@@ -290,7 +295,7 @@ export const finishNow = (s: Scenario, session: LiveSession): LiveSession =>
 /** Moves the exchange on: the tower speaks when it has to, windows open and close. */
 function talk(s: Scenario, session: LiveSession): LiveSession {
   if (session.phase !== 'flying' || session.onAir) return session
-  const other = nextCall(s, Math.max(session.heardT, session.flight.t - STALE_S), session.flight.t)
+  const other = nextCall(s, Math.max(session.heardT, session.flight.t - STALE_S), session.flight)
   if (other) {
     const { text, callsign } = other
     return transmit({ ...session, heardT: other.t }, { who: 'other', callsign, text, line: -1, passed: false, t: session.flight.t })
@@ -343,7 +348,7 @@ function talk(s: Scenario, session: LiveSession): LiveSession {
     // Back to a little before the window, or to what the tower had just asked. Never before the last message: it would have to be said again.
     const asked = now.opens ? undefined : session.log.findLast((x) => x.who === 'tower')
     const backToT = asked?.t ?? Math.max(session.openSinceT! - BEFORE_S, session.quietSinceT ?? 0)
-    session = { ...session, faults: [...session.faults, { kind: 'late', line: session.lineIndex, id: now.id, backToT }] }
+    session = { ...session, faults: [...session.faults, { kind: 'late', line: session.lineIndex, id: now.id, turn: turnNow(s, now.line, session.flight), backToT }] }
   }
   return last ? { ...session, phase: 'finished' } : session
 }
@@ -408,6 +413,11 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   const step = stepAt(s, wholeRouteOf(s, session), wholeScript(s, session)[index]!.stepIndex)
   const wait = mustWait(s, step, session.flight, session.orders, message.intent)
   const open = index === session.lineIndex && session.openSinceT !== undefined
+  const line = pilotLine(s, index, wholeRouteOf(s, session))
+  // Too early, the aircraft is not in its place yet: only the moment is wrong.
+  const why = open || index < session.lineIndex ? turnProblem(s, line, session.flight, message.turn) : undefined
+  if (why) message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [...(message.problems?.whys ?? []), why] } }
+  const turn = turnNow(s, line, session.flight)
   const said: Transmission = {
     who: 'pilot', text: message.text, line: index, passed: open && !message.problems && !wait, t,
     ...(message.parts && { parts: message.parts }), ...(byApp && { byApp }),
@@ -415,10 +425,10 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   let { faults } = session
   // A message in its window is tried again in its window: before, it would be too early.
   const backToT = Math.max(t - 1, open ? session.openSinceT! : 0)
-  if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, backToT }]
+  if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, turn, backToT }]
   else if (open && wait) faults = [...faults, { kind: 'busy', line: index, id, message, backToT }]
   // An exchange that is over was already counted as late.
-  else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, backToT }]
+  else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, turn, backToT }]
   else if (session.late || index < session.lineIndex) {
     // By identity: the same index was another message, in a lap that the pilot flew again otherwise.
     const last = faults.findLastIndex((x) => sameLine(x.id, id) && x.kind === 'late')
@@ -432,50 +442,64 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
 
 // --- What the pilot can say ------------------------------------------------------------------------
 
-/** With this intention, when the message announces one. */
-export function rightMessage(s: Scenario, line: PilotLine, intent?: string | null): Message {
+/** With this intention, when the message announces one. `turn`: the place it gives, see `turnNow`. */
+export function rightMessage(s: Scenario, line: PilotLine, intent?: string | null, turn?: string): Message {
   const said = usualIntent(line, intent)
-  return { text: s.interpolate(sentence(line, said)), ...(said !== undefined && { intent: said }) }
+  return { text: withTurn(s.interpolate(sentence(line, said)), turn), ...(said !== undefined && { intent: said }), ...(turn && { turn }) }
 }
 
 /** Every right way to pass this message: one for each thing the pilot may announce. */
-export function rightMessages(s: Scenario, line: PilotLine): Message[] {
+export function rightMessages(s: Scenario, line: PilotLine, turn?: string): Message[] {
   const intents = intentsOf(line)
-  return intents.length ? intents.map((x) => rightMessage(s, line, x)) : [rightMessage(s, line)]
+  return intents.length ? intents.map((x) => rightMessage(s, line, x, turn)) : [rightMessage(s, line, undefined, turn)]
 }
 
-/** Level 1: the right sentences first, then the wrong ones. */
-export const sentences = (s: Scenario, line: PilotLine): Message[] => [
-  ...rightMessages(s, line),
-  ...line.wrong.map((w) => ({
-    text: s.interpolate(w.text),
-    problems: { whys: [s.interpolate(w.why)], missing: [], order: false },
-  })),
-]
+/**
+ * Level 1: the right sentences first, then the wrong ones. Where the pilot gives their place, each one is there
+ * without it, then with it, and one of them with somebody else ahead. Which is right depends on the others.
+ */
+export function sentences(s: Scenario, line: PilotLine): Message[] {
+  const wrong = line.wrong.map((w) => ({
+    turn: w.turn, message: { text: s.interpolate(w.text), problems: { whys: [s.interpolate(w.why)], missing: [], order: false } } as Message,
+  }))
+  const rights = rightMessages(s, line)
+  const placed = [...(line.turn === true ? rights : []), ...wrong.filter((x) => x.turn).map((x) => x.message)]
+  const turns = offeredTurns(s, line)
+  const withPlace = turns.flatMap((turn, i) =>
+    (i < turns.length - 1 ? placed : placed.slice(0, 1)).map((x): Message => ({ ...x, text: withTurn(x.text, turn), turn })),
+  )
+  return [...rights, ...withPlace, ...wrong.map((x) => x.message)]
+}
 
 /** Level 2: the labels, the right ones first and in order, then the traps. */
 export const labels = (s: Scenario, line: PilotLine): string[] =>
-  [...elementTexts(line), ...line.traps.map((x) => x.text)].map((x) => s.interpolate(x))
+  [...[...elementTexts(line), ...line.traps.map((x) => x.text)].map((x) => s.interpolate(x)), ...offeredTurns(s, line)]
 
 const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text] : x.choices.map((c) => c.text)))
 
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
   const has = (text: string) => parts.includes(s.interpolate(text))
+  // Whether the place itself is right depends on where the others are: see `turnProblem`.
+  const offered = offeredTurns(s, line)
+  const turns = parts.filter((x) => offered.includes(x))
+  const turn = turns[0]
   const announced = choicesOf(line).filter((x) => has(x.text))
   const intent = announced[0]?.intent ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
-  const wanted = wordsOf(line, intent).map(s.interpolate)
+  const wanted = [...wordsOf(line, intent).map(s.interpolate), ...turns]
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
+  if (turn && typeof line.turn === 'object') whys.push(s.interpolate(line.turn.trap))
+  if (turns.length > 1 && s.texts.turn) whys.push(s.texts.turn.twice)
   const missing = line.elements.filter((x) => ('text' in x ? !has(x.text) : !announced.length && !x.optional)).map((x) => x.role)
   // A message that may be left out is not the one to complete.
   if (line.optional && whys.length) missing.length = 0
   const order = !whys.length && !missing.length && parts.some((x, i) => x !== wanted[i])
-  if (!whys.length && !missing.length && !order) return rightMessage(s, line, intent)
+  if (!whys.length && !missing.length && !order) return rightMessage(s, line, intent, turn)
   // Only a name keeps its capital letter inside the sentence, and names come from the variables.
   const names = [...elementTexts(line), ...line.traps.map((x) => x.text)].filter((x) => x.startsWith('{')).map(s.interpolate)
   const inside = parts.map((x) => (names.includes(x) ? x : x.charAt(0).toLowerCase() + x.slice(1))).join(', ') + '.'
-  return { text: inside.charAt(0).toUpperCase() + inside.slice(1), parts, problems: { whys, missing, order } }
+  return { text: inside.charAt(0).toUpperCase() + inside.slice(1), parts, ...(turn && { turn }), problems: { whys, missing, order } }
 }
 
 // --- Results ---------------------------------------------------------------------------------------
@@ -549,7 +573,7 @@ export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: L
     if (said && session.flight.t - said.t >= SENTENCE_S) now(lineOver(s, session))
     else if (!said && session.openSinceT !== undefined && readyToTalk(s, session)) {
       const line = pilotLine(s, session.lineIndex, wholeRouteOf(s, session))
-      now(speak(s, session, session.lineIndex, rightMessage(s, line, dueIntent(s, session)), true))
+      now(speak(s, session, session.lineIndex, rightMessage(s, line, dueIntent(s, session), turnNow(s, line, session.flight)), true))
     } else now(tickLive(s, session))
   }
   return session

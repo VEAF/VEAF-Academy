@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { directions } from '../src/exercise/arrival'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
-import { choicesOf, leavesZone, readsChart } from '../src/exercise/route'
+import { choicesOf, readsChart } from '../src/exercise/route'
 import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
   compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
-import { busy, othersAt } from '../src/exercise/traffic'
+import { busy, othersAt, turnNow } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
 import { inside, KT_TO_MS, turnTo } from '../src/sim/geo'
 
@@ -48,7 +48,7 @@ function flyLive(s: Scenario, plan: Plan, visit?: (x: LiveSession) => void, star
     else if (readyToTalk(s, x)) {
       const firstLap = x.route.some((i) => s.exercise.steps[i]!.id === 'touch-and-go') ? undefined : said.firstLap
       const step = idOf(s, { route: wholeRouteOf(s, x), stepIndex: script(s, wholeRouteOf(s, x))[x.lineIndex]!.stepIndex })
-      x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), firstLap && LAPS.includes(step) ? firstLap : dueIntent(s, x) === 'delay' ? 'delay' : said[step]))
+      x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), firstLap && LAPS.includes(step) ? firstLap : dueIntent(s, x) === 'delay' ? 'delay' : said[step], turnNow(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), x.flight)))
     } else x = tickLive(s, x)
     if (x.flight.t > 3000) throw new Error(`Never ends: ${idOf(s, x)}`)
   }
@@ -186,13 +186,10 @@ describe('a departure', () => {
   })
   it('shows the approach chart during the departure and the arrival, not in the circuit', () => {
     const s = flight('07', { start: 'parking' })
-    const shown = new Set<string>()
     const read = new Set<string>()
     flyLive(s, { airborne: 'leave', arrival: 'final' }, (x) => {
-      if (leavesZone(s, x.route)) shown.add(idOf(s, x))
       if (readsChart(s, x.route)) read.add(idOf(s, x))
     })
-    expect([...shown]).toEqual(['leave', 'zone-exit'])
     expect([...read]).toEqual([...AWAY, 'join-final', 'direct-final'])
   })
   it('ends at the ceiling of the zone too, whichever comes first', () => {
@@ -620,8 +617,9 @@ describe('the draw', () => {
   it('takes the callsign of the pilot everywhere, and the default one when it is unknown', () => {
     const as = (name: string, number: number) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name, number }, aircraft: 'none' })
     const s = as('Nitro', 7)
-    expect(s.interpolate(JSON.stringify(s.texts))).toContain('Kobuleti, Nitro 7, ')
-    expect(s.interpolate(JSON.stringify(s.texts))).not.toContain('Archer')
+    const words = s.interpolate(JSON.stringify(s.texts.steps))
+    expect(words).toContain('Kobuleti, Nitro 7, ')
+    expect(words).not.toContain('Archer')
     expect(as('Enfield', 12)).toMatchObject({ callsign: { short: 'Archer 1', spoken: 'Artcheur unité' }, aircraft: { id: 'a10c' } })
     expect(newFlight('tour-de-piste', Math.random, { start: 'parking', from: 'any', traffic: 'any', callsign: { name: 'Nitro', number: 7 } }).callsign.short).toBe('F-BX')
   })

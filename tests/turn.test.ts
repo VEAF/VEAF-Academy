@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest'
+import { soundOf } from '../src/audio/lines'
+import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
+import { compose, dueIntent, flyLiveOn, labels, lineOver, pilotLine, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { loadScenario, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
+import { flyPerfectly } from '../src/exercise/reference'
+import { othersAt, turnNow, turnProblem } from '../src/exercise/traffic'
+import { offeredTurns, toGo, turnBehind } from '../src/exercise/turn'
+import type { FlightState } from '../src/sim/flight'
+import { fromAxis } from '../src/sim/geo'
+
+const blade = { short: 'Blade 1', spoken: 'Bléde unité' }
+const BEHIND_BLADE = 'numéro 2 derrière Blade 1'
+
+function flight(runway: string, call: number | undefined, other: Partial<Flight> = {}, before = 15): Scenario {
+  const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === runway)!
+  const conditions = { wind: { fromDeg: Math.round(deg), kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
+  const others = call === undefined ? [] : [{ callsign: blade, before: { call, s: before } }]
+  return loadScenario('auto-information', conditions, { start: 'parking', weatherKnown: true, others, callsign: { name: 'Archer', number: 3 }, ...other })
+}
+const stepOf = (s: Scenario, x: LiveSession) => s.exercise.steps[x.route[x.stepIndex]!]!.id
+const lineNow = (s: Scenario, x: LiveSession) => pilotLine(s, x.lineIndex, wholeRouteOf(s, x))
+
+/** Flies laps, always right, up to the end of this many calls on the downwind leg. */
+function fly(s: Scenario, laps: number, visit: (x: LiveSession) => void, plan: Record<string, string> = {}): LiveSession {
+  let x = startLive(s)
+  let n = 0
+  while (x.phase === 'flying' && x.flight.t < 3000) {
+    visit(x)
+    if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
+    else if (readyToTalk(s, x)) {
+      const line = lineNow(s, x)
+      if (line.turn === true) n++
+      x = speak(s, x, x.lineIndex, rightMessage(s, line, dueIntent(s, x) === 'delay' ? 'delay' : (plan[stepOf(s, x)] ?? (stepOf(s, x) === 'arrival' ? 'downwind' : n < laps ? 'touch' : 'stop')), turnNow(s, line, x.flight)))
+    } else x = tickLive(s, x)
+  }
+  return x
+}
+
+/** When this aircraft first touches the runway after this second. */
+function touches(times: { t: number; onGround: boolean }[], after: number): number {
+  const from = times.findIndex((x) => x.t > after && !x.onGround)
+  return times.slice(from).find((x) => x.onGround)?.t ?? Infinity
+}
+
+/** The other aircraft anywhere in its lap when the flight begins. */
+const ALL = ['07', '25'].flatMap((runway) => [0, 1, 2].flatMap((call) => [15, 35, 55, 75, 95, 115, 135].map((before) => [runway, call, before] as const)))
+const STARTS: Partial<Flight>[] = [{}, { start: 'arrival', from: 'south' }]
+
+describe('the place in the circuit', () => {
+  it('says who really lands first, for the pilot and for the other one', () => {
+    const seen = { pilotBehind: 0, pilotAhead: 0, otherBehind: 0, otherAhead: 0 }
+    for (const [runway, call, before] of ALL) for (const start of STARTS) {
+      const s = flight(runway, call, start, before)
+      const mine: { t: number; onGround: boolean }[] = []
+      const theirs: { t: number; onGround: boolean }[] = []
+      let second = -1
+      const x = fly(s, 2, ({ flight: f }) => {
+        if (Math.floor(f.t) === second) return
+        second = Math.floor(f.t)
+        mine.push({ t: f.t, onGround: f.onGround })
+        theirs.push({ t: f.t, onGround: othersAt(s, f.t)[0]!.flight.onGround })
+      })
+      expect(x.faults).toEqual([])
+      for (const { who, text, t } of x.log.filter((l) => /, (début de )?vent arrière/.test(l.text))) {
+        const [me, them] = who === 'pilot' ? [mine, theirs] : [theirs, mine]
+        // The end of the flight, or an aircraft that has not taken off yet: nothing to compare.
+        if (touches(me, t) === Infinity || touches(them, t) === Infinity || !mine.some((m) => m.t < t && !m.onGround)) continue
+        const behind = touches(them, t) < touches(me, t)
+        const name = who === 'pilot' ? 'Blade 1' : 'Archer 3'
+        expect(text.endsWith(`, numéro 2 derrière ${name}.`), `${runway} ${call} ${t} ${text}`).toBe(behind)
+        seen[`${who === 'pilot' ? 'pilot' : 'other'}${behind ? 'Behind' : 'Ahead'}`]++
+      }
+    }
+    // Both orders have been seen, for both.
+    for (const [order, n] of Object.entries(seen)) expect(n, `${order} ${JSON.stringify(seen)}`).toBeGreaterThan(0)
+  }, 30_000)
+
+  /** Is only one answer right? */
+  const sure = (s: Scenario, x: LiveSession) => [undefined, BEHIND_BLADE].filter((turn) => turnProblem(s, lineNow(s, x), x.flight, turn)).length === 1
+
+  /** The pilot at their call on the downwind leg. */
+  function atDownwind(like: (turn?: string) => boolean): { s: Scenario; x: LiveSession } {
+    for (const [runway, call, before] of ALL) {
+      const s = flight(runway, call, {}, before)
+      let found: LiveSession | undefined
+      fly(s, 1, (x) => {
+        if (!found && !x.onAir && x.openSinceT !== undefined && stepOf(s, x) === 'downwind' && like(turnNow(s, lineNow(s, x), x.flight))) found = x
+      })
+      if (found) return { s, x: found }
+    }
+    throw new Error('Never seen')
+  }
+  const say = (s: Scenario, x: LiveSession, end: string) =>
+    speak(s, x, x.lineIndex, sentences(s, lineNow(s, x)).find((m) => m.text.endsWith(`, ${end}.`) && m.text.includes(`vent arrière ${s.runway},`))!)
+
+  it('is due behind another aircraft, and its lack is explained', () => {
+    const { s, x } = atDownwind((turn) => turn === BEHIND_BLADE)
+    for (const intent of ['pour un complet', 'pour un toucher']) {
+      expect(say(s, x, `${intent}, ${BEHIND_BLADE}`)).toMatchObject({ faults: [], onAir: { passed: true } })
+      const { faults, onAir } = say(s, x, intent)
+      expect(onAir!.passed).toBe(false)
+      expect(faults).toMatchObject([{ kind: 'wrong', turn: BEHIND_BLADE }])
+      expect(faults[0]!.message!.problems!.whys).toEqual([`Un avion est devant vous dans le circuit. Il fallait finir par «\u00a0${BEHIND_BLADE}\u00a0».`])
+    }
+    const someoneElse = offeredTurns(s, lineNow(s, x))[1]!
+    expect(say(s, x, `pour un complet, ${someoneElse}`).faults[0]!.message!.problems!.whys[0]).toContain("Ce n'est pas cet avion")
+  })
+  it('is wrong ahead of the other aircraft, or alone', () => {
+    // The same pilot, with the other aircraft elsewhere in its lap.
+    const { x } = atDownwind((turn) => turn === BEHIND_BLADE)
+    const s = ALL.filter(([runway]) => runway === '07').map(([runway, call, before]) => flight(runway, call, {}, before))
+      .find((other) => turnNow(other, lineNow(other, x), x.flight) === undefined && sure(other, x))!
+    expect(say(s, x, 'pour un complet')).toMatchObject({ faults: [], onAir: { passed: true } })
+    expect(say(s, x, `pour un complet, ${BEHIND_BLADE}`).faults[0]!.message!.problems!.whys[0]).toContain("Personne n'est devant vous")
+    const alone = flight('07', undefined)
+    let at: LiveSession | undefined
+    fly(alone, 1, (now) => { if (!at && stepOf(alone, now) === 'downwind' && now.openSinceT !== undefined) at = now })
+    const [first] = offeredTurns(alone, lineNow(alone, at!))
+    expect(say(alone, at!, `pour un complet, ${first}`).faults).toMatchObject([{ kind: 'wrong' }])
+    expect(say(alone, at!, 'pour un complet').faults).toEqual([])
+  })
+  it('is composed with labels too, at the end, and only once', () => {
+    const { s, x } = atDownwind((turn) => turn === BEHIND_BLADE)
+    const line = lineNow(s, x)
+    const words = labels(s, line).slice(0, 4)
+    expect(labels(s, line).length).toBeLessThan(10)
+    expect(speak(s, x, x.lineIndex, compose(s, line, [...words, BEHIND_BLADE]))).toMatchObject({ faults: [], onAir: { passed: true } })
+    expect(compose(s, line, [...words.slice(0, 3), BEHIND_BLADE, words[3]!]).problems?.order).toBe(true)
+    expect(compose(s, line, [...words, ...offeredTurns(s, line)]).problems?.whys).toHaveLength(1)
+    expect(speak(s, x, x.lineIndex, compose(s, line, words)).faults).toMatchObject([{ kind: 'wrong' }])
+  })
+  it('offers the same list wherever the other aircraft is', () => {
+    const line = (s: Scenario) => s.texts.steps.downwind!.radio!.find((x) => x.who === 'pilot')!
+    // The list only knows who is there, not where: alone, somebody who does not exist is offered in the same way.
+    const [busy, alone] = [flight('07', 0), flight('07', undefined)]
+    const shape = (s: Scenario) => sentences(s, line(s)).map((m) => m.text.replace(/derrière .*/, 'derrière somebody'))
+    expect(shape(alone)).toEqual(shape(busy))
+    expect(shape(busy).length).toBeLessThan(10)
+  })
+  it('accepts both answers while the other aircraft lands: the pilot had prepared their words before', () => {
+    const s = flight('07', 0)
+    const line = s.texts.steps.downwind!.radio!.find((x) => x.who === 'pilot')!
+    let touch = 0
+    for (let t = 1; !touch; t += 0.5) if (!othersAt(s, t - 0.5)[0]!.flight.onGround && othersAt(s, t)[0]!.flight.onGround) touch = t
+    // On the downwind leg, abeam the middle of the runway.
+    const at = (t: number): FlightState => ({
+      ...othersAt(s, t)[0]!.flight, t, ...fromAxis(s.world.runway, 1000, s.spacingM * s.circuitSign), headingDeg: s.world.runway.deg + 180,
+      altitudeFt: s.patternAltitudeFt, onGround: false, speedKt: 200,
+    })
+    const accepted = (t: number) => [undefined, BEHIND_BLADE].filter((x) => !turnProblem(s, line, at(t), x))
+    expect(turnNow(s, line, at(touch - 1))).toBe(BEHIND_BLADE)
+    expect(turnNow(s, line, at(touch + 1))).toBeUndefined()
+    expect(accepted(touch - 15)).toEqual([BEHIND_BLADE])
+    expect(accepted(touch - 5)).toEqual([undefined, BEHIND_BLADE])
+    expect(accepted(touch + 15)).toEqual([undefined, BEHIND_BLADE])
+    expect(accepted(touch + 25)).toEqual([undefined])
+    expect(turnProblem(s, line, at(touch + 1), 'numéro 2 derrière Nitro 1')).toBeDefined()
+  })
+
+  const s = flight('07', undefined)
+  const at = (along: number, out: number, turned: number, more: Partial<FlightState> = {}): FlightState => ({
+    ...fromAxis(s.world.runway, along, out * s.circuitSign), t: 0, altitudeFt: s.patternAltitudeFt, headingDeg: s.world.runway.deg + turned * s.circuitSign,
+    speedKt: 200, verticalFpm: 0, flapsDeg: 0, gearDown: true, onGround: false, ...more,
+  })
+  it('counts every aircraft ahead, and names the one just in front', () => {
+    const me = at(3000, s.spacingM, 180)
+    const others = [
+      { callsign: 'Nickel 1', flight: at(-3000, 0, 0, { altitudeFt: 700 }) },
+      { callsign: 'Blade 1', flight: at(-s.spacingM, 3000, 270) },
+      { callsign: 'Nitro 1', flight: at(5000, s.spacingM, 180) },
+    ]
+    expect(turnBehind(s, me, others)).toBe('numéro 3 derrière Blade 1')
+    expect(turnBehind(s, me, others.slice(2))).toBeUndefined()
+  })
+  it('follows nobody who is out of the circuit, or done with the runway', () => {
+    const none = {
+      'on the runway': at(500, 0, 0, { onGround: true }), climbing: at(1500, 0, 0, { verticalFpm: 3000 }), crosswind: at(6000, 3000, 90),
+      overhead: at(-3000, 0, 0, { altitudeFt: s.patternAltitudeFt + 2000 }), 'far on the axis': at(-20_000, 0, 0), leaving: at(12_000, 0, 0, { altitudeFt: 2000 }),
+      'wide turn': at(1000, s.spacingM, 180, { altitudeFt: s.patternAltitudeFt + 2000 }),
+    }
+    for (const [name, x] of Object.entries(none)) expect(toGo(s, x), name).toBeUndefined()
+    expect(toGo(s, at(200, 0, 0, { verticalFpm: -500 }))).toBe(0)
+  })
+})
+
+describe('the words of the other aircraft', () => {
+  it('depend on the pilot, and stay the same for the same past', () => {
+    const s = flight('07', 0)
+    let film: Moment<LiveSession>[] = []
+    const end = fly(s, 3, (x) => (film = liveFilm.record(film, x)))
+    const spoken = end.log.filter((x) => x.who === 'other' && x.text.endsWith('numéro 2 derrière Archer 3.'))
+    expect(spoken.length).toBeGreaterThan(0)
+    const { t, text } = spoken[0]!
+    // Back before it: the same flight says the same words. The time bar shows them too.
+    const back = liveFilm.resumeFrom(film, retryIndex(film, t - 1)).at(-1)!.session
+    let again = back
+    while (!again.log.some((x) => x.t >= t - 1 && x.who === 'other')) again = again.onAir ? lineOver(s, again) : tickLive(s, again)
+    expect(again.log.at(-1)).toMatchObject({ who: 'other', text })
+    expect(film.findLast((m) => m.session.flight.t <= t + 2)!.session.log.at(-1)!.text).toBe(text)
+  })
+  it('never name a pilot on the ground, leaving, or arriving', () => {
+    for (const runway of ['07', '25']) for (const start of ['parking', 'arrival'] as const) {
+      const s = flight(runway, 1, { start, ...(start === 'arrival' && { from: 'south' }) })
+      let x = startLive(s)
+      while (x.phase === 'flying' && x.flight.t < 900) {
+        const step = stepOf(s, x)
+        if (['descend-downwind', 'crosswind', 'downwind'].includes(step)) break
+        if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
+        else if (step === 'airborne' && x.openSinceT !== undefined && x.intent !== 'leave') x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'leave'))
+        else x = tickLive(s, x)
+      }
+      const calls = x.log.filter((l) => l.who === 'other')
+      expect(calls.length).toBeGreaterThan(2)
+      expect(calls.filter((l) => l.text.includes('numéro'))).toEqual([])
+    }
+  })
+  it('are put together from pieces, with the callsign of the pilot', () => {
+    const s = flight('07', 0)
+    const heard = soundOf(s, { who: 'other', text: 'Kobuleti, Blade 1, vent arrière 07, pour un toucher, numéro 2 derrière Archer 3.' })
+    expect('parts' in heard && heard.parts.map((x) => [x.who, x.text.replace(/\.$/, '')])).toEqual(
+      ['Kobuleti', 'Blade', '1', 'Vent arrière 07, pour un toucher', 'Numéro 2 derrière', 'Archer', '3'].map((x) => ['other', x]),
+    )
+  })
+  it('are heard in the step-by-step mode too', () => {
+    const s = flight('25', 1)
+    const end = flyPerfectly(s)
+    expect(end.heard).toHaveLength(2)
+    expect(flyLiveOn(s, startLive(s)).faults).toEqual([])
+  })
+})

@@ -8,7 +8,7 @@ import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { firstStep, intentAfter, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { startState, type Scenario } from './scenario'
-import { busy, forcedIntent } from './traffic'
+import { busy, callsBefore, forcedIntent, HEARD, nextCall, turnNow, type OtherCall } from './traffic'
 
 export interface TrailPoint {
   x: number
@@ -31,6 +31,7 @@ interface Checkpoint {
   flight: FlightState
   orders: Orders
   trail: TrailPoint[]
+  heard: OtherCall[]
 }
 
 export type Phase =
@@ -56,6 +57,10 @@ export interface Session {
   intent?: string
   /** The intention announced in each step, by place in the route. `null`: the pilot announced none. */
   announced: Record<number, string | null>
+  /** The place given in each step, behind another aircraft. */
+  turns: Record<number, string>
+  /** The last calls of the others. */
+  heard: OtherCall[]
   phase: Phase
   /** While flying: what comes next. */
   next: 'decision' | 'radio' | 'end'
@@ -93,6 +98,8 @@ export function startSession(s: Scenario): Session {
     route: [firstStep(s)],
     stepIndex: 0,
     announced: {},
+    turns: {},
+    heard: callsBefore(s),
     phase: 'flying',
     next: 'decision',
     flight,
@@ -191,7 +198,9 @@ export function isMoving(s: Scenario, session: Session): boolean {
 export function tick(s: Scenario, session: Session): Session {
   if (!isMoving(s, session)) return session
   const flight = fly(session.flight, session.orders, s.world)
-  return settle(s, { ...session, flight, trail: extendTrail(session.trail, session.flight, flight) })
+  const call = nextCall(s, session.flight.t, flight)
+  const heard = call ? [...session.heard, call].slice(-HEARD) : session.heard
+  return settle(s, { ...session, flight, heard, trail: extendTrail(session.trail, session.flight, flight) })
 }
 
 /** Longest time between two decisions, in simulated seconds. Beyond that, the data are wrong. */
@@ -219,7 +228,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   if (session.phase !== 'decision') return session
   const option = currentStep(s, session).options.find((o) => o.id === optionId)
   if (!option) throw new Error(`No option ${optionId}`)
-  const { flight, trail } = session
+  const { flight, trail, heard } = session
   const orders = giveOrders(s, flight, session.orders, option.orders)
   if (option.correct) {
     const intent = session.intent ?? forcedIntent(s, currentStep(s, session), flight, orders)
@@ -232,7 +241,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
     mistake: {
       optionId,
       untilT: flight.t + (option.showForS ?? 30),
-      resume: { flight, orders: session.orders, trail },
+      resume: { flight, orders: session.orders, trail, heard },
     },
     scores: countError(session, 'actionErrors'),
   }
@@ -254,16 +263,18 @@ export function messageMissed(session: Session): Session {
   return session.phase === 'radio' ? { ...session, scores: countError(session, 'radioErrors') } : session
 }
 
-/** `intent`: what the pilot announced, for a message that decides what the aircraft does. */
-export function messagePassed(s: Scenario, session: Session, intent?: string | null): Session {
+/** `intent`: what the pilot announced, for a message that decides what the aircraft does. `turn`: the place they gave. */
+export function messagePassed(s: Scenario, session: Session, intent?: string | null, turn?: string | null): Session {
   const line = currentLine(s, session)
   if (!line) return session
   const said = usualIntent(line, intent === undefined ? session.intent : intent)
+  const place = turn === undefined ? turnNow(s, line, session.flight) : turn
   return waitForPilot(s, {
     ...session,
     lineIndex: session.lineIndex + 1,
     ...(said && { intent: said }),
     ...(said !== undefined && { announced: { ...session.announced, [session.stepIndex]: said } }),
+    ...(place && { turns: { ...session.turns, [session.stepIndex]: place } }),
   })
 }
 

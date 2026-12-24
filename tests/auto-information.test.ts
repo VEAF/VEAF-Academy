@@ -282,7 +282,7 @@ describe('the messages', () => {
     expect(Object.values(s.texts.steps).flatMap((x) => x.radio ?? []).every((x) => x.who === 'pilot')).toBe(true)
   })
   it('accept both intentions, chosen or composed, but not at the same time', () => {
-    expect(sentences(s, plan).filter((x) => !x.problems)).toEqual(rightMessages(s, plan))
+    expect(sentences(s, plan).filter((x) => !x.problems && !x.turn)).toEqual(rightMessages(s, plan))
     const [station, callsign, position, stop, touch] = labels(s, plan) as [string, string, string, string, string]
     expect(compose(s, plan, [station, callsign, position, touch])).toEqual(rightMessages(s, plan)[1])
     expect(compose(s, plan, [station, callsign, position, stop])).toEqual(rightMessages(s, plan)[0])

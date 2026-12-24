@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps, sources } from '../src/data'
 import { aircraftSchema, airfieldSchema, callsignsSchema, exerciseSchema, exerciseTextsSchema, mapSchema, sourcesSchema } from '../src/data/schema'
-import { everyFlight, loadScenario } from '../src/exercise/scenario'
+import { everyFlight, loadScenario, type Scenario } from '../src/exercise/scenario'
 import { allRefs } from '../src/exercise/refs'
+
+/** The place in the circuit has its own values, known when it is said. */
+const allTexts = (s: Scenario) => s.fill(JSON.stringify(s.texts), { number: '2', ahead: 'Blade 1', turn: '' })
 
 describe('data files', () => {
   it('have the expected shape', () => {
@@ -49,11 +52,11 @@ describe.each(Object.keys(exercises))('exercise %s', (id) => {
     }
   })
   it('fills every placeholder', () => {
-    expect(s.interpolate(JSON.stringify(s.texts))).not.toMatch(/\{[a-zA-Z.]+\}/)
+    expect(allTexts(s)).not.toMatch(/\{[a-zA-Z.]+\}/)
   })
   it('can be flown with each aircraft it accepts', () => {
     for (const plane of s.exercise.aircraft) expect(aircraft).toHaveProperty(plane)
-    for (const flight of everyFlight(id)) expect(flight.interpolate(JSON.stringify(flight.texts))).not.toMatch(/\{[a-zA-Z.]+\}/)
+    for (const flight of everyFlight(id)) expect(allTexts(flight)).not.toMatch(/\{[a-zA-Z.]+\}/)
   })
   it('only quotes known sources', () => {
     const refs = allRefs(s)

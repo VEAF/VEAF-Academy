@@ -7,6 +7,15 @@
     "Le vent change à chaque exercice, et la piste avec lui. Reprenez la piste en service dans vos annonces.",
     "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Le fan break se vole à plusieurs avions : il viendra avec les ailiers."
   ],
+  "turn": {
+    "role": "Place dans le circuit",
+    "text": "numéro {number} derrière {ahead}",
+    "missing": "Un avion est devant vous dans le circuit. Il fallait finir par « {turn} ».",
+    "wrongName": "Ce n'est pas cet avion qui est devant vous. Il fallait finir par « {turn} ».",
+    "nobody": "Personne n'est devant vous dans le circuit : ne donnez pas de numéro. L'autre avion est derrière vous, ou il n'y en a pas.",
+    "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
+    "ref": { "source": "veaf-radio", "where": "Vent arrière, avec un autre avion devant", "match": "exact", "note": "Phrase donnée par David le 24 décembre 2026. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
+  },
   "steps": {
     "contact": {
       "title": "Prise de contact",
@@ -308,6 +317,7 @@
               "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
             }
           ],
+          "turn": true,
           "wrong": [
             {
               "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.",
@@ -318,8 +328,7 @@
           ],
           "traps": [
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "base {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
-            { "text": "{pattern} ft", "why": "Les autres attendent votre position et votre intention, pas votre altitude." }
+            { "text": "base {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice. « Pour un complet » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
         }
@@ -528,7 +537,7 @@
       "situation": "Vous avez annoncé que vous quittez le circuit. Vous montez dans l'axe à {climb.speed} kt.",
       "question": "Que faites-vous ?",
       "options": {
-        "straight": { "text": "Je garde l'axe, j'accélère vers {arrival.speed} kt et je monte à {transit} ft.", "explain": "Exact. Vous sortez du circuit tout droit, sans gêner ceux qui y restent. La carte VAC limite les arrivées et les départs à {transit} ft." },
+        "straight": { "text": "Je garde l'axe, j'accélère vers {arrival.speed} kt et je monte à {transit} ft.", "explain": "Exact. Vous sortez du circuit tout droit, sans gêner ceux qui y restent. La carte VAC limite les arrivées et les départs à {transit} ft MSL." },
         "crosswind": {
           "text": "Je vire en vent traversier, puis je sortirai par le vent arrière.",
           "explain": "Vous avez dit que vous partiez, et vous restez dans le circuit. Les autres ne vous attendent plus là."
@@ -552,7 +561,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position", "text": "sortie de zone" }],
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : annoncez votre position." },
@@ -790,9 +799,10 @@
               "whyOne": "Une seule manœuvre par message."
             }
           ],
+          "turn": { "trap": "Vous le direz en début de vent arrière." },
           "wrong": [
-            { "text": "{station}, {callsign}, début de vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position." },
-            { "text": "{station}, {callsign}, début de vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position." },
+            { "text": "{station}, {callsign}, début de vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, début de vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position.", "turn": true },
             { "text": "{station}, {callsign}, début de vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
             { "text": "{station}, {callsign}, début de vent arrière {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre intention : toucher ou complet." }
           ],
@@ -864,6 +874,7 @@
               "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
             }
           ],
+          "turn": true,
           "wrong": [
             { "text": "{station}, {callsign}, 360 de retardement en vent arrière {runway}.", "why": "Trop tard : la descente a commencé, et vous entrez dans le circuit. Un 360 s'annonce dans le virage large, avant de descendre." },
             { "text": "{station}, {callsign}, début de vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },

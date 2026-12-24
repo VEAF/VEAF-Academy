@@ -135,9 +135,10 @@
   "sound": "Son",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
+  "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },
   "vac": {
     "show": "Carte VAC",
-    "from": "Carte VAC de {airfield} (DCS) : zone du sol à {ceiling} ft, arrivées et départs à {transit} ft au plus.",
+    "from": "Carte VAC de {airfield} (DCS) : zone jusqu'à {ceiling} ft MSL, arrivées et départs {transit} ft MSL au plus.",
     "entry": "entrée piste {runways}",
     "summit": "{ft} ft"
   },
@@ -145,7 +146,7 @@
   "or": "ou",
   "optional": "facultatif",
   "weather": "Météo",
-  "noWeather": "Le message météo est indisponible.",
+  "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
   "heard": "Entendu sur la fréquence",
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
   "windsock": "Manche à air",
@@ -154,7 +155,7 @@
   "wind": "Vent {deg}° / {kt} kt",
   "north": "Nord",
   "parking": "Parking",
-  "zone": "Zone de contrôle, sol à {ceiling} ft",
+  "zone": "Zone de contrôle, plafond {ceiling} ft MSL",
   "legs": { "upwind": "Montée initiale", "crosswind": "Vent traversier", "downwind": "Vent arrière", "base": "Base", "final": "Finale" },
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",

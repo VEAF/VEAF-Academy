@@ -8,7 +8,7 @@ import { format, ui } from '../ui'
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }>()
 
 const line = computed(() => lineOf(props.scenario, props.fault.id))
-const expected = computed(() => rightMessages(props.scenario, line.value).map((x) => x.text).join(` » ${ui.or} « `))
+const expected = computed(() => rightMessages(props.scenario, line.value, props.fault.turn).map((x) => x.text).join(` » ${ui.or} « `))
 const title = computed(() => {
   const { kind, saidLate } = props.fault
   return kind === 'late' && props.answer && !saidLate ? ui.faults.forgotten : ui.faults[kind]

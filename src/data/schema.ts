@@ -420,7 +420,10 @@ const lineSchema = z.discriminatedUnion('who', [
     /** Real-time mode: when this message is due. Shown after a mistake only. */
     when: text,
     elements: z.array(elementSchema).min(1),
-    wrong: z.array(z.strictObject({ text, why: text })).min(2).max(4),
+    /** `turn`: the same sentence is also offered with the place of the pilot. */
+    wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional() })).min(2).max(4),
+    /** The pilot adds their place behind who is ahead: see `turn.ts`. `trap`: it does not belong in this message, and why. */
+    turn: z.union([z.literal(true), z.strictObject({ trap: text })]).optional(),
     /** Real-time mode: labels that do not belong in this message. */
     traps: z.array(z.strictObject({ text, why: text })).min(2).max(4),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
@@ -434,6 +437,8 @@ export const exerciseTextsSchema = z.strictObject({
   /** One line, for the list of exercises. */
   summary: text,
   intro: z.array(text).min(1),
+  /** The place in the circuit, at the end of a call on the downwind leg, and what is wrong with it. */
+  turn: z.strictObject({ role: text, text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
   steps: z.record(
     text,
     z.strictObject({

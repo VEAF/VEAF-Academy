@@ -8,6 +8,8 @@ import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
 import ApproachLayer from './ApproachLayer.vue'
 import { boxOf, type Box } from './labels'
+import { framing, toPx, type View } from './chartView'
+import { useChartView } from './useChartView'
 import { useSize } from './useSize'
 
 const props = defineProps<{
@@ -24,8 +26,8 @@ const props = defineProps<{
   windsock: boolean
   /** The approach chart is shown. */
   approach: boolean
-  /** On the way out of the control zone. */
-  leaving: boolean
+  /** The flight is on its way in or out: it needs the whole approach chart. */
+  wide: boolean
 }>()
 
 const PLANE = 'M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 15 L-6 15 L-6 13 L-2 10 L-2.5 3 L-16 4 L-16 0 L-2.5 -4 L-2.5 -9 Z'
@@ -34,67 +36,34 @@ const { element, size } = useSize()
 const s = props.scenario
 const runway = s.world.runway
 
-const bounds = (points: Point[]) => ({
-  minX: Math.min(...points.map((p) => p.x)),
-  maxX: Math.max(...points.map((p) => p.x)),
-  minY: Math.min(...points.map((p) => p.y)),
-  maxY: Math.max(...points.map((p) => p.y)),
-})
-const usualCircuit = bounds(props.circuit)
-
 /** The airfield, for an exercise that taxis: its taxiway, with the way to the runway and to the parking. */
 const field = (() => {
   if (!s.exercise.ground) return undefined
   const { at, exits, holdingPoint, holdingTurn, otherTurn, otherEnd, parking, parkingTurn } = places(s)
   const { taxiwayM } = s.exercise.ground.value
   const lines = [[holdingPoint, holdingTurn, otherTurn, otherEnd], [parkingTurn, parking], ...exits.map((x) => [at(x, 0), at(x, taxiwayM)])]
-  return { lines, parking, bounds: bounds([runway, fromAxis(runway, s.runwayLengthM, 0), parking]) }
+  return { lines, parking }
 })()
-/** Faster than that, the aircraft is taking off or landing: the whole circuit is worth more. */
+/** Faster than that, the aircraft is taking off or landing. */
 const TAXIING_KT = 40
-/** The circuit is not drawn on the ground: it does not fit on the airfield. */
-const onField = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
+/** Before the take-off, the circuit would tell which runway is in use. */
+const taxiing = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
-/** All that the approach chart shows. */
-const around = s.chart && bounds([...s.chart.zone, ...s.chart.points])
-/** The chart opens onto them little by little, while the aircraft climbs to leave, or moves away from the circuit. From 0 to 1. */
-const opening = computed(() => {
-  if (!around || !props.approach) return 0
-  const { x, y, altitudeFt } = props.flight
-  const climbed = props.leaving ? (altitudeFt - s.patternAltitudeFt) / 300 + 1 : 0
-  const away = Math.max(usualCircuit.minX - x, x - usualCircuit.maxX, usualCircuit.minY - y, y - usualCircuit.maxY)
-  return clamp(Math.max(climbed, (away - 500) / 1500), 0, 1)
-})
-const towards = (from: number, to: number) => from + (to - from) * opening.value
+/** What serves the flight at one moment: the circuit, or all the approach chart, with the aircraft. */
+function framed(plane: Point, wide: boolean): View {
+  const chart = wide && s.chart
+  // More room around the reporting points, for their names. On a narrow chart, the wind label would cover the circuit.
+  return framing([...(chart ? [...chart.zone, ...chart.points] : props.circuit), plane], size, chart ? 1800 : 500, size.width < 480 ? 40 : 0)
+}
+/** The first view depends on the beginning of the flight. After that, only the pilot moves the chart. */
+const begins = { plane: props.flight, wide: props.wide }
+const { view: shown, onDown, onMove, onUp, onWheel, zoomIn, zoomOut, show } = useChartView(size, () => framed(begins.plane, begins.wide))
+const overview = () => show(framed(props.flight, props.wide))
 
-/** Metres to pixels. Zooms out when a mistake takes the aircraft off the chart. */
+/** Metres to pixels. */
 const view = computed(() => {
-  const plane = props.flight
-  // Room for the names of the reporting points too.
-  const room = towards(onField.value ? 100 : 500, 1800)
-  const near = onField.value ? field!.bounds : usualCircuit
-  const wide = around ?? near
-  const usual = {
-    minX: towards(near.minX, Math.min(near.minX, wide.minX)),
-    maxX: towards(near.maxX, Math.max(near.maxX, wide.maxX)),
-    minY: towards(near.minY, Math.min(near.minY, wide.minY)),
-    maxY: towards(near.maxY, Math.max(near.maxY, wide.maxY)),
-  }
-  // On a narrow chart, the wind label would cover the circuit.
-  const top = size.width < 480 ? 40 : 0
-  const b = {
-    minX: Math.min(usual.minX, plane.x) - room,
-    maxX: Math.max(usual.maxX, plane.x) + room,
-    minY: Math.min(usual.minY, plane.y) - room,
-    maxY: Math.max(usual.maxY, plane.y) + room,
-  }
-  // On the airfield, both ends are close to the edges: leave room for their numbers. In the air, for an aircraft.
-  const width = size.width - (onField.value ? 60 : 30)
-  const height = size.height - top - (onField.value ? 0 : 30)
-  const scale = Math.min(width / (b.maxX - b.minX), height / (b.maxY - b.minY))
-  const x0 = size.width / 2 - ((b.minX + b.maxX) / 2) * scale
-  const y0 = (size.height + top) / 2 + ((b.minY + b.maxY) / 2) * scale
-  return { scale, px: (p: Point) => ({ x: x0 + p.x * scale, y: y0 - p.y * scale }) }
+  const now = shown.value
+  return { scale: now.scale, px: (p: Point) => toPx(now, size, p) }
 })
 
 const path = (points: Point[]) =>
@@ -143,15 +112,15 @@ const strip = computed(() => {
 
 /** On a smaller circuit, seen from far away, the names would cover each other. */
 const LABELS_PX = 100
-const showsLegs = computed(() => props.showCircuit && !onField.value && s.spacingM * view.value.scale > LABELS_PX)
+const showsLegs = computed(() => props.showCircuit && !taxiing.value && s.spacingM * view.value.scale > LABELS_PX)
 const labels = computed(() => {
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
   const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
     const text = ui.legs[name]
     const { x, y } = view.value.px({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
-    // Kept inside the chart: about 7 px per letter, centred on x.
+    // Kept inside the chart, as long as its leg is there: about 7 px per letter, centred on x.
     const half = text.length * 3.5 + 6
-    return { name, text, x: clamp(x, half, size.width - half), y }
+    return { name, text, x: x < 0 || x > size.width ? x : clamp(x, half, size.width - half), y }
   }
   return [
     at('crosswind', climbEnd, crosswindEnd),
@@ -166,7 +135,7 @@ const taken = computed((): Box[] => [
   ...strip.value.names.map((x) => boxOf({ ...x, text: x.name })),
   ...(showsLegs.value ? labels.value.map(boxOf) : []),
   { x: 0, y: 0, width: 150, height: 44 },
-  { x: size.width - 45, y: 0, width: 45, height: 55 },
+  { x: size.width - 52, y: 0, width: 52, height: 180 },
   { x: 0, y: size.height - 50, width: 64, height: 50 },
   { x: size.width - 115, y: size.height - 20, width: 115, height: 20 },
 ])
@@ -176,32 +145,39 @@ const flown = computed(() => (props.mistakeFrom === undefined ? props.trail : pr
 const mistaken = computed(() =>
   props.mistakeFrom === undefined ? [] : [...props.trail.slice(Math.max(props.mistakeFrom - 1, 0)), props.flight],
 )
-/** The scale: a mile would not fit on the airfield. */
-const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1852, text: '1 NM' }))
+/** The longest of these lengths that stays short on screen. */
+const RULERS = [{ m: 100, text: '100 m' }, { m: 500, text: '500 m' }, { m: 1852, text: '1 NM' }, { m: 5 * 1852, text: '5 NM' }, { m: 10 * 1852, text: '10 NM' }]
+const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90) ?? RULERS[0]!)
+/** The taxiways are drawn once they are apart from the runway. */
+const TAXIWAYS_SCALE = 0.05
 </script>
 
 <template>
   <div ref="element" class="relative h-full w-full overflow-hidden" :class="land.length ? 'bg-sea' : 'bg-land'">
-    <svg v-if="size.width" :width="size.width" :height="size.height" role="img" :aria-label="ui.chart" class="absolute inset-0">
+    <svg
+      v-if="size.width" :width="size.width" :height="size.height" role="img" :aria-label="ui.chart"
+      class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
+      @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
+    >
       <path :d="path(land)" class="fill-land stroke-[#6d9db8]" stroke-width="1.5" />
       <path v-for="(river, i) in rivers" :key="i" :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
 
       <ApproachLayer
-        v-if="s.chart && approach && !onField" :scenario="s" :chart="s.chart" :view="view" :size="size" :path="path"
+        v-if="s.chart && approach" :scenario="s" :chart="s.chart" :view="view" :size="size" :path="path"
         :to-point="(place) => toPoints([place])[0]!" :taken="taken"
       />
 
       <path
-        v-if="showCircuit && !onField" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft"
+        v-if="showCircuit && !taxiing" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft"
         stroke-width="1.5" stroke-dasharray="7 6"
       />
 
-      <template v-if="field && onField">
+      <template v-if="field && view.scale > TAXIWAYS_SCALE">
         <path
           v-for="(line, i) in field.lines" :key="i" :d="path(line)" class="fill-none stroke-[#9aa19d]"
           :stroke-width="Math.max(25 * view.scale, 4)" stroke-linejoin="round"
         />
-        <text :x="view.px(field.parking).x" :y="view.px(field.parking).y + 30" class="chart-text">{{ ui.parking }}</text>
+        <text v-if="view.scale > 3 * TAXIWAYS_SCALE" :x="view.px(field.parking).x" :y="view.px(field.parking).y + 30" class="chart-text">{{ ui.parking }}</text>
       </template>
       <line
         :x1="strip.start.x" :y1="strip.start.y" :x2="strip.end.x" :y2="strip.end.y"
@@ -230,7 +206,7 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
     </svg>
 
     <!-- When the pilot has to read the weather, the chart does not do it for them. -->
-    <div v-if="!s.conditions || windsock" class="absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
+    <div v-if="!s.conditions || windsock" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
       <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">
         <path
           d="M0 -9 V9 M-4 4 L0 9 L4 4" class="fill-none stroke-ink" stroke-width="2"
@@ -239,13 +215,20 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
       </svg>
       {{ s.conditions ? ui.windsock : format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) }}
     </div>
-    <div class="absolute bottom-3 left-3 rounded bg-white/85 px-2 py-1 text-xs">
+    <div class="pointer-events-none absolute bottom-3 left-3 rounded bg-white/85 px-2 py-1 text-xs">
       <div class="mb-0.5 border-x-2 border-b-2 border-ink" :style="{ width: `${ruler.m * view.scale}px`, height: '5px' }"></div>
       {{ ruler.text }}
     </div>
-    <div class="absolute right-3 top-3 grid place-items-center rounded bg-white/85 px-2 py-1 text-xs" :title="ui.north">
+    <div class="pointer-events-none absolute right-3 top-3 grid place-items-center rounded bg-white/85 px-2 py-1 text-xs" :title="ui.north">
       <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true"><path d="M7 1 L12 18 L7 14 L2 18 Z" class="fill-ink" /></svg>
       N
+    </div>
+    <div class="absolute right-3 top-16 grid rounded border border-line bg-white/85">
+      <button type="button" class="view-button" :title="ui.view.in" :aria-label="ui.view.in" @click="zoomIn">+</button>
+      <button type="button" class="view-button border-y border-line" :title="ui.view.out" :aria-label="ui.view.out" @click="zoomOut">−</button>
+      <button type="button" class="view-button" :title="ui.view.whole" :aria-label="ui.view.whole" @click="overview">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5 V1 H5 M11 1 H15 V5 M15 11 V15 H11 M5 15 H1 V11" class="fill-none stroke-ink" stroke-width="1.8" /></svg>
+      </button>
     </div>
     <a
       :href="s.map.url" target="_blank" rel="noopener"
@@ -255,6 +238,15 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
 </template>
 
 <style scoped>
+.view-button {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.view-button:hover { background: white; }
 .chart-text {
   fill: var(--color-ink);
   stroke: rgb(255 255 255 / 0.9);

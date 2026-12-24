@@ -64,6 +64,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit`, ref: e.arrival.ref })
   }
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers`, ref: e.traffic.ref })
+  if (s.texts.turn) list.push({ about: `« ${s.fill(s.texts.turn.text, { number: '2', ahead: '…' })} »`, ref: s.texts.turn.ref })
   if (e.ground) list.push({ about: `${f.name} : roulage, taxiway et parking`, ref: e.ground.ref })
   for (const [runway, circuit] of Object.entries(f.circuits)) {
     if (e.runway && e.runway !== runway) continue

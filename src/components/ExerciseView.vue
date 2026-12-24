@@ -7,7 +7,7 @@ import * as history from '../exercise/history'
 import { stepAt, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
-import { busy, lastCalls, type OtherCall } from '../exercise/traffic'
+import { busy, type OtherCall } from '../exercise/traffic'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
@@ -112,27 +112,29 @@ const praise = computed(() => {
   return { explain: texts.value.options[right.id]!.explain, silence: texts.value.silence }
 })
 const line = computed(() => engine.currentLine(s, session.value))
-const linesOf = ({ route, announced }: Pick<engine.Session, 'route' | 'announced'>, index: number, count?: number) =>
-  engine.spokenAt(s, route, index, announced[index]).slice(0, count).map((l) => lineText(s, l, announced[index]))
+const linesOf = ({ route, announced, turns }: Pick<engine.Session, 'route' | 'announced' | 'turns'>, index: number, count?: number) =>
+  engine.spokenAt(s, route, index, announced[index]).slice(0, count).map((l) => lineText(s, l, announced[index], turns[index]))
 const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
 // The session changes at every frame. These numbers do not, nor do the lists made from them.
 const liveStep = computed(() => session.value.stepIndex)
 const liveCount = computed(() => (onRadio(session.value) ? session.value.lineIndex : 0))
 const liveRoute = computed(() => session.value.route)
 const liveAnnounced = computed(() => session.value.announced)
+const liveTurns = computed(() => session.value.turns)
 /** The lines said in the present step. */
-const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value }, liveStep.value, liveCount.value))
+const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value, turns: liveTurns.value }, liveStep.value, liveCount.value))
 const viewAnnounced = computed(() => view.value.announced)
+const viewTurns = computed(() => view.value.turns)
 const viewPhase = computed(() => view.value.phase)
 const viewLine = computed(() => view.value.lineIndex)
 /** The lines on screen. The last exchange stays readable until the next decision. */
 const exchange = computed(() => {
-  const now = { route: viewRoute.value, announced: viewAnnounced.value }
+  const now = { route: viewRoute.value, announced: viewAnnounced.value, turns: viewTurns.value }
   if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(now, stepIndex.value, viewLine.value)
   return viewPhase.value === 'flying' && !decided.value && step.value.radioAt ? linesOf(now, stepIndex.value) : []
 })
 /** Time goes too fast here to hear the others: their last calls stay on screen. */
-const heard = computed(() => lastCalls(s, view.value.flight.t).map((x) => ({ who: 'other' as const, ...x })))
+const heard = computed(() => view.value.heard.map((x) => ({ who: 'other' as const, ...x })))
 const listenTo = ({ text }: OtherCall) => player.play([soundOf(s, { who: 'other', text })])
 const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
 /** The place is taken: the aircraft waits for the next decision. */
@@ -208,9 +210,9 @@ const choose = (id: string) => (session.value = engine.chooseAction(s, session.v
 const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = () => (session.value = engine.messageMissed(session.value))
-function passed(alreadyHeard: boolean, intent?: string | null) {
+function passed(alreadyHeard: boolean, intent?: string | null, turn?: string | null) {
   sayAloudFirst = !alreadyHeard
-  session.value = engine.messagePassed(s, session.value, intent)
+  session.value = engine.messagePassed(s, session.value, intent, turn)
 }
 </script>
 
@@ -302,7 +304,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
           <RadioExchange v-if="exchange.length" :lines="exchange" aria-live="polite" @listen="listen" />
           <RadioPanel
-            v-if="line" v-model:mode="mode" :scenario="s" :line="line" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
+            v-if="line" v-model:mode="mode" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
           />
         </template>

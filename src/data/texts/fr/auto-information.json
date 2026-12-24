@@ -868,7 +868,7 @@
         "straight-back": { "text": "Je fais demi-tour tout de suite et je rentre dans la zone. J'annoncerai ensuite.", "explain": "Vous avez quitté la fréquence : personne ne vous attend. On annonce son arrivée avant d'entrer." },
         "low": { "text": "Je descends, puis je reviens au ras du sol.", "explain": "Vous serez plus difficile à voir, et vous perdez l'altitude dont vous aurez besoin pour rejoindre le circuit." }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice. L'avion s'éloigne à 13 NM, pour laisser le temps de préparer l'arrivée." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. L'avion s'éloigne à 10 NM, pour laisser le temps de préparer l'arrivée." },
       "silence": "Pas de message ici : le prochain se passe quand vous revenez vers le terrain."
     },
     "arrival": {
@@ -899,7 +899,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez d'où vous arrivez, et où vous rappellerez.",
-          "when": "Ce message se passe avant d'entrer dans la zone, à plus de 9 NM du terrain.",
+          "when": "Ce message se passe avant d'entrer dans la zone, à plus de 8 NM du terrain.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1449,7 +1449,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "slow-down": {
-          "text": "Je descends à {pattern} ft et je ralentis. Sous {flaps.fullLimit} kt, je sors le train et les volets sur {approach.flaps}.",
+          "text": "Je ralentis, et je descends le plus tard possible, pour être à {pattern} ft en entrant en base. Sous {flaps.fullLimit} kt, je sors le train et les volets sur {approach.flaps}.",
           "explain": "Exact. Le circuit est vide : la VEAF accepte cette entrée. Les textes sont plus stricts : ils demandent le début de vent arrière, sauf cas particuliers."
         },
         "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
@@ -1482,7 +1482,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "slow-down": {
-          "text": "Je rejoins l'axe loin du seuil, à {pattern} ft, et je ralentis. Sous {flaps.fullLimit} kt, je sors le train et les volets sur {approach.flaps}.",
+          "text": "Je rejoins l'axe loin du seuil et je ralentis. Je descends le plus tard possible, pour être à {pattern} ft en entrant en finale. Sous {flaps.fullLimit} kt, je sors le train et les volets sur {approach.flaps}.",
           "explain": "Exact. Le circuit est vide : la VEAF accepte cette entrée. Les textes sont plus stricts : ils demandent le début de vent arrière, sauf cas particuliers."
         },
         "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },

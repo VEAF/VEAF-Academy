@@ -487,8 +487,9 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
   if (traffic && (wishes.traffic === 'some' || (wishes.traffic === 'any' && somebody))) {
     // Early enough for the pilot to hear which runway they use.
     // Who takes off has the weather. Anywhere in its lap, the other one is also behind the pilot at times: see `turn` in `slips.ts`.
-    const within = wishes.slips && start === 'parking' ? ANYWHERE_S : 20
-    const before = { call: Math.floor(random() * 3), s: 8 + Math.floor(random() * within) }
+    // An arrival has half a minute to call: the other one talks before that.
+    const [first, within] = start === 'arrival' && !wishes.points ? [3, 8] : [8, wishes.slips && start === 'parking' ? ANYWHERE_S : 20]
+    const before = { call: Math.floor(random() * 3), s: first + Math.floor(random() * within) }
     // Only one: they never see the pilot, and a second one would leave no room to land between them.
     // Two aircraft never have the same name.
     const mine = callsignOf(wishes.callsign).short

@@ -187,7 +187,7 @@ C'est l'exercice par défaut.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
 - **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer », avec la prononciation américaine. Un avion seul n'a pas de numéro. Avec des ailiers, « Archer » est la patrouille, « Archer leader » l'avion de tête, et les ailiers sont « Archer 2 » à « Archer 4 » : voir « Les ailiers et le break ».
 - **Piste 25** : à Kobuleti, elle se dit « vingt-cinq » dans tous les messages (usage de la VEAF). La 07 reste « zéro sept ». Le texte affiché garde les chiffres. Dans l'exercice avec la tour, la 25 se dit « deux cinq ».
-- **Forme du circuit** : un rectangle aux coins arrondis, avec une vraie ligne droite en vent traversier et en base.
+- **Forme du circuit** : quatre branches droites, avec une vraie ligne droite en vent traversier et en base. L'avion les relie par ses virages.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. La carte de DCS écrit 1500.
 - **Altitudes rondes** (demande de la VEAF) : sous 100 ft, l'altitude du terrain ne compte pas. Au-dessus, le résultat s'arrondit à 50 ft. Kobuleti donne 1 000 ft en circuit, 1 500 ft à l'initial et 3 000 ft à la verticale. Kutaisi donne 1 150 ft en circuit. L'avion vole ces altitudes-là, et l'altimètre les montre.
 - **Inclinaison** : 45° dans les virages rapides, vers le vent traversier et vers le vent arrière, à l'arrivée aussi. La VEAF les veut plus serrés ; les 45° sont à valider. À 220 kt, le rayon passe de 1,2 à 0,7 NM. Pour la base, la finale et le dernier virage après un break, 30° au maximum (VEAF).
@@ -215,7 +215,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
 | Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence » | David |
-| Arrivée | « un A-10 au nord, à 4 minutes de vos installations, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
+| Arrivée | « un A-10 au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
 | Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
 | Fin du vent traversier, ou fin du vent arrière | rien, ou « 360 de retardement en vent arrière 07 » si la branche suivante est prise | à valider |
@@ -232,7 +232,12 @@ Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
 - **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, il cache le circuit, qui donnerait la piste en service.
-- **Circuit sur la carte** : un rectangle aux coins arrondis. C'est un tour volé d'avance par le modèle, seul et sans vent. L'avion ne le suit pas : son vrai trajet se dessine par-dessus. L'écart est de 180 m au plus sans vent, et de 260 m au plus avec 15 kt, de face ou de travers, à Kobuleti comme à Kutaisi.
+- **Circuit sur la carte** : un rectangle aux coins légèrement arrondis, comme sur une carte VAC (demande de la VEAF).
+  - Il vient d'un tour volé d'avance par le modèle, seul et sans vent. L'app prend les parties droites de ce tour et les prolonge jusqu'à leur croisement.
+  - Les coins ont un rayon de 500 m, une valeur à valider.
+  - L'avion ne suit pas ce tracé : son vrai trajet se dessine par-dessus.
+  - Sur les branches, l'écart est de 185 m au plus sans vent, et de 250 m au plus avec 15 kt.
+  - Dans les coins, l'avion coupe : l'écart va jusqu'à 730 m sans vent, et 765 m avec 15 kt. Ces chiffres valent pour les deux pistes, à Kobuleti comme à Kutaisi.
 - **Descente** : seulement en finale, sur une pente de 3°. À 3 NM de la piste, l'avion garde 1 000 ft en vent arrière et en base : s'il descendait avant, la finale serait trop plate.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
 - **Intention facultative** : `optional`, dans les données, dit qu'un message est juste aussi sans son intention.
@@ -283,7 +288,7 @@ Décrit par la VEAF le 2026-12-23.
 - Après « airborne » seul, il peut encore l'annoncer, tant que le virage en vent traversier n'a pas commencé.
 - Il annonce par où il quitte la zone, et qu'il quitte la fréquence.
 - L'exercice s'arrête là, avec le bilan. « Terminer » ramène à l'accueil. « Revenir au terrain » continue le même vol, depuis l'endroit où est l'avion.
-- Le retour commence par une étape sans message : l'avion s'éloigne jusqu'à 13 NM, puis revient en arrivée, avec une nouvelle prise de contact. La limite de la zone est trop près du terrain pour préparer une arrivée. Le bilan final et la barre de temps couvrent tout le vol. Cette étape et ses textes sont à valider.
+- Le retour commence par une étape sans message : l'avion s'éloigne jusqu'à 10 NM, puis revient en arrivée, avec une nouvelle prise de contact. La limite de la zone est trop près du terrain pour préparer une arrivée. Le bilan final et la barre de temps couvrent tout le vol. Cette étape et ses textes sont à valider.
 
 **L'arrivée.**
 
@@ -327,29 +332,38 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 - **Le fan break est hors du lot.** La VEAF le juge expérimental : l'app ne fait que le break classique.
 - **Verticale terrain**, l'avion continue tout droit, à 220 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
 - **Le virage large** commence à l'annonce. Il tourne toujours du côté du circuit, à 30° d'inclinaison au plus, et finit par un grand demi-tour jusqu'au début de vent arrière. L'avion reste à moins de 5 NM du terrain.
-- **Le temps de juger** : 100 secondes au moins entre le début du virage et le début de vent arrière, donc 25 secondes avant la descente. Quand le chemin est trop court, le vent arrière commence plus loin. C'est le cas d'une arrivée dans le sens de la piste, comme par l'est en 25.
-- **La descente** commence 75 secondes avant le début de vent arrière. Perdre 2 000 ft à 2 000 ft/min prend ce temps, mise en palier comprise. L'app calcule cette heure en volant d'avance le même virage, vent compris.
+- **Le temps de juger** : 25 secondes au moins entre le début du virage et la descente. Quand le chemin est trop court, le vent arrière commence plus loin. C'est le cas d'une arrivée dans le sens de la piste, comme par l'est en 25.
+- **La descente se fait le plus tard possible** (demande de la VEAF). L'avion reste à 3 000 ft, puis descend à 2 000 ft/min. Il arrive à la hauteur du circuit 5 secondes environ avant d'entrer en vent arrière, ailes à plat. Ces 5 secondes sont à valider.
+- **Le début de la descente** est calculé à l'envers, vent compris : l'app vole d'avance le même virage et la même descente. Depuis 3 000 ft, elle commence environ 69 secondes avant le vent arrière. Depuis 2 000 ft, environ 39 secondes.
 - **Durée du virage** : elle dépend de l'angle à tourner, et du moment où le pilote parle.
 
 | Arrivée | Virage à faire | Du terrain au début de vent arrière |
 |---|---|---|
-| Dans le sens de la piste (est en 25, ouest en 07) | un demi-tour | 1 min 30 à 2 min |
-| Par le sud, du côté du circuit | trois quarts de tour | 1 min 40 à 3 min |
-| Face à la piste (ouest en 25, est en 07) | un tour | 2 min 30 à 3 min 50 |
-| Par le nord, à l'opposé du circuit | un tour et quart | 3 min 20 à 4 min |
+| Dans le sens de la piste (est en 25, ouest en 07) | un demi-tour | 1 min 35 à 1 min 50 |
+| Par le sud, du côté du circuit | trois quarts de tour | 1 min 45 à 2 min 55 |
+| Face à la piste (ouest en 25, est en 07) | un tour | 2 min 45 à 3 min 40 |
+| Par le nord, à l'opposé du circuit | un tour et quart | 3 min 30 à 4 min |
 
 - **Par le nord**, le tour et quart vient de la règle « toujours du côté du circuit ». Pour raccourcir, il faudrait d'abord s'écarter de l'autre côté : à valider.
 - **Le 360 de retardement au-dessus du circuit** : un tour complet en palier, du côté du circuit, en un peu plus de 2 minutes. Le pilote juge à nouveau ensuite, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
 - **Descendre quand la place est prise** : l'erreur est comptée au début de la descente. « Réessayer » ramène dans le virage, là où l'appel du 360 s'ouvre.
 - **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.
-- **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
+- **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 8 NM du terrain.
+- **L'arrivée directe en base ou en finale** aussi : 2 000 ft au plus à l'entrée de la zone, puis la hauteur du circuit environ 5 secondes avant la branche. Une finale prise droit dans l'axe rejoint sa branche plus haut, entre 1 500 et 1 650 ft, puis finit de descendre en restant au-dessus du plan de 3°.
+
+| Altitude avant d'entrer en vent arrière, à Kobuleti, 15 kt de vent | 30 s | 15 s | 0 s |
+|---|---|---|---|
+| Arrivée directe | 1 838 à 1 865 ft | 1 332 à 1 365 ft | 1 018 à 1 022 ft |
+| Après la verticale terrain | 1 835 à 1 865 ft | 1 335 à 1 365 ft | 1 019 à 1 022 ft |
+
+Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face ou de travers.
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
 - **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. David a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
-- **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 13 NM.
+- **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 10 NM.
 - **À l'arrivée**, le passage verticale terrain reste à 3 000 ft MSL, décision de la VEAF. Il passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
 - **Un break après la verticale terrain** : l'avion garde son altitude pendant le détour, puis descend vers l'initial (demande de la VEAF). L'altitude à l'initial est l'objectif : 1 500 ft MSL. La descente se fait à 2 500 ft/min, une valeur à valider. Partir de l'entrée de la zone demanderait environ 4 100 ft/min. Elle commence donc 49 secondes avant l'initial, soit 1,5 NM avant la zone en 07. Le simulateur mesure 1 500 à 1 506 ft à l'initial.
-- **Un break en arrivée directe** (demande de la VEAF) : 3 000 ft MSL jusqu'aux abords de la zone, 2 000 ft à l'entrée, puis 1 500 ft à l'initial. L'avion descend à 2 000 ft/min, une valeur à valider. L'app calcule le début de la descente pour chaque direction et chaque piste. Le simulateur mesure un départ entre 6,7 et 7,3 NM du terrain, 1 882 à 1 968 ft à l'entrée, et 1 501 à 1 506 ft à l'initial. De l'est vers la 07, l'avion survole d'abord un coin de la zone, au-dessus de son plafond.
-- **Les autres arrivées directes**, en finale, en base et en début de vent arrière, entrent dans la zone à 2 000 ft au plus.
+- **Un break en arrivée directe** (demande de la VEAF) : 3 000 ft MSL jusqu'aux abords de la zone, 2 000 ft à l'entrée, puis 1 500 ft à l'initial. L'avion descend à 2 000 ft/min, une valeur à valider. L'app calcule le début de la descente pour chaque direction et chaque piste. Le simulateur mesure un départ entre 6,7 et 7,6 NM du terrain, 1 862 à 1 965 ft à l'entrée, et 1 500 à 1 506 ft à l'initial. De l'est vers la 07, et de l'ouest vers la 25, l'avion survole d'abord un coin de la zone, au-dessus de son plafond.
+- **Les autres arrivées directes**, en finale, en base et en début de vent arrière, entrent dans la zone à 2 000 ft au plus, à 20 ft près.
 - **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la carte VAC de Kobuleti (DCS). « Initial 07 » et « Initial 25 » n'ont pas de coordonnées écrites : leur position est relevée sur le dessin, à environ 200 m près. L'option « Par les points de report » s'en sert : voir plus bas.
 - **La carte VAC dans l'app** : l'image de DCS porte un copyright, et le dépôt est public. L'app ne contient donc ni l'image, ni un décalque. Elle redessine l'information dans son style, à partir de deux sortes de données.
   - De la carte VAD 01 : la zone, les points, les caps des trajets d'arrivée (trait plein) et de départ (tirets), la piste servie par chaque point d'entrée, les limites d'altitude. Le tracé des trajets est calculé à partir de ces caps, sans le cap de finale : la carte écrit 064°, et l'axe des seuils donne 070°.
@@ -368,7 +382,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - Les cadrans changent dix fois par seconde au plus, même en ×10.
   - Le vol ne dépend pas de l'affichage. Si le système demande moins de mouvement, ils avancent pas à pas.
 - **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
-- **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un retour après un départ fait demi-tour à 13 NM.
+- **Distances** : une arrivée commence à 10 NM (décision de la VEAF), et le premier message se passe avant 8 NM. Le pilote a donc 27 à 31 secondes pour parler. La descente vers un break commence plus tard, vers 7 NM. Un retour après un départ fait demi-tour à 10 NM.
 - **La direction de l'avion**, à la sortie et à l'arrivée : une des huit directions, selon l'endroit où est l'avion quand le message part (`direction.ts`).
   - C'est le relèvement magnétique de l'avion, vu du milieu de la piste.
   - Chaque direction couvre 45°. Près d'une limite, à 10° ou moins, les deux directions sont justes : « nord-est » et « est » en sortant dans l'axe de la 07, « ouest » et « sud-ouest » en 25. Ces 10° sont un choix de l'app, à valider.
@@ -402,7 +416,8 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - **Avant le vent arrière**, on attend si un avion y est encore. S'il en sort dans les 10 secondes, on y va.
   - **Avant la base**, on regarde aussi la finale : elle doit être libre au moment d'y arriver. Un pilote qui a bien attendu avant le vent arrière n'a presque jamais à attendre là. Ce 360 sert surtout à rattraper un premier oubli.
   - **En arrivée**, le premier au début de vent arrière passe. S'ils y arrivent ensemble, l'avion du circuit passe et le pilote fait le 360. Un avion qui vient d'annoncer « airborne » en est à 80 secondes : il attend derrière un pilote qui commence sa descente.
-  - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 26 secondes avant, pour ne pas s'approcher d'elle.
+  - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 26 secondes avant, pour ne pas s'approcher d'elle. Il fait de même tant qu'elle est en vent arrière et n'a pas passé l'endroit où il vire.
+  - En arrivée, l'autre avion parle dans les 10 premières secondes : le pilote entend la piste avant de devoir annoncer.
   - Le 360 se fait vers l'extérieur du circuit, à la hauteur du circuit, en un peu moins de 2 minutes. Ce côté et ces durées sont des choix de l'app, à valider.
   - Personne n'attend sans fin : celui qui est sur une branche n'attend jamais celui qui le suit. Les tests volent des tours entiers, avec l'autre avion partout dans son tour. Les deux avions restent à plus de 1 NM l'un de l'autre, et jamais ensemble en finale.
   - Par vent fort, les deux avions peuvent attendre chacun leur tour pendant deux ou trois tours, avant que l'écart soit bon.
@@ -612,7 +627,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **Les quatre points** sont toujours dans la liste. Un point qui sert l'autre piste est une erreur expliquée.
 - **Sans la météo ni les autres avions**, rien ne donne la piste : les quatre points conviennent. L'app conseille le plus proche, dans le bloc météo et après une erreur, mais pas en examen blanc. Le pilote passe ensuite verticale terrain, pour voir la manche à air.
 - **L'altitude** : 2 000 ft MSL au plus, comme sur la carte. Seule la verticale terrain se fait à 3 000 ft MSL, au-dessus du plafond de la zone (décision de la VEAF). L'avion y reste s'il fait ensuite un break, et descend vers l'initial.
-- **Le trajet d'arrivée** commence à 20 NM. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 220 kt dès le point : de là, il ne reste que 7 NM.
+- **Le trajet d'arrivée** commence à 13 NM, et non à 10 : le point East est à 6,6 NM du terrain. À 13 NM, le pilote a encore 70 secondes au moins entre le départ et le message au point. À 12 NM, il n'aurait plus la minute prévue pour le premier message. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 220 kt dès le point : de là, il ne reste que 7 NM.
 - **Après le point**, il vole comme les autres arrivées, sauf pour un break.
 - **Pour un break**, il suit le trait plein de la carte jusqu'à l'axe, puis passe par l'initial de la carte, à 2,3 NM du seuil 07 et 2,4 NM du seuil 25 (demande de la VEAF). Il y passe son message, au lieu de 3 NM.
 - Le virage vers l'axe se fait à 45° d'inclinaison, au lieu de 30° : avec 30°, l'avion serait encore en virage à l'initial. Le 45° est à valider. Les ailiers passent en échelon dès cette route : après l'initial, il ne reste qu'une trentaine de secondes avant le break.
@@ -662,12 +677,12 @@ En temps réel, l'avion prolonge ou passe seul. L'écran ne dit pas quand annonc
 
 | Mesure, avec un autre avion, sur 192 arrivées par ligne | Circuits blancs | Autre avion, à moins de 400 ft de hauteur d'écart | De l'initial à « piste dégagée », médiane et maximum |
 |---|---|---|---|
-| Seul, avec break | 1 | 3,1 km au moins | 4 min 33 s, 8 min 23 s |
-| À deux, avec break | 25 | 2,8 km au moins | 4 min 49 s, 7 min 55 s |
-| À quatre, avec break | 25 | 1,1 km au moins | 5 min 32 s, 8 min 39 s |
+| Seul, avec break | 4 | 3,1 km au moins | 4 min 33 s, 8 min 23 s |
+| À deux, avec break | 34 | 2,8 km au moins | 4 min 49 s, 7 min 55 s |
+| À quatre, avec break | 36 | 1,0 km au moins | 5 min 32 s, 8 min 39 s |
 | À deux, sans break | aucun | 1,9 km au moins | non comparable : mesuré depuis le vent arrière |
 
-Les durées datent d'avant la sortie par la dernière bretelle, qui ajoute 10 à 15 secondes après un break.
+Les durées datent d'avant le départ à 10 NM et la sortie par la dernière bretelle, qui ajoute 10 à 15 secondes après un break.
 Aucune arrivée n'a eu deux circuits blancs, et personne n'est sorti de la zone de contrôle.
 
 ### Les ailiers et le break
@@ -730,7 +745,7 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 
 | Moment | Qui | Message |
 |---|---|---|
-| En arrivant | le leader | « Kobuleti, Archer, quatre A-10 au sud, à 4 minutes de vos installations, je rappelle à l'initial 07 pour un break main droite. » |
+| En arrivant | le leader | « Kobuleti, Archer, quatre A-10 au sud, à 2 minutes de vos installations, je rappelle à l'initial 07 pour un break main droite. » |
 | À l'initial | le leader | « Kobuleti, Archer, initial 07, pour un break main droite. » |
 | Au virage | chacun | « Archer leader, break. », « Archer 2, break. » |
 | Jusqu'à la fin de vent arrière | personne | silence |

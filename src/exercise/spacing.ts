@@ -7,6 +7,7 @@ import type { ExerciseStep, Zone } from '../data/schema'
 import { groundVelocity, isTurning, STEP_S, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, inside, KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
+import { crosswindM } from './crosswind'
 import { lastTurnM, lead, reached, TIGHT_ROOM_M } from './events'
 import { isComingBack, TURN_ROOM } from './orders'
 import { inCircuit, isBreaking, phaseOf, type Scenario } from './scenario'
@@ -40,6 +41,8 @@ const BASE_S = 43
 const LOOK_S = 1
 /** They see an arrival from further: its wide turn ends where they are about to turn. */
 const LOOK_ARRIVAL_S = 26
+/** On the downwind leg this far past the place where the others leave the runway line, it is still coming towards their turn. */
+const BEYOND_M = 1500
 
 const whereIs = (s: Scenario, flight: FlightState): Where =>
   flight.onGround ? 'runway' : (legNow(s, flight) ?? (onCrosswind(s, flight) ? 'crosswind' : 'upwind'))
@@ -79,7 +82,7 @@ function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: 
  * From the break of the pilot, measured in flight, wind included: to the downwind leg, then the last turn, and the
  * final. With the metres flown along the downwind leg in between, this tells where they will be, and when.
  */
-const BREAK_S = 40
+const BREAK_S = 36
 /** From there to the runway line. */
 const LAST_TURN_S = 37
 /** Then to the touchdown: 66 seconds in a light wind, 79 seconds in 15 kt. */
@@ -101,14 +104,16 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
   return lappingAt(s, pilot.t, detours).find((x) => {
     // Who flies a 360 for the pilot is out of the way, outside the circuit, and looks again before it goes on.
     if (x.detour === 'delay') return false
+    /** The break may be a little shorter than that. */
+    const joins = join - LOOKED_S
     const place = (t: number) => whereIs(s, lappingAt(s, t, detours).find((y) => y.callsign === x.callsign)?.flight ?? x.flight)
     const now = whereIs(s, x.flight)
     // Not on the downwind leg yet: it looks at the pilot before it turns there. Unless it has just looked. A flight has gone first for longer than that.
     const turns = !s.wingmen && now === 'crosswind' && beforeTurn(s, 'downwind', x.flight) <= LOOK_S + LOOKED_S + toBreak
     if (now === 'upwind' || (now === 'crosswind' && !turns)) return false
     // It lets a flight pass before it turns to its base leg: see `goesFirst`.
-    if (s.wingmen && now === 'downwind') return place(join) === 'downwind'
-    return ((turns || now === 'downwind') && place(join) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + SHORT_FINAL_S) === 'runway'
+    if (s.wingmen && now === 'downwind') return place(joins) === 'downwind'
+    return ((turns || now === 'downwind') && place(joins) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + SHORT_FINAL_S) === 'runway'
   })
 }
 
@@ -242,6 +247,10 @@ function goesFirst(s: Scenario, leader: FlightState, orders: Orders, wing: reado
 }
 const saidClear = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => s.exercise.steps[x]!.radioAt === 'flightClear')
 
+/** An arrival that has not passed yet the place where the others turn to the downwind leg. */
+const isComing = (s: Scenario, pilot: FlightState, orders: Orders): boolean =>
+  entryTime(orders) !== undefined || (legNow(s, pilot) === 'downwind' && inCircuit(s, pilot).along > crosswindM(s) + BEYOND_M)
+
 /**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
  * circuit, and looks again. Who is on a leg never waits for who is behind, so nobody waits for ever.
@@ -256,7 +265,7 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
       if (flight.turning && !isTurning(flight)) ({ before } = detours.findLast((x) => x.callsign === callsign && x.t <= t)!)
     } else {
       const { film, start } = courseAt(s, callsign, t, detours)!
-      const at = t + start + (entryTime(orders) === undefined ? LOOK_S : LOOK_ARRIVAL_S)
+      const at = t + start + (isComing(s, pilot, orders) ? LOOK_ARRIVAL_S : LOOK_S)
       film.upTo(at)
       // Once: the exercise goes on by one step at a time.
       before = film.turns.find((x) => x.t <= at && x.t > at - 1.5 * STEP_S)

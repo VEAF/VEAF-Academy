@@ -285,8 +285,8 @@ describe('the option', () => {
     expect([off.points, on.points]).toEqual([false, true])
     expect([on.from, on.others, on.conditions]).toEqual([off.from, off.others, off.conditions])
     const miles = (s: Scenario) => fromField(s, startState(s)).m / NM
-    expect(miles(off)).toBeCloseTo(15)
-    expect(miles(on)).toBeCloseTo(20)
+    expect(miles(off)).toBeCloseTo(10)
+    expect(miles(on)).toBeCloseTo(13)
     expect(startState(on).altitudeFt).toBe(on.transitMaxFt)
   })
   it('never makes a list longer than the digits', () => {

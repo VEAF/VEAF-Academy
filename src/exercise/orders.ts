@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, entryRoute, initialFpm, initialTime, initialTimeByZone, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
+import { aboveCircuitFt, downwindLine, entryRoute, initialFpm, initialTime, initialTimeByZone, lateDescentT, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
 import { reached, slopeHeightFt } from './events'
 import { breakBankDeg, inCircuit, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
 
@@ -19,10 +19,6 @@ export function startOrders(s: Scenario): Orders {
   const { altitudeFt: ft, headingDeg: deg } = startState(s)
   return { ...parked, ...phaseOf(s, 'arrival'), lateral: { mode: 'track', deg }, vertical: { mode: 'altitude', ft, fpm: 500 } }
 }
-
-const downwindLine = (s: Scenario, spacingM: number): Orders['lateral'] => ({
-  mode: 'line', axis: { ...fromAxis(s.world.runway, 0, spacingM * s.circuitSign), deg: norm360(s.world.runway.deg + 180) },
-})
 
 /** The turns to these legs are fast, so tighter. The other ones have the usual bank. */
 const bankOf = (s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']) => (leg === 'crosswind' || leg === 'downwind' ? s.aircraft.circuitBankDeg.value : undefined)
@@ -141,6 +137,14 @@ function lastTurn(s: Scenario, state: FlightState, before: Orders): Orders {
   return { ...turned, vertical: { mode: 'altitude', ft, fpm: Math.max((60 * (state.altitudeFt - ft)) / (now.t - state.t - EASE_S), 0) } }
 }
 
+/** Nobody takes longer to get to the base leg or to the final. */
+const JOIN_S = 900
+/** The second when this way brings the aircraft there. */
+function joinTime(s: Scenario, state: FlightState, orders: Orders, event: 'baseEntry' | 'longFinal'): number {
+  for (let now = state; now.t < state.t + JOIN_S; now = fly(now, orders, s.world)) if (reached(s, now, orders, event)) return now.t
+  throw new Error(`This way never gets there: ${event}`)
+}
+
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData, intent?: string): Orders {
   const p = s.world.performance
@@ -175,11 +179,15 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       // Already on the way of the chart, or about to be.
       const route = order.place === 'initial' ? giveOrder(s, state, before, { do: 'followEntry' }) : before
       if (route.toInitial === 'entry') return route.lateral.mode === 'path' ? { ...route, lateral: { ...route.lateral, descentFpm: order.descentFpm } } : route
-      if (order.timed && s.points) {
+      if (order.timed && order.place === 'initial' && s.points) {
         const away = wayAway(s, state)
         return { ...before, bankDeg: TIGHT_DEG, toInitial: 'away', lateral: { mode: 'path', points: away, arriveT: initialTime(s, state, away, TIGHT_DEG) } }
       }
       const points = wayTo(s, state, order.place, intent)
+      if (order.timed && (order.place === 'base' || order.place === 'final')) {
+        const orders: Orders = { ...before, lateral: { mode: 'path', points } }
+        return { ...before, lateral: { mode: 'path', points, arriveT: joinTime(s, state, orders, order.place === 'base' ? 'baseEntry' : 'longFinal') } }
+      }
       return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: order.descentFpm ? initialTimeByZone(s, state, points, order.descentFpm) : initialTime(s, state, points), descentFpm: order.descentFpm }) } }
     }
     case 'orbit':
@@ -218,6 +226,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       }
     case 'stayAbove':
       return { ...before, vertical: { mode: 'altitude', ft: wideTurnFt(s, state), fpm: p.climbFpm } }
+    case 'descendLate': {
+      const ft = wideTurnFt(s, state)
+      const joinT = (before.lateral.mode === 'path' ? before.lateral.arriveT : undefined) ?? state.t
+      return { ...before, vertical: { mode: 'altitude', ft, fpm: p.climbFpm, later: { t: lateDescentT(s, state, ft, joinT), ft: s.patternAltitudeFt } } }
+    }
     case 'keepAltitude':
       return before
     case 'climbToTransit':

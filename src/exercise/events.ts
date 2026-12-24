@@ -1,7 +1,7 @@
 import type { EventName, ExerciseStep } from '../data/schema'
 import { AIR_KT_S, BRAKE_KT_S, flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { onAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { atInitial, atInitialDescent, atEntry, DESCENT_S, entryTime, fromField, INITIAL_ASIDE_M, pointAhead } from './arrival'
+import { atInitial, atInitialDescent, atEntry, fromField, INITIAL_ASIDE_M, pointAhead } from './arrival'
 import { crosswindM, TURNS_BELOW_FT } from './crosswind'
 import { inCircuit, phaseOf, places, turnsAtM, type Scenario } from './scenario'
 
@@ -157,8 +157,8 @@ export function isTurningTo(s: Scenario, { calls }: ExerciseStep, state: FlightS
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
   if (inFullTurn(state, orders) && legEvents.includes(event)) return false
-  /** Seconds left before the aircraft joins the downwind leg from its wide turn. */
-  const toEntry = (entryTime(orders) ?? Infinity) - state.t
+  /** Seconds left before the aircraft comes down from its wide turn. */
+  const toDescent = ((orders.lateral.mode === 'orbit' ? orders.lateral.descendT : undefined) ?? Infinity) - state.t
   const { along, out } = inCircuit(s, state)
   const height = heightFt(state, s.world)
   switch (event) {
@@ -264,11 +264,11 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'overField':
       return fromField(s, state).m <= OVER_FIELD_M
     case 'entryAhead':
-      return toEntry <= DESCENT_S + AHEAD_S
+      return toDescent <= AHEAD_S
     case 'entryJudge':
-      return toEntry <= DESCENT_S + JUDGE_S
+      return toDescent <= JUDGE_S
     case 'entryDescent':
-      return toEntry <= DESCENT_S
+      return toDescent <= 0
     case 'downwindEntry':
       if (orders.lateral.mode === 'orbit') return atEntry(s, state, orders.lateral)
       return onLeg(s, state, 180, JOINING_DEG) && out > s.spacingM / 2

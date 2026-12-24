@@ -78,7 +78,7 @@ describe('the direction of an arrival', () => {
     expect(end.faults).toEqual([])
     const calls = end.log.filter((l) => l.text.includes('un A-10')).map((l) => l.text)
     expect(calls).toEqual([
-      'Kobuleti, Archer, un A-10 au nord, à 4 minutes de vos installations, je rappelle en début de vent arrière 07.',
+      'Kobuleti, Archer, un A-10 au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 07.',
       expect.stringMatching(/un A-10 (au nord-est|à l'est), à \d minutes de vos installations, je rappelle verticale terrain/),
     ])
   })
@@ -86,7 +86,7 @@ describe('the direction of an arrival', () => {
     const s = flight('25', { start: 'arrival', from: 'south' })
     const x = startLive(s)
     const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, x.flight)
-    const north = sentences(s, line).find((m) => m.text.includes('au nord, à 4 minutes de vos installations, je rappelle en début de vent arrière 25'))!
+    const north = sentences(s, line).find((m) => m.text.includes('au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 25'))!
     expect(speak(s, x, x.lineIndex, north).faults).toMatchObject([{ kind: 'wrong' }])
     expect(labels(s, line)).toEqual(expect.arrayContaining(['un A-10 au sud', 'un A-10 au nord']))
   })

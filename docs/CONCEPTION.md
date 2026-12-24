@@ -218,7 +218,7 @@ Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
-- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue à la verticale. Au parking et au roulage, il cache le circuit, qui donnerait la piste en service.
+- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, il cache le circuit, qui donnerait la piste en service.
 - **Circuit sur la carte** : un rectangle, demandé par la VEAF. Ses coins viennent de la piste, du côté du circuit, de l'écartement et de l'endroit où l'avion vole le vent traversier et la base. C'est un schéma : l'avion ne le suit pas, et son vrai trajet se dessine par-dessus.
 - **Descente** : seulement en finale, sur une pente de 3°. À 3 NM de la piste, l'avion garde 1 060 ft en vent arrière et en base : s'il descendait avant, la finale serait trop plate.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
@@ -261,8 +261,8 @@ Décrit par la VEAF le 2026-12-23.
 
 - On peut aussi commencer par elle, et choisir d'où l'on vient.
 - Le pilote trouve la piste par la météo, ou par les messages des autres si la météo manque.
-- S'il ne connaît ni la piste ni le vent, il passe à la verticale du terrain, à 3 000 ft au-dessus du sol.
-- Après la verticale, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière dès ce premier virage. Il descend de lui-même en fin de virage. C'est la méthode enseignée en aéroclub, donnée par David.
+- S'il ne connaît ni la piste ni le vent, il passe verticale terrain, à 3 000 ft au-dessus du sol.
+- Après le passage verticale terrain, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière dès ce premier virage. Il descend de lui-même en fin de virage. C'est la méthode enseignée en aéroclub, donnée par David.
 - Du haut, il voit tout le circuit. S'il y a la place, il descend sans rien annoncer, puis annonce « début de vent arrière » une fois arrivé. Sinon, il annonce un 360 de retardement avant de descendre, et reste au-dessus.
 - Descendre alors que la place est prise est une erreur, et l'app l'explique. Une fois la descente commencée, le 360 vient trop tard.
 - Il choisit son approche par ce qu'il annonce.
@@ -288,20 +288,20 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 | « je rappelle en finale 07 » | il peut la connaître, et le circuit est vide |
 | « je rappelle en base 07 » | pareil, et il arrive du côté du circuit : sinon, il couperait l'axe |
 | « je rappelle à l'initial 07 pour un break » | il peut connaître la piste, et le circuit est vide |
-| « je rappelle à la verticale » | toujours |
+| « je rappelle verticale terrain » | toujours |
 
-À la verticale, il voit la manche à air, puis annonce comment il entre.
+Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 
 - **Sources** : le début de vent arrière et la priorité viennent de l'arrêté du 12 juillet 2019, § 7.1, cité par l'info sécurité DGAC 2022/02. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC de 2024. Les autres phrases sont à valider.
 - **Le break** : 250 kt à l'initial, à 3 NM du seuil, puis un virage à 45° d'inclinaison au-dessus du seuil. Le vent arrière passe à 2 NM. Tout est à valider : aucun document public lisible n'a été trouvé. La limite de 30° vaut pour le circuit.
 - **Le fan break n'est pas proposé.** C'est une manœuvre de patrouille : les avions virent ensemble, et l'ailier ralentit pour créer l'écart. L'instruction de l'US Navy sur le vol en formation, [P-870](https://navyflightmanuals.tpub.com/P-870/The-Break-P-8700056-56.htm), le décrit ainsi. Seul, il n'a pas de sens. Le type d'approche est une intention dans les données : le lot des ailiers n'aura qu'à en ajouter une.
-- **À la verticale**, l'avion continue tout droit, à 200 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
+- **Verticale terrain**, l'avion continue tout droit, à 200 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
 - **Le virage large** commence à l'annonce. Il tourne toujours du côté du circuit, à 30° d'inclinaison au plus, et finit par un grand demi-tour jusqu'au début de vent arrière. L'avion reste à moins de 5 NM du terrain.
 - **Le temps de juger** : 100 secondes au moins entre le début du virage et le début de vent arrière, donc 25 secondes avant la descente. Quand le chemin est trop court, le vent arrière commence plus loin. C'est le cas d'une arrivée dans le sens de la piste, comme par l'est en 25.
 - **La descente** commence 75 secondes avant le début de vent arrière. Perdre 2 000 ft à 2 000 ft/min prend ce temps, mise en palier comprise. L'app calcule cette heure en volant d'avance le même virage, vent compris.
 - **Durée du virage** : elle dépend de l'angle à tourner, et du moment où le pilote parle.
 
-| Arrivée | Virage à faire | De la verticale au début de vent arrière |
+| Arrivée | Virage à faire | Du terrain au début de vent arrière |
 |---|---|---|
 | Dans le sens de la piste (est en 25, ouest en 07) | un demi-tour | 1 min 30 à 2 min |
 | Par le sud, du côté du circuit | trois quarts de tour | 1 min 40 à 3 min |
@@ -316,7 +316,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
 - **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. David a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
 - **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 13 NM.
-- **À l'arrivée**, la verticale reste à 3 000 ft au-dessus du sol, décision de David. Elle passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
+- **À l'arrivée**, le passage verticale terrain reste à 3 000 ft au-dessus du sol, décision de David. Il passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
 - **Arrivées directes** : en finale, en base et à l'initial, l'avion est sous 2 000 ft en entrant dans la zone. En début de vent arrière, il entre au-dessus de la zone, jusqu'à 3 060 ft, et passe de 2 500 à 2 000 ft à l'intérieur pendant sa descente, en 15 secondes environ. C'est un écart avec la carte : à valider.
 - **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. « Initial 07 » et « Initial 25 » n'ont pas de coordonnées écrites : leur position est relevée sur le dessin, à environ 200 m près. Leur emploi dans les phrases, et les trajets volés, viendront plus tard.
 - **La carte VAC dans l'app** : l'image de DCS porte un copyright, et le dépôt est public. L'app ne contient donc ni l'image, ni un décalque. Elle redessine l'information dans son style, à partir de deux sortes de données.
@@ -336,12 +336,12 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
   - Le vol d'une arrivée commence au nord, à l'est, au sud ou à l'ouest.
   - Le côté de la base dépend aussi de l'endroit où est l'avion. Dans l'axe de la piste, les deux côtés conviennent.
 - **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
-- **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de David) : c'est au pilote de choisir la bonne. À la verticale, ce sont les quatre façons encore possibles.
+- **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de David) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
   - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
-- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
+- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne cède jamais le passage au pilote. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
 - **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui. En base, il redit « numéro 2 » si l'avion n'a pas encore touché ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
@@ -358,14 +358,14 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Message envoyé pendant qu'un autre parle** : il ne passe pas. La phrase reste prête, et le pilote la renvoie.
 - **Un message en retard à cause d'un autre avion** n'est pas compté : le délai part quand la place est libre.
 - **Le deuxième message après « airborne » seul** n'existe qu'en temps réel. S'il n'est pas dit, personne ne le reproche.
-- **Pas à pas** : le temps y passe trop vite pour écouter. Les derniers messages de l'autre avion restent affichés, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, elle lui demande d'annoncer un 360 quand la place est prise.
+- **Pas à pas** : le temps y passe trop vite pour écouter. Les messages de l'autre avion restent dans le journal radio, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, elle lui demande d'annoncer un 360 quand la place est prise.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
 
 ### Les réglages du pilote : ce qui est décidé
 
 Demande de David du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif, l'avion et les touches, et d'autres réglages plus tard.
 
-- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal, Blade), et un numéro de 1 à 9. « 1 » se dit « unité ». Il vaut pour l'auto-information. À Kutaisi, le Cessna garde son immatriculation.
+- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), et un numéro de 1 à 9. « 1 » se dit « unité ». Il vaut pour l'auto-information. À Kutaisi, le Cessna garde son immatriculation. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
 - **Avion** : parmi ceux que l'exercice accepte. En auto-information, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
 - **Son et effet radio** : les mêmes réglages que pendant le vol.
@@ -416,13 +416,13 @@ Il y a quatre situations.
 
 | Ce que fait l'autre | La bonne réponse | Origine de la phrase | S'il l'entend |
 |---|---|---|---|
-| Le pilote est sur la piste, au décollage ou à l'atterrissage, et l'autre s'annonce en finale | « Négatif, Archer 1 sur la piste. » | David | il remet les gaz |
-| Le pilote est en finale, et l'autre annonce qu'il s'aligne | « Négatif, Archer 1 en finale 07. » | à valider | il reste au point d'attente |
+| Le pilote est sur la piste, au décollage ou à l'atterrissage, et l'autre s'annonce en finale | « Négatif Bengal 1, Archer 1 sur la piste. » | David | il remet les gaz, puis refait un tour |
+| Le pilote est en finale, et l'autre annonce qu'il s'aligne | « Négatif Bengal 1, Archer 1 en finale 07. » | à valider, sur le modèle de celle de David | il reste au point d'attente |
 | L'autre annonce la mauvaise piste | « Bengal 1, négatif, piste en service 07. » | à valider | il redit son message avec la bonne piste |
 | L'autre annonce sa vent arrière sans « numéro 2 », et le pilote est devant lui | « Bengal 1, Archer 1 en base 07, numéro 2 derrière moi. » | la fin est de David, le début est à valider | il redit son message avec sa place |
 
 - L'erreur arrive de temps en temps. Rien ne la signale à l'écran : il faut l'entendre.
-- Le pilote a quelques secondes. Il utilise le même bouton « Parler à la radio », puis « Envoyer ».
+- Le pilote a quelques secondes. Il appuie sur « Répondre à un autre avion », puis sur « Envoyer ».
 - S'il se tait, l'app explique son erreur, avec un trait rouge sur la barre de temps.
 - L'autre avion ne croise jamais le pilote : il finit par remettre les gaz, ou par attendre, de lui-même.
 - Intervenir sans raison est aussi une erreur.
@@ -435,9 +435,12 @@ Ces choix restent à valider.
 **Qui se trompe.**
 
 - L'avion qui tourne dans le circuit se trompe de piste, ou oublie sa place. S'il s'annonce en finale quand le pilote est encore sur la piste, le pilote doit aussi le lui dire.
-- Un **avion de passage** fait les deux erreurs les plus graves. Il vient une fois par vol au plus, et pour cela seulement. Il arrive en longue finale, à 3,5 NM, ou il roule du parking au point d'attente.
+- Un **avion de passage** fait les deux erreurs les plus graves. Il vient une fois par vol au plus, et pour cela seulement. Il arrive en longue finale, à 4,5 NM, ou il roule du parking au point d'attente. Si un autre avion tourne déjà, il ne vient que du parking : après une remise de gaz, il n'y aurait pas de place pour trois dans le circuit.
 - Cet avion de passage est la solution la plus simple. L'avion du circuit ne se pose jamais pour de bon, et ses tours sont calculés pour rester loin du pilote : il ne pourrait pas être au point d'attente au bon moment.
-- L'avion qui remet les gaz s'écarte du circuit et quitte la zone. L'avion retenu au point d'attente décolle une fois la piste libre, puis quitte la zone.
+- L'avion qui remet les gaz le dit, monte dans l'axe, puis refait un tour. Il retrouve une place dans le circuit, et on peut être numéro 2 derrière lui. Il vire quand il y a la place derrière ou devant le pilote.
+- Ensuite, l'avion du circuit continue ses touchers. L'avion de passage fait un toucher, puis quitte la zone : c'est la fin la plus simple.
+- Le pilote aligné attend que l'avion qui remet les gaz soit passé avant de décoller.
+- L'avion retenu au point d'attente décolle une fois la piste libre, puis quitte la zone.
 - L'avion de passage vient dans 40 % des vols. Une mauvaise piste arrive dans 12 % des messages de l'avion du circuit, et un oubli de sa place dans 50 % des cas où le pilote est devant lui.
 - L'interface tire ces nombres, comme la météo. Avec le même tirage et les mêmes messages du pilote, le vol est le même.
 
@@ -449,8 +452,10 @@ Ces choix restent à valider.
 
 **La réponse.**
 
-- Le choix des mots a deux onglets : « Mon annonce » et « Répondre à un autre avion ». La touche `T` passe de l'un à l'autre. Sans cela, il faudrait mélanger les deux listes, et dépasser neuf choix.
-- L'onglet est là dès que le pilote connaît la piste, et sa liste ne change jamais pendant le vol. Il ne dit donc pas que quelqu'un se trompe.
+- Le bouton « Répondre à un autre avion » est toujours affiché sous « Parler à la radio ». Il ouvre directement les réponses, comme la touche `T`. Une fois la fenêtre ouverte, deux onglets passent de l'annonce à la réponse. Une seule liste dépasserait neuf choix.
+- Tant que le pilote ne connaît pas la piste, le bouton est grisé et dit pourquoi. Il l'est aussi quand le réglage supprime les erreurs.
+- La liste nomme le dernier avion entendu, qu'il ait tort ou raison. Rien d'autre n'y change pendant le vol. Ni elle ni le bouton ne disent donc que quelqu'un se trompe.
+- « Négatif » est juste avant ou après l'indicatif de l'autre.
 - La liste a huit phrases, ou neuf étiquettes.
 - Répondre ne passe aucun message du pilote et n'en efface aucun. Une phrase déjà prête revient après la réponse. Le délai du message suivant attend la fin de la situation.
 - Une mauvaise piste ou un oubli n'arrive pas au moment où le pilote doit passer son propre message.
@@ -458,7 +463,7 @@ Ces choix restent à valider.
 **La trajectoire de l'autre avion.**
 
 - Son vol dépendait seulement de l'heure. Il dépend maintenant aussi des messages du pilote.
-- L'état du vol garde la liste des **détours** : quel avion, à quelle heure, et lequel (longue finale, roulage, remise de gaz, départ). La place d'un avion se calcule avec cette liste et l'heure.
+- L'état du vol garde la liste des **détours** : quel avion, à quelle heure, et lequel (longue finale, roulage, remise de gaz, nouveau tour, départ). La place d'un avion se calcule avec cette liste et l'heure.
 - La barre de temps garde l'état entier. Revoir un moment, reprendre de là et « Recommencer ce message » redonnent donc le même vol.
 - Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre en vol, que le pilote réponde ou se taise.
 
@@ -471,6 +476,27 @@ Ces choix restent à valider.
 **Le pas à pas n'a pas ces erreurs.**
 Le temps y passe trop vite pour écouter, et les messages des autres y sont une simple liste affichée.
 Signaler l'erreur à l'écran enlèverait l'exercice : il n'y a rien à trouver si on ne l'entend pas.
+
+### L'hélicoptère de passage
+
+David : les hélicoptères de Blade ne font pas comme les avions, ils arrivent droit vers le parking, et on les évite.
+Le reste est à valider.
+
+- Un Huey vient dans trois vols sur dix, jamais quand le pilote a demandé à être seul.
+- Il vole à 90 kt et à 300 ft. Il part de 5 NM, du côté du parking. Il ne coupe donc jamais l'axe de la piste, et passe sous le circuit.
+- Il ralentit, se pose au parking à côté du pilote, et y reste.
+- Il dit deux phrases : « Kobuleti, Blade 1, un Huey au sud, arrivée directe parking. », puis « Kobuleti, Blade 1, posé parking. » La direction est celle d'où il vient vraiment.
+- Il n'a pas de place dans le circuit : personne n'est numéro 2 derrière lui. Aucune réponse ne le nomme.
+- Sa place dépend seulement de l'heure. Un test vérifie qu'il reste loin du pilote et des autres avions.
+
+### Le journal radio
+
+- Il montre tous les messages du vol, avec l'heure de vol et l'indicatif. Le plus récent est en bas.
+- Si le pilote remonte pour relire, un nouveau message ne le ramène pas en bas.
+- Un message du pilote qui était faux, trop tôt ou inutile est en rouge, avec le mot « Refusé ».
+- Il suit la barre de temps et « Recommencer ce message ».
+- Il prend la place libre du panneau. Pendant le choix des mots, il se réduit aux derniers messages.
+- En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
 
 ### Lot suivant : les ailiers
 

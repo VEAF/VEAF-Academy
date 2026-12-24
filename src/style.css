@@ -50,7 +50,7 @@
     @apply min-h-12 rounded-md bg-magenta px-5 py-2.5 text-lg font-bold text-white hover:bg-[#861049] disabled:cursor-default disabled:bg-ink-soft;
   }
   .btn-reply {
-    @apply min-h-11 basis-full rounded-md border-2 border-magenta bg-paper px-3 py-1.5 font-bold text-magenta hover:bg-magenta-pale aria-pressed:bg-magenta-pale disabled:cursor-default disabled:border-line disabled:bg-desk disabled:text-ink-soft;
+    @apply min-h-11 basis-full rounded-md border-2 border-magenta bg-paper px-3 py-1.5 font-bold text-magenta hover:bg-magenta-pale disabled:cursor-default disabled:border-line disabled:bg-desk disabled:text-ink-soft;
   }
   /* Held down: a long press must not select the text nor open a menu. */
   .btn-hold {

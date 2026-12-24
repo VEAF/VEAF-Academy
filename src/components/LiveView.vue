@@ -334,7 +334,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
       <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
 
-      <div class="min-h-0 shrink-[0.2] px-4 py-4 sm:px-5 lg:overflow-y-auto">
+      <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="shown !== undefined">
@@ -416,7 +416,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         >
           ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ withKeys(ui.fast.keys[x], keys) }}</span>
         </button>
-        <button v-if="s.texts.replies" type="button" class="btn-reply" :aria-pressed="composing && draft!.toOther" :disabled="!flying || !canAnswer" @click="openReply">
+        <button v-if="s.texts.replies && !composing" type="button" class="btn-reply" :disabled="!flying || !canAnswer" @click="openReply">
           {{ ui.talk.toOther }}
           <span class="text-sm font-normal" :class="!noAnswer && 'max-lg:hidden'">({{ noAnswer ?? withKeys(ui.talk.otherKey, keys) }})</span>
         </button>

@@ -85,6 +85,52 @@ describe('an arrival by the reporting points', () => {
     expect(Math.hypot(entered!.x - at(s, point).x, entered!.y - at(s, point).y)).toBeLessThan(5 * NM)
     expect(end.log.map((x) => x.text)).toContain(`Kobuleti, Archer, un A-10 au point d'entrée ${SAID[point]}, je rappelle en début de vent arrière ${runway}.`)
   })
+  const toInitial = RUNWAYS.flatMap((runway) => ENTRIES[runway].flatMap((point) => ([0, 3] as const).map((wingmen) => [runway, point, wingmen] as const)))
+  it.each(toInitial)('runway %s by %s, then a break with %i wingmen: along the way of the chart, to its initial point', (runway, point, wingmen) => {
+    const s = flight(runway, { from: 'south', wingmen })
+    const [corner, initial] = s.chart!.entries[field.visualRoutes!.entries.value.findIndex((x) => x.point === point && x.runway === runway)]!.points.slice(1) as [{ x: number; y: number }, { x: number; y: number }]
+    let there: LiveSession | undefined
+    let over: LiveSession | undefined
+    let x = startLive(s)
+    while (!over) {
+      if (!there && idOf(s, x) !== 'to-point' && reached(s, x.flight, x.orders, 'initial')) there = x
+      if (reached(s, x.flight, x.orders, 'breakPoint')) over = x
+      if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
+      else if (readyToTalk(s, x)) {
+        const route = wholeRouteOf(s, x)
+        const step = idOf(s, { route, stepIndex: script(s, route)[x.lineIndex]!.stepIndex })
+        const now = lineNow(s, x)
+        x = speak(s, x, x.lineIndex, rightMessage(s, now, ({ ...LAND, 'entry-point': point, 'to-point': 'break' } as Plan)[step], turnNow(s, now, x.flight, x.detours)))
+      } else x = tickLive(s, x)
+      if (x.flight.t > 1500) throw new Error(`Never there: ${idOf(s, x)}`)
+    }
+    // The turn cuts the corner, and no more than that.
+    expect(closest(x, corner)).toBeLessThan(1000)
+    expect(Math.hypot(there!.flight.x - initial.x, there!.flight.y - initial.y)).toBeLessThan(200)
+    expect(Math.abs(there!.flight.altitudeFt - initialFt(s))).toBeLessThan(20)
+    expect(there!.faults).toEqual([])
+    // In echelon on the other side of the turn, before the leader breaks.
+    for (const w of over.wing) {
+      const { along, out } = inCircuit(s, w.flight)
+      expect(Math.abs(along + (w.n - 1) * 90)).toBeLessThan(60)
+      expect(Math.abs(out + (w.n - 1) * 90)).toBeLessThan(60)
+    }
+  })
+  it('goes away from the circuit after the look at the airfield, and comes down before the initial point', () => {
+    for (const runway of RUNWAYS) for (const point of ENTRIES[runway]) {
+      const s = flight(runway, { from: 'south', others: ninja })
+      let overCircuitS = 0
+      let initialAt = 0
+      flyLive(s, { 'entry-point': point, 'to-point': 'overhead', overhead: 'break' }, (x) => {
+        // Far out, it only comes back to the runway line.
+        const { along, out } = inCircuit(s, x.flight)
+        if (idOf(s, x) === 'leave-to-initial' && along > -8000 && out > 300) overCircuitS += 0.1
+        if (!initialAt && idOf(s, x) === 'initial') initialAt = x.flight.altitudeFt
+      })
+      expect(overCircuitS, `${runway} ${point}`).toBeLessThan(20)
+      expect(Math.abs(initialAt - initialFt(s)), `${runway} ${point}`).toBeLessThan(20)
+    }
+  })
   it('joins in every way from every point, in both modes', () => {
     for (const runway of RUNWAYS) for (const point of ENTRIES[runway]) for (const way of ['base', 'final', 'break', 'overhead']) {
       // The base leg is on the side of the circuit: the other way is a mistake, explained.

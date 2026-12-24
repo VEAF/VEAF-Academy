@@ -1555,7 +1555,7 @@
     },
     "initial": {
       "title": "Initial",
-      "situation": "Vous êtes dans l'axe de la piste {runway}, à 3 NM du seuil, à {initial} ft et {arrival.speed} kt.",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initialNm} NM du seuil, à {initial} ft et {arrival.speed} kt.",
       "question": "Que faites-vous ?",
       "options": {
         "hold": { "text": "Je garde l'axe, l'altitude et la vitesse jusqu'au seuil.", "explain": "Exact. Le break commence au-dessus du seuil, en palier." },
@@ -1567,7 +1567,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes à l'initial. Annoncez-le, avec ce que vous allez faire.",
-          "when": "Ce message se passe dans l'axe, à 3 NM du seuil au plus, avant le break.",
+          "when": "Ce message se passe dans l'axe, à {initialNm} NM du seuil au plus, avant le break.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1592,11 +1592,11 @@
     },
     "lead-initial": {
       "title": "Initial en patrouille",
-      "situation": "Vous êtes dans l'axe de la piste {runway}, à 3 NM du seuil, à {initial} ft et {arrival.speed} kt. Vous allez virer à {side}.",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initialNm} NM du seuil, à {initial} ft et {arrival.speed} kt. Vous allez virer à {side}.",
       "question": "Que faites-vous ?",
       "options": {
-        "echelon": { "text": "Je fais passer mes ailiers en échelon à {otherSide}, et je garde l'axe, l'altitude et la vitesse.", "explain": "Exact. Les ailiers sont du côté opposé au virage : personne ne vire vers un autre avion." },
-        "same-side": { "text": "Je fais passer mes ailiers en échelon à {side}, du côté du circuit.", "explain": "Vous allez virer à {side} : vous vireriez vers vos ailiers. L'échelon se place du côté opposé au virage." },
+        "echelon": { "text": "Je place mes ailiers en échelon à {otherSide}, et je garde l'axe, l'altitude et la vitesse.", "explain": "Exact. Les ailiers sont du côté opposé au virage : personne ne vire vers un autre avion." },
+        "same-side": { "text": "Je place mes ailiers en échelon à {side}, du côté du circuit.", "explain": "Vous allez virer à {side} : vous vireriez vers vos ailiers. L'échelon se place du côté opposé au virage." },
         "descend": { "text": "Je commence à descendre vers la piste.", "explain": "Le break se fait en palier, à {initial} ft. Vous descendrez à {pattern} ft en vent arrière." }
       },
       "ref": { "source": "afman-a10c", "where": "§ 3.24.3 à 3.24.5 : quatre avions au plus, les ailiers du côté opposé au break", "match": "adapted", "note": "Règle écrite pour le circuit tactique." },
@@ -1604,7 +1604,7 @@
         {
           "who": "pilot",
           "cue": "La patrouille est à l'initial. Annoncez-le pour tous, avec ce que vous allez faire.",
-          "when": "Ce message se passe dans l'axe, à 3 NM du seuil au plus, avant le break.",
+          "when": "Ce message se passe dans l'axe, à {initialNm} NM du seuil au plus, avant le break.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },

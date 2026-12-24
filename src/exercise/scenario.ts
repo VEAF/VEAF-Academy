@@ -4,7 +4,7 @@ import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
 import { drawConditions, runwayIntoWind, type Conditions } from './conditions'
-import { fromAxis, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
+import { fromAxis, NM_TO_M, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
 /** What changes from one flight to the next, besides the weather. */
 export interface Flight {
@@ -101,6 +101,8 @@ export interface Scenario {
   zone?: { corners: Point[]; ceilingFt: number }
   /** Highest altitude of the arrivals and departures. */
   transitMaxFt?: number
+  /** From the initial point to the threshold. */
+  initialM: number
   /** To look at the airfield: MSL. */
   overheadFt?: number
   chart?: ApproachChart
@@ -319,6 +321,8 @@ export function buildScenario(
   const arrival = exercise.arrival?.value
   const chart = approachChart(field, placeOn(field), ends)
   const points = Boolean(flight.points && chart && arrival?.points)
+  const mark = points ? chart!.initials.find((x) => x.runway === runwayName) : undefined
+  const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : INITIAL_M
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
   const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
@@ -354,6 +358,7 @@ export function buildScenario(
     ...(field.zoneCeilingFt && { ceiling: feet(field.zoneCeilingFt.value) }),
     ...(arrival && {
       overhead: feet(overheadFt!),
+      initialNm: (initialM / NM_TO_M).toFixed(1).replace('.0', '').replace('.', ','),
       wide: feet(aboveCircuit(arrival.overheadFt)),
       cruise: feet(aboveCircuit(arrival.cruiseFt)),
     }),
@@ -393,6 +398,7 @@ export function buildScenario(
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
+    initialM,
     overheadFt,
     chart,
     points,
@@ -554,6 +560,8 @@ export const phaseOf = (s: Scenario, name: PhaseName) => must(s.aircraft.phases[
 export const magnetic = (s: Scenario, trueDeg: number) =>
   norm360(trueDeg - s.airfield.magneticVariationDeg.value)
 
+/** Usual place of the initial point, from the threshold. By the reporting points, it is the one of the chart. */
+const INITIAL_M = 3 * NM_TO_M
 /** Distance between the centre line and the holding point where the exercise starts. */
 export const HOLDING_POINT_M = 75
 const HOLDING_ALONG_M = 20

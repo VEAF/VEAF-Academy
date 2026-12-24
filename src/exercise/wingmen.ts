@@ -99,9 +99,9 @@ const MOST_KT = 30
 const FORMATION_BANK_DEG = 60
 const LEVEL_FPM = 4000
 
-/** Before the break: along the runway, and all around when the flight has to come back. Nobody then turns towards somebody else. */
+/** Before the break: along the runway, on the way of the chart to the initial point, which leaves no time after it, and all around when the flight has to come back. Nobody then turns towards somebody else. */
 const inEchelon = (s: Scenario, { flight, orders }: Leader) =>
-  isComingBack(orders) || reached(s, flight, orders, 'initial') || reached(s, flight, orders, 'breakPoint')
+  isComingBack(orders) || orders.toInitial === 'entry' || reached(s, flight, orders, 'initial') || reached(s, flight, orders, 'breakPoint')
 
 /** Two aircraft that land together: from the downwind leg on, the wingman is on the side of its half of the runway. */
 const landsTogether = (s: Scenario, { flight, orders }: Leader) => s.wingmen === 1 && (legNow(s, flight) === 'downwind' || orders.gearDown)

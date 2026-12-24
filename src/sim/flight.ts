@@ -60,7 +60,7 @@ export interface Orders {
     | { mode: 'heading'; deg: number }
     | { mode: 'line'; axis: Axis }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
-    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number }
+    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number }
     /** In the air: go there, then turn around that place. */
     | Orbit
     | FullTurn
@@ -79,6 +79,11 @@ export interface Orders {
   rotateKt: number
   /** For a turn tighter than usual. Absent: the bank of the circuit. */
   bankDeg?: number
+  /**
+   * On its way to the initial point: `entry`, along the way of the chart from a reporting point; `back`, around again above
+   * the circuit; `away`, from above the airfield. The aircraft itself does nothing with it.
+   */
+  toInitial?: 'entry' | 'back' | 'away'
 }
 
 export interface FlightState extends Point {
@@ -219,7 +224,7 @@ function aroundPlace(state: FlightState, { turn, first, ...last }: Omit<Orbit, '
 
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
   if (orders.lateral.mode === 'track' || orders.lateral.mode === 'heading') return orders.lateral.deg
-  if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : radius).deg
+  if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : (orders.lateral.aheadM ?? radius)).deg
   if (orders.lateral.mode === 'orbit') return aroundPlace(state, orders.lateral)
   if (orders.lateral.mode === 'fullTurn') {
     const over = state.turning?.sinceT === orders.lateral.sinceT && !isTurning(state)

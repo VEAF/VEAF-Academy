@@ -5,7 +5,7 @@ export interface Named extends Point {
   name: string
 }
 
-/** A way in or out, drawn from its courses: a picture, no aircraft follows it. */
+/** A way in or out, drawn from its courses. An aircraft that comes for a break follows the way in: see `entryRoute`. */
 export interface ChartRoute {
   points: Point[]
   /** Magnetic course of the leg between the reporting point and the runway line. */
@@ -19,7 +19,7 @@ export interface ApproachChart {
   zone: Point[]
   /** `said`: its name on the radio. `runways`: those an aircraft may come to from there. */
   points: (Named & { said: string; runways: string[] })[]
-  initials: Named[]
+  initials: (Named & { runway: string })[]
   entries: ChartRoute[]
   exits: ChartRoute[]
 }

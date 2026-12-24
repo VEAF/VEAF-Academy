@@ -544,7 +544,10 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **Sans la météo ni les autres avions**, rien ne donne la piste : les quatre points conviennent. L'app conseille le plus proche, dans le bloc météo et après une erreur, mais pas en examen blanc. Le pilote passe ensuite verticale terrain, pour voir la manche à air.
 - **L'altitude** : 2 000 ft MSL au plus, comme sur la carte. Seule la verticale terrain se fait à 3 000 ft MSL, au-dessus du plafond de la zone (décision de la VEAF). L'avion y reste s'il fait ensuite un break, et descend vers l'initial.
 - **Le trajet d'arrivée** commence à 20 NM. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 200 kt dès le point : de là, il ne reste que 7 NM.
-- **Après le point**, il vole comme les autres arrivées. Il ne suit pas la route de la carte jusqu'à l'axe : elle rejoint la finale trop près du seuil pour ces virages. Pour un break, il s'éloigne d'abord, pour être dans l'axe à 3 NM du seuil.
+- **Après le point**, il vole comme les autres arrivées, sauf pour un break.
+- **Pour un break**, il suit le trait plein de la carte jusqu'à l'axe, puis passe par l'initial de la carte, à 2,3 NM du seuil 07 et 2,4 NM du seuil 25 (demande de la VEAF). Il y passe son message, au lieu de 3 NM.
+- Le virage vers l'axe se fait à 45° d'inclinaison, au lieu de 30° : avec 30°, l'avion serait encore en virage à l'initial. Le 45° est à valider. Les ailiers passent en échelon dès cette route : après l'initial, il ne reste que 32 secondes avant le break.
+- **Pour un break après la verticale terrain**, il part du côté opposé au circuit, à 45° d'inclinaison lui aussi, puis revient dans l'axe. Il ne traverse pas le circuit.
 - **Au départ**, il garde l'axe, puis suit la route de la carte vers le point.
 - **Le message au point** se passe de 1,5 NM avant à 1,5 NM après. Le point le plus proche est le bon.
 - **Dans les données** : deux étapes prennent la place de l'arrivée, et deux celle du départ (`points.instead`). Une phrase demande un choix par point avec `eachPoint`. Les noms viennent du terrain.

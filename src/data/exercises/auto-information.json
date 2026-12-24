@@ -576,6 +576,7 @@
     {
       "id": "join-initial",
       "chart": true,
+      "onTheWay": [{ "do": "followEntry" }],
       "decideAt": "nearField",
       "options": [
         { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
@@ -605,7 +606,7 @@
         { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 30 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, dans l'axe, jusqu'au break." } }],
+      "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break." } }],
       "next": "break"
     },
     {
@@ -618,7 +619,7 @@
         { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 25 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, dans l'axe, jusqu'au break." } }],
+      "calls": [{ "opens": "now", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break." } }],
       "next": "break"
     },
     {

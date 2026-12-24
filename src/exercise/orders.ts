@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, KT_TO_MS, norm360, onAxis, type Point } from '../sim/geo'
-import { aboveCircuitFt, initialTime, waitingTurn, wayTo, wideTurn } from './arrival'
+import { aboveCircuitFt, entryRoute, initialTime, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn } from './arrival'
 import { breakBankDeg, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
@@ -76,10 +76,8 @@ export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData,
   return to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd]
 }
 
-/** Almost a break, but the others must not take it for one. */
-const TIGHT_DEG = 45
 /** On its way back to the initial point, above the circuit: nobody follows this aircraft to the runway. */
-export const isComingBack = ({ bankDeg }: Orders): boolean => bankDeg === TIGHT_DEG
+export const isComingBack = ({ toInitial }: Orders): boolean => toInitial === 'back'
 /** The aircraft needs this much room to turn into an exit. */
 const EXIT_M = 40
 /** The aircraft stops there, clear of the runway: past the holding point. */
@@ -123,10 +121,23 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         vertical: { mode: 'altitude', ft: s.patternAltitudeFt, fpm: p.climbFpm },
       }
     case 'tighten':
-      return { ...before, bankDeg: TIGHT_DEG }
+      return { ...before, bankDeg: TIGHT_DEG, toInitial: 'back' }
     case 'leg':
-      return { ...before, bankDeg: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
+      return { ...before, bankDeg: undefined, toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
+    case 'followEntry': {
+      if (before.toInitial === 'entry') return before
+      const lateral = entryRoute(s, state, before)
+      if (!lateral) return before
+      return giveOrders(s, state, { ...before, bankDeg: TIGHT_DEG, toInitial: 'entry', lateral }, [{ do: 'speed', phase: 'arrival' }, { do: 'climbToInitial' }])
+    }
     case 'goTo': {
+      // Already on the way of the chart, or about to be.
+      const route = order.place === 'initial' ? giveOrder(s, state, before, { do: 'followEntry' }) : before
+      if (route.toInitial === 'entry') return route
+      if (order.timed && s.points) {
+        const away = wayAway(s, state)
+        return { ...before, bankDeg: TIGHT_DEG, toInitial: 'away', lateral: { mode: 'path', points: away, arriveT: initialTime(s, state, away, TIGHT_DEG) } }
+      }
       const points = wayTo(s, state, order.place, intent)
       return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: initialTime(s, state, points) }) } }
     }
@@ -138,7 +149,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, lateral: { mode: 'track', deg: trackOf(state, s.world.wind) } }
     case 'break': {
       const bankDeg = breakBankDeg(s.aircraft)
-      return { ...before, bankDeg, lateral: downwindLine(s, s.aircraft.breakTurn!.value.spacingM) }
+      return { ...before, bankDeg, toInitial: undefined, lateral: downwindLine(s, s.aircraft.breakTurn!.value.spacingM) }
     }
     case 'lastTurn': {
       if (!s.aircraft.lastTurn) throw new Error(`No last turn for ${s.aircraft.id}`)

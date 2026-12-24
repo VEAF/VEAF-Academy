@@ -156,8 +156,28 @@ export function pointAhead(s: Scenario, state: FlightState, { lateral }: Orders)
   return undefined
 }
 
-/** Usual place of the initial point, from the threshold. */
-export const INITIAL_M = 3 * NM_TO_M
+/** Tighter than usual on the way to the initial point: from the chart to the runway line, or to turn back above the circuit. */
+export const TIGHT_DEG = 45
+
+/**
+ * From a reporting point to the initial point, along the way of the chart. Nothing: the aircraft does not come from a
+ * point that serves this runway, or it has already looked at the airfield from above.
+ */
+export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Extract<Orders['lateral'], { mode: 'path' }> | undefined {
+  const ahead = pointAhead(s, state, orders)
+  if (!ahead) return undefined
+  const index = s.airfield.visualRoutes!.entries.value.findIndex((x) => x.point === ahead.point.name && x.runway === s.runway)
+  const turn = s.chart!.entries[index]?.points[1]
+  if (!turn) return undefined
+  const { x, y } = ahead.point
+  const angle = Math.abs(turnTo((Math.atan2(turn.x - x, turn.y - y) * 180) / Math.PI, s.world.runway.deg))
+  return {
+    mode: 'path',
+    points: [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }, turn, at(s, 0, 0)],
+    // Just what this turn needs: earlier, the aircraft would still be coming to the line at the initial point.
+    aheadM: turnRadius(phaseOf(s, 'arrival').speedKt, TIGHT_DEG) * Math.tan((angle * Math.PI) / 360),
+  }
+}
 /** Along the runway line before the initial point: that close to it, and to its direction. */
 const LINED_UP = { m: 100, deg: 5 }
 /** Where a way to the initial point may meet the runway line, and how far aside it may begin. */
@@ -165,16 +185,16 @@ const MEETS_M = [-8000, -10_000, -12_000, -14_000, -16_000]
 const ASIDE_M = [0, 5000, -5000, 8000, -8000]
 
 /** Along these points, in level flight, at the speed of an arrival. */
-function levelAlong(s: Scenario, state: FlightState, points: Point[]): Orders {
+function levelAlong(s: Scenario, state: FlightState, points: Point[], bankDeg?: number): Orders {
   const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'arrival')
-  return { lateral: { mode: 'path', points }, power: 'speed', speedKt, flapsDeg, gearDown, rotateKt: Infinity, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }
+  return { lateral: { mode: 'path', points }, power: 'speed', speedKt, flapsDeg, gearDown, bankDeg, rotateKt: Infinity, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }
 }
 
 /** Along the runway line, before the initial point. */
 function isLinedUp(s: Scenario, state: FlightState): boolean {
   const { along, out } = inCircuit(s, state)
   const off = Math.abs(turnTo(state.headingDeg, headingForTrack(s.world.runway.deg, state.speedKt, s.world.wind)))
-  return along <= -INITIAL_M && Math.abs(out) < LINED_UP.m && off < LINED_UP.deg
+  return along <= -s.initialM && Math.abs(out) < LINED_UP.m && off < LINED_UP.deg
 }
 
 /** Does this way bring the aircraft along the runway line before the initial point, without coming back through the control zone? */
@@ -193,12 +213,12 @@ function linesUp(s: Scenario, state: FlightState, points: Point[]): boolean {
 }
 
 /** The second when this way brings the aircraft to the initial point. */
-export function initialTime(s: Scenario, state: FlightState, points: Point[]): number | undefined {
-  const orders = levelAlong(s, state, points)
+export function initialTime(s: Scenario, state: FlightState, points: Point[], bankDeg?: number): number | undefined {
+  const orders = levelAlong(s, state, points, bankDeg)
   let linedUp = false
   for (let now = state; now.t < state.t + LONGEST_S; now = fly(now, orders, s.world)) {
     linedUp ||= isLinedUp(s, now)
-    if (linedUp && inCircuit(s, now).along >= -INITIAL_M) return now.t
+    if (linedUp && inCircuit(s, now).along >= -s.initialM) return now.t
   }
   return undefined
 }
@@ -214,6 +234,13 @@ export const atInitialDescent = (s: Scenario, state: FlightState, { lateral }: O
   lateral.mode === 'path' && state.t >= (lateral.arriveT ?? Infinity) - descentS(s, state)
 
 const lengthOf = (points: Point[]) => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y), 0)
+
+const AWAY_SIDE_M = 6000
+/** By the reporting points, from above the airfield to the initial point: away from the circuit, on its other side. */
+export function wayAway(s: Scenario, { x, y }: FlightState): Point[] {
+  // Straight away from it first: turning towards the line, the aircraft would take the end of it for its way.
+  return [{ x, y }, at(s, 0, -AWAY_SIDE_M), at(s, -LINE_UP_M + 3000, -AWAY_SIDE_M), at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)]
+}
 
 /** The way there from here. It goes around the circuit, never through it. `named`: what the pilot announced. */
 export function wayTo(s: Scenario, state: FlightState, place: Place, named?: string): Point[] {

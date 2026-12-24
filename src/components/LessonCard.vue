@@ -40,7 +40,7 @@ const turn = () => window.getSelection()?.isCollapsed === false || (turned.value
           </div>
           <p class="px-3 pt-2">{{ interpolate(card.pause.gist) }}</p>
         </template>
-        <dl v-else class="scrolls grid min-h-0 flex-1 content-start gap-1 overflow-y-auto px-3 pt-1 text-[0.9375rem] leading-snug" tabindex="0">
+        <dl v-else class="scrolls grid min-h-0 flex-1 content-start gap-1 overflow-y-auto px-3 pt-1 text-[0.9375rem] leading-[1.3] [scrollbar-width:thin]" tabindex="0">
           <div>
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.doing }}</dt>
             <dd>{{ interpolate(card.pause.doing) }}</dd>

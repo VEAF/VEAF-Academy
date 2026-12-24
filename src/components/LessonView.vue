@@ -16,6 +16,7 @@ import FlightDisplay from './FlightDisplay.vue'
 import CircuitBox from './CircuitBox.vue'
 import LessonCards from './LessonCards.vue'
 import LessonSpread from './LessonSpread.vue'
+import { useStored } from './useStored'
 import RadioLog from './RadioLog.vue'
 import TimeBar from './TimeBar.vue'
 import { useChart } from './useChart'
@@ -31,6 +32,7 @@ const chart = useChart(s, () => session.value.route)
 const player = usePlayer()
 const { keys } = useSettings()
 const heading = ref<HTMLElement>()
+const log = useStored('lesson-log', ['open', 'closed'])
 const panelCards = ref<HTMLElement>()
 
 /** The whole flight, known from the beginning: any moment of it can be flown again. */
@@ -177,16 +179,16 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     </div>
 
     <!-- On a low screen, the whole panel scrolls rather than a card without room for its text. -->
-    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper lg:overflow-y-auto">
+    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin] lg:overflow-y-auto">
       <!-- Read at the first pause. Then it folds, even in flight: the cards need the room. -->
       <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" class="shrink-0" />
 
       <h2 ref="heading" tabindex="-1" :class="flying ? 'sr-only' : 'px-4 pt-3 text-xl font-bold sm:px-5'">{{ title }}</h2>
       <template v-if="flying">
-        <p ref="panelCards" role="status" class="truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
+        <p ref="panelCards" role="status" class="shrink-0 truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
         <LessonCards
           :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining"
-          class="h-[27rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="again" @review="review"
+          :class="log === 'open' ? 'lg:h-125' : 'lg:h-auto lg:min-h-125 lg:flex-1'" class="h-[28rem] shrink-0 px-2 sm:px-3" @listen="again" @review="review"
         />
         <div class="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5">
           <!-- One button for both: it keeps the focus. -->
@@ -200,20 +202,20 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
           </div>
         </div>
       </template>
-      <div v-else class="grid flex-1 content-start gap-2 px-4 py-3 sm:px-5">
+      <div v-else class="grid content-start gap-2 px-4 py-3 sm:px-5" :class="log === 'closed' && 'flex-1'">
         <p class="mb-1">{{ ui.lesson.overHint }}</p>
         <button type="button" class="btn-main" @click="emit('yours')">{{ ui.lesson.yours }}</button>
         <button type="button" class="btn-second" @click="emit('again')">{{ ui.lesson.again }}</button>
       </div>
 
-      <!-- The cards already give the messages: the log opens on demand. -->
-      <details class="group shrink-0 border-t border-line">
-        <summary class="flex min-h-11 cursor-pointer items-center justify-between px-4 text-sm font-bold sm:px-5">
+      <!-- The room that is left: on a low screen, two messages. -->
+      <section class="flex flex-col border-t border-line" :class="log === 'open' ? 'lg:flex-1' : 'shrink-0'">
+        <button type="button" class="flex min-h-11 shrink-0 items-center justify-between px-4 text-sm font-bold sm:px-5 lg:min-h-9" :aria-expanded="log === 'open'" @click="log = log === 'open' ? 'closed' : 'open'">
           {{ ui.log.title }}
-          <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" class="group-open:rotate-180"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
-        </summary>
-        <div class="flex h-40 flex-col"><RadioLog compact :lines="session.log" @listen="listen" /></div>
-      </details>
+          <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" :class="log === 'open' && 'rotate-180'"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
+        </button>
+        <div v-if="log === 'open'" class="flex h-36 shrink-0 flex-col lg:h-auto lg:min-h-28 lg:flex-1"><RadioLog compact :lines="session.log" @listen="listen" /></div>
+      </section>
 
       <div class="flex shrink-0 flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>

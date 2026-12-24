@@ -6,6 +6,7 @@ import type { Point } from '../sim/geo'
 import { clamp } from '../sim/geo'
 import { format, ui } from '../ui'
 import LessonCard from './LessonCard.vue'
+import { wheelCounter } from './wheel'
 
 /** The cards of the lesson, piled up as it goes. Reading one again does not move the flight. */
 const props = defineProps<{
@@ -28,7 +29,7 @@ const last = ref(props.now)
 const landing = ref<number>()
 
 /** A new card shows its front for that long, then its explanation. */
-const FRONT_MS = 1500
+const FRONT_MS = 3500
 let turning: number | undefined
 const stopTurning = () => clearTimeout(turning)
 function show(i: number) {
@@ -52,24 +53,33 @@ function turn(side: boolean) {
   turned.value = side
 }
 
+/** The cards move as fast as the pilot goes through them: never slower than the next step. */
+const MOVE_MS = { slow: 400, fast: 60 }
+const moveMs = ref(MOVE_MS.slow)
+let movedAt = -Infinity
 const canGo = (by: number) => top.value + by === clamp(top.value + by, 0, last.value)
-const go = (by: number) => void (canGo(by) && show(top.value + by))
+/** As far as the pile goes. */
+function go(by: number) {
+  const to = clamp(top.value + by, 0, last.value)
+  if (to === top.value) return
+  const now = performance.now()
+  moveMs.value = clamp((now - movedAt) / Math.abs(by), MOVE_MS.fast, MOVE_MS.slow)
+  movedAt = now
+  show(to)
+}
 
-/** A wheel gives many small moves for one gesture: one card at a time. */
-const WHEEL_MS = 250
-let wheelAt = 0
+const cardsOfWheel = wheelCounter()
+/** The gesture that ends a long explanation does not change the card at once. */
+const TEXT_MS = 250
+let textAt = -Infinity
 function onWheel(event: WheelEvent) {
-  const by = Math.sign(event.deltaY)
-  if (!by || event.ctrlKey) return
+  if (!event.deltaY || event.ctrlKey) return
   const text = event.target instanceof Element ? event.target.closest('.scrolls') : null
-  // A long explanation scrolls first. The gesture that ends it does not change the card.
-  const room = text && (by > 0 ? text.scrollHeight - text.clientHeight - text.scrollTop : text.scrollTop)
-  if (room && room > 1) return void (wheelAt = event.timeStamp)
-  if (!canGo(by)) return
+  const room = text && (event.deltaY > 0 ? text.scrollHeight - text.clientHeight - text.scrollTop : text.scrollTop)
+  if (room && room > 1) return void (textAt = event.timeStamp)
+  // At both ends too: the page under the pile does not move.
   event.preventDefault()
-  const quiet = event.timeStamp - wheelAt > WHEEL_MS
-  wheelAt = event.timeStamp
-  if (quiet) go(by)
+  if (event.timeStamp - textAt > TEXT_MS) go(cardsOfWheel(event))
 }
 /** From anywhere on the page, but not from what already uses these keys. */
 function onKey(event: KeyboardEvent) {
@@ -92,7 +102,7 @@ const pile = computed(() => props.cards.map((card, i) => ({ card, i, depth: top.
 
 <template>
   <section :aria-label="ui.lesson.cards" class="flex flex-col">
-    <div class="pile relative min-h-0 flex-1" @wheel="onWheel">
+    <div class="pile relative min-h-0 flex-1" :style="{ '--move': `${moveMs}ms` }" @wheel="onWheel">
       <div v-for="{ card, i, depth } in pile" :key="i" class="place" :class="{ landing: landing === i, under: depth > 0 }" :style="{ '--depth': depth, '--side': i % 2 ? 1 : -1, zIndex: UNDER - depth }" :inert="depth > 0">
         <LessonCard
           :scenario="scenario" :card="card" :n="i + 1" :circuit="circuit" :marked="marks[i]!" :here="explaining && now === i" :turned="depth === 0 && turned" class="h-full"
@@ -111,10 +121,11 @@ const pile = computed(() => props.cards.map((card, i) => ({ card, i, depth: top.
 <style scoped>
 .place {
   position: absolute;
-  inset: 1.4rem 0.6rem 0.4rem;
+  /* The room for the edges of the cards under it, which lean. */
+  inset: 2.35rem 0.6rem 0.4rem;
   transform-origin: 50% 100%;
   transform: translateY(calc(var(--depth) * -0.4rem)) rotate(calc(var(--depth) * var(--side) * 0.9deg));
-  transition: transform 0.4s;
+  transition: transform var(--move);
 }
 .under { filter: brightness(calc(1 - var(--depth) * 0.04)); }
 .landing { animation: land 0.45s ease-out; }

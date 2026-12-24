@@ -770,7 +770,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   L'endroit concerné est mis en valeur sur la carte.
 - Au recto, un gros titre, une image de ce moment et une phrase de résumé.
   L'explication est au verso.
-  La fiche se retourne seule après une seconde et demie, ou tout de suite sur un clic.
+  La fiche se retourne seule après trois secondes et demie, ou tout de suite sur un clic.
 - Les fiches s'empilent, et le pilote les parcourt avec des boutons, la roulette ou les flèches du clavier.
   Relire une fiche ne déplace pas le vol ; « Revoir ce moment » y ramène l'avion.
 - « Continuer » relance le vol.
@@ -804,7 +804,10 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Au téléphone**, la page va à la fiche quand le vol se fige, et à la carte quand il repart.
 - **Les cadrans** portent un repère rose : la valeur que le pilote vise.
   Pendant une pause en vol, ils montrent déjà ce que la fiche explique.
-- **Le journal radio** est replié, car les fiches donnent déjà les messages.
+- **Le journal radio** est ouvert sous les fiches, et prend la place qui reste.
+  Le pilote peut le replier : l'app retient ce choix.
+- **La roulette** : un cran, une fiche, aussi vite qu'on la roule (`wheel.ts`).
+  Un pavé tactile avance d'une fiche tous les 100 pixels.
 - **La phrase affichée** avant un message vient de l'exercice.
   Elle n'est pas écrite dans la leçon, donc elle est toujours celle que l'app va dire.
 - **L'app parle au bon endroit** : elle n'utilise pas l'avance permise au pilote sur certains messages.

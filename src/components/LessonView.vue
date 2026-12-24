@@ -28,6 +28,7 @@ const chart = useChart(s, () => session.value.route)
 const player = usePlayer()
 const { keys } = useSettings()
 const heading = ref<HTMLElement>()
+const panel = ref<HTMLElement>()
 
 /** The whole flight, known from the beginning: any moment of it can be flown again. */
 const film = engine.lessonFilm(lesson, s)
@@ -131,6 +132,8 @@ const title = computed(() => (flying.value ? pause.value.title : ui.lesson.over)
 // Whoever uses the keyboard or a screen reader follows the lesson: the new explanation. On the time bar, they stay there.
 watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value}`, async () => {
   await nextTick()
+  // From one explanation to another by the time bar: each is read from its beginning.
+  if (panel.value) panel.value.scrollTop = 0
   if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'range') return
   if (session.value.explaining || !flying.value) heading.value?.focus({ preventScroll: true })
 })
@@ -146,11 +149,12 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
-      <WeatherMessage :scenario="s" :on-ground="session.flight.onGround" />
+      <!-- Read at the first pause. Then it folds, even in flight: the explanations need the room. -->
+      <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" />
 
-      <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
+      <div ref="panel" class="min-h-0 px-4 py-3 sm:px-5 lg:overflow-y-auto">
         <p v-if="flying" class="text-sm text-ink-soft">{{ lesson.title }} · {{ format(ui.lesson.count, { n: Math.max(session.reached, 1), total: lesson.pauses.length }) }}</p>
-        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
+        <h2 ref="heading" tabindex="-1" class="mb-2 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="!flying">
           <p class="mb-3">{{ ui.lesson.overHint }}</p>
@@ -159,7 +163,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
             <button type="button" class="btn-second" @click="emit('again')">{{ ui.lesson.again }}</button>
           </div>
         </template>
-        <dl v-else-if="session.explaining" class="grid gap-3 text-lg">
+        <dl v-else-if="session.explaining" class="grid gap-2">
           <div>
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.doing }}</dt>
             <dd>{{ s.interpolate(pause.doing) }}</dd>
@@ -176,7 +180,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
         <p v-else role="status" class="text-ink-soft">{{ paused ? `${ui.pause.on} ${ui.lesson.pauseHint}` : ui.lesson.flying }}</p>
       </div>
 
-      <RadioLog :lines="session.log" @listen="listen" />
+      <RadioLog compact :lines="session.log" @listen="listen" />
 
       <div v-if="flying" class="z-10 flex flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
         <!-- One button for both: it keeps the focus. -->

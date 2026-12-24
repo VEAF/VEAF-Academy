@@ -34,7 +34,7 @@ export interface Message {
   intent?: string | null
   /** The place it gives, behind another aircraft. Right or wrong depends on where they are: see `turnProblem`. */
   turn?: string
-  /** The labels it is made of, when the pilot composed it and it is wrong. */
+  /** The labels it is made of, when the pilot composed it and it is not one of the right sentences. */
   parts?: string[]
   problems?: Problems
   /** Right, but with something useless in it: why. */

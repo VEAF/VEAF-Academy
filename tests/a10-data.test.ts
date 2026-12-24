@@ -29,7 +29,7 @@ describe('Kobuleti and A-10C data', () => {
   })
   it('flies the circuit 1 000 ft above the ground', () => {
     expect(field.patternHeightFt.value).toBe(1000)
-    expect(loadScenario('auto-information').patternAltitudeFt).toBe(1060)
+    expect(loadScenario('auto-information').patternAltitudeFt).toBe(1000)
   })
   it('keeps each phase within the speed limits of its flaps and gear', () => {
     const gear = plane.gear.value

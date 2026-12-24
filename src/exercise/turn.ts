@@ -7,7 +7,7 @@
 import type { PilotLine } from '../data/schema'
 import { isTurning, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
 import { KT_TO_MS, norm360, turnTo } from '../sim/geo'
-import { inCircuit, planeNames as names, type Scenario } from './scenario'
+import { inCircuit, planeNames as names, turnsAtM, type Scenario } from './scenario'
 
 /** An aircraft, as the others name it. */
 export interface Seen {
@@ -42,7 +42,7 @@ export function onCrosswind(s: Scenario, flight: FlightState): boolean {
 }
 
 /** The base leg begins as far behind the threshold as the downwind leg is from the runway: see `baseTurn`. */
-const baseBehind = (s: Scenario, out: number) => Math.max(out, s.spacingM)
+const baseBehind = (s: Scenario, out: number) => turnsAtM(s, Math.max(out, s.spacingM))
 
 /** Metres to fly before the turn to the base leg, from a place on the downwind leg. */
 export function beforeBase(s: Scenario, flight: FlightState): number {

@@ -464,7 +464,7 @@
           "explain": "Vous êtes maintenant loin de la piste, et vous sortez du circuit. Vous risquez de perdre la piste de vue."
         }
       },
-      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 200 kt en début de vent arrière, 30° d'inclinaison au maximum", "match": "adapted" },
+      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "adapted" },
       "radio": [
         {
           "who": "pilot",
@@ -498,22 +498,23 @@
       ]
     },
     "abeam": {
-      "title": "Travers du seuil",
-      "situation": "Vous êtes en vent arrière à {pattern} ft et {downwind.speed} kt. Le seuil de la piste {runway} est par le travers, à votre {side}.",
+      "title": "Fin de vent arrière",
+      "situation": "Vous êtes en vent arrière à {pattern} ft et {downwind.speed} kt. Le seuil de la piste {runway} est par le travers, à votre {side}. La base est encore loin.",
       "question": "Que faites-vous ?",
       "options": {
         "configure": {
-          "text": "Je sors le train et je ralentis vers {approach.speed} kt. Sous {flaps.fullLimit} kt, je sors les volets sur {approach.flaps}. Je garde {pattern} ft.",
-          "explain": "Exact. {approach.speed} kt une fois le train et les volets sortis. Les volets attendent {flaps.fullLimit} kt. La descente viendra en finale."
+          "text": "Je garde {downwind.speed} kt, puis je ralentis le plus tard possible : train sous {gear.limit} kt, volets sur {approach.flaps} sous {flaps.fullLimit} kt, et {approach.speed} kt juste avant la base.",
+          "explain": "Exact. Vous êtes à la bonne vitesse en fin de vent arrière, et vous n'avez gêné personne derrière vous. La descente viendra en finale."
         },
         "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
         "turn-now": {
           "text": "Je réduis les gaz et je vire tout de suite vers la piste.",
           "explain": "Vous arrivez trop haut et trop près : il ne reste pas de distance pour la finale. Attendez que le seuil soit à 45° derrière vous."
         },
-        "unchanged": { "text": "Je ne change rien jusqu'au virage en base.", "explain": "Vous restez à {downwind.speed} kt, train rentré. Il faudra ralentir et tout sortir plus tard, en peu de temps." }
+        "unchanged": { "text": "Je garde {downwind.speed} kt, et je ralentirai une fois en base.", "explain": "Vous restez à {downwind.speed} kt, train rentré. Il faudra ralentir et tout sortir en virage, en peu de temps. Soyez prêt juste avant la base." },
+        "early": { "text": "Je ralentis tout de suite vers {approach.speed} kt, et je sors le train et les volets.", "explain": "Trop tôt : vous finissez tout le vent arrière à {approach.speed} kt, et ceux qui sont derrière vous vous rattrapent. Ralentissez le plus tard possible, pour être à la bonne vitesse en fin de vent arrière." }
       },
-      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 180 kt une fois le train et les volets sortis", "match": "adapted" },
+      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 180 kt une fois le train et les volets sortis", "match": "adapted", "note": "Ralentir le plus tard possible est une décision de la VEAF, sans document publié." },
       "silence": "Pas de message ici, sauf un 360 de retardement si la base ou la finale ne se libère pas à temps.",
       "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale alors qu'il y est encore. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
       "radio": [
@@ -595,7 +596,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
-          "text": "Je vire à {side} pour finir dans l'axe, je sors les volets sur {final.flaps} et je ralentis vers {final.speed} kt.",
+          "text": "Je vire à {side} pour finir dans l'axe, je sors les volets sur {final.flaps}, j'ouvre les aérofreins à {brakes} %, et je ralentis vers {final.speed} kt.",
           "explain": "Exact. On commence le virage bien avant l'axe : à cette vitesse, il est large. Dans l'axe, on descend sur une pente d'environ 3°."
         },
         "late": {
@@ -606,7 +607,8 @@
           "text": "Je vire à {side}, et je reprends {downwind.speed} kt pour avoir de la marge.",
           "explain": "Vous dépassez la limite des volets, {flaps.fullLimit} kt. Trop vite en finale, vous vous posez trop loin. Tenez {final.speed} kt."
         },
-        "too-slow": { "text": "Je vire à {side} et je ralentis au maximum pour me poser court.", "explain": "L'avion décroche, près du sol. Tenez {final.speed} kt en finale." }
+        "too-slow": { "text": "Je vire à {side} et je ralentis au maximum pour me poser court.", "explain": "L'avion décroche, près du sol. Tenez {final.speed} kt en finale." },
+        "no-brakes": { "text": "Je vire à {side}, volets sur {final.flaps} et {final.speed} kt, sans toucher aux aérofreins.", "explain": "Les aérofreins sont restés rentrés. En finale, cet avion vole avec les aérofreins ouverts à {brakes} %." }
       },
       "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 140 kt en finale", "match": "adapted" },
       "radio": [
@@ -1088,11 +1090,11 @@
     },
     "overhead": {
       "title": "Verticale terrain",
-      "situation": "Vous passez au-dessus du terrain, à {overhead} ft. Le circuit est plus bas, à {pattern} ft. Vous voyez la manche à air.",
+      "situation": "Vous passez à droite du terrain, à {overhead} ft : la piste est à votre gauche, de votre côté. Le circuit est plus bas, à {pattern} ft. Vous voyez la manche à air.",
       "question": "Que faites-vous ?",
       "options": {
         "look": {
-          "text": "Je reste au-dessus du circuit, je regarde la manche à air et je choisis la piste face au vent.",
+          "text": "Je reste au-dessus du circuit, je garde la piste à ma gauche, je regarde la manche à air et je choisis la piste face au vent.",
           "explain": "Exact. La flèche de la carte montre d'où vient le vent. Il vient du {windDeg}° : la piste en service est la {runway}."
         },
         "descend": {
@@ -1175,7 +1177,7 @@
       "question": "Par où passez-vous ?",
       "options": {
         "above": {
-          "text": "Je prends un virage large au-dessus du circuit, à {wide} ft, du même côté que lui.",
+          "text": "Je prends un virage large au moins 1 000 ft au-dessus du circuit, du même côté que lui.",
           "explain": "Exact. Le virage vous amène au début de vent arrière, et vous gardez tout le circuit en vue. Vous descendrez en fin de virage."
         },
         "to-base": { "text": "Je coupe au plus court, vers la base.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le début de vent arrière." },
@@ -1188,7 +1190,7 @@
     },
     "enter-downwind": {
       "title": "Au-dessus du circuit",
-      "situation": "Vous êtes dans le virage large, à {wide} ft. Vous voyez tout le circuit. La descente commence bientôt.",
+      "situation": "Vous êtes dans le virage large, au moins 1 000 ft au-dessus du circuit. Vous voyez tout le circuit. La descente commence bientôt.",
       "question": "Que faites-vous avant de descendre ?",
       "options": {
         "look": {
@@ -1239,11 +1241,11 @@
     },
     "delay": {
       "title": "360 de retardement",
-      "situation": "Vous avez annoncé un 360 de retardement. Vous êtes à {wide} ft, au-dessus du circuit.",
+      "situation": "Vous avez annoncé un 360 de retardement. Vous êtes au moins 1 000 ft au-dessus du circuit.",
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
-          "text": "Je fais un tour complet à {wide} ft, du côté du circuit, et je garde l'autre avion en vue.",
+          "text": "Je fais un tour complet en palier, du côté du circuit, et je garde l'autre avion en vue.",
           "explain": "Exact. Vous refaites un tour au-dessus de tout le monde. Vous jugerez à nouveau avant de descendre."
         },
         "descend": {
@@ -1386,7 +1388,7 @@
     },
     "descend-downwind": {
       "title": "Descente en fin de virage",
-      "situation": "Il y a la place. Vous êtes à {wide} ft, dans le virage large.",
+      "situation": "Il y a la place. Vous êtes dans le virage large, au moins 1 000 ft au-dessus du circuit.",
       "question": "Comment descendez-vous ?",
       "options": {
         "end-of-turn": {
@@ -1492,11 +1494,12 @@
       "question": "Que faites-vous ?",
       "options": {
         "stable": {
-          "text": "Je sors les volets sur {final.flaps}, je ralentis vers {final.speed} kt, et je descends sur une pente de 3°.",
+          "text": "Je sors les volets sur {final.flaps}, j'ouvre les aérofreins à {brakes} %, je ralentis vers {final.speed} kt, et je descends sur une pente de 3°.",
           "explain": "Exact. Une longue finale se vole comme les autres : même vitesse, même pente."
         },
         "too-fast": { "text": "Je reprends {downwind.speed} kt pour aller plus vite jusqu'à la piste.", "explain": "Vous dépassez la limite des volets, {flaps.fullLimit} kt. Tenez {final.speed} kt." },
-        "too-slow": { "text": "Je ralentis au maximum pour me poser court.", "explain": "L'avion décroche. Tenez {final.speed} kt en finale." }
+        "too-slow": { "text": "Je ralentis au maximum pour me poser court.", "explain": "L'avion décroche. Tenez {final.speed} kt en finale." },
+        "no-brakes": { "text": "Je sors les volets sur {final.flaps}, je ralentis vers {final.speed} kt, et je laisse les aérofreins rentrés.", "explain": "Les aérofreins sont restés rentrés. En finale, cet avion vole avec les aérofreins ouverts à {brakes} %." }
       },
       "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 140 kt en finale", "match": "adapted" },
       "radio": [
@@ -1538,7 +1541,7 @@
       "situation": "Vous avez annoncé l'initial {runway} pour un break main {side}.",
       "question": "Comment rejoignez-vous l'initial ?",
       "options": {
-        "line-up": { "text": "Je rejoins l'axe de la piste loin du seuil, à {initial} ft et {arrival.speed} kt, train et volets rentrés.", "explain": "Exact. L'initial est plus haut que le circuit : vous y descendrez après le break." },
+        "line-up": { "text": "Je rejoins l'axe de la piste loin du seuil. J'entre dans la zone à {transit} ft au plus, et je passe l'initial à {initial} ft et {arrival.speed} kt, train et volets rentrés.", "explain": "Exact. Vous descendez aux abords de la zone, pas avant. L'initial est plus haut que le circuit : vous rejoindrez {pattern} ft après le break." },
         "flaps-first": { "text": "Je sors déjà les volets pour me préparer.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. On sort tout après le break." },
         "to-downwind": { "text": "Je vais vers le début de vent arrière.", "explain": "C'est l'entrée normale du circuit, pas celle d'un break. Vous aviez annoncé l'initial." }
       },
@@ -1680,14 +1683,14 @@
     },
     "last-turn": {
       "title": "Dernier virage",
-      "situation": "Vous êtes en vent arrière à {pattern} ft, train sorti. Vous avez dépassé le seuil, sur votre {side}.",
+      "situation": "Vous êtes en vent arrière à {pattern} ft, train sorti. Le seuil est maintenant à 45° derrière vous, sur votre {side}.",
       "question": "Que faites-vous ?",
       "options": {
-        "turn": { "text": "Je vire à {side} jusqu'à l'axe, à 30° d'inclinaison, en descendant. Je finis ailes à plat à {lastTurnNm} NM du point de toucher, à {lastTurnHeight} ft du sol.", "explain": "Exact. Après un break, la base et la finale se font dans le même virage." },
+        "turn": { "text": "Je vire à {side} jusqu'à l'axe, à 30° d'inclinaison, en descendant. Je finis ailes à plat dans l'axe, sur une pente d'environ 3°.", "explain": "Exact. Le bon moment, c'est le seuil à 45° derrière vous, pas une distance. Après un break, la base et la finale se font dans le même virage." },
         "too-far": { "text": "Je continue tout droit pour avoir une longue finale.", "explain": "Vous vous éloignez de la piste. Ceux qui vous suivent doivent alors s'éloigner aussi." },
         "wrong-side": { "text": "Je vire à {otherSide}.", "explain": "Vous tournez le dos à la piste. Le circuit est main {side}." }
       },
-      "ref": { "source": "afman-a10c", "where": "§ 3.23.5 : ailes à plat en finale vers 300 ft au-dessus du sol, à 1 mile du point de toucher", "match": "adapted", "note": "Les 30° d'inclinaison viennent de la VEAF." },
+      "ref": { "source": "afh", "where": "Virage en base quand le seuil est à environ 45°", "match": "adapted", "note": "Décision de la VEAF : la règle vaut aussi pour le dernier virage après un break, sauf si la carte publie un circuit. L'AFMAN 11-2A-10C, volume 3, § 3.23.5, donne une finale plus courte : 300 ft, à 1 mile. Les 30° d'inclinaison viennent de la VEAF." },
       "radio": [
         {
           "who": "pilot",
@@ -1721,9 +1724,10 @@
       "situation": "Vous êtes au milieu du dernier virage. L'axe de la piste arrive vite.",
       "question": "Que faites-vous ?",
       "options": {
-        "stable": { "text": "Je finis le virage dans l'axe, je sors les volets sur {final.flaps} et je ralentis vers {final.speed} kt. Si ma finale n'est pas stable, je remets les gaz.", "explain": "Exact. Une piste occupée ou une finale instable : remise de gaz, sans insister." },
+        "stable": { "text": "Je finis le virage dans l'axe, je sors les volets sur {final.flaps}, j'ouvre les aérofreins à {brakes} %, et je ralentis vers {final.speed} kt. Si ma finale n'est pas stable, je remets les gaz.", "explain": "Exact. Une piste occupée ou une finale instable : remise de gaz, sans insister." },
         "too-fast": { "text": "Je reprends {downwind.speed} kt pour laisser de la place derrière moi.", "explain": "Vous dépassez la limite des volets, {flaps.fullLimit} kt, et vous vous poserez trop loin. L'écart est l'affaire de celui qui suit." },
-        "force": { "text": "Je pousse sur le manche pour me poser au plus tôt.", "explain": "Vous arrivez au sol avec une forte vitesse verticale, bien avant la piste. Gardez une pente régulière." }
+        "force": { "text": "Je pousse sur le manche pour me poser au plus tôt.", "explain": "Vous arrivez au sol avec une forte vitesse verticale, bien avant la piste. Gardez une pente régulière." },
+        "no-brakes": { "text": "Je finis le virage dans l'axe, volets sur {final.flaps} et {final.speed} kt, sans toucher aux aérofreins.", "explain": "Les aérofreins sont restés rentrés. En finale, cet avion vole avec les aérofreins ouverts à {brakes} %." }
       },
       "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : finale stable, sinon remise de gaz", "match": "adapted" },
       "silence": "Pas de message ici : vous avez déjà annoncé la finale."
@@ -1733,11 +1737,11 @@
       "situation": "Vos roues sont sur la piste. Vos ailiers sont encore en finale ou sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je garde ma ligne, je ralentis, et je dégage à la dernière bretelle.", "explain": "Exact. Vos ailiers ont ainsi plus de piste devant eux. Roulez sans traîner jusqu'à la dernière bretelle." },
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
         "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers." },
         "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le après le point d'attente." }
       },
-      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet." },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet." },
       "radio": [
         {
           "who": "pilot",

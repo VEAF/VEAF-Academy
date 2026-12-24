@@ -306,7 +306,7 @@
           "explain": "Vous êtes maintenant loin de la piste, et vous sortez du circuit. Vous risquez de perdre la piste de vue."
         }
       },
-      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 200 kt en début de vent arrière, 30° d'inclinaison au maximum", "match": "adapted" },
+      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "adapted" },
       "radio": [
         {
           "who": "pilot",
@@ -357,22 +357,23 @@
       ]
     },
     "abeam": {
-      "title": "Travers du seuil",
-      "situation": "Vous êtes en vent arrière à {pattern} ft et {downwind.speed} kt. Le seuil de la piste {runway} est par le travers, à votre {side}.",
+      "title": "Fin de vent arrière",
+      "situation": "Vous êtes en vent arrière à {pattern} ft et {downwind.speed} kt. Le seuil de la piste {runway} est par le travers, à votre {side}. La base est encore loin.",
       "question": "Que faites-vous ?",
       "options": {
         "configure": {
-          "text": "Je sors le train et je ralentis vers {approach.speed} kt. Sous {flaps.fullLimit} kt, je sors les volets sur {approach.flaps}. Je garde {pattern} ft.",
-          "explain": "Exact. {approach.speed} kt une fois le train et les volets sortis. Les volets attendent {flaps.fullLimit} kt. La descente viendra en finale."
+          "text": "Je garde {downwind.speed} kt, puis je ralentis le plus tard possible : train sous {gear.limit} kt, volets sur {approach.flaps} sous {flaps.fullLimit} kt, et {approach.speed} kt juste avant la base.",
+          "explain": "Exact. Vous êtes à la bonne vitesse en fin de vent arrière, et vous n'avez gêné personne derrière vous. La descente viendra en finale."
         },
         "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
         "turn-now": {
           "text": "Je réduis les gaz et je vire tout de suite vers la piste.",
           "explain": "Vous arrivez trop haut et trop près : il ne reste pas de distance pour la finale. Attendez que le seuil soit à 45° derrière vous."
         },
-        "unchanged": { "text": "Je ne change rien jusqu'au virage en base.", "explain": "Vous restez à {downwind.speed} kt, train rentré. Il faudra ralentir et tout sortir plus tard, en peu de temps." }
+        "unchanged": { "text": "Je garde {downwind.speed} kt, et je ralentirai une fois en base.", "explain": "Vous restez à {downwind.speed} kt, train rentré. Il faudra ralentir et tout sortir en virage, en peu de temps. Soyez prêt juste avant la base." },
+        "early": { "text": "Je ralentis tout de suite vers {approach.speed} kt, et je sors le train et les volets.", "explain": "Trop tôt : vous finissez tout le vent arrière à {approach.speed} kt, et ceux qui sont derrière vous vous rattrapent. Ralentissez le plus tard possible, pour être à la bonne vitesse en fin de vent arrière." }
       },
-      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 180 kt une fois le train et les volets sortis", "match": "adapted" },
+      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 180 kt une fois le train et les volets sortis", "match": "adapted", "note": "Ralentir le plus tard possible est une décision de la VEAF, sans document publié." },
       "silence": "Pas de message ici : la tour vous a demandé de la rappeler en base."
     },
     "base": {
@@ -450,7 +451,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
-          "text": "Je vire à {side} pour finir dans l'axe, je sors les volets sur {final.flaps} et je ralentis vers {final.speed} kt.",
+          "text": "Je vire à {side} pour finir dans l'axe, je sors les volets sur {final.flaps}, j'ouvre les aérofreins à {brakes} %, et je ralentis vers {final.speed} kt.",
           "explain": "Exact. On commence le virage bien avant l'axe : à cette vitesse, il est large. Dans l'axe, on descend sur une pente d'environ 3°."
         },
         "late": {
@@ -461,7 +462,8 @@
           "text": "Je vire à {side}, et je reprends {downwind.speed} kt pour avoir de la marge.",
           "explain": "Vous dépassez la limite des volets, {flaps.fullLimit} kt. Trop vite en finale, vous vous posez trop loin. Tenez {final.speed} kt."
         },
-        "too-slow": { "text": "Je vire à {side} et je ralentis au maximum pour me poser court.", "explain": "L'avion décroche, près du sol. Tenez {final.speed} kt en finale." }
+        "too-slow": { "text": "Je vire à {side} et je ralentis au maximum pour me poser court.", "explain": "L'avion décroche, près du sol. Tenez {final.speed} kt en finale." },
+        "no-brakes": { "text": "Je vire à {side}, volets sur {final.flaps} et {final.speed} kt, sans toucher aux aérofreins.", "explain": "Les aérofreins sont restés rentrés. En finale, cet avion vole avec les aérofreins ouverts à {brakes} %." }
       },
       "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 140 kt en finale", "match": "adapted" },
       "radio": [

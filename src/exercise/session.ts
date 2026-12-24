@@ -2,7 +2,7 @@
  * Runs an exercise step by step. Everything here is a pure function of the session: no clock, no Vue,
  * no randomness. The interface calls `tick` as time goes by, and the other functions on a click.
  */
-import type { EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
+import type { Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
@@ -89,7 +89,7 @@ export interface Session extends Announced {
   orders: Orders
   trail: TrailPoint[]
   /** Orders to give when the aircraft gets there. */
-  pending?: { at: EventName; orders: OrderData[] }
+  pending?: Later
   /** Index in the radio lines of the step: the line being worked on. */
   lineIndex: number
   /** While a mistake is shown or explained. */
@@ -153,7 +153,7 @@ function settle(s: Scenario, session: Session): Session {
   if (session.phase !== 'flying') return session
   if (session.pending && reached(s, session.flight, session.orders, session.pending.at)) {
     const orders = giveOrders(s, session.flight, session.orders, session.pending.orders)
-    session = { ...session, orders, pending: undefined }
+    session = { ...session, orders, pending: session.pending.then }
   }
   const step = currentStep(s, session)
   if (session.next === 'end') {

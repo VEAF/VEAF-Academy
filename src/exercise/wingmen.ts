@@ -6,9 +6,9 @@
  * Their state is in the session, so the time bar and « Réessayer » bring them back too.
  */
 import type { EventName, OrderData } from '../data/schema'
-import { flapLimit, heightFt, step as fly, STEP_S, stallSpeed, TOUCHDOWN_M, type FlightState, type Orders } from '../sim/flight'
+import { BRAKE_KT_S, flapLimit, heightFt, step as fly, STEP_S, stallSpeed, TOUCHDOWN_M, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { lastTurnM, reached } from './events'
+import { baseTurnM, lastTurnM, reached } from './events'
 import { giveOrders, halfOfRunway, isComingBack, STAND_M, taxiPath, wingSide } from './orders'
 import { inCircuit, isBreaking, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
 import { legNow } from './turn'
@@ -142,11 +142,11 @@ const FT_PER_FPM = 1 / 12
 
 /** The leader is on its way down, or has just landed: the wingman goes down with it, on its half of the runway, and touches at the same time. */
 function landInPair(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[]): Orders {
-  const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'final')
+  const { speedKt, flapsDeg, gearDown, speedBrake } = phaseOf(s, 'final')
   const { onGround, altitudeFt, verticalFpm } = leader.flight
   return {
     ...(onGround ? { ...leader.orders, speedKt, power: 'speed' } : keepPlace(s, w, leader, wing)),
-    flapsDeg, gearDown, bankDeg: undefined, lateral: halfOfRunway(s, 'wingman'),
+    flapsDeg, gearDown, speedBrake, bankDeg: undefined, lateral: halfOfRunway(s, 'wingman'),
     vertical: onGround ? { mode: 'land' } : { mode: 'altitude', ft: altitudeFt + verticalFpm * FT_PER_FPM, fpm: LEVEL_FPM },
   }
 }
@@ -211,7 +211,7 @@ function rollS(s: Scenario, m: number): number {
   const { runway, elevationFt } = s.world
   const { flapsDeg, speedKt } = phaseOf(s, 'final')
   const orders: Orders = { lateral: { mode: 'line', axis: runway }, power: 'brake', speedKt: 0, rotateKt: Infinity, flapsDeg, gearDown: true, vertical: { mode: 'land' } }
-  let x: FlightState = { x: runway.x, y: runway.y, t: 0, altitudeFt: elevationFt, headingDeg: runway.deg, speedKt, verticalFpm: 0, flapsDeg, gearDown: true, onGround: true }
+  let x: FlightState = { x: runway.x, y: runway.y, t: 0, altitudeFt: elevationFt, headingDeg: runway.deg, speedKt, verticalFpm: 0, flapsDeg, gearDown: true, speedBrake: 0, onGround: true }
   while (onAxis(runway, x).along < m) x = fly(x, orders, s.world)
   return x.t
 }
@@ -219,7 +219,7 @@ function rollS(s: Scenario, m: number): number {
 /** Is it this wingman's turn to land? The one before it has turned, and lands long enough before. */
 function mayTurn(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[]): boolean {
   const { along, out } = inCircuit(s, w.flight)
-  if (-along < (w.short ? lastTurnM(s) : Math.max(out, s.spacingM))) return false
+  if (-along < (w.short ? lastTurnM : baseTurnM)(s, out)) return false
   // Looking once per second is enough.
   if (Math.floor(w.flight.t) === Math.floor(w.flight.t - STEP_S)) return false
   const others = wing.filter((x) => x.n !== w.n)
@@ -244,8 +244,18 @@ const GO_AROUND_FT = 60
 /** The wheels never touch exactly where they aim. */
 const TOLERANCE = 0.9
 
-/** On the runway, two aircraft that land together are in line before the exit. */
-const BEHIND_LEADER_M = 200
+/** On the runway, behind who is still on it: at least this far, once both have the same speed. */
+const BEHIND_M = 200
+
+/** Would this aircraft come too close to who rolls in front of it, with usual braking? */
+function catchesUp(s: Scenario, flight: FlightState, ahead: FlightState[]): boolean {
+  const { along } = onAxis(s.world.runway, flight)
+  const gaps = ahead.filter((x) => x.onGround && Math.abs(inCircuit(s, x).out) < s.airfield.runway.value.widthM / 2).map((x) => {
+    const faster = Math.max(flight.speedKt ** 2 - x.speedKt ** 2, 0)
+    return onAxis(s.world.runway, x).along - along - (faster / (2 * BRAKE_KT_S)) * KT_TO_MS
+  })
+  return Math.min(...gaps) < BEHIND_M
+}
 
 /** The leader taxies to the parking: the others follow. */
 const goesToParking = (s: Scenario, { orders: { lateral } }: Leader) => {
@@ -274,6 +284,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
     case 'break':
       return at('downwindJoined') ? next('downwind', [{ do: 'climb', abovePatternFt: 0 }]) : { wingman: w }
     case 'downwind': {
+      if (!w.short && orders.speedKt > phaseOf(s, 'approach').speedKt && at('slowDown')) return next('downwind', [{ do: 'speed', phase: 'approach' }])
       if (!orders.gearDown && at('flapSpeed')) return next('downwind', [{ do: 'configure', phase: 'approach' }])
       if (!mayTurn(s, w, leader, wing)) return { wingman: w }
       const turned = turnNow(s, w)
@@ -294,10 +305,10 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       }
       if (orders.lateral.mode === 'path') return { wingman: w }
       if (at('nearLastExit')) return next('runway', [{ do: 'vacate', last: true }])
-      // Who lands beside the leader brakes more at first, to leave the runway behind it.
-      const ahead = onAxis(s.world.runway, leader.flight).along - onAxis(s.world.runway, flight).along
-      const beside = leader.flight.onGround && !reached(s, leader.flight, leader.orders, 'offRunway') && ahead < BEHIND_LEADER_M
-      return { wingman: { ...w, orders: { ...orders, power: beside ? 'brake' : 'rollout' } } }
+      // Too close, it brakes sooner than the end of the runway asks for. Who lands beside the leader does so at first.
+      const ahead = [leader.flight, ...wing.filter((x) => x.n < n).map((x) => x.flight)]
+      if (catchesUp(s, flight, ahead)) return next('runway', [{ do: 'slowToTaxi' }])
+      return next('runway', [{ do: at('lastBraking') ? 'slowToTaxi' : 'rollOn' }])
     }
     case 'clear': {
       // Each one in its turn, once the one before it is far enough.
@@ -310,7 +321,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       return at('crosswindTurn') ? next('crosswind', [{ do: 'leg', leg: 'crosswind' }]) : { wingman: w }
     case 'crosswind':
       if (at('downwindJoined')) return { ...next('downwind', []), says: wingCall(s, 'downwind', n) }
-      return at('downwindTurn') ? next('crosswind', [{ do: 'leg', leg: 'downwind' }, { do: 'speed', phase: 'approach' }]) : { wingman: w }
+      return at('downwindTurn') ? next('crosswind', [{ do: 'leg', leg: 'downwind' }, { do: 'speed', phase: 'downwind' }]) : { wingman: w }
     case 'taxi':
       return { wingman: w }
   }

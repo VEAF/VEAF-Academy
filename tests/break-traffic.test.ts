@@ -46,7 +46,7 @@ describe('a break with somebody in the circuit', () => {
   // The other aircraft is before one of its calls, at several moments: some have the place free, others wait.
   const cases = ['07', '25'].flatMap((runway, r) => directions.flatMap((from, d) => [0, 1, 2].map((call): Case => [runway, from, (d + call) % 2 ? 5 : 15, call, [5, 30, 55, 80][(d + call + r) % 4]!])))
   // These two cannot wait long enough inside the control zone.
-  cases.push(['07', 'south', 5, 0, 5], ['25', 'east', 15, 2, 55])
+  cases.push(['25', 'south', 15, 0, 55], ['25', 'east', 15, 2, 55])
   const seen = { atOnce: 0, waited: 0, around: 0 }
 
   it.each(cases)('has one aircraft on each leg: runway %s, from %s, wind %i kt, call %i in %i s', (...of) => {
@@ -117,7 +117,7 @@ describe('a break with somebody in the circuit', () => {
     expect([...at.keys()]).not.toContain('back-to-initial')
   })
   it('comes back to the initial point when the place cannot be free before the end of the control zone', () => {
-    const at = flySteps(flight(['07', 'south', 5, 0, 5]))
+    const at = flySteps(flight(['25', 'east', 15, 2, 55]))
     expect(at.get('back-to-initial')).toBeGreaterThan(5000)
     expect(at.get('back-to-initial')).toBeLessThan(6000)
     expect([...at.keys()].indexOf('break')).toBeGreaterThan([...at.keys()].indexOf('back-to-initial'))

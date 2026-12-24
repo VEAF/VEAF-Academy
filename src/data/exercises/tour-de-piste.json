@@ -116,8 +116,18 @@
         {
           "id": "configure",
           "correct": true,
-          "orders": [{ "do": "gear", "phase": "approach" }, { "do": "speed", "phase": "approach" }],
-          "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] }
+          "orders": [{ "do": "keepAltitude" }],
+          "then": {
+            "at": "slowDown",
+            "orders": [{ "do": "speed", "phase": "approach" }],
+            "then": { "at": "gearSpeed", "orders": [{ "do": "gear", "phase": "approach" }], "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] } }
+          }
+        },
+        {
+          "id": "early",
+          "orders": [{ "do": "speed", "phase": "approach" }],
+          "then": { "at": "gearSpeed", "orders": [{ "do": "gear", "phase": "approach" }], "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] } },
+          "showForS": 40
         },
         { "id": "flaps-first", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "turn-now", "orders": [{ "do": "leg", "leg": "base" }, { "do": "descend", "fpm": 500 }], "showForS": 40 },
@@ -151,7 +161,8 @@
         },
         { "id": "late", "orders": [{ "do": "leg", "leg": "base" }], "showForS": 35 },
         { "id": "too-fast", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 25 },
-        { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 }
+        { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 },
+        { "id": "no-brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
       ],
       "radioAt": "finalEstablished",
       "calls": [

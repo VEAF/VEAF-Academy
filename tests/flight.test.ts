@@ -12,7 +12,7 @@ const world: World = {
   },
 }
 const level: FlightState = {
-  t: 0, x: 0, y: 0, altitudeFt: 1100, headingDeg: 0, speedKt: 90, verticalFpm: 0, flapsDeg: 0, gearDown: true, onGround: false,
+  t: 0, x: 0, y: 0, altitudeFt: 1100, headingDeg: 0, speedKt: 90, verticalFpm: 0, flapsDeg: 0, gearDown: true, speedBrake: 0, onGround: false,
 }
 const cruise: Orders = {
   lateral: { mode: 'track', deg: 0 }, power: 'speed', speedKt: 90,

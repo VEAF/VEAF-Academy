@@ -1,8 +1,8 @@
 import type { EventName } from '../data/schema'
-import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { AIR_KT_S, BRAKE_KT_S, flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { onAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { atInitialDescent, atEntry, DESCENT_S, entryTime, fromField, pointAhead } from './arrival'
-import { inCircuit, phaseOf, places, type Scenario } from './scenario'
+import { atInitial, atInitialDescent, atEntry, DESCENT_S, entryTime, fromField, INITIAL_ASIDE_M, pointAhead } from './arrival'
+import { inCircuit, phaseOf, places, turnsAtM, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
 const JOINING_DEG = 30
@@ -42,8 +42,6 @@ function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance
 
 /** A fast aircraft rolls out far from the runway line: the room it has depends on its turn. */
 const rollOutM = (s: Scenario, speedKt: number) => turnRadius(speedKt, s.world.performance.bankDeg) * 0.75
-/** From the runway line, at the initial point. */
-const INITIAL_ASIDE_M = 300
 
 /** Metres flown in that time. */
 const soonM = ({ speedKt }: FlightState) => speedKt * KT_TO_MS * SOON_S
@@ -67,7 +65,7 @@ const flownAhead = new WeakMap<Orders, { s: Scenario; event: EventName; next: Fl
 
 const sameState = (a: FlightState, b: FlightState) =>
   a.t === b.t && a.x === b.x && a.y === b.y && a.headingDeg === b.headingDeg && a.speedKt === b.speedKt && a.altitudeFt === b.altitudeFt &&
-  a.verticalFpm === b.verticalFpm && a.flapsDeg === b.flapsDeg && a.gearDown === b.gearDown && a.onGround === b.onGround && a.turning === b.turning
+  a.verticalFpm === b.verticalFpm && a.flapsDeg === b.flapsDeg && a.gearDown === b.gearDown && a.speedBrake === b.speedBrake && a.onGround === b.onGround && a.turning === b.turning
 
 /**
  * Does it happen in that time? Asked at each step of a turn: one step later, all but the last step is already
@@ -119,10 +117,20 @@ const legEvents: readonly EventName[] = [
 /** From the order itself: the turn has not begun yet at that very instant. */
 const inFullTurn = (state: FlightState, { lateral }: Orders) => lateral.mode === 'fullTurn' && (state.turning?.sinceT !== lateral.sinceT || isTurning(state))
 
-/** The last metres of the turn bring the aircraft slowly onto the line: it begins that much further. */
-const ROLL_OUT_M = 600
-/** Where the turn to the runway begins, before the threshold, for wings level at the right place on the final. */
-export const lastTurnM = (s: Scenario) => (s.aircraft.lastTurn?.value.finalNm ?? Infinity) * NM_TO_M - TOUCHDOWN_M + ROLL_OUT_M
+/** After a break, how far before the threshold the turn to the runway begins. `out`: from the runway to the aircraft. */
+export const lastTurnM = (s: Scenario, out = s.aircraft.breakTurn?.value.spacingM ?? Infinity) => turnsAtM(s, out)
+/** How far before the threshold the base leg begins. Closer to the runway, the final still needs the same length to come down. */
+export const baseTurnM = (s: Scenario, out: number) => turnsAtM(s, Math.max(out, s.spacingM))
+
+/** Slow, gear and flaps down, this long before the base leg. */
+const READY_S = 3
+/** Metres flown by an aircraft that slows down to the speed of the approach, up to the turn to the base leg. */
+function slowsDownM(s: Scenario, state: FlightState): number {
+  const v = groundVelocity(state, s.world.wind)
+  const lost = Math.max(state.speedKt - phaseOf(s, 'approach').speedKt, 0)
+  const seconds = lost / AIR_KT_S
+  return (Math.hypot(v.x, v.y) - lost * KT_TO_MS) * (seconds + READY_S) + (lost * KT_TO_MS * seconds) / 2
+}
 
 /** Before the end of the control zone: room for the tight turn, with some of the time left for the pilot to talk. */
 const COME_BACK_ROOM_M = 5750
@@ -131,8 +139,13 @@ export const TIGHT_ROOM_M = 1800
 /** Waiting for their break, the pilot decides there whether they go on along the runway or come back to the initial point. */
 const breakLimitM = (s: Scenario) => Math.max(...(s.zone?.corners ?? []).map((p) => inCircuit(s, p).along)) - COME_BACK_ROOM_M
 
-/** From the fast roll of a flight to the speed of the last exit, at the pace of a taxiing aircraft. */
-const SLOWS_M = 700
+/** The turn into the exit, slowed down like any turn of the taxi. */
+const EXIT_TURN_M = 150
+/** Metres left on the runway before the last exit. */
+const toLastExit = (s: Scenario, state: FlightState) => onAxis(s.world.runway, places(s).otherEnd).along - onAxis(s.world.runway, state).along
+/** To the speed of a taxi, with usual braking. */
+const taxiBrakingM = (s: Scenario, { speedKt }: FlightState) =>
+  (Math.max(speedKt ** 2 - (s.exercise.ground?.value.taxiKt ?? 0) ** 2, 0) / (2 * BRAKE_KT_S)) * KT_TO_MS
 
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
@@ -173,17 +186,19 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'downwindJoined':
       return onLeg(s, state, 180, JOINING_DEG)
     case 'midDownwind':
-      return onLeg(s, state, 180) && along <= s.runwayLengthM / 2
+      return onLeg(s, state, 180, LANDING_DEG) && along <= s.runwayLengthM / 2
     case 'abeamThreshold':
-      return onLeg(s, state, 180) && along <= 0
+      return onLeg(s, state, 180, LANDING_DEG) && along <= 0
     case 'flapSpeed':
       return state.speedKt <= flapLimit(s.world.performance, phaseOf(s, 'approach').flapsDeg)
+    case 'slowDown':
+      return onLeg(s, state, 180) && -along >= baseTurnM(s, out) - slowsDownM(s, state)
+    case 'gearSpeed':
+      return state.speedKt <= (s.world.performance.gearMaxKt ?? Infinity)
     case 'nearBase':
-      return onLeg(s, state, 180) && -along >= Math.max(out, s.spacingM) - state.speedKt * KT_TO_MS * NEAR_BASE_S
+      return onLeg(s, state, 180) && -along >= baseTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'baseTurn':
-      // The threshold is 45° behind (FAA AFH, chapter 8). After a break the leg is closer to the runway, but the
-      // final needs the same length to come down.
-      return onLeg(s, state, 180) && -along >= Math.max(out, s.spacingM)
+      return onLeg(s, state, 180) && -along >= baseTurnM(s, out)
     case 'baseStarted': {
       const turned = turnTo(s.world.runway.deg + 180, state.headingDeg) * s.circuitSign
       return along < 0 && turned >= TURNING_DEG && turned <= 90 + TURNING_DEG
@@ -211,7 +226,9 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'landed':
       return state.onGround && state.speedKt <= 12
     case 'nearLastExit':
-      return state.onGround && onAxis(s.world.runway, state).along >= onAxis(s.world.runway, places(s).otherEnd).along - SLOWS_M
+      return state.onGround && toLastExit(s, state) <= EXIT_TURN_M
+    case 'lastBraking':
+      return state.onGround && toLastExit(s, state) <= taxiBrakingM(s, state) + EXIT_TURN_M
     case 'offRunway':
       return state.onGround && Math.abs(out) >= s.airfield.runway.value.widthM / 2
     case 'readyToTaxi':
@@ -233,7 +250,9 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       // The reporting points are closer than that: the aircraft first passes the one it goes to.
       const ahead = pointAhead(s, state, orders)
       if (ahead) return ahead.pastM >= AROUND_POINT_M
-      return fromField(s, state).m <= arrivalOf(s).nearNm * NM_TO_M
+      const { m, offDeg } = fromField(s, state)
+      // Who looks at the airfield from above first goes past it.
+      return m <= arrivalOf(s).nearNm * NM_TO_M && !(m <= OVER_FIELD_M && offDeg < 90)
     }
     case 'overField':
       return fromField(s, state).m <= OVER_FIELD_M
@@ -259,7 +278,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'nearInitial':
       return joinsSoon(s, state, orders, 0, 'initial')
     case 'initial':
-      return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -s.initialM && Math.abs(out) < INITIAL_ASIDE_M
+      return atInitial(s, state)
     case 'breakPoint':
       return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
     case 'nearBreak':
@@ -267,9 +286,9 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'breakLimit':
       return onLeg(s, state, 0, LANDING_DEG) && along >= breakLimitM(s)
     case 'lastTurn':
-      return onLeg(s, state, 180) && -along >= lastTurnM(s)
+      return onLeg(s, state, 180) && -along >= lastTurnM(s, out)
     case 'nearLastTurn':
-      return onLeg(s, state, 180) && -along >= lastTurnM(s) - state.speedKt * KT_TO_MS * NEAR_BASE_S
+      return onLeg(s, state, 180) && -along >= lastTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'flightClear':
       throw new Error('One aircraft does not tell for a whole flight: see `happened`')
   }

@@ -31,7 +31,12 @@ export function allRefs(s: Scenario): NamedRef[] {
     })),
     ...(a.breakTurn ? [{ about: `${a.name} : break, ${Math.round(breakBankDeg(a))}° d'inclinaison (calculée), vent arrière à ${(a.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',')} NM`, ref: a.breakTurn.ref }] : []),
     ...(a.initialHeightFt ? [{ about: `${a.name} : hauteur de l'initial, ${a.initialHeightFt.value} ft au-dessus du sol`, ref: a.initialHeightFt.ref }] : []),
-    ...(a.lastTurn ? [{ about: `${a.name} : fin du dernier virage à ${a.lastTurn.value.finalNm} NM du point de toucher et ${a.lastTurn.value.finalHeightFt} ft`, ref: a.lastTurn.ref }] : []),
+    ...(a.speedBrakes
+      ? [
+          { about: `${a.name} : aérofreins ouverts à ${a.speedBrakes.final.value * 100} % en finale`, ref: a.speedBrakes.final.ref },
+          { about: `${a.name} : aérofreins ouverts à ${a.speedBrakes.rollOut.value * 100} % au roulage à l'atterrissage`, ref: a.speedBrakes.rollOut.ref },
+        ]
+      : []),
     ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     { about: `${f.name} : piste`, ref: f.runway.ref },
@@ -66,8 +71,8 @@ export function allRefs(s: Scenario): NamedRef[] {
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
   }
   if (e.arrival) {
-    const { startNm, nearNm, cruiseFt, overheadFt, descentFpm } = e.arrival.value
-    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit. Descente vers l'initial à ${descentFpm} ft/min`, ref: e.arrival.ref })
+    const { startNm, nearNm, cruiseFt, overheadFt, descentFpm, besideM } = e.arrival.value
+    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit, à ${besideM} m à droite du milieu de la piste. Descente vers l'initial à ${descentFpm} ft/min`, ref: e.arrival.ref })
   }
   const byPoints = e.arrival?.value.points
   if (e.arrival && byPoints && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })

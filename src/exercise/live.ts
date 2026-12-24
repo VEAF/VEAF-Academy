@@ -4,7 +4,7 @@
  * The interface calls `tickLive` as time goes by, `speak` when the pilot sends a message, and `lineOver`
  * when a sentence has been heard.
  */
-import type { Call, EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
+import type { Call, EventName, Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
@@ -106,7 +106,7 @@ export interface LiveSession extends OthersState, Announced {
   flight: FlightState
   orders: Orders
   trail: TrailPoint[]
-  pending?: { at: EventName; orders: OrderData[] }
+  pending?: Later
   /** The steps gone through, the present one included. */
   route: Route
   /** Place in the route of the step the aircraft has reached: always the last one. */
@@ -268,7 +268,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (session.phase !== 'flying') return session
   const { flight, pending } = session
   if (pending && reached(s, flight, session.orders, pending.at)) {
-    session = { ...session, orders: giveOrders(s, flight, session.orders, pending.orders), pending: undefined }
+    session = { ...session, orders: giveOrders(s, flight, session.orders, pending.orders), pending: pending.then }
   }
   const step = stepAt(s, session.route, session.stepIndex)
   const lines = script(s, session.route)

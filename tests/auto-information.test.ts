@@ -99,7 +99,7 @@ describe('the aircraft', () => {
   it('never banks more than 30°, and has room for its half turn', () => {
     const { performance } = s.world
     expect(performance.bankDeg).toBeLessThanOrEqual(30)
-    expect(s.spacingM).toBeGreaterThan(2 * turnRadius(200, 30))
+    expect(s.spacingM).toBeGreaterThan(2 * turnRadius(220, 30))
   })
   // The strongest wind, on both sides, for both runways.
   const winds = runwayDirections(s.airfield).flatMap(({ name, deg }) =>
@@ -138,7 +138,7 @@ describe('the aircraft', () => {
     expect(end.scores).toEqual([])
     expect(touchdowns).toBe(2)
     expect([...warned]).toEqual([])
-    expect(speeds.abeam).toBeCloseTo(200, 0)
+    expect(speeds.abeam).toBeCloseTo(220, 0)
     expect(slopes).toHaveLength(2)
     expect(Math.min(...slopes)).toBeGreaterThan(2.3)
     expect(Math.max(...slopes)).toBeLessThan(3.7)

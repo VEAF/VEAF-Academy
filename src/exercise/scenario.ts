@@ -101,6 +101,8 @@ export interface Scenario {
   zone?: { corners: Point[]; ceilingFt: number }
   /** Highest altitude of the arrivals and departures. */
   transitMaxFt?: number
+  /** To look at the airfield: MSL. */
+  overheadFt?: number
   chart?: ApproachChart
   /** The pilot arrives and leaves by the reporting points of the chart. */
   points: boolean
@@ -318,6 +320,7 @@ export function buildScenario(
   const chart = approachChart(field, placeOn(field), ends)
   const points = Boolean(flight.points && chart && arrival?.points)
   // Nobody arrives higher than the chart allows, when the pilot follows it.
+  const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
   const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
@@ -350,7 +353,8 @@ export function buildScenario(
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     ...(field.zoneCeilingFt && { ceiling: feet(field.zoneCeilingFt.value) }),
     ...(arrival && {
-      overhead: feet(aboveCircuit(arrival.overheadFt)),
+      overhead: feet(overheadFt!),
+      wide: feet(aboveCircuit(arrival.overheadFt)),
       cruise: feet(aboveCircuit(arrival.cruiseFt)),
     }),
     ...(chart && { entries: saidOf('entries'), exits: saidOf('exits') }),
@@ -389,6 +393,7 @@ export function buildScenario(
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
+    overheadFt,
     chart,
     points,
     wingmen,

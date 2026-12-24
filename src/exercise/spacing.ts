@@ -80,8 +80,9 @@ function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: 
  * final. With the metres flown along the downwind leg in between, this tells where they will be, and when.
  */
 const BREAK_S = 40
-const LAST_TURN_S = 42
-const SHORT_FINAL_S = 43
+/** At least: in a light wind, it takes five seconds less than in a strong one. */
+const LAST_TURN_S = 37
+const SHORT_FINAL_S = 48
 /** The turn of another aircraft is known to that many seconds. */
 const LOOKED_S = 2
 

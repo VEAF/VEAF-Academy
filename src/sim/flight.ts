@@ -60,7 +60,7 @@ export interface Orders {
     | { mode: 'heading'; deg: number }
     | { mode: 'line'; axis: Axis }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
-    | { mode: 'path'; points: Point[] }
+    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number }
     /** In the air: go there, then turn around that place. */
     | Orbit
     | FullTurn

@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, KT_TO_MS, norm360, onAxis, type Point } from '../sim/geo'
-import { aboveCircuitFt, waitingTurn, wayTo, wideTurn } from './arrival'
+import { aboveCircuitFt, initialTime, waitingTurn, wayTo, wideTurn } from './arrival'
 import { breakBankDeg, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
@@ -123,8 +123,10 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, bankDeg: TIGHT_DEG }
     case 'leg':
       return { ...before, bankDeg: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
-    case 'goTo':
-      return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place, intent) } }
+    case 'goTo': {
+      const points = wayTo(s, state, order.place, intent)
+      return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: initialTime(s, state, points) }) } }
+    }
     case 'orbit':
       return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
     case 'fullTurn':
@@ -166,6 +168,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, vertical: { mode: 'altitude', ft: s.transitMaxFt, fpm: p.climbFpm } }
     case 'climbToInitial':
       return { ...before, vertical: { mode: 'altitude', ft: initialFt(s), fpm: p.climbFpm } }
+    case 'climbToOverhead':
+      if (s.overheadFt === undefined) throw new Error('No altitude to look at the airfield')
+      return { ...before, vertical: { mode: 'altitude', ft: s.overheadFt, fpm: p.climbFpm } }
+    case 'descendToInitial':
+      return { ...before, vertical: { mode: 'altitude', ft: initialFt(s), fpm: s.exercise.arrival!.value.descentFpm } }
     case 'level':
       return { ...before, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }
     case 'descend':

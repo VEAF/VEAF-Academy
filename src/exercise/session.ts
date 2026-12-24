@@ -194,6 +194,7 @@ function nextStep(s: Scenario, session: Session): Session {
   if (after === undefined) return settle(s, { ...session, phase: 'flying', next: 'end' })
   return settle(s, {
     ...session,
+    orders: giveOrders(s, session.flight, session.orders, s.exercise.steps[after]!.onTheWay ?? [], session.intent),
     route: [...session.route, after],
     stepIndex: session.stepIndex + 1,
     ...announcedAfter(s, step, session),

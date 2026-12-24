@@ -1,7 +1,7 @@
 import type { EventName } from '../data/schema'
 import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { atEntry, DESCENT_S, entryTime, fromField, INITIAL_M, pointAhead } from './arrival'
+import { atInitialDescent, atEntry, DESCENT_S, entryTime, fromField, INITIAL_M, pointAhead } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
@@ -189,6 +189,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 270, JOINING_DEG) && along < -s.spacingM / 2 && out <= s.spacingM
     case 'longFinal':
       return onLeg(s, state, 0, JOINING_DEG) && along < -LONG_FINAL_M / 2 && along >= -LONG_FINAL_M && Math.abs(out) < 600
+    case 'initialDescent':
+      return atInitialDescent(s, state, orders)
     case 'initial':
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -INITIAL_M && Math.abs(out) < 300
     case 'breakPoint':

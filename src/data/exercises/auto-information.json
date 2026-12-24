@@ -16,9 +16,9 @@
     "ref": { "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kobuleti. La vitesse de roulage est estimée." }
   },
   "arrival": {
-    "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35, "points": { "startNm": 20, "instead": { "arrival": "entry-point", "leave": "exit-point" } } },
+    "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35, "descentFpm": 2500, "points": { "startNm": 20, "overZoneFt": 500, "instead": { "arrival": "entry-point", "leave": "exit-point" } } },
     "ref": {
-      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 20 NM et personne ne dépasse l'altitude de la carte : la verticale se fait donc plus bas."
+      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 20 NM et ne dépasse pas l'altitude de la carte. La verticale se fait à 3 000 ft MSL, au-dessus du plafond de la zone : altitude donnée par la VEAF. La descente vers l'initial, à 2 500 ft/min, est calculée pour finir à l'initial."
     }
   },
   "flights": {
@@ -390,17 +390,18 @@
     {
       "id": "overhead",
       "chart": true,
+      "onTheWay": [{ "do": "climbToOverhead" }],
       "decideAt": "overField",
       "showsWind": true,
       "options": [
-        { "id": "look", "correct": true, "orders": [{ "do": "straightOn" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "look", "correct": true, "orders": [{ "do": "straightOn" }, { "do": "configure", "phase": "downwind" }, { "do": "climbToOverhead" }] },
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 2000 }], "showForS": 70 },
-        { "id": "go-away", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 60 }
+        { "id": "go-away", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "climbToOverhead" }], "showForS": 60 }
       ],
       "radioAt": "now",
       "calls": [{ "opens": "now", "closes": { "afterS": 40 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 40 secondes pour lire la manche à air et choisir la piste." } }],
       "next": {
-        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial" },
+        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "leave-to-initial" },
         "otherwise": "downwind"
       }
     },
@@ -579,6 +580,17 @@
       "options": [
         { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
         { "id": "flaps-first", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
+      ],
+      "next": "initial"
+    },
+    {
+      "id": "leave-to-initial",
+      "chart": true,
+      "decideAt": "nearField",
+      "options": [
+        { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial", "timed": true }, { "do": "configure", "phase": "arrival" }, { "do": "climbToOverhead" }], "then": { "at": "initialDescent", "orders": [{ "do": "descendToInitial" }] } },
+        { "id": "down-now", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }], "showForS": 45 },
         { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
       ],
       "next": "initial"

@@ -169,7 +169,7 @@ describe('a break', () => {
     const byPoint = flight('07', { points: true })
     expect(ids(byPoint, flyLive(byPoint, 'break'))).toEqual(['entry-point', 'to-point', ...BREAK])
     const above = flight('25')
-    expect(ids(above, flyLive(above, 'overhead'))).toEqual(['arrival', 'overhead', ...BREAK])
+    expect(ids(above, flyLive(above, 'overhead'))).toEqual(['arrival', 'overhead', 'leave-to-initial', ...BREAK.slice(1)])
   })
   it('leaves the flight time to form its echelon on the runway line, from every reporting point', () => {
     for (const [runway, entry] of [['07', 'Black Sea'], ['07', 'South'], ['25', 'East'], ['25', 'North-East']] as const) {
@@ -326,7 +326,7 @@ describe('the ordinary way in, with wingmen', () => {
       expect(sentences(two, offeredAt(two, raw(two, step), startState(two))).find((x) => x.text.endsWith('en début de vent arrière 07.'))!.problems).toBeUndefined()
     }
     const overhead = s.exercise.steps.findIndex((x) => x.id === 'overhead')
-    expect(s.exercise.steps[stepAfter(s, overhead)!]!.id).toBe('join-initial')
+    expect(s.exercise.steps[stepAfter(s, overhead)!]!.id).toBe('leave-to-initial')
     expect(s.exercise.steps[stepAfter(flight('07', { wingmen: 1 }), overhead)!]!.id).toBe('join-downwind')
   })
   it('keeps the other aircraft of the circuit from coming between them', () => {

@@ -3,8 +3,9 @@ import { directions, fromField } from '../src/exercise/arrival'
 import { rightWords } from '../src/components/titles'
 import { closestIsBest, MOST_CHOICES, offeredAt } from '../src/exercise/direction'
 import { comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { reached } from '../src/exercise/events'
 import { knowsRunway } from '../src/exercise/route'
-import { callsignOf, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { callsignOf, inCircuit, initialFt, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
 import type { PilotLine } from '../src/data/schema'
 import { turnNow } from '../src/exercise/traffic'
@@ -161,6 +162,41 @@ describe('an arrival by the reporting points, when nothing gives the runway', ()
     for (const other of [{}, { weatherKnown: false, others: ninja }]) {
       const s = flight('07', other)
       expect(closestIsBest(s, lineNow(s, startLive(s)))).toBe(false)
+    }
+  })
+})
+
+describe('from above the airfield to the initial point', () => {
+  const ways = RUNWAYS.flatMap((runway) => [true, false].flatMap((points) => ([0, 3] as const).map((wingmen) => [runway, points, wingmen] as const)))
+  it.each(ways)('stays above the zone, then comes down in time: runway %s, by the points: %s, %i wingmen', (runway, points, wingmen) => {
+    for (const from of directions) {
+      const s = flight(runway, { points, wingmen, from })
+      const high = points ? 3000 : s.patternAltitudeFt + 2000
+      let over = 0
+      let initial = 0
+      let steepest = 0
+      let descent = 0
+      let startsAt: { along: number; t: number } | undefined
+      flyLive(s, { arrival: 'overhead', 'to-point': 'overhead', overhead: 'break' }, ({ flight: f, orders, route }) => {
+        const here = ids(s, { route })
+        if (here.includes('break')) return
+        if (reached(s, f, orders, 'overField') && here.at(-1) === 'overhead') over ||= f.altitudeFt
+        if (!here.includes('leave-to-initial')) return
+        const { along } = inCircuit(s, f)
+        if (here.at(-1) === 'leave-to-initial') {
+          if (f.verticalFpm < -100) startsAt ??= { along, t: f.t }
+          if (!startsAt) expect(f.altitudeFt).toBeGreaterThan(high - 50)
+          steepest = Math.min(steepest, f.verticalFpm)
+        } else if (!initial) {
+          initial = f.altitudeFt
+          descent = f.t - startsAt!.t
+        }
+      })
+      expect(Math.abs(over - high), from).toBeLessThan(60)
+      expect(Math.abs(initial - initialFt(s)), from).toBeLessThan(60)
+      expect(steepest, from).toBeGreaterThan(-2600)
+      expect(descent, from).toBeGreaterThan(40)
+      expect(descent, from).toBeLessThan(60)
     }
   })
 })

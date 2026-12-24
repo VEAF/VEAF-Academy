@@ -293,6 +293,9 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (step.radioAt === 'flightClear' && open?.stepIndex === session.stepIndex && !session.late) return session
   const after = stepAfter(s, present, session.intent)
   const next = after === undefined ? undefined : s.exercise.steps[after]
+  if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
+    session = { ...session, orders: giveOrders(s, flight, session.orders, next.onTheWay, session.intent) }
+  }
   if (after === undefined || !next || !reached(s, flight, session.orders, next.decideAt)) return session
   if (next.needsClearance) {
     const { from, waitS } = next.needsClearance

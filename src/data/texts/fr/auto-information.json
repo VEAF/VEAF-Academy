@@ -1167,11 +1167,11 @@
     },
     "join-downwind": {
       "title": "Vers le début de vent arrière",
-      "situation": "Vous avez annoncé le début de vent arrière {runway}. Vous êtes à {overhead} ft. Le circuit est au sud de la piste, à {pattern} ft.",
+      "situation": "Vous avez annoncé le début de vent arrière {runway}. Le circuit est au sud de la piste, à {pattern} ft.",
       "question": "Par où passez-vous ?",
       "options": {
         "above": {
-          "text": "Je reste à {overhead} ft, et je prends un virage large au-dessus du circuit, du même côté que lui.",
+          "text": "Je prends un virage large au-dessus du circuit, à {wide} ft, du même côté que lui.",
           "explain": "Exact. Le virage vous amène au début de vent arrière, et vous gardez tout le circuit en vue. Vous descendrez en fin de virage."
         },
         "to-base": { "text": "Je coupe au plus court, vers la base.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le début de vent arrière." },
@@ -1184,7 +1184,7 @@
     },
     "enter-downwind": {
       "title": "Au-dessus du circuit",
-      "situation": "Vous êtes dans le virage large, à {overhead} ft. Vous voyez tout le circuit. La descente commence bientôt.",
+      "situation": "Vous êtes dans le virage large, à {wide} ft. Vous voyez tout le circuit. La descente commence bientôt.",
       "question": "Que faites-vous avant de descendre ?",
       "options": {
         "look": {
@@ -1235,11 +1235,11 @@
     },
     "delay": {
       "title": "360 de retardement",
-      "situation": "Vous avez annoncé un 360 de retardement. Vous êtes à {overhead} ft, au-dessus du circuit.",
+      "situation": "Vous avez annoncé un 360 de retardement. Vous êtes à {wide} ft, au-dessus du circuit.",
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
-          "text": "Je fais un tour complet à {overhead} ft, du côté du circuit, et je garde l'autre avion en vue.",
+          "text": "Je fais un tour complet à {wide} ft, du côté du circuit, et je garde l'autre avion en vue.",
           "explain": "Exact. Vous refaites un tour au-dessus de tout le monde. Vous jugerez à nouveau avant de descendre."
         },
         "descend": {
@@ -1382,7 +1382,7 @@
     },
     "descend-downwind": {
       "title": "Descente en fin de virage",
-      "situation": "Il y a la place. Vous êtes à {overhead} ft, dans le virage large.",
+      "situation": "Il y a la place. Vous êtes à {wide} ft, dans le virage large.",
       "question": "Comment descendez-vous ?",
       "options": {
         "end-of-turn": {
@@ -1539,6 +1539,18 @@
         "to-downwind": { "text": "Je vais vers le début de vent arrière.", "explain": "C'est l'entrée normale du circuit, pas celle d'un break. Vous aviez annoncé l'initial." }
       },
       "ref": { "source": "veaf-a10", "where": "Break : initial dans l'axe, 240 à 250 kt, 1 500 ft au-dessus du sol, train et volets rentrés", "match": "adapted" },
+      "silence": "Pas de message ici : le prochain se passe à l'initial."
+    },
+    "leave-to-initial": {
+      "title": "Vers l'initial",
+      "situation": "Vous avez annoncé l'initial {runway} pour un break main {side}. Vous êtes à {overhead} ft, au-dessus de la zone. Son plafond est à {ceiling} ft.",
+      "question": "Comment rejoignez-vous l'initial ?",
+      "options": {
+        "line-up": { "text": "Je reste à {overhead} ft jusqu'à l'entrée de la zone, puis je descends pour passer l'initial à {initial} ft et {arrival.speed} kt.", "explain": "Exact. Vous restez au-dessus des autres tant que vous vous éloignez. Vous descendez dans l'axe de la piste, et vous êtes à la bonne altitude à l'initial." },
+        "down-now": { "text": "Je descends tout de suite à {initial} ft.", "explain": "Vous descendez à côté du terrain, près de ceux qui sont dans le circuit. Gardez {overhead} ft jusqu'à l'entrée de la zone." },
+        "to-downwind": { "text": "Je vais vers le début de vent arrière.", "explain": "C'est l'entrée normale du circuit, pas celle d'un break. Vous aviez annoncé l'initial." }
+      },
+      "ref": { "toValidate": "Donné par la VEAF : on garde l'altitude de la verticale terrain jusqu'à l'entrée de la zone, puis on descend pour passer l'initial à l'altitude du break. L'app commence la descente un peu avant la zone, pour ne pas dépasser 2 500 ft/min." },
       "silence": "Pas de message ici : le prochain se passe à l'initial."
     },
     "initial": {

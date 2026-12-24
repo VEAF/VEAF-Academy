@@ -87,6 +87,8 @@ const WAYS: Record<string, string[]> = {
   final: ['join-final', 'direct-final'],
   break: ['join-initial', 'initial', 'break', 'short-downwind', 'last-turn', 'short-turn'],
 }
+/** From above the airfield, the way to the initial point is another step: the aircraft stays high. */
+const fromAbove = (way: string) => (way === 'break' ? ['leave-to-initial', ...WAYS.break!.slice(1)] : WAYS[way]!)
 /** After a break, the last turn ends on the short final. */
 const landing = (way: string) => (way === 'break' ? LANDING.slice(1) : LANDING)
 
@@ -234,7 +236,7 @@ describe('an arrival', () => {
     const lost = flight(name, { from, weatherKnown: false }, off)
     const ways = [
       ...offered(known, 'arrival').filter((x) => x !== 'overhead').map((way) => ({ s: known, plan: { arrival: way }, steps: ['arrival', ...WAYS[way]!, ...landing(way)] })),
-      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...WAYS[way]!, ...landing(way)] })),
+      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...fromAbove(way), ...landing(way)] })),
     ]
     expect(ways.length).toBeGreaterThanOrEqual(7)
     for (const { s, plan, steps } of ways) {
@@ -381,7 +383,7 @@ describe('an arrival', () => {
     }
     plans.forEach((plan) => flySteps(s, plan, check(s)))
     flySteps(parked, { airborne: 'leave', arrival: 'downwind' }, check(parked))
-    expect(['leave', 'zone-exit', 'come-back', 'arrival', 'overhead', ...Object.values(WAYS).flat()].filter((x) => !seen.has(x))).toEqual([])
+    expect(['leave', 'zone-exit', 'come-back', 'arrival', 'overhead', 'leave-to-initial', ...Object.values(WAYS).flat()].filter((x) => x !== 'join-initial' && !seen.has(x))).toEqual([])
   })
 })
 

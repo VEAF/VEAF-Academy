@@ -150,6 +150,8 @@ export const mapSchema = z.strictObject({
 })
 
 export const eventNames = [
+  /** From above the airfield, on the way to the initial point: time to come down to its altitude. */
+  'initialDescent',
   'now',
   /** Past the last turn of the taxiway, on the way to the holding point. */
   'nearHoldingPoint',
@@ -244,7 +246,7 @@ export const orderSchema = z.discriminatedUnion('do', [
    * The way to this place, clear of the circuit. `entryPoint`, `exitPoint`: the reporting point that the pilot has just
    * announced, then on towards the airfield, or away from it.
    */
-  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain']) }),
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain']), /** To the initial point only: when it gets there matters. */ timed: z.literal(true).optional() }),
   /**
    * A wide turn, always towards the circuit side, above the circuit. `entry`: up to the beginning of the downwind
    * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.
@@ -273,6 +275,10 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('climbToTransit') }),
   /** To the height of the initial point. */
   z.strictObject({ do: z.literal('climbToInitial') }),
+  /** To the altitude of the look at the airfield, above the control zone. */
+  z.strictObject({ do: z.literal('climbToOverhead') }),
+  /** From there to the altitude of the initial point. */
+  z.strictObject({ do: z.literal('descendToInitial') }),
   z.strictObject({ do: z.literal('level') }),
   z.strictObject({ do: z.literal('descend'), fpm: positive }),
   z.strictObject({ do: z.literal('land') }),
@@ -373,7 +379,14 @@ export const exerciseSchema = z.strictObject({
       /** How often the weather is missing, from 0 to 1. */
       noWeather: z.number().min(0).max(1),
       /** For a pilot who asks for the reporting points of the chart: these steps, instead of those. */
-      points: z.strictObject({ startNm: positive, instead: z.record(text, text) }).optional(),
+      points: z.strictObject({
+        startNm: positive,
+        /** To look at the airfield, above the ceiling of the control zone: instead of `overheadFt`. */
+        overZoneFt: positive,
+        instead: z.record(text, text),
+      }).optional(),
+      /** From above the airfield down to the initial point. */
+      descentFpm: positive,
     }),
   ).optional(),
   /** The pilot may lead a flight, on arrival. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. */
@@ -419,6 +432,8 @@ export const exerciseSchema = z.strictObject({
         /** The pilot has not said which runway they take. */
         beforeRunway: z.literal(true).optional(),
         decideAt: z.enum(eventNames),
+        /** Orders given as soon as the pilot has nothing left to say before this step, without waiting for `decideAt`. */
+        onTheWay: z.array(orderSchema).min(1).optional(),
         options: z
           .array(
             z.strictObject({

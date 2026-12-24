@@ -14,7 +14,7 @@ const turn = (i: number, side: boolean) => (side ? turned.add(i) : turned.delete
 </script>
 
 <template>
-  <ol :aria-label="ui.lesson.cards" class="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-3 p-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+  <ol :aria-label="ui.lesson.cards" class="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-3 p-3 lg:min-h-0 lg:flex-1 lg:overflow-x-hidden lg:overflow-y-auto">
     <li v-for="(card, i) in cards" :key="i" class="dealt h-80" :style="{ '--i': i }">
       <LessonCard
         :scenario="scenario" :card="card" :n="i + 1" :circuit="circuit" :marked="marks[i]!" :turned="turned.has(i)" class="h-full"

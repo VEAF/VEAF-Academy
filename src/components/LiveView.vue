@@ -201,7 +201,7 @@ const offer = computed((): Offer | undefined => {
   return line && { sentences: engine.sentences(s, line), labels: engine.labels(s, line), compose: (parts) => engine.compose(s, line, parts) }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
-/** The button at the bottom sends the sentence once it is ready: the focus goes there. */
+/** The button at the bottom sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */
 const toTheButton = () => talkButton.value?.focus({ preventScroll: true })
 function keep(message: engine.Message) {
   if (draft.value) draft.value = { ...draft.value, message, ...(!draft.value.toOther && { own: undefined }) }
@@ -312,6 +312,16 @@ function jumpTo(from: history.Moment<engine.LiveSession>[], index: number) {
   draft.value = undefined
   paused.value = false
   jumps.value++
+  void toTheTitle()
+}
+/** The button just pressed goes away: the focus goes to the title. */
+async function toTheTitle() {
+  await nextTick()
+  heading.value?.focus({ preventScroll: true })
+}
+function goOn() {
+  explained.value = undefined
+  void toTheTitle()
 }
 const retry = (fault: engine.Fault) => jumpTo(film.value, history.retryIndex(film.value, fault.backToT))
 /** While looking at the past, the sentence being prepared waits: it is still there in the present. */
@@ -423,7 +433,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             </FaultNote>
             <div class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>
-              <button type="button" class="btn-second" @click="explained = undefined">{{ ui.faults.goOn }}</button>
+              <button type="button" class="btn-second" @click="goOn">{{ ui.faults.goOn }}</button>
             </div>
           </div>
           <template v-else-if="nothingLeft">
@@ -440,7 +450,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <!-- Always there, and never says when to talk, nor to whom. -->
       <div v-if="!over || shown !== undefined" class="z-10 flex flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
         <button
-          ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying || (held && Boolean(draft?.message))"
+          ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying" :aria-disabled="held && Boolean(draft?.message)"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           <template v-if="composing">{{ ui.close }}</template>

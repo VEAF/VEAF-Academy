@@ -11,7 +11,7 @@ import { ui } from '../ui'
 import CircuitChart from './CircuitChart.vue'
 import FlightInstruments from './FlightInstruments.vue'
 
-/** The chart, and the instruments, the same in every mode. The slot is for the time bar. */
+/** The chart, and the instruments, the same in every mode. The slot is for the time bar. `instead`: what takes the place of the chart and the instruments, while the time bar stays. */
 const props = defineProps<{
   scenario: Scenario
   flight: FlightState
@@ -66,18 +66,20 @@ const others = computed((): (OtherNow & { label?: string })[] => [
 <template>
   <div class="contents min-h-0 flex-col lg:flex">
     <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
-    <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="!lesson && 'max-lg:portrait:sticky max-lg:portrait:top-0'">
-      <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
-        <CircuitChart
-          :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-          :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
-        />
-      </div>
-      <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
-      <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
-        {{ scenario.interpolate(ui.vac.from) }}
-      </p>
-      <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="lesson" />
+    <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="[!lesson && 'max-lg:portrait:sticky max-lg:portrait:top-0', $slots.instead && 'max-lg:order-last']">
+      <slot name="instead">
+        <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
+          <CircuitChart
+            :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
+            :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
+          />
+        </div>
+        <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
+        <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
+          {{ scenario.interpolate(ui.vac.from) }}
+        </p>
+        <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="lesson" />
+      </slot>
       <slot></slot>
     </div>
   </div>

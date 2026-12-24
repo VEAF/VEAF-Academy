@@ -84,7 +84,7 @@ function onWheel(event: WheelEvent) {
 /** From anywhere on the page, but not from what already uses these keys. */
 function onKey(event: KeyboardEvent) {
   const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-  if (!by || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || document.querySelector('dialog[open]')) return
+  if (!by || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || document.querySelector('dialog[open]')) return
   if (event.target instanceof Element && event.target.closest('input, select, textarea')) return
   event.preventDefault()
   go(by)
@@ -101,7 +101,8 @@ const pile = computed(() => props.cards.map((card, i) => ({ card, i, depth: top.
 </script>
 
 <template>
-  <section :aria-label="ui.lesson.cards" class="flex flex-col">
+  <!-- A card that lands or leans must not give the panel a scrollbar. Upwards, it may go over the edge. -->
+  <section :aria-label="ui.lesson.cards" class="flex flex-col overflow-x-clip">
     <div class="pile relative min-h-0 flex-1" :style="{ '--move': `${moveMs}ms` }" @wheel="onWheel">
       <div v-for="{ card, i, depth } in pile" :key="i" class="place" :class="{ landing: landing === i, under: depth > 0 }" :style="{ '--depth': depth, '--side': i % 2 ? 1 : -1, zIndex: UNDER - depth }" :inert="depth > 0">
         <LessonCard

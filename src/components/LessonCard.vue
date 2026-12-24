@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
 import type { LessonCard } from '../exercise/lesson'
 import type { Scenario } from '../exercise/scenario'
 import type { Point } from '../sim/geo'
@@ -22,10 +23,17 @@ const emit = defineEmits<{ listen: []; review: [] }>()
 const { interpolate } = props.scenario
 /** Anywhere on the card. Not when the pilot has just selected a few words. */
 const turn = () => window.getSelection()?.isCollapsed === false || (turned.value = !turned.value)
+const root = ref<HTMLElement>()
+/** The side with the focus goes away, by hand or on its own: the focus goes to the button of the other side. */
+watch(turned, async () => {
+  if (!root.value?.contains(document.activeElement)) return
+  await nextTick()
+  root.value.querySelector<HTMLElement>('.side:not([inert]) .turner')?.focus({ preventScroll: true })
+})
 </script>
 
 <template>
-  <article class="card" :aria-label="format(ui.lesson.card, { n, title: card.pause.title })" @click="turn">
+  <article ref="root" class="card" :aria-label="format(ui.lesson.card, { n, title: card.pause.title })" @click="turn">
     <div class="sheet" :class="{ turned }">
       <!-- The hidden side can be neither read nor reached. -->
       <section v-for="side in (['front', 'back'] as const)" :key="side" class="side" :class="[side, { away: (side === 'back') !== turned }]" :inert="(side === 'back') !== turned">
@@ -66,7 +74,7 @@ const turn = () => window.getSelection()?.isCollapsed === false || (turned.value
           </div>
         </dl>
         <footer class="flex flex-wrap justify-between gap-x-3 px-3 text-sm">
-          <button type="button" class="link" @click.stop="turned = !turned">{{ side === 'front' ? ui.lesson.toBack : ui.lesson.toFront }}</button>
+          <button type="button" class="turner link" @click.stop="turned = !turned">{{ side === 'front' ? ui.lesson.toBack : ui.lesson.toFront }}</button>
           <button v-if="!here" type="button" class="link" @click.stop="emit('review')">{{ ui.lesson.review }}</button>
         </footer>
       </section>

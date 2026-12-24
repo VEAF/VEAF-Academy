@@ -157,16 +157,18 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
   <div class="flex flex-col gap-3 lg:grid lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)]">
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
-      v-if="flying" :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
+      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
       :approach="chart.shown.value" :show-circuit="showReference" weather :owed="sinceStep" lesson
     >
-      <TimeBar :film="film" :steps="parts" :present="present" :marks="marks" @look="look" />
+      <!-- On a phone, what to do next comes before all the cards. -->
+      <template v-if="!flying" #instead>
+        <LessonSpread :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" @listen="again" @review="review" />
+      </template>
+      <!-- One bar for the whole lesson: it can be dragged back from the end. -->
+      <template #default>
+        <TimeBar :film="film" :steps="parts" :present="present" :marks="marks" @look="look" />
+      </template>
     </FlightDisplay>
-    <!-- On a phone, what to do next comes before all the cards. -->
-    <div v-else class="flex min-h-0 flex-col overflow-hidden rounded-md border border-line max-lg:order-last">
-      <LessonSpread :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" @listen="again" @review="review" />
-      <TimeBar :film="film" :steps="parts" :present="present" :marks="marks" @look="look" />
-    </div>
 
     <!-- On a low screen, the whole panel scrolls rather than a card without room for its text. -->
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin] lg:overflow-y-auto">

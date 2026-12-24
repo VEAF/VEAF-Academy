@@ -5,12 +5,15 @@ import { usePlayer } from '../audio/player'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
-import { stepAfter } from '../exercise/route'
+import { offeredAt } from '../exercise/direction'
+import { stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
+import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
 import { useChart } from './useChart'
 import { format, ui } from '../ui'
+import AfterFlight from './AfterFlight.vue'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import FlownBar from './FlownBar.vue'
@@ -21,7 +24,7 @@ import { placesOf } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose' }>()
-const emit = defineEmits<{ again: [] }>()
+const emit = defineEmits<{ again: []; home: [] }>()
 const speed = defineModel<number>('speed', { required: true })
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
@@ -51,9 +54,9 @@ watch(
 // --- The clock ---------------------------------------------------------------------------------
 /**
  * The message being prepared. `index` stays the same if the exchange moves on meanwhile: the pilot says
- * what they have prepared, on time or not. With `message`, the sentence is ready and waits to be sent.
+ * what they have prepared, on time or not. `at`: where the aircraft was, for a list that does not change. With `message`, the sentence is ready and waits to be sent.
  */
-const draft = shallowRef<{ index: number; chosen: string[]; message?: engine.Message }>()
+const draft = shallowRef<{ index: number; at: FlightState; chosen: string[]; message?: engine.Message }>()
 const composing = computed(() => draft.value !== undefined && !draft.value.message)
 /** Practice only: the button or the key is being held. */
 const fast = ref<engine.FastSpeed>()
@@ -129,11 +132,12 @@ const flying = computed(() => shown.value === undefined && session.value.phase =
 function openTalk() {
   if (!flying.value) return
   const index = draft.value?.index ?? engine.nextMessage(s, session.value)
-  if (index !== undefined) draft.value = { index, chosen: draft.value?.chosen ?? [] }
+  if (index !== undefined) draft.value = { index, at: draft.value?.at ?? session.value.flight, chosen: draft.value?.chosen ?? [] }
 }
-const composedLine = computed(() =>
+const rawLine = computed(() =>
   draft.value && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
 )
+const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at))
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, chosen })
 /** The button at the bottom sends the sentence once it is ready: the focus goes there. */
 const toTheButton = () => talkButton.value?.focus({ preventScroll: true })
@@ -224,6 +228,12 @@ const look = (index: number) => (shown.value = index === film.value.length - 1 ?
 const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
 const backToPresent = () => (shown.value = undefined)
 const nothingLeft = computed(() => flying.value && engine.nothingLeft(s, session.value))
+const canComeBack = computed(() => session.value.phase === 'finished' && stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
+function comeBack() {
+  explained.value = undefined
+  draft.value = undefined
+  session.value = engine.comeBack(s, session.value)
+}
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
@@ -288,7 +298,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
           <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" />
-          <button type="button" class="btn-main w-full" @click="emit('again')">{{ ui.again }}</button>
+          <AfterFlight :can-come-back="canComeBack" @again="emit('again')" @home="emit('home')" @back="comeBack" />
         </template>
 
         <template v-else>

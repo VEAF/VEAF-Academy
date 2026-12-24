@@ -1,6 +1,7 @@
 import { callsigns } from '../data'
 import type { RadioLine } from '../data/schema'
 import { labels, rightMessages } from '../exercise/live'
+import { everywhere } from '../exercise/direction'
 import { sentence, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { turnText, withTurn } from '../exercise/turn'
@@ -70,7 +71,8 @@ const numberPart = (who: SpokenLine['who'], number: number): SpokenLine => {
 }
 const chosenCallsign = new RegExp(`\\b(${names.map((x) => x.short).join('|')}) ([1-9])\\b`)
 
-const TURN = /, (?=numéro \d derrière)/
+/** The place in the circuit is a piece of its own, and so is what follows a direction: each one goes with many others. */
+const CUTS = /, (?=numéro \d)|(?<=nord|sud|est|ouest), /
 
 /** The pieces of a text: the callsigns, and what is said around them. */
 function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
@@ -78,8 +80,7 @@ function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
   return text.split(chosenCallsign).flatMap((piece, i) => {
     if (i % 3 === 1) return [namePart(who, piece)]
     if (i % 3 === 2) return [numberPart(who, Number(piece))]
-    // The place in the circuit is a piece of its own, whatever is said before it.
-    const words = piece.split(TURN).map((x) => x.replace(/^[\s,.]+|[\s,.]+$/g, ''))
+    const words = piece.split(CUTS).map((x) => x.replace(/^[\s,.]+|[\s,.]+$/g, ''))
     return words.flatMap((x) => (x ? [spokenPart(s, who, x)] : []))
   })
 }
@@ -100,7 +101,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
   const sounds: Sound[] = [
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...Object.values(s.texts.steps).flatMap((step) =>
-      (step.radio ?? []).flatMap((line) =>
+      (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(x) : [x])).flatMap((line) =>
         line.who === 'tower'
           ? [soundOf(s, lineText(s, line))]
           : [
@@ -118,7 +119,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     // The others have the number 1, see `drawFlight`, but they also name the pilot.
     ...(traffic ? [...names.map((x) => namePart('other', x.short)), ...numbers.map((_, i) => numberPart('other', i + 1))] : []),
     // Only the number 2: there is one other aircraft.
-    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).map((who) => cut(s, who, turnText(s, 2, names[0]!.short))[0]!) : []),
+    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [cut(s, who, turnText(s, 2, names[0]!.short))[0]!, ...cut(s, who, turnText(s, 2))]) : []),
   ]
 }
 

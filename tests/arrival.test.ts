@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { directions } from '../src/exercise/arrival'
+import { anywhere, lineAt, offeredAt } from '../src/exercise/direction'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
 import { choicesOf, readsChart } from '../src/exercise/route'
-import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
-import { backToDecision, chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
+import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
-  compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
+  comeBack, compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineNow, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
 import { busy, othersAt, turnNow } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
@@ -29,7 +30,7 @@ const ids = (s: Scenario, x: { route: readonly number[] }) => x.route.map((i) =>
 const line = (s: Scenario, step: string, nth = 0) => {
   const found = s.texts.steps[step]!.radio![nth]!
   if (found.who !== 'pilot') throw new Error('Not for the pilot')
-  return found
+  return lineAt(s, found, startState(s))
 }
 const offered = (s: Scenario, step: string) => choicesOf(line(s, step)).map((x) => x.intent)
 
@@ -42,17 +43,21 @@ const LAPS = ['downwind', 'final']
 function flyLive(s: Scenario, plan: Plan, visit?: (x: LiveSession) => void, start = startLive(s)): LiveSession {
   let x = start
   const said: Plan = { ...LAND, ...plan }
-  while (x.phase === 'flying') {
+  for (;;) {
+    if (x.phase !== 'flying') {
+      const back = comeBack(s, x)
+      if (back === x) return x
+      x = back
+    }
     visit?.(x)
     if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
     else if (readyToTalk(s, x)) {
       const firstLap = x.route.some((i) => s.exercise.steps[i]!.id === 'touch-and-go') ? undefined : said.firstLap
       const step = idOf(s, { route: wholeRouteOf(s, x), stepIndex: script(s, wholeRouteOf(s, x))[x.lineIndex]!.stepIndex })
-      x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), firstLap && LAPS.includes(step) ? firstLap : dueIntent(s, x) === 'delay' ? 'delay' : said[step], turnNow(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), x.flight)))
+      x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), firstLap && LAPS.includes(step) ? firstLap : dueIntent(s, x) === 'delay' ? 'delay' : said[step], turnNow(s, lineNow(s, x), x.flight)))
     } else x = tickLive(s, x)
     if (x.flight.t > 3000) throw new Error(`Never ends: ${idOf(s, x)}`)
   }
-  return x
 }
 
 /** Flies step by step, without a mistake. */
@@ -61,8 +66,11 @@ function flySteps(s: Scenario, plan: Plan, visit?: (x: Session) => void): Sessio
   const said: Plan = { ...LAND, ...plan }
   for (;;) {
     visit?.(x)
-    if (x.phase === 'finished') return x
-    if (x.phase === 'decision') x = chooseAction(s, x, s.exercise.steps[x.route[x.stepIndex]!]!.options.find((o) => o.correct)!.id)
+    if (x.phase === 'finished') {
+      const back = comeBackSteps(s, x)
+      if (back === x) return x
+      x = back
+    } else if (x.phase === 'decision') x = chooseAction(s, x, s.exercise.steps[x.route[x.stepIndex]!]!.options.find((o) => o.correct)!.id)
     else if (x.phase === 'radio') x = messagePassed(s, x, said[idOf(s, x)])
     else if (x.phase === 'radioDone') x = leaveRadio(s, x)
     else x = tick(s, x)
@@ -70,7 +78,7 @@ function flySteps(s: Scenario, plan: Plan, visit?: (x: Session) => void): Sessio
 }
 
 const TO_THE_RUNWAY = ['contact', 'taxi', 'line-up', 'take-off', 'airborne']
-const AWAY = ['leave', 'zone-exit', 'arrival']
+const AWAY = ['leave', 'zone-exit', 'come-back', 'arrival']
 const LANDING = ['short-final', 'roll-out', 'taxi-back']
 const WAYS: Record<string, string[]> = {
   downwind: ['join-downwind', 'enter-downwind', 'descend-downwind', 'abeam', 'base', 'final'],
@@ -97,12 +105,11 @@ describe('a departure', () => {
       expect(live.faults).toEqual([])
       expect(results(s, live).every((x) => x.outcome === 'right')).toBe(true)
       expect(live.log.map((x) => x.text)).toContain('Kobuleti, Archer 1, airborne, je rappelle en sortie de zone.')
-      expect(live.log.map((x) => x.text)).toContain('Kobuleti, Archer 1, sortie de zone.')
+      expect(live.log.map((x) => x.text)).toContain(`Kobuleti, Archer 1, je quitte la zone par ${name === '07' ? "l'est" : "l'ouest"}, je quitte la fréquence.`)
       // Straight ahead of the runway: the arrival says the same side.
       const { along, out } = inCircuit(s, turned!.flight)
       expect(along).toBeGreaterThan(10 * NM)
       expect(Math.abs(out)).toBeLessThan(along / 2)
-      expect(s.from).toBe(name === '07' ? 'east' : 'west')
     }
   })
   it('also works after a touch', () => {
@@ -119,7 +126,7 @@ describe('a departure', () => {
     while (!said || x.onAir) {
       if (x.onAir) x = lineOver(s, x)
       else if (readyToTalk(s, x)) {
-        const now = pilotLine(s, x.lineIndex, wholeRouteOf(s, x))
+        const now = lineNow(s, x)
         said = offered(s, 'airborne').includes(choicesOf(now)[0]?.intent ?? '')
         x = speak(s, x, x.lineIndex, rightMessage(s, now, said ? null : undefined))
       } else x = tickLive(s, x)
@@ -130,7 +137,7 @@ describe('a departure', () => {
     const s = flight('07', { start: 'parking' })
     let x = alone(s)
     while (x.openSinceT === undefined) x = tickLive(s, x)
-    const now = pilotLine(s, x.lineIndex, wholeRouteOf(s, x))
+    const now = lineNow(s, x)
     expect(now.optional).toBe(true)
     x = speak(s, x, x.lineIndex, rightMessage(s, now, 'leave'))
     expect(x.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer 1, je rappelle en sortie de zone.', passed: true })
@@ -154,8 +161,8 @@ describe('a departure', () => {
     let x = opened!
     const announced = x.log.findLast((said) => said.text.includes('je rappelle en sortie de zone'))!.t
     expect(x.flight.t - announced).toBeGreaterThan(60)
-    const said = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x))))
-    expect(said.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer 1, sortie de zone.', passed: true })
+    const said = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x)))
+    expect(said.log.at(-1)).toMatchObject({ text: expect.stringContaining(', je quitte la zone par '), passed: true })
     const opens = x.flight.t
     while (inside(s.zone!.corners, x.flight)) {
       expect(x.flight.altitudeFt).toBeLessThan(2010)
@@ -167,6 +174,7 @@ describe('a departure', () => {
     expect(left - opens).toBeLessThan(12)
     // And a little after it.
     while (!x.faults.length) x = tickLive(s, x)
+    expect(x.phase).toBe('finished')
     expect(x.flight.t - left).toBeGreaterThan(28)
     expect(x.flight.t - left).toBeLessThan(32)
   })
@@ -175,10 +183,10 @@ describe('a departure', () => {
     let x = alone(s)
     let last = x
     while (['take-off', 'airborne'].includes(idOf(s, x))) {
-      if (x.openSinceT !== undefined && pilotLine(s, x.lineIndex, wholeRouteOf(s, x)).optional) last = x
+      if (x.openSinceT !== undefined && lineNow(s, x).optional) last = x
       x = tickLive(s, x)
     }
-    x = speak(s, last, last.lineIndex, rightMessage(s, pilotLine(s, last.lineIndex, wholeRouteOf(s, last)), 'leave'))
+    x = speak(s, last, last.lineIndex, rightMessage(s, lineNow(s, last), 'leave'))
     expect(x.log.at(-1)).toMatchObject({ passed: true })
     x = lineOver(s, x)
     while (idOf(s, x) !== 'leave' || x.openSinceT === undefined) x = tickLive(s, x)
@@ -262,7 +270,7 @@ describe('an arrival', () => {
         const before = x.flight
         if (x.onAir && x.flight.t - x.onAir.t >= 4) x = lineOver(s, x)
         else if (!x.onAir && readyToTalk(s, x) && (step !== 'overhead' || x.flight.t - x.openSinceT! >= waitS)) {
-          x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), step === 'arrival' ? arrival : 'downwind'))
+          x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), step === 'arrival' ? arrival : 'downwind'))
         } else x = tickLive(s, x)
         const { flight: f } = x
         const { along, out } = inCircuit(s, f)
@@ -312,7 +320,7 @@ describe('an arrival', () => {
     const call = said.find((l) => l.text === 'Kobuleti, Archer 1, début de vent arrière 25, pour un toucher.')
     expect(call!.along).toBeGreaterThan(s.runwayLengthM + 1500)
     // In the turn, the same sentence is too early, chosen or composed.
-    const turn = pilotLine(s, x.lineIndex, wholeRouteOf(s, x))
+    const turn = lineNow(s, x)
     expect(turn.optional).toBe(true)
     const parts = ['Kobuleti', 'Archer 1', 'début de vent arrière 25', 'pour un toucher']
     for (const message of [sentences(s, turn).find((m) => m.text === call!.text)!, compose(s, turn, parts)]) {
@@ -370,7 +378,7 @@ describe('an arrival', () => {
     }
     plans.forEach((plan) => flySteps(s, plan, check(s)))
     flySteps(parked, { airborne: 'leave', arrival: 'downwind' }, check(parked))
-    expect(['leave', 'zone-exit', 'arrival', 'overhead', ...Object.values(WAYS).flat()].filter((x) => !seen.has(x))).toEqual([])
+    expect(['leave', 'zone-exit', 'come-back', 'arrival', 'overhead', ...Object.values(WAYS).flat()].filter((x) => !seen.has(x))).toEqual([])
   })
 })
 
@@ -405,7 +413,9 @@ describe('what an arrival may announce', () => {
     for (const { name } of ends) {
       for (const [step, x] of [['arrival', { others }], ['arrival', {}], ['overhead', {}], ['overhead', { others }]] as const) {
         const today = flight(name, { from: 'south', weatherKnown: false, ...x })
-        const count = (end: string) => sentences(today, line(today, step)).filter((m) => m.text.includes(end)).length
+        const raw = today.texts.steps[step]!.radio![0]!
+        if (raw.who !== 'pilot') throw new Error(step)
+        const count = (end: string) => sentences(today, offeredAt(today, raw, startState(today))).filter((m) => m.text.includes(end)).length
         expect(Math.abs(count('07') - count('25')), step).toBeLessThanOrEqual(1)
       }
     }
@@ -459,7 +469,7 @@ describe('the other aircraft', () => {
     let x = startLive(s)
     while (!like(x)) {
       if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
-      else if (readyToTalk(s, x) && idOf(s, x) === 'arrival') x = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), 'downwind'))
+      else if (readyToTalk(s, x) && idOf(s, x) === 'arrival') x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'downwind'))
       else x = tickLive(s, x)
     }
     return x
@@ -467,7 +477,7 @@ describe('the other aircraft', () => {
   it('makes a message unreadable when both talk, and the pilot may say it again', () => {
     let x = startLive(s)
     while (x.onAir?.who !== 'other') x = tickLive(s, x)
-    const message = rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x)), 'downwind')
+    const message = rightMessage(s, lineNow(s, x), 'downwind')
     const after = speak(s, x, x.lineIndex, message)
     expect(after.faults).toMatchObject([{ kind: 'over' }])
     expect(after.log).toEqual(x.log)
@@ -487,7 +497,7 @@ describe('the other aircraft', () => {
     expect(results(s, x).filter((r) => r.outcome === 'faulty')).toHaveLength(1)
     // Now it is too late for a 360.
     while (x.onAir) x = lineOver(s, x)
-    const after = speak(s, x, x.lineIndex, sentences(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x))).find((m) => m.text.includes('360'))!)
+    const after = speak(s, x, x.lineIndex, sentences(s, lineNow(s, x)).find((m) => m.text.includes('360'))!)
     expect(after.onAir?.passed).toBe(false)
     expect(after.faults.at(-1)!.message!.problems!.whys.join()).toContain('Trop tard')
     // The same when the pilot had prepared it in the turn.
@@ -514,7 +524,7 @@ describe('the other aircraft', () => {
         else if (x.openSinceT !== undefined && line.who === 'pilot' && (!line.line.optional || turns < 2)) {
           if (line.line.optional) turns++
           const intent = line.line.optional ? 'delay' : step === 'arrival' ? arrival : step === 'overhead' ? 'downwind' : 'touch'
-          x = speak(alone, x, x.lineIndex, rightMessage(alone, line.line, intent))
+          x = speak(alone, x, x.lineIndex, rightMessage(alone, lineNow(alone, x), intent))
         } else x = tickLive(alone, x)
       }
       expect(ids(alone, x).filter((id) => id === 'delay')).toHaveLength(2)
@@ -617,7 +627,7 @@ describe('the draw', () => {
   it('takes the callsign of the pilot everywhere, and the default one when it is unknown', () => {
     const as = (name: string, number: number) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name, number }, aircraft: 'none' })
     const s = as('Nitro', 7)
-    const words = s.interpolate(JSON.stringify(s.texts.steps))
+    const words = s.interpolate(anywhere(JSON.stringify(s.texts.steps)))
     expect(words).toContain('Kobuleti, Nitro 7, ')
     expect(words).not.toContain('Archer')
     expect(as('Enfield', 12)).toMatchObject({ callsign: { short: 'Archer 1', spoken: 'Artcheur unité' }, aircraft: { id: 'a10c' } })

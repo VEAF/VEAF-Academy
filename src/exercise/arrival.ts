@@ -20,6 +20,12 @@ export function fromField(s: Scenario, state: FlightState): { m: number; offDeg:
   return { m: Math.hypot(field.x - state.x, field.y - state.y), offDeg: Math.abs(turnTo(state.headingDeg, bearing)) }
 }
 
+/** Where the aircraft is, seen from the airfield: true degrees. */
+export function bearingFromField(s: Scenario, p: Point): number {
+  const field = fieldOf(s)
+  return norm360((Math.atan2(p.x - field.x, p.y - field.y) * 180) / Math.PI)
+}
+
 /** The downwind leg begins at least this far past the end of the runway, for an arrival. */
 const ENTRY_PAST_M = 2000
 /** The entry may move away by such steps, up to that many, to leave the pilot enough time. */
@@ -142,5 +148,11 @@ export function arrivalState(s: Scenario): FlightState {
   }
 }
 
-/** Is the base leg on the side this flight comes from? From the other one, the aircraft would cut the final. */
-export const baseIsOnTheWay = (s: Scenario): boolean => inCircuit(s, arrivalState(s)).out > 0
+/**
+ * Is the base leg on the side the aircraft comes from? From the other one, it would cut the final. Beyond the
+ * other end of the runway, close to its line, both sides are as good.
+ */
+export function baseIsOnTheWay(s: Scenario, p: Point): boolean {
+  const { along, out } = inCircuit(s, p)
+  return out > -Math.max(along, 0) / 4
+}

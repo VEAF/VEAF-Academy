@@ -4,13 +4,14 @@ import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
-import { stepAt, textsAt } from '../exercise/route'
+import { stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy, type OtherCall } from '../exercise/traffic'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
+import AfterFlight from './AfterFlight.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import RadioExchange from './RadioExchange.vue'
 import RadioPanel from './RadioPanel.vue'
@@ -21,7 +22,7 @@ import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario }>()
-const emit = defineEmits<{ again: [] }>()
+const emit = defineEmits<{ again: []; home: [] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
@@ -112,24 +113,27 @@ const praise = computed(() => {
   return { explain: texts.value.options[right.id]!.explain, silence: texts.value.silence }
 })
 const line = computed(() => engine.currentLine(s, session.value))
-const linesOf = ({ route, announced, turns }: Pick<engine.Session, 'route' | 'announced' | 'turns'>, index: number, count?: number) =>
-  engine.spokenAt(s, route, index, announced[index]).slice(0, count).map((l) => lineText(s, l, announced[index], turns[index]))
+const linesOf = ({ route, announced, said }: Pick<engine.Session, 'route' | 'announced' | 'said'>, index: number, count?: number) =>
+  engine.spokenAt(s, route, index, announced[index]).slice(0, count).map((l, i) => {
+    const text = said[engine.saidKey(index, i)]
+    return text ? { who: l.who, text } : lineText(s, l, announced[index])
+  })
 const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
 // The session changes at every frame. These numbers do not, nor do the lists made from them.
 const liveStep = computed(() => session.value.stepIndex)
 const liveCount = computed(() => (onRadio(session.value) ? session.value.lineIndex : 0))
 const liveRoute = computed(() => session.value.route)
 const liveAnnounced = computed(() => session.value.announced)
-const liveTurns = computed(() => session.value.turns)
+const liveSaid = computed(() => session.value.said)
 /** The lines said in the present step. */
-const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value, turns: liveTurns.value }, liveStep.value, liveCount.value))
+const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value, said: liveSaid.value }, liveStep.value, liveCount.value))
 const viewAnnounced = computed(() => view.value.announced)
-const viewTurns = computed(() => view.value.turns)
+const viewSaid = computed(() => view.value.said)
 const viewPhase = computed(() => view.value.phase)
 const viewLine = computed(() => view.value.lineIndex)
 /** The lines on screen. The last exchange stays readable until the next decision. */
 const exchange = computed(() => {
-  const now = { route: viewRoute.value, announced: viewAnnounced.value, turns: viewTurns.value }
+  const now = { route: viewRoute.value, announced: viewAnnounced.value, said: viewSaid.value }
   if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(now, stepIndex.value, viewLine.value)
   return viewPhase.value === 'flying' && !decided.value && step.value.radioAt ? linesOf(now, stepIndex.value) : []
 })
@@ -206,13 +210,14 @@ watch(
   },
 )
 
+const canComeBack = computed(() => stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
 const choose = (id: string) => (session.value = engine.chooseAction(s, session.value, id))
 const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = () => (session.value = engine.messageMissed(session.value))
-function passed(alreadyHeard: boolean, intent?: string | null, turn?: string | null) {
+function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
   sayAloudFirst = !alreadyHeard
-  session.value = engine.messagePassed(s, session.value, intent, turn)
+  session.value = engine.messagePassed(s, session.value, intent, text)
 }
 </script>
 
@@ -328,7 +333,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, turn?: string | n
               </tr>
             </tbody>
           </table>
-          <button type="button" class="btn-main w-full" @click="emit('again')">{{ ui.again }}</button>
+          <AfterFlight :can-come-back="canComeBack" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
         </template>
       </div>
 

@@ -1,6 +1,6 @@
 import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '../data'
 import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Wind } from '../data/schema'
-import { arrivalState, baseIsOnTheWay, directionOf, directions } from './arrival'
+import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
 import { turnRadius, type FlightState, type World } from '../sim/flight'
 import { drawConditions, runwayIntoWind, type Conditions } from './conditions'
@@ -58,6 +58,7 @@ export interface Scenario {
   /** The weather of this flight, when it was drawn. The pilot finds the runway from it. */
   conditions?: Conditions
   start: Flight['start']
+  /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
   weatherKnown: boolean
   others: Other[]
@@ -135,33 +136,37 @@ export const runwayDirections = (field: Airfield) =>
   runwayEnds(field).map(({ name, axis }) => ({ name, deg: norm360(axis.deg - field.magneticVariationDeg.value) }))
 
 /**
- * The texts of this flight. A choice that would be wrong today, for instance a direct final while somebody
- * is in the circuit, goes with the wrong sentences and the traps, with its explanation. Every other one
- * names the other end of the runway: the list must not give the right one away.
+ * A message as it is today. A choice that would be wrong, for instance a direct final while somebody is in
+ * the circuit, goes with the wrong sentences and the traps, with its explanation. Every other one names the
+ * other end of the runway, and so does a single one: the list must not give the right one away.
  */
+export function lineToday(line: PilotLine, holds: Record<Need, boolean>): PilotLine {
+  const all = line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
+  const whyNot = ({ needs = {} }: (typeof all)[number]) => (Object.entries(needs) as [Need, string][]).find(([need]) => !holds[need])?.[1]
+  const single = all.filter(whyNot).length === 1
+  const wrong = all.flatMap((choice, i) => {
+    const why = whyNot(choice)
+    const { intent, text } = choice
+    const today = (words: string) => (i % 2 || single ? words.replaceAll('{runway}', '{otherRunway}') : words)
+    return why ? [{ intent, text: today(text), said: today(sentence(line, intent)), why }] : []
+  })
+  if (!wrong.length) return line
+  return {
+    ...line,
+    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => !wrong.some((w) => w.intent === c.intent)) } : x)),
+    wrong: [...wrong.map(({ said, why }) => ({ text: said, why })), ...line.wrong.filter((x) => !wrong.some((w) => w.said === x.text))],
+    traps: [...wrong.map(({ text, why }) => ({ text, why })), ...line.traps.filter((x) => !wrong.some((w) => w.text === x.text))],
+  }
+}
+
+/** The texts of this flight. */
 function textsToday(texts: ExerciseTexts, holds: Record<Need, boolean>): ExerciseTexts {
   const steps = Object.entries(texts.steps).map(([id, step]) => {
-    const radio = step.radio?.map((line) => {
-      if (line.who !== 'pilot') return line
-      const wrong = line.elements.flatMap((x) => ('choices' in x ? x.choices : [])).flatMap(({ intent, text, needs = {} }, i) => {
-        const why = (Object.entries(needs) as [Need, string][]).find(([need]) => !holds[need])?.[1]
-        const today = (words: string) => (i % 2 ? words.replaceAll('{runway}', '{otherRunway}') : words)
-        return why ? [{ intent, text: today(text), said: today(sentence(line, intent)), why }] : []
-      })
-      if (!wrong.length) return line
-      return {
-        ...line,
-        elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => !wrong.some((w) => w.intent === c.intent)) } : x)),
-        wrong: [...wrong.map(({ said, why }) => ({ text: said, why })), ...line.wrong.filter((x) => !wrong.some((w) => w.said === x.text))],
-        traps: [...wrong.map(({ text, why }) => ({ text, why })), ...line.traps.filter((x) => !wrong.some((w) => w.text === x.text))],
-      }
-    })
+    const radio = step.radio?.map((line) => (line.who === 'pilot' ? lineToday(line, holds) : line))
     return [id, radio ? { ...step, radio } : step] as const
   })
   return { ...texts, steps: Object.fromEntries(steps) }
 }
-
-const fromWords: Record<Direction, string> = { north: 'au nord', east: "à l'est", south: 'au sud', west: "à l'ouest" }
 
 /** `conditions` is the weather of this flight, for an exercise that draws it. */
 export function buildScenario(
@@ -212,7 +217,6 @@ export function buildScenario(
     airfield: field.name,
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     ...(field.zoneCeilingFt && { ceiling: feet(field.zoneCeilingFt.value) }),
-    from: fromWords[from],
     ...(arrival && {
       overhead: feet(patternAltitudeFt + arrival.overheadFt),
       cruise: feet(patternAltitudeFt + arrival.cruiseFt),
@@ -271,8 +275,9 @@ export function buildScenario(
     fill,
   }
   if (!arrival) return scenario
+  // The side of the base leg depends on where the aircraft is when the pilot talks: see `direction.ts`.
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
-  const holds = { runway: flight.weatherKnown || flight.others.length > 0, empty: !flight.others.length, baseSide: baseIsOnTheWay(scenario) }
+  const holds = { runway: flight.weatherKnown || flight.others.length > 0, empty: !flight.others.length, baseSide: true }
   return { ...scenario, texts: textsToday(texts, holds) }
 }
 

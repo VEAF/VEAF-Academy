@@ -10,7 +10,7 @@ import { entryPlace, entryTime } from './arrival'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
-import { givesTurn, turnBehind, withTurn, type Seen } from './turn'
+import { givesTurn, turnsBehind, withTurn, type Seen } from './turn'
 import { callsignOf, sentence, startState, type Other, type Scenario } from './scenario'
 
 /** What another pilot says. */
@@ -134,7 +134,7 @@ function said(s: Scenario, other: Other, call: Film['calls'][number], pilot?: Fl
   let turn: string | undefined
   if (pilot && line && givesTurn(s, line)) {
     const all: Seen[] = [...othersAt(s, pilot.t), { callsign: s.callsign.short, flight: pilot }]
-    turn = turnBehind(s, all.find((x) => x.callsign === callsign)!.flight, all.filter((x) => x.callsign !== callsign))
+    turn = turnsBehind(s, line, all.find((x) => x.callsign === callsign)!.flight, all.filter((x) => x.callsign !== callsign))[0]
   }
   return { t: call.t - startOf(s, other), callsign, step: call.step, text: withTurn(s.fill(call.text, { callsign }), turn) }
 }
@@ -188,7 +188,7 @@ export function busy(s: Scenario, zone: Zone, state: FlightState, orders: Orders
 
 /** What the pilot adds now to this message about their place. Nothing: nobody is ahead, or the message does not give it. */
 export const turnNow = (s: Scenario, line: PilotLine, flight: FlightState): string | undefined =>
-  givesTurn(s, line) ? turnBehind(s, flight, othersAt(s, flight.t)) : undefined
+  givesTurn(s, line) ? turnsBehind(s, line, flight, othersAt(s, flight.t))[0] : undefined
 
 /** An aircraft lands or takes off while the pilot prepares their words: both answers are right around that moment. */
 const TURN_BEFORE_S = 20
@@ -199,8 +199,11 @@ export function turnProblem(s: Scenario, line: PilotLine, flight: FlightState, c
   const { turn } = s.texts
   if (!turn || !givesTurn(s, line)) return undefined
   const right = turnNow(s, line, flight)
-  const around = [-TURN_BEFORE_S, TURN_AFTER_S].map((inS) => turnBehind(s, flight, othersAt(s, flight.t + inS), inS))
-  if ([right, ...around].includes(claimed)) return undefined
+  const rights = [0, -TURN_BEFORE_S, TURN_AFTER_S].flatMap((inS): (string | undefined)[] => {
+    const turns = turnsBehind(s, line, flight, othersAt(s, flight.t + inS), inS)
+    return turns.length ? turns : [undefined]
+  })
+  if (rights.includes(claimed)) return undefined
   return right ? s.fill(claimed ? turn.wrongName : turn.missing, { turn: right }) : s.interpolate(turn.nobody)
 }
 

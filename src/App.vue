@@ -63,10 +63,10 @@ function start() {
     </div>
   </header>
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">
-    <ExerciseView v-if="started && mode === 'steps'" :key="flight" v-model:show-reference="showReference" :scenario="scenario" @again="start" />
+    <ExerciseView v-if="started && mode === 'steps'" :key="flight" v-model:show-reference="showReference" :scenario="scenario" @again="start" @home="started = false" />
     <LiveView
       v-else-if="started" :key="-flight" v-model:show-reference="showReference" v-model:speed="speed"
-      :scenario="scenario" :exam="goal === 'exam'" :level="level" @again="start"
+      :scenario="scenario" :exam="goal === 'exam'" :level="level" @again="start" @home="started = false"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8">

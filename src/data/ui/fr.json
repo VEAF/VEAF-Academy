@@ -135,6 +135,7 @@
   "sound": "Son",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
+  "left": { "text": "Vous avez quitté la zone. Vous pouvez en rester là, ou revenir vous poser.", "end": "Terminer", "back": "Revenir au terrain" },
   "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },
   "vac": {
     "show": "Carte VAC",

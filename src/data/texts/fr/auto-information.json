@@ -10,11 +10,12 @@
   "turn": {
     "role": "Place dans le circuit",
     "text": "numéro {number} derrière {ahead}",
+    "short": "numéro {number}",
     "missing": "Un avion est devant vous dans le circuit. Il fallait finir par « {turn} ».",
     "wrongName": "Ce n'est pas cet avion qui est devant vous. Il fallait finir par « {turn} ».",
     "nobody": "Personne n'est devant vous dans le circuit : ne donnez pas de numéro. L'autre avion est derrière vous, ou il n'y en a pas.",
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
-    "ref": { "source": "veaf-radio", "where": "Vent arrière, avec un autre avion devant", "match": "exact", "note": "Phrase donnée par David le 24 décembre 2026. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
+    "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
   "steps": {
     "contact": {
@@ -379,6 +380,7 @@
           "cue": "Vous êtes en base. Annoncez votre position.",
           "when": "Ce message se passe en base, dès le début du virage.",
           "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position et piste", "text": "base {runway}" }],
+          "turn": "short",
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
             { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
@@ -552,7 +554,7 @@
       "situation": "Vous sortez de la zone de contrôle, et vous vous éloignez du terrain.",
       "question": "Que faites-vous ?",
       "options": {
-        "go-on": { "text": "Je garde mon cap et j'annonce que je sors.", "explain": "Exact. Vous avez dit que vous rappelleriez ici : les autres savent maintenant que vous êtes parti." },
+        "go-on": { "text": "Je garde mon cap et j'annonce par où je sors.", "explain": "Exact. Vous avez dit que vous rappelleriez ici : les autres savent maintenant par où vous partez, et que vous ne les écoutez plus." },
         "turn-back": { "text": "Je fais demi-tour tout de suite, sans rien dire.", "explain": "Les autres vous croient sur le départ, et vous revenez vers eux. Annoncez d'abord votre sortie." },
         "descend": { "text": "Je descends pour voler bas.", "explain": "Vous perdez l'altitude dont vous aurez besoin pour revoir le terrain. Annoncez d'abord votre sortie." }
       },
@@ -562,24 +564,36 @@
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position", "text": "sortie de zone" }],
+          "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence" }],
+          "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
-            { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : annoncez votre position." },
-            { "text": "{station}, {callsign}, airborne.", "why": "Vous l'avez dit au décollage. Dites où vous êtes maintenant." },
-            { "text": "{station}, sortie de zone.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
+            { "text": "{station}, {callsign}, je quitte la zone {by}.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, je quitte la zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
-            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : annoncez votre position." },
-            { "text": "airborne", "why": "Vous l'avez dit au décollage." },
-            { "text": "piste dégagée", "why": "« Piste dégagée » se dit au sol, une fois sorti de la piste." }
+            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
+            { "text": "airborne", "why": "Vous l'avez dit au décollage." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice. « Je rappelle en sortie de zone » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
+          "ref": { "toValidate": "Phrase donnée par David. La marge de 10° entre deux directions est choisie pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
       ]
     },
+    "come-back": {
+      "title": "Retour vers le terrain",
+      "situation": "Vous êtes sorti de la zone, et vous voulez revenir vous poser. Vous êtes encore tout près de la limite.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "away": { "text": "Je m'éloigne encore, puis je fais demi-tour. J'annoncerai mon arrivée avant d'entrer.", "explain": "Exact. Vous vous donnez le temps d'écouter, de choisir comment rejoindre le circuit, et de l'annoncer avant la zone." },
+        "straight-back": { "text": "Je fais demi-tour tout de suite et je rentre dans la zone. J'annoncerai ensuite.", "explain": "Vous avez quitté la fréquence : personne ne vous attend. On annonce son arrivée avant d'entrer." },
+        "low": { "text": "Je descends, puis je reviens au ras du sol.", "explain": "Vous serez plus difficile à voir, et vous perdez l'altitude dont vous aurez besoin pour rejoindre le circuit." }
+      },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. L'avion s'éloigne à 13 NM, pour laisser le temps de préparer l'arrivée." },
+      "silence": "Pas de message ici : le prochain se passe quand vous revenez vers le terrain."
+    },
     "arrival": {
       "title": "Arrivée",
-      "situation": "Vous arrivez {from} du terrain, à {arrival.speed} kt. Vous allez choisir comment rejoindre le circuit.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt. La carte montre de quel côté. Vous allez choisir comment rejoindre le circuit.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "listen": {
@@ -632,7 +646,7 @@
                   "needs": {
                     "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder.",
                     "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont.",
-                    "baseSide": "Vous arrivez {from}, et le circuit est de l'autre côté de la piste. Pour rejoindre la base, vous couperiez l'axe."
+                    "baseSide": "Le circuit est de l'autre côté de la piste. Pour rejoindre la base, vous couperiez l'axe."
                   }
                 },
                 {
@@ -648,6 +662,7 @@
               "whyOne": "Annoncez une seule façon de rejoindre le circuit."
             }
           ],
+          "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             {
               "text": "{station}, {callsign}, un {type} {from}, je rappelle en début de vent arrière {otherRunway}.",
@@ -656,8 +671,7 @@
             { "text": "{station}, {callsign}, un {type} {from}, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites ce que vous allez faire, et où vous rappellerez." }
           ],
           "traps": [
-            { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." },
-            { "text": "demande l'intégration", "why": "Aucune tour ne répond ici. Dites ce que vous allez faire." }
+            { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
           ],
           "ref": {
             "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
@@ -737,12 +751,10 @@
               "text": "je rappelle en début de vent arrière {otherRunway}",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
-            { "text": "je rappelle en finale {otherRunway}", "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres." },
             {
               "text": "je rappelle à l'initial {otherRunway} pour un break",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
-            },
-            { "text": "je m'aligne", "why": "Vous êtes en l'air, au-dessus du terrain." }
+            }
           ],
           "ref": {
             "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."

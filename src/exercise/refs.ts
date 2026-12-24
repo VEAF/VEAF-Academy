@@ -1,5 +1,6 @@
 import { callsigns } from '../data'
 import type { Ref } from '../data/schema'
+import { anywhere } from './direction'
 import { intentsOf } from './route'
 import { flapsName, sentence, type Scenario } from './scenario'
 
@@ -79,7 +80,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     for (const line of texts.radio ?? []) {
       const intents = line.who === 'pilot' ? intentsOf(line) : []
       const said = line.who === 'tower' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
-      const words = said.map(s.interpolate).join(' » ou « ')
+      const words = said.map((x) => s.interpolate(anywhere(x))).join(' » ou « ')
       list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { lineOf, results, rightMessages, type Fault, type LiveSession, type Result } from '../exercise/live'
+import { lineAt } from '../exercise/direction'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
@@ -17,7 +18,7 @@ const right = computed(() => all.value.filter((x) => x.outcome === 'right').leng
 /** What the pilot said, or could have said. */
 const words = ({ id, line }: Result) =>
   props.session.log.find((x) => x.line === line && x.who === 'pilot' && x.passed)?.text ??
-  rightMessages(s, lineOf(s, id)).map((x) => x.text).join(` » ${ui.or} « `)
+  rightMessages(s, lineAt(s, lineOf(s, id), props.session.flight)).map((x) => x.text).join(` » ${ui.or} « `)
 </script>
 
 <template>

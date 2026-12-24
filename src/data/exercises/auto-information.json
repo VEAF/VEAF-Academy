@@ -256,12 +256,23 @@
       "chart": true,
       "decideAt": "zoneLimit",
       "options": [
-        { "id": "go-on", "correct": true, "orders": [{ "do": "climbToTransit" }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
+        { "id": "go-on", "correct": true, "orders": [{ "do": "climbToTransit" }] },
         { "id": "turn-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 },
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
       "radioAt": "now",
       "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délais choisis pour l'exercice : de 10 secondes avant la limite de la zone à 30 secondes après." } }],
+      "comeBack": "come-back"
+    },
+    {
+      "id": "come-back",
+      "chart": true,
+      "decideAt": "now",
+      "options": [
+        { "id": "away", "correct": true, "orders": [{ "do": "climbToTransit" }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
+        { "id": "straight-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 },
+        { "id": "low", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
+      ],
       "next": "arrival"
     },
     {

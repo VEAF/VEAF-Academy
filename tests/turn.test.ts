@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { soundOf } from '../src/audio/lines'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
-import { compose, dueIntent, flyLiveOn, labels, lineOver, pilotLine, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { compose, dueIntent, flyLiveOn, labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { loadScenario, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { flyPerfectly } from '../src/exercise/reference'
 import { othersAt, turnNow, turnProblem } from '../src/exercise/traffic'
-import { offeredTurns, toGo, turnBehind } from '../src/exercise/turn'
+import { offeredTurns, toGo, turnsBehind } from '../src/exercise/turn'
 import type { FlightState } from '../src/sim/flight'
 import { fromAxis } from '../src/sim/geo'
 
@@ -19,7 +19,6 @@ function flight(runway: string, call: number | undefined, other: Partial<Flight>
   return loadScenario('auto-information', conditions, { start: 'parking', weatherKnown: true, others, callsign: { name: 'Archer', number: 3 }, ...other })
 }
 const stepOf = (s: Scenario, x: LiveSession) => s.exercise.steps[x.route[x.stepIndex]!]!.id
-const lineNow = (s: Scenario, x: LiveSession) => pilotLine(s, x.lineIndex, wholeRouteOf(s, x))
 
 /** Flies laps, always right, up to the end of this many calls on the downwind leg. */
 function fly(s: Scenario, laps: number, visit: (x: LiveSession) => void, plan: Record<string, string> = {}): LiveSession {
@@ -62,13 +61,16 @@ describe('the place in the circuit', () => {
         theirs.push({ t: f.t, onGround: othersAt(s, f.t)[0]!.flight.onGround })
       })
       expect(x.faults).toEqual([])
-      for (const { who, text, t } of x.log.filter((l) => /, (début de )?vent arrière/.test(l.text))) {
+      for (const { who, text, t } of x.log.filter((l) => /, (début de )?vent arrière|, base/.test(l.text))) {
         const [me, them] = who === 'pilot' ? [mine, theirs] : [theirs, mine]
         // The end of the flight, or an aircraft that has not taken off yet: nothing to compare.
         if (touches(me, t) === Infinity || touches(them, t) === Infinity || !mine.some((m) => m.t < t && !m.onGround)) continue
+        // On the ground at this very second: the order changes.
+        if (them.some((m) => Math.abs(m.t - t) < 2 && m.onGround)) continue
         const behind = touches(them, t) < touches(me, t)
         const name = who === 'pilot' ? 'Blade 1' : 'Archer 3'
-        expect(text.endsWith(`, numéro 2 derrière ${name}.`), `${runway} ${call} ${t} ${text}`).toBe(behind)
+        const place = text.includes(', base') ? 'numéro 2' : `numéro 2 derrière ${name}`
+        expect(text.endsWith(`, ${place}.`), `${runway} ${call} ${t} ${text}`).toBe(behind)
         seen[`${who === 'pilot' ? 'pilot' : 'other'}${behind ? 'Behind' : 'Ahead'}`]++
       }
     }
@@ -170,8 +172,26 @@ describe('the place in the circuit', () => {
       { callsign: 'Blade 1', flight: at(-s.spacingM, 3000, 270) },
       { callsign: 'Nitro 1', flight: at(5000, s.spacingM, 180) },
     ]
-    expect(turnBehind(s, me, others)).toBe('numéro 3 derrière Blade 1')
-    expect(turnBehind(s, me, others.slice(2))).toBeUndefined()
+    expect(turnsBehind(s, { turn: true }, me, others)).toEqual(['numéro 3 derrière Blade 1'])
+    expect(turnsBehind(s, { turn: true }, me, others.slice(2))).toEqual([])
+    expect(turnsBehind(s, { turn: 'short' }, at(-s.spacingM, 5000, 270), others)).toEqual(['numéro 3', 'numéro 3 derrière Blade 1'])
+  })
+  it('is said again on the base leg: the number is enough, and nothing after the touch', () => {
+    const s = flight('07', 0)
+    const line = s.texts.steps.base!.radio!.find((x) => x.who === 'pilot')!
+    let touch = 0
+    for (let t = 1; !touch; t += 0.5) if (!othersAt(s, t - 0.5)[0]!.flight.onGround && othersAt(s, t)[0]!.flight.onGround) touch = t
+    const here = (t: number) => ({ ...at(-s.spacingM, s.spacingM * 0.8, 270), t })
+    const claims = [undefined, 'numéro 2', BEHIND_BLADE]
+    const accepted = (t: number) => claims.filter((x) => !turnProblem(s, line, here(t), x))
+    expect(accepted(touch - 15)).toEqual(['numéro 2', BEHIND_BLADE])
+    expect(accepted(touch + 15)).toEqual(claims)
+    expect(accepted(touch + 25)).toEqual([undefined])
+    expect(turnProblem(s, line, here(touch - 15))).toContain('numéro 2')
+    expect(turnProblem(s, line, here(touch - 15), 'numéro 2 derrière Nitro 1')).toContain("Ce n'est pas cet avion")
+    expect(sentences(s, line).filter((x) => x.turn).map((x) => x.turn)).toContain('numéro 2')
+    // Nothing on the final.
+    expect(s.texts.steps.final!.radio!.some((x) => x.who === 'pilot' && x.turn)).toBe(false)
   })
   it('follows nobody who is out of the circuit, or done with the runway', () => {
     const none = {

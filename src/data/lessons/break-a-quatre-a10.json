@@ -28,6 +28,8 @@
       "step": "arrival",
       "at": "call",
       "mark": "aircraft",
+      "close": true,
+      "gist": "Le leader parle pour les quatre avions.",
       "doing": "Vous êtes le leader, et vous parlez pour tous. « {callsign} » désigne ici la patrouille entière.",
       "why": "À quatre, il faut un break. Sans break, deux avions au plus se posent ensemble.",
       "ref": {
@@ -39,6 +41,7 @@
       "step": "join-initial",
       "at": "now",
       "mark": "initial",
+      "gist": "Vous rejoignez l'axe de la piste, loin du seuil.",
       "doing": "Vous rejoignez l'axe de la piste loin du seuil, à {initial} ft MSL et {arrival.speed} kt. Vous gardez le train et les volets rentrés.",
       "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Il est plus haut que le circuit : vous descendrez après le break.",
       "ref": {
@@ -50,6 +53,8 @@
       "step": "lead-initial",
       "at": "call",
       "mark": "initial",
+      "close": true,
+      "gist": "Les ailiers se rangent du côté opposé au break.",
       "doing": "Vos ailiers passent en échelon à {otherSide}. Vous gardez l'axe, l'altitude et la vitesse.",
       "why": "Le break se fait à {side}. Les ailiers sont du côté opposé : personne ne vire vers un autre avion.",
       "ref": {
@@ -61,6 +66,7 @@
       "step": "break",
       "at": "call",
       "mark": "threshold",
+      "gist": "Au-dessus du seuil, vous virez serré.",
       "doing": "Au-dessus du seuil, vous virez serré à {side}, en palier, et vous réduisez les gaz.",
       "why": "À partir d'ici, chacun parle pour lui. « {self} » désigne votre avion seul.",
       "ref": {
@@ -72,6 +78,7 @@
       "step": "break",
       "at": "said",
       "mark": "threshold",
+      "gist": "Un avion vire toutes les {breakEvery} secondes.",
       "doing": "Chaque ailier vire seul, {breakEvery} secondes après l'avion précédent. Il annonce son break à ce moment-là.",
       "why": "Cet écart se retrouve à l'atterrissage. Chacun a ainsi assez de piste devant lui.",
       "ref": {
@@ -83,6 +90,7 @@
       "step": "short-downwind",
       "at": "now",
       "mark": "aircraft",
+      "gist": "Vous ralentissez, et vous ne dites rien.",
       "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train, puis les volets sur {approach.flaps}.",
       "why": "Entre son break et son dernier virage, chacun se tait. La fréquence reste libre pour les autres.",
       "ref": {
@@ -94,6 +102,7 @@
       "step": "last-turn",
       "at": "call",
       "mark": "aircraft",
+      "gist": "Un seul virage vous amène face à la piste.",
       "doing": "Vous virez à {side} jusqu'à l'axe, en descendant. Vous finissez les ailes à plat à {lastTurnNm} NM du point de toucher, à {lastTurnHeight} ft du sol.",
       "why": "Après un break, la base et la finale se font dans le même virage. Un seul message suffit donc pour les deux.",
       "ref": {
@@ -105,6 +114,7 @@
       "step": "lead-out",
       "at": "now",
       "mark": "lastExit",
+      "gist": "Vous roulez jusqu'à la dernière bretelle, pour laisser de la piste aux ailiers.",
       "doing": "Vous ralentissez, et vous roulez jusqu'à la dernière bretelle.",
       "why": "Vos ailiers se posent derrière vous. Ils ont ainsi plus de piste devant eux.",
       "ref": {
@@ -116,6 +126,7 @@
       "step": "lead-out",
       "at": "call",
       "mark": "lastExit",
+      "gist": "Vous êtes sorti, mais pas encore vos ailiers.",
       "doing": "Vous êtes sorti de la piste, et vous le dites. Chaque ailier fera pareil.",
       "why": "Vous ne dites pas encore « piste dégagée » : vos ailiers sont en finale ou sur la piste.",
       "ref": {
@@ -127,6 +138,7 @@
       "step": "runway-clear",
       "at": "now",
       "mark": "lastExit",
+      "gist": "Vous attendez vos ailiers au bout de la bretelle.",
       "doing": "Vous avancez jusqu'au bout de la bretelle, et vous vous arrêtez à 45°. Vos ailiers se rangent derrière vous.",
       "why": "À 45°, ils ne prennent ni votre souffle ni les cailloux.",
       "ref": {
@@ -138,10 +150,12 @@
       "step": "runway-clear",
       "at": "call",
       "mark": "runway",
+      "gist": "Toute la patrouille est sortie : la piste est libre.",
       "doing": "Le dernier ailier est sorti. Vous parlez de nouveau pour toute la patrouille.",
       "why": "Après ce message, les autres peuvent utiliser la piste. Il ne faut donc pas le dire plus tôt.",
+      "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Phrase et moment donnés par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Phrase et moment donnés par la VEAF. Roulage dans le même message : usage donné par la VEAF."
       }
     },
     {
@@ -149,10 +163,12 @@
       "step": "taxi-back",
       "at": "call",
       "mark": "parking",
+      "gist": "Vous rentrez au parking, l'un derrière l'autre.",
       "doing": "Vous annoncez le roulage. Puis toute la patrouille roule vers le parking, l'un derrière l'autre.",
       "why": "Personne ne roule avant ce message.",
+      "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Roulage ensemble : demande de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Roulage ensemble : demande de la VEAF. Roulage dans le même message : usage donné par la VEAF."
       }
     }
   ]

@@ -5,10 +5,11 @@
  */
 import { lessons } from '../data'
 import type { Lesson, LessonPause } from '../data/schema'
+import type { Orders } from '../sim/flight'
 import { fromAxis, type Point } from '../sim/geo'
 import { entryPlace } from './arrival'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, type LiveSession } from './live'
+import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
 import { stepAt } from './route'
 import { loadScenario, places, type ChosenCallsign, type Scenario } from './scenario'
@@ -123,6 +124,33 @@ export function placeInFilm(film: readonly Moment<LessonSession>[], now: LessonS
     return x.lineIndex <= now.lineIndex && flown(x) <= flown(now)
   })
   return Math.max(index, 0)
+}
+
+// --- The cards -------------------------------------------------------------------------------------
+
+/** What a card shows of the flight: the moment of its pause. */
+export interface LessonCard {
+  pause: LessonPause
+  /** Of its moment in the film. */
+  index: number
+  session: LessonSession
+  /** The message of this pause, to read and to hear. */
+  said?: Transmission
+  /** What the pilot does next, and the pause explains: the instruments show it while the flight stands still. */
+  orders: Orders
+}
+
+/** One card for each pause, in order. They come from the film: the flight does not change them. */
+export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {
+  return pauses.map((pause, i) => {
+    const index = film.findIndex(({ session }) => session.reached === i + 1)
+    const { session } = film[index]!
+    const after = pause.at === 'call' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
+    const next = film.slice(index).find(({ session: x }) => x.ordered && stepId(s, x, x.stepIndex) === pause.step)?.session.orders
+    // On the ground, the aircraft first stops for the message. Only the take-off has a speed to look at.
+    const orders = next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
+    return { pause, index, session, said: after?.session.log.at(-1), orders }
+  })
 }
 
 // --- The chart -------------------------------------------------------------------------------------

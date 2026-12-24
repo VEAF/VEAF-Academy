@@ -17,16 +17,25 @@
     "doing": "Ce qu'on fait",
     "saying": "Ce qu'on dit",
     "why": "Pourquoi",
+    "note": "À savoir",
     "goOn": "Continuer",
     "count": "Explication {n} sur {total}",
-    "flying": "Regardez et écoutez. Le vol s'arrêtera à la prochaine explication.",
+    "flying": "Regardez et écoutez.",
+    "cards": "Les fiches de la leçon",
+    "card": "Fiche {n} : {title}",
+    "place": "{n} / {total}",
+    "before": "Fiche précédente",
+    "after": "Fiche suivante",
+    "toBack": "Voir le détail",
+    "toFront": "Voir le résumé",
+    "review": "Revoir ce moment",
+    "picture": "L'avion à ce moment du vol, vu de dessus",
     "over": "Leçon terminée",
-    "overHint": "Refaites maintenant le même vol. Cette fois, c'est vous qui parlez à la radio.",
+    "overHint": "Relisez les fiches, ou refaites le même vol. Cette fois, c'est vous qui parlez à la radio.",
     "yours": "À vous",
     "again": "Revoir la leçon",
     "speed": "Vitesse du vol",
-    "rate": "×{rate}",
-    "pauseHint": "Déplacez-vous sur la barre de temps pour revoir un moment."
+    "rate": "×{rate}"
   },
   "flight": {
     "title": "Votre vol",
@@ -179,6 +188,7 @@
   "sound": "Son",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
+  "circuitHidden": "Circuit masqué pour ne pas donner la piste en service.",
   "left": { "text": "Vous avez quitté la zone. Vous pouvez en rester là, ou revenir vous poser.", "end": "Terminer", "back": "Revenir au terrain" },
   "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },
   "vac": {
@@ -204,7 +214,8 @@
   "legs": { "upwind": "Montée initiale", "crosswind": "Vent traversier", "downwind": "Vent arrière", "base": "Base", "final": "Finale" },
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",
-    "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés"
+    "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés",
+    "up": "augmente", "down": "diminue", "target": "visé : {value}"
   },
   "warnings": {
     "stall": "Décrochage",

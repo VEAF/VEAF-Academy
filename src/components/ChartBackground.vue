@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { places, type Scenario } from '../exercise/scenario'
+import type { Scenario } from '../exercise/scenario'
 import { fromAxis, project, type Point } from '../sim/geo'
 import { ui } from '../ui'
 import ApproachLayer from './ApproachLayer.vue'
 import type { ChartMap } from './chartView'
 import { areaPath, linePath, outlinePath } from './clip'
 import type { Box } from './labels'
+import { taxiwaysOf } from './shapes'
 
 /**
  * All that does not move: the map, the approach chart, the circuit and the airfield. Drawn again only when the pilot
@@ -26,14 +27,7 @@ const props = defineProps<{
 }>()
 const s = props.scenario
 
-/** The airfield, for an exercise that taxis: its taxiway, with the way to the runway and to the parking. */
-const field = (() => {
-  if (!s.exercise.ground) return undefined
-  const { at, exits, holdingPoint, holdingTurn, otherTurn, otherEnd, parking, parkingTurn } = places(s)
-  const { taxiwayM } = s.exercise.ground.value
-  const lines = [[holdingPoint, holdingTurn, otherTurn, otherEnd], [parkingTurn, parking], ...exits.map((x) => [at(x, 0), at(x, taxiwayM)])]
-  return { lines, parking }
-})()
+const field = taxiwaysOf(s)
 
 // The runway ends are around the reference point, so the map uses the same one.
 const ends = s.airfield.runway.value.ends

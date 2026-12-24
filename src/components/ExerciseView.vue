@@ -4,14 +4,16 @@ import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
-import { stepAt, stepBack, textsAt } from '../exercise/route'
+import { circuitGivesRunway, stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
+import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
+import CircuitBox from './CircuitBox.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import RadioLog from './RadioLog.vue'
 import RadioPanel from './RadioPanel.vue'
@@ -27,6 +29,7 @@ const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
 const chart = useChart(s, () => viewRoute.value)
+const { shown: circuitShown, hidden: circuitHidden } = useCircuit(showReference, () => circuitGivesRunway(s, view.value))
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
@@ -217,7 +220,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
@@ -328,7 +331,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
-        <label class="flex min-h-11 items-center gap-2"><input v-model="showReference" type="checkbox" class="size-4 accent-ink" />{{ ui.showCircuit }}</label>
+        <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>

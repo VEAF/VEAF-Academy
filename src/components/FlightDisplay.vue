@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
-import { knowsRunway, readsChart, seesWind, type Route } from '../exercise/route'
+import { readsChart, seesWind, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { othersAt, type Detour, type OtherNow } from '../exercise/traffic'
 import { wingCallsign, type Wingman } from '../exercise/wingmen'
-import type { FlightState } from '../sim/flight'
+import type { FlightState, Orders } from '../sim/flight'
 import type { Point } from '../sim/geo'
 import { ui } from '../ui'
 import CircuitChart from './CircuitChart.vue'
@@ -15,6 +15,7 @@ import FlightInstruments from './FlightInstruments.vue'
 const props = defineProps<{
   scenario: Scenario
   flight: FlightState
+  orders: Orders
   trail: TrailPoint[]
   /** The steps gone through: they tell what the pilot has seen. */
   route: Route
@@ -28,6 +29,8 @@ const props = defineProps<{
   wing?: readonly Wingman[]
   /** What a lesson points at: one point for a place, two for a leg. */
   marked?: Point[]
+  /** A lesson shows on the dials what the pilot aims for. */
+  targets?: boolean
   /** The seconds of flight that have gone by since the last step of the simulation. */
   owed: () => number
 }>()
@@ -65,14 +68,14 @@ const others = computed((): (OtherNow & { label?: string })[] => [
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
           :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
+          :show-circuit="showCircuit" :others="others" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
         />
       </div>
       <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
       <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
         {{ scenario.interpolate(ui.vac.from) }}
       </p>
-      <FlightInstruments :scenario="scenario" :flight="onDials" />
+      <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="targets" />
       <slot></slot>
     </div>
   </div>

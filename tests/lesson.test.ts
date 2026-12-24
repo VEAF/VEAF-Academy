@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { places } from '../src/exercise/history'
-import { flyLesson, goOn, lessonFilm, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { cardsOf, flyLesson, goOn, lessonFilm, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
 import { flyLiveOn, script, startLive } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { stepAt } from '../src/exercise/route'
@@ -55,12 +55,14 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     expect(s.conditions!.qnhHpa).toBeLessThanOrEqual(qnhHpa[1])
   })
   it('has short texts, without a hole', () => {
-    for (const { title, doing, why } of lesson.pauses) {
-      const words = [title, doing, why].map(s.interpolate).join(' ')
+    for (const { title, gist, doing, why, note = '' } of lesson.pauses) {
+      const words = [title, gist, doing, why, note].map(s.interpolate).join(' ')
       expect(words).not.toMatch(/[{}]|AMSL/)
       // Each half: a sentence or two, so three or four for a pause.
       for (const half of [doing, why]) expect(s.interpolate(half).split(/[.!?](?= |$)/).filter(Boolean).length, half).toBeLessThanOrEqual(2)
     }
+    // One sentence, with a big title and a picture above it.
+    for (const { gist } of lesson.pauses) expect(s.interpolate(gist), gist).toMatch(/^[^.!?]{10,85}\.$/)
     expect(s.interpolate(lesson.summary)).not.toMatch(/[{}]/)
   })
 
@@ -116,6 +118,20 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     }
   })
 
+  it('has a card for each pause, with what is said there', () => {
+    const cards = cardsOf(lesson, s, film)
+    expect(cards.map((x) => x.pause)).toEqual(lesson.pauses)
+    for (const { session, said } of cards) {
+      expect(session.explaining).toBe(true)
+      expect(said?.text).toBe(wordsAt(lesson, s, session))
+    }
+  })
+  it('tells that one message is enough for the runway and the way to the parking', () => {
+    const texts = lesson.pauses.filter((x) => x.note).map((x) => [x.step, s.interpolate(x.note!).replaceAll('\u00a0', ' ')])
+    expect(texts).toHaveLength(2)
+    expect(texts[0]![1]).toContain('« Kobuleti, Archer, piste dégagée, je roule pour le parking. »')
+    expect(texts[1]).toEqual(['taxi-back', 'Si vous l\'avez déjà annoncé avec « piste dégagée », ne le répétez pas.'])
+  })
   it('has one part of the time bar for each pause, and each part begins with it', () => {
     const where = places(film)
     expect([...new Set(film.map((x) => x.step))]).toEqual(lesson.pauses.map((_, i) => i))

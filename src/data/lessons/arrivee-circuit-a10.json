@@ -28,6 +28,7 @@
       "step": "arrival",
       "at": "call",
       "mark": "aircraft",
+      "gist": "Vous dites d'où vous venez, et comment vous arrivez.",
       "doing": "La météo donne la piste {runway}. Vous annoncez d'où vous venez, et comment vous rejoignez le circuit.",
       "why": "Les autres savent ainsi où vous chercher. Ce message se passe avant d'entrer dans la zone, à plus de 9 NM du terrain.",
       "ref": {
@@ -39,6 +40,7 @@
       "step": "join-downwind",
       "at": "now",
       "mark": "downwind",
+      "gist": "Vous passez plus haut que le circuit, pour bien le voir.",
       "doing": "Vous passez au-dessus du circuit, à {wide} ft MSL, par un virage large. Vous tournez du même côté que le circuit.",
       "why": "Vous gardez ainsi tout le circuit en vue. Vous descendrez à la fin du virage.",
       "ref": {
@@ -50,6 +52,7 @@
       "step": "enter-downwind",
       "at": "now",
       "mark": "entry",
+      "gist": "Vous cherchez les autres avions avant de descendre.",
       "doing": "Vous restez haut. Vous regardez qui approche du début de vent arrière.",
       "why": "S'il y a la place, vous descendez sans rien dire. Sinon, vous annoncez un 360 de retardement et vous restez au-dessus.",
       "ref": {
@@ -61,6 +64,7 @@
       "step": "descend-downwind",
       "at": "now",
       "mark": "entry",
+      "gist": "La place est libre : vous descendez à la hauteur du circuit.",
       "doing": "Il y a la place. Vous descendez dans la fin du virage, jusqu'à {pattern} ft MSL.",
       "why": "Vous entrez ainsi dans le circuit à la bonne hauteur, derrière ceux qui y sont déjà.",
       "ref": {
@@ -72,6 +76,7 @@
       "step": "descend-downwind",
       "at": "call",
       "mark": "entry",
+      "gist": "Vous entrez dans le circuit, et vous le dites.",
       "doing": "Vous entrez en vent arrière. Vous annoncez aussi ce que vous ferez sur la piste : un complet ou un toucher.",
       "why": "Vous êtes maintenant dans le circuit. La suite est la même que pour un tour de piste.",
       "ref": {
@@ -83,6 +88,7 @@
       "step": "abeam",
       "at": "now",
       "mark": "aircraft",
+      "gist": "Vous préparez l'avion : le train, puis les volets.",
       "doing": "Vous sortez le train et vous ralentissez vers {approach.speed} kt. Sous {flaps.fullLimit} kt, vous sortez les volets sur {approach.flaps}.",
       "why": "Vous gardez {pattern} ft MSL : la descente viendra en finale. Vous ne dites rien ici, sauf si la base ou la finale est prise.",
       "ref": {
@@ -94,6 +100,7 @@
       "step": "base",
       "at": "call",
       "mark": "base",
+      "gist": "Vous virez vers la piste, sans descendre.",
       "doing": "Vous virez à {side}, à {base.speed} kt, et vous gardez {pattern} ft MSL.",
       "why": "Votre message dit que la base est prise. Celui qui vous suit attend derrière vous.",
       "ref": {
@@ -105,6 +112,7 @@
       "step": "final",
       "at": "call",
       "mark": "final",
+      "gist": "Vous êtes face à la piste, et vous redites votre intention.",
       "doing": "Vous arrivez dans l'axe, volets sur {final.flaps}, à {final.speed} kt. Vous descendez ensuite jusqu'à la piste.",
       "why": "Vous redites votre intention. Les autres savent ainsi si vous allez quitter la piste ou redécoller.",
       "ref": {
@@ -116,10 +124,12 @@
       "step": "roll-out",
       "at": "call",
       "mark": "aircraft",
+      "gist": "Vous êtes sorti : la piste est libre.",
       "doing": "Vous avez freiné, puis vous êtes sorti de la piste.",
       "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, un autre avion croirait la piste libre.",
+      "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Usage de la VEAF pour la phrase."
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Usage de la VEAF pour la phrase. Roulage dans le même message : usage donné par la VEAF."
       }
     },
     {
@@ -127,10 +137,12 @@
       "step": "taxi-back",
       "at": "call",
       "mark": "parking",
+      "gist": "Vous roulez vers le parking, et vous le dites.",
       "doing": "Vous annoncez votre roulage, puis vous rentrez au parking.",
       "why": "Les autres savent ainsi que vous êtes sur le taxiway.",
+      "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a)."
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Roulage dans le même message : usage donné par la VEAF."
       }
     }
   ]

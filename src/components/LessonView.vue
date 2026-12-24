@@ -13,6 +13,9 @@ import { useSettings } from '../settings/useSettings'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FlightDisplay from './FlightDisplay.vue'
+import CircuitBox from './CircuitBox.vue'
+import LessonCards from './LessonCards.vue'
+import LessonSpread from './LessonSpread.vue'
 import RadioLog from './RadioLog.vue'
 import TimeBar from './TimeBar.vue'
 import { useChart } from './useChart'
@@ -28,12 +31,13 @@ const chart = useChart(s, () => session.value.route)
 const player = usePlayer()
 const { keys } = useSettings()
 const heading = ref<HTMLElement>()
-const panel = ref<HTMLElement>()
 
 /** The whole flight, known from the beginning: any moment of it can be flown again. */
 const film = engine.lessonFilm(lesson, s)
 const where = places(film)
 const marks = marksOf(film, () => false)
+const cards = engine.cardsOf(lesson, s, film)
+const cardMarks = cards.map((x) => engine.markedAt(s, circuit, x.pause, x.session))
 const parts = lesson.pauses.map(({ title }) => ({ title, lap: 1 }))
 
 const session = shallowRef(film[0]!.session)
@@ -105,13 +109,14 @@ function listen(said: Transmission) {
 
 // --- Going on, or elsewhere --------------------------------------------------------------------
 const pause = computed(() => engine.pauseOf(lesson, session.value))
-const words = computed(() => engine.wordsAt(lesson, s, session.value))
 const marked = computed(() => (session.value.explaining ? engine.markedAt(s, circuit, pause.value, session.value) : undefined))
 function goOn() {
   player.stop()
   paused.value = false
   if (session.value.explaining) session.value = engine.goOn(session.value)
 }
+/** At a pause, the instruments show what it explains, although nothing moves. */
+const orders = computed(() => (session.value.explaining ? cards[session.value.reached - 1]!.orders : session.value.orders))
 const stopped = computed(() => session.value.explaining || paused.value)
 /** Any moment of the flight, past or to come. It waits there: the pilot goes on when they want. */
 function look(place: number) {
@@ -120,6 +125,14 @@ function look(place: number) {
   paused.value = flying.value && !session.value.explaining
   jumps.value++
 }
+/** Back to the moment of this card. */
+function review(card: engine.LessonCard) {
+  owed = 0
+  session.value = card.session
+  paused.value = false
+  jumps.value++
+}
+const again = (card: engine.LessonCard) => card.said && listen(card.said)
 function onKey(event: KeyboardEvent) {
   if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || document.querySelector('dialog[open]')) return
   if (keyOf(event) !== keys.pause || !flying.value) return
@@ -128,12 +141,12 @@ function onKey(event: KeyboardEvent) {
   else paused.value = true
 }
 
-const title = computed(() => (flying.value ? pause.value.title : ui.lesson.over))
+const count = computed(() => format(ui.lesson.count, { n: Math.max(session.value.reached, 1), total: lesson.pauses.length }))
+const state = computed(() => (session.value.explaining ? count.value : paused.value ? ui.pause.on : ui.lesson.flying))
+const title = computed(() => (flying.value ? `${count.value} : ${pause.value.title}` : ui.lesson.over))
 // Whoever uses the keyboard or a screen reader follows the lesson: the new explanation. On the time bar, they stay there.
 watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value}`, async () => {
   await nextTick()
-  // From one explanation to another by the time bar: each is read from its beginning.
-  if (panel.value) panel.value.scrollTop = 0
   if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'range') return
   if (session.value.explaining || !flying.value) heading.value?.focus({ preventScroll: true })
 })
@@ -141,64 +154,65 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)]">
+    <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
-      :scenario="s" :flight="session.flight" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
-      :approach="chart.shown.value" :show-circuit="showReference" :owed="sinceStep"
+      v-if="flying" :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
+      :approach="chart.shown.value" :show-circuit="showReference" :owed="sinceStep" targets
     >
       <TimeBar :film="film" :steps="parts" :present="present" :marks="marks" @look="look" />
     </FlightDisplay>
+    <!-- On a phone, what to do next comes before all the cards. -->
+    <div v-else class="flex min-h-0 flex-col overflow-hidden rounded-md border border-line max-lg:order-last">
+      <LessonSpread :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" @listen="again" @review="review" />
+      <TimeBar :film="film" :steps="parts" :present="present" :marks="marks" @look="look" />
+    </div>
 
-    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
-      <!-- Read at the first pause. Then it folds, even in flight: the explanations need the room. -->
-      <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" />
+    <!-- On a low screen, the whole panel scrolls rather than a card without room for its text. -->
+    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper lg:overflow-y-auto">
+      <!-- Read at the first pause. Then it folds, even in flight: the cards need the room. -->
+      <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" class="shrink-0" />
 
-      <div ref="panel" class="min-h-0 px-4 py-3 sm:px-5 lg:overflow-y-auto">
-        <p v-if="flying" class="text-sm text-ink-soft">{{ lesson.title }} · {{ format(ui.lesson.count, { n: Math.max(session.reached, 1), total: lesson.pauses.length }) }}</p>
-        <h2 ref="heading" tabindex="-1" class="mb-2 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
-
-        <template v-if="!flying">
-          <p class="mb-3">{{ ui.lesson.overHint }}</p>
-          <div class="grid gap-2">
-            <button type="button" class="btn-main" @click="emit('yours')">{{ ui.lesson.yours }}</button>
-            <button type="button" class="btn-second" @click="emit('again')">{{ ui.lesson.again }}</button>
-          </div>
-        </template>
-        <dl v-else-if="session.explaining" class="grid gap-2">
-          <div>
-            <dt class="text-sm font-bold text-magenta">{{ ui.lesson.doing }}</dt>
-            <dd>{{ s.interpolate(pause.doing) }}</dd>
-          </div>
-          <div v-if="words">
-            <dt class="text-sm font-bold text-magenta">{{ ui.lesson.saying }}</dt>
-            <dd class="font-bold">« {{ words }} »</dd>
-          </div>
-          <div>
-            <dt class="text-sm font-bold text-magenta">{{ ui.lesson.why }}</dt>
-            <dd>{{ s.interpolate(pause.why) }}</dd>
-          </div>
-        </dl>
-        <p v-else role="status" class="text-ink-soft">{{ paused ? `${ui.pause.on} ${ui.lesson.pauseHint}` : ui.lesson.flying }}</p>
-      </div>
-
-      <RadioLog compact :lines="session.log" @listen="listen" />
-
-      <div v-if="flying" class="z-10 flex flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
-        <!-- One button for both: it keeps the focus. -->
-        <button type="button" class="min-h-12 flex-1" :class="stopped ? 'btn-talk' : 'btn-second text-lg'" @click="stopped ? goOn() : (paused = true)">
-          {{ stopped ? ui.lesson.goOn : ui.pause.pause }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
-        </button>
-        <div role="group" :aria-label="ui.lesson.speed" class="flex rounded-md border border-ink p-0.5">
-          <button v-for="x in [1, ...FAST_SPEEDS] as const" :key="x" type="button" :aria-pressed="speed === x" class="min-h-11 min-w-11 rounded font-bold" :class="speed === x && 'bg-ink text-white'" @click="speed = x">
-            {{ format(ui.lesson.rate, { rate: x }) }}
+      <h2 ref="heading" tabindex="-1" :class="flying ? 'sr-only' : 'px-4 pt-3 text-xl font-bold sm:px-5'">{{ title }}</h2>
+      <template v-if="flying">
+        <p role="status" class="truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
+        <LessonCards
+          :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining"
+          class="h-[27rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-80 lg:flex-1" @listen="again" @review="review"
+        />
+        <div class="z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
+          <!-- One button for both: it keeps the focus. -->
+          <button type="button" class="min-h-12 flex-1" :class="stopped ? 'btn-talk' : 'btn-second text-lg'" @click="stopped ? goOn() : (paused = true)">
+            {{ stopped ? ui.lesson.goOn : ui.pause.pause }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
           </button>
+          <div role="group" :aria-label="ui.lesson.speed" class="flex rounded-md border border-ink p-0.5">
+            <button v-for="x in [1, ...FAST_SPEEDS] as const" :key="x" type="button" :aria-pressed="speed === x" class="min-h-11 min-w-11 rounded font-bold" :class="speed === x && 'bg-ink text-white'" @click="speed = x">
+              {{ format(ui.lesson.rate, { rate: x }) }}
+            </button>
+          </div>
         </div>
+      </template>
+      <div v-else class="grid flex-1 content-start gap-2 px-4 py-3 sm:px-5">
+        <p class="mb-1">{{ ui.lesson.overHint }}</p>
+        <button type="button" class="btn-main" @click="emit('yours')">{{ ui.lesson.yours }}</button>
+        <button type="button" class="btn-second" @click="emit('again')">{{ ui.lesson.again }}</button>
       </div>
 
-      <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
+      <!-- The cards already give the messages: the log opens on demand. -->
+      <details class="group shrink-0 border-t border-line">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between px-4 text-sm font-bold sm:px-5">
+          {{ ui.log.title }}
+          <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" class="group-open:rotate-180"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
+        </summary>
+        <div class="flex h-40 flex-col"><RadioLog compact :lines="session.log" @listen="listen" /></div>
+      </details>
+
+      <div class="flex shrink-0 flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
-        <label class="flex min-h-11 items-center gap-2"><input v-model="showReference" type="checkbox" class="size-4 accent-ink" />{{ ui.showCircuit }}</label>
-        <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
+        <template v-if="flying">
+          <CircuitBox v-model="showReference" />
+          <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
+        </template>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>

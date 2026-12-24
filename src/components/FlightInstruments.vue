@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import { flapsName, magnetic, type Scenario } from '../exercise/scenario'
-import { warnings, type FlightState } from '../sim/flight'
-import { ui } from '../ui'
+import { warnings, type FlightState, type Orders } from '../sim/flight'
+import { targetsOf, trendsOf, type Trend } from '../sim/trend'
+import { format, ui } from '../ui'
 
-const props = defineProps<{ scenario: Scenario; flight: FlightState }>()
+const props = defineProps<{
+  scenario: Scenario
+  flight: FlightState
+  orders: Orders
+  /** Shows what the pilot aims for: in a lesson. */
+  targets?: boolean
+}>()
 const { aircraft } = props.scenario
 
 /** The dials are 100 wide, whatever their size on screen. Angles are clockwise from the top. */
@@ -16,6 +23,8 @@ const tick = (deg: number, from: number, to: number) => {
   const [a, b] = [at(deg, from), at(deg, to)]
   return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`
 }
+/** On the edge of a dial: what the pilot aims for. */
+const AIM = 'M44 2 L56 2 L50 13 Z'
 const range = (count: number) => Array.from({ length: count }, (_, i) => i)
 
 // The scale of the airspeed indicator covers the circuit of this aircraft, with some room above.
@@ -44,6 +53,35 @@ const flaps = computed(() => {
   const { flapsDeg } = props.flight
   return flapsDeg < 0.5 ? ui.band.flapsUp : (flapsName(aircraft, flapsDeg) ?? `${Math.round(flapsDeg)}°`)
 })
+
+// --- What changes draws the eye ------------------------------------------------------------------
+const trends = computed(() => trendsOf(props.flight, props.orders, props.scenario.world))
+const ARROWS = { '-1': '▼', 0: '', 1: '▲' } as const
+/** For who listens to the page: the value, where it goes, and what the pilot aims for. */
+const told = (value: string, trend: Trend, target?: string) =>
+  [value, trend && (trend > 0 ? ui.band.up : ui.band.down), target !== undefined && format(ui.band.target, { value: target })].filter(Boolean).join(', ')
+const aims = computed(() => {
+  if (!props.targets) return {}
+  const { speedKt, altitudeFt, headingDeg } = targetsOf(props.flight, props.orders, props.scenario.world)
+  return { speed: speedKt, altitude: altitudeFt, heading: headingDeg === undefined ? undefined : magnetic(props.scenario, headingDeg) }
+})
+/** They change at once, or almost: they stay lit for a while. */
+const LIT_MS = 4000
+/** More than that between two pictures: the time bar moved, not the pilot. */
+const JUMP_S = 2
+const lit = reactive({ gear: false, flaps: false })
+const timers: Partial<Record<keyof typeof lit, number>> = {}
+function light(what: keyof typeof lit) {
+  lit[what] = true
+  clearTimeout(timers[what])
+  timers[what] = window.setTimeout(() => (lit[what] = false), LIT_MS)
+}
+watch(() => props.flight, (now, before) => {
+  if (Math.abs(now.t - before.t) > JUMP_S) return
+  if (now.gearDown !== before.gearDown) light('gear')
+  if (now.flapsDeg !== before.flapsDeg) light('flaps')
+})
+onBeforeUnmount(() => Object.values(timers).forEach(clearTimeout))
 const alerts = computed(() => warnings(props.flight, props.scenario.world.performance))
 </script>
 
@@ -51,19 +89,22 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
   <div class="relative bg-ink text-white">
     <div class="mx-auto grid max-w-3xl grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.05fr)] items-center gap-1 p-1 sm:gap-3 sm:px-3 lg:gap-6 lg:py-2">
       <figure class="dial">
-        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.speed} : ${Math.round(flight.speedKt)} kt`">
-          <circle cx="50" cy="50" r="48" class="face" :class="alerts.length ? 'face-bad' : ''" />
+        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.speed} : ${told(`${Math.round(flight.speedKt)} kt`, trends.speed, aims.speed?.toFixed())}`">
+          <circle cx="50" cy="50" r="48" class="face" :class="alerts.length ? 'face-bad' : { 'face-moving': trends.speed }" />
+          <path v-if="aims.speed !== undefined" :d="AIM" class="aim" :transform="`rotate(${speedDeg(aims.speed)} 50 50)`" />
           <path :d="speedTicks.join('')" class="ticks" />
           <text v-for="l in speedLabels" :key="l.text" :x="l.x" :y="l.y">{{ l.text }}</text>
           <path d="M48.6 58 L49 9 L50 5 L51 9 L51.4 58 Z" class="needle" :transform="`rotate(${speedDeg(flight.speedKt)} 50 50)`" />
           <circle cx="50" cy="50" r="4.5" class="hub" />
         </svg>
         <figcaption>{{ ui.band.speed }} (kt)</figcaption>
+        <span v-if="trends.speed" aria-hidden="true" class="arrow">{{ ARROWS[trends.speed] }}</span>
       </figure>
 
       <figure class="dial">
-        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.altitude} : ${altitude} ft`">
-          <circle cx="50" cy="50" r="48" class="face" />
+        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.altitude} : ${told(`${altitude} ft`, trends.altitude, aims.altitude?.toFixed())}`">
+          <circle cx="50" cy="50" r="48" class="face" :class="{ 'face-moving': trends.altitude }" />
+          <path v-if="aims.altitude !== undefined" :d="AIM" class="aim" :transform="`rotate(${(aims.altitude / 1000) * 360} 50 50)`" />
           <path :d="altitudeTicks.join('')" class="ticks" />
           <text v-for="l in altitudeLabels" :key="l.text" :x="l.x" :y="l.y">{{ l.text }}</text>
           <rect x="34" y="57" width="32" height="13" rx="2" class="fill-black stroke-white/50" stroke-width="0.8" />
@@ -74,11 +115,13 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
           <circle cx="50" cy="50" r="4.5" class="hub" />
         </svg>
         <figcaption>{{ ui.band.altitude }} (ft)</figcaption>
+        <span v-if="trends.altitude" aria-hidden="true" class="arrow">{{ ARROWS[trends.altitude] }}</span>
       </figure>
 
       <figure class="dial">
-        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.heading} : ${heading}°`">
-          <circle cx="50" cy="50" r="48" class="face" />
+        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.heading} : ${told(`${heading}°`, trends.heading, aims.heading?.toFixed())}`">
+          <circle cx="50" cy="50" r="48" class="face" :class="{ 'face-moving': trends.heading }" />
+          <path v-if="aims.heading !== undefined" :d="AIM" class="aim" :transform="`rotate(${aims.heading - headingDeg} 50 50)`" />
           <g :transform="`rotate(${-headingDeg} 50 50)`">
             <path :d="roseTicks.join('')" class="ticks" />
             <text v-for="l in roseLabels" :key="l.text" x="50" y="18" :transform="`rotate(${l.deg} 50 50)`">{{ l.text }}</text>
@@ -87,10 +130,11 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
           <path d="M46 1 L54 1 L50 11 Z" class="fill-[#ffb000]" />
         </svg>
         <figcaption>{{ ui.band.heading }}</figcaption>
+        <span v-if="trends.heading" aria-hidden="true" class="arrow">{{ ARROWS[trends.heading] }}</span>
       </figure>
 
       <dl class="grid gap-1.5 text-center text-xs lg:gap-3 lg:text-sm">
-        <div class="rounded px-0.5 py-1" :class="alerts.includes('gear') && 'bg-bad'">
+        <div class="lamp" :class="alerts.includes('gear') ? 'bg-bad' : lit.gear && 'lamp-moving'">
           <dt class="text-[#b9cbdb]">{{ ui.band.gear }}</dt>
           <dd>
             <span aria-hidden="true" class="flex justify-center gap-1 py-0.5">
@@ -99,7 +143,7 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
             {{ gear }}
           </dd>
         </div>
-        <div class="rounded px-0.5 py-1" :class="alerts.includes('flaps') && 'bg-bad'">
+        <div class="lamp" :class="alerts.includes('flaps') ? 'bg-bad' : lit.flaps && 'lamp-moving'">
           <dt class="text-[#b9cbdb]">{{ ui.band.flaps }}</dt>
           <dd>
             <span aria-hidden="true" class="relative mx-auto my-1 block h-1.5 w-16 max-w-full rounded-full bg-white/25">
@@ -121,10 +165,30 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
 </template>
 
 <style scoped>
-.dial { margin: 0 auto; width: 100%; max-width: 9rem; }
+.dial { position: relative; margin: 0 auto; width: 100%; max-width: 9rem; }
 .dial figcaption { text-align: center; font-size: 11px; line-height: 1.3; color: #b9cbdb; }
-.face { fill: #0b1a29; stroke: #8fa6ba; stroke-width: 2; }
+.face { fill: #0b1a29; stroke: #8fa6ba; stroke-width: 2; transition: stroke 0.6s, stroke-width 0.6s; }
+.face-moving { stroke: #ffd35c; stroke-width: 4; }
 .face-bad { stroke: #ff6a5e; stroke-width: 4; }
+.aim { fill: #ff8ac6; stroke: #0b1a29; stroke-width: 0.6; }
+.arrow {
+  position: absolute;
+  right: 0;
+  bottom: 1rem;
+  display: grid;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #ffd35c;
+  color: #0b1a29;
+  font-size: 0.8rem;
+  line-height: 1;
+  animation: appear 0.6s;
+}
+@keyframes appear { from { opacity: 0; } }
+.lamp { border-radius: 0.25rem; padding: 0.25rem 0.125rem; box-shadow: 0 0 0 2px transparent; transition: box-shadow 0.6s; }
+.lamp-moving { box-shadow: 0 0 0 2px #ffd35c; }
 .ticks { stroke: white; stroke-width: 1.2; }
 .needle { fill: white; stroke: #0b1a29; stroke-width: 0.6; }
 .hub { fill: #30475d; stroke: white; stroke-width: 0.8; }

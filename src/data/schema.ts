@@ -660,9 +660,15 @@ export const lessonSchema = z.strictObject({
          */
         at: z.union([z.enum(['call', 'said']), z.enum(eventNames)]),
         mark: z.enum(lessonMarks),
+        /** The picture of the card shows the aircraft from close by, for their places beside each other. */
+        close: z.literal(true).optional(),
+        /** One short sentence, for the front of the card. The rest is on its back. */
+        gist: text,
         /** What the pilot does. */
         doing: text,
         why: text,
+        /** Another way to do it, also right. */
+        note: text.optional(),
         ref: refSchema,
       }),
     )

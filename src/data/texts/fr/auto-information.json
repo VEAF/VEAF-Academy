@@ -806,7 +806,7 @@
             { "text": "sortie de zone", "why": "Vous êtes encore dans la zone. Dites à quel point vous rappellerez." },
             { "text": "demande la sortie", "why": "Aucune tour ne répond ici. Dites par quel point vous sortez." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de « je rappelle en sortie de zone ». Les noms des points sont ceux de la carte VAC, en anglais." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de « je rappelle en sortie de zone ». Les points sont ceux de la carte VAC. Les points cardinaux se disent en français, Black Sea reste en anglais." }
         }
       ]
     },
@@ -994,7 +994,7 @@
             { "text": "demande l'intégration", "why": "Aucune tour ne répond ici. Dites par quel point vous entrez." },
             { "text": "je rappelle en sortie de zone", "why": "Vous arrivez : dites par quel point vous entrez." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice. Les noms des points sont ceux de la carte VAC, en anglais." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice. Les points sont ceux de la carte VAC. Les points cardinaux se disent en français, Black Sea reste en anglais." }
         }
       ]
     },

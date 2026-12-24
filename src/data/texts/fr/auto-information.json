@@ -76,7 +76,7 @@
         ],
         "why": "{other} veut s'aligner, et vous êtes en finale. Il doit rester au point d'attente.",
         "ref": {
-          "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif Bengal 1, Archer 1 sur la piste », donnée par David."
+          "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par David."
         }
       },
       "wrongRunway": {

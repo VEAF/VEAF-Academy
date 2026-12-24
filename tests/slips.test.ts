@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { slipKinds, type SlipKind } from '../src/data/schema'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
-import {
+import { cutShort,
   flyFor, flyLiveOn, isRefused, lineNow, lineOver, readyToTalk, reply, results, rightMessage, speak, startLive, tickLive, dueIntent, type LiveSession,
 } from '../src/exercise/live'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario, type Slips } from '../src/exercise/scenario'
@@ -72,6 +72,30 @@ const texts: Record<SlipKind, [heard: string, answer: RegExp, after: string]> = 
   wrongRunway: ['Kobuleti, Bengal 1, base 25.', /^Bengal 1, négatif, piste en service 07\.$/, 'Correction, Bengal 1, base 07.'],
   turn: ['Kobuleti, Bengal 1, vent arrière 07, pour un toucher.', /^Bengal 1, Archer 1 en (vent arrière|base|finale) 07, numéro 2 derrière moi\.$/, 'Correction, Bengal 1, vent arrière 07, pour un toucher, numéro 2 derrière Archer 1.'],
 }
+describe('a message that the pilot cuts to go faster', () => {
+  it('counts as heard, and stays in the log: one of another aircraft, then the ones that waited behind it', () => {
+    const s = flight('07', undefined, lapping(1, 15))
+    const x = fly(s, { until: (y) => y.onAir?.who === 'other' })
+    const said = x.onAir!
+    const seen: string[] = []
+    const after = cutShort(s, x, (y) => seen.push(y.onAir!.text))
+    expect(after.onAir).toBeUndefined()
+    expect(after.log.filter((l) => l.text === said.text && l.t === said.t)).toHaveLength(1)
+    // Those have their beep; the one that was cut has none.
+    expect(seen).not.toContain(said.text)
+    expect(after.log.map((l) => l.text).slice(x.log.length)).toEqual(seen)
+    expect([after.faults, after.flight]).toEqual([x.faults, x.flight])
+  })
+  it.each(slipKinds)('is the mistake « %s »: the pilot still has all their time to answer', (kind) => {
+    const s = cases[kind]()
+    const x = fly(s, { touches: 2, until: (y) => y.slip?.kind === kind && y.slip.openT === undefined && y.onAir?.who === 'other' })
+    expect(x.onAir?.text).toBe(texts[kind][0])
+    const after = cutShort(s, x)
+    expect(after.slip).toMatchObject({ kind, openT: x.flight.t })
+    expect(reply(s, after, right(s, after)!).faults).toEqual(x.faults)
+  })
+})
+
 /** What the pilot can choose now. */
 const list = (s: Scenario, x: LiveSession) => replySentences(s, replyName(s, x.log))
 const own = (x: LiveSession) => x.log.filter((l) => l.who === 'pilot' && l.passed).map((l) => l.text)

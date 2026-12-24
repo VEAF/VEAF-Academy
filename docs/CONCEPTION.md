@@ -106,11 +106,14 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **L'avion vole seul**, à sa vraie vitesse, et ne s'arrête jamais. Le pilote ne gère que la radio. Les choix de pilotage restent dans le mode pas à pas.
 - **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
-- **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
-- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
+- **Pause** (demande de David) : en exercice, un bouton arrête tout, et le même bouton fait repartir le temps. Au clavier, au départ : `P`. Il n'y a rien en examen blanc. La pause remplace les vitesses ×1, ×0,5 et ×0,25 : le temps normal est ×1.
+  - Les avions, les délais du pilote et le message en cours s'arrêtent. À la reprise, ce message recommence à son début.
+  - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. ×5 et ×10 sont inactifs.
+- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
+  - Le pilote peut accélérer pendant un message, quel que soit celui qui parle (demande de David). Le son s'arrête, et le message compte comme passé en entier. Il reste dans le journal radio, où « Écouter » joue toute la phrase. Il ne reprend pas au retour à ×1.
   - Un message d'un autre avion ne l'arrête pas (demande de David). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Son » coupe aussi le bip. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
-- **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend sa vitesse, et le pilote peut accélérer.
+- **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
 - **La phrase attendue** (demande de David) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
@@ -287,10 +290,10 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 
 | Annonce | Juste quand |
 |---|---|
-| « je rappelle en début de vent arrière 07 » | le pilote peut connaître la piste |
+| « je rappelle en début de vent arrière 07 » | le pilote peut connaître la piste, et la patrouille compte deux avions au plus |
 | « je rappelle en finale 07 » | il peut la connaître, et le circuit est vide |
 | « je rappelle en base 07 » | pareil, et il arrive du côté du circuit : sinon, il couperait l'axe |
-| « je rappelle à l'initial 07 pour un break main droite » | il peut connaître la piste et le côté est le bon ; avec des ailiers, le circuit est vide |
+| « je rappelle à l'initial 07 pour un break main droite » | il peut connaître la piste et le côté est le bon |
 | « je rappelle verticale terrain » | toujours |
 
 Verticale terrain, il voit la manche à air, puis annonce comment il entre.
@@ -466,7 +469,7 @@ Ces choix restent à valider.
 - Le pilote a 12 secondes de vol, comme pour répondre à la tour. Le délai part à la fin de la phrase entendue. Pendant que le pilote prépare sa réponse, le temps passe à ×0,5.
 - Une bonne réponse qui arrive un peu après le délai n'est pas une deuxième erreur.
 - À ×5 ou ×10, aucune erreur des autres ne commence : 12 secondes y passent en un instant. S'arrêter sur ces seuls messages donnerait la réponse. Une mauvaise piste ou un oubli passe à un message suivant, dit à ×1. L'avion de passage attend aussi. Un avion en finale qui trouve le pilote sur la piste remet les gaz de lui-même.
-- Tant qu'une erreur attend sa réponse, les boutons ×5 et ×10 ne font rien. L'écran ne le montre pas : il dirait que quelqu'un se trompe.
+- Tant qu'une erreur attend sa réponse, les boutons ×5 et ×10 ne font rien. Pendant le message lui-même, ils coupent le son, comme pour tous les autres. L'écran ne le montre pas : il dirait que quelqu'un se trompe.
 
 **La réponse.**
 
@@ -562,20 +565,55 @@ La VEAF accepte le break d'un avion seul quand un autre avion est dans le circui
 La règle reste la même : un seul avion dans chaque phase du circuit, et jamais deux avions en finale.
 
 - **Au seuil**, si la place est libre, le pilote vire.
-- **Si la place est prise**, il continue dans l'axe à la même altitude, et il vire dès qu'elle est libre. Virer quand même est une erreur expliquée.
+- **Si la place est prise** et qu'il est seul, il continue dans l'axe à la même altitude, et il vire dès qu'elle est libre. Virer quand même est une erreur expliquée.
 - **La place** couvre tout le circuit court du break : le vent arrière à son arrivée, puis la base et la finale à son dernier virage, puis la piste. `spacing.ts` calcule où sera l'autre avion à ces moments.
 - **L'autre avion** applique la même règle. Du break au dernier virage, il voit le pilote en vent arrière. Au dernier virage, il le voit en base, puis en finale. Il attend avec un 360, comme d'habitude.
-- **Si la place ne peut pas se libérer avant la limite de la zone de contrôle**, le pilote abandonne le break. Il vire serré en vent traversier, puis il rejoint le circuit normal avec les messages habituels. L'app le décide assez tôt pour qu'un 360 tienne encore dans la zone.
-- **Aucun message nouveau** : ni pour prolonger dans l'axe, ni pour abandonner.
+- **Si la place ne peut pas se libérer avant la limite de la zone de contrôle**, il fait un circuit blanc. Prolonger dans l'axe n'a pas de message.
 
-Prolonger dans l'axe et abandonner le break sont des choix de l'app, sans source : ils sont à valider.
-En temps réel, l'avion prolonge ou abandonne seul. L'écran ne dit pas quand annoncer le break.
+**Le circuit blanc.**
+L'avion reste à 1 500 ft au-dessus du sol, passe la piste sans virer au break, revient à l'initial et l'annonce de nouveau.
+Le pilote dit : « Kobuleti, Archer leader, circuit blanc, je rappelle à l'initial 07. »
+La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3rd-wing.net/public/Bureau_4thMEG/Procedures_communes/procedure_circuit_aerodrome_et_arrivee.pdf), § 3.5.1, et la VEAF l'a validée. La phrase est adaptée à l'auto-information.
+
+- Le trajet du retour passe du côté du circuit, entre la piste et le vent arrière, 500 ft au-dessus du circuit. Il reste dans la zone de contrôle. C'est un choix de l'app.
+- Au deuxième initial, les autres laissent passer le pilote : il ne recommence pas sans fin.
+
+**Une patrouille ne prolonge pas l'axe.** Au seuil, le leader vire si la place est libre. Sinon, toute la patrouille fait un circuit blanc.
+
+- **Les autres la laissent passer** dès que le leader est à l'initial, jusqu'à « piste dégagée ». Un avion qui n'est pas encore en base attend avec des 360, et il les annonce. Celui qui est en base ou en finale se pose d'abord.
+- **L'avion qui attend** est hors du circuit : il ne prend pas la place du vent arrière.
+
+Prolonger dans l'axe est un choix de l'app, sans source : il est à valider.
+En temps réel, l'avion prolonge ou passe seul. L'écran ne dit pas quand annoncer le break, ni le circuit blanc.
+
+| Mesure, avec un autre avion, sur 192 arrivées par ligne | Circuits blancs | Autre avion, à moins de 400 ft de hauteur d'écart | De l'initial à « piste dégagée », médiane et maximum |
+|---|---|---|---|
+| Seul, avec break | 11 | 3,3 km au moins | 4 min 33 s, 8 min 23 s |
+| À deux, avec break | 44 | 3,1 km au moins | 4 min 49 s, 7 min 55 s |
+| À quatre, avec break | 45 | 1 km au moins, d'un avion qui attend | 5 min 32 s, 8 min 39 s |
+| À deux, sans break | aucun | 5 km au moins | non comparable : mesuré depuis le vent arrière |
+
+Aucune arrivée n'a eu deux circuits blancs, et personne n'est sorti de la zone de contrôle.
 
 ### Les ailiers et le break
 
 Le pilote choisit s'il a des ailiers : ce n'est jamais tiré au hasard (décision de la VEAF).
 Il vole seul par défaut, ou il mène une patrouille de deux ou de quatre.
 Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
+
+| | Sans break | Avec break |
+|---|---|---|
+| À deux | en formation jusqu'au toucher, le leader parle pour les deux | chacun son tour |
+| À quatre | erreur expliquée : deux avions au plus par atterrissage (règle de la VEAF) | chacun son tour |
+
+**Deux avions sans break.**
+
+- L'ailier reste en formation du premier appel jusqu'au toucher. Il ne dit rien jusqu'au sol.
+- Au sol, chacun dit « sorti », puis le leader dit « piste dégagée ». C'est à valider dans ce cas.
+- Pour les autres, la patrouille compte pour un seul avion. Les règles du circuit et « numéro 2 » sont celles d'un avion seul.
+- Chacun vise le milieu de sa moitié de piste. Au-delà de 5 kt de vent traversier, l'ailier est du côté d'où vient le vent (AFMAN 11-2A-10C, volume 3, § 3.27). Ce texte prévoit une approche de précision ou une longue finale. Le faire dans un circuit standard est une décision de la VEAF.
+- L'ailier s'arrête derrière le leader, et dégage après lui.
+- Si le leader remet les gaz, l'ailier le suit. Aujourd'hui, aucun cas de l'app ne le demande au pilote.
 
 **Le vol du break.**
 
@@ -600,10 +638,11 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 - **Le silence** : annoncer le vent arrière ou la base après un break est une erreur expliquée.
 - **« Piste dégagée »** rend la piste aux autres. Le dire avant que le dernier ailier soit sorti est une erreur expliquée. Jusque-là, la piste appartient à la patrouille.
 - **Seul**, le pilote suit la même séquence. Il dit « piste dégagée » dès qu'il est sorti, sans « sorti » avant : à valider.
-- **Le circuit vide** est nécessaire avec des ailiers. Avec un autre avion, leur break est une erreur expliquée. Seul, le pilote peut faire un break avec du trafic : voir « Le break avec du trafic ».
+- **Un autre avion dans le circuit** n'empêche pas le break : voir « Le break avec du trafic ».
 - **Une entrée directe** en finale ou en base, avec des ailiers, est une erreur expliquée : elle amènerait tous les avions ensemble sur la piste.
 - **Un toucher** aussi : une patrouille finit par un complet.
-- **L'entrée en début de vent arrière** reste possible, et c'est la bonne s'il y a du monde. Les ailiers suivent en formation, puis chacun allonge son vent arrière.
+- **L'entrée en début de vent arrière** est possible à deux seulement.
+- **« Dernier virage et finale »** et le virage direct vers la piste sont réservés à l'après-break. Un ailier qui a remis les gaz est seul dans le circuit normal : il annonce son vent arrière, sa base et sa finale, comme un avion seul.
 - **« Un seul avion par branche »** vaut entre la patrouille et les autres, pas à l'intérieur de la patrouille. Personne ne passe entre deux de ses avions, et celui qui suit est « numéro 2 derrière » le dernier.
 - **Aucun avion de passage** ne vient quand le pilote a des ailiers.
 - **Le départ en patrouille n'est pas fait.** Le choix n'apparaît qu'en arrivée.
@@ -620,13 +659,14 @@ Un avion qui ne les a pas ne propose pas le break : aujourd'hui, seul l'A-10C le
 - Deux avions se posent à plus de 3 000 ft l'un de l'autre, donc les 10 secondes suffisent.
 - Du break au toucher, tous restent dans la zone de contrôle.
 - Deux messages d'ailiers ne se chevauchent pas.
+- À deux sans break, les roues touchent à moins de 2 secondes d'écart. Les avions restent à 71 m au moins l'un de l'autre en vol, et à 45 m au sol.
 
 **Comment c'est fait** (`wingmen.ts`).
 
 - Les ailiers volent avec le même modèle que tous les avions. Ils reçoivent des ordres, sans trajet dessiné d'avance.
 - En formation, chacun vise sa place à côté du leader. Il ralentit avant de passer derrière un autre avion.
 - Avant son dernier virage, un ailier calcule son toucher avec le modèle de vol, vent compris. Il vire quand il se pose au moins 3 000 ft derrière l'avion précédent.
-- Il remet les gaz si l'avion devant lui est encore trop près.
+- Après un break, il remet les gaz si l'avion devant lui est encore trop près.
 - La patrouille est dans l'état du vol : la barre de temps et « Réessayer » la ramènent aussi.
 - Les phrases dont la forme vient de l'app sont à valider : `npm run to-validate` en donne la liste.
 

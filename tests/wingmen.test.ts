@@ -4,22 +4,24 @@ import { directions } from '../src/exercise/arrival'
 import { MOST_CHOICES, offeredAt } from '../src/exercise/direction'
 import { compose, dueIntent, labels, lineNow, lineOver, readyToTalk, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, wingmenOf, type Flight, type Scenario } from '../src/exercise/scenario'
+import { giveOrders } from '../src/exercise/orders'
+import { stepAfter } from '../src/exercise/route'
 import * as steps from '../src/exercise/session'
 import { replyName } from '../src/exercise/slips'
 import { lappingAt, turnNow } from '../src/exercise/traffic'
 import { toGo } from '../src/exercise/turn'
 import { flyWing, wingCallsign, wingDone, type Wingman } from '../src/exercise/wingmen'
 import { heightFt, step as fly, TOUCHDOWN_M, warnings } from '../src/sim/flight'
-import { FT_TO_M, fromAxis, inside, NM_TO_M, turnTo } from '../src/sim/geo'
+import { FT_TO_M, fromAxis, inside, NM_TO_M, onAxis, turnTo } from '../src/sim/geo'
 
 const ID = 'auto-information'
 const field = loadScenario(ID).airfield
 const nobody: Flight['others'] = []
 const ninja = (call = 0, s = 10): Flight['others'] => [{ callsign: callsignOf({ name: 'Ninja', number: 1 }), before: { call, s } }]
 
-function flight(runway: string, other: Partial<Flight> = {}, kt = 15): Scenario {
+function flight(runway: string, other: Partial<Flight> = {}, kt = 15, off = 0): Scenario {
   const { deg } = runwayDirections(field).find((x) => x.name === runway)!
-  return loadScenario(ID, { wind: { fromDeg: Math.round(deg), kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { start: 'arrival', from: 'south', weatherKnown: true, others: nobody, wingmen: 3, ...other })
+  return loadScenario(ID, { wind: { fromDeg: (Math.round(deg) + off + 360) % 360, kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { start: 'arrival', from: 'south', weatherKnown: true, others: nobody, wingmen: 3, ...other })
 }
 const idOf = (s: Scenario, x: { route: readonly number[]; stepIndex: number }) => s.exercise.steps[x.route[x.stepIndex]!]!.id
 const ids = (s: Scenario, x: { route: readonly number[] }) => x.route.map((i) => s.exercise.steps[i]!.id)
@@ -231,7 +233,7 @@ describe('the silence and the runway of a flight', () => {
     const s = flight('07')
     // Instead of « sorti ».
     const line = s.texts.steps['lead-out']!.radio![0] as PilotLine
-    expect(sentences(s, line).find((m) => m.text.endsWith('piste dégagée.'))!.problems!.whys[0]).toContain('Vos ailiers se posent encore')
+    expect(sentences(s, line).find((m) => m.text.endsWith('piste dégagée.'))!.problems!.whys[0]).toContain('Vos ailiers sont encore en finale ou sur la piste')
     // After it, while they still land.
     const x = flyTo(s, 'runway-clear')
     const fault = saying(s, x, ['Kobuleti', 'Archer leader', 'piste dégagée'])
@@ -251,24 +253,74 @@ describe('the silence and the runway of a flight', () => {
 })
 
 describe('the ordinary way in, with wingmen', () => {
-  it('brings everybody down one after the other', () => {
-    for (const runway of ['07', '25']) {
-      const s = flight(runway)
-      const seen = watch(s)
-      const end = flyLive(s, 'downwind', seen.visit)
-      expect(end.faults).toEqual([])
-      expect(seen.gapsFt).toHaveLength(3)
-      for (const ft of seen.gapsFt) expect(ft).toBeGreaterThanOrEqual(3000)
-      expect(seen.closest()).toBeGreaterThan(60)
+  /** From one tip to the other. */
+  const WINGSPAN_M = 17.5
+  it.each([['07', 0], ['07', 40], ['07', -40], ['25', 0], ['25', 40], ['25', -40]] as const)('runway %s, wind %i° off: two aircraft land side by side, and only the leader talks before the ground', (runway, off) => {
+    const s = flight(runway, { wingmen: 1 }, 15, off)
+    const half = s.airfield.runway.value.widthM / 2
+    const fromRight = Math.sign(turnTo(s.world.runway.deg, s.world.wind.fromDeg))
+    const seen = watch(s)
+    const end = flyLive(s, 'downwind', (x) => {
+      seen.visit(x)
+      const { phase, flight: him, orders } = x.wing[0]!
+      if (!him.onGround) expect(phase).toBe('formation')
+      const apart = Math.hypot(him.x - x.flight.x, him.y - x.flight.y)
+      expect(apart).toBeGreaterThan(40)
+      // Each one on its half, until the leader leaves the runway.
+      if (!him.onGround || orders.lateral.mode === 'path' || x.orders.lateral.mode === 'path') return
+      const mine = onAxis(s.world.runway, him)
+      expect(Math.abs(mine.right) + WINGSPAN_M / 2).toBeLessThan(half)
+      expect(Math.abs(mine.right - onAxis(s.world.runway, x.flight).right) - WINGSPAN_M).toBeGreaterThan(s.exercise.pairLanding!.value.wingtipFt * FT_TO_M)
+      // Where the wind comes from.
+      if (off) expect(Math.sign(mine.right)).toBe(fromRight)
+    })
+    expect(end.faults).toEqual([])
+    expect(Math.abs(seen.landed.get(2)! - seen.landed.get(1)!)).toBeLessThan(2)
+    expect(end.log.slice(1).map((x) => x.text)).toEqual([
+      `Kobuleti, Archer leader, début de vent arrière ${runway}, pour un complet.`,
+      `Kobuleti, Archer leader, base ${runway}.`,
+      `Kobuleti, Archer leader, finale ${runway}, pour un complet.`,
+      'Archer leader, sorti.', 'Archer 2, sorti.', 'Kobuleti, Archer leader, piste dégagée.', 'Kobuleti, Archer leader, je roule pour le parking.',
+    ])
+  })
+  it('goes around in formation when the leader does', () => {
+    const s = flight('07', { wingmen: 1 })
+    let before: LiveSession | undefined
+    flyLive(s, 'downwind', (x) => {
+      if (idOf(s, x) === 'short-final') before ??= x
+    })
+    let { flight: leader, wing } = before!
+    const orders = giveOrders(s, leader, before!.orders, [{ do: 'leg', leg: 'upwind' }, { do: 'configure', phase: 'climb' }, { do: 'climb', abovePatternFt: 0 }])
+    for (let i = 0; i < 400; i++) {
+      leader = fly(leader, orders, s.world)
+      const next = flyWing(s, wing, { flight: leader, orders })
+      expect(next.says).toEqual([])
+      ;({ wing } = next)
     }
+    expect(wing[0]!.phase).toBe('formation')
+    expect(wing[0]!.flight.onGround).toBe(false)
+    expect(Math.abs(wing[0]!.flight.altitudeFt - leader.altitudeFt)).toBeLessThan(50)
+    expect(Math.hypot(wing[0]!.flight.x - leader.x, wing[0]!.flight.y - leader.y)).toBeLessThan(200)
+  })
+  it('is not for four aircraft: the message is explained, and the break is what happens to who says nothing', () => {
+    const s = flight('07')
+    for (const step of ['arrival', 'to-point', 'overhead']) {
+      const found = sentences(s, offeredAt(s, raw(s, step), startState(s))).find((x) => x.text.endsWith('en début de vent arrière 07.'))!
+      expect(found.problems?.whys[0]).toMatch(/^On ne se pose pas à quatre ensemble.: deux avions au plus par atterrissage\. Le break les espace\.$/)
+      const two = flight('07', { wingmen: 1 })
+      expect(sentences(two, offeredAt(two, raw(two, step), startState(two))).find((x) => x.text.endsWith('en début de vent arrière 07.'))!.problems).toBeUndefined()
+    }
+    const overhead = s.exercise.steps.findIndex((x) => x.id === 'overhead')
+    expect(s.exercise.steps[stepAfter(s, overhead)!]!.id).toBe('join-initial')
+    expect(s.exercise.steps[stepAfter(flight('07', { wingmen: 1 }), overhead)!]!.id).toBe('join-downwind')
   })
   it('keeps the other aircraft of the circuit from coming between them', () => {
     for (const call of [0, 1, 2]) for (const before of [10, 80]) {
-      const s = flight(before === 80 ? '25' : '07', { others: ninja(call, before) }, 8)
-      const end = flyLive(s, 'downwind', ({ flight, wing, detours }) => {
+      const s = flight(before === 80 ? '25' : '07', { others: ninja(call, before), wingmen: 1 }, 8)
+      const end = flyLive(s, 'downwind', ({ flight, wing, detours, route, stepIndex }) => {
         const mine = [flight, ...wing.map((x) => x.flight)]
         // Once the leader has turned, nobody lands between them: the other one is before them all, or after.
-        if (!wing.some((x) => x.lands)) return
+        if (idOf(s, { route, stepIndex }) !== 'final') return
         const ways = mine.flatMap((x) => toGo(s, x) ?? [])
         for (const { flight: other } of lappingAt(s, flight.t, detours)) {
           const m = toGo(s, other)
@@ -277,7 +329,7 @@ describe('the ordinary way in, with wingmen', () => {
         }
       })
       expect(end.faults).toEqual([])
-      expect(end.log.filter((x) => /^Archer [234], sorti/.test(x.text))).toHaveLength(3)
+      expect(end.log.filter((x) => /^Archer 2, sorti/.test(x.text))).toHaveLength(1)
     }
   })
   it('sends a wingman around when the runway is not free, and it lands in the end', () => {
@@ -299,7 +351,8 @@ describe('the ordinary way in, with wingmen', () => {
       wing = next.wing
       said.push(...next.says.map((x) => x.text))
     }
-    expect(said).toEqual(['Archer 2, remise de gaz.', 'Kobuleti, Archer 2, dernier virage et finale, piste 07, complet.', 'Archer 2, sorti.'])
+    // Alone in the usual circuit: the direct turn, and its words, are only for after a break.
+    expect(said).toEqual(['Archer 2, remise de gaz.', 'Kobuleti, Archer 2, vent arrière 07, pour un complet.', 'Kobuleti, Archer 2, base 07.', 'Kobuleti, Archer 2, finale 07, pour un complet.', 'Archer 2, sorti.'])
   })
 })
 
@@ -318,8 +371,8 @@ describe('what the pilot may say', () => {
       expect(whyOf(flight('25', { wingmen }), 'initial 25, pour un break main droite.', step)).toContain('main gauche')
     }
   })
-  it('explains why the break needs an empty circuit, and why a flight does not come straight in', () => {
-    expect(whyOf(flight('07', { others: ninja() }), 'pour un break main droite.')).toContain("Il y a quelqu'un dans le circuit")
+  it('may be a break with somebody in the circuit, and explains why a flight does not come straight in', () => {
+    expect(whyOf(flight('07', { others: ninja() }), 'pour un break main droite.')).toBe('right')
     expect(whyOf(flight('07'), 'en finale 07.')).toContain('Vous avez des ailiers')
     expect(whyOf(flight('07'), 'en base 07.')).toContain('Vous avez des ailiers')
     const touch = sentences(flight('07'), raw(flight('07'), 'descend-downwind')).find((x) => x.text.endsWith('pour un toucher.'))!

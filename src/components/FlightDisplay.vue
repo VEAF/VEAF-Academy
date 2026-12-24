@@ -27,10 +27,10 @@ const props = defineProps<{
   detours?: readonly Detour[]
   wing?: readonly Wingman[]
 }>()
-const others = computed((): (OtherNow & { close?: boolean })[] => [
+const others = computed((): (OtherNow & { label?: string })[] => [
   ...othersAt(props.scenario, props.flight.t, props.detours),
-  // Beside the leader, the names would cover each other.
-  ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, close: x.phase === 'formation' })),
+  // Close to each other: only the number, and nothing at all beside the leader.
+  ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, label: x.phase === 'formation' ? '' : String(x.n) })),
 ])
 </script>
 

@@ -21,6 +21,6 @@
     "31": { "value": { "side": "left" }, "ref": { "toValidate": "Côté du circuit en piste 31 : déduit de la piste 13, pour rester au sud-ouest du terrain." } }
   },
   "patternHeightFt": { "value": 1000, "ref": { "source": "dgac-is-2022-02", "where": "Vent arrière à 1 000 ft, sauf mention particulière", "match": "exact" } },
-  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "3 NM, comme à Kobuleti : valeur proposée pour l'A-10C. À 200 kt et 30° d'inclinaison, un demi-tour demande au moins 2,2 NM." } },
+  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "3 NM, comme à Kobuleti : valeur proposée pour l'A-10C. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, avec 10 % de marge." } },
   "map": "batumi"
 }

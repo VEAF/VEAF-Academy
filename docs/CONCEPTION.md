@@ -246,7 +246,7 @@ Ils restent à valider.
 - **Barre de temps du pas à pas** : elle suit les étapes volées, puis la suite prévue. Quand les étapes sont trop étroites, elle montre les tours.
 - **Reprise** : si le pilote revient en arrière et annonce autre chose, les tours suivants disparaissent. Leurs erreurs restent dans le bilan.
 - **Roulage** : taxiway parallèle et parking au milieu. C'est un tracé simplifié, pas le plan de Kobuleti.
-- **Écartement** : le plus grand des deux entre celui du terrain et un demi-tour de l'avion, avec 10 % de marge. À Kobuleti, le vent arrière passe à 3 NM : valeur proposée, à confirmer. À 200 kt, un demi-tour demande au moins 2,2 NM.
+- **Écartement** : le plus grand des deux entre celui du terrain et un demi-tour de l'avion, avec 10 % de marge. À Kobuleti, le vent arrière passe à 3 NM : valeur proposée, à confirmer. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, marge comprise.
 - **Fenêtres des messages** : au sol, elles durent de 20 à 90 s. En vol, elles suivent la branche. Les appels s'ouvrent un peu en avance :
 
 | Message | Accepté à partir de |
@@ -294,7 +294,7 @@ Décrit par la VEAF le 2026-12-23.
 
 - On peut aussi commencer par elle, et choisir d'où l'on vient.
 - Le pilote trouve la piste par la météo, ou par les messages des autres si la météo manque.
-- S'il ne connaît ni la piste ni le vent, il passe verticale terrain, à 3 000 ft MSL.
+- S'il ne connaît ni la piste ni le vent, il passe verticale terrain, à 3 000 ft MSL. Une fois qu'il a vu la manche à air, il connaît la piste jusqu'à la fin du vol, aussi après « Revenir au terrain ».
 - **Le terrain reste à gauche** : l'avion passe 500 m à droite du milieu de la piste, d'où qu'il vienne. Le pilote est assis à gauche dans un biplace côte à côte : il voit mieux de ce côté (demande de la VEAF). Un seul passage suffit. Les 500 m sont à valider. La trajectoire est la même pour les deux pistes : elle ne donne donc pas la piste en service.
 - Après le passage verticale terrain, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière dès ce premier virage. Il descend de lui-même en fin de virage. C'est la méthode enseignée en aéroclub, donnée par David.
 - Du haut, il voit tout le circuit. S'il y a la place, il descend sans rien annoncer, puis annonce « début de vent arrière » une fois arrivé. Sinon, il annonce un 360 de retardement avant de descendre, et reste au-dessus.
@@ -417,14 +417,17 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - **Avant la base**, on regarde aussi la finale : elle doit être libre au moment d'y arriver. Un pilote qui a bien attendu avant le vent arrière n'a presque jamais à attendre là. Ce 360 sert surtout à rattraper un premier oubli.
   - **En arrivée**, le premier au début de vent arrière passe. S'ils y arrivent ensemble, l'avion du circuit passe et le pilote fait le 360. Un avion qui vient d'annoncer « airborne » en est à 80 secondes : il attend derrière un pilote qui commence sa descente.
   - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 26 secondes avant, pour ne pas s'approcher d'elle. Il fait de même tant qu'elle est en vent arrière et n'a pas passé l'endroit où il vire.
+  - Un avion de passage qui quitte la zone par les points de report annonce le premier point de sortie de la carte qui sert sa piste, et y va.
   - En arrivée, l'autre avion parle dans les 10 premières secondes : le pilote entend la piste avant de devoir annoncer.
   - Le 360 se fait vers l'extérieur du circuit, à la hauteur du circuit, en un peu moins de 2 minutes. Ce côté et ces durées sont des choix de l'app, à valider.
   - Personne n'attend sans fin : celui qui est sur une branche n'attend jamais celui qui le suit. Les tests volent des tours entiers, avec l'autre avion partout dans son tour. Les deux avions restent à plus de 1 NM l'un de l'autre, et jamais ensemble en finale.
   - Par vent fort, les deux avions peuvent attendre chacun leur tour pendant deux ou trois tours, avant que l'écart soit bon.
   - Le 360 de l'autre avion est un détour gardé dans l'état du vol. La barre de temps le montre donc juste, et « Réessayer » redonne le même passé.
+  - Un pilote muet qui vire quand la place est prise fait la même erreur, même s'il a déjà oublié d'annoncer sa vent arrière. L'app ne fait pas le 360 à sa place : les deux avions peuvent alors se trouver ensemble en finale.
   - Virer trop tôt est une erreur. L'app dit où est l'autre avion, et pourquoi c'est au pilote d'attendre.
 - **Message envoyé quand la place est prise** : il ne passe pas, et l'app explique qui a la priorité.
 - **Message envoyé pendant qu'un autre parle** : il ne passe pas. La phrase reste prête, et le pilote la renvoie.
+- **Une phrase incomplète** ne fige jamais un vol : s'il manque une donnée, l'app affiche « … » à sa place et le signale dans la console. Dans les tests, tout message d'erreur de la console est un échec (`tests/setup.ts`).
 - **Un message en retard à cause d'un autre avion** n'est pas compté : le délai part quand la place est libre.
 - **Le deuxième message après « airborne » seul** n'existe qu'en temps réel. S'il n'est pas dit, personne ne le reproche.
 - **Pas à pas** : le temps y passe trop vite pour écouter. Les messages de l'autre avion restent dans le journal radio, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, en fin de vent traversier et en fin de vent arrière, elle lui demande d'annoncer un 360 quand la place est prise.

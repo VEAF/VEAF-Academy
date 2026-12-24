@@ -142,7 +142,7 @@ function inOrder({ traps, wrong }: PilotLine, away: PilotLine['traps'], minutes?
 
 /** Any reporting point is right when nothing gives the runway in use, but only the closest one is worth showing. */
 export const closestIsBest = (s: Scenario, line: PilotLine): boolean =>
-  !s.runwayKnown && choicesOf(line).length > 1 && choicesOf(line).every((x) => s.chart?.points.some((p) => p.name === x.intent))
+  choicesOf(line).length > 1 && choicesOf(line).length === s.chart?.points.length && choicesOf(line).every((x) => s.chart?.points.some((p) => p.name === x.intent))
 
 /** The choice of a reporting point, from the closest one. */
 function closestFirst(s: Scenario, line: PilotLine, flight: Point): PilotLine {

@@ -263,3 +263,19 @@ describe('a leg', () => {
     expect(turnedT).toBeLessThan(60)
   })
 })
+
+it('brakes with the speed brakes wide open after the landing, with the tower too, and clears by an exit before the end', () => {
+  const s = flight('07', 8, undefined, 'tour-de-piste')
+  let x = startSession(s)
+  const open = new Set<number>()
+  while (x.phase !== 'finished') {
+    if (x.phase === 'decision') x = chooseAction(s, x, s.exercise.steps[x.route[x.stepIndex]!]!.options.find((o) => o.correct)!.id)
+    else if (x.phase === 'radio') x = messagePassed(s, x)
+    else if (x.phase === 'radioDone') x = leaveRadio(s, x)
+    else x = tick(s, x)
+    if (stepOf(s, x) !== 'landing' || !x.flight.onGround || x.orders.power !== 'brake') continue
+    open.add(x.orders.speedBrake ?? 0)
+    expect(inCircuit(s, x.flight).along).toBeLessThan(s.runwayLengthM - 500)
+  }
+  expect([...open]).toEqual([1])
+})

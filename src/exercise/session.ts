@@ -191,7 +191,7 @@ function waitForPilot(s: Scenario, session: Session): Session {
 
 function nextStep(s: Scenario, session: Session): Session {
   const step = session.route[session.stepIndex]!
-  const after = stepAfter(s, step, session.intent)
+  const after = stepAfter(s, step, session.intent, session.route)
   if (after === undefined) return settle(s, { ...session, phase: 'flying', next: 'end' })
   return settle(s, {
     ...session,
@@ -225,7 +225,7 @@ const onItsWay = (session: Session) => session.phase === 'flying' || session.pha
 export function isMoving(s: Scenario, session: Session): boolean {
   if (onItsWay(session)) return true
   if (session.phase !== 'radio' && session.phase !== 'radioDone') return false
-  const after = stepAfter(s, session.route[session.stepIndex]!, session.intent)
+  const after = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   return !session.flight.onGround && !(next && reached(s, session.flight, session.orders, next.decideAt))
 }

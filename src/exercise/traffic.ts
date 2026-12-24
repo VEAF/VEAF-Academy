@@ -7,7 +7,7 @@
 import type { EventName, ExerciseStep, Later, OrderData, PilotLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, NM_TO_M, turnTo } from '../sim/geo'
-import { fromField } from './arrival'
+import { fromField, usualPoint } from './arrival'
 import { reached } from './events'
 import { helicopterAt, helicopterCalls } from './helicopter'
 import { giveOrders, isComingBack, startOrders } from './orders'
@@ -92,7 +92,9 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
           const line = lineOfStep(s, id)
           // Out of the circuit, nobody waits for its calls. A 360 has its own: see `giveWay`.
           if (line && !line.direction && !line.optional) {
-            film.calls.push({ t: film.states.length - 1 + (i + 1) * STEP_S, step: id, text: sentence(line, choicesOf(line).some((x) => x.intent === intent) ? intent : null) })
+            const text = sentence(line, choicesOf(line).some((x) => x.intent === intent) ? intent : null)
+            // By the reporting points: the one it flies to.
+            film.calls.push({ t: film.states.length - 1 + (i + 1) * STEP_S, step: id, text: text.replaceAll('{point}', () => usualPoint(s, 'exits')?.said ?? '{point}') })
           }
           toSay = undefined
         }
@@ -285,9 +287,10 @@ function between(states: FlightState[], at: number): FlightState {
   }
 }
 
+const isFar = (s: Scenario, flight: FlightState) => fromField(s, flight).m > (s.exercise.arrival?.value.farNm ?? 13) * NM_TO_M
+
 /** Is this aircraft too far to matter any more? */
-const gone = (s: Scenario, { path }: Detour, flight: FlightState) =>
-  (path === 'lap' || path === 'depart') && fromField(s, flight).m > (s.exercise.arrival?.value.farNm ?? 13) * NM_TO_M
+const gone = (s: Scenario, { path }: Detour, flight: FlightState) => (path === 'lap' || path === 'depart') && isFar(s, flight)
 
 /** The present detour of this aircraft. */
 const detourAt = (callsign: string, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === callsign && x.t <= t)
@@ -431,9 +434,9 @@ export function everyCall(s: Scenario): string[] {
   for (let t = 60; laps() < 2; t += 60) film.upTo(t)
   // All the calls of the first lap, and the ones after a touch.
   for (let t = film.states.length + 60; film.calls.length < steps.length; t += 60) film.upTo(t)
-  // Who came for one landing leaves after a touch.
+  // Who came for one landing leaves after a touch, and may talk until it is gone.
   const last = takeoffFilm(s, thenLeaves)
-  for (let t = 60; last.calls.at(-1)?.step !== film.calls[0]?.step && last.calls.length < 4; t += 60) last.upTo(t)
+  for (let t = 60; !isFar(s, last.states.at(-1)!); t += 60) last.upTo(t)
   const texts = [...new Set([...film.calls, ...last.calls].map((x) => x.text))]
   return [...texts.map((x) => s.fill(x, { callsign: callsignOf().short })), delayCall(s, callsignOf().short)]
 }

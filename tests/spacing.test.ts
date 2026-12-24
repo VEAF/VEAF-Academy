@@ -172,6 +172,23 @@ describe('the end of the downwind leg', { timeout: 30_000 }, () => {
     expect(why).toContain('360 de retardement')
     expect(backToT).toBeLessThan(end.flight.t)
   })
+  it('is a mistake for a pilot who never talks too', () => {
+    const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === '07')!
+    let seen = 0
+    for (const call of [0, 1, 2]) {
+      const s = loadScenario('auto-information', { wind: { fromDeg: Math.round(deg), kt: 13 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { ...ARRIVAL, weatherKnown: true, others: flight(call, 10).others })
+      let x = startLive(s)
+      let taken = false
+      while (stepOf(s, x) !== 'base') {
+        x = x.onAir ? lineOver(s, x) : tickLive(s, x)
+        if (stepOf(s, x) === 'abeam') taken = busy(s, 'base', x.flight, x.orders, x.detours)
+      }
+      const missed = x.faults.some((f) => f.kind === 'busy' && s.exercise.steps[f.id!.step]!.id === 'abeam')
+      expect(missed, `call ${call}`).toBe(taken)
+      if (missed) seen++
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
   it('refuses « base » instead of the 360, and a 360 once the turn is made', () => {
     const { s, x } = tooClose()
     const base = sentences(s, lineNow(s, x)).find((m) => m.text === 'Kobuleti, Archer, base 07.')!

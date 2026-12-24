@@ -165,13 +165,17 @@ function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
 /** Further than any flight goes before it turns back. */
 const AWAY_M = 60_000
 
+/** The first reporting point of the chart that serves the runway in use, for who names none. */
+export const usualPoint = ({ chart, airfield, runway }: Scenario, ways: 'entries' | 'exits') =>
+  chart?.points.find((x) => airfield.visualRoutes?.[ways].value.some((r) => r.point === x.name && r.runway === runway))
+
 /** The way through this reporting point. `named`: the one the pilot announced. Another one, or nothing: the first one that serves the runway. */
 function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'exitPoint', named?: string): Point[] {
   const { chart, zone, airfield } = s
   const routes = airfield.visualRoutes?.[place === 'entryPoint' ? 'entries' : 'exits'].value
   if (!chart || !zone || !routes) throw new Error(`${airfield.id} has no reporting points`)
   const here = { x: state.x, y: state.y }
-  const point = chart.points.find((x) => x.name === named) ?? chart.points.find((x) => routes.some((r) => r.point === x.name && r.runway === s.runway))!
+  const point = chart.points.find((x) => x.name === named) ?? usualPoint(s, place === 'entryPoint' ? 'entries' : 'exits')!
   if (place === 'entryPoint') return [...aroundZone(zone.corners, here, point), besideField(s, point)]
   // As on the chart: along the runway line, then the course to the point. The aircraft may already be past that corner.
   const turn = chart.exits[routes.findIndex((r) => r.point === point.name && r.runway === s.runway)]?.points[1]

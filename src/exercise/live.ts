@@ -296,7 +296,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (isFork(s, present) && undecided && !session.late && !session.onAir?.passed) return session
   // The leader waits for the wingmen, then says that the runway is free.
   if (step.radioAt === 'flightClear' && open?.stepIndex === session.stepIndex && !session.late) return session
-  const after = stepAfter(s, present, session.intent)
+  const after = stepAfter(s, present, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
     session = { ...session, orders: giveOrders(s, flight, session.orders, next.onTheWay, session.intent) }
@@ -342,7 +342,7 @@ const goTo = (session: LiveSession, lineIndex: number): LiveSession => ({
 /** Is this the last step, with the aircraft where the exercise ends? */
 function atTheEnd(s: Scenario, session: LiveSession): boolean {
   const step = session.route[session.stepIndex]!
-  if (stepAfter(s, step, session.intent) !== undefined) return false
+  if (stepAfter(s, step, session.intent, session.route) !== undefined) return false
   if (stepBack(s, step) !== undefined) return true
   return !s.exercise.endsAt || (wingDone(session.wing) && session.ordered && reached(s, session.flight, session.orders, s.exercise.endsAt))
 }
@@ -375,7 +375,9 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   // The aircraft is already at the place of a later exchange: this one will never be finished.
   // Except when the pilot still has time to talk: the later window opens right after.
   const stillTime = session.openSinceT !== undefined && !session.late
-  const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && !(x.who === 'pilot' && x.line.optional) && (opened(s, session, x, x.opens) || (session.late && nearly(s, session, x))))
+  // A message that may be left out does not count, unless somebody has the place: then the pilot has to ask for more time.
+  const counts = (x: ScriptLine) => x.who !== 'pilot' || !x.line.optional || (x.stepIndex === session.stepIndex && forcedIntent(s, stepAt(s, session.route, x.stepIndex), session.flight, session.orders, session.detours) !== undefined)
+  const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && counts(x) && (opened(s, session, x, x.opens) || (session.late && nearly(s, session, x))))
   if (later >= 0) session = goTo(session, later)
 
   const now = lines[session.lineIndex]
@@ -763,8 +765,10 @@ export function results(s: Scenario, session: LiveSession): Result[] {
 }
 
 /** The message a mistake or a result is about. */
-export function lineOf(s: Scenario, { step, nth }: LineId): PilotLine {
-  const line = textsAt(s, [step], 0).radio?.[nth]
+export function lineOf(s: Scenario, { step, lap, nth }: LineId): PilotLine {
+  // A step that comes back does so after a look at the airfield, when nothing else gave the runway.
+  const texts = (lap > 1 && s.textsOnceSeen) || s.texts
+  const line = texts.steps[s.exercise.steps[step]!.id]?.radio?.[nth]
   if (line?.who !== 'pilot') throw new Error(`Line ${nth} of the step ${step} is not for the pilot`)
   return line
 }

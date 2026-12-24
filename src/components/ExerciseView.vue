@@ -5,7 +5,7 @@ import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
 import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
-import { circuitGivesRunway, hasWeather, stepAt, stepBack, textsAt } from '../exercise/route'
+import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
@@ -17,6 +17,7 @@ import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
 import CircuitBox from './CircuitBox.vue'
 import FlightDisplay from './FlightDisplay.vue'
+import LessonCardDialog from './LessonCardDialog.vue'
 import LessonLink from './LessonLink.vue'
 import RadioLog from './RadioLog.vue'
 import RadioPanel from './RadioPanel.vue'
@@ -215,6 +216,7 @@ watch(
 const canComeBack = computed(() => stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
 /** The lesson that shows such a flight. */
 const lesson = computed(() => (session.value.phase === 'finished' ? lessonOfFlight(s, session.value.route) : undefined))
+const cardDialog = ref<InstanceType<typeof LessonCardDialog>>()
 const choose = (id: string) => (session.value = engine.chooseAction(s, session.value, id))
 const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
@@ -258,6 +260,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             <div class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
               <p class="mb-1 font-bold">{{ ui.correction }}</p>
               <p>{{ s.interpolate(mistake.explain) }}</p>
+              <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" @open="cardDialog?.open($event)" />
             </div>
           </template>
           <p v-if="praise" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
@@ -299,6 +302,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
           <div role="status" class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
             <p class="mb-1 font-bold">{{ ui.correction }}</p>
             <p>{{ s.interpolate(mistake.explain) }}</p>
+            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" @open="cardDialog?.open($event)" />
           </div>
           <button type="button" class="btn-main w-full" @click="retry">{{ ui.retryStep }}</button>
         </template>
@@ -308,7 +312,9 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             v-if="line"
             v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
-          />
+          >
+            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" class="block" @open="cardDialog?.open($event)" />
+          </RadioPanel>
         </template>
 
         <template v-else-if="session.phase === 'finished'">
@@ -324,7 +330,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             </thead>
             <tbody>
               <tr v-for="e in errors" :key="e.title" class="border-b border-line">
-                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink :scenario="s" :route="session.route" :step="e.step" class="block" @lesson="emit('lesson', $event)" /></td>
+                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink :scenario="s" :route="session.route" :step="e.step" class="block" @open="cardDialog?.open($event)" /></td>
                 <td class="py-1.5 pr-2 text-right font-mono">{{ e.actionErrors }}</td>
                 <td class="py-1.5 text-right font-mono">{{ e.radioErrors }}</td>
               </tr>
@@ -342,5 +348,9 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>
+    <LessonCardDialog
+      ref="cardDialog" :scenario="s" :knows="session.phase === 'finished' || knowsRunway(s, session.route)" :over="session.phase === 'finished'"
+      @play="player.play([$event])" @lesson="emit('lesson', $event)" @close="player.stop()"
+    />
   </div>
 </template>

@@ -28,6 +28,8 @@ const props = defineProps<{
   scenario: Scenario
   /** The card to begin with, from 0. The cards before it are in the pile. */
   from?: number
+  /** Seen from an exercise, when it is not the flight of the pilot: what it is. */
+  example?: string
 }>()
 const emit = defineEmits<{ again: []; yours: [] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
@@ -167,7 +169,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     >
       <!-- On a phone, what to do next comes before all the cards. -->
       <template v-if="!flying" #instead>
-        <LessonSpread :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" @listen="again" @review="review" />
+        <LessonSpread :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :example="example" @listen="again" @review="review" />
       </template>
       <!-- One bar for the whole lesson: it can be dragged back from the end. -->
       <template #default>
@@ -184,7 +186,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
       <template v-if="flying">
         <p ref="panelCards" role="status" class="shrink-0 truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
         <LessonCards
-          :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining"
+          :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining" :example="example"
           class="h-[28rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="again" @review="review"
         />
         <div class="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5">

@@ -825,9 +825,19 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 - À la fin, toutes les fiches s'étalent pour être relues.
 - « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
 - Le bilan d'un exercice propose « Revoir la leçon » (demande de la VEAF du 2026-12-24), dans les trois modes où le pilote joue.
-  Sous une erreur, le lien ouvre la fiche de l'étape fautive, avec les fiches précédentes dans la pile.
-  Sans leçon ou sans fiche pour ce cas, il n'y a pas de lien.
-- Les conditions sont fixées d'avance : une leçon montre toujours la même chose.
+- L'encadré rouge d'une erreur propose « Revoir la fiche », en vol et dans le bilan.
+  La fiche s'ouvre dans une fenêtre, et le vol attend.
+  Vol fini, « Voir toute la leçon » ouvre la leçon à cette fiche, avec les fiches précédentes dans la pile.
+  En examen blanc, il n'y a rien avant le bilan.
+- À la pause d'un exercice en temps réel, les fiches de la leçon s'affichent.
+  La première est celle de l'étape en cours, ou la plus proche avant elle.
+- Sans leçon ou sans fiche pour ce cas, il n'y a ni lien ni fiches.
+- Depuis un exercice, la leçon s'adapte au vol du pilote : météo, piste, avion, indicatif et direction d'arrivée.
+  Sa forme ne change pas : le break reste à quatre, l'arrivée passe par la verticale, et il n'y a pas d'autre avion.
+  - Tant que le pilote ne connaît pas la piste en service, la leçon adaptée la donnerait.
+    Les fiches gardent alors l'exemple de la leçon, et l'écrivent : « Exemple de la leçon, piste 07 ».
+  - Un vol avec la tour garde toujours l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
+- Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
 - Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée par la verticale terrain et le break à quatre.
 - Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
@@ -895,6 +905,10 @@ Ces choix restent à valider, comme tous les textes des leçons.
   - Avec la tour, seules les étapes du vent arrière à l'atterrissage ont un lien.
     Avant, les fiches disent autre chose que ce que la tour attend.
   - Un départ n'a pas encore de leçon.
+- **À côté d'un exercice** : l'app vole la leçon d'avance pour dessiner les fiches, une seule fois par vol.
+  Mesuré sur un PC de bureau : 0,1 seconde, et 0,2 pour le break à quatre.
+  - Les textes ont été vérifiés avec le simulateur : les deux pistes, les quatre directions, un vent de 5 et de 15 kt.
+  - « Revoir ce moment » n'y est pas : il n'y a pas de vol de la leçon à déplacer.
 - **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
 

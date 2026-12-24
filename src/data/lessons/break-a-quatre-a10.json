@@ -63,7 +63,7 @@
       "step": "join-initial",
       "at": "nearInitial",
       "mark": "initial",
-      "gist": "Vous êtes dans l'axe de la piste, loin du seuil.",
+      "gist": "Vous rejoignez l'axe de la piste, loin du seuil.",
       "doing": "Vous finissez de descendre à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train et les volets rentrés.",
       "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Il est plus haut que le circuit : vous descendrez encore après le break.",
       "ref": {

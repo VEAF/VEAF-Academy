@@ -2,6 +2,9 @@
 import { ui } from '../ui'
 import { PLANE } from './shapes'
 
+/** What the red sign says. */
+defineProps<{ runways: string }>()
+
 /**
  * A runway-holding position, seen from above: a general drawing, of no real airfield. Two solid lines on the
  * side of the taxiway and two dashed ones on the side of the runway, a red sign on each side, the letter further out (Annex 14).
@@ -22,7 +25,7 @@ const LINES = [{ y: 72, dash: '6 4' }, { y: 77, dash: '6 4' }, { y: 82 }, { y: 8
     <path v-for="x in LINES" :key="x.y" :d="`M131 ${x.y} H189`" stroke="#ffd35c" stroke-width="2.5" :stroke-dasharray="x.dash" />
     <g v-for="x in SIDES" :key="x.red" text-anchor="middle" class="text-[13px] font-bold">
       <rect :x="x.red" y="68" width="44" height="22" rx="1.5" fill="#c4161c" stroke="#fff" />
-      <text :x="x.red + 22" y="79" dy="0.35em" fill="#fff">07-25</text>
+      <text :x="x.red + 22" y="79" dy="0.35em" fill="#fff">{{ runways }}</text>
       <rect :x="x.black" y="68" width="22" height="22" rx="1.5" fill="#111" stroke="#ffd35c" />
       <text :x="x.black + 11" y="79" dy="0.35em" fill="#ffd35c">A</text>
     </g>

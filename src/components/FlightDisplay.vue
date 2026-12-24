@@ -33,6 +33,8 @@ const props = defineProps<{
   marked?: Point[]
   /** The dials show what the pilot aims for. On a phone, the cards need the whole screen. */
   lesson?: boolean
+  /** On a phone, the panel below needs the whole screen: the chart goes up with the page. */
+  leaves?: boolean
   /** The seconds of flight that have gone by since the last step of the simulation. */
   owed: () => number
 }>()
@@ -66,7 +68,7 @@ const others = computed((): (OtherNow & { label?: string })[] => [
 <template>
   <div class="contents min-h-0 flex-col lg:flex">
     <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
-    <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="[!lesson && 'max-lg:portrait:sticky max-lg:portrait:top-0', $slots.instead && 'max-lg:order-last']">
+    <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="[!(lesson || leaves) && 'max-lg:portrait:sticky max-lg:portrait:top-0', $slots.instead && 'max-lg:order-last']">
       <slot name="instead">
         <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart

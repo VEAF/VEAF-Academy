@@ -38,7 +38,11 @@
     "yours": "À vous",
     "again": "Revoir la leçon",
     "see": "Revoir la leçon",
-    "seeCard": "Revoir la leçon, fiche « {title} »",
+    "seeCard": "Revoir la fiche",
+    "seeCardOf": "Revoir la fiche « {title} »",
+    "seeWhole": "Voir toute la leçon",
+    "exampleRunway": "Exemple de la leçon, piste {runway}",
+    "exampleField": "Exemple de la leçon, sans contrôle, à {airfield}",
     "backToReport": "Revenir au bilan",
     "backToReportShort": "Bilan",
     "speed": "Vitesse du vol",
@@ -104,7 +108,8 @@
     "keys": "Au clavier : un chiffre pour choisir, {close} pour fermer.",
     "keysCompose": "Au clavier : un chiffre pour poser, {undo} pour retirer, {send} pour envoyer, {close} pour fermer."
   },
-  "pause": { "pause": "Pause", "resume": "Reprendre", "key": "touche {pause}", "on": "En pause : tout est arrêté.", "hint": "Vous pouvez lire la carte et le journal, et préparer votre phrase. L'envoyer fait repartir le temps." },
+  "pause": { "pause": "Pause", "resume": "Reprendre", "key": "touche {pause}", "on": "En pause : tout est arrêté.", "hint": "Vous pouvez lire la carte et le journal, et préparer votre phrase. L'envoyer fait repartir le temps.",
+    "hintCards": "Relisez les fiches, ou préparez votre phrase." },
   "fast": {
     "button": "Accélérer à ×{rate}",
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { existsSync } from 'node:fs'
+import { soundFile, soundOf } from '../src/audio/lines'
 import { lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { places } from '../src/exercise/history'
-import { cardOfStep, cardsOf, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
-import { flyLiveOn, script, startLive } from '../src/exercise/live'
+import { cardNow, cardOfStep, cardsOf, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { flyLiveOn, script, startLive, wholeRouteOf } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
-import { firstStep, stepAt, wholeRoute } from '../src/exercise/route'
+import { firstStep, knowsRunway, stepAt, wholeRoute } from '../src/exercise/route'
 import { inCircuit, loadScenario, runwayDirections } from '../src/exercise/scenario'
 import { happened } from '../src/exercise/wingmen'
 import { cosDeg, inside, turnTo } from '../src/sim/geo'
@@ -341,5 +343,125 @@ describe('from the report, the pilot sees the lesson again', () => {
     expect(lessonOfFlight(s, route)).toBeUndefined()
     expect(about(s, route, 'zone-exit')).toBeUndefined()
     expect(about(s, route, 'line-up')).toEqual(['tour-de-piste-a10', "Point d'attente"])
+  })
+})
+
+describe('a lesson in the flight of the pilot', () => {
+  /** Both runways, each direction, a light wind and the strongest ones on each side. */
+  const flights = [
+    { from: 'south', fromDeg: 104, kt: 15, runway: '07' },
+    { from: 'north', fromDeg: 204, kt: 15, runway: '25' },
+    { from: 'east', fromDeg: 64, kt: 5, runway: '07' },
+    { from: 'east', fromDeg: 284, kt: 15, runway: '25' },
+    { from: 'west', fromDeg: 24, kt: 15, runway: '07' },
+    { from: 'west', fromDeg: 244, kt: 5, runway: '25' },
+  ] as const
+  const flightOf = ({ from, fromDeg, kt }: (typeof flights)[number]) =>
+    loadScenario('auto-information', { wind: { fromDeg, kt }, temperatureC: 21, dewPointC: 9, qnhHpa: 1009 }, { start: 'arrival', from, weatherKnown: true, others: [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 10 } }], callsign: { name: 'Ninja' } })
+  const NM = 1852
+
+  describe.each(all.map((x) => [x.id, x] as const))('%s', (_, lesson) => {
+    it.each(flights)('from the $from, wind $fromDeg° $kt kt', (flight) => {
+      const mine = flightOf(flight)
+      const { scenario: s, example } = lessonSeen(lesson, mine, true)
+      expect(example).toBeUndefined()
+      expect(s).toMatchObject({ runway: flight.runway, conditions: mine.conditions, wingmen: lesson.flight.wingmen ?? 0, others: [] })
+      expect(s.callsign.short).toBe('Ninja')
+      if (lesson.flight.start === 'arrival') expect(s.from).toBe(flight.from)
+
+      const film = lessonFilm(lesson, s)
+      const end = film.at(-1)!.session
+      expect(end).toMatchObject({ phase: 'finished', faults: [], reached: lesson.pauses.length })
+      for (const { session: x } of film) expect(warnings(x.flight, s.world.performance)).toEqual([])
+      for (const said of end.log) {
+        const sound = soundOf(s, said)
+        for (const line of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(line, true)}`), line.text).toBe(true)
+      }
+
+      // The texts name a height, a speed and a place: they are the same whatever the wind and the direction.
+      const at = Object.fromEntries(cardsOf(lesson, s, film).map(({ pause, session: x }) => {
+        expect(stepOf(s, x), pause.title).toBe(pause.step)
+        const { along, out } = inCircuit(s, x.flight)
+        return [pause.title, { ...x.flight, along: along / NM, out: out / NM, off: Math.abs(turnTo(s.world.runway.deg, x.flight.headingDeg)) }]
+      }))
+      const is = (title: string, ft: number, kt: number) => {
+        if (!at[title]) return
+        expect(Math.abs(at[title].altitudeFt - ft), title).toBeLessThan(10)
+        expect(Math.abs(at[title].speedKt - kt), title).toBeLessThan(3)
+      }
+      for (const title of ["S'annoncer de loin", 'Verticale terrain', 'Annoncer la patrouille', 'Descendre vers la zone']) is(title, 3000, 250)
+      for (const title of ['Virage large', 'Regarder avant de descendre', 'Descendre']) is(title, 3000, 220)
+      for (const title of ['Vent arrière', 'Début de vent arrière', 'Fin de vent arrière']) is(title, 1000, 220)
+      for (const title of ['Virer en base', 'Base', 'Dernier virage']) is(title, 1000, 180)
+      for (const title of ['Initial', 'Break']) is(title, 1500, 250)
+      is('Finale', 1000, 140)
+      for (const title of ['Virer en base', 'Dernier virage']) if (at[title]) expect(Math.abs(-at[title].along - at[title].out), title).toBeLessThan(0.06)
+      if (at['Verticale terrain']) expect(Math.hypot(at['Verticale terrain'].along - 0.65, at['Verticale terrain'].out)).toBeLessThan(1.5)
+      if (at["Vers l'initial"]) {
+        expect(Math.abs(at["Vers l'initial"].out)).toBeLessThan(0.4)
+        expect(at["Vers l'initial"].off).toBeLessThan(15)
+        // From the other side, it first goes over the zone, above its ceiling: that is not inside.
+        const { t: descends } = at['Descendre vers la zone']!
+        for (const { session: { flight: x } } of film) if (x.t < descends && inside(s.zone!.corners, x)) expect(x.altitudeFt).toBeGreaterThan(s.zone!.ceilingFt)
+        const enters = film.find(({ session: { flight: x } }) => x.t > descends && inside(s.zone!.corners, x))!.session.flight
+        expect(enters.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt!)
+      }
+    })
+  })
+
+  it('never gives the runway away: until the pilot knows it, it is the example, and says so', () => {
+    const lesson = lessons['arrivee-circuit-a10']!
+    for (const { conditions } of flights.map(flightOf)) {
+      const s = loadScenario('auto-information', conditions, { start: 'arrival', from: 'north', weatherKnown: false, others: [] })
+      const { route } = startLive(s)
+      expect(knowsRunway(s, route)).toBe(false)
+      const seen = lessonSeen(lesson, s, knowsRunway(s, route))
+      expect(seen).toMatchObject({ example: 'runway', scenario: { runway: '07', wind: lesson.flight.conditions.wind, from: 'south' } })
+      expect(seen.scenario.callsign).toEqual(s.callsign)
+    }
+  })
+  it('with a tower, elsewhere, it is always the example', () => {
+    const s = loadScenario('tour-de-piste')
+    const { scenario, example } = lessonSeen(lessons['tour-de-piste-a10']!, s, true)
+    expect(example).toBe('field')
+    expect(scenario.airfield.id).toBe('kobuleti')
+  })
+  it('writes the sign of the holding point as it is read from the apron', () => {
+    for (const x of flights) expect(flightOf(x).interpolate('{runways}')).toBe('07\u201125')
+  })
+})
+
+describe('during a pause, the cards open at the one of now', () => {
+  const cardsDuring = (s: ReturnType<typeof loadScenario>, announces?: string) => {
+    const seen = new Map<string, string | undefined>()
+    let x = startLive(s)
+    if (announces) x = { ...x, intent: announces }
+    const route = wholeRouteOf(s, x)
+    route.forEach((_, i) => {
+      const place = cardNow(s, route, i)
+      seen.set(stepAt(s, route, i).id, place && `${place.lesson.id}: ${place.lesson.pauses[place.card!]!.title}`)
+    })
+    return seen
+  }
+  it('from the parking: the one of the step', () => {
+    const seen = cardsDuring(loadScenario('auto-information'))
+    expect(seen.get('contact')).toBe('tour-de-piste-a10: Au parking')
+    expect(seen.get('base')).toBe('tour-de-piste-a10: Base')
+    expect([...seen.values()]).not.toContain(undefined)
+  })
+  it('on arrival, alone or with three wingmen', () => {
+    const arrival = (wingmen: 0 | 3) => loadScenario('auto-information', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [], wingmen })
+    expect(cardsDuring(arrival(0)).get('arrival')).toBe("arrivee-circuit-a10: S'annoncer de loin")
+    expect(cardsDuring(arrival(3), 'break').get('arrival')).toBe('break-a-quatre-a10: Annoncer la patrouille')
+  })
+  it('for a departure, or before the lesson has something to say with the tower: none', () => {
+    const s = loadScenario('auto-information')
+    const upTo = wholeRoute(s, [firstStep(s)])
+    const airborne = upTo.findIndex((x) => s.exercise.steps[x]!.id === 'airborne')
+    const leaving = wholeRoute(s, upTo.slice(0, airborne + 1), { intent: 'leave' })
+    leaving.forEach((_, i) => expect(cardNow(s, leaving, i)).toBeUndefined())
+    const tower = cardsDuring(loadScenario('tour-de-piste'))
+    expect(tower.get('contact')).toBeUndefined()
+    expect(tower.get('final')).toBe('tour-de-piste-a10: Finale')
   })
 })

@@ -3,7 +3,7 @@
   "order": 2,
   "exercise": "auto-information",
   "title": "L'arrivée par la verticale terrain",
-  "summary": "Vous arrivez du sud, seul, en {aircraft}. Vous regardez le terrain d'en haut, puis vous entrez dans le circuit et vous vous posez.",
+  "summary": "Vous arrivez seul, en {aircraft}. Vous regardez le terrain d'en haut, puis vous entrez dans le circuit et vous vous posez.",
   "flight": {
     "aircraft": "a10c",
     "start": "arrival",
@@ -43,7 +43,7 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous dites d'où vous venez, et comment vous arrivez.",
-      "doing": "Vous ne connaissez pas la piste en service. Vous annoncez d'où vous venez, dans combien de minutes vous arrivez, et que vous passerez verticale terrain.",
+      "doing": "Si vous ne connaissez pas la piste en service, vous passez par la verticale terrain. Vous l'annoncez, avec votre direction et dans combien de minutes vous arrivez.",
       "why": "Les autres savent ainsi où et quand vous chercher. Ce message se passe avant d'entrer dans la zone.",
       "note": "Si vous connaissez la piste en service, vous pouvez rejoindre directement le début de vent arrière.",
       "ref": {
@@ -80,7 +80,7 @@
       "at": "nearEntryDescent",
       "mark": "entry",
       "gist": "Vous cherchez les autres avions avant de descendre.",
-      "doing": "Vous êtes encore haut, dans le virage. Vous regardez qui approche du début de vent arrière.",
+      "doing": "Vous êtes encore au-dessus du circuit. Vous regardez qui approche du début de vent arrière.",
       "why": "S'il y a la place, vous descendez sans rien dire. Sinon, vous annoncez un 360 de retardement et vous restez au-dessus.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Priorité à ceux qui sont dans le circuit : l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 7.1. Le 360 de retardement est à valider."
@@ -92,7 +92,7 @@
       "at": "now",
       "mark": "entry",
       "gist": "La place est libre : vous descendez à la hauteur du circuit.",
-      "doing": "Il y a la place. Vous descendez dans la suite du virage, jusqu'à {pattern} ft MSL.",
+      "doing": "Il y a la place. Vous descendez jusqu'à {pattern} ft MSL, en finissant le virage large.",
       "why": "Vous entrez ainsi dans le circuit à la bonne hauteur, derrière ceux qui y sont déjà.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Intégration en début de vent arrière, à la hauteur du circuit : l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 7.1. Descente en fin de virage : méthode donnée par la VEAF."

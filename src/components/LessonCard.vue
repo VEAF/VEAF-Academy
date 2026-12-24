@@ -15,8 +15,10 @@ const props = defineProps<{
   n: number
   circuit: Point[]
   marked: Point[]
-  /** The flight stands at the moment of this card. */
+  /** Nothing to go to: the flight stands at the moment of this card, or there is no flight of the lesson here. */
   here?: boolean
+  /** The card does not show the flight of the pilot: which one it shows. */
+  example?: string
 }>()
 const turned = defineModel<boolean>('turned', { required: true })
 const emit = defineEmits<{ listen: []; review: [] }>()
@@ -41,9 +43,10 @@ watch(turned, async () => {
           <span class="font-mono text-sm text-magenta" aria-hidden="true">{{ n }}</span>
           <h3 class="font-bold" :class="side === 'front' ? 'text-2xl leading-tight' : 'text-lg leading-tight'">{{ card.pause.title }}</h3>
         </header>
+        <p v-if="example" class="px-3 text-sm text-ink-soft">{{ example }}</p>
         <template v-if="side === 'front'">
           <div class="mt-2 min-h-16 flex-1 overflow-hidden border-y border-line bg-land">
-            <HoldingPointPicture v-if="card.pause.drawing" />
+            <HoldingPointPicture v-if="card.pause.drawing" :runways="interpolate('{runways}')" />
             <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" />
           </div>
           <p class="px-3 pt-2">{{ interpolate(card.pause.gist) }}</p>

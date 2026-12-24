@@ -79,7 +79,7 @@
       "why": "Après cette ligne, vous êtes dans la zone de la piste. Personne ne la surveille pour vous.",
       "drawing": "holdingPoint",
       "landmark": {
-        "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « 07‑25 ». À côté, un panneau noir et jaune donne la lettre du point.",
+        "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « {runways} ». À côté, un panneau noir et jaune donne la lettre du point.",
         "ref": {
           "source": "icao-an14",
           "where": "§ 5.2.1.5 et 5.2.10 (marques), 5.4.2.6, 5.4.2.8, 5.4.2.12, 5.4.2.14, 5.4.3.21 et 5.4.3.26 (panneaux)",

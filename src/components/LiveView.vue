@@ -4,7 +4,7 @@ import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
-import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import { cardNow, lessonOfFlight, type LessonCard, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
@@ -22,6 +22,10 @@ import CircuitBox from './CircuitBox.vue'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import FlownBar from './FlownBar.vue'
+import LessonCardDialog from './LessonCardDialog.vue'
+import LessonCards from './LessonCards.vue'
+import LessonLink from './LessonLink.vue'
+import { cardsBeside } from './lessonCards'
 import LiveReport from './LiveReport.vue'
 import MessageComposer, { type Offer } from './MessageComposer.vue'
 import RadioLog from './RadioLog.vue'
@@ -82,13 +86,16 @@ const fast = ref<engine.FastSpeed>()
 const slowDown = () => (fast.value = undefined)
 /** Practice only: nothing moves and nobody talks. The pilot may read, and prepare their sentence. */
 const paused = ref(false)
+/** Practice only: a card of the lesson is open over the exercise. It stops everything like a pause, and is not one. */
+const reading = ref(false)
+const still = computed(() => paused.value || reading.value)
 /** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
 const speeding = computed(() => fast.value !== undefined && !session.value.slip)
 /** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */
 const silent = computed(() => !props.exam && !player.voices.value)
 const rate = computed(() =>
   engine.timeRate({
-    paused: paused.value, composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: !silent.value && Boolean(session.value.onAir),
+    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: !silent.value && Boolean(session.value.onAir),
   }),
 )
 let frame = 0
@@ -139,7 +146,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const jumps = ref(0)
 let hearing = 0
 // After a pause, or a look at the past, the sentence is heard again from its beginning. Without the voices, `flyFor` ends it.
-watch([() => (shown.value === undefined && !paused.value && !silent.value ? session.value.onAir : undefined), jumps], async ([said]) => {
+watch([() => (shown.value === undefined && !still.value && !silent.value ? session.value.onAir : undefined), jumps], async ([said]) => {
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
@@ -340,6 +347,24 @@ function comeBack() {
   draft.value = undefined
   session.value = engine.comeBack(s, session.value)
 }
+/** As the flight will be to its end, if the pilot announces nothing new. */
+const route = computed(() => (over.value ? session.value.route : engine.wholeRouteOf(s, session.value)))
+const knows = computed(() => over.value || knowsRunway(s, session.value.route))
+const cardDialog = ref<InstanceType<typeof LessonCardDialog>>()
+function readCard(place: LessonPlace) {
+  reading.value = true
+  void cardDialog.value?.open(place)
+}
+const closeCard = () => (reading.value = false)
+// A sentence of a card does not go on over the flight. One of the flight starts again: see above.
+watch(still, (now) => now || session.value.onAir || player.stop())
+/** During a pause, the cards of the lesson that shows such a flight, from the one of now. */
+const pile = computed(() => {
+  if (!paused.value || !flying.value || composing.value) return undefined
+  const place = cardNow(s, route.value, session.value.stepIndex)
+  return place && { ...cardsBeside(s, place.lesson, knows.value), now: place.card! }
+})
+const hear = (scenario: Scenario, { said }: LessonCard) => said && void player.play([soundOf(scenario, said)])
 /** The lesson that shows such a flight. The report stays there, for the pilot to come back to it. */
 const lesson = computed(() => (over.value ? lessonOfFlight(s, session.value.route) : undefined))
 function see(place: LessonPlace) {
@@ -374,21 +399,22 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep">
+    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
-    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
-      <div v-if="!exam && !over" class="flex items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5" :class="paused && 'bg-magenta-pale'">
+    <!-- With the cards, the whole panel scrolls between its two bars: a pile needs its room. -->
+    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin]" :class="pile && 'lg:overflow-y-auto'">
+      <div v-if="!exam && !over" class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5 lg:sticky lg:top-0 lg:z-10" :class="paused && 'bg-magenta-pale'">
         <!-- Always there: a reader only tells what changes in it. -->
-        <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> {{ ui.pause.hint }}</template></p>
+        <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> {{ pile ? ui.pause.hintCards : ui.pause.hint }}</template></p>
         <button type="button" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold disabled:opacity-40" :class="paused && 'bg-ink text-white'" :disabled="!canPause" @click="togglePause">
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined" class="shrink-0" />
 
-      <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
+      <div class="px-4 py-4 sm:px-5" :class="pile ? 'shrink-0' : 'min-h-0 lg:overflow-y-auto'">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="shown !== undefined">
@@ -405,7 +431,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <p class="mb-3 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ s.interpolate(stopReason) }}</p>
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
-          <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" @lesson="see" />
+          <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" @card="readCard" />
           <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && see({ lesson })" @again="emit('again')" @home="emit('home')" @back="comeBack" />
         </template>
 
@@ -437,6 +463,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <div v-else-if="explained" role="status">
             <FaultNote :scenario="s" :fault="explained">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
+              <LessonLink v-if="explained.id" :scenario="s" :route="route" :step="explained.id.step" @open="readCard" />
             </FaultNote>
             <div class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>
@@ -447,15 +474,20 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <p class="mb-3 text-ink-soft">{{ ui.nothingLeft }}</p>
             <button type="button" class="btn-main w-full" @click="seeReport">{{ ui.seeReport }}</button>
           </template>
-          <p v-else class="text-ink-soft">{{ exam ? ui.examFlying : ui.liveFlying }}</p>
+          <p v-else-if="!pile" class="text-ink-soft">{{ exam ? ui.examFlying : ui.liveFlying }}</p>
+          <!-- The flight does not move: the pilot reads the lesson again. -->
+          <LessonCards
+            v-if="pile" :scenario="pile.scenario" :cards="pile.cards" :circuit="pile.circuit" :marks="pile.marks" :now="pile.now" :example="pile.example" apart
+            class="-mx-3 -mt-3 h-96" @listen="hear(pile.scenario, $event)"
+          />
         </template>
       </div>
 
-      <RadioLog v-if="log" :lines="log" :compact="composing" @listen="listen" />
+      <RadioLog v-if="log" :lines="log" :compact="composing || pile !== undefined" @listen="listen" />
       <div v-else class="flex-1"></div>
 
       <!-- Always there, and never says when to talk, nor to whom. -->
-      <div v-if="!over || shown !== undefined" class="z-10 flex flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
+      <div v-if="!over || shown !== undefined" class="bottom-0 z-10 flex shrink-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5" :class="pile ? 'sticky' : 'max-lg:sticky'">
         <button
           ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying" :aria-disabled="held && Boolean(draft?.message)"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
@@ -484,5 +516,6 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>
+    <LessonCardDialog v-if="!exam || over" ref="cardDialog" :scenario="s" :knows="knows" :over="over" @play="player.play([$event])" @lesson="see" @close="closeCard" />
   </div>
 </template>

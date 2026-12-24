@@ -9,10 +9,11 @@ import ModeChoice from './components/ModeChoice.vue'
 import PlaceChoice, { type Field } from './components/PlaceChoice.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
+import { exampleText } from './components/lessonCards'
 import { useStored } from './components/useStored'
 import { lessons } from './data'
 import type { Lesson } from './data/schema'
-import { lessonScenario, lessonsOf, type LessonPlace } from './exercise/lesson'
+import { lessonScenario, lessonSeen, lessonsOf, type LessonPlace } from './exercise/lesson'
 import { exerciseFor, exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
 import { useSettings } from './settings/useSettings'
 import { ui } from './ui'
@@ -49,15 +50,17 @@ const summaryOf = (id: string | undefined) => {
   return s.interpolate(s.texts.summary)
 }
 const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), controlled: summaryOf(exerciseOn('controlled')) }))
-/** The lesson whose flight the pilot does in their turn: the same one, as an exercise. */
-const flown = shallowRef<Lesson>()
+/** The flight of a lesson that the pilot does in their turn, as an exercise. */
+const flown = shallowRef<Scenario>()
 /** The lesson seen again from a report, which waits behind it. */
-const review = shallowRef<LessonPlace & { scenario: Scenario }>()
+const review = shallowRef<LessonPlace & { scenario: Scenario; example?: string }>()
 /** Changes each time a lesson is seen again: it starts from there. */
 const reviews = ref(0)
 let openedFrom: { button: Element | null; y: number } | undefined
 function seeAgain(place: LessonPlace) {
-  review.value = { ...place, scenario: drawLesson(place.lesson) }
+  // The flight is over: the pilot may know everything about it.
+  const seen = lessonSeen(place.lesson, scenario.value, true, settings.slips)
+  review.value = { ...place, scenario: seen.scenario, example: exampleText(seen) }
   reviews.value++
 }
 function openLesson(place: LessonPlace) {
@@ -89,9 +92,9 @@ function start() {
   flown.value = undefined
   begin(mode.value === 'lesson' ? drawLesson(lesson.value) : draw())
 }
-function flyLesson(x: Lesson) {
+function flyLesson(x: Scenario) {
   flown.value = x
-  begin(drawLesson(x))
+  begin(x)
 }
 function begin(next: Scenario) {
   review.value = undefined
@@ -118,8 +121,8 @@ function leave() {
   </header>
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">
     <LessonView
-      v-if="review" :key="`review ${reviews}`" v-model:show-reference="showReference" :lesson="review.lesson" :scenario="review.scenario" :from="review.card"
-      @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.lesson)"
+      v-if="review" :key="`review ${reviews}`" v-model:show-reference="showReference" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
+      @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.scenario)"
     />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
@@ -128,7 +131,7 @@ function leave() {
     />
     <LessonView
       v-else-if="started && mode === 'lesson' && !flown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :lesson="lesson" :scenario="scenario"
-      @again="start" @yours="flyLesson(lesson)"
+      @again="start" @yours="flyLesson(scenario)"
     />
     <LiveView
       v-else-if="started" v-show="!review" :key="-flight" v-model:show-reference="showReference"

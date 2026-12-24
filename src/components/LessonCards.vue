@@ -17,14 +17,17 @@ const props = defineProps<{
   /** The card of the flight now, from 0. */
   now: number
   /** The flight stands still for it. */
-  explaining: boolean
+  explaining?: boolean
+  /** Read beside a flight of the pilot: every card is there, and none has a moment to go to. */
+  apart?: boolean
+  example?: string
 }>()
 const emit = defineEmits<{ listen: [card: Card]; review: [card: Card] }>()
 
 const top = ref(props.now)
 const turned = ref(false)
 /** All the cards shown so far, even after a jump back. */
-const last = ref(props.now)
+const last = ref(props.apart ? props.cards.length - 1 : props.now)
 /** The card that lands on the pile. */
 const landing = ref<number>()
 
@@ -106,7 +109,7 @@ const pile = computed(() => props.cards.map((card, i) => ({ card, i, depth: top.
     <div class="pile relative min-h-0 flex-1" :style="{ '--move': `${moveMs}ms` }" @wheel="onWheel">
       <div v-for="{ card, i, depth } in pile" :key="i" class="place" :class="{ landing: landing === i, under: depth > 0 }" :style="{ '--depth': depth, '--side': i % 2 ? 1 : -1, zIndex: UNDER - depth }" :inert="depth > 0">
         <LessonCard
-          :scenario="scenario" :card="card" :n="i + 1" :circuit="circuit" :marked="marks[i]!" :here="explaining && now === i" :turned="depth === 0 && turned" class="h-full"
+          :scenario="scenario" :card="card" :n="i + 1" :circuit="circuit" :marked="marks[i]!" :here="apart || (explaining && now === i)" :example="example" :turned="depth === 0 && turned" class="h-full"
           @update:turned="turn" @listen="emit('listen', card)" @review="emit('review', card)"
         />
       </div>

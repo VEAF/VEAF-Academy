@@ -12,16 +12,22 @@ import { filmOf, sameLiveEvent, type Moment } from './history'
 import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, type FastSpeed, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
 import { stepAt, type Route } from './route'
-import { loadScenario, places, type ChosenCallsign, type Scenario } from './scenario'
+import { loadScenario, places, type ChosenCallsign, type Flight, type Scenario } from './scenario'
 import { happened } from './wingmen'
 
 export const lessonsOf = (exercise: string): Lesson[] =>
   Object.values(lessons).filter((x) => x.exercise === exercise).toSorted((a, b) => a.order - b.order)
 
-/** The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make a mistake. */
-export function lessonScenario({ exercise, flight }: Lesson, own: { callsign?: ChosenCallsign; slips?: boolean } = {}): Scenario {
+/**
+ * The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make
+ * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
+ * the callsign and the direction from it.
+ */
+export function lessonScenario({ exercise, flight }: Lesson, own: { callsign?: ChosenCallsign; slips?: boolean } = {}, like?: Scenario): Scenario {
   const { conditions, ...rest } = flight
-  return loadScenario(exercise, conditions, { weatherKnown: true, ...rest, others: [], callsign: own.callsign, ...(own.slips && { slips: { calls: [] } }) })
+  const shape: Flight = { weatherKnown: true, ...rest, others: [], callsign: own.callsign, ...(own.slips && { slips: { calls: [] } }) }
+  if (!like) return loadScenario(exercise, conditions, shape)
+  return loadScenario(exercise, like.conditions, { ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, from: like.start === 'arrival' ? like.from : rest.from })
 }
 
 export interface LessonSession extends LiveSession {
@@ -182,7 +188,24 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
   })
 }
 
-// --- From the report of an exercise ----------------------------------------------------------------
+// --- From an exercise ------------------------------------------------------------------------------
+
+/** A lesson as the pilot sees it from an exercise. */
+export interface LessonSeen {
+  scenario: Scenario
+  /** It is not their flight, but the example of the lesson: it differs by its runway, or by its airfield without a tower. */
+  example?: 'runway' | 'field'
+}
+
+/**
+ * The lesson in the flight of the pilot. `knows`: they know the runway in use. Until then the lesson would give it away, so
+ * it stays the example. An exercise elsewhere has only the example too.
+ */
+export function lessonSeen(lesson: Lesson, s: Scenario, knows: boolean, slips = false): LessonSeen {
+  const own = { callsign: { name: s.callsign.short }, slips }
+  if (lesson.exercise !== s.exercise.id) return { scenario: lessonScenario(lesson, own), example: 'field' }
+  return knows ? { scenario: lessonScenario(lesson, own, s) } : { scenario: lessonScenario(lesson, own), example: 'runway' }
+}
 
 /** A lesson to see again, from its beginning or from one of its cards. */
 export interface LessonPlace {
@@ -214,6 +237,20 @@ export function cardOfStep(s: Scenario, route: Route, step: number): LessonPlace
     if (card >= 0) return { lesson, card }
   }
   return undefined
+}
+
+/**
+ * The card to read now, in the lesson that shows the flight: the one of this step, or the closest one before it. `route`: to
+ * the end of the exercise, as it will be if the pilot announces nothing new. None, for a flight that no lesson explains.
+ */
+export function cardNow(s: Scenario, route: Route, stepIndex: number): LessonPlace | undefined {
+  const own = lessonOfFlight(s, route)
+  if (!own) return undefined
+  for (let i = stepIndex; i >= 0; i--) {
+    const place = cardOfStep(s, route, route[i]!)
+    if (place) return place
+  }
+  return own.exercise === s.exercise.id ? { lesson: own, card: 0 } : undefined
 }
 
 // --- The chart -------------------------------------------------------------------------------------

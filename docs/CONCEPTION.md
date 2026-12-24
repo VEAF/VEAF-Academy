@@ -151,7 +151,7 @@ La manœuvre attend toujours son propre événement, et le délai se compte depu
 - Un message juste mais trop tard reçoit sa réponse, et l'erreur est comptée.
 - L'arrivée à l'échange suivant ne raccourcit pas une fenêtre encore ouverte : le pilote garde ses 12 secondes pour répondre.
 - Un message est oublié quand l'avion arrive à l'échange suivant. Si la tour n'a pas été appelée, elle ne demande rien : la réponse qui manque n'est pas une erreur.
-- En exercice, « Recommencer ce message » ramène l'avion un peu avant. L'erreur reste dans le bilan.
+- En exercice, « Recommencer ce message » ramène l'avion un peu avant, sans jamais faire redire le message précédent. L'erreur reste dans le bilan.
 
 **Les autorisations.**
 L'avion ne décolle pas sans autorisation : il reste au point d'attente, puis l'exercice s'arrête.
@@ -312,10 +312,16 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.
 - **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
-- **Le plafond de la zone** : 2 500 ft, décision de David. L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. C'est une altitude : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
-- **Au départ**, l'avion sort par le haut, pendant la montée : 77 secondes après « airborne, je rappelle en sortie de zone », à 4 NM du terrain. Il s'éloigne ensuite jusqu'à 13 NM, puis revient en arrivée.
-- **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. Ce sont des repères. Leur emploi dans les phrases viendra plus tard, comme les points « Initial 07 » et « Initial 25 », que la carte dessine sans coordonnées.
-- **Sur la carte de l'app**, la zone et les points apparaissent dès que le départ commence, ou quand l'avion s'éloigne du circuit. La vue s'élargit en même temps. Le nom de la zone donne son plafond : « Zone de contrôle, sol à 2 500 ft ». Le pilote les a sur sa propre carte : ce n'est pas lui souffler le moment.
+- **Le plafond de la zone** : 2 500 ft, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. C'est une altitude : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
+- **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». Il s'éloigne ensuite jusqu'à 13 NM, puis revient en arrivée.
+- **À l'arrivée**, la verticale reste à 3 000 ft au-dessus du sol, décision de David. Elle passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
+- **Arrivées directes** : en finale, en base et à l'initial, l'avion est sous 2 000 ft en entrant dans la zone. En début de vent arrière, il entre au-dessus de la zone, jusqu'à 3 060 ft, et passe de 2 500 à 2 000 ft à l'intérieur pendant sa descente, en 15 secondes environ. C'est un écart avec la carte : à valider.
+- **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. « Initial 07 » et « Initial 25 » n'ont pas de coordonnées écrites : leur position est relevée sur le dessin, à environ 200 m près. Leur emploi dans les phrases, et les trajets volés, viendront plus tard.
+- **La carte VAC dans l'app** : l'image de DCS porte un copyright, et le dépôt est public. L'app ne contient donc ni l'image, ni un décalque. Elle redessine l'information dans son style, à partir de deux sortes de données.
+  - De la carte VAD 01 : la zone, les points, les caps des trajets d'arrivée (trait plein) et de départ (tirets), la piste servie par chaque point d'entrée, les limites d'altitude. Le tracé des trajets est calculé à partir de ces caps, sans le cap de finale : la carte écrit 064°, et l'axe des seuils donne 070°.
+  - D'OpenStreetMap : routes principales, lignes électriques, villes et sommets, avec `tools/map/make_map.py`. Le fichier de Kobuleti passe de 26 à 49 ko.
+- **Quand elle s'affiche** : pendant un départ ou une arrivée, pas dans le circuit. La case « Carte VAC » la montre ou la cache, et les réglages gardent ce choix : pendant un départ ou une arrivée, toujours, ou jamais. Elle reste disponible en examen blanc, car le pilote l'a dans l'avion. Elle ne dit pas quel message passer.
+- **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
 - **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un départ fait demi-tour à 13 NM.
 - **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.

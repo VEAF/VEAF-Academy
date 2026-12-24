@@ -108,6 +108,9 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         ...before,
         vertical: { mode: 'altitude', ft: s.patternAltitudeFt + order.abovePatternFt, fpm: p.climbFpm },
       }
+    case 'climbToTransit':
+      if (s.transitMaxFt === undefined) throw new Error(`${s.airfield.id} has no highest altitude for departures`)
+      return { ...before, vertical: { mode: 'altitude', ft: s.transitMaxFt, fpm: p.climbFpm } }
     case 'level':
       return { ...before, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }
     case 'descend':

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { aircraft, callsigns } from '../data'
 import { aircraftFor, exerciseIds, loadScenario } from '../exercise/scenario'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
+import { chartChoices } from '../settings/settings'
 import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 
@@ -132,6 +133,14 @@ async function resetKeys() {
       <label class="flex min-h-11 items-center gap-2"><input v-model="settings.sound" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
       <label class="flex min-h-11 items-center gap-2"><input v-model="settings.radioEffect" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
     </fieldset>
+
+    <label class="mb-7 block">
+      <span class="mb-1 block font-bold">{{ texts.chart }}</span>
+      <span class="mb-2 block text-sm text-ink-soft">{{ texts.chartHint }}</span>
+      <select v-model="settings.chart" class="field">
+        <option v-for="x in chartChoices" :key="x" :value="x">{{ texts.chartChoices[x] }}</option>
+      </select>
+    </label>
 
     <button type="button" class="btn-main w-full sm:w-auto" @click="emit('close')">{{ texts.back }}</button>
   </section>

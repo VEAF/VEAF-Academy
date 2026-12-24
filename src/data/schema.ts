@@ -107,17 +107,38 @@ export const airfieldSchema = z.strictObject({
   zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
   reportingPoints: sourced(z.array(latLon.extend({ name: text })).min(1)).optional(),
+  /** Nobody arrives or leaves higher than this altitude. */
+  transitMaxFt: sourced(positive).optional(),
+  /** The ways in and out of the approach chart. Courses are magnetic. */
+  visualRoutes: z
+    .strictObject({
+      initials: sourced(z.array(latLon.extend({ name: text, runway: text })).min(1)),
+      /** From a reporting point to the initial point of this runway. */
+      entries: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number() })).min(1)),
+      /** From a take-off on this runway to a reporting point. */
+      exits: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number() })).min(1)),
+    })
+    .optional(),
   /** Name of a file in `maps/`. */
   map: text,
 })
 
+const mapLines = z.array(z.array(z.tuple([z.number(), z.number()])).min(2))
+
+/** Points are [latitude, longitude]. The last four go with an approach chart: see `tools/map`. */
 export const mapSchema = z.strictObject({
   attribution: text,
   license: text,
   url: z.url(),
-  /** Points as [latitude, longitude]. Land is on the left of the coastline. Absent inland. */
+  /** Land is on the left of the coastline. Absent inland. */
   coastline: z.array(z.tuple([z.number(), z.number()])).min(2).optional(),
-  rivers: z.array(z.array(z.tuple([z.number(), z.number()])).min(2)),
+  rivers: mapLines,
+  roads: mapLines.optional(),
+  powerLines: mapLines.optional(),
+  /** The most important ones first. */
+  towns: z.array(latLon.extend({ name: text, small: z.literal(true).optional() })).optional(),
+  /** The highest ones first. */
+  summits: z.array(latLon.extend({ ft: positive })).optional(),
 })
 
 export const eventNames = [
@@ -220,6 +241,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('speedFactorOfStall'), factor: positive }),
   /** Height above the circuit height, in feet. */
   z.strictObject({ do: z.literal('climb'), abovePatternFt: z.number() }),
+  /** To the highest altitude of the arrivals and departures of this airfield. */
+  z.strictObject({ do: z.literal('climbToTransit') }),
   z.strictObject({ do: z.literal('level') }),
   z.strictObject({ do: z.literal('descend'), fpm: positive }),
   z.strictObject({ do: z.literal('land') }),
@@ -331,6 +354,8 @@ export const exerciseSchema = z.strictObject({
     .array(
       z.strictObject({
         id: text,
+        /** The pilot reads the approach chart here. */
+        chart: z.literal(true).optional(),
         decideAt: z.enum(eventNames),
         options: z
           .array(

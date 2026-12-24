@@ -102,6 +102,9 @@
     "youAre": "À la radio : « {spoken} ».",
     "aircraft": "Avion",
     "onlyOne": "{aircraft}, le seul avion de cet exercice pour l'instant.",
+    "chart": "Carte VAC",
+    "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",
+    "chartChoices": { "auto": "Pendant un départ ou une arrivée", "shown": "Toujours", "hidden": "Jamais" },
     "keys": "Touches",
     "keysHint": "Elles servent en temps réel. Choisissez « Changer », puis appuyez sur la nouvelle touche.",
     "fixed": "Les chiffres posent les étiquettes et choisissent les phrases : ils ne changent pas.",
@@ -132,6 +135,12 @@
   "sound": "Son",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
+  "vac": {
+    "show": "Carte VAC",
+    "from": "Carte VAC de {airfield} (DCS) : zone du sol à {ceiling} ft, arrivées et départs à {transit} ft au plus.",
+    "entry": "entrée piste {runways}",
+    "summit": "{ft} ft"
+  },
   "chart": "Le circuit vu de dessus",
   "or": "ou",
   "optional": "facultatif",
@@ -210,7 +219,7 @@
   "creditsLines": [
     "Voix : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
     "Effet radio : VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone.",
-    "Côtes et rivières : © les contributeurs d'OpenStreetMap (ODbL).",
+    "Côtes, rivières, routes, lignes électriques, villes et sommets : © les contributeurs d'OpenStreetMap (ODbL).",
     "Police : B612, dessinée pour les cockpits d'Airbus (licence OFL)."
   ],
   "disclaimer": "Pour la simulation seulement. Ne vous en servez pas pour un vol réel."

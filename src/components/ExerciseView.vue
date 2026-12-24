@@ -10,6 +10,7 @@ import * as engine from '../exercise/session'
 import { busy, lastCalls, type OtherCall } from '../exercise/traffic'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
+import { useChart } from './useChart'
 import FlightDisplay from './FlightDisplay.vue'
 import RadioExchange from './RadioExchange.vue'
 import RadioPanel from './RadioPanel.vue'
@@ -24,6 +25,7 @@ const emit = defineEmits<{ again: [] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
+const chart = useChart(s, () => viewRoute.value)
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
@@ -214,7 +216,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :circuit="circuit" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
     </FlightDisplay>
 
@@ -332,6 +334,7 @@ function passed(alreadyHeard: boolean, intent?: string | null) {
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
         <label class="flex min-h-11 items-center gap-2"><input v-model="showReference" type="checkbox" class="size-4 accent-ink" />{{ ui.showCircuit }}</label>
+        <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>

@@ -10,7 +10,18 @@ export interface Settings {
   keys: Keys
   sound: boolean
   radioEffect: boolean
+  /** The approach chart: when it is useful, always, or never. */
+  chart: ChartChoice
 }
+
+export const chartChoices = ['auto', 'shown', 'hidden'] as const
+export type ChartChoice = (typeof chartChoices)[number]
+
+/** Is the chart on screen? `useful`: the pilot reads it at this moment of the flight. */
+export const showsChart = (choice: ChartChoice, useful: boolean): boolean => (choice === 'auto' ? useful : choice === 'shown')
+
+/** What a click on the box of the chart means. Back to what the app does by itself: it goes on doing it. */
+export const chartChoice = (show: boolean, useful: boolean): ChartChoice => (show === useful ? 'auto' : show ? 'shown' : 'hidden')
 
 /** Changes when a saved value changes its meaning. A new setting does not need it: it starts with its default value. */
 export const VERSION = 1
@@ -21,6 +32,7 @@ export const defaultSettings = (): Settings => ({
   keys: { ...defaultKeys },
   sound: true,
   radioEffect: true,
+  chart: 'auto',
 })
 
 const asObject = (value: unknown): Record<string, unknown> =>
@@ -56,6 +68,7 @@ export function readSettings(text: string | null | undefined): Settings {
   settings.keys = readKeys(saved.keys)
   if (typeof saved.sound === 'boolean') settings.sound = saved.sound
   if (typeof saved.radioEffect === 'boolean') settings.radioEffect = saved.radioEffect
+  settings.chart = chartChoices.find((x) => x === saved.chart) ?? settings.chart
   return settings
 }
 

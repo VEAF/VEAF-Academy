@@ -38,6 +38,14 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
     ...(e.arrival && f.zone ? [{ about: `${f.name} : limite de la zone de contrôle`, ref: f.zone.ref }] : []),
     ...(e.arrival && f.zoneCeilingFt ? [{ about: `${f.name} : plafond de la zone de contrôle, ${f.zoneCeilingFt.value} ft`, ref: f.zoneCeilingFt.ref }] : []),
+    ...(e.arrival && f.transitMaxFt ? [{ about: `${f.name} : arrivées et départs à ${f.transitMaxFt.value} ft au plus`, ref: f.transitMaxFt.ref }] : []),
+    ...(e.arrival && f.visualRoutes
+      ? [
+          { about: `${f.name} : points ${f.visualRoutes.initials.value.map((x) => x.name).join(' et ')}`, ref: f.visualRoutes.initials.ref },
+          { about: `${f.name} : trajets d'arrivée de la carte VAC`, ref: f.visualRoutes.entries.ref },
+          { about: `${f.name} : trajets de départ de la carte VAC`, ref: f.visualRoutes.exits.ref },
+        ]
+      : []),
     ...(e.arrival && f.reportingPoints
       ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => x.name).join(', ')}`, ref: f.reportingPoints.ref }]
       : []),

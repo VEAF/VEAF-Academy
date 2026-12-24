@@ -528,7 +528,7 @@
       "situation": "Vous avez annoncé que vous quittez le circuit. Vous montez dans l'axe à {climb.speed} kt.",
       "question": "Que faites-vous ?",
       "options": {
-        "straight": { "text": "Je garde l'axe, j'accélère vers {arrival.speed} kt et je monte à {cruise} ft.", "explain": "Exact. Vous sortez du circuit tout droit, sans gêner ceux qui y restent." },
+        "straight": { "text": "Je garde l'axe, j'accélère vers {arrival.speed} kt et je monte à {transit} ft.", "explain": "Exact. Vous sortez du circuit tout droit, sans gêner ceux qui y restent. La carte VAC limite les arrivées et les départs à {transit} ft." },
         "crosswind": {
           "text": "Je vire en vent traversier, puis je sortirai par le vent arrière.",
           "explain": "Vous avez dit que vous partiez, et vous restez dans le circuit. Les autres ne vous attendent plus là."
@@ -552,7 +552,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le haut, à {ceiling} ft, ou par le côté, au trait de la carte. Le premier des deux compte.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position", "text": "sortie de zone" }],
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : annoncez votre position." },

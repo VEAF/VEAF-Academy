@@ -7,7 +7,7 @@ Il y a deux façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis passe le message radio qui va avec.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio, et doit savoir quand parler et quoi dire. Il choisit une phrase (niveau 1) ou la compose avec des étiquettes (niveau 2).
 
-Dans les **réglages**, le pilote choisit son indicatif, son avion et ses touches.
+Dans les **réglages**, le pilote choisit son indicatif, son avion, ses touches et l'affichage de la carte VAC.
 Ils restent dans son navigateur.
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
@@ -67,6 +67,14 @@ Après une modification, lancez les contrôles :
 npm run check
 ```
 
+## Refaire la carte
+
+Les routes, les villes, les lignes électriques et les sommets viennent d'OpenStreetMap :
+
+```sh
+uv run tools/map/make_map.py kobuleti
+```
+
 ## Refaire les sons
 
 Un son dépend de sa phrase.
@@ -89,7 +97,7 @@ Elle est publiée sous [licence MIT](LICENSE), sauf ces éléments :
 
 | Élément | Licence |
 |---|---|
-| Côtes et rivières de [`src/data/maps`](src/data/maps) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) |
+| Côtes, rivières, routes, lignes électriques, villes et sommets de [`src/data/maps`](src/data/maps) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) |
 | [`tools/audio/gateway_bridge.py`](tools/audio/gateway_bridge.py), outil qui ne fait pas partie de l'app | [GPL-3.0 ou ultérieure](https://www.gnu.org/licenses/gpl-3.0.html) |
 | Police B612 | [OFL 1.1](https://openfontlicense.org) |
 

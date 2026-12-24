@@ -6,6 +6,8 @@ import { places, type Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
+import ApproachLayer from './ApproachLayer.vue'
+import { boxOf, type Box } from './labels'
 import { useSize } from './useSize'
 
 const props = defineProps<{
@@ -20,6 +22,8 @@ const props = defineProps<{
   others: OtherNow[]
   /** The pilot is, or has been, above the airfield. */
   windsock: boolean
+  /** The approach chart is shown. */
+  approach: boolean
   /** On the way out of the control zone. */
   leaving: boolean
 }>()
@@ -51,12 +55,11 @@ const TAXIING_KT = 40
 /** The circuit is not drawn on the ground: it does not fit on the airfield. */
 const onField = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
-const zone = s.zone?.corners
-/** The control zone and its reporting points: only an exercise that leaves the circuit needs them. */
-const around = s.exercise.arrival && zone && bounds([...zone, ...s.reportingPoints])
+/** All that the approach chart shows. */
+const around = s.chart && bounds([...s.chart.zone, ...s.chart.points])
 /** The chart opens onto them little by little, while the aircraft climbs to leave, or moves away from the circuit. From 0 to 1. */
 const opening = computed(() => {
-  if (!around) return 0
+  if (!around || !props.approach) return 0
   const { x, y, altitudeFt } = props.flight
   const climbed = props.leaving ? (altitudeFt - s.patternAltitudeFt) / 300 + 1 : 0
   const away = Math.max(usualCircuit.minX - x, x - usualCircuit.maxX, usualCircuit.minY - y, y - usualCircuit.maxY)
@@ -138,22 +141,9 @@ const strip = computed(() => {
   return { start, end, width, names }
 })
 
-/** Written inside the zone, along the side in sight that is the farthest above or below the circuit. */
-const zoneName = computed(() => {
-  if (!zone) return undefined
-  const centre = (points: Point[]) => ({ x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length })
-  const circuit = centre(props.circuit)
-  const middle = view.value.px(centre(zone))
-  return zone
-    .map((corner, i) => centre([corner, zone.at(i - 1)!]))
-    .sort((a, b) => Math.abs(b.y - circuit.y) - Math.abs(a.y - circuit.y))
-    .map(view.value.px)
-    .map(({ x, y }) => ({ x: x + Math.sign(middle.x - x) * 8, y: y + Math.sign(middle.y - y) * 20 }))
-    .find(({ x, y }) => x > 110 && x < size.width - 110 && y > 15 && y < size.height - 15)
-})
-
 /** On a smaller circuit, seen from far away, the names would cover each other. */
 const LABELS_PX = 100
+const showsLegs = computed(() => props.showCircuit && !onField.value && s.spacingM * view.value.scale > LABELS_PX)
 const labels = computed(() => {
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
   const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
@@ -171,6 +161,16 @@ const labels = computed(() => {
   ]
 })
 
+/** What is written over the approach chart: the runway, the circuit, and the boxes in the corners. */
+const taken = computed((): Box[] => [
+  ...strip.value.names.map((x) => boxOf({ ...x, text: x.name })),
+  ...(showsLegs.value ? labels.value.map(boxOf) : []),
+  { x: 0, y: 0, width: 150, height: 44 },
+  { x: size.width - 45, y: 0, width: 45, height: 55 },
+  { x: 0, y: size.height - 50, width: 64, height: 50 },
+  { x: size.width - 115, y: size.height - 20, width: 115, height: 20 },
+])
+
 const plane = computed(() => view.value.px(props.flight))
 const flown = computed(() => (props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)))
 const mistaken = computed(() =>
@@ -186,15 +186,10 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
       <path :d="path(land)" class="fill-land stroke-[#6d9db8]" stroke-width="1.5" />
       <path v-for="(river, i) in rivers" :key="i" :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
 
-      <g v-if="zone && opening" :opacity="opening">
-        <path :d="`${path(zone)}Z`" class="fill-none stroke-zone" stroke-width="8" stroke-opacity="0.2" />
-        <path :d="`${path(zone)}Z`" class="fill-none stroke-zone" stroke-width="2" />
-        <g v-for="p in s.reportingPoints" :key="p.name" :transform="`translate(${view.px(p).x} ${view.px(p).y})`">
-          <path d="M0 -8 L7 5 L-7 5 Z" class="fill-zone stroke-white" stroke-width="1" />
-          <text y="20" class="chart-text zone-text">{{ p.name }}</text>
-        </g>
-        <text v-if="zoneName" :x="zoneName.x" :y="zoneName.y" dy="0.35em" class="chart-text zone-text">{{ s.interpolate(ui.zone) }}</text>
-      </g>
+      <ApproachLayer
+        v-if="s.chart && approach && !onField" :scenario="s" :chart="s.chart" :view="view" :size="size" :path="path"
+        :to-point="(place) => toPoints([place])[0]!" :taken="taken"
+      />
 
       <path
         v-if="showCircuit && !onField" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft"
@@ -221,7 +216,7 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
       <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
 
       <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
-      <template v-if="showCircuit && !onField && s.spacingM * view.scale > LABELS_PX">
+      <template v-if="showsLegs">
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
 
@@ -268,5 +263,4 @@ const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1
   text-anchor: middle;
   font-size: 13px;
 }
-.zone-text { fill: var(--color-zone); }
 </style>

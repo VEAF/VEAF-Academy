@@ -6,6 +6,7 @@ import type { TrailPoint } from '../exercise/session'
 import { othersAt } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import type { Point } from '../sim/geo'
+import { ui } from '../ui'
 import CircuitChart from './CircuitChart.vue'
 import FlightInstruments from './FlightInstruments.vue'
 
@@ -18,6 +19,8 @@ const props = defineProps<{
   route: Route
   circuit: Point[]
   showCircuit: boolean
+  /** The approach chart is shown. */
+  approach: boolean
   mistakeFrom?: number
 }>()
 const others = computed(() => othersAt(props.scenario, props.flight.t))
@@ -30,9 +33,12 @@ const others = computed(() => othersAt(props.scenario, props.flight.t))
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
           :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :leaving="leavesZone(scenario, route)" :mistake-from="mistakeFrom"
+          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :approach="approach" :leaving="leavesZone(scenario, route)" :mistake-from="mistakeFrom"
         />
       </div>
+      <p v-if="scenario.chart && approach" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
+        {{ scenario.interpolate(ui.vac.from) }}
+      </p>
       <FlightInstruments :scenario="scenario" :flight="flight" />
       <slot></slot>
     </div>

@@ -99,6 +99,8 @@ export interface LiveSession {
   tried: boolean
   /** Since when the aircraft is at a place it cannot pass without a clearance. */
   waitingSinceT?: number
+  /** When the last message of the pilot ended. */
+  quietSinceT?: number
   /** Who is talking. Nobody else can. */
   onAir?: Transmission
   log: Transmission[]
@@ -338,9 +340,9 @@ function talk(s: Scenario, session: LiveSession): LiveSession {
   if (!over) return session
   session = { ...session, late: true }
   if (!session.tried) {
-    // Back to a little before the window, or to what the tower had just asked.
+    // Back to a little before the window, or to what the tower had just asked. Never before the last message: it would have to be said again.
     const asked = now.opens ? undefined : session.log.findLast((x) => x.who === 'tower')
-    const backToT = asked?.t ?? Math.max(session.openSinceT! - BEFORE_S, 0)
+    const backToT = asked?.t ?? Math.max(session.openSinceT! - BEFORE_S, session.quietSinceT ?? 0)
     session = { ...session, faults: [...session.faults, { kind: 'late', line: session.lineIndex, id: now.id, backToT }] }
   }
   return last ? { ...session, phase: 'finished' } : session
@@ -356,7 +358,7 @@ const transmit = (session: LiveSession, onAir: Transmission): LiveSession => ({ 
 export function lineOver(s: Scenario, session: LiveSession): LiveSession {
   const said = session.onAir
   if (!said) return session
-  const quiet = { ...session, onAir: undefined }
+  const quiet = { ...session, onAir: undefined, ...(said.who === 'pilot' && { quietSinceT: session.flight.t }) }
   return talk(s, said.passed ? goTo(quiet, said.line + 1) : quiet)
 }
 

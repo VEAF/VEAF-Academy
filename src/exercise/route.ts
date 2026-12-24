@@ -49,6 +49,9 @@ export function leavesZone(s: Scenario, route: Route): boolean {
   return step.decideAt === 'zoneLimit' || s.exercise.steps.some((x) => x.id === step.next && x.decideAt === 'zoneLimit')
 }
 
+/** Does the pilot read the approach chart now? Not in the circuit. */
+export const readsChart = (s: Scenario, route: Route): boolean => stepAt(s, route, route.length - 1).chart === true
+
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 

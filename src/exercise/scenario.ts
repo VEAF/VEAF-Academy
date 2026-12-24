@@ -1,6 +1,7 @@
 import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '../data'
 import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Wind } from '../data/schema'
 import { arrivalState, baseIsOnTheWay, directionOf, directions } from './arrival'
+import { approachChart, type ApproachChart } from './chart'
 import { turnRadius, type FlightState, type World } from '../sim/flight'
 import { drawConditions, runwayIntoWind, type Conditions } from './conditions'
 import { fromAxis, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
@@ -61,9 +62,11 @@ export interface Scenario {
   weatherKnown: boolean
   others: Other[]
   runwayLengthM: number
-  /** Limit of the control zone, and points where pilots report: absent from the data of some airfields. */
+  /** Absent from the data of some airfields. */
   zone?: { corners: Point[]; ceilingFt: number }
-  reportingPoints: (Point & { name: string })[]
+  /** Highest altitude of the arrivals and departures. */
+  transitMaxFt?: number
+  chart?: ApproachChart
   /** +1 when the circuit is on the right of the runway in use, -1 on the left. */
   circuitSign: 1 | -1
   /** Same thing for the apron. */
@@ -97,6 +100,8 @@ export const aircraftFor = ({ aircraft: accepted }: Exercise, chosen?: string): 
 /** French typography: no line break inside a number, before its unit, or next to « » : ? ! */
 const noBreak = (text: string) =>
   text.replace(/(\d) (?=\d{3}\b|ft\b|kt\b)/g, '$1\u00a0').replace(/ (?=[»:;?!])/g, '\u00a0').replace(/« /g, '«\u00a0')
+
+const feet = (ft: number) => ft.toLocaleString('fr-FR').replace(/\s/g, ' ')
 
 /** A half turn at the speed of the downwind leg must fit between that leg and the runway, with this margin. */
 const TURN_MARGIN = 1.1
@@ -199,17 +204,18 @@ export function buildScenario(
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
     wind: `vent ${windDeg} degrés ${wind.kt} nœuds`,
     spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
-    pattern: patternAltitudeFt.toLocaleString('fr-FR').replace(/\s/g, ' '),
+    pattern: feet(patternAltitudeFt),
     rotate: String(plane.rotateKt.value),
     tower: field.towerMhz.value.toFixed(3).replace('.', ','),
     aircraft: plane.name,
     ...(plane.radioName && { type: plane.radioName.value.short }),
     airfield: field.name,
-    ...(field.zoneCeilingFt && { ceiling: field.zoneCeilingFt.value.toLocaleString('fr-FR').replace(/\s/g, ' ') }),
+    ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
+    ...(field.zoneCeilingFt && { ceiling: feet(field.zoneCeilingFt.value) }),
     from: fromWords[from],
     ...(arrival && {
-      overhead: (patternAltitudeFt + arrival.overheadFt).toLocaleString('fr-FR').replace(/\s/g, ' '),
-      cruise: (patternAltitudeFt + arrival.cruiseFt).toLocaleString('fr-FR').replace(/\s/g, ' '),
+      overhead: feet(patternAltitudeFt + arrival.overheadFt),
+      cruise: feet(patternAltitudeFt + arrival.cruiseFt),
     }),
     ...(plane.breakTurn && { breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
   }
@@ -241,7 +247,8 @@ export function buildScenario(
     others: flight.others,
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
-    reportingPoints: (field.reportingPoints?.value ?? []).map((x) => ({ name: x.name, ...placeOn(field)(x) })),
+    transitMaxFt: field.transitMaxFt?.value,
+    chart: approachChart(field, placeOn(field), ends),
     circuitSign: circuitSide === 'right' ? 1 : -1,
     apronSign: apronSide === 'right' ? 1 : -1,
     patternAltitudeFt,

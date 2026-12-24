@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { directions } from '../src/exercise/arrival'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
-import { choicesOf, leavesZone } from '../src/exercise/route'
+import { choicesOf, leavesZone, readsChart } from '../src/exercise/route'
 import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
@@ -142,24 +142,27 @@ describe('a departure', () => {
     { name, off, after: 'the take-off', plan: { airborne: 'leave' } },
     { name, off, after: 'a touch', plan: { airborne: 'stay', downwind: 'touch', final: 'touch', 'touch-and-go': 'leave' } },
   ]))
-  it.each(exits)('leaves the control zone by the top, during the climb, after $after, runway $name, wind $off° off', ({ name, off, plan }) => {
+  it.each(exits)('leaves the control zone by its side, at the highest altitude of the chart, after $after, runway $name, wind $off° off', ({ name, off, plan }) => {
     const s = flight(name, { start: 'parking' }, off)
     let opened: LiveSession | undefined
     const end = flyLive(s, { ...plan, arrival: 'final' }, (x) => {
       if (idOf(s, x) === 'leave' && x.openSinceT !== undefined) opened ??= x
     })
     expect(end.faults).toEqual([])
-    // Accepted a little before the ceiling, and long after the message that announces it.
+    expect(s.transitMaxFt).toBe(2000)
+    // Accepted a little before the line, and long after the message that announces it.
     let x = opened!
     const announced = x.log.findLast((said) => said.text.includes('je rappelle en sortie de zone'))!.t
-    expect(x.flight.altitudeFt).toBeLessThan(2500)
     expect(x.flight.t - announced).toBeGreaterThan(60)
     const said = speak(s, x, x.lineIndex, rightMessage(s, pilotLine(s, x.lineIndex, wholeRouteOf(s, x))))
     expect(said.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer 1, sortie de zone.', passed: true })
     const opens = x.flight.t
-    while (x.flight.altitudeFt <= 2500) x = tickLive(s, x)
+    while (inside(s.zone!.corners, x.flight)) {
+      expect(x.flight.altitudeFt).toBeLessThan(2010)
+      x = tickLive(s, x)
+    }
     const left = x.flight.t
-    expect(inside(s.zone!.corners, x.flight)).toBe(true)
+    expect(x.flight.altitudeFt).toBeGreaterThan(1990)
     expect(left - opens).toBeGreaterThan(8)
     expect(left - opens).toBeLessThan(12)
     // And a little after it.
@@ -181,17 +184,22 @@ describe('a departure', () => {
     while (idOf(s, x) !== 'leave' || x.openSinceT === undefined) x = tickLive(s, x)
     expect(x.flight.t - last.flight.t).toBeGreaterThan(30)
   })
-  it('shows the control zone on the chart as soon as the departure begins, and not before', () => {
+  it('shows the approach chart during the departure and the arrival, not in the circuit', () => {
     const s = flight('07', { start: 'parking' })
     const shown = new Set<string>()
-    flyLive(s, { airborne: 'leave', arrival: 'final' }, (x) => void (leavesZone(s, x.route) && shown.add(idOf(s, x))))
+    const read = new Set<string>()
+    flyLive(s, { airborne: 'leave', arrival: 'final' }, (x) => {
+      if (leavesZone(s, x.route)) shown.add(idOf(s, x))
+      if (readsChart(s, x.route)) read.add(idOf(s, x))
+    })
     expect([...shown]).toEqual(['leave', 'zone-exit'])
+    expect([...read]).toEqual([...AWAY, 'join-final', 'direct-final'])
   })
-  it('also ends at the line drawn on the chart, below the ceiling', () => {
+  it('ends at the ceiling of the zone too, whichever comes first', () => {
     const s = flight('07', { start: 'parking' })
     const { corners, ceilingFt } = s.zone!
     expect(ceilingFt).toBe(2500)
-    expect(s.reportingPoints.map((p) => [p.name, inside(corners, p)])).toEqual([['Black Sea', false], ['North-East', false], ['East', false], ['South', false]])
+    expect(s.chart!.points.map((p) => [p.name, inside(corners, p)])).toEqual([['Black Sea', false], ['North-East', false], ['East', false], ['South', false]])
     const { flight: parked, orders } = startLive(s)
     const at = (alongNm: number, altitudeFt: number) => {
       const place = { x: Math.sin((s.world.runway.deg * Math.PI) / 180) * alongNm * NM, y: Math.cos((s.world.runway.deg * Math.PI) / 180) * alongNm * NM }

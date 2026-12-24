@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { ApproachChart } from '../exercise/chart'
+import type { Scenario } from '../exercise/scenario'
+import { NM_TO_M, type Point } from '../sim/geo'
+import { format, ui } from '../ui'
+import { fitting, type Box, type Label } from './labels'
+
+/** The approach chart of the airfield, under the circuit and the aircraft. All of it is drawn from the data. */
+const props = defineProps<{
+  scenario: Scenario
+  chart: ApproachChart
+  view: { scale: number; px: (p: Point) => Point }
+  size: { width: number; height: number }
+  path: (points: Point[]) => string
+  toPoint: (place: [number, number]) => Point
+  /** Where the chart already has something written. */
+  taken: Box[]
+}>()
+const { map, interpolate } = props.scenario
+const toPoints = (line: [number, number][]) => line.map(props.toPoint)
+const roads = (map.roads ?? []).map(toPoints)
+const powerLines = (map.powerLines ?? []).map(toPoints)
+const towns = (map.towns ?? []).map((x) => ({ ...x, ...props.toPoint([x.lat, x.lon]) }))
+const summits = (map.summits ?? []).map((x) => ({ ...x, ...props.toPoint([x.lat, x.lon]) }))
+
+/** Seen from far away, the names of the small things would hide the rest. In pixels for one nautical mile. */
+const DETAIL = { courses: 26, summits: 32, villages: 55 }
+const zoom = computed(() => props.view.scale * NM_TO_M)
+const at = (p: Point, down = 0) => {
+  const { x, y } = props.view.px(p)
+  return { x, y: y + down }
+}
+const shownTowns = computed(() => towns.filter((x) => !x.small || zoom.value >= DETAIL.villages))
+const shownSummits = computed(() => (zoom.value >= DETAIL.summits ? summits : []))
+
+/** Along the sides of the zone, inside: the first one with enough room is taken. */
+const zoneNames = computed((): Label[] => {
+  const corners = props.chart.zone.map((p) => props.view.px(p))
+  const middle = { x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length, y: corners.reduce((sum, p) => sum + p.y, 0) / corners.length }
+  return corners
+    .map((a, i) => ({ x: (a.x + corners.at(i - 1)!.x) / 2, y: (a.y + corners.at(i - 1)!.y) / 2 }))
+    .sort((a, b) => a.y - b.y)
+    .map(({ x, y }) => ({ text: interpolate(ui.zone), x: x + Math.sign(middle.x - x) * 8, y: y + Math.sign(middle.y - y) * 20, kind: 'zone' }))
+})
+
+const labels = computed(() => {
+  const { chart } = props
+  const points = chart.points.map((p): Label => ({ text: p.name, ...at(p, 16), kind: 'zone' }))
+  const zone = zoneNames.value.find((x) => fitting([...points, x], props.size, props.taken).includes(x))
+  const courses = [...chart.entries.map((x) => ({ ...x, kind: 'zone' })), ...chart.exits.map((x) => ({ ...x, kind: 'exit' }))]
+  const names = (small: boolean) =>
+    shownTowns.value.filter((p) => Boolean(p.small) === small).map((p): Label => ({ text: p.name, ...at(p, -10), px: small ? 10 : 12, kind: 'town' }))
+  return fitting<Label>(
+    [
+      ...points,
+      ...(zone ? [zone] : []),
+      ...chart.initials.map((p) => ({ text: p.name, ...at(p, 15), px: 11, kind: 'zone' })),
+      ...names(false),
+      ...(zoom.value >= DETAIL.courses
+        ? [
+            ...courses.map((x) => ({ text: `${String(x.courseDeg).padStart(3, '0')}°`, ...at(x.at), px: 11, kind: x.kind })),
+            ...chart.points.map((p) => ({ text: format(ui.vac.entry, { runways: p.runways.join(', ') }), ...at(p, 33), px: 11, kind: 'zone' })),
+          ]
+        : []),
+      ...names(true),
+      ...shownSummits.value.map((p) => ({ text: format(ui.vac.summit, { ft: p.ft }), ...at(p, 10), px: 10, kind: 'town' })),
+    ],
+    props.size,
+    props.taken,
+  )
+})
+</script>
+
+<template>
+  <g stroke-linejoin="round">
+    <path v-for="(x, i) in roads" :key="`r${i}`" :d="path(x)" class="fill-none stroke-road" stroke-width="2" />
+    <path v-for="(x, i) in powerLines" :key="`p${i}`" :d="path(x)" class="fill-none stroke-bad" stroke-width="1" stroke-opacity="0.55" stroke-dasharray="10 3 2 3" />
+    <rect v-for="(p, i) in shownTowns" :key="`t${i}`" :x="at(p).x - 3" :y="at(p).y - 3" width="6" height="6" class="fill-town stroke-ink-soft" />
+    <path v-for="(p, i) in shownSummits" :key="`s${i}`" :transform="`translate(${at(p).x} ${at(p).y})`" d="M0 -4 L4 3 L-4 3 Z" class="fill-ink-soft" />
+
+    <path v-for="(x, i) in chart.exits" :key="`x${i}`" :d="path(x.points)" class="fill-none stroke-exit" stroke-width="2" stroke-dasharray="8 5" />
+    <path v-for="(x, i) in chart.entries" :key="`e${i}`" :d="path(x.points)" class="fill-none stroke-zone" stroke-width="1.5" />
+    <path :d="`${path(chart.zone)}Z`" class="fill-none stroke-zone" stroke-width="8" stroke-opacity="0.2" />
+    <path :d="`${path(chart.zone)}Z`" class="fill-none stroke-zone" stroke-width="2" />
+    <path
+      v-for="p in [...chart.points, ...chart.initials]" :key="p.name" :transform="`translate(${at(p).x} ${at(p).y})`"
+      d="M0 -8 L7 5 L-7 5 Z" class="fill-zone stroke-white" stroke-width="1"
+    />
+    <text v-for="(x, i) in labels" :key="`${x.text}${i}`" :x="x.x" :y="x.y" dy="0.35em" class="chart-text" :class="x.kind" :style="{ fontSize: `${x.px ?? 13}px` }">{{ x.text }}</text>
+  </g>
+</template>
+
+<style scoped>
+.chart-text {
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 3px;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+.zone { fill: var(--color-zone); }
+.exit { fill: var(--color-exit); }
+.town { fill: var(--color-ink-soft); }
+</style>

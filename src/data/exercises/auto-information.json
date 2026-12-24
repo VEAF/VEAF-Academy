@@ -242,9 +242,10 @@
     },
     {
       "id": "leave",
+      "chart": true,
       "decideAt": "crosswindTurn",
       "options": [
-        { "id": "straight", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "straight", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToTransit" }] },
         { "id": "crosswind", "orders": [{ "do": "leg", "leg": "crosswind" }], "showForS": 50 },
         { "id": "stay-low", "orders": [{ "do": "level" }], "showForS": 40 }
       ],
@@ -252,9 +253,10 @@
     },
     {
       "id": "zone-exit",
+      "chart": true,
       "decideAt": "zoneLimit",
       "options": [
-        { "id": "go-on", "correct": true, "orders": [{ "do": "climb", "abovePatternFt": 2000 }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
+        { "id": "go-on", "correct": true, "orders": [{ "do": "climbToTransit" }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
         { "id": "turn-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 },
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
@@ -264,6 +266,7 @@
     },
     {
       "id": "arrival",
+      "chart": true,
       "decideAt": "inbound",
       "options": [
         { "id": "listen", "correct": true, "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 2000 }] },
@@ -279,6 +282,7 @@
     },
     {
       "id": "overhead",
+      "chart": true,
       "decideAt": "overField",
       "showsWind": true,
       "options": [
@@ -295,6 +299,7 @@
     },
     {
       "id": "join-downwind",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
         { "id": "above", "correct": true, "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }, { "do": "climb", "abovePatternFt": 2000 }] },
@@ -305,6 +310,7 @@
     },
     {
       "id": "enter-downwind",
+      "chart": true,
       "decideAt": "entryJudge",
       "options": [
         { "id": "look", "correct": true, "orders": [{ "do": "climb", "abovePatternFt": 2000 }] },
@@ -326,6 +332,7 @@
     },
     {
       "id": "delay",
+      "chart": true,
       "decideAt": "now",
       "options": [
         { "id": "turn", "correct": true, "orders": [{ "do": "orbit", "place": "here" }, { "do": "climb", "abovePatternFt": 2000 }] },
@@ -336,6 +343,7 @@
     },
     {
       "id": "descend-downwind",
+      "chart": true,
       "decideAt": "entryDescent",
       "options": [
         {
@@ -359,6 +367,7 @@
     },
     {
       "id": "join-base",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
         {
@@ -376,6 +385,7 @@
     },
     {
       "id": "join-final",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
         {
@@ -391,6 +401,7 @@
     },
     {
       "id": "direct-final",
+      "chart": true,
       "decideAt": "longFinal",
       "options": [
         {
@@ -408,6 +419,7 @@
     },
     {
       "id": "join-initial",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
         { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 0 }] },
@@ -418,6 +430,7 @@
     },
     {
       "id": "initial",
+      "chart": true,
       "decideAt": "initial",
       "options": [
         { "id": "hold", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 0 }] },

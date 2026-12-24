@@ -463,6 +463,19 @@ describe('another try after a wrong message', () => {
       while (session.flight.t < t + seconds) to(session.onAir && session.flight.t - session.onAir.t >= 4 ? lineOver(s, session) : tickLive(s, session))
     } }
   }
+  it('comes back after the last message, for one that was forgotten right behind it', () => {
+    let film: Moment<LiveSession>[] = []
+    let x = startLive(s)
+    const to = (next: LiveSession) => { x = next; film = liveFilm.record(film, next) }
+    to(x)
+    while (x.openSinceT === undefined || x.flight.t < 1) to(tickLive(s, x))
+    to(speak(s, x, 0, rightMessage(s, pilotLine(s, 0, wholeRouteOf(s, x)))))
+    while (!x.faults.length) to(x.onAir && x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x))
+    expect(x.faults[0]).toMatchObject({ kind: 'late', line: 1 })
+    const back = film[retryIndex(film, x.faults[0]!.backToT)]!.session
+    usable(back, 1)
+    expect(back.log).toHaveLength(1)
+  })
   const usable = (x: LiveSession, index: number) => {
     expect(x.onAir).toBeUndefined()
     expect(x.lineIndex).toBe(index)

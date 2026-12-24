@@ -225,7 +225,14 @@ Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
-- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, il cache le circuit, qui donnerait la piste en service.
+- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, le circuit est masqué : il donnerait la piste en service.
+- **La coche « Circuit affiché »** fait toujours ce qu'elle dit (demande de la VEAF du 2026-12-24, `useCircuit.ts`).
+  - Pendant un exercice, elle se décoche seule quand le circuit donnerait la piste, et une phrase dit pourquoi.
+    Le pilote peut la recocher : le circuit s'affiche alors.
+    Elle se recoche quand la piste est connue, sauf si le pilote l'avait décochée.
+  - En examen blanc, elle est grisée tant que la piste n'est pas trouvée.
+    Ensuite, le pilote peut la cocher ; elle est décochée au départ.
+  - En leçon, l'app ne la change jamais.
 - **Circuit sur la carte** : un rectangle, demandé par la VEAF. Ses coins viennent de la piste, du côté du circuit, de l'écartement et de l'endroit où l'avion vole le vent traversier et la base. C'est un schéma : l'avion ne le suit pas, et son vrai trajet se dessine par-dessus.
 - **Descente** : seulement en finale, sur une pente de 3°. À 3 NM de la piste, l'avion garde 1 060 ft en vent arrière et en base : s'il descendait avant, la finale serait trop plate.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
@@ -359,6 +366,10 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - Les tracés sont coupés au bord de l'écran (`clip.ts`). Avant, zoomés, ils débordaient de dizaines de milliers de pixels.
   - Entre deux pas du simulateur, l'affichage fait glisser les avions (`useSmooth.ts`), à chaque image. Il les place selon le temps exact du vol, un pas en arrière (0,1 s) : l'allure reste régulière en ×5 et en ×10, où plusieurs pas tombent dans une image.
   - Les cadrans changent dix fois par seconde au plus, même en ×10.
+  - Un cadran dont la valeur change a un contour jaune et une flèche ▲ ou ▼ (demande de la VEAF du 2026-12-24).
+    L'app vole trois secondes d'avance pour le savoir (`trend.ts`) : le signe reste donc juste quand le vol est figé.
+    Les seuils sont des choix de l'app : 300 ft/min, un demi-nœud par seconde et un degré par seconde.
+    Le train et les volets s'allument quatre secondes quand ils bougent.
   - Le vol ne dépend pas de l'affichage. Si le système demande moins de mouvement, ils avancent pas à pas.
 - **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
 - **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un retour après un départ fait demi-tour à 13 NM.
@@ -374,7 +385,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
-- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
+- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms sont masqués. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, sans numéro. Deux appareils présents ne portent jamais le même nom. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
 - **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal » si un avion est devant lui, en vent arrière ou en base. En base, il dit « numéro 2 » si un avion est devant lui, en base ou en finale ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
@@ -755,11 +766,17 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   Il ne règle rien : ni exercice, ni départ, ni arrivée, ni trafic, ni météo, ni ailiers.
 - L'app vole et dit les bonnes phrases, avec les voix et le journal radio des autres modes.
 - À chaque moment important, le vol se fige.
-  Une explication courte dit ce qu'on fait, ce qu'on dit et pourquoi.
+  Une fiche se pose sur la pile : elle dit ce qu'on fait, ce qu'on dit et pourquoi.
   L'endroit concerné est mis en valeur sur la carte.
+- Au recto, un gros titre, une image de ce moment et une phrase de résumé.
+  L'explication est au verso.
+  La fiche se retourne seule après une seconde et demie, ou tout de suite sur un clic.
+- Les fiches s'empilent, et le pilote les parcourt avec des boutons, la roulette ou les flèches du clavier.
+  Relire une fiche ne déplace pas le vol ; « Revoir ce moment » y ramène l'avion.
 - « Continuer » relance le vol.
 - La barre de temps permet de revenir en arrière, ou de sauter à une étape.
-- À la fin, « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
+- À la fin, toutes les fiches s'étalent pour être relues.
+- « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
 - Les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
 - Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée en circuit et le break à quatre.
@@ -775,6 +792,15 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Le moteur** est celui du temps réel (`live.ts`). `lesson.ts` y ajoute seulement les pauses et les messages dits à la place du pilote.
 - **Une pause** est accrochée à une étape de l'exercice, jamais à une seconde : juste avant le message (`call`), juste après (`said`), ou quand l'avion arrive à un endroit (`now`, ou un autre événement du vol).
 - **Le vol ne se fige jamais au milieu d'une phrase** : la pause attend la fin du message.
+- **Les fiches** viennent du vol fait d'avance : elles ne changent pas pendant la leçon.
+  L'image est un petit dessin de ce moment, sans villes ni rivières (`LessonPicture.vue`).
+  Elle montre le circuit en l'air, les bretelles au sol, ou seulement les avions quand leur place compte.
+- **La face cachée d'une fiche** n'est ni lue ni atteignable au clavier.
+  Si le système demande moins de mouvement, la fiche change de face sans tourner.
+- **Au téléphone**, la page va à la fiche quand le vol se fige, et à la carte quand il repart.
+- **Les cadrans** portent un repère rose : la valeur que le pilote vise.
+  Pendant une pause en vol, ils montrent déjà ce que la fiche explique.
+- **Le journal radio** est replié, car les fiches donnent déjà les messages.
 - **La phrase affichée** avant un message vient de l'exercice.
   Elle n'est pas écrite dans la leçon, donc elle est toujours celle que l'app va dire.
 - **L'app parle au bon endroit** : elle n'utilise pas l'avance permise au pilote sur certains messages.

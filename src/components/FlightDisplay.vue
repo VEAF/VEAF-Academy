@@ -29,8 +29,8 @@ const props = defineProps<{
   wing?: readonly Wingman[]
   /** What a lesson points at: one point for a place, two for a leg. */
   marked?: Point[]
-  /** A lesson shows on the dials what the pilot aims for. */
-  targets?: boolean
+  /** The dials show what the pilot aims for. On a phone, the cards need the whole screen. */
+  lesson?: boolean
   /** The seconds of flight that have gone by since the last step of the simulation. */
   owed: () => number
 }>()
@@ -64,7 +64,7 @@ const others = computed((): (OtherNow & { label?: string })[] => [
 <template>
   <div class="contents min-h-0 flex-col lg:flex">
     <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
-    <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line max-lg:portrait:sticky max-lg:portrait:top-0 lg:min-h-0 lg:flex-1">
+    <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="!lesson && 'max-lg:portrait:sticky max-lg:portrait:top-0'">
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
           :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
@@ -75,7 +75,7 @@ const others = computed((): (OtherNow & { label?: string })[] => [
       <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
         {{ scenario.interpolate(ui.vac.from) }}
       </p>
-      <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="targets" />
+      <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="lesson" />
       <slot></slot>
     </div>
   </div>

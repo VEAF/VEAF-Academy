@@ -31,6 +31,7 @@ const chart = useChart(s, () => session.value.route)
 const player = usePlayer()
 const { keys } = useSettings()
 const heading = ref<HTMLElement>()
+const panelCards = ref<HTMLElement>()
 
 /** The whole flight, known from the beginning: any moment of it can be flown again. */
 const film = engine.lessonFilm(lesson, s)
@@ -73,11 +74,18 @@ function onFrame(now: number) {
   last = now
   frame = requestAnimationFrame(onFrame)
 }
+/** On a phone, the chart and the cards do not fit together: the page goes to what matters now. */
+function follow() {
+  if (matchMedia('(min-width: 64rem)').matches) return
+  if (flying.value && session.value.explaining) panelCards.value?.scrollIntoView()
+  else window.scrollTo(0, 0)
+}
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(onFrame)
   window.addEventListener('keydown', onKey)
   heading.value?.focus({ preventScroll: true })
+  follow()
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
@@ -148,6 +156,7 @@ const title = computed(() => (flying.value ? `${count.value} : ${pause.value.tit
 watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value}`, async () => {
   await nextTick()
   if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'range') return
+  follow()
   if (session.value.explaining || !flying.value) heading.value?.focus({ preventScroll: true })
 })
 </script>
@@ -157,7 +166,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
       v-if="flying" :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
-      :approach="chart.shown.value" :show-circuit="showReference" :owed="sinceStep" targets
+      :approach="chart.shown.value" :show-circuit="showReference" :owed="sinceStep" lesson
     >
       <TimeBar :film="film" :steps="parts" :present="present" :marks="marks" @look="look" />
     </FlightDisplay>
@@ -174,12 +183,12 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
 
       <h2 ref="heading" tabindex="-1" :class="flying ? 'sr-only' : 'px-4 pt-3 text-xl font-bold sm:px-5'">{{ title }}</h2>
       <template v-if="flying">
-        <p role="status" class="truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
+        <p ref="panelCards" role="status" class="truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
         <LessonCards
           :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining"
-          class="h-[27rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-80 lg:flex-1" @listen="again" @review="review"
+          class="h-[27rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="again" @review="review"
         />
-        <div class="z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
+        <div class="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5">
           <!-- One button for both: it keeps the focus. -->
           <button type="button" class="min-h-12 flex-1" :class="stopped ? 'btn-talk' : 'btn-second text-lg'" @click="stopped ? goOn() : (paused = true)">
             {{ stopped ? ui.lesson.goOn : ui.pause.pause }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>

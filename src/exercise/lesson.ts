@@ -131,8 +131,6 @@ export function placeInFilm(film: readonly Moment<LessonSession>[], now: LessonS
 /** What a card shows of the flight: the moment of its pause. */
 export interface LessonCard {
   pause: LessonPause
-  /** Of its moment in the film. */
-  index: number
   session: LessonSession
   /** The message of this pause, to read and to hear. */
   said?: Transmission
@@ -149,7 +147,7 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const next = film.slice(index).find(({ session: x }) => x.ordered && stepId(s, x, x.stepIndex) === pause.step)?.session.orders
     // On the ground, the aircraft first stops for the message. Only the take-off has a speed to look at.
     const orders = next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
-    return { pause, index, session, said: after?.session.log.at(-1), orders }
+    return { pause, session, said: after?.session.log.at(-1), orders }
   })
 }
 

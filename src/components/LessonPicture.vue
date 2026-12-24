@@ -47,7 +47,7 @@ const spots = marked.map(px)
 const planes = wing.map((x) => ({ name: wingCallsign(s, x.n), n: x.n, flight: x.flight }))
 /** Numbers over each other would tell nothing. */
 const numbered = close || planes.every((a, i) => [flight, ...planes.slice(0, i).map((x) => x.flight)].every((b) => Math.hypot(px(a.flight).x - px(b).x, px(a.flight).y - px(b).y) > 12))
-const turned = (p: Point & { headingDeg: number }) => `${place(p)} rotate(${p.headingDeg.toFixed(0)}) scale(0.75)`
+const turned = (p: Point & { headingDeg: number }) => `${place(p)} rotate(${p.headingDeg.toFixed(0)}) scale(${close ? 0.9 : 0.6})`
 </script>
 
 <template>

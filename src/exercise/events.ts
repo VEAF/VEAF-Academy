@@ -40,20 +40,55 @@ function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance
   return Math.abs(turnTo(state.headingDeg, heading)) < tolerance
 }
 
+/** A fast aircraft rolls out far from the runway line: the room it has depends on its turn. */
+const rollOutM = (s: Scenario, speedKt: number) => turnRadius(speedKt, s.world.performance.bankDeg) * 0.75
+/** From the runway line, at the initial point. */
+const INITIAL_ASIDE_M = 300
+
 /** Metres flown in that time. */
 const soonM = ({ speedKt }: FlightState) => speedKt * KT_TO_MS * SOON_S
 
 /** In one step of the simulation. Slower than that, the aircraft only corrects its heading. */
 const TURNS_DEG = 0.1
 
+/** The aircraft cannot be there in that time, whatever its turn: a cheap answer, before flying in advance. */
+function tooFar(s: Scenario, state: FlightState, orders: Orders, event: 'downwindJoined' | 'finalRollOut' | 'initial'): boolean {
+  if (event === 'downwindJoined' || state.onGround) return false
+  const fastestKt = Math.max(state.speedKt, orders.speedKt)
+  // One second more than the time to look at.
+  const reachM = (fastestKt + s.world.wind.kt) * KT_TO_MS * (SOON_S + 1)
+  const { along, out } = inCircuit(s, state)
+  const [before, aside] = event === 'initial' ? [s.initialM, INITIAL_ASIDE_M] : [Infinity, rollOutM(s, fastestKt)]
+  return along > reachM || along < -before - reachM || Math.abs(out) > aside + reachM
+}
+
+/** The last flight in advance with these orders that led nowhere: where the aircraft is one step later, and where it stopped. */
+const flownAhead = new WeakMap<Orders, { s: Scenario; event: EventName; next: FlightState; end: FlightState }>()
+
+const sameState = (a: FlightState, b: FlightState) =>
+  a.t === b.t && a.x === b.x && a.y === b.y && a.headingDeg === b.headingDeg && a.speedKt === b.speedKt && a.altitudeFt === b.altitudeFt &&
+  a.verticalFpm === b.verticalFpm && a.flapsDeg === b.flapsDeg && a.gearDown === b.gearDown && a.onGround === b.onGround && a.turning === b.turning
+
+/**
+ * Does it happen in that time? Asked at each step of a turn: one step later, all but the last step is already
+ * known. It only saves time: the answer is the same as flying it all again.
+ */
+function happensSoon(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
+  const known = flownAhead.get(orders)
+  let ahead = known && known.s === s && known.event === event && sameState(known.next, state) ? known.end : state
+  for (; ahead.t <= state.t + SOON_S; ahead = fly(ahead, orders, s.world)) if (reached(s, ahead, orders, event)) return true
+  flownAhead.set(orders, { s, event, next: fly(state, orders, s.world), end: ahead })
+  return false
+}
+
 /** In the turn to this leg, and about to roll out onto it. At the very beginning of the turn, the aircraft is still on the leg before. */
 function joinsSoon(s: Scenario, state: FlightState, orders: Orders, fromRunwayDeg: number, event: 'downwindJoined' | 'finalRollOut' | 'initial'): boolean {
   if (!onLeg(s, state, fromRunwayDeg, 90 - TURNING_DEG)) return false
+  if (tooFar(s, state, orders, event)) return false
   // An arrival may come at any angle: the turn has begun, or is over.
   if (!onLeg(s, state, fromRunwayDeg, LANDING_DEG) && Math.abs(turnTo(state.headingDeg, fly(state, orders, s.world).headingDeg)) < TURNS_DEG) return false
   // How a turn ends depends on the wind: flown in advance, it is known.
-  for (let ahead = state; ahead.t <= state.t + SOON_S; ahead = fly(ahead, orders, s.world)) if (reached(s, ahead, orders, event)) return true
-  return false
+  return happensSoon(s, state, orders, event)
 }
 
 function arrivalOf(s: Scenario) {
@@ -162,8 +197,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'nearFinal':
       return joinsSoon(s, state, orders, 0, 'finalRollOut')
     case 'finalRollOut':
-      // A fast aircraft rolls out far from the runway line: the room it has depends on its turn.
-      return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < turnRadius(state.speedKt, s.world.performance.bankDeg) * 0.75
+      return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < rollOutM(s, state.speedKt)
     case 'descentPoint':
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && Math.abs(out) < 100 &&
         height >= slopeHeightFt(along)
@@ -225,7 +259,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'nearInitial':
       return joinsSoon(s, state, orders, 0, 'initial')
     case 'initial':
-      return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -s.initialM && Math.abs(out) < 300
+      return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -s.initialM && Math.abs(out) < INITIAL_ASIDE_M
     case 'breakPoint':
       return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
     case 'nearBreak':

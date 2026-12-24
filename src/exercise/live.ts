@@ -8,10 +8,10 @@ import type { Call, EventName, OrderData, PilotLine, RadioLine } from '../data/s
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, choicesOf, firstStep, intentsOf, isFork, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, choicesOf, firstStep, insteadOf, intentsOf, isFork, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
-import { blockerAhead, busy, forcedIntent, mustWait, type Blocker } from './spacing'
+import { blockerAhead, busy, forcedIntent, givesUp, mustWait, type Blocker } from './spacing'
 import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -262,6 +262,9 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     const talking = (session.onAir && session.onAir.who !== 'other') || (due && !session.late)
     // Somebody else is about to use the place: only a message that passed lets the aircraft go.
     const waiting = step.waitsFor && line?.stepIndex === session.stepIndex
+    // Their message is still on air: a moment later.
+    const instead = givesUp(s, step, flight, session.orders, session.detours)
+    if (instead && !session.onAir) return { ...goTo(session, session.lineIndex), route: insteadOf(s, session.route, instead) }
     if ((flight.onGround || waiting) && talking) return session
     if (waiting && busy(s, step.waitsFor!, flight, session.orders, session.detours)) return session
     const right = step.options.find((o) => o.correct)

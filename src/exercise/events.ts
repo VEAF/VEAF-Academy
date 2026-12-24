@@ -71,6 +71,13 @@ const ROLL_OUT_M = 600
 /** Where the turn to the runway begins, before the threshold, for wings level at the right place on the final. */
 export const lastTurnM = (s: Scenario) => (s.aircraft.lastTurn?.value.finalNm ?? Infinity) * NM_TO_M - TOUCHDOWN_M + ROLL_OUT_M
 
+/** Room for the tight turn to the crosswind leg, then for a 360 away from the circuit, before the end of the control zone. */
+const CROSSWIND_ROOM_M = 5750
+/** Room for the tight turn only. */
+export const TIGHT_ROOM_M = 1800
+/** Waiting for their break, the pilot decides there whether they go on along the runway or join the usual circuit. */
+const breakLimitM = (s: Scenario) => Math.max(...(s.zone?.corners ?? []).map((p) => inCircuit(s, p).along)) - CROSSWIND_ROOM_M
+
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
   if (inFullTurn(state, orders) && legEvents.includes(event)) return false
@@ -188,6 +195,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
     case 'nearBreak':
       return onLeg(s, state, 0, LANDING_DEG) && along >= -state.speedKt * KT_TO_MS * NEAR_BASE_S && Math.abs(out) < 300
+    case 'breakLimit':
+      return onLeg(s, state, 0, LANDING_DEG) && along >= breakLimitM(s)
     case 'lastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s)
     case 'nearLastTurn':

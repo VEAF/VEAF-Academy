@@ -61,6 +61,8 @@ export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData,
   return to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd]
 }
 
+/** Almost a break, but the others must not take it for one. */
+const TIGHT_DEG = 45
 /** The aircraft needs this much room to turn into an exit. */
 const EXIT_M = 40
 /** The aircraft stops there, clear of the runway: past the holding point. */
@@ -101,8 +103,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         speedKt: phaseOf(s, 'climb').speedKt,
         vertical: { mode: 'altitude', ft: s.patternAltitudeFt, fpm: p.climbFpm },
       }
+    case 'tighten':
+      return { ...before, bankDeg: TIGHT_DEG }
     case 'leg':
-      return { ...before, bankDeg: undefined, lateral: legOrder(s, order.leg) }
+      // Only the turn to the crosswind leg may be tight: see `givesUp`.
+      return { ...before, bankDeg: order.leg === 'crosswind' ? before.bankDeg : undefined, lateral: legOrder(s, order.leg) }
     case 'goTo':
       return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place, intent) } }
     case 'orbit':

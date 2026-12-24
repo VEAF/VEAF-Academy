@@ -18,6 +18,9 @@ export interface Seen {
 /** Higher than that above the circuit, an aircraft is not in it. */
 const ABOVE_FT = 500
 
+/** On the runway line, higher than that above the circuit, an aircraft is not on the final. */
+const INITIAL_FT = 250
+
 const CLIMBS_FPM = 300
 
 /** Who flies a 360 keeps their place: the one where it began. */
@@ -70,6 +73,8 @@ export function toGo(s: Scenario, flight: FlightState): number | undefined {
   const rest = Math.max(out, 0) + Math.min(corner, -along)
   if (leg === 3) return along < 0 && along > -2 * spacingM && out < spacingM * 1.6 ? rest : undefined
   if (leg !== 0 || Math.abs(out) > spacingM / 2 || along < -2 * spacingM) return undefined
+  // At the initial point of a break, above the circuit: nobody follows it to the runway.
+  if (flight.altitudeFt > s.patternAltitudeFt + INITIAL_FT) return undefined
   // Climbing: it is going around, and will be behind.
   if (along < 0) return flight.verticalFpm > CLIMBS_FPM ? undefined : rest
   return flight.verticalFpm < 0 && along < 2 * TOUCHDOWN_M ? 0 : undefined

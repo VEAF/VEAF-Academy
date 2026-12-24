@@ -57,11 +57,13 @@ export const placeFrom = (s: Scenario, place: Point): string => closest(s, place
 
 /** This message, for an aircraft in that direction. `every`: with all the wrong sentences, not only the ones of the list. */
 function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, every: boolean): PilotLine {
-  const line = lineToday(raw, { runway: true, empty: true, alone: true, entry: true, exit: true, baseSide: base })
+  const line = lineToday(raw, { runway: true, empty: true, emptyForFlight: true, alone: true, entry: true, exit: true, baseSide: base })
   const why = say(line.direction!.why, right)
   const place = line.elements.flatMap((x) => ('text' in x && saysPlace(x.text) ? [x.text] : []))[0]!
   const intents = intentsOf(line)
-  const said = (intents.length ? intents : [undefined]).slice(0, every ? undefined : 2).map((x) => sentence(line, x))
+  // The first and the last one: only one of them names the runway, which must not be there too often.
+  const some = every ? intents : [...new Set([intents[0], intents.at(-1)])]
+  const said = (intents.length ? some : [undefined]).map((x) => sentence(line, x))
   return {
     ...line,
     elements: line.elements.map((x) => ('text' in x ? { ...x, text: say(x.text, right) } : x)),

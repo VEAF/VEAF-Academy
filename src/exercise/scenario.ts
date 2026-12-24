@@ -2,7 +2,7 @@ import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '
 import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Wind } from '../data/schema'
 import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
-import { bankFor, turnRadius, type FlightState, type World } from '../sim/flight'
+import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
 import { drawConditions, runwayIntoWind, type Conditions } from './conditions'
 import { fromAxis, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
@@ -150,6 +150,9 @@ export function breakBankDeg({ id, breakTurn, phases }: Aircraft): number {
   return Math.min(bankFor(phases.arrival.value.speedKt, breakTurn.value.spacingM / 2), STEEPEST_DEG)
 }
 
+/** Between its break and its last turn, this aircraft is on its downwind leg, or on its way there. */
+export const isBreaking = (s: Scenario, { bankDeg }: Orders): boolean => bankDeg !== undefined && s.aircraft.breakTurn !== undefined && bankDeg === breakBankDeg(s.aircraft)
+
 /** To the closest ten feet, like the height of the circuit. */
 export const initialFt = (s: Pick<Scenario, 'aircraft' | 'airfield'>): number => {
   if (!s.aircraft.initialHeightFt) throw new Error(`No initial point for ${s.aircraft.id}`)
@@ -239,10 +242,14 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
     return typeof now === 'function' ? now(intent) : now
   }
   const whyNot = ({ intent, needs = {} }: (typeof all)[number]) => (Object.entries(needs) as [Need, string][]).find(([need]) => !holdsFor(need, intent))?.[1]
-  const wrong = all.flatMap((choice, i) => {
+  // How many more times the right end of the runway is there: the wrong choices make up for it.
+  let ahead = [...all.filter((x) => !whyNot(x)), ...line.wrong].reduce((n, { text }) => n + Number(text.includes('{runway}')) - Number(text.includes('{otherRunway}')), 0)
+  const wrong = all.flatMap((choice) => {
     const why = whyNot(choice)
     const { intent, text } = choice
-    const today = (words: string) => (bothEnds && i % 2 ? words.replaceAll('{runway}', '{otherRunway}').replaceAll('{side}', '{otherSide}') : words)
+    const flips = bothEnds && ahead > 0
+    if (why && text.includes('{runway}')) ahead += flips ? -1 : 1
+    const today = (words: string) => (flips ? words.replaceAll('{runway}', '{otherRunway}').replaceAll('{side}', '{otherSide}') : words)
     return why ? [{ intent, text: today(text), said: today(sentence(line, intent)), why }] : []
   })
   if (!wrong.length) return line
@@ -394,7 +401,7 @@ export function buildScenario(
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
   const holds: Holds = {
-    runway: runwayKnown, empty: !flight.others.length, alone: !wingmen, baseSide: true,
+    runway: runwayKnown, empty: !flight.others.length, emptyForFlight: !flight.others.length || !wingmen, alone: !wingmen, baseSide: true,
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),
     exit: (point) => waysOf('exits').includes(point),
   }

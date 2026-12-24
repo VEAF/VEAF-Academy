@@ -9,7 +9,7 @@ import { flapLimit, heightFt, step as fly, STEP_S, stallSpeed, TOUCHDOWN_M, type
 import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { lastTurnM, reached } from './events'
 import { giveOrders, taxiPath } from './orders'
-import { breakBankDeg, inCircuit, phaseOf, places, type Scenario } from './scenario'
+import { inCircuit, isBreaking, phaseOf, places, type Scenario } from './scenario'
 import { legNow } from './turn'
 
 export type WingPhase =
@@ -215,7 +215,6 @@ const GO_AROUND_FT = 60
 /** The wheels never touch exactly where they aim. */
 const TOLERANCE = 0.9
 
-const breaking = (s: Scenario, { orders }: Leader) => orders.bankDeg !== undefined && orders.bankDeg === breakBankDeg(s.aircraft)
 /** The leader taxies to the parking: the others follow. */
 const goesToParking = (s: Scenario, { orders: { lateral } }: Leader) => {
   const { parking } = places(s)
@@ -229,7 +228,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
   const next = (phase: WingPhase, given: OrderData[], more: Partial<Wingman> = {}) => ({ wingman: { ...w, phase, orders: giveOrders(s, flight, orders, given), ...more } })
   switch (w.phase) {
     case 'formation': {
-      if (breaking(s, leader)) {
+      if (isBreaking(s, leader.orders)) {
         return next('straight', [{ do: 'leg', leg: 'upwind' }, { do: 'configure', phase: 'arrival' }, { do: 'climbToInitial' }, { do: 'straightOn' }], { breakT: flight.t + (n - 1) * s.exercise.breakEveryS!.value })
       }
       // The leader leaves the downwind leg, ready to land: each one goes on, up to its own turn.

@@ -195,7 +195,10 @@ describe('the lists', () => {
       return compose(s, line, ['Kobuleti', 'Archer 1', 'un A-10 au sud', label]).problems?.whys.join()
     }
     expect(why({}, 'initial')).toBeUndefined()
-    expect(why({ others: ninja }, 'initial')).toContain("Il y a quelqu'un dans le circuit")
+    // Alone, the pilot breaks behind the others. With wingmen, they may not.
+    expect(why({ others: ninja }, 'initial')).toBeUndefined()
+    expect(why({ others: ninja, wingmen: 1 }, 'initial')).toContain("Il y a quelqu'un dans le circuit")
+    expect(why({ others: ninja }, 'en finale')).toContain("Il y a quelqu'un dans le circuit")
     expect(why({ weatherKnown: false }, 'en finale')).toContain('rien ne vous dit quelle piste')
     expect(why({ from: 'north' }, 'en base')).toContain("de l'autre côté de la piste")
   })

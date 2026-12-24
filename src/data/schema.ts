@@ -222,7 +222,7 @@ export const eventNames = [
   'initial',
   'breakPoint',
   /** A few seconds before it. */
-  'nearBreak',
+  'nearBreak', 'breakLimit',
   /** On the downwind leg after a break: the turn to the runway. */
   'lastTurn',
   'nearLastTurn',
@@ -260,6 +260,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('lastTurn') }),
   /** Turn by this angle, towards the circuit side or away from it. */
   z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside']), byDeg: positive }),
+  /** The next turn is as tight as a break. The one after it is a usual one. */
+  z.strictObject({ do: z.literal('tighten') }),
   z.strictObject({ do: z.literal('configure'), phase }),
   z.strictObject({ do: z.literal('flaps'), phase }),
   z.strictObject({ do: z.literal('gear'), phase }),
@@ -296,7 +298,7 @@ const callSchema = z.strictObject({
 })
 
 /** The places a pilot does not enter while another aircraft is there, or about to be: see `spacing.ts`. */
-export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base'] as const
+export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base', 'break'] as const
 
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
 const share = z.number().min(0).max(1)
@@ -441,7 +443,9 @@ export const exerciseSchema = z.strictObject({
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
-        waitsFor: z.enum(['runway', 'climbOut']).optional(),
+        waitsFor: z.enum(['runway', 'climbOut', 'break']).optional(),
+        /** The place is still taken there: this other step takes the place of this one. */
+        givesUp: z.strictObject({ at: z.enum(eventNames), next: text }).optional(),
         next: nextSchema.optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
@@ -456,8 +460,8 @@ export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 /**
  * What must be true of a flight for a choice to be right: the runway is known, nobody
  * else is there, the base leg is on this side, the reporting point is on a way in, or out, of the runway in use,
- * the pilot has no wingmen. */
-export const needs = ['runway', 'empty', 'alone', 'baseSide', 'entry', 'exit'] as const
+ * the pilot has no wingmen. `emptyForFlight`: nobody else is there, or the pilot has no wingmen. */
+export const needs = ['runway', 'empty', 'emptyForFlight', 'alone', 'baseSide', 'entry', 'exit'] as const
 
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([

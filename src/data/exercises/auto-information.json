@@ -442,6 +442,18 @@
       "next": "enter-downwind"
     },
     {
+      "id": "leave-break",
+      "decideAt": "now",
+      "options": [
+        { "id": "crosswind", "correct": true, "orders": [{ "do": "tighten" }, { "do": "leg", "leg": "crosswind" }, { "do": "speed", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 0 }] },
+        { "id": "break-anyway", "orders": [{ "do": "break" }, { "do": "speed", "phase": "approach" }], "showForS": 45 },
+        { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 50 }
+      ],
+      "radioAt": "downwindTurn",
+      "calls": [{ "opens": "now", "closes": { "at": "downwindTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice, les mêmes qu'en vent traversier." } }],
+      "next": { "byIntent": { "go": "downwind", "delay": "delay-crosswind" }, "otherwise": "go", "whenBusy": { "intent": "delay", "zone": "downwind" } }
+    },
+    {
       "id": "delay-crosswind",
       "decideAt": "downwindTurn",
       "options": [
@@ -592,6 +604,8 @@
     },
     {
       "id": "break",
+      "waitsFor": "break",
+      "givesUp": { "at": "breakLimit", "next": "leave-break" },
       "decideAt": "breakPoint",
       "options": [
         {
@@ -610,7 +624,7 @@
           "opens": "now",
           "ahead": "nearBreak",
           "closes": { "afterS": 8 },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : de 5 secondes avant le seuil à 8 secondes après. L'avion suivant annonce son break au bout de 10 secondes." }
+          "ref": { "toValidate": "Limites choisies pour l'exercice : de 5 secondes avant le seuil à 8 secondes après. Si la place est prise, le pilote prolonge dans l'axe, et les 8 secondes comptent quand elle se libère : choix de l'app, sans source. L'avion suivant annonce son break au bout de 10 secondes." }
         }
       ],
       "next": "short-downwind"

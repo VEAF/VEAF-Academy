@@ -397,8 +397,8 @@ describe('what an arrival may announce', () => {
     // Once above the airfield, the pilot has seen the windsock.
     expect(offered(lost, 'overhead')).toEqual(['downwind', 'final', 'base', 'break'])
     const together = flight('07', { from: 'south', weatherKnown: false, others: [{ callsign: colt, before: { call: 0, s: 10 } }] })
-    expect(offered(together, 'arrival')).toEqual(['downwind', 'overhead'])
-    expect(offered(together, 'overhead')).toEqual(['downwind'])
+    expect(offered(together, 'arrival')).toEqual(['downwind', 'break', 'overhead'])
+    expect(offered(together, 'overhead')).toEqual(['downwind', 'break'])
     expect(why(together, 'arrival', 'je rappelle en finale')).toContain('début de vent arrière')
   })
   it('refuses the base leg from the other side of the runway', () => {

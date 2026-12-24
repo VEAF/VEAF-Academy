@@ -6,10 +6,10 @@ import type { EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, firstStep, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, firstStep, insteadOf, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
 import { sentence, startState, type Scenario } from './scenario'
-import { busy, forcedIntent, giveWay } from './spacing'
+import { busy, forcedIntent, giveWay, givesUp } from './spacing'
 import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
@@ -161,6 +161,8 @@ function settle(s: Scenario, session: Session): Session {
   }
   if (session.next === 'decision') {
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
+    const instead = givesUp(s, step, session.flight, session.orders, session.detours)
+    if (instead) return settle(s, { ...session, route: insteadOf(s, session.route, instead) })
     const waits = step.waitsFor && busy(s, step.waitsFor, session.flight, session.orders, session.detours)
     return reached(s, session.flight, session.orders, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }

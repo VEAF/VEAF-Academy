@@ -51,6 +51,9 @@ export const readsChart = (s: Scenario, route: Route): boolean => stepAt(s, rout
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 
+/** Another step takes the place of the present one, which never was. */
+export const insteadOf = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), indexOf(s, named)]
+
 /** The step that follows this one. Nothing: the exercise is over. */
 export function stepAfter(s: Scenario, step: number, intent?: string): number | undefined {
   const { next, comeBack } = s.exercise.steps[step]!

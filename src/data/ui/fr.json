@@ -167,7 +167,7 @@
   "optional": "facultatif",
   "weather": "Météo",
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
-  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "refused": "Refusé" },
+  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
   "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",

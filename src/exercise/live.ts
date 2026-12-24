@@ -12,7 +12,7 @@ import { announce, announcedAfter, choicesOf, firstStep, intentsOf, isFork, know
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, mustWait, type Blocker } from './spacing'
-import { nextCall, turnNow, turnProblem } from './traffic'
+import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
@@ -172,6 +172,8 @@ const wholeScript = (s: Scenario, session: LiveSession) => script(s, wholeRouteO
 
 export function startLive(s: Scenario): LiveSession {
   const flight = startState(s)
+  // Without the weather, they would tell which runway is in use: the pilot has to listen for it.
+  const before = s.weatherKnown ? lastCallsOfEach(s) : []
   return talk(s, {
     phase: 'flying',
     flight,
@@ -183,7 +185,7 @@ export function startLive(s: Scenario): LiveSession {
     lineIndex: 0,
     late: false,
     tried: false,
-    log: [],
+    log: before.map(({ callsign, text, t }) => ({ who: 'other', callsign, text, line: -1, passed: false, t })),
     faults: [],
     heardT: 0,
     slips: [],

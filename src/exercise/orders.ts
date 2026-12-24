@@ -23,14 +23,26 @@ const downwindLine = (s: Scenario, spacingM: number): Orders['lateral'] => ({
   mode: 'line', axis: { ...fromAxis(s.world.runway, 0, spacingM * s.circuitSign), deg: norm360(s.world.runway.deg + 180) },
 })
 
+/** A flight lands on the hot side of the runway, away from the exits, and leaves by the cold side: this far from the centre line. */
+const HOT_SIDE_M = 12
+const landingLine = (s: Scenario): Orders['lateral'] => ({
+  mode: 'line', axis: s.wingmen ? { ...fromAxis(s.world.runway, 0, -HOT_SIDE_M * s.apronSign), deg: s.world.runway.deg } : s.world.runway,
+})
+
+/** The half turn of a fan break: nobody aims for a line, the bank decides. */
+export const fanTurn = (s: Scenario, before: Orders, bankDeg: number): Orders => ({
+  ...before, bankDeg, lateral: { mode: 'track', deg: norm360(s.world.runway.deg + 180), turn: s.circuitSign === 1 ? 'right' : 'left' },
+})
+
 function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): Orders['lateral'] {
   const { runway } = s.world
   const turn = s.circuitSign === 1 ? 'right' : 'left'
   const quarter = 90 * s.circuitSign
   switch (leg) {
     case 'upwind':
-    case 'final':
       return { mode: 'line', axis: runway }
+    case 'final':
+      return landingLine(s)
     case 'crosswind':
       return { mode: 'track', deg: norm360(runway.deg + quarter), turn }
     case 'downwind':
@@ -40,12 +52,15 @@ function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): O
   }
 }
 
-/** The way there along the taxiway, from the apron or from an exit of the runway. */
-function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData, { do: 'taxi' }>['to']): Point[] {
+/** The way there along the taxiway, from the apron or from an exit of the runway. `standM`: from the usual parking place. */
+export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData, { do: 'taxi' }>['to'], standM = 0): Point[] {
   const place = places(s)
   const { along } = onAxis(s.world.runway, state)
   const start = [{ x: state.x, y: state.y }, place.at(along, s.exercise.ground?.value.taxiwayM ?? 0)]
-  if (to === 'parking') return [...start, place.parkingTurn, place.parking]
+  if (to === 'parking') {
+    const beside = (p: Point) => fromAxis({ ...p, deg: s.world.runway.deg }, standM, 0)
+    return [...start, beside(place.parkingTurn), beside(place.parking)]
+  }
   return to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd]
 }
 
@@ -104,6 +119,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       if (!breakTurn) throw new Error(`No break for ${s.aircraft.id}`)
       return { ...before, bankDeg: breakTurn.value.bankDeg, lateral: downwindLine(s, breakTurn.value.spacingM) }
     }
+    case 'fanBreak':
+      if (!s.aircraft.fanBreak) throw new Error(`No fan break for ${s.aircraft.id}`)
+      return fanTurn(s, before, s.aircraft.fanBreak.value.leadBankDeg)
+    case 'lastTurn':
+      return { ...before, bankDeg: order.tight && s.aircraft.fanBreak?.value.lastTurnBankDeg, lateral: landingLine(s) }
     case 'turn': {
       const sign = order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
       const deg = norm360(state.headingDeg + sign * order.byDeg)
@@ -130,7 +150,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'level':
       return { ...before, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }
     case 'descend':
-      return { ...before, vertical: { mode: 'altitude', ft: s.world.elevationFt, fpm: order.fpm } }
+      return { ...before, vertical: { mode: 'altitude', ft: s.world.elevationFt + (order.toHeightFt ?? 0), fpm: order.fpm } }
     case 'land':
       return { ...before, power: 'rollout', vertical: { mode: 'land' } }
     case 'brake':

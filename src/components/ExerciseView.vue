@@ -212,7 +212,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
     </FlightDisplay>
 

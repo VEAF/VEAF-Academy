@@ -325,7 +325,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :detours="view.detours" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam">
       <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
     </FlightDisplay>
 

@@ -36,7 +36,7 @@ export function flyPerfectly(s: Scenario, atDecision?: (session: Session) => voi
  */
 export function circuitCorners(s: Scenario): [Point, Point, Point, Point] {
   // A lap from the parking, alone: an arrival comes from much further.
-  const along = flyPerfectly({ ...s, start: 'parking', others: [] }).trail.map((p) => inCircuit(s, p).along)
+  const along = flyPerfectly({ ...s, start: 'parking', others: [], wingmen: 0 }).trail.map((p) => inCircuit(s, p).along)
   const [far, near] = [Math.max(...along), Math.min(...along)]
   const corner = (a: number, out: number) => fromAxis(s.world.runway, a, out * s.circuitSign)
   return [corner(far, 0), corner(far, s.spacingM), corner(near, s.spacingM), corner(near, 0)]

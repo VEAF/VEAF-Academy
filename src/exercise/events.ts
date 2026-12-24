@@ -10,6 +10,8 @@ const JOINING_DEG = 30
 const LANDING_DEG = 15
 /** The usual slope of a final. */
 const SLOPE_DEG = 3
+/** Height of that slope at this place, `along` the runway from its threshold. */
+export const slopeHeightFt = (along: number) => ((TOUCHDOWN_M - along) * Math.tan((SLOPE_DEG * Math.PI) / 180)) / FT_TO_M
 /** Out of the downwind leg by that much: the turn to the base leg has begun. */
 const TURNING_DEG = 15
 /** A pilot calls the base leg while reaching the turn. */
@@ -129,7 +131,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < turnRadius(state.speedKt, s.world.performance.bankDeg) * 0.75
     case 'descentPoint':
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && Math.abs(out) < 100 &&
-        height * FT_TO_M >= (TOUCHDOWN_M - along) * Math.tan((SLOPE_DEG * Math.PI) / 180)
+        height >= slopeHeightFt(along)
     case 'finalEstablished':
       return onLeg(s, state, 0) && along < 0 && Math.abs(out) < 30
     case 'shortFinal':
@@ -181,5 +183,9 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -INITIAL_M && Math.abs(out) < 300
     case 'breakPoint':
       return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
+    case 'overMidfield':
+      return onLeg(s, state, 0, LANDING_DEG) && along >= s.runwayLengthM / 2 && Math.abs(out) < 300
+    case 'lastTurn':
+      return onLeg(s, state, 180) && -along >= (s.aircraft.fanBreak?.value.finalNm ?? Infinity) * NM_TO_M
   }
 }

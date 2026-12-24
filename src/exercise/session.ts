@@ -12,6 +12,7 @@ import { sentence, startState, type Scenario } from './scenario'
 import { busy, forcedIntent, giveWay } from './spacing'
 import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
+import { flyWing, startWing, wingDone, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -49,6 +50,7 @@ interface Checkpoint {
   trail: TrailPoint[]
   log: readonly Said[]
   detours: readonly Detour[]
+  wing: readonly Wingman[]
 }
 
 export type Phase =
@@ -78,6 +80,8 @@ export interface Session extends Announced {
   log: readonly Said[]
   /** What the others do because of the pilot. */
   detours: readonly Detour[]
+  /** The wingmen of the pilot. Alone: empty. */
+  wing: readonly Wingman[]
   phase: Phase
   /** While flying: what comes next. */
   next: 'decision' | 'radio' | 'end'
@@ -121,6 +125,7 @@ export function startSession(s: Scenario): Session {
     said: {},
     log: callsBefore(s).map(ofOther),
     detours: [],
+    wing: startWing(s, flight, startOrders(s)),
     phase: 'flying',
     next: 'decision',
     flight,
@@ -152,7 +157,7 @@ function settle(s: Scenario, session: Session): Session {
   const step = currentStep(s, session)
   if (session.next === 'end') {
     const over = !s.exercise.endsAt || stepBack(s, session.route[session.stepIndex]!) !== undefined || reached(s, session.flight, session.orders, s.exercise.endsAt)
-    return over ? { ...session, phase: 'finished' } : session
+    return over && wingDone(session.wing) ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
@@ -225,12 +230,17 @@ export function isMoving(s: Scenario, session: Session): boolean {
 export function tick(s: Scenario, session: Session): Session {
   if (!isMoving(s, session)) return session
   const flight = fly(session.flight, session.orders, s.world)
-  const way = giveWay(s, session.detours, flight, session.orders)
+  const flown = flyWing(s, session.wing, { flight, orders: session.orders })
+  const { wing } = flown
+  const way = giveWay(s, session.detours, flight, session.orders, wing)
   const detours = way ? [...session.detours, way.detour] : session.detours
-  const said: Said[] = way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t }] : []
-  const call = nextCall(s, session.flight.t, flight, detours)
+  const said: Said[] = [
+    ...flown.says.map((x): Said => ({ ...x, who: 'other', t: flight.t })),
+    ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),
+  ]
+  const call = nextCall(s, session.flight.t, flight, detours, wing)
   const log = call || said.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : [])] : session.log
-  return settle(s, { ...session, flight, log, detours, trail: extendTrail(session.trail, session.flight, flight) })
+  return settle(s, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
 }
 
 /** Longest time between two decisions, in simulated seconds. Beyond that, the data are wrong. */
@@ -258,7 +268,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   if (session.phase !== 'decision') return session
   const option = currentStep(s, session).options.find((o) => o.id === optionId)
   if (!option) throw new Error(`No option ${optionId}`)
-  const { flight, trail, log, detours } = session
+  const { flight, trail, log, detours, wing } = session
   const orders = giveOrders(s, flight, session.orders, option.orders, session.intent)
   if (option.correct) {
     return settle(s, { ...session, orders, pending: option.then, phase: 'flying', next: 'radio' })
@@ -270,7 +280,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
     mistake: {
       optionId,
       untilT: flight.t + (option.showForS ?? 30),
-      resume: { flight, orders: session.orders, trail, log, detours },
+      resume: { flight, orders: session.orders, trail, log, detours, wing },
     },
     scores: countError(session, 'actionErrors'),
   }

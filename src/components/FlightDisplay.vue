@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { knowsRunway, readsChart, seesWind, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
-import { othersAt, type Detour } from '../exercise/traffic'
+import { othersAt, type Detour, type OtherNow } from '../exercise/traffic'
+import { wingCallsign, type Wingman } from '../exercise/wingmen'
 import type { FlightState } from '../sim/flight'
 import type { Point } from '../sim/geo'
 import { ui } from '../ui'
@@ -24,8 +25,13 @@ const props = defineProps<{
   mistakeFrom?: number
   /** Where the others left their laps: real-time mode only. */
   detours?: readonly Detour[]
+  wing?: readonly Wingman[]
 }>()
-const others = computed(() => othersAt(props.scenario, props.flight.t, props.detours))
+const others = computed((): (OtherNow & { close?: boolean })[] => [
+  ...othersAt(props.scenario, props.flight.t, props.detours),
+  // Beside the leader, the names would cover each other.
+  ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, close: x.phase === 'formation' })),
+])
 </script>
 
 <template>

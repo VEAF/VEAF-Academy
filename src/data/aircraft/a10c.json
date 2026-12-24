@@ -21,6 +21,13 @@
       "toValidate": "Le vent arrière passe à 2 NM : le schéma de break du cours VEAF indique 1,5 à 2 NM. L'inclinaison de 45° est choisie pour l'exercice. La limite de 30° de la VEAF vaut pour le circuit : à confirmer pour le break."
     }
   },
+  "fanBreak": {
+    "value": { "leadBankDeg": 55, "wingBankDeg": 40, "lastTurnBankDeg": 45, "finalNm": 1, "finalHeightFt": 300, "descentFpm": 1200 },
+    "ref": {
+      "source": "veaf-a10", "where": "Break d'une patrouille : 55° pour le premier de chaque paire, 40° pour le second, ailes à plat à 1 NM et 300 ft", "match": "adapted",
+      "note": "L'inclinaison de 45° dans le dernier virage et la descente à 1 200 ft/min sont choisies pour l'exercice : à 30°, l'avion dépasserait l'axe. À valider."
+    }
+  },
   "phases": {
     "takeoff": {
       "value": { "speedKt": 135, "flapsDeg": 7, "gearDown": true },

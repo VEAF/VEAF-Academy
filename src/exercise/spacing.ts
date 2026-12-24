@@ -12,6 +12,7 @@ import { TURN_ROOM } from './orders'
 import { inCircuit, phaseOf, type Scenario } from './scenario'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
+import type { Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
 export type Where = 'upwind' | 'crosswind' | 'downwind' | 'base' | 'final' | 'runway'
@@ -144,10 +145,24 @@ function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState, orders: Order
 }
 
 /**
+ * The same for a wingman. The flight counts as one: nobody comes between two of its aircraft, so the downwind leg is
+ * taken until the last one leaves it, and the base leg from the moment the next one may turn there.
+ */
+function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boolean {
+  if (phase === 'straight' || phase === 'break') return true
+  // Beside the leader: the place of the leader counts.
+  if (phase === 'formation') return false
+  if (phase === 'crosswind' || phase === 'downwind') return leg === 'downwind' || beforeTurn(s, 'base', flight) <= LOOK_S
+  if (leg === 'downwind') return false
+  if (phase !== 'final') return phase === 'base'
+  return (toGo(s, flight) ?? 0) / speedOf(flight) > BASE_S + LEAVING_S
+}
+
+/**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
  * circuit, and looks again. Who is on a leg never waits for who is behind, so nobody waits for ever.
  */
-export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders): { detour: Detour; says?: string } | undefined {
+export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = []): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {
     const delays = detour === 'delay'
@@ -163,7 +178,7 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
     }
     if (!before) continue
     const { leg, from } = before
-    if (pilotHas(s, leg, pilot, orders, callsign, detours)) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
+    if (pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }
   }
   return undefined

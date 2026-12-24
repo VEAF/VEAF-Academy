@@ -56,6 +56,8 @@ export interface FullTurn extends Circle {
 export interface Orders {
   lateral:
     | { mode: 'track'; deg: number; turn?: 'left' | 'right' }
+    /** The nose there, whatever the wind: beside another aircraft, in the same air. */
+    | { mode: 'heading'; deg: number }
     | { mode: 'line'; axis: Axis }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
     | { mode: 'path'; points: Point[] }
@@ -211,7 +213,7 @@ function aroundPlace(state: FlightState, { turn, first, ...last }: Omit<Orbit, '
 }
 
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
-  if (orders.lateral.mode === 'track') return orders.lateral.deg
+  if (orders.lateral.mode === 'track' || orders.lateral.mode === 'heading') return orders.lateral.deg
   if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : radius).deg
   if (orders.lateral.mode === 'orbit') return aroundPlace(state, orders.lateral)
   if (orders.lateral.mode === 'fullTurn') {
@@ -229,7 +231,7 @@ function turn(state: FlightState, orders: Orders, world: World): number {
   const v = Math.max(state.speedKt * KT_TO_MS, 1)
   const radius = v / ((rate * Math.PI) / 180)
   const track = wantedTrack(state, orders, radius)
-  const heading = state.onGround ? track : headingForTrack(track, state.speedKt, world.wind)
+  const heading = state.onGround || orders.lateral.mode === 'heading' ? track : headingForTrack(track, state.speedKt, world.wind)
   let delta = turnTo(state.headingDeg, heading)
   // A forced side only matters for a real turn: near the target, take the short way.
   if (orders.lateral.mode === 'track' && Math.abs(delta) > 20) {

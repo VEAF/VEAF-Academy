@@ -23,6 +23,9 @@
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de la carte VAC, à l'altitude qu'elle autorise. À vous de trouver ceux de la piste en service.",
+    "wingmen": "Vos ailiers",
+    "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
+    "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille jusqu'au break. Le fan break se fait avec des ailiers, dans un circuit vide.",
     "traffic": "Autres avions",
     "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" }
   },

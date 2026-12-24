@@ -15,6 +15,7 @@ import { inCircuit, planeNames, type Scenario } from './scenario'
 import { busy, giveWay } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
+import type { Wingman } from './wingmen'
 
 /** One mistake of another aircraft. */
 export interface Slip {
@@ -103,8 +104,11 @@ const legs: Leg[] = ['downwind', 'base', 'final']
  * Not the helicopter: nobody has anything to answer to it.
  * Nobody yet: somebody who may be there.
  */
+/** One of the wingmen of the pilot. */
+const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.callsign.short.split(' ')[0]
+
 export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
-  const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short)?.callsign ?? s.others[0]?.callsign.short
+  const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short && !isMine(s, x.callsign))?.callsign ?? s.others[0]?.callsign.short
   return last ?? `${planeNames.find((x) => !s.callsign.short.startsWith(`${x.short} `))!.short} 1`
 }
 
@@ -224,7 +228,7 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
 /** The words of a call that belongs to the step with these orders, for another aircraft. */
 function callOf(s: Scenario, callsign: string, does: (order: OrderData) => boolean, intent?: string): string {
   const step = s.exercise.steps.find((x) => x.options.some((o) => o.correct && o.orders.some(does)))!
-  const line = s.texts.steps[step.id]!.radio!.find((x) => x.who === 'pilot')!
+  const line = s.rawTexts.steps[step.id]!.radio!.find((x) => x.who === 'pilot')!
   const words = line.elements.map((e) => ('text' in e ? e.text : (e.choices.find((c) => c.intent === intent) ?? e.choices[0]!).text))
   return s.fill(withTurn(`${words.join(', ')}.`), { callsign })
 }
@@ -280,8 +284,8 @@ function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
 const LONG_CLIMB_M = 4 * NM_TO_M
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
-export function moveOthers<T extends OthersState & { orders: Orders }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
-  const way = giveWay(s, state.detours, flight, state.orders)
+export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[] }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
+  const way = giveWay(s, state.detours, flight, state.orders, state.wing)
   if (way) {
     const { detour, says } = way
     return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }

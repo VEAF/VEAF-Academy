@@ -21,7 +21,8 @@ const props = defineProps<{
   /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
-  others: OtherNow[]
+  /** `close`: beside the pilot, without its name. */
+  others: (OtherNow & { close?: boolean })[]
   /** The pilot is, or has been, above the airfield. */
   windsock: boolean
   /** The approach chart is shown. */
@@ -199,12 +200,12 @@ const TAXIWAYS_SCALE = 0.05
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
 
-      <g v-for="{ callsign, flight: o, helicopter } in others" :key="callsign" :transform="`translate(${view.px(o).x} ${view.px(o).y})`">
+      <g v-for="{ callsign, flight: o, helicopter, close } in others" :key="callsign" :transform="`translate(${view.px(o).x} ${view.px(o).y})`">
         <g :transform="`rotate(${o.headingDeg}) scale(0.8)`" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round">
           <path :d="helicopter ? HELICOPTER : PLANE" />
           <path v-if="helicopter" :d="BLADES" />
         </g>
-        <text y="26" class="chart-text">{{ callsign }}</text>
+        <text v-if="!close" y="26" class="chart-text">{{ callsign }}</text>
       </g>
       <g :transform="`translate(${plane.x} ${plane.y}) rotate(${flight.headingDeg})`">
         <path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />

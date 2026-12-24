@@ -16,6 +16,7 @@ import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
+import { flyWing, startWing, wingDone, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -128,6 +129,8 @@ export interface LiveSession extends OthersState, Announced {
   onAir?: Transmission
   log: Transmission[]
   faults: Fault[]
+  /** The wingmen of the pilot. Alone: empty. */
+  wing: readonly Wingman[]
   /** The other aircraft have been heard, or not, up to this second. */
   heardT: number
 }
@@ -190,6 +193,7 @@ export function startLive(s: Scenario): LiveSession {
     heardT: 0,
     slips: [],
     detours: [],
+    wing: startWing(s, flight, startOrders(s)),
     owed: [],
   })
 }
@@ -230,7 +234,9 @@ export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit
 export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
   const flight = fly(session.flight, session.orders, s.world)
-  const flown = { ...session, flight, trail: extendTrail(session.trail, session.flight, flight) }
+  const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders })
+  const owed = says.length ? [...session.owed, ...says] : session.owed
+  const flown = { ...session, flight, wing, owed, trail: extendTrail(session.trail, session.flight, flight) }
   return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route)), fast))
 }
 
@@ -309,7 +315,7 @@ function atTheEnd(s: Scenario, session: LiveSession): boolean {
   const step = session.route[session.stepIndex]!
   if (stepAfter(s, step, session.intent) !== undefined) return false
   if (stepBack(s, step) !== undefined) return true
-  return !s.exercise.endsAt || (session.ordered && reached(s, session.flight, session.orders, s.exercise.endsAt))
+  return !s.exercise.endsAt || (wingDone(session.wing) && session.ordered && reached(s, session.flight, session.orders, s.exercise.endsAt))
 }
 
 /** Every message is passed: the pilot has nothing left to do but look at the aircraft. */
@@ -429,7 +435,7 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
   // The pilot has to answer: whoever has a call to make waits.
   if (session.slip) return undefined
   const pilot = pilotNow(s, session)
-  const call = nextCall(s, Math.max(session.heardT, flight.t - STALE_S), flight, session.detours)
+  const call = nextCall(s, Math.max(session.heardT, flight.t - STALE_S), flight, session.detours, session.wing)
   if (call) {
     const slip = slipOf(s, call, pilot, session.putOff)
     const heard = { ...session, heardT: call.t }

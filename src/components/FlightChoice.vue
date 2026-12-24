@@ -7,7 +7,8 @@ const start = defineModel<Wishes['start']>('start', { required: true })
 const from = defineModel<Wishes['from']>('from', { required: true })
 const traffic = defineModel<Wishes['traffic']>('traffic', { required: true })
 const points = defineModel<'off' | 'on'>('points', { required: true })
-defineProps<{ hasPoints: boolean }>()
+const wingmen = defineModel<'0' | '1' | '3'>('wingmen', { required: true })
+defineProps<{ hasPoints: boolean; hasWingmen: boolean }>()
 </script>
 
 <template>
@@ -32,6 +33,13 @@ defineProps<{ hasPoints: boolean }>()
       </select>
     </label>
   </div>
+  <label v-if="hasWingmen && start === 'arrival'" class="mb-5 block">
+    <span class="mb-1 block font-bold">{{ ui.flight.wingmen }}</span>
+    <select v-model="wingmen" class="field">
+      <option v-for="(text, x) in ui.flight.wing" :key="x" :value="x">{{ text }}</option>
+    </select>
+    <span class="mt-1 block text-sm text-ink-soft">{{ ui.flight.wingmenHint }}</span>
+  </label>
   <label v-if="hasPoints" class="option mb-5">
     <input v-model="points" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
     <span><strong>{{ ui.flight.points }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.pointsHint }}</span></span>

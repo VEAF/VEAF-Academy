@@ -386,7 +386,7 @@ La place dans le circuit et ce qui suit une direction sont aussi des morceaux à
 | Solution | Fichiers des deux exercices |
 |---|---|
 | Avant, avec un seul indicatif pour le pilote | 510 (11,4 Mo) |
-| La patrouille et le numéro à part (retenue) | 494 (8 Mo) |
+| La patrouille et le numéro à part (retenue) | 480 (7,9 Mo) |
 | Un son par indicatif complet, soit 72 | environ 600 |
 
 Couper aussi le reste de la phrase à chaque virgule donnerait environ 340 fichiers, mais une phrase plus hachée.

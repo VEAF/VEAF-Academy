@@ -177,19 +177,19 @@ function isLinedUp(s: Scenario, state: FlightState): boolean {
   return along <= -INITIAL_M && Math.abs(out) < LINED_UP.m && off < LINED_UP.deg
 }
 
-/** The second when this way brings the aircraft along the runway line, before the initial point. Nothing: not before that second, or through the control zone. */
-function linesUpAt(s: Scenario, state: FlightState, points: Point[], beforeT = state.t + LONGEST_S): number | undefined {
+/** Does this way bring the aircraft along the runway line before the initial point, without coming back through the control zone? */
+function linesUp(s: Scenario, state: FlightState, points: Point[]): boolean {
   const orders = levelAlong(s, state, points)
   // From above the airfield, the aircraft begins there: it must not come back.
   let hasLeft = false
-  for (let now = state; now.t < beforeT; now = fly(now, orders, s.world)) {
-    if (isLinedUp(s, now)) return now.t
+  for (let now = state; now.t < state.t + LONGEST_S; now = fly(now, orders, s.world)) {
+    if (isLinedUp(s, now)) return true
     // The way in through a reporting point is free: the others know that the pilot is there.
     const there = s.points || !s.zone ? inCircuit(s, now).along > 0 : inside(s.zone.corners, now)
-    if (there && hasLeft) return undefined
+    if (there && hasLeft) return false
     hasLeft ||= !there
   }
-  return undefined
+  return false
 }
 
 /** The second when this way brings the aircraft to the initial point. */
@@ -213,19 +213,17 @@ const descentS = (s: Scenario, state: FlightState): number =>
 export const atInitialDescent = (s: Scenario, state: FlightState, { lateral }: Orders): boolean =>
   lateral.mode === 'path' && state.t >= (lateral.arriveT ?? Infinity) - descentS(s, state)
 
+const lengthOf = (points: Point[]) => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y), 0)
+
 /** The way there from here. It goes around the circuit, never through it. `named`: what the pilot announced. */
 export function wayTo(s: Scenario, state: FlightState, place: Place, named?: string): Point[] {
   if (place === 'initialAgain') return wayAround(s, state)
   const usual = usualWay(s, state, place, named)
-  if (place !== 'initial' || linesUpAt(s, state, usual) !== undefined) return usual
-  // Too short to be along the runway at the initial point: the soonest of the longer ways.
+  if (place !== 'initial' || linesUp(s, state, usual)) return usual
+  // Too short to be along the runway at the initial point: the shortest of the longer ways.
   const ways = MEETS_M.flatMap((x) => ASIDE_M.map((aside) => [{ x: state.x, y: state.y }, ...(aside ? [at(s, x, aside)] : []), at(s, x, 0), at(s, 0, 0)]))
-  let best: { points: Point[]; t: number } | undefined
-  for (const points of ways) {
-    const t = linesUpAt(s, state, points, best?.t)
-    if (t !== undefined) best = { points, t }
-  }
-  return best?.points ?? usual
+  // Each try flies the whole way: too long for one image if they were all compared.
+  return ways.toSorted((a, b) => lengthOf(a) - lengthOf(b)).find((points) => linesUp(s, state, points)) ?? usual
 }
 
 /** The way back to the initial point turns after the end of the runway, then this far before the threshold: there is time to line up. */

@@ -83,13 +83,16 @@ it('says runways and directions digit by digit, also at the start of a sentence'
 
 it('has every announcement of both runways, written for the voice', () => {
   const spoken = everyRunway('auto-information').flatMap(allSpokenLines).map((line) => line.spoken)
-  for (const runway of ['zéro sept', 'deux cinq']) {
+  for (const runway of ['zéro sept', 'vingt-cinq']) {
     expect(spoken).toContain(`Finale ${runway}, pour un toucher.`)
     expect(spoken).toContain(`Finale ${runway}, pour un complet.`)
     expect(spoken).toContain(`Finale ${runway}.`)
   }
   expect(spoken).toContain('Un A dix au parking, bonjour.')
-  expect(spoken).toContain('Vent arrière deux cinq, pour un toucher.')
+  expect(spoken).toContain('Vent arrière vingt-cinq, pour un toucher.')
+  // The use of this airfield only: elsewhere, digit by digit.
+  expect(spoken.filter((text) => /deux cinq/i.test(text))).toEqual([])
+  expect(soundOf(loadScenario('tour-de-piste'), { who: 'pilot', text: 'Piste 25.' })).toMatchObject({ spoken: 'Piste deux cinq.' })
   expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
 })
 

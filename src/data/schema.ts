@@ -93,6 +93,8 @@ export const airfieldSchema = z.strictObject({
   station: text,
   /** How the synthetic voice must read it, when it gets the name wrong. */
   stationSpoken: text.optional(),
+  /** The runways that are not said digit by digit there: what the voice says. */
+  runwaysSpoken: sourced(z.record(text, text)).optional(),
   elevationFt: sourced(z.number()),
   /** Added to a magnetic direction to get the true one. */
   magneticVariationDeg: sourced(z.number()),

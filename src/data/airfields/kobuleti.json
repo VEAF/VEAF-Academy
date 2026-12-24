@@ -3,6 +3,7 @@
   "name": "Kobuleti",
   "station": "Kobuleti",
   "stationSpoken": "Kobouléti",
+  "runwaysSpoken": { "value": { "25": "vingt-cinq" }, "ref": { "source": "veaf-radio", "where": "Piste 25 à Kobuleti : « vingt-cinq », et pas « deux cinq »", "match": "exact" } },
   "elevationFt": { "value": 59, "ref": { "source": "dcs-kobuleti", "where": "GND 01 : ELEV 59 ft (18 m)", "match": "exact" } },
   "magneticVariationDeg": { "value": 6, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : VAR 6° E (2010)", "match": "exact", "note": "La carte annonce la piste au 064°. L'axe relevé sur ses seuils est au 076° vrai, soit 070° avec cette déclinaison : l'écart de 6° vient sans doute du nord de la grille DCS. La déclinaison de DCS dépend aussi de la date de la mission." } },
   "towerMhz": { "value": 133.0, "ref": { "toValidate": "133,0 MHz en VHF est la fréquence de la tour, sur la carte DCS (VAD 01). La fréquence à utiliser en auto-information reste à confirmer." } },

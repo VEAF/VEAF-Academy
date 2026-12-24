@@ -35,10 +35,10 @@ export const CLICKS = { press: 'ptt-press-radio.mp3', release: 'ptt-release-radi
 const digits = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
 const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)]).join(' ')
 
-/** Runways and directions are said digit by digit. A comma keeps the two numbers of the wind apart. */
-const spell = (text: string, runways: string[]) =>
+/** Runways and directions are said digit by digit, except the runways with another use in `known`. A comma keeps the two numbers of the wind apart. */
+const spell = (text: string, runways: string[], known: Record<string, string> = {}) =>
   text
-    .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), digitByDigit)
+    .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? digitByDigit(x))
     .replace(/\d{3}(?= degrés)/g, digitByDigit)
     .replace(/degrés (?=\d)/, 'degrés, ')
     // « 1 100 ft »
@@ -57,7 +57,7 @@ function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLi
     [station]: stationSpoken,
     ...s.exercise.spoken,
   }).reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
-  return { who, text, spoken: spell(said, [s.runway, s.otherRunway]) }
+  return { who, text, spoken: spell(said, [s.runway, s.otherRunway], s.airfield.runwaysSpoken?.value) }
 }
 
 /** A piece is said like a short sentence. The same words share one sound, capital letter or not. */

@@ -183,6 +183,7 @@ Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 - **Vitesses** : 200 kt en début de vent arrière, 180 kt une fois le train et les volets sortis, 180 kt en base, 140 kt en finale.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
 - **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer », avec la prononciation américaine. Un avion seul n'a pas de numéro. Avec des ailiers, « Archer » est la patrouille, « Archer leader » l'avion de tête, et les ailiers sont « Archer 2 » à « Archer 4 » : voir « Les ailiers et le break ».
+- **Piste 25** : à Kobuleti, elle se dit « vingt-cinq » dans tous les messages (usage de la VEAF). La 07 reste « zéro sept ». Le texte affiché garde les chiffres. Dans l'exercice avec la tour, la 25 se dit « deux cinq ».
 - **Forme du circuit** : un rectangle, avec une vraie ligne droite en vent traversier et en base.
 - **Hauteur du circuit** : toujours 1 000 ft au-dessus du sol, soit 1 060 ft d'altitude à Kobuleti. La carte de DCS écrit 1500.
 - **Inclinaison** : 30° au maximum. Un demi-tour à 200 kt prend donc environ 2 NM.

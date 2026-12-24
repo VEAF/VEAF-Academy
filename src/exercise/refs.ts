@@ -35,6 +35,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     { about: `${f.name} : piste`, ref: f.runway.ref },
+    ...(f.runwaysSpoken ? [{ about: `${f.name} : piste dite ${Object.entries(f.runwaysSpoken.value).map(([name, said]) => `« ${said} » (${name})`).join(', ')}`, ref: f.runwaysSpoken.ref }] : []),
     { about: `${f.name} : déclinaison magnétique, ${f.magneticVariationDeg.value}°`, ref: f.magneticVariationDeg.ref },
     { about: `${f.name} : fréquence de la tour, ${f.towerMhz.value.toFixed(3).replace('.', ',')}`, ref: f.towerMhz.ref },
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },

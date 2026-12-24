@@ -18,7 +18,7 @@
   "arrival": {
     "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35, "descentFpm": 2500, "points": { "startNm": 20, "overZoneFt": 500, "instead": { "arrival": "entry-point", "leave": "exit-point" } } },
     "ref": {
-      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 20 NM et ne dépasse pas l'altitude de la carte. La verticale se fait à 3 000 ft MSL, au-dessus du plafond de la zone : altitude donnée par la VEAF. La descente vers l'initial, à 2 500 ft/min, est calculée pour finir à l'initial."
+      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par la VEAF, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 20 NM et ne dépasse pas l'altitude de la carte. La verticale se fait à 3 000 ft MSL, au-dessus du plafond de la zone : altitude donnée par la VEAF. La descente vers l'initial, à 2 500 ft/min, est calculée pour finir à l'initial. Pour un break par les points de report, l'avion suit la route de la carte VAC jusqu'à l'axe : demande de la VEAF. Le virage vers l'axe, à 45° d'inclinaison, est choisi pour l'exercice."
     }
   },
   "flights": {

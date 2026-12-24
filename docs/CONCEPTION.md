@@ -51,6 +51,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 
 | Mode | Déroulement | En cas d'erreur |
 |---|---|---|
+| Leçon | L'app vole et parle à la place du pilote. Elle s'arrête aux moments importants pour expliquer | Le pilote ne joue pas |
 | Entraînement | Schéma figé à chaque décision, ou sans arrêt. L'avion continue de voler pendant les messages radio | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
 | Examen blanc | Sans arrêt | Bilan à la fin |
 | Examen | Sans arrêt | Réussi, il inscrit « théorie acquise » ; l'instructeur valide ensuite en vol |
@@ -706,6 +707,40 @@ Un avion qui ne les a pas ne propose pas le break : aujourd'hui, seul l'A-10C le
 - Après un break, il remet les gaz si l'avion devant lui est encore trop près.
 - La patrouille est dans l'état du vol : la barre de temps et « Réessayer » la ramènent aussi.
 - Les phrases dont la forme vient de l'app sont à valider : `npm run to-validate` en donne la liste.
+
+### La leçon : ce qui est décidé
+
+Demande de David : un mode pour découvrir une procédure avant d'être interrogé, où « on ne joue pas, on regarde ».
+Il sert aussi à un instructeur qui projette la leçon et la commente.
+
+- La leçon est le premier mode proposé, avant « Pas à pas ».
+- L'app vole et dit les bonnes phrases, avec les voix et le journal radio des autres modes.
+- À chaque moment important, le vol se fige. Une explication courte dit ce qu'on fait, ce qu'on dit et pourquoi. L'endroit concerné est mis en valeur sur la carte.
+- « Continuer » relance le vol.
+- La barre de temps permet de revenir en arrière, ou de sauter à une étape.
+- À la fin, « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
+- Les conditions sont fixées d'avance : une leçon montre toujours la même chose.
+- Les explications sont écrites, pas lues à voix haute.
+- Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée en circuit et le break à quatre.
+- Le Cessna avec la tour viendra plus tard. Le fan break aura sa propre leçon, dans son lot.
+
+### La leçon : comment c'est fait
+
+Ces choix restent à valider, comme tous les textes des leçons.
+
+- **Une leçon est un fichier** de `src/data/lessons` : le vol, ce que l'app annonce, et les pauses. En ajouter une ne demande pas de code.
+- **Le moteur** est celui du temps réel (`live.ts`). `lesson.ts` y ajoute seulement les pauses et les messages dits à la place du pilote.
+- **Une pause** est accrochée à une étape de l'exercice, jamais à une seconde : juste avant le message (`call`), juste après (`said`), ou quand l'avion arrive à un endroit (`now`, ou un autre événement du vol).
+- **Le vol ne se fige jamais au milieu d'une phrase** : la pause attend la fin du message.
+- **La phrase affichée** avant un message vient de l'exercice. Elle n'est pas écrite dans la leçon, donc elle est toujours celle que l'app va dire.
+- **L'app parle au bon endroit** : elle n'utilise pas l'avance permise au pilote sur certains messages.
+- **La barre de temps** a une case par pause. Au départ, l'app vole d'avance toute la leçon, en 0,1 à 0,2 seconde. Les cases et les marqueurs montrent donc aussi la suite.
+- **Se déplacer sur la barre** arrête le vol à cet endroit. « Continuer » le fait repartir de là.
+- **La durée des phrases** dépend des voix, et le vol en dépend un peu. La place sur la barre se calcule donc avec ce qui est déjà fait et le chemin parcouru, pas avec l'heure.
+- **La vitesse** se règle à ×1, ×5 ou ×10. Les phrases passent toujours en entier, à ×1.
+- **Les trois vols** se font en piste 07, avec un vent du 080° à 8 kt, sans autre avion. Les deux arrivées viennent du sud, du côté du circuit.
+- **L'indicatif** est celui des réglages.
+- **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
 
 ### Choix par défaut, à changer si besoin
 

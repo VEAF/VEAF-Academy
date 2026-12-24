@@ -721,9 +721,9 @@ export function lineOf(s: Scenario, { step, nth }: LineId): PilotLine {
 // --- A flight without a mistake --------------------------------------------------------------------
 
 /** How long a sentence lasts when nobody listens to it, in seconds. */
-const SENTENCE_S = 4
+export const SENTENCE_S = 4
 /** Longer than any exercise, in seconds of flight. Beyond that, the data are wrong. */
-const PATIENCE_S = 3600
+export const PATIENCE_S = 3600
 
 /** Would the next message be right at this instant, and is it worth saying? */
 export function readyToTalk(s: Scenario, session: LiveSession): boolean {
@@ -742,6 +742,12 @@ export function dueIntent(s: Scenario, session: LiveSession): string | null | un
   return (line && forcedIntent(s, stepAt(s, route, line.stepIndex), session.flight, session.orders, session.detours)) ?? session.intent
 }
 
+/** What the app says now in place of the pilot. `intent`: what it announces, where the message lets it choose. */
+export function nextWords(s: Scenario, session: LiveSession, intent = dueIntent(s, session)): Message {
+  const line = lineNow(s, session)
+  return rightMessage(s, line, intent, turnNow(s, line, session.flight, session.detours))
+}
+
 /** Flies the rest of the exercise, and passes each message as soon as it is due. */
 export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: LiveSession) => void): LiveSession {
   const now = (next: LiveSession) => {
@@ -754,10 +760,8 @@ export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: L
     const said = session.onAir
     if (said && session.flight.t - said.t >= SENTENCE_S) now(lineOver(s, session))
     else if (!said && session.slip && !session.slip.lenient) now(reply(s, session, rightReply(s, session.slip, session.flight), true))
-    else if (!said && session.openSinceT !== undefined && readyToTalk(s, session)) {
-      const line = lineNow(s, session)
-      now(speak(s, session, session.lineIndex, rightMessage(s, line, dueIntent(s, session), turnNow(s, line, session.flight, session.detours)), true))
-    } else now(tickLive(s, session))
+    else if (!said && session.openSinceT !== undefined && readyToTalk(s, session)) now(speak(s, session, session.lineIndex, nextWords(s, session), true))
+    else now(tickLive(s, session))
   }
   return session
 }

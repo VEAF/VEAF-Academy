@@ -20,6 +20,8 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
+  /** What a lesson points at: one point for a place, two for a leg. */
+  marked?: Point[]
   /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
@@ -112,6 +114,7 @@ const taken = computed((): Box[] => [
 
 /** Written each time the aircraft moves: apart, for the rest of the chart to stay as it is. */
 const line = (points: Point[]) => linePath(points.map(view.value.px), size)
+const pointed = computed(() => (props.marked ?? []).map(view.value.px))
 /** In pieces: only the last one is drawn again when the trail grows. */
 const PIECE = 40
 const flown = computed(() => {
@@ -166,6 +169,8 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
         class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
       >
+        <path v-if="marked && marked.length > 1" :d="line(marked)" class="fill-none stroke-magenta" stroke-width="18" stroke-opacity="0.3" stroke-linecap="round" />
+        <circle v-else-if="pointed[0]" :cx="pointed[0].x" :cy="pointed[0].y" r="28" class="fill-magenta stroke-magenta" fill-opacity="0.15" stroke-width="3" />
         <path v-for="(d, i) in flown" :key="i" :d="d" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
         <path v-if="mistaken" :d="mistaken" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
         <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>

@@ -1,4 +1,4 @@
-import type { Aircraft, Airfield, AirfieldMap, Callsigns, Exercise, ExerciseTexts, Sources } from './schema'
+import type { Aircraft, Airfield, AirfieldMap, Callsigns, Exercise, ExerciseTexts, Lesson, Sources } from './schema'
 import callsignsFile from './callsigns.json'
 import sourcesFile from './sources.json'
 
@@ -13,5 +13,6 @@ export const airfields = load<Airfield>(import.meta.glob('./airfields/*.json', {
 export const maps = load<AirfieldMap>(import.meta.glob('./maps/*.json', { eager: true, import: 'default' }))
 export const exercises = load<Exercise>(import.meta.glob('./exercises/*.json', { eager: true, import: 'default' }))
 export const exerciseTexts = load<ExerciseTexts>(import.meta.glob('./texts/fr/*.json', { eager: true, import: 'default' }))
+export const lessons = load<Lesson>(import.meta.glob('./lessons/*.json', { eager: true, import: 'default' }))
 export const callsigns = callsignsFile as Callsigns
 export const sources = sourcesFile as Sources

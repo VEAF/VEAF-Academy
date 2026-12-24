@@ -26,6 +26,8 @@ const props = defineProps<{
   /** Where the others left their laps: real-time mode only. */
   detours?: readonly Detour[]
   wing?: readonly Wingman[]
+  /** What a lesson points at: one point for a place, two for a leg. */
+  marked?: Point[]
   /** The seconds of flight that have gone by since the last step of the simulation. */
   owed: () => number
 }>()
@@ -63,7 +65,7 @@ const others = computed((): (OtherNow & { label?: string })[] => [
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
           :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :owed="owed"
+          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
         />
       </div>
       <!-- Its line stays there without the chart: the height of the map would change, and move it. -->

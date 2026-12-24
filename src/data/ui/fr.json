@@ -6,10 +6,28 @@
   "sourcesShort": "Sources",
   "modes": {
     "legend": "Comment voulez-vous voler ?",
+    "lesson": "Leçon",
+    "lessonHint": "Regardez : l'app vole et parle à votre place. Le vol s'arrête aux moments importants, avec une explication.",
     "steps": "Pas à pas",
     "stepsHint": "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis passez votre message : pendant ce temps, l'avion continue de voler.",
     "live": "Temps réel",
     "liveHint": "L'avion fait le tour seul et ne s'arrête jamais. Vous ne vous occupez que de la radio : à vous de savoir quand parler et quoi dire."
+  },
+  "lesson": {
+    "legend": "Quelle leçon ?",
+    "doing": "Ce qu'on fait",
+    "saying": "Ce qu'on dit",
+    "why": "Pourquoi",
+    "goOn": "Continuer",
+    "count": "Explication {n} sur {total}",
+    "flying": "Regardez et écoutez. Le vol s'arrêtera à la prochaine explication.",
+    "over": "Leçon terminée",
+    "overHint": "Refaites maintenant le même vol. Cette fois, c'est vous qui parlez à la radio.",
+    "yours": "À vous",
+    "again": "Revoir la leçon",
+    "speed": "Vitesse du vol",
+    "rate": "×{rate}",
+    "pauseHint": "Déplacez-vous sur la barre de temps pour revoir un moment."
   },
   "flight": {
     "start": "D'où partez-vous ?",

@@ -606,6 +606,56 @@ export const exerciseTextsSchema = z.strictObject({
   ),
 })
 
+/** What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. */
+export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final'] as const
+
+/**
+ * A flight that the app flies and explains: the pilot only looks. The texts are for the pilot, with the placeholders of
+ * the exercise. A new lesson is a new file.
+ */
+export const lessonSchema = z.strictObject({
+  id: text,
+  /** Place in the list of the lessons of its exercise. */
+  order: z.number(),
+  exercise: text,
+  title: text,
+  /** One line, for the list. */
+  summary: text,
+  /** Always the same flight, without any other aircraft. */
+  flight: z.strictObject({
+    aircraft: text,
+    start: z.enum(['parking', 'arrival']),
+    from: z.enum(['north', 'east', 'south', 'west']).optional(),
+    wingmen: z.union([z.literal(1), z.literal(3)]).optional(),
+    points: z.literal(true).optional(),
+    /** The wind is magnetic, and gives the runway in use. */
+    conditions: z.strictObject({ wind: windSchema, temperatureC: z.number(), dewPointC: z.number(), qnhHpa: positive }),
+  }),
+  /** What the app announces, by step. Elsewhere: what is usual. */
+  announces: z.record(text, text),
+  /** In the order of the flight. The first one is at its very beginning. */
+  pauses: z
+    .array(
+      z.strictObject({
+        title: text,
+        step: text,
+        /**
+         * `call`: right before the message of this step, which is shown. `said`: right after it. Otherwise, when the
+         * aircraft gets there: `now` is the beginning of the step.
+         */
+        at: z.union([z.enum(['call', 'said']), z.enum(eventNames)]),
+        mark: z.enum(lessonMarks),
+        /** What the pilot does. */
+        doing: text,
+        why: text,
+        ref: refSchema,
+      }),
+    )
+    .min(1),
+})
+
+export type Lesson = z.infer<typeof lessonSchema>
+export type LessonPause = Lesson['pauses'][number]
 export type Ref = z.infer<typeof refSchema>
 export type Sources = z.infer<typeof sourcesSchema>
 export type Aircraft = z.infer<typeof aircraftSchema>

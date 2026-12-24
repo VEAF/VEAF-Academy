@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { exerciseTexts, sources } from '../data'
+import { lessonRefs } from '../exercise/lesson'
 import { allRefs } from '../exercise/refs'
 import { exerciseIds, loadScenario } from '../exercise/scenario'
 import { ui } from '../ui'
@@ -10,7 +11,7 @@ defineExpose({ open: () => dialog.value?.showModal() })
 
 /** Never the weather of the flight in progress: the sentences are those of the first runway. */
 const parts = exerciseIds.map((id) => {
-  const refs = allRefs(loadScenario(id))
+  const refs = [...allRefs(loadScenario(id)), ...lessonRefs(id)]
   return {
     id,
     title: exerciseTexts[id]!.title,

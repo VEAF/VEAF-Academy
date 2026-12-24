@@ -30,7 +30,7 @@ export const sameEvent = (a: Session, b: Session) =>
   errorCount(a.scores) === errorCount(b.scores)
 
 /** What the film needs to know about each mode. */
-interface Mode<S> {
+export interface Mode<S> {
   step: (session: S) => number
   sameEvent: (a: S, b: S) => boolean
   errors: (session: S) => number
@@ -68,7 +68,7 @@ const live: Mode<LiveSession> = {
 type Flown = { flight: { t: number } }
 
 /** The film of one mode: what it adds, and how it goes on. */
-function filmOf<S extends Flown>(mode: Mode<S>) {
+export function filmOf<S extends Flown>(mode: Mode<S>) {
   /** The moment to add for this session: at each event, and once per second of flight in between. */
   function following(last: Moment<S>, session: S, skipped: boolean): Moment<S> | undefined {
     const flown = session.flight.t - last.session.flight.t

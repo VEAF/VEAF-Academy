@@ -60,8 +60,9 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
       ...said.flatMap((text) => wrong.map((x) => ({ text: say(text, x), why }))),
       ...line.wrong.flatMap((w, i) => {
         if (!saysPlace(w.text)) return [w]
-        // In the list, half of them have the right direction: it must not be the one that comes most often.
-        const words = every ? [right, ...wrong] : [i % 2 ? right : wrong[0]!]
+        // In the list, a choice that is wrong today has the right direction, like the others. The rest makes
+        // up for it: the right direction must not stand out.
+        const words = every ? [right, ...wrong] : [w.choice || (wrong.length > 1 && i % 2) ? right : wrong[0]!]
         return words.map((x) => ({ ...w, text: say(w.text, x), why: x === right ? w.why : `${w.why} ${why}` }))
       }),
     ],
@@ -87,14 +88,9 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
   // Always with the opposite ones: the list only tells a line, not on which side of the airfield the aircraft is.
   const wrong = raw.direction.offered === 4 ? [next, opposite(right), opposite(next)] : [opposite(right)]
   const line = lineFor(raw, right, wrong, baseIsOnTheWay(s, flight), false)
-  const choices = choicesOf(line)
-  const over = line.elements.length + Math.max(choices.length - 1, 0) + line.traps.length - MOST_CHOICES
-  if (over <= 0) return line
-  // The choices that are wrong today are enough traps. Without any, one of the right ways makes room for a
-  // trap, not always the same: otherwise every label would name the runway in use.
-  if (line.traps.length > wrong.length + 1) return { ...line, traps: line.traps.slice(0, -over) }
-  const dropped = choices[1 + ((s.conditions?.qnhHpa ?? 0) % (choices.length - 2))]
-  return { ...line, elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => c !== dropped) } : x)) }
+  // Every way to arrive stays in the list, wrong today or not. The runway makes room, after them.
+  const count = line.elements.length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length
+  return { ...line, traps: line.traps.slice(0, Math.min(MOST_CHOICES - count, 0) || undefined) }
 }
 
 /** This message from everywhere, for the sounds. */

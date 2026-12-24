@@ -335,7 +335,11 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
   - La liste propose toujours la direction opposée. Elle ne dit donc pas de quel côté est l'avion.
   - Le vol d'une arrivée commence au nord, à l'est, au sud ou à l'ouest.
   - Le côté de la base dépend aussi de l'endroit où est l'avion. Dans l'axe de la piste, les deux côtés conviennent.
-- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic. En arrivée, il reste donc peu de pièges parmi les étiquettes.
+- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
+- **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de David) : c'est au pilote de choisir la bonne. À la verticale, ce sont les quatre façons encore possibles.
+  - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
+  - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
+  - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne cède jamais le passage au pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.

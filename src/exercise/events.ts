@@ -170,7 +170,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'finalEstablished':
       return onLeg(s, state, 0) && along < 0 && Math.abs(out) < 30
     case 'shortFinal':
-      return along < 0 && Math.abs(out) < 30 && height <= 200
+      // Up to the runway: a fast aircraft gets there while the tower is still giving the clearance.
+      return along < s.runwayLengthM && Math.abs(out) < 30 && height <= 200
     case 'touchdown':
       return state.onGround
     case 'landed':

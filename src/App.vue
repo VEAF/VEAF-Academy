@@ -4,33 +4,42 @@ import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
 import LiveView from './components/LiveView.vue'
 import ModeChoice from './components/ModeChoice.vue'
+import PlaceChoice, { type Field } from './components/PlaceChoice.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import { useStored } from './components/useStored'
-import { exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf } from './exercise/scenario'
+import { exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf } from './exercise/scenario'
 import { useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
-const exercise = useStored('exercise', exerciseIds as [string, ...string[]])
 const settings = useSettings()
 const mode = useStored('mode', ['steps', 'live'])
 const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
+/** What the pilot asks for. */
+const from = useStored('start', ['parking', 'arrival'])
+const wantedField = useStored('field', ['free', 'controlled'])
+const exerciseOn = (x: Field) => exerciseFor(from.value, x === 'controlled')
+/** The choice is kept while it has no exercise: it comes back with the other beginning. */
+const field = computed<Field>({ get: () => (exerciseOn(wantedField.value) ? wantedField.value : 'free'), set: (x) => (wantedField.value = x) })
+const exercise = computed(() => {
+  const id = exerciseOn(field.value)
+  if (!id) throw new Error(`No exercise: ${from.value}, ${field.value}`)
+  return id
+})
 /** The engine draws nothing by itself: the weather of each flight is drawn here. */
 const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: settings.slips && mode.value === 'live', points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), ...chosen(exercise.value) })
-/** What the pilot asks for, in an exercise with an arrival. */
-const from = useStored('start', ['parking', 'arrival'])
 const direction = useStored('from', ['any', 'north', 'east', 'south', 'west'])
 const traffic = useStored('traffic', ['any', 'some', 'none'])
 const points = useStored('points', ['off', 'on'])
 const wingmen = useStored('wingmen', ['0', '1', '3'])
 const scenario = shallowRef(draw())
 watch([exercise, () => settings.callsign, () => settings.aircraft], () => (scenario.value = draw()), { deep: true })
-const summaries = computed(() =>
-  exerciseIds.map((id) => {
-    const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen(id) })
-    return { id, title: s.texts.title, summary: s.interpolate(s.texts.summary) }
-  }),
-)
+const summaryOf = (id: string | undefined) => {
+  if (!id) return undefined
+  const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen(id) })
+  return s.interpolate(s.texts.summary)
+}
+const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), controlled: summaryOf(exerciseOn('controlled')) }))
 /** Changes with each flight: everything starts again with it. */
 const flight = ref(0)
 const started = ref(false)
@@ -70,17 +79,19 @@ function start() {
       :scenario="scenario" :exam="goal === 'exam'" :level="level" @again="start" @home="started = false"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
-    <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8">
-      <fieldset class="mb-5">
-        <legend class="mb-3 text-2xl font-bold">{{ ui.exercise }}</legend>
-        <label v-for="{ id, title, summary } in summaries" :key="id" class="option">
-          <input v-model="exercise" type="radio" name="exercise" :value="id" class="mt-1.5 size-4 shrink-0 accent-ink" />
-          <span><strong>{{ title }}</strong><span class="block text-sm text-ink-soft">{{ summary }}</span></span>
-        </label>
-      </fieldset>
-      <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
-      <FlightChoice v-if="scenario.exercise.arrival" v-model:start="from" v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
-      <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
+    <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8 md:max-w-4xl xl:max-w-7xl">
+      <!-- The order of reading is also the one of the keyboard: place, flight, what to know, mode. The mode has the last column. -->
+      <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
+        <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" />
+        <div v-if="scenario.exercise.arrival">
+          <FlightChoice v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :start="from" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
+        </div>
+        <div class="mb-5 md:col-start-1" :class="scenario.exercise.arrival ? 'xl:col-span-2' : 'xl:col-start-2'">
+          <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>
+          <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
+        </div>
+        <div class="md:col-start-2 md:row-span-3 md:row-start-1 xl:col-start-3 xl:row-span-2 xl:row-start-1"><ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" /></div>
+      </div>
       <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>
     </section>

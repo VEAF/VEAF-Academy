@@ -1,6 +1,6 @@
 {
   "title": "Circuit et arrivée en auto-information",
-  "summary": "{airfield}, en {aircraft}. Personne ne vous autorise : vous annoncez ce que vous faites. Du parking ou en arrivée, avec ou sans autres avions.",
+  "summary": "{airfield}, en {aircraft}. Personne ne vous autorise : vous annoncez ce que vous faites.",
   "intro": [
     "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec votre indicatif. Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
@@ -469,7 +469,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes en vent arrière. Annoncez votre position, et ce que vous ferez sur la piste.",
-          "when": "Ce message se passe dès la sortie du virage en vent arrière, avant le travers du seuil.",
+          "when": "Ce message se passe en arrivant en vent arrière, avant le travers du seuil.",
           "elements": [
             { "role": "Terrain", "text": "{station}", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -613,7 +613,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes en finale. Annoncez votre position, et ce que vous allez faire.",
-          "when": "Ce message se passe dès la sortie du dernier virage, avant la courte finale.",
+          "when": "Ce message se passe en arrivant en finale, avant la courte finale.",
           "elements": [
             { "role": "Terrain", "text": "{station}", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" },

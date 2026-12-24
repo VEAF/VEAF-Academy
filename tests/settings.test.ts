@@ -28,7 +28,7 @@ describe('saved settings', () => {
     // A flight of helicopters: it was offered to the pilots of aeroplanes once.
     expect(change({ callsign: { name: 'Blade' } }).callsign).toEqual({ name: 'Archer' })
     for (const number of [0, 10, 1.5, '2', null]) expect(change({ callsign: { name: 'Ninja', number } }).callsign).toEqual({ name: 'Ninja' })
-    expect(change({ aircraft: { 'auto-information': 'c172s', gone: 'a10c', constructor: 'a10c' } })).toEqual({ ...mine, aircraft: {} })
+    expect(change({ aircraft: { 'auto-information': 'f5', gone: 'a10c', constructor: 'a10c' } })).toEqual({ ...mine, aircraft: {} })
     expect(change({ sound: 'yes', later: true })).toEqual({ ...mine, sound: true })
     expect(change({ keys: { ...mine.keys, talk: 'f5', send: '7' } }).keys).toEqual({ ...mine.keys, talk: 'r', send: 'enter' })
   })

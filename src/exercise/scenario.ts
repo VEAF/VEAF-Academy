@@ -549,6 +549,10 @@ export const everyFlight = (id: string): Scenario[] =>
 /** The exercises, in the order of the list. */
 export const exerciseIds = Object.values(exercises).toSorted((a, b) => a.order - b.order).map((x) => x.id)
 
+/** The exercise with this beginning, on an airfield with a tower or without one. Absent: there is none yet. */
+export const exerciseFor = (start: Wishes['start'], controlled: boolean): string | undefined =>
+  exerciseIds.find((id) => exercises[id]!.controlled === controlled && (start === 'parking' || exercises[id]!.arrival))
+
 /** Position in the circuit: `along` from the threshold, `out` from the centre line towards the circuit side. */
 export function inCircuit(s: Scenario, p: Point): { along: number; out: number } {
   const { along, right } = onAxis(s.world.runway, p)

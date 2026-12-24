@@ -1,6 +1,7 @@
 {
   "id": "auto-information",
   "order": 1,
+  "controlled": false,
   "aircraft": ["a10c"],
   "airfield": "kobuleti",
   "callsign": "chosen",

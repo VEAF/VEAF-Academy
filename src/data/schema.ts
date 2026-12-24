@@ -357,8 +357,10 @@ const nextSchema = z.union([
 
 export const exerciseSchema = z.strictObject({
   id: text,
-  /** Place in the list of exercises. The first one is the default. */
+  /** Place in the settings and in the sources. */
   order: z.number(),
+  /** A tower answers the pilot. The first choice of the pilot, with where the flight begins. */
+  controlled: z.boolean(),
   /** The aircraft the pilot may choose. The first one is the default. */
   aircraft: z.array(text).min(1),
   airfield: text,

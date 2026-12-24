@@ -645,7 +645,7 @@ describe('the draw', () => {
     expect(words).toContain('Kobuleti, Nitro, ')
     expect(words).not.toContain('Archer')
     expect(as('Enfield')).toMatchObject({ callsign: { short: 'Archer', spoken: 'Artcheur' }, aircraft: { id: 'a10c' } })
-    expect(newFlight('tour-de-piste', Math.random, { start: 'parking', from: 'any', traffic: 'any', callsign: { name: 'Nitro' } }).callsign.short).toBe('F-BX')
+    expect(newFlight('tour-de-piste', Math.random, { start: 'parking', from: 'any', traffic: 'any', callsign: { name: 'Nitro' } }).callsign.short).toBe('Nitro')
   })
   it('comes from where the pilot asks, or from anywhere', () => {
     expect(seeds.every((x) => draw(x, { start: 'arrival', from: 'west', traffic: 'any' }).from === 'west')).toBe(true)

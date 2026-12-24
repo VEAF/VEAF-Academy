@@ -103,7 +103,7 @@ describe('mistakes', () => {
     expect(mistake('crosswind', 'level-off').after.flight.altitudeFt).toBeLessThan(s.patternAltitudeFt - 150)
     expect(mistake('downwind', 'keep-climbing').after.flight.altitudeFt).toBeGreaterThan(s.patternAltitudeFt + 250)
     expect(mistake('downwind', 'go-on').where.out).toBeGreaterThan(1852 * 1.2)
-    expect(mistake('abeam', 'full-flaps').seen).toContain('flaps')
+    expect(mistake('abeam', 'flaps-first').seen).toContain('flaps')
     expect(mistake('abeam', 'unchanged').after.flight.altitudeFt).toBeGreaterThan(s.patternAltitudeFt - 30)
     expect(mistake('final', 'late').where.out).toBeLessThan(-100)
     expect(mistake('final', 'too-fast').seen).toContain('flaps')
@@ -133,9 +133,9 @@ describe('radio', () => {
   it('keeps flying while the pilot talks, on the same path, and waits at the next decision', () => {
     const calling = skipAhead(s, chooseAction(s, at('downwind'), 'turn'))
     let talking = calling
-    for (let i = 0; i < 50; i++) talking = tick(s, talking)
+    for (let i = 0; i < 20; i++) talking = tick(s, talking)
     expect(talking.phase).toBe('radio')
-    expect(talking.flight.t).toBeCloseTo(calling.flight.t + 5)
+    expect(talking.flight.t).toBeCloseTo(calling.flight.t + 2)
     for (let i = 0; i < 5000; i++) talking = tick(s, talking)
     // However long the message takes, the next step starts from the same place.
     expect(talking.flight).toEqual(at('abeam').flight)
@@ -159,20 +159,20 @@ describe('other data, same code', () => {
 
   it('flies another airfield: Batumi, runway 13, circuit on the right', () => {
     const wind = { ...exercises[ID]!.wind!, value: { fromDeg: 130, kt: 8 } }
-    const other = build({ ...exercises[ID]!, runway: '13', airfield: 'batumi', wind }, aircraft.c172s!, airfields.batumi!)
+    const other = build({ ...exercises[ID]!, runway: '13', airfield: 'batumi', wind }, aircraft.a10c!, airfields.batumi!)
     expect(other.circuitSign).toBe(1)
     expect(other.interpolate('{side}')).toBe('droite')
     expect(flyPerfectly(other).phase).toBe('finished')
   })
-  it('flies a faster aircraft with a retractable gear', () => {
-    const base = structuredClone(aircraft.c172s!)
-    base.gear.value = { type: 'retractable', maxKt: 130 }
-    for (const name of ['climb', 'downwind'] as const) {
-      base.phases[name].value.gearDown = false
-      base.phases[name].value.speedKt += 20
+  it('flies a slower aircraft with a fixed gear', () => {
+    const base = structuredClone(aircraft.a10c!)
+    base.gear.value = { type: 'fixed' }
+    for (const phase of Object.values(base.phases)) {
+      phase!.value.gearDown = true
+      phase!.value.speedKt -= 20
     }
     const other = build(exercises[ID]!, base, airfields.kutaisi!)
-    expect(at('downwind', other).flight.gearDown).toBe(false)
+    expect(at('downwind', other).flight.gearDown).toBe(true)
     expect(flyPerfectly(other).phase).toBe('finished')
   })
 })

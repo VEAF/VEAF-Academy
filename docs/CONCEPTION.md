@@ -90,13 +90,28 @@ Donc :
 
 ### Ensuite
 
-1. Le reste de l'entraînement et l'examen blanc : sans arrêt, vivre avec l'erreur, assemblage du message, modules, vent au hasard. L'auto-information vient ensuite, puis le départ et l'arrivée, puis les ailiers (voir plus bas).
-2. Le raccord au site et l'examen.
-3. Le break, puis les autres procédures. La passe air-sol est la mieux documentée côté VEAF.
-4. Le poste de pilotage (demande de David, 2026-12-22) :
-   - **Instruments à aiguilles** : faits, voir « L'exercice ».
-   - **Radio à régler** : le pilote affiche lui-même la fréquence avant de parler. Le modèle est une radio classique, comme l'UHF de l'A-10. Un message passé sur une mauvaise fréquence reste sans réponse.
-   - **Deux radios à gérer** : par exemple la tour en VHF et l'AWACS en UHF. Le pilote choisit sur laquelle il parle, et écoute les deux.
+La feuille de route de la VEAF, du 2026-12-24 :
+
+1. **MVP**, à déployer dès que possible :
+   - le choix de l'avion, A-10 seulement au début, et de l'indicatif ;
+   - le décollage, le tour de piste, le départ et l'arrivée, avec et sans contrôle ;
+   - les leçons qui vont avec.
+2. **Juste après** : une approche ILS, et le fan break avec sa leçon.
+3. **Puis**, dans cet ordre :
+   - le F-16, le F/A-18, le F-14 et le M-2000C ;
+   - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
+   - la reconnaissance vocale pour la radio.
+
+**Dans une approche avec contrôle**, une idée validée : un pilote monte parfois à la tour d'un terrain non contrôlé.
+Il faut alors passer aux échanges contrôlés.
+
+Prévu aussi, sans place dans cette feuille de route :
+
+- Le raccord au site et l'examen.
+- Le poste de pilotage (demande de David, 2026-12-22) :
+  - **Instruments à aiguilles** : faits, voir « L'exercice ».
+  - **Radio à régler** : le pilote affiche lui-même la fréquence avant de parler. Le modèle est une radio classique, comme l'UHF de l'A-10. Un message passé sur une mauvaise fréquence reste sans réponse.
+  - **Deux radios à gérer** : par exemple la tour en VHF et l'AWACS en UHF. Le pilote choisit sur laquelle il parle, et écoute les deux.
 
 Plus tard, si possible : tracer sa trajectoire sur le schéma, et une vue 3D.
 
@@ -816,8 +831,8 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
 - On s'annonce une fois établi sur la branche.
   Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage, et la fiche dit de finir le virage avant de parler.
-- Une leçon avec la tour viendra plus tard.
-  Le fan break aura sa propre leçon, dans son lot.
+- Les leçons avec la tour font partie du MVP (voir « Ensuite »).
+  Le fan break aura sa propre leçon, juste après.
 
 ### La leçon : comment c'est fait
 

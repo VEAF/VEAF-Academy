@@ -19,7 +19,7 @@
     "value": { "spacingM": 3150 },
     "ref": {
       "source": "veaf-a10", "where": "Schéma du break : vent arrière à 1,5 ou 2 NM de la piste", "match": "adapted",
-      "note": "1,7 NM, choisi avec David : assez loin pour un dernier virage à 30° d'inclinaison. L'inclinaison du break est calculée avec cet écart et la vitesse à l'initial."
+      "note": "1,7 NM, choisi avec la VEAF : assez loin pour un dernier virage à 30° d'inclinaison. L'inclinaison du break est calculée avec cet écart et la vitesse à l'initial."
     }
   },
   "initialHeightFt": {

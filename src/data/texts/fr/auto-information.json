@@ -838,7 +838,7 @@
             { "text": "{station}, au point de sortie {point}, je quitte la zone, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." }],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, à partir de celle donnée par David pour la sortie de zone. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par David." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, à partir de celle donnée par la VEAF pour la sortie de zone. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par la VEAF." }
         }
       ]
     },
@@ -1072,7 +1072,7 @@
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par David." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par la VEAF." }
         }
       ]
     },

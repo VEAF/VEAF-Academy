@@ -55,8 +55,8 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     expect(s.conditions!.qnhHpa).toBeLessThanOrEqual(qnhHpa[1])
   })
   it('has short texts, without a hole', () => {
-    for (const { title, gist, doing, why, note = '' } of lesson.pauses) {
-      const words = [title, gist, doing, why, note].map(s.interpolate).join(' ')
+    for (const { title, gist, doing, why, note = '', landmark } of lesson.pauses) {
+      const words = [title, gist, doing, why, note, landmark?.value ?? ''].map(s.interpolate).join(' ')
       expect(words).not.toMatch(/[{}]|AMSL/)
       // Each half: a sentence or two, so three or four for a pause.
       for (const half of [doing, why]) expect(s.interpolate(half).split(/[.!?](?= |$)/).filter(Boolean).length, half).toBeLessThanOrEqual(2)
@@ -118,6 +118,16 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     }
   })
 
+  it('leaves time for an answer after the first call of a flight from the parking', () => {
+    const pause = lesson.pauses.findIndex((x) => x.quietS)
+    if (lesson.flight.start !== 'parking') return expect(pause).toBe(-1)
+    expect(pause).toBe(0)
+    const over = film.find(({ session: x }) => x.log.length && !x.onAir)!.session
+    const next = film.find(({ session: x }) => x.reached === 2)!.session
+    expect(next.flight.t - over.flight.t).toBeCloseTo(5, 0)
+    expect(next.log).toHaveLength(1)
+    expect(next.flight.speedKt).toBe(0)
+  })
   it('has a card for each pause, with what is said there', () => {
     const cards = cardsOf(lesson, s, film)
     expect(cards.map((x) => x.pause)).toEqual(lesson.pauses)

@@ -662,6 +662,8 @@ export const lessonSchema = z.strictObject({
         mark: z.enum(lessonMarks),
         /** The picture of the card shows the aircraft from close by, for their places beside each other. */
         close: z.literal(true).optional(),
+        /** A general drawing on the card, in place of the flight: what the pilot has to recognise. */
+        drawing: z.literal('holdingPoint').optional(),
         /** One short sentence, for the front of the card. The rest is on its back. */
         gist: text,
         /** What the pilot does. */
@@ -669,6 +671,10 @@ export const lessonSchema = z.strictObject({
         why: text,
         /** Another way to do it, also right. */
         note: text.optional(),
+        /** What to look for outside. */
+        landmark: sourced(text).optional(),
+        /** After the message of this pause, seconds of silence before the next one: somebody may answer. */
+        quietS: positive.optional(),
         ref: refSchema,
       }),
     )

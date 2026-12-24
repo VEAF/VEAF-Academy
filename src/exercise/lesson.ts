@@ -53,10 +53,14 @@ function isDue(s: Scenario, session: LiveSession, { step, at }: LessonPause): bo
   return at === 'call' && lines[session.lineIndex]?.stepIndex === index && talks(s, session)
 }
 
+/** The pilot has just talked, and listens for an answer. */
+const listens = ({ pauses }: Lesson, { reached, onAir, quietSinceT, flight }: LessonSession): boolean =>
+  !onAir && quietSinceT !== undefined && flight.t - quietSinceT < (pauses[reached - 1]?.quietS ?? 0)
+
 /** Stops the flight if the next pause is due. Never in the middle of a sentence. */
-function atPause({ pauses }: Lesson, s: Scenario, session: LessonSession): LessonSession {
-  const next = pauses[session.reached]
-  if (!next || session.onAir || session.explaining || !isDue(s, session, next)) return session
+function atPause(lesson: Lesson, s: Scenario, session: LessonSession): LessonSession {
+  const next = lesson.pauses[session.reached]
+  if (!next || session.onAir || listens(lesson, session) || session.explaining || !isDue(s, session, next)) return session
   return { ...session, reached: session.reached + 1, explaining: true }
 }
 
@@ -76,7 +80,7 @@ export function flyLesson(lesson: Lesson, s: Scenario, session: LessonSession, h
   const { reached, explaining } = session
   const next = heard
     ? lineOver(s, session)
-    : !session.onAir && talks(s, session)
+    : !session.onAir && !listens(lesson, session) && talks(s, session)
       ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
       : tickLive(s, session)
   return atPause(lesson, s, { ...next, reached, explaining })
@@ -187,4 +191,4 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
 
 /** Where each text of the lessons of this exercise comes from. */
 export const lessonRefs = (exercise: string): NamedRef[] =>
-  lessonsOf(exercise).flatMap(({ title, pauses }) => pauses.map((x) => ({ about: `Leçon « ${title} » : ${x.title}`, ref: x.ref })))
+  lessonsOf(exercise).flatMap(({ title, pauses }) => pauses.flatMap((x) => [x.ref, ...(x.landmark ? [x.landmark.ref] : [])].map((ref) => ({ about: `Leçon « ${title} » : ${x.title}`, ref }))))

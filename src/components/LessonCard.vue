@@ -3,6 +3,7 @@ import type { LessonCard } from '../exercise/lesson'
 import type { Scenario } from '../exercise/scenario'
 import type { Point } from '../sim/geo'
 import { format, ui } from '../ui'
+import HoldingPointPicture from './HoldingPointPicture.vue'
 import LessonPicture from './LessonPicture.vue'
 
 /** A card of a lesson: its picture and one sentence on the front, the explanation on the back. */
@@ -34,11 +35,12 @@ const turn = () => window.getSelection()?.isCollapsed === false || (turned.value
         </header>
         <template v-if="side === 'front'">
           <div class="mt-2 min-h-16 flex-1 overflow-hidden border-y border-line bg-land">
-            <LessonPicture :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" />
+            <HoldingPointPicture v-if="card.pause.drawing" />
+            <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" />
           </div>
           <p class="px-3 pt-2">{{ interpolate(card.pause.gist) }}</p>
         </template>
-        <dl v-else class="scrolls grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto px-3 pt-1 leading-snug" tabindex="0">
+        <dl v-else class="scrolls grid min-h-0 flex-1 content-start gap-1 overflow-y-auto px-3 pt-1 text-[0.9375rem] leading-snug" tabindex="0">
           <div>
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.doing }}</dt>
             <dd>{{ interpolate(card.pause.doing) }}</dd>
@@ -49,6 +51,10 @@ const turn = () => window.getSelection()?.isCollapsed === false || (turned.value
               <strong>« {{ card.said.text }} »</strong>
               <button type="button" class="ml-2 min-h-6 text-sm underline decoration-line underline-offset-4 hover:decoration-ink" @click.stop="emit('listen')">{{ ui.listen }}</button>
             </dd>
+          </div>
+          <div v-if="card.pause.landmark">
+            <dt class="text-sm font-bold text-magenta">{{ ui.lesson.landmark }}</dt>
+            <dd>{{ interpolate(card.pause.landmark.value) }}</dd>
           </div>
           <div>
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.why }}</dt>

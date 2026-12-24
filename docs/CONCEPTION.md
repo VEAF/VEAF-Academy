@@ -795,6 +795,10 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Les fiches** viennent du vol fait d'avance : elles ne changent pas pendant la leçon.
   L'image est un petit dessin de ce moment, sans villes ni rivières (`LessonPicture.vue`).
   Elle montre le circuit en l'air, les bretelles au sol, ou seulement les avions quand leur place compte.
+- **Le point d'attente** a son propre dessin (`HoldingPointPicture.vue`), demandé par la VEAF le 2026-12-24.
+  Il montre la ligne jaune et les panneaux selon l'annexe 14 de l'OACI.
+  C'est un exemple général : il ne montre pas Kobuleti.
+- **Un silence** suit la première annonce au parking (`quietS`, 5 secondes) : quelqu'un est peut-être monté à la tour.
 - **La face cachée d'une fiche** n'est ni lue ni atteignable au clavier.
   Si le système demande moins de mouvement, la fiche change de face sans tourner.
 - **Au téléphone**, la page va à la fiche quand le vol se fige, et à la carte quand il repart.

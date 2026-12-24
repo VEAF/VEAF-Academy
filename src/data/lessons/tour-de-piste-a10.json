@@ -26,11 +26,12 @@
       "step": "contact",
       "at": "call",
       "mark": "parking",
-      "gist": "Vous dites bonjour sur la fréquence.",
-      "doing": "Vous lisez la météo et vous écoutez la fréquence. Puis vous vous annoncez.",
-      "why": "Aucun contrôleur ne répond ici. Votre message dit aux autres que vous êtes là.",
+      "gist": "Vous vous annoncez, et vous écoutez si quelqu'un répond.",
+      "doing": "Vous lisez la météo et vous écoutez la fréquence. Vous vous annoncez, puis vous attendez quelques secondes.",
+      "why": "Votre message dit aux autres que vous êtes là. Et si un copain est monté à la tour, il vous répondra : vous suivrez alors ses instructions.",
+      "quietS": 5,
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Prise de contact : usage de la VEAF. Écoute avant de se déplacer : info sécurité DGAC 2022/02, annexe 1."
+        "toValidate": "Texte à relire par la VEAF. Prise de contact : usage de la VEAF. Écoute avant de se déplacer : info sécurité DGAC 2022/02, annexe 1. Attente d'une réponse : demande de la VEAF. Les 5 secondes sont un choix de l'app."
       }
     },
     {
@@ -50,9 +51,19 @@
       "step": "line-up",
       "at": "call",
       "mark": "holdingPoint",
-      "gist": "Vous vous arrêtez, et vous regardez avant d'entrer sur la piste.",
-      "doing": "Vous vous arrêtez avant la piste. Vous vérifiez que la piste et la finale sont libres, puis vous vous annoncez.",
-      "why": "Personne ne surveille la piste pour vous.",
+      "gist": "Vous vous arrêtez avant la ligne jaune, et vous regardez.",
+      "doing": "Vous vous arrêtez avant la ligne jaune peinte en travers du taxiway : c'est le point d'attente. Vous vérifiez que la piste et la finale sont libres, puis vous vous annoncez.",
+      "why": "Après cette ligne, vous êtes dans la zone de la piste. Personne ne la surveille pour vous.",
+      "drawing": "holdingPoint",
+      "landmark": {
+        "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « 07‑25 ». À côté, un panneau noir et jaune donne la lettre du point.",
+        "ref": {
+          "source": "icao-an14",
+          "where": "§ 5.2.1.5 et 5.2.10 (marques), 5.4.2.6, 5.4.2.8, 5.4.2.12, 5.4.2.14, 5.4.3.21 et 5.4.3.26 (panneaux)",
+          "match": "adapted",
+          "note": "Près d'un bout de piste, le panneau rouge peut porter un seul numéro. Les panneaux de Kobuleti dans DCS ne sont pas vérifiés."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b)."
       }

@@ -1,3 +1,4 @@
+import type { Message } from '../exercise/live'
 import { laps, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
@@ -12,4 +13,10 @@ export function titleOf(s: Scenario, step: number, lap: number): string {
 export function placesOf(s: Scenario, route: Route): { title: string; lap: number }[] {
   const lap = laps(route)
   return route.map((step, i) => ({ title: titleOf(s, step, lap[i]!), lap: lap[i]! }))
+}
+
+/** The right sentences, in one text. Only the one with what the pilot announced, if it is one of them. */
+export function rightWords(rights: Message[], intent?: string | null): string {
+  const meant = rights.filter((x) => x.intent === intent)
+  return (meant.length ? meant : rights).map((x) => x.text).join(` » ${ui.or} « `)
 }

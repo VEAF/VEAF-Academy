@@ -75,9 +75,11 @@ const composing = computed(() => draft.value !== undefined && !draft.value.messa
 /** Practice only: the button or the key is being held. */
 const fast = ref<engine.FastSpeed>()
 const slowDown = () => (fast.value = undefined)
+/** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
+const speeding = computed(() => fast.value !== undefined && !session.value.slip)
 const rate = computed(() =>
   engine.timeRate(props.exam ? 1 : speed.value, {
-    composing: composing.value, fast: fast.value, talking: Boolean(session.value.onAir),
+    composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: Boolean(session.value.onAir),
   }),
 )
 let frame = 0
@@ -90,9 +92,11 @@ function onFrame(now: number) {
     let next = session.value
     owed = engine.flyFor(s, next, owed, (now) => {
       next = now
+      // Straight to the radio log: no voice, and the time goes on.
+      if (speeding.value && now.onAir?.who === 'other') player.beep()
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
-    })
+    }, speeding.value)
     if (next !== session.value) session.value = next
   }
   last = now
@@ -202,10 +206,13 @@ function closeTalk() {
 /** Too early, on time or too late: only this instant counts. */
 function send(message = draft.value?.message) {
   if (!draft.value || !message || !flying.value || held.value) return
-  explained.value = undefined
+  explained.value = advice.value = undefined
   const over = onAir.value !== undefined
   const { index, toOther } = draft.value
-  if (toOther) session.value = engine.reply(s, session.value, message as Reply)
+  if (toOther) {
+    session.value = engine.reply(s, session.value, message as Reply)
+    if (!props.exam) advice.value = session.value.slip?.advice
+  }
   else if (index !== undefined) session.value = engine.speak(s, session.value, index, message)
   if (over) return keep(message)
   closeTalk()
@@ -215,8 +222,8 @@ function pressTalk() {
   else if (composing.value) closeTalk()
   else send()
 }
-// A message ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
-watch([() => session.value.onAir, composing], slowDown)
+// A message of the pilot or the tower, or a mistake, ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
+watch([() => session.value.onAir, composing, () => session.value.faults.length], slowDown)
 const canSpeedUp = computed(() => flying.value && !onAir.value && !composing.value)
 function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
   if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = rate
@@ -252,6 +259,8 @@ function onKeyUp(event: KeyboardEvent) {
 // --- Mistakes ----------------------------------------------------------------------------------
 /** Practice only: the mistake just made. */
 const explained = shallowRef<engine.Fault>()
+/** Practice only: how the right answer just given could be better. */
+const advice = ref<string>()
 watch(
   () => session.value.faults.length,
   (now, before) => {
@@ -272,7 +281,7 @@ function jumpTo(from: history.Moment<engine.LiveSession>[], index: number) {
   film.value = history.liveFilm.resumeFrom(from, index)
   session.value = film.value.at(-1)!.session
   shown.value = undefined
-  explained.value = undefined
+  explained.value = advice.value = undefined
   // Prepared for a flight that no longer exists.
   draft.value = undefined
   jumps.value++
@@ -375,6 +384,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
               </button>
             </div>
           </fieldset>
+          <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <MessageComposer
             v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :rate="rate"
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"

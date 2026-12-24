@@ -11,6 +11,7 @@ import { shuffled } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
+import { rightWords } from './titles'
 
 const props = defineProps<{
   scenario: Scenario
@@ -27,7 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{ missed: [text?: string]; passed: [heard: boolean, intent?: string | null, text?: string]; 'update:mode': [mode: 'say' | 'choose'] }>()
 
 const revealed = ref(false)
-const tried = ref<{ text: string; why: string }[]>([])
+const tried = ref<{ text: string; why: string; expected: string }[]>([])
 watch(
   () => [props.line, props.mode],
   () => {
@@ -65,7 +66,7 @@ function choose(message: Message) {
   // Its own mistake first, then the place: the others have moved since the list appeared.
   const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return emit('passed', false, intent, text)
-  tried.value = [...tried.value, { text, why }]
+  tried.value = [...tried.value, { text, why, expected: rightWords(rights.value, intent) }]
   emit('missed', text)
 }
 </script>
@@ -123,6 +124,7 @@ function choose(message: Message) {
       </div>
       <p v-if="lastWrong" role="status" class="mt-3 border-l-4 border-bad bg-bad-pale px-3 py-2">
         <strong>{{ ui.notThatOne }}</strong> {{ lastWrong.why }}
+        <span class="mt-1 block font-bold">{{ format(ui.faults.expected, { text: lastWrong.expected }) }}</span>
       </p>
     </template>
   </section>

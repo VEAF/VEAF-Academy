@@ -1,7 +1,7 @@
 import { ref, toRefs, watch } from 'vue'
 import { useSettings } from '../settings/useSettings'
 import { soundFile, type Sound, type SpokenLine } from './lines'
-import { playParts } from './parts'
+import { playBeep, playParts } from './parts'
 
 /** A sound that stalls must not hold the exercise: no sentence lasts that long. */
 const LONGEST_MS = 20_000
@@ -74,5 +74,10 @@ export function usePlayer() {
     return false
   }
 
-  return { enabled, effect, failed, play, autoPlay, stop }
+  /** In place of a sentence that is not played. */
+  function beep() {
+    if (enabled.value) playBeep().catch((error: unknown) => console.warn('Beep not played', error))
+  }
+
+  return { enabled, effect, failed, play, autoPlay, beep, stop }
 }

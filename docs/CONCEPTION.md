@@ -107,10 +107,12 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
 - **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
-- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un message, du pilote, de la tour ou d'un autre avion, arrête l'accélération : il faut appuyer de nouveau.
+- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
+  - Un message d'un autre avion ne l'arrête pas (demande de David). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Son » coupe aussi le bip. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend sa vitesse, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
+- **La phrase attendue** (demande de David) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
 
@@ -345,11 +347,13 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
-- **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui. En base, il redit « numéro 2 » si l'avion n'a pas encore touché ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
+- **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui, en vent arrière ou en base. En base, il dit « numéro 2 » si un avion est devant lui, en base ou en finale ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
+  - On compte seulement l'avion qui est sur la même branche ou sur la suivante (règle de David). En vent arrière, un avion en finale ne compte pas : il aura fini bien avant.
+  - En vent arrière avec un avion en finale, la phrase avec le numéro est acceptée aussi. L'app montre celle sans numéro. Cette tolérance est à valider.
   - Un avion est devant s'il lui reste moins de chemin à faire dans le circuit jusqu'au seuil. Il doit être en vent arrière, en base ou en finale. Un avion qui a touché, qui remonte, qui sort de la zone ou qui arrive de loin ne compte pas.
   - La règle vaut pour plusieurs avions : le numéro les compte tous, et « derrière » nomme le plus proche. Seul le numéro 2 est enregistré, car il n'y a qu'un autre avion.
   - La place se calcule quand le message part, pas quand le pilote le prépare.
-  - Pour le pilote, les deux réponses sont justes quand l'ordre vient de changer ou va changer : de 10 secondes avant que l'autre touche la piste à 20 secondes après. Ces durées sont un choix de l'app, à valider. Un mauvais indicatif reste faux.
+  - Pour le pilote, les deux réponses sont justes quand l'ordre vient de changer ou va changer : de 10 secondes avant que l'autre change de branche, ou touche la piste, à 20 secondes après. Ces durées sont un choix de l'app, à valider. Un mauvais indicatif reste faux.
   - La liste des phrases ne dépend pas de l'endroit où est l'autre avion. S'il n'y a personne, elle propose l'indicatif d'un avion absent.
   - Le break n'a pas de numéro : il demande un circuit vide.
   - La phrase de l'autre avion est gardée dans le journal du vol. Le même passé redonne donc la même phrase.
@@ -452,7 +456,7 @@ Ces choix restent à valider.
 - L'avion qui remet les gaz le dit, monte dans l'axe, puis refait un tour. Il retrouve une place dans le circuit, et on peut être numéro 2 derrière lui. Il vire quand il y a la place derrière ou devant le pilote.
 - Ensuite, l'avion du circuit continue ses touchers. L'avion de passage fait un toucher, puis quitte la zone : c'est la fin la plus simple.
 - Le pilote aligné attend que l'avion qui remet les gaz soit passé avant de décoller.
-- L'avion retenu au point d'attente décolle une fois la piste libre, puis quitte la zone.
+- L'avion retenu au point d'attente suit la même règle que le pilote. Il s'aligne quand le dernier avion est « airborne » ou a dégagé la piste, et que personne n'est en base ni en finale, pilote compris. Puis il quitte la zone. Il lui faut 80 secondes pour quitter le sol. Sur 80 vols simulés, il part toujours, au moins 115 secondes avant le toucher suivant.
 - L'avion de passage vient dans 40 % des vols. Une mauvaise piste arrive dans 12 % des messages de l'avion du circuit, et un oubli de sa place dans 50 % des cas où le pilote est devant lui.
 - L'interface tire ces nombres, comme la météo. Avec le même tirage et les mêmes messages du pilote, le vol est le même.
 
@@ -460,14 +464,16 @@ Ces choix restent à valider.
 
 - Le pilote a 12 secondes de vol, comme pour répondre à la tour. Le délai part à la fin de la phrase entendue. Pendant que le pilote prépare sa réponse, le temps passe à ×0,5.
 - Une bonne réponse qui arrive un peu après le délai n'est pas une deuxième erreur.
-- À ×5 ou ×10, le premier mot de l'autre avion arrête l'accélération, comme avant. Le pilote doit appuyer de nouveau pour la reprendre.
+- À ×5 ou ×10, aucune erreur des autres ne commence : 12 secondes y passent en un instant. S'arrêter sur ces seuls messages donnerait la réponse. Une mauvaise piste ou un oubli passe à un message suivant, dit à ×1. L'avion de passage attend aussi. Un avion en finale qui trouve le pilote sur la piste remet les gaz de lui-même.
+- Tant qu'une erreur attend sa réponse, les boutons ×5 et ×10 ne font rien. L'écran ne le montre pas : il dirait que quelqu'un se trompe.
 
 **La réponse.**
 
 - Le bouton « Répondre à un autre avion » est toujours affiché sous « Parler à la radio ». Il ouvre directement les réponses, comme la touche `T`. Une fois la fenêtre ouverte, deux onglets passent de l'annonce à la réponse. Une seule liste dépasserait neuf choix.
 - Tant que le pilote ne connaît pas la piste, le bouton est grisé et dit pourquoi. Il l'est aussi quand le réglage supprime les erreurs.
 - La liste nomme le dernier avion entendu, qu'il ait tort ou raison. Rien d'autre n'y change pendant le vol. Ni elle ni le bouton ne disent donc que quelqu'un se trompe.
-- « Négatif » est juste avant ou après l'indicatif de l'autre.
+- « Négatif » est accepté partout, tant que le reste est juste et dans l'ordre. S'il vient après l'indicatif du pilote, la réponse passe, avec un conseil : le dire en premier arrête l'autre dès le premier mot.
+- Pour une réponse composée fausse, l'app dit ce qui manque, ce qui est de trop, ou ce qui vient trop tôt.
 - La liste a huit phrases, ou neuf étiquettes.
 - Répondre ne passe aucun message du pilote et n'en efface aucun. Une phrase déjà prête revient après la réponse. Le délai du message suivant attend la fin de la situation.
 - Une mauvaise piste ou un oubli n'arrive pas au moment où le pilote doit passer son propre message.

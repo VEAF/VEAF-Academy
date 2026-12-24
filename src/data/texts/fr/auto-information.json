@@ -13,7 +13,7 @@
     "short": "numéro {number}",
     "missing": "Un avion est devant vous dans le circuit. Il fallait finir par « {turn} ».",
     "wrongName": "Ce n'est pas cet avion qui est devant vous. Il fallait finir par « {turn} ».",
-    "nobody": "Personne n'est devant vous dans le circuit : ne donnez pas de numéro. L'autre avion est derrière vous, ou il n'y en a pas.",
+    "nobody": "Personne n'est juste devant vous dans le circuit : ne donnez pas de numéro. On compte seulement un avion qui est sur la même branche que vous ou sur la suivante.",
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
     "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
@@ -102,8 +102,12 @@
       }
     ],
     "needless": "Personne ne s'est trompé : il n'y avait rien à corriger. Un message inutile occupe la fréquence.",
-    "unclear": "Votre phrase ne dit pas clairement ce qui ne va pas.",
+    "missing": "Il manque : {labels}.",
+    "extra": "Ce n'est pas à dire ici : {labels}.",
+    "misplaced": "« {label} » vient trop tôt. Dites d'abord « {before} ».",
+    "noFirst": "C'est juste. Mais dites « négatif » en premier : l'autre s'arrête dès le premier mot.",
     "otherwise": "Cette phrase ne répond pas à ce que vous avez entendu.",
+    "wrongLeg": "Vous n'êtes pas en {leg}. Dites où vous êtes.",
     "wrongName": "Ce n'est pas cet avion qui s'est trompé.",
     "goAround": {
       "value": "{station}, {other}, je remets les gaz.",

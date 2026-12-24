@@ -6,16 +6,24 @@ import { busyWhy } from '../exercise/spacing'
 import { needlessWhy, rightReply, whySlip } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
+import { rightWords } from './titles'
 
-/** Explains a mistake. In the final report, `answer` also gives what was said and the right sentence. */
+/** Explains a mistake, with the right sentence. In the final report, `answer` also gives what was said. */
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }>()
 
 /** Absent for an answer to another aircraft. */
 const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight))
 const expected = computed(() => {
-  const { slip, turn, flight } = props.fault
-  if (line.value) return rightMessages(props.scenario, line.value, turn).map((x) => x.text).join(` » ${ui.or} « `)
+  const { slip, turn, flight, message } = props.fault
+  if (line.value) return rightWords(rightMessages(props.scenario, line.value, turn), props.answer ? undefined : message?.intent)
   return slip && rightReply(props.scenario, slip, flight).text
+})
+const expectedAs = computed(() => {
+  const { kind, id } = props.fault
+  // The words were right, or may have been: only the moment was wrong.
+  if (kind === 'early' || kind === 'over') return ui.faults.expectedThen
+  const waits = kind === 'busy' && id && props.scenario.exercise.steps[id.step]!.waitsFor
+  return waits ? ui.faults.expectedLater : ui.faults.expected
 })
 const title = computed(() => {
   const { kind, saidLate } = props.fault
@@ -48,7 +56,7 @@ const reasons = computed(() => {
     <p class="mb-1 font-bold">{{ title }}</p>
     <p v-if="answer && fault.message" class="mb-1">{{ scenario.interpolate(format(ui.faults.said, { text: fault.message.text })) }}</p>
     <p v-for="reason in reasons" :key="reason">{{ reason }}</p>
-    <p v-if="expected && (answer || fault.kind === 'silent')" class="mt-1 font-bold">{{ scenario.interpolate(format(ui.faults.expected, { text: expected })) }}</p>
+    <p v-if="expected" class="mt-1 font-bold">{{ scenario.interpolate(format(expectedAs, { text: expected })) }}</p>
     <slot></slot>
   </div>
 </template>

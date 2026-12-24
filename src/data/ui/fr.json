@@ -66,7 +66,7 @@
   "fast": {
     "button": "Accélérer à ×{rate}",
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
-    "hint": "Maintenez pour passer le temps à ×{rate}. Dès que quelqu'un parle, le temps reprend sa vitesse : appuyez de nouveau pour accélérer."
+    "hint": "Maintenez pour passer le temps à ×{rate}. Quand un autre avion parle, vous entendez un bip, et son message est dans le journal radio."
   },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",
@@ -90,6 +90,8 @@
     "order": "Tout y est, mais pas dans le bon ordre.",
     "said": "Vous avez dit : « {text} »",
     "expected": "Il fallait dire : « {text} »",
+    "expectedThen": "Au bon moment, dites : « {text} »",
+    "expectedLater": "Attendez que la place soit libre, puis dites : « {text} »",
     "retry": "Recommencer ce message",
     "goOn": "Continuer le vol"
   },

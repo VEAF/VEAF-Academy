@@ -395,7 +395,7 @@ export function turnProblem(s: Scenario, line: PilotLine, flight: FlightState, c
   const right = turnNow(s, line, flight, detours)
   const rights = [0, -TURN_BEFORE_S, TURN_AFTER_S].flatMap((inS): (string | undefined)[] => {
     const turns = turnsBehind(s, line, flight, lappingAt(s, flight.t + inS, detours), inS)
-    return turns.length ? turns : [undefined]
+    return [...(turns.length ? turns : [undefined]), ...turnsBehind(s, line, flight, lappingAt(s, flight.t + inS, detours), inS, true)]
   })
   if (rights.includes(claimed)) return undefined
   return right ? s.fill(claimed ? turn.wrongName : turn.missing, { turn: right }) : s.interpolate(turn.nobody)

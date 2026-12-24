@@ -51,6 +51,7 @@ const words = ({ id, line }: Result) =>
           <span v-if="r.outcome !== 'faulty'" class="text-sm" :class="r.outcome === 'right' ? 'font-bold text-good' : 'text-ink-soft'">{{ ui.report[r.outcome] }}</span>
         </p>
         <p v-if="r.outcome !== 'faulty' && r.slip" class="mt-1 text-sm">« {{ r.slip.heard }} » → « {{ rightReply(s, r.slip).text }} »</p>
+        <p v-if="r.outcome !== 'faulty' && r.slip?.advice" class="mt-1 text-sm text-ink-soft">{{ r.slip.advice }}</p>
         <FaultNote v-for="(f, n) in r.faults" :key="n" :scenario="s" :fault="f" answer class="mt-2 text-sm">
           <button v-if="canRetry && n === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
         </FaultNote>

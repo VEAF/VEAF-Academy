@@ -193,7 +193,7 @@ describe('the list of answers', () => {
     const named = reply(s, x, replySentences(s, 'Bengal 1')[0]!)
     expect(named.faults[0]!.message!.problems!.whys[0]).toContain("Ce n'est pas cet avion")
   })
-  it('accepts « négatif » before or after the name, and no other order', () => {
+  it('accepts « négatif » anywhere, and the rest in one order', () => {
     const { s, x } = upTo('runway')
     const ok = (parts: string[]) => reply(s, x, composeReply(s, parts, 'Nitro 1')).slip?.answered === true
     expect(composeReply(s, ['négatif', 'Nitro 1', 'Archer 1', 'sur la piste'], 'Nitro 1').text).toBe('Négatif Nitro 1, Archer 1 sur la piste.')
@@ -204,6 +204,22 @@ describe('the list of answers', () => {
     expect(ok(['Archer 1', 'sur la piste', 'négatif', 'Nitro 1'])).toBe(false)
     expect(ok(['négatif', 'Nitro 1', 'sur la piste'])).toBe(false)
     expect(ok(['négatif', 'Nitro 1', 'Archer 1', 'sur la piste', 'en finale 07'])).toBe(false)
+    const advice = (parts: string[]) => reply(s, x, composeReply(s, parts, 'Nitro 1')).slip?.advice
+    expect(advice(['Nitro 1', 'négatif', 'Archer 1', 'sur la piste'])).toBeUndefined()
+    for (const parts of [['Nitro 1', 'Archer 1', 'sur la piste', 'négatif'], ['Nitro 1', 'Archer 1', 'négatif', 'sur la piste']]) {
+      expect(ok(parts)).toBe(true)
+      expect(advice(parts)).toContain('« négatif » en premier'.replaceAll(/« | »/g, (q) => q.replace(' ', '\u00a0')))
+    }
+  })
+  it('says what is missing, what is too much, or what comes too early', () => {
+    const whys = (kind: SlipKind, parts: string[]) => {
+      const { s, x } = upTo(kind)
+      return reply(s, x, composeReply(s, parts, replyName(s, x.log))).faults[0]!.message!.problems!.whys.map((w) => w.replaceAll('\u00a0', ' '))
+    }
+    expect(whys('wrongRunway', ['Bengal 1', 'négatif'])).toEqual(['Il manque : « piste en service 07 ».'])
+    expect(whys('wrongRunway', ['Bengal 1', 'négatif', 'en base 07'])).toEqual(['Il manque : « piste en service 07 ».', "Ce n'est pas à dire ici : « en base 07 »."])
+    expect(whys('final', ['négatif', 'Archer 1', 'Nitro 1', 'en finale 07'])).toEqual(["« Archer 1 » vient trop tôt. Dites d'abord « Nitro 1 »."])
+    expect(whys('turn', ['Bengal 1', 'Archer 1', 'en finale 07', 'numéro 2 derrière moi'])).toEqual([expect.stringMatching(/^Vous n'êtes pas en finale/)])
   })
   it('asks for the place of the pilot, which may change meanwhile', () => {
     const { s, x } = upTo('turn')
@@ -232,6 +248,52 @@ describe('time', () => {
       expect(lineOver(s, later)).toMatchObject({ slip: { openT: later.flight.t }, faults: [] })
     }
   })
+  it('goes on when somebody talks while it is fast: no mistake begins then, and the drawn ones wait', () => {
+    for (const kind of slipKinds) {
+      const s = cases[kind]()
+      let onAir = 0
+      const fast = (from: LiveSession, until: (x: LiveSession) => boolean) => {
+        let x = from
+        while (x.phase === 'flying' && x.flight.t < 3000 && !until(x)) {
+          if (x.onAir) x = lineOver(s, tickLive(s, x, true), true)
+          else if (readyToTalk(s, x)) x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), dueIntent(s, x) ?? 'touch', turnNow(s, lineNow(s, x), x.flight, x.detours)))
+          else {
+            x = { ...x }
+            flyFor(s, x, 1, (y) => {
+              x = y
+              if (y.onAir?.who === 'other') onAir++
+              expect(y.slip).toBeUndefined()
+            }, true)
+            // Nobody else is left on air: the time goes on.
+            expect(x.onAir?.who).not.toBe('other')
+          }
+        }
+        return x
+      }
+      const x = fast(startLive(s), (y) => y.flight.t > 1300)
+      expect(x.slips).toEqual([])
+      expect(x.faults).toEqual([])
+      const heard = x.log.filter((l) => l.who === 'other')
+      expect(onAir, kind).toBe(heard.length)
+      if (kind === 'turn' || kind === 'wrongRunway') expect(x.putOff).toBe(kind)
+      // Back to the usual speed, it comes.
+      const later = fly(s, { touches: kind === 'runway' ? 0 : 9, until: (y) => y.slip !== undefined }, x)
+      expect(later.slip?.kind, kind).toBe(kind)
+      expect(later.putOff).toBeUndefined()
+    }
+  }, 30_000)
+  it('lets who finds the pilot on the runway go around by itself, while it is fast', () => {
+    const s = flight('07', { calls: never }, lapping(1, 123))
+    let x = fly(s, { until: (y) => y.flight.t > 125 && !y.onAir && readyToTalk(s, y) })
+    for (let i = 0; i < 200; i++) x = tickLive(s, x)
+    while (x.flight.t < 420) {
+      if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x, true) : tickLive(s, x, true)
+      else if (readyToTalk(s, x)) x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'stop', turnNow(s, lineNow(s, x), x.flight, x.detours)))
+      else flyFor(s, x, 1, (y) => (x = y), true)
+    }
+    expect(x.slips).toEqual([])
+    expect(x.log.filter((l) => l.callsign === 'Bengal 1').map((l) => l.text)).toContain('Kobuleti, Bengal 1, je remets les gaz.')
+  })
   it('of a message of the pilot waits for the end of the exchange', () => {
     const { s, x } = upTo('runway')
     // The pilot answers at the last second, then has the usual time for « aligné ».
@@ -257,6 +319,8 @@ describe('the other aircraft', () => {
         second = Math.floor(f.t)
         const mine = f.onGround && Math.abs(inCircuit(s, f).out) >= 40
         const all = othersAt(s, f.t, detours).filter((o) => !o.flight.onGround || Math.abs(inCircuit(s, o.flight).out) < 40)
+          // It lines up once the pilot is airborne, on their way out.
+          .filter((o) => !(o.flight.onGround && !f.onGround && inCircuit(s, f).along > inCircuit(s, o.flight).along && legNow(s, f) === undefined))
         // One of them is stopped, or taxis, away from the runway.
         if (!mine) for (const o of all) if (Math.abs(f.altitudeFt - o.flight.altitudeFt) < 400) least = Math.min(least, Math.hypot(f.x - o.flight.x, f.y - o.flight.y))
       },
@@ -281,6 +345,26 @@ describe('the other aircraft', () => {
     expect(calls).toEqual(['Kobuleti, Nitro 1, je roule pour la 07.', up, "Kobuleti, Nitro 1, je maintiens au point d'attente.", up])
     expect(othersAt(s, end.flight.t, end.detours)).toEqual([])
   })
+
+  it('goes in a chain of landings too: nobody is on the base leg nor on the final then, and it is gone before the next one', () => {
+    for (const runway of ['07', '25']) for (const others of [[], lapping(0, 15), lapping(1, 60), lapping(2, 105)]) {
+      const s = flight(runway, visit('holding'), others)
+      let left: number | undefined
+      let airborne: number | undefined
+      const end = fly(s, { touches: 3, visit: ({ flight: f, detours }) => {
+        const all = othersAt(s, f.t, detours)
+        const it = all.find((o) => o.callsign === 'Nitro 1')
+        if (it?.detour !== 'depart' || airborne) return
+        const legs = [f, ...all.filter((o) => o !== it).map((o) => o.flight)].map((x) => legNow(s, x))
+        if (left === undefined) expect(legs.filter((x) => x === 'base' || x === 'final'), `${runway} ${others[0]?.before.call}`).toEqual([])
+        left ??= f.t
+        expect(legs, `${runway} ${others[0]?.before.call} ${f.t}`).not.toContain('final')
+        if (!it.flight.onGround) airborne = f.t
+      } })
+      expect(airborne, `${runway} ${others[0]?.before.call}`).toBeDefined()
+      expect(end.faults).toEqual([])
+    }
+  }, 30_000)
 
   /** The one who flies laps gets to the final while the pilot is on the runway, though nothing was drawn. */
   const natural = () => {
@@ -315,7 +399,7 @@ describe('the other aircraft', () => {
     const calls = end.log.filter((l) => l.callsign === 'Nitro 1').map((l) => l.text)
     const again = calls.slice(calls.indexOf('Kobuleti, Nitro 1, je remets les gaz.') + 1)
     // It may have to wait. Its place follows, and it leaves after a touch.
-    expect(again.find((t) => !t.includes('360'))).toBe('Kobuleti, Nitro 1, vent arrière 07, pour un toucher, numéro 2 derrière Archer 1.')
+    expect(again.find((t) => !t.includes('360'))).toMatch(/^Kobuleti, Nitro 1, vent arrière 07, pour un toucher(, numéro 2 derrière Archer 1)?\.$/)
     expect(again).toContain('Kobuleti, Nitro 1, finale 07, pour un toucher.')
   })
   it('has a place in the circuit after going around: the pilot who comes back gives theirs behind it', () => {

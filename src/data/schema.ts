@@ -483,10 +483,16 @@ export const exerciseTextsSchema = z.strictObject({
     right: z.record(z.enum(slipKinds), z.strictObject({ text, labels: z.array(text).min(1), why: text, ref: refSchema })),
     wrong: z.array(z.strictObject({ text, why: text })).min(1),
     needless: text,
-    /** The labels do not make one of the sentences. */
-    unclear: text,
-    /** The sentence is right for another mistake, or the place is not that of the pilot. */
+    /** The labels do not make the right sentence. {labels}: a list of them. {label} comes too early, {before} is due there. */
+    missing: text,
+    extra: text,
+    misplaced: text,
+    /** « Négatif » came too late in a right answer. */
+    noFirst: text,
+    /** The sentence is right for another mistake. */
     otherwise: text,
+    /** {leg}: where the pilot is not. */
+    wrongLeg: text,
     wrongName: text,
     /** What the other one says afterwards. {said}: their call, right this time. */
     goAround: sourced(text),

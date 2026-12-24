@@ -1,6 +1,8 @@
 /**
  * Who lands first. A pilot who calls the downwind leg gives their place when somebody is ahead of them in the
- * circuit: « numéro 2 derrière … ». On the base leg, « numéro 2 » is enough. The same rule for the pilot of the exercise and for the others.
+ * circuit: « numéro 2 derrière … ». On the base leg, « numéro 2 » is enough. Only who is on the same leg, or on the
+ * next one, counts: from the downwind leg, an aircraft on the final is already done. The same rule for the pilot of
+ * the exercise and for the others.
  */
 import type { PilotLine } from '../data/schema'
 import { isTurning, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
@@ -80,15 +82,17 @@ export const turnText = (s: Scenario, number: number, ahead?: string): string =>
 
 /**
  * What this pilot adds to their call: every right way to say it, the usual one first. Empty: nobody is ahead.
- * `inS`: that many seconds from now, for them.
+ * `inS`: that many seconds from now, for them. `loose`: from the downwind leg, who is on the final counts too.
+ * Nobody has to say it, and it is not a mistake.
  */
-export function turnsBehind(s: Scenario, line: Pick<PilotLine, 'turn'>, me: FlightState, others: Seen[], inS = 0): string[] {
+export function turnsBehind(s: Scenario, line: Pick<PilotLine, 'turn'>, me: FlightState, others: Seen[], inS = 0, loose = false): string[] {
+  const legs: (Leg | undefined)[] = line.turn === 'short' ? ['base', 'final'] : ['downwind', 'base', ...(loose ? ['final' as const] : [])]
   // A pilot who calls the downwind leg is about to be there, even at the end of a wide turn.
   const mine = ((line.turn === 'short' ? toGo(s, me) : undefined) ?? fromDownwind(s, me)) - me.speedKt * KT_TO_MS * inS
   const ahead = others
     .flatMap(({ callsign, flight }) => {
       const m = toGo(s, flight)
-      return m !== undefined && m < mine ? [{ callsign, m }] : []
+      return m !== undefined && m < mine && legs.includes(legNow(s, flight)) ? [{ callsign, m }] : []
     })
     .toSorted((a, b) => a.m - b.m)
   const last = ahead.at(-1)

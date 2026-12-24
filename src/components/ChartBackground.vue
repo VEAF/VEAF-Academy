@@ -47,7 +47,7 @@ const land = (() => {
   const first = coast[0]!
   const last = coast.at(-1)!
   const deg = (Math.atan2(last.x - first.x, last.y - first.y) * 180) / Math.PI
-  const far = 60_000
+  const far = 300_000
   return [
     ...coast,
     fromAxis({ ...last, deg }, far, 0),

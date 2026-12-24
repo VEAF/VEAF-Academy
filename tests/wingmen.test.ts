@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { directions } from '../src/exercise/arrival'
-import { MOST_CHOICES, offeredAt } from '../src/exercise/direction'
+import { MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
 import { compose, dueIntent, flyLiveOn, labels, lineNow, lineOver, readyToTalk, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { HOLDING_POINT_M, breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, places, runwayDirections, startState, wingmenOf, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import { reached } from '../src/exercise/events'
@@ -452,8 +452,8 @@ describe('what the pilot may say', () => {
       for (const step of ['arrival', 'to-point', 'overhead', ...BREAK]) for (const line of s.texts.steps[step]!.radio ?? []) {
         if (line.who !== 'pilot') continue
         const offered = offeredAt(s, line, startState(s))
-        for (const list of [labels(s, offered), sentences(s, offered).map((x) => x.text)]) {
-          expect(list.length, `${step}: ${list.join(' | ')}`).toBeLessThanOrEqual(MOST_CHOICES)
+        for (const [most, list] of [[mostLabels(offered), labels(s, offered)], [MOST_CHOICES, sentences(s, offered).map((x) => x.text)]] as const) {
+          expect(list.length, `${step}: ${list.join(' | ')}`).toBeLessThanOrEqual(most)
           expect(new Set(list).size).toBe(list.length)
         }
       }

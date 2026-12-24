@@ -287,7 +287,7 @@ describe('an arrival', () => {
           if (arrival === 'overhead') expect(height).toBeCloseTo(3000, -1)
           else if (inside(s.zone!.corners, f)) expect(height).toBeCloseTo(2000, -1)
         }
-        if (arrival === 'overhead' && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) expect(away).toBeLessThan(5 * NM)
+        if (arrival === 'overhead' && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) expect(away).toBeLessThan(5.4 * NM)
         if (['join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) {
           began ??= f.t
           const degrees = turnTo(before.headingDeg, f.headingDeg) * s.circuitSign

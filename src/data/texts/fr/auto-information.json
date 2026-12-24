@@ -901,6 +901,7 @@
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "{planes} {from}" },
+            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true },
             {
               "role": "Intention",
               "choices": [
@@ -941,19 +942,19 @@
               "whyOne": "Annoncez une seule façon de rejoindre le circuit."
             }
           ],
-          "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
+          "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À 250 kt, on parcourt un peu plus de 4 NM par minute." },
           "wrong": [
             {
-              "text": "{station}, {callsign}, {planes} {from}, je rappelle en début de vent arrière {otherRunway}.",
+              "text": "{station}, {callsign}, {planes} {from}, à {minutes} de vos installations, je rappelle en début de vent arrière {otherRunway}.",
               "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres."
             },
-            { "text": "{station}, {callsign}, {planes} {from}, je rappelle à l'initial {runway} pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." }
+            { "text": "{station}, {callsign}, {planes} {from}, à {minutes} de vos installations, je rappelle à l'initial {runway} pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." }
           ],
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
           ],
           "ref": {
-            "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
+            "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. « À 4 minutes de vos installations » : usage de la VEAF. Une minute d'écart est acceptée. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
           }
         }
       ]

@@ -44,6 +44,10 @@ const flaps = computed(() => {
   const { flapsDeg } = props.flight
   return flapsDeg < 0.5 ? ui.band.flapsUp : (flapsName(aircraft, flapsDeg) ?? `${Math.round(flapsDeg)}°`)
 })
+const brakes = computed(() => {
+  const { speedBrake } = props.flight
+  return speedBrake < 0.01 ? ui.band.brakesIn : speedBrake > 0.99 ? ui.band.brakesOut : `${Math.round(100 * speedBrake)} %`
+})
 const alerts = computed(() => warnings(props.flight, props.scenario.world.performance))
 </script>
 
@@ -108,6 +112,10 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
             </span>
             {{ flaps }}
           </dd>
+        </div>
+        <div v-if="aircraft.speedBrakes" class="rounded px-0.5 py-1">
+          <dt class="text-[#b9cbdb]">{{ ui.band.brakes }}</dt>
+          <dd>{{ brakes }}</dd>
         </div>
       </dl>
     </div>

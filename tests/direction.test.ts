@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
-import { lineAt, MOST_CHOICES, offeredAt, unplaced } from '../src/exercise/direction'
+import { lineAt, MOST_CHOICES, mostLabels, offeredAt, unplaced } from '../src/exercise/direction'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import {
   comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, sentences, speak, startLive, tickLive, type LiveSession, type Message,
@@ -78,15 +78,15 @@ describe('the direction of an arrival', () => {
     expect(end.faults).toEqual([])
     const calls = end.log.filter((l) => l.text.includes('un A-10')).map((l) => l.text)
     expect(calls).toEqual([
-      'Kobuleti, Archer, un A-10 au nord, je rappelle en début de vent arrière 07.',
-      expect.stringMatching(/un A-10 (au nord-est|à l'est), je rappelle verticale terrain/),
+      'Kobuleti, Archer, un A-10 au nord, à 4 minutes de vos installations, je rappelle en début de vent arrière 07.',
+      expect.stringMatching(/un A-10 (au nord-est|à l'est), à \d minutes de vos installations, je rappelle verticale terrain/),
     ])
   })
   it('is refused when it is wrong, and offered in the lists', () => {
     const s = flight('25', { start: 'arrival', from: 'south' })
     const x = startLive(s)
     const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, x.flight)
-    const north = sentences(s, line).find((m) => m.text.includes('au nord, je rappelle en début de vent arrière 25'))!
+    const north = sentences(s, line).find((m) => m.text.includes('au nord, à 4 minutes de vos installations, je rappelle en début de vent arrière 25'))!
     expect(speak(s, x, x.lineIndex, north).faults).toMatchObject([{ kind: 'wrong' }])
     expect(labels(s, line)).toEqual(expect.arrayContaining(['un A-10 au sud', 'un A-10 au nord']))
   })
@@ -166,8 +166,8 @@ describe('the lists', () => {
     ]
     for (const s of flights) for (const raw of pilotLines(s)) {
       const line = offeredAt(s, raw, startState(s))
-      for (const list of [labels(s, line), sentences(s, line).map((x) => x.text)]) {
-        expect(list.length, list.join(' | ')).toBeLessThanOrEqual(MOST_CHOICES)
+      for (const [most, list] of [[mostLabels(line), labels(s, line)], [MOST_CHOICES, sentences(s, line).map((x) => x.text)]] as const) {
+        expect(list.length, list.join(' | ')).toBeLessThanOrEqual(most)
         expect(new Set(list).size).toBe(list.length)
       }
     }

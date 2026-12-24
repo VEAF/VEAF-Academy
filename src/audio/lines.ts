@@ -74,8 +74,8 @@ const callsignPart = (who: SpokenLine['who'], callsign: string): SpokenLine => {
 }
 const chosenCallsign = new RegExp(`\\b((?:${names.map((x) => x.short).join('|')})(?: (?:${members.map((x) => x.short).join('|')}))?)\\b`)
 
-/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point or « négatif »: each one goes with many others. */
-const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+), /
+/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point, a number of minutes or « négatif »: each one goes with many others. */
+const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations), /
 
 /** The pieces of a text: the callsigns, and what is said around them. */
 function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {

@@ -34,7 +34,7 @@ const LEAVING_S = 10
 const ENTRY_S = 5
 /** An arrival this close to the downwind leg is on its way down: it does not wait any more. */
 const COMMITTED_S = 60
-/** From the turn to the base leg to the last turn, measured in flight: 43 to 50 seconds. */
+/** From the turn to the base leg to the last turn, measured in flight. */
 const BASE_S = 43
 /** The others look at who is on the leg this long before they turn to it. */
 const LOOK_S = 1
@@ -80,8 +80,9 @@ function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: 
  * final. With the metres flown along the downwind leg in between, this tells where they will be, and when.
  */
 const BREAK_S = 40
-/** At least: in a light wind, it takes five seconds less than in a strong one. */
+/** From there to the runway line. */
 const LAST_TURN_S = 37
+/** Then to the touchdown: 66 seconds in a light wind, 79 seconds in 15 kt. */
 const SHORT_FINAL_S = 70
 /** The turn of another aircraft is known to that many seconds. */
 const LOOKED_S = 2

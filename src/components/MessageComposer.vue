@@ -53,13 +53,15 @@ function onKey(event: KeyboardEvent) {
     return emit('close')
   }
   // `code` too: on a French keyboard, a digit of the top row needs the shift key.
-  const digit = Number(/^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1] ?? 0)
+  const digit = Number(/^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? NaN)
+  // The digit 0 is the tenth one, as on the keyboard.
+  const place = digit === 0 ? 9 : digit - 1
   if (props.level === 'choose') {
-    const phrase = digit && phrases.value[digit - 1]
+    const phrase = phrases.value[place]
     if (phrase) emit('ready', phrase)
     return
   }
-  const label = digit && pool.value[digit - 1]
+  const label = pool.value[place]
   if (label) toggle(label)
   else if (key === keys.undo) chosen.value = chosen.value.slice(0, -1)
   else if (key === keys.send) send()
@@ -98,7 +100,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           v-for="(label, i) in pool" :key="label" type="button" class="tag border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
           :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
         >
-          <kbd class="digit mr-2">{{ i + 1 }}</kbd>{{ label }}
+          <kbd class="digit mr-2">{{ (i + 1) % 10 }}</kbd>{{ label }}
         </button>
       </div>
       <!-- On a phone, just above the radio button: no need to scroll to send. -->

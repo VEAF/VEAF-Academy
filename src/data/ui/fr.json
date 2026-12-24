@@ -187,7 +187,8 @@
   "legs": { "upwind": "Montée initiale", "crosswind": "Vent traversier", "downwind": "Vent arrière", "base": "Base", "final": "Finale" },
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",
-    "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés"
+    "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés",
+    "brakes": "Aérofreins", "brakesIn": "Rentrés", "brakesOut": "Ouverts"
   },
   "warnings": {
     "stall": "Décrochage",

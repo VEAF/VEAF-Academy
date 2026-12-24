@@ -17,6 +17,99 @@
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
     "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
+  "replies": {
+    "legs": {
+      "downwind": "vent arrière",
+      "base": "base",
+      "final": "finale"
+    },
+    "right": {
+      "runway": {
+        "text": "Négatif, {callsign} sur la piste.",
+        "labels": [
+          "négatif",
+          "{callsign}",
+          "sur la piste"
+        ],
+        "why": "{other} s'annonce en finale, et vous êtes sur la piste. Il faut le lui dire tout de suite.",
+        "ref": {
+          "source": "veaf-radio",
+          "where": "Pilote sur la piste, un autre avion s'annonce en finale",
+          "match": "exact",
+          "note": "Phrase donnée par David en décembre 2026."
+        }
+      },
+      "final": {
+        "text": "Négatif, {callsign} en finale {runway}.",
+        "labels": [
+          "négatif",
+          "{callsign}",
+          "en finale {runway}"
+        ],
+        "why": "{other} veut s'aligner, et vous êtes en finale. Il doit rester au point d'attente.",
+        "ref": {
+          "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif, Archer 1 sur la piste », donnée par David."
+        }
+      },
+      "wrongRunway": {
+        "text": "{other}, négatif, piste en service {runway}.",
+        "labels": [
+          "{other}",
+          "négatif",
+          "piste en service {runway}"
+        ],
+        "why": "{other} annonce la {otherRunway}. La piste en service est la {runway}.",
+        "ref": {
+          "toValidate": "Phrase proposée pour l'exercice."
+        }
+      },
+      "turn": {
+        "text": "{other}, {callsign} en {leg} {runway}, numéro 2 derrière moi.",
+        "labels": [
+          "{other}",
+          "{callsign}",
+          "en {leg} {runway}",
+          "numéro 2 derrière moi"
+        ],
+        "why": "{other} annonce sa vent arrière sans donner sa place. Vous êtes devant lui : il est numéro 2.",
+        "ref": {
+          "toValidate": "« Numéro 2 derrière moi » est donné par David. Le début de la phrase est proposé pour l'exercice."
+        }
+      }
+    },
+    "wrong": [
+      {
+        "text": "{other}, négatif, piste en service {otherRunway}.",
+        "why": "La piste en service est la {runway}."
+      },
+      {
+        "text": "{other}, remettez les gaz.",
+        "why": "Vous n'êtes pas contrôleur : vous ne donnez pas d'ordre. Dites où vous êtes, l'autre pilote décide."
+      }
+    ],
+    "needless": "Personne ne s'est trompé : il n'y avait rien à corriger. Un message inutile occupe la fréquence.",
+    "unclear": "Votre phrase ne dit pas clairement ce qui ne va pas.",
+    "otherwise": "Cette phrase ne répond pas à ce que vous avez entendu.",
+    "wrongName": "Ce n'est pas cet avion qui s'est trompé.",
+    "goAround": {
+      "value": "{station}, {other}, je remets les gaz et je quitte la zone.",
+      "ref": {
+        "toValidate": "Phrase proposée pour l'exercice. « Je remets les gaz » se dit quand on interrompt une approche."
+      }
+    },
+    "hold": {
+      "value": "{station}, {other}, je maintiens au point d'attente.",
+      "ref": {
+        "toValidate": "Phrase proposée pour l'exercice."
+      }
+    },
+    "correction": {
+      "value": "Correction, {said}",
+      "ref": {
+        "toValidate": "Phrase proposée pour l'exercice : « correction », puis l'annonce juste."
+      }
+    }
+  },
   "steps": {
     "contact": {
       "title": "Prise de contact",

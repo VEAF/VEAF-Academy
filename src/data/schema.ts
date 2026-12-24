@@ -271,6 +271,7 @@ const callSchema = z.strictObject({
 export const zones = ['runway', 'entry'] as const
 
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
+const share = z.number().min(0).max(1)
 const range = z.tuple([z.number(), z.number()])
 
 /**
@@ -346,6 +347,11 @@ export const exerciseSchema = z.strictObject({
     z.strictObject({
       /** How often somebody is there, from 0 to 1. */
       share: z.number().min(0).max(1),
+      /**
+       * How often they make a mistake, from 0 to 1: `runway` and `turn` for each call where it is possible, `visitor`
+       * for each flight. See `slips.ts`.
+       */
+      slips: z.strictObject({ runway: share, turn: share, visitor: share }),
     }),
   ).optional(),
   /** The exercise goes on until the aircraft gets there. Absent: it ends with the last message. */
@@ -391,6 +397,9 @@ export const exerciseSchema = z.strictObject({
     )
     .min(1),
 }).refine((x) => (x.weather ? !x.runway && !x.wind : x.runway && x.wind), 'Needs a runway and a wind, or a weather to draw')
+
+/** The mistakes of the others: see `slips.ts`. */
+export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 
 /** What must be true of a flight for a choice to be right: the runway is known, nobody else is there, the base leg is on this side. */
 export const needs = ['runway', 'empty', 'baseSide'] as const
@@ -443,6 +452,23 @@ export const exerciseTextsSchema = z.strictObject({
   intro: z.array(text).min(1),
   /** The place in the circuit, at the end of a call on the downwind leg, and what is wrong with it. */
   turn: z.strictObject({ role: text, text, short: text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
+  /** What the pilot answers to the mistake of another one. {other}: the one who made it. {leg}: where the pilot is, one of `legs`. */
+  replies: z.strictObject({
+    legs: z.strictObject({ downwind: text, base: text, final: text }),
+    /** By mistake. `text`: the sentence. `labels`: its pieces, for who composes it. `why`: what the other one did wrong. */
+    right: z.record(z.enum(slipKinds), z.strictObject({ text, labels: z.array(text).min(1), why: text, ref: refSchema })),
+    wrong: z.array(z.strictObject({ text, why: text })).min(1),
+    needless: text,
+    /** The labels do not make one of the sentences. */
+    unclear: text,
+    /** The sentence is right for another mistake, or the place is not that of the pilot. */
+    otherwise: text,
+    wrongName: text,
+    /** What the other one says afterwards. {said}: their call, right this time. */
+    goAround: sourced(text),
+    hold: sourced(text),
+    correction: sourced(text),
+  }).optional(),
   steps: z.record(
     text,
     z.strictObject({
@@ -475,6 +501,7 @@ export type Weather = NonNullable<Exercise['weather']>['value']
 export type Call = z.infer<typeof callSchema>
 export type EventName = (typeof eventNames)[number]
 export type Zone = (typeof zones)[number]
+export type SlipKind = (typeof slipKinds)[number]
 export type Need = (typeof needs)[number]
 export type Direction = 'north' | 'east' | 'south' | 'west'
 export type OrderData = z.infer<typeof orderSchema>

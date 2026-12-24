@@ -17,6 +17,14 @@ export interface Seen {
 /** Higher than that above the circuit, an aircraft is not in it. */
 const ABOVE_FT = 500
 
+/** The leg of an aircraft, from its heading: 0 along the runway, then in the order of the circuit. */
+const legOf = (s: Scenario, { headingDeg }: FlightState) => Math.round(norm360(turnTo(s.world.runway.deg, headingDeg) * s.circuitSign) / 90) % 4
+
+export type Leg = 'downwind' | 'base' | 'final'
+/** Where an aircraft is on its way to the runway. Nothing: nobody follows it. */
+export const legNow = (s: Scenario, flight: FlightState): Leg | undefined =>
+  toGo(s, flight) === undefined ? undefined : ({ 0: 'final', 2: 'downwind', 3: 'base' } as const)[legOf(s, flight) as 0 | 2 | 3]
+
 /** Metres to fly before the runway, from a place on the downwind leg. */
 function fromDownwind(s: Scenario, flight: FlightState): number {
   const { along, out } = inCircuit(s, flight)
@@ -33,7 +41,7 @@ export function toGo(s: Scenario, flight: FlightState): number | undefined {
   if (flight.onGround || flight.altitudeFt > s.patternAltitudeFt + ABOVE_FT) return undefined
   const { along, out } = inCircuit(s, flight)
   const { spacingM } = s
-  const leg = Math.round(norm360(turnTo(s.world.runway.deg, flight.headingDeg) * s.circuitSign) / 90) % 4
+  const leg = legOf(s, flight)
   if (leg === 2) return out > spacingM / 2 && out < spacingM * 1.6 && along > -2 * spacingM ? fromDownwind(s, flight) : undefined
   if (leg === 3) return along < 0 && along > -2 * spacingM && out < spacingM * 1.6 ? Math.max(out, 0) - along : undefined
   if (leg !== 0 || Math.abs(out) > spacingM / 2 || along < -2 * spacingM) return undefined

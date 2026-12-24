@@ -22,8 +22,8 @@
     }
   },
   "traffic": {
-    "value": { "share": 0.5 },
-    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, avec le numéro 1. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers." }
+    "value": { "share": 0.5, "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, avec le numéro 1. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois." }
   },
   "endsAt": "parked",
   "steps": [

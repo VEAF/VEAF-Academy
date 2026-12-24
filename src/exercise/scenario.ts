@@ -19,6 +19,19 @@ export interface Flight {
   /** What the pilot chose. Absent, or not accepted by the exercise: the default one. */
   callsign?: ChosenCallsign
   aircraft?: string
+  /** The mistakes of the others. Absent: they make none, and the pilot has nobody to answer. */
+  slips?: Slips
+}
+
+/** What was drawn about the mistakes of the others: see `slips.ts`. */
+export interface Slips {
+  /** For each call of the aircraft that flies laps, in turn. The mistake is only made when it can be. */
+  calls: { runway: boolean; turn: boolean }[]
+  /**
+   * Somebody who comes only to make a mistake, once. `takeoff` and `landing`: on the final while the pilot is on the
+   * runway. `holding`: lines up while the pilot is on the final.
+   */
+  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding' }
 }
 
 /** A name of `callsigns.json`, and a number from 1 to 9. */
@@ -62,6 +75,7 @@ export interface Scenario {
   from: Direction
   weatherKnown: boolean
   others: Other[]
+  slips?: Slips
   runwayLengthM: number
   /** Absent from the data of some airfields. */
   zone?: { corners: Point[]; ceilingFt: number }
@@ -249,6 +263,7 @@ export function buildScenario(
     from,
     weatherKnown: flight.weatherKnown,
     others: flight.others,
+    slips: texts.replies && flight.slips,
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
@@ -301,6 +316,8 @@ export interface Wishes {
   start: Flight['start']
   from: Direction | 'any'
   traffic: 'any' | 'none' | 'some'
+  /** The others may make mistakes. */
+  slips?: boolean
   callsign?: ChosenCallsign
   aircraft?: string
 }
@@ -323,7 +340,22 @@ function drawFlight({ arrival, traffic }: Exercise, wishes: Wishes, random: () =
     const free = callsigns.value.names.filter((x) => !mine.startsWith(`${x.short} `))
     others.push({ callsign: callsignOf({ name: pick(free).short, number: 1 }), before })
   }
-  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft }
+  const slips = traffic && wishes.slips ? drawSlips(traffic.value.slips, wishes, start, others, random) : undefined
+  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft, slips }
+}
+
+/** More calls than in most flights. After that, they start again. */
+const DRAWN_CALLS = 40
+
+function drawSlips(shares: NonNullable<Exercise['traffic']>['value']['slips'], wishes: Wishes, start: Flight['start'], others: Other[], random: () => number): Slips {
+  const calls = Array.from({ length: DRAWN_CALLS }, () => ({ runway: random() < shares.runway, turn: random() < shares.turn }))
+  const comes = random() < shares.visitor
+  if (!comes || wishes.traffic === 'none') return { calls }
+  const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
+  const taken = [callsignOf(wishes.callsign).short, ...others.map((x) => x.callsign.short)]
+  const free = callsigns.value.names.filter((x) => !taken.some((y) => y.startsWith(`${x.short} `)))
+  const when = pick(start === 'parking' ? (['takeoff', 'landing', 'holding'] as const) : (['landing', 'holding'] as const))
+  return { calls, visitor: { callsign: callsignOf({ name: pick(free).short, number: 1 }), when } }
 }
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */

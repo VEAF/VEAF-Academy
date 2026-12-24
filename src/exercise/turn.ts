@@ -5,8 +5,7 @@
 import type { PilotLine } from '../data/schema'
 import { TOUCHDOWN_M, type FlightState } from '../sim/flight'
 import { KT_TO_MS, norm360, turnTo } from '../sim/geo'
-import { callsigns } from '../data'
-import { inCircuit, type Scenario } from './scenario'
+import { inCircuit, planeNames as names, type Scenario } from './scenario'
 
 /** An aircraft, as the others name it. */
 export interface Seen {
@@ -16,6 +15,8 @@ export interface Seen {
 
 /** Higher than that above the circuit, an aircraft is not in it. */
 const ABOVE_FT = 500
+
+const CLIMBS_FPM = 300
 
 /** The leg of an aircraft, from its heading: 0 along the runway, then in the order of the circuit. */
 const legOf = (s: Scenario, { headingDeg }: FlightState) => Math.round(norm360(turnTo(s.world.runway.deg, headingDeg) * s.circuitSign) / 90) % 4
@@ -45,7 +46,8 @@ export function toGo(s: Scenario, flight: FlightState): number | undefined {
   if (leg === 2) return out > spacingM / 2 && out < spacingM * 1.6 && along > -2 * spacingM ? fromDownwind(s, flight) : undefined
   if (leg === 3) return along < 0 && along > -2 * spacingM && out < spacingM * 1.6 ? Math.max(out, 0) - along : undefined
   if (leg !== 0 || Math.abs(out) > spacingM / 2 || along < -2 * spacingM) return undefined
-  if (along < 0) return -along
+  // Climbing: it is going around, and will be behind.
+  if (along < 0) return flight.verticalFpm > CLIMBS_FPM ? undefined : -along
   return flight.verticalFpm < 0 && along < 2 * TOUCHDOWN_M ? 0 : undefined
 }
 
@@ -82,7 +84,6 @@ export const givesTurn = (s: Scenario, line: PilotLine): boolean => (line.turn =
  */
 export function offeredTurns(s: Scenario, line: PilotLine): string[] {
   if (!line.turn || !s.texts.turn) return []
-  const { names } = callsigns.value
   const there = s.others.map((x) => x.callsign.short)
   const first = names.findIndex((x) => s.callsign.short.startsWith(`${x.short} `)) + 1
   const absent = names.map((_, i) => `${names[(first + i) % names.length]!.short} 1`)

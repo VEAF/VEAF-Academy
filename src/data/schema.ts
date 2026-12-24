@@ -40,7 +40,8 @@ const spokenSchema = z.strictObject({ short: text, spoken: text })
 /** The callsigns a pilot chooses from: a name, and a number. */
 export const callsignsSchema = sourced(
   z.strictObject({
-    names: z.array(spokenSchema).min(2),
+    /** `helicopter`: no pilot of an aeroplane has this name. */
+    names: z.array(spokenSchema.extend({ kind: z.enum(['plane', 'helicopter']).optional() })).min(2),
     /** How each number is said, from 1. */
     numbers: z.array(text).length(9),
   }),
@@ -268,7 +269,7 @@ const callSchema = z.strictObject({
 })
 
 /** The places a pilot does not enter while another aircraft is about to use them: see `busy` in `traffic.ts`. */
-export const zones = ['runway', 'entry'] as const
+export const zones = ['runway', 'entry', 'climbOut'] as const
 
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
 const share = z.number().min(0).max(1)
@@ -354,6 +355,20 @@ export const exerciseSchema = z.strictObject({
       slips: z.strictObject({ runway: share, turn: share, visitor: share }),
     }),
   ).optional(),
+  /** A helicopter that sometimes comes straight to the parking, on the side of the apron: see `helicopter.ts`. */
+  helicopter: sourced(
+    z.strictObject({
+      share,
+      speedKt: positive,
+      heightFt: positive,
+      /** Where it appears, from the parking. */
+      fromNm: positive,
+      /** At most this far from the perpendicular of the runway. */
+      offDeg: z.number().int().min(0).max(45),
+      /** Latest second when it appears. */
+      withinS: positive,
+    }),
+  ).optional(),
   /** The exercise goes on until the aircraft gets there. Absent: it ends with the last message. */
   endsAt: z.enum(eventNames).optional(),
   steps: z
@@ -389,7 +404,7 @@ export const exerciseSchema = z.strictObject({
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
-        waitsFor: z.literal('runway').optional(),
+        waitsFor: z.enum(['runway', 'climbOut']).optional(),
         next: nextSchema.optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
@@ -453,6 +468,8 @@ export const exerciseTextsSchema = z.strictObject({
   intro: z.array(text).min(1),
   /** The place in the circuit, at the end of a call on the downwind leg, and what is wrong with it. */
   turn: z.strictObject({ role: text, text, short: text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
+  /** What a helicopter says. {from}: where it comes from. */
+  helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /** What the pilot answers to the mistake of another one. {other}: the one who made it. {leg}: where the pilot is, one of `legs`. */
   replies: z.strictObject({
     legs: z.strictObject({ downwind: text, base: text, final: text }),

@@ -18,7 +18,7 @@ const NM = 1852
 const field = loadScenario(ID).airfield
 const conditions = (fromDeg: number) => ({ wind: { fromDeg, kt: 15 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
 const ends = runwayDirections(field)
-const colt = callsignOf({ name: 'Blade', number: 1 })
+const colt = callsignOf({ name: 'Ninja', number: 1 })
 const nobody: Flight['others'] = []
 
 function flight(runway: string, other: Partial<Flight> = {}, offDeg = 0): Scenario {
@@ -449,7 +449,7 @@ describe('the other aircraft', () => {
           if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(NM)
         })
         expect(x.faults).toEqual([])
-        expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Blade 1' && said.text.startsWith('Kobuleti, Blade 1, '))).toBe(true)
+        expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Ninja 1' && said.text.startsWith('Kobuleti, Ninja 1, '))).toBe(true)
       }
     },
   )
@@ -590,7 +590,7 @@ describe('the fast time', () => {
     expect(slow.some((x) => x.includes('late'))).toBe(true)
     // Even a pilot who never speaks gets into the circuit, and lands.
     expect(slow.at(-1)).toContain('taxi-back')
-    expect(slow.some((x) => x.includes('Blade 1'))).toBe(true)
+    expect(slow.some((x) => x.includes('Ninja 1'))).toBe(true)
     // An ordinary screen, then the longest frame the interface allows.
     for (const rate of FAST_SPEEDS) for (const frame of [1 / 60, 0.25]) expect(events(rate * frame).join('\n') === slow.join('\n'), `x${rate}`).toBe(true)
   })
@@ -619,10 +619,10 @@ describe('the draw', () => {
   it('never gives the flight of the pilot to somebody else, and may give any other one', () => {
     const flights = (name: string) =>
       new Set(seeds.map((x) => draw(x, { start: 'arrival', from: 'any', traffic: 'some', callsign: { name, number: 4 } }).others[0]!.callsign.short))
-    expect(flights('Archer').size).toBe(7)
+    expect(flights('Archer').size).toBe(6)
     expect(flights('Archer')).not.toContain('Archer 1')
-    expect(flights('Blade')).toContain('Archer 1')
-    expect(flights('Blade')).not.toContain('Blade 1')
+    expect(flights('Ninja')).toContain('Archer 1')
+    expect(flights('Ninja')).not.toContain('Ninja 1')
   })
   it('takes the callsign of the pilot everywhere, and the default one when it is unknown', () => {
     const as = (name: string, number: number) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name, number }, aircraft: 'none' })

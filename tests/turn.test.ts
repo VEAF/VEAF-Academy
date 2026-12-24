@@ -9,13 +9,13 @@ import { offeredTurns, toGo, turnsBehind } from '../src/exercise/turn'
 import type { FlightState } from '../src/sim/flight'
 import { fromAxis } from '../src/sim/geo'
 
-const blade = { short: 'Blade 1', spoken: 'Bléde unité' }
-const BEHIND_BLADE = 'numéro 2 derrière Blade 1'
+const ninja = { short: 'Ninja 1', spoken: 'Ninja unité' }
+const BEHIND_NINJA = 'numéro 2 derrière Ninja 1'
 
 function flight(runway: string, call: number | undefined, other: Partial<Flight> = {}, before = 15): Scenario {
   const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === runway)!
   const conditions = { wind: { fromDeg: Math.round(deg), kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
-  const others = call === undefined ? [] : [{ callsign: blade, before: { call, s: before } }]
+  const others = call === undefined ? [] : [{ callsign: ninja, before: { call, s: before } }]
   return loadScenario('auto-information', conditions, { start: 'parking', weatherKnown: true, others, callsign: { name: 'Archer', number: 3 }, ...other })
 }
 const stepOf = (s: Scenario, x: LiveSession) => s.exercise.steps[x.route[x.stepIndex]!]!.id
@@ -68,7 +68,7 @@ describe('the place in the circuit', () => {
         // On the ground at this very second: the order changes.
         if (them.some((m) => Math.abs(m.t - t) < 2 && m.onGround)) continue
         const behind = touches(them, t) < touches(me, t)
-        const name = who === 'pilot' ? 'Blade 1' : 'Archer 3'
+        const name = who === 'pilot' ? 'Ninja 1' : 'Archer 3'
         const place = text.includes(', base') ? 'numéro 2' : `numéro 2 derrière ${name}`
         expect(text.endsWith(`, ${place}.`), `${runway} ${call} ${t} ${text}`).toBe(behind)
         seen[`${who === 'pilot' ? 'pilot' : 'other'}${behind ? 'Behind' : 'Ahead'}`]++
@@ -79,7 +79,7 @@ describe('the place in the circuit', () => {
   }, 30_000)
 
   /** Is only one answer right? */
-  const sure = (s: Scenario, x: LiveSession) => [undefined, BEHIND_BLADE].filter((turn) => turnProblem(s, lineNow(s, x), x.flight, turn)).length === 1
+  const sure = (s: Scenario, x: LiveSession) => [undefined, BEHIND_NINJA].filter((turn) => turnProblem(s, lineNow(s, x), x.flight, turn)).length === 1
 
   /** The pilot at their call on the downwind leg. */
   function atDownwind(like: (turn?: string) => boolean): { s: Scenario; x: LiveSession } {
@@ -97,24 +97,24 @@ describe('the place in the circuit', () => {
     speak(s, x, x.lineIndex, sentences(s, lineNow(s, x)).find((m) => m.text.endsWith(`, ${end}.`) && m.text.includes(`vent arrière ${s.runway},`))!)
 
   it('is due behind another aircraft, and its lack is explained', () => {
-    const { s, x } = atDownwind((turn) => turn === BEHIND_BLADE)
+    const { s, x } = atDownwind((turn) => turn === BEHIND_NINJA)
     for (const intent of ['pour un complet', 'pour un toucher']) {
-      expect(say(s, x, `${intent}, ${BEHIND_BLADE}`)).toMatchObject({ faults: [], onAir: { passed: true } })
+      expect(say(s, x, `${intent}, ${BEHIND_NINJA}`)).toMatchObject({ faults: [], onAir: { passed: true } })
       const { faults, onAir } = say(s, x, intent)
       expect(onAir!.passed).toBe(false)
-      expect(faults).toMatchObject([{ kind: 'wrong', turn: BEHIND_BLADE }])
-      expect(faults[0]!.message!.problems!.whys).toEqual([`Un avion est devant vous dans le circuit. Il fallait finir par «\u00a0${BEHIND_BLADE}\u00a0».`])
+      expect(faults).toMatchObject([{ kind: 'wrong', turn: BEHIND_NINJA }])
+      expect(faults[0]!.message!.problems!.whys).toEqual([`Un avion est devant vous dans le circuit. Il fallait finir par «\u00a0${BEHIND_NINJA}\u00a0».`])
     }
     const someoneElse = offeredTurns(s, lineNow(s, x))[1]!
     expect(say(s, x, `pour un complet, ${someoneElse}`).faults[0]!.message!.problems!.whys[0]).toContain("Ce n'est pas cet avion")
   })
   it('is wrong ahead of the other aircraft, or alone', () => {
     // The same pilot, with the other aircraft elsewhere in its lap.
-    const { x } = atDownwind((turn) => turn === BEHIND_BLADE)
+    const { x } = atDownwind((turn) => turn === BEHIND_NINJA)
     const s = ALL.filter(([runway]) => runway === '07').map(([runway, call, before]) => flight(runway, call, {}, before))
       .find((other) => turnNow(other, lineNow(other, x), x.flight) === undefined && sure(other, x))!
     expect(say(s, x, 'pour un complet')).toMatchObject({ faults: [], onAir: { passed: true } })
-    expect(say(s, x, `pour un complet, ${BEHIND_BLADE}`).faults[0]!.message!.problems!.whys[0]).toContain("Personne n'est devant vous")
+    expect(say(s, x, `pour un complet, ${BEHIND_NINJA}`).faults[0]!.message!.problems!.whys[0]).toContain("Personne n'est devant vous")
     const alone = flight('07', undefined)
     let at: LiveSession | undefined
     fly(alone, 1, (now) => { if (!at && stepOf(alone, now) === 'downwind' && now.openSinceT !== undefined) at = now })
@@ -123,12 +123,12 @@ describe('the place in the circuit', () => {
     expect(say(alone, at!, 'pour un complet').faults).toEqual([])
   })
   it('is composed with labels too, at the end, and only once', () => {
-    const { s, x } = atDownwind((turn) => turn === BEHIND_BLADE)
+    const { s, x } = atDownwind((turn) => turn === BEHIND_NINJA)
     const line = lineNow(s, x)
     const words = labels(s, line).slice(0, 4)
     expect(labels(s, line).length).toBeLessThan(10)
-    expect(speak(s, x, x.lineIndex, compose(s, line, [...words, BEHIND_BLADE]))).toMatchObject({ faults: [], onAir: { passed: true } })
-    expect(compose(s, line, [...words.slice(0, 3), BEHIND_BLADE, words[3]!]).problems?.order).toBe(true)
+    expect(speak(s, x, x.lineIndex, compose(s, line, [...words, BEHIND_NINJA]))).toMatchObject({ faults: [], onAir: { passed: true } })
+    expect(compose(s, line, [...words.slice(0, 3), BEHIND_NINJA, words[3]!]).problems?.order).toBe(true)
     expect(compose(s, line, [...words, ...offeredTurns(s, line)]).problems?.whys).toHaveLength(1)
     expect(speak(s, x, x.lineIndex, compose(s, line, words)).faults).toMatchObject([{ kind: 'wrong' }])
   })
@@ -150,12 +150,12 @@ describe('the place in the circuit', () => {
       ...othersAt(s, t)[0]!.flight, t, ...fromAxis(s.world.runway, 1000, s.spacingM * s.circuitSign), headingDeg: s.world.runway.deg + 180,
       altitudeFt: s.patternAltitudeFt, onGround: false, speedKt: 200,
     })
-    const accepted = (t: number) => [undefined, BEHIND_BLADE].filter((x) => !turnProblem(s, line, at(t), x))
-    expect(turnNow(s, line, at(touch - 1))).toBe(BEHIND_BLADE)
+    const accepted = (t: number) => [undefined, BEHIND_NINJA].filter((x) => !turnProblem(s, line, at(t), x))
+    expect(turnNow(s, line, at(touch - 1))).toBe(BEHIND_NINJA)
     expect(turnNow(s, line, at(touch + 1))).toBeUndefined()
-    expect(accepted(touch - 15)).toEqual([BEHIND_BLADE])
-    expect(accepted(touch - 5)).toEqual([undefined, BEHIND_BLADE])
-    expect(accepted(touch + 15)).toEqual([undefined, BEHIND_BLADE])
+    expect(accepted(touch - 15)).toEqual([BEHIND_NINJA])
+    expect(accepted(touch - 5)).toEqual([undefined, BEHIND_NINJA])
+    expect(accepted(touch + 15)).toEqual([undefined, BEHIND_NINJA])
     expect(accepted(touch + 25)).toEqual([undefined])
     expect(turnProblem(s, line, at(touch + 1), 'numéro 2 derrière Nitro 1')).toBeDefined()
   })
@@ -169,12 +169,12 @@ describe('the place in the circuit', () => {
     const me = at(3000, s.spacingM, 180)
     const others = [
       { callsign: 'Nickel 1', flight: at(-3000, 0, 0, { altitudeFt: 700 }) },
-      { callsign: 'Blade 1', flight: at(-s.spacingM, 3000, 270) },
+      { callsign: 'Ninja 1', flight: at(-s.spacingM, 3000, 270) },
       { callsign: 'Nitro 1', flight: at(5000, s.spacingM, 180) },
     ]
-    expect(turnsBehind(s, { turn: true }, me, others)).toEqual(['numéro 3 derrière Blade 1'])
+    expect(turnsBehind(s, { turn: true }, me, others)).toEqual(['numéro 3 derrière Ninja 1'])
     expect(turnsBehind(s, { turn: true }, me, others.slice(2))).toEqual([])
-    expect(turnsBehind(s, { turn: 'short' }, at(-s.spacingM, 5000, 270), others)).toEqual(['numéro 3', 'numéro 3 derrière Blade 1'])
+    expect(turnsBehind(s, { turn: 'short' }, at(-s.spacingM, 5000, 270), others)).toEqual(['numéro 3', 'numéro 3 derrière Ninja 1'])
   })
   it('is said again on the base leg: the number is enough, and nothing after the touch', () => {
     const s = flight('07', 0)
@@ -182,9 +182,9 @@ describe('the place in the circuit', () => {
     let touch = 0
     for (let t = 1; !touch; t += 0.5) if (!othersAt(s, t - 0.5)[0]!.flight.onGround && othersAt(s, t)[0]!.flight.onGround) touch = t
     const here = (t: number) => ({ ...at(-s.spacingM, s.spacingM * 0.8, 270), t })
-    const claims = [undefined, 'numéro 2', BEHIND_BLADE]
+    const claims = [undefined, 'numéro 2', BEHIND_NINJA]
     const accepted = (t: number) => claims.filter((x) => !turnProblem(s, line, here(t), x))
-    expect(accepted(touch - 15)).toEqual(['numéro 2', BEHIND_BLADE])
+    expect(accepted(touch - 15)).toEqual(['numéro 2', BEHIND_NINJA])
     expect(accepted(touch + 15)).toEqual(claims)
     expect(accepted(touch + 25)).toEqual([undefined])
     expect(turnProblem(s, line, here(touch - 15))).toContain('numéro 2')
@@ -237,9 +237,9 @@ describe('the words of the other aircraft', () => {
   })
   it('are put together from pieces, with the callsign of the pilot', () => {
     const s = flight('07', 0)
-    const heard = soundOf(s, { who: 'other', text: 'Kobuleti, Blade 1, vent arrière 07, pour un toucher, numéro 2 derrière Archer 3.' })
+    const heard = soundOf(s, { who: 'other', text: 'Kobuleti, Ninja 1, vent arrière 07, pour un toucher, numéro 2 derrière Archer 3.' })
     expect('parts' in heard && heard.parts.map((x) => [x.who, x.text.replace(/\.$/, '')])).toEqual(
-      ['Kobuleti', 'Blade', '1', 'Vent arrière 07, pour un toucher', 'Numéro 2 derrière', 'Archer', '3'].map((x) => ['other', x]),
+      ['Kobuleti', 'Ninja', '1', 'Vent arrière 07, pour un toucher', 'Numéro 2 derrière', 'Archer', '3'].map((x) => ['other', x]),
     )
   })
   it('are heard in the step-by-step mode too', () => {

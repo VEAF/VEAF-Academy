@@ -8,11 +8,10 @@
 import { slipKinds, type OrderData, type SlipKind } from '../data/schema'
 import type { FlightState } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
-import { callsigns } from '../data'
-import type { Fault, Message } from './live'
+import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { startOrders } from './orders'
-import { inCircuit, type Scenario } from './scenario'
+import { inCircuit, planeNames, type Scenario } from './scenario'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
 
@@ -83,66 +82,59 @@ export interface Reply extends Message {
 
 const legs: Leg[] = ['downwind', 'base', 'final']
 
-/** The aircraft named in the answers: always the same one, whoever has just talked, so the list tells nothing. */
-export function replyName(s: Scenario): string {
-  const known = s.others[0] ?? s.slips?.visitor
-  if (known) return known.callsign.short
-  const { names } = callsigns.value
-  return `${names.find((x) => !s.callsign.short.startsWith(`${x.short} `))!.short} 1`
+/**
+ * The aircraft named in the answers: the last one that talked, right or wrong, so the list tells nothing.
+ * Nobody yet: somebody who may be there.
+ */
+export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
+  const last = log.findLast((x) => x.who === 'other')?.callsign ?? s.others[0]?.callsign.short
+  return last ?? `${planeNames.find((x) => !s.callsign.short.startsWith(`${x.short} `))!.short} 1`
 }
 
-const fillReply = (s: Scenario, text: string, leg?: Leg, other = replyName(s)) =>
+const fillReply = (s: Scenario, text: string, leg: Leg | undefined, other: string) =>
   s.fill(text, { other, ...(leg && { leg: textsOf(s).legs[leg] }) })
 
 /** Each right answer to some mistake. The place of the pilot makes three of them. */
 const everyRight: { kind: SlipKind; leg?: Leg }[] =
   slipKinds.flatMap((kind): { kind: SlipKind; leg?: Leg }[] => (kind === 'turn' ? legs.map((leg) => ({ kind, leg })) : [{ kind }]))
 
-/** Level 1. The list is always the same: neither the mistake nor its absence shows. */
-export function replySentences(s: Scenario): Reply[] {
+/** Level 1. `other`: see `replyName`. The list is the same with and without a mistake. */
+export function replySentences(s: Scenario, other = replyName(s)): Reply[] {
   const { right, wrong } = textsOf(s)
+  const fill = (text: string, leg?: Leg) => fillReply(s, text, leg, other)
   return [
-    ...everyRight.map((says): Reply => ({ text: fillReply(s, right[says.kind].text, says.leg), says })),
-    ...wrong.map((x): Reply => ({ text: fillReply(s, x.text), problems: { whys: [fillReply(s, x.why)], missing: [], order: false } })),
+    ...everyRight.map((says): Reply => ({ text: fill(right[says.kind].text, says.leg), says: { ...says, name: other } })),
+    ...wrong.map((x): Reply => ({ text: fill(x.text), problems: { whys: [fill(x.why)], missing: [], order: false } })),
   ]
 }
 
-const labelsFor = (s: Scenario, { kind, leg }: { kind: SlipKind; leg?: Leg }) => textsOf(s).right[kind].labels.map((x) => fillReply(s, x, leg))
+const labelsFor = (s: Scenario, { kind, leg }: { kind: SlipKind; leg?: Leg }, other: string) =>
+  textsOf(s).right[kind].labels.map((x) => fillReply(s, x, leg, other))
 
 /** Level 2: every piece of every right answer. */
-export const replyLabels = (s: Scenario): string[] => [...new Set(everyRight.flatMap((x) => labelsFor(s, x)))]
+export const replyLabels = (s: Scenario, other = replyName(s)): string[] => [...new Set(everyRight.flatMap((x) => labelsFor(s, x, other)))]
 
-/** The answer made of these labels. Naming the other aircraft first is always right, and so is « négatif ». */
-export function composeReply(s: Scenario, parts: string[]): Reply {
+/** The answer made of these labels. « Négatif » is always right, before or after the name of the other aircraft. */
+export function composeReply(s: Scenario, parts: string[], other = replyName(s)): Reply {
   const { right, unclear } = textsOf(s)
-  const name = replyName(s)
-  const no = fillReply(s, right.runway.labels[0]!)
-  const strip = (list: string[]) => list.filter((x) => x !== name && x !== no)
+  const no = fillReply(s, right.runway.labels[0]!, undefined, other)
+  const rest = (list: string[]) => list.filter((x) => x !== other && x !== no)
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
   const says = everyRight.find((x) => {
-    const words = labelsFor(s, x)
-    if (words.some((w) => !parts.includes(w))) return false
-    // The two words that may be added come first: who, then « négatif ».
-    const start = [name, no].filter((w) => parts.includes(w))
-    return same(parts, [...start, ...strip(words)])
+    const words = labelsFor(s, x, other)
+    const start = parts.length - rest(words).length
+    return words.every((w) => parts.includes(w)) && same(parts.slice(start), rest(words)) && !rest(parts.slice(0, start)).length
   })
-  if (says) {
-    const usual = same(parts, labelsFor(s, says))
-    return { text: usual ? fillReply(s, right[says.kind].text, says.leg) : asSentence(parts, [name, s.callsign.short]), parts, says: { ...says, ...(parts[0] === name && { name }) } }
-  }
-  return { text: asSentence(parts, [name, s.callsign.short]), parts, problems: { whys: [unclear], missing: [], order: false } }
-}
-
-function asSentence(parts: string[], names: string[]): string {
-  // No comma after the name of the pilot: « Archer 1 sur la piste ».
-  const text = parts.reduce((all, x, i) => all + (i === 0 ? '' : parts[i - 1] === names[1] ? ' ' : ', ') + x, '') + '.'
-  return text.charAt(0).toUpperCase() + text.slice(1)
+  // No comma in « Négatif Bengal 1 », nor in « Archer 1 sur la piste ».
+  const text = parts.reduce((all, x, i) => all + (i === 0 ? '' : (parts[i - 1] === no && x === other) || parts[i - 1] === s.callsign.short ? ' ' : ', ') + x, '') + '.'
+  const said = { text: text.charAt(0).toUpperCase() + text.slice(1), parts }
+  return says ? { ...said, says: { ...says, name: other } } : { ...said, problems: { whys: [unclear], missing: [], order: false } }
 }
 
 /** What the pilot has to say. Their place is the one they have now, or had when the other one talked. */
 export function rightReply(s: Scenario, slip: Slip, flight = slip.flight): Reply {
   const leg = slip.kind === 'turn' ? legNow(s, flight) ?? legNow(s, slip.flight) : undefined
-  return { text: fillReply(s, textsOf(s).right[slip.kind].text, leg, slip.callsign), says: { kind: slip.kind, leg } }
+  return { text: fillReply(s, textsOf(s).right[slip.kind].text, leg, slip.callsign), says: { kind: slip.kind, leg, name: slip.callsign } }
 }
 
 /** Why the other one is wrong. */
@@ -181,12 +173,14 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow): Slip | un
   if (!s.slips) return undefined
   const { flight } = pilot
   const base = { callsign: call.callsign, t: flight.t, flight }
-  const step = s.exercise.steps.find((x) => x.id === call.step)!
+  const step = s.exercise.steps.find((x) => x.id === call.step)
+  if (!step) return undefined
   if (step.calls![0]!.opens === 'finalRollOut' && onRunway(s, flight)) {
     return { ...base, kind: 'runway', heard: call.text, ...(!staysOnRunway(pilot) && { lenient: true }) }
   }
   const drawn = s.slips.calls[call.nth % s.slips.calls.length]!
-  if (!pilot.free) return undefined
+  // Who came for one mistake only makes that one.
+  if (!pilot.free || !s.others.some((x) => x.callsign.short === call.callsign)) return undefined
   const ahead = toGo(s, flight)
   if (drawn.turn && call.turn?.includes(s.callsign.short) && ahead !== undefined && ahead > TIME_TO_ANSWER_M) {
     return { ...base, kind: 'turn', heard: call.text.replace(`, ${call.turn}`, ''), corrected: call.text }
@@ -219,7 +213,7 @@ export const afterwards = {
 }
 
 const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
-  othersAt(s, t, detours).every(({ flight, detour }) => detour || (!flight.onGround && (toGo(s, flight) ?? Infinity) > CLEAR_M))
+  othersAt(s, t, detours).every(({ flight, laps }) => !laps || (!flight.onGround && (toGo(s, flight) ?? Infinity) > CLEAR_M))
 
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 
@@ -241,10 +235,28 @@ export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): {
   return { slip: { ...base, kind: 'runway', heard: visitorCalls.straightIn(s, callsign) }, detour: { callsign, t: flight.t, path: 'straightIn' } }
 }
 
+/**
+ * Who goes around climbs along the runway, and turns when it does not follow the pilot too closely: far behind
+ * them, or in front of them.
+ */
+function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
+  if (!reached(s, it, startOrders(s), 'crosswindTurn')) return false
+  const mine = inCircuit(s, it)
+  const theirs = inCircuit(s, pilot)
+  // At the latest, however the pilot flies.
+  if (pilot.onGround || theirs.along < 0 || mine.along > s.runwayLengthM + LONG_CLIMB_M) return true
+  return legNow(s, pilot) === undefined && theirs.along < mine.along && theirs.out < s.spacingM / 2
+}
+const LONG_CLIMB_M = 4 * NM_TO_M
+
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
 export function moveOthers<T extends OthersState>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
   if (!s.slips) return state
   const { t } = flight
+  // Around the circuit again, once there is room.
+  const climbing = [...new Set(state.detours.map((x) => x.callsign))].find((x) => lastDetour(state, x)?.path === 'goAround')
+  const up = climbing && othersAt(s, t, state.detours).find((x) => x.callsign === climbing)
+  if (up && mayTurn(s, up.flight, flight)) return { ...state, detours: [...state.detours, { callsign: up.callsign, t, path: 'lap' }] }
   const go = (callsign: string, path: Detour['path'], text: string): T => ({ ...state, detours: [...state.detours, { callsign, t, path }], owed: { callsign, text } })
   const { sees } = state
   if (sees) {

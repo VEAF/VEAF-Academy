@@ -17,6 +17,10 @@
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
     "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
+  "helicopter": {
+    "arriving": { "value": "{station}, {callsign}, un Huey {from}, arrivée directe parking.", "ref": { "toValidate": "Phrase proposée pour l'exercice. Les pilotes d'hélicoptère de la VEAF n'ont pas encore donné les leurs." } },
+    "landed": { "value": "{station}, {callsign}, posé parking.", "ref": { "toValidate": "Phrase proposée pour l'exercice. Les pilotes d'hélicoptère de la VEAF n'ont pas encore donné les leurs." } }
+  },
   "replies": {
     "legs": {
       "downwind": "vent arrière",
@@ -25,9 +29,10 @@
     },
     "right": {
       "runway": {
-        "text": "Négatif, {callsign} sur la piste.",
+        "text": "Négatif {other}, {callsign} sur la piste.",
         "labels": [
           "négatif",
+          "{other}",
           "{callsign}",
           "sur la piste"
         ],
@@ -40,15 +45,16 @@
         }
       },
       "final": {
-        "text": "Négatif, {callsign} en finale {runway}.",
+        "text": "Négatif {other}, {callsign} en finale {runway}.",
         "labels": [
           "négatif",
+          "{other}",
           "{callsign}",
           "en finale {runway}"
         ],
         "why": "{other} veut s'aligner, et vous êtes en finale. Il doit rester au point d'attente.",
         "ref": {
-          "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif, Archer 1 sur la piste », donnée par David."
+          "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif Bengal 1, Archer 1 sur la piste », donnée par David."
         }
       },
       "wrongRunway": {
@@ -92,7 +98,7 @@
     "otherwise": "Cette phrase ne répond pas à ce que vous avez entendu.",
     "wrongName": "Ce n'est pas cet avion qui s'est trompé.",
     "goAround": {
-      "value": "{station}, {other}, je remets les gaz et je quitte la zone.",
+      "value": "{station}, {other}, je remets les gaz.",
       "ref": {
         "toValidate": "Phrase proposée pour l'exercice. « Je remets les gaz » se dit quand on interrompt une approche."
       }
@@ -281,7 +287,8 @@
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b) : une fois aligné, avant de décoller." }
         }
-      ]
+      ],
+      "busy": "Un avion remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
     },
     "airborne": {
       "title": "Après le décollage",
@@ -691,7 +698,7 @@
       "options": {
         "listen": {
           "text": "Je cherche la piste en service, j'écoute qui est là, puis j'annonce comment je m'intègre.",
-          "explain": "Exact. La piste se lit dans la météo, ou s'entend dans les messages des autres. Sans l'une ni les autres, on passe à la verticale, au-dessus du circuit."
+          "explain": "Exact. La piste se lit dans la météo, ou s'entend dans les messages des autres. Sans l'une ni les autres, on passe verticale terrain, au-dessus du circuit."
         },
         "silent": {
           "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",
@@ -723,13 +730,13 @@
                 {
                   "intent": "downwind",
                   "text": "je rappelle en début de vent arrière {runway}",
-                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder." }
+                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder." }
                 },
                 {
                   "intent": "final",
                   "text": "je rappelle en finale {runway}",
                   "needs": {
-                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder.",
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
                     "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
                   }
                 },
@@ -737,7 +744,7 @@
                   "intent": "base",
                   "text": "je rappelle en base {runway}",
                   "needs": {
-                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder.",
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
                     "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont.",
                     "baseSide": "Le circuit est de l'autre côté de la piste. Pour rejoindre la base, vous couperiez l'axe."
                   }
@@ -746,11 +753,11 @@
                   "intent": "break",
                   "text": "je rappelle à l'initial {runway} pour un break",
                   "needs": {
-                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder.",
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
                     "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
                   }
                 },
-                { "intent": "overhead", "text": "je rappelle à la verticale" }
+                { "intent": "overhead", "text": "je rappelle verticale terrain" }
               ],
               "whyOne": "Annoncez une seule façon de rejoindre le circuit."
             }
@@ -773,7 +780,7 @@
       ]
     },
     "overhead": {
-      "title": "Verticale du terrain",
+      "title": "Verticale terrain",
       "situation": "Vous passez au-dessus du terrain, à {overhead} ft. Le circuit est plus bas, à {pattern} ft. Vous voyez la manche à air.",
       "question": "Que faites-vous ?",
       "options": {
@@ -795,12 +802,12 @@
       "radio": [
         {
           "who": "pilot",
-          "cue": "Vous êtes à la verticale. Annoncez-le, et dites où vous rappellerez.",
+          "cue": "Vous êtes verticale terrain. Annoncez-le, et dites où vous rappellerez.",
           "when": "Ce message se passe au-dessus du terrain, une fois la manche à air lue.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "à la verticale" },
+            { "role": "Position", "text": "verticale terrain" },
             {
               "role": "Intention",
               "choices": [
@@ -826,18 +833,18 @@
           ],
           "wrong": [
             {
-              "text": "{station}, {callsign}, à la verticale, je rappelle en début de vent arrière {otherRunway}.",
+              "text": "{station}, {callsign}, verticale terrain, je rappelle en début de vent arrière {otherRunway}.",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
             {
-              "text": "{station}, {callsign}, à la verticale, je rappelle en finale {otherRunway}.",
+              "text": "{station}, {callsign}, verticale terrain, je rappelle en finale {otherRunway}.",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
             {
-              "text": "{station}, {callsign}, à la verticale, je rappelle à l'initial {otherRunway} pour un break.",
+              "text": "{station}, {callsign}, verticale terrain, je rappelle à l'initial {otherRunway} pour un break.",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
-            { "text": "{station}, {callsign}, à la verticale.", "why": "Il manque ce que vous allez faire. Les autres doivent savoir par où vous entrez." }
+            { "text": "{station}, {callsign}, verticale terrain.", "why": "Il manque ce que vous allez faire. Les autres doivent savoir par où vous entrez." }
           ],
           "traps": [
             {
@@ -868,7 +875,7 @@
         "to-runway": { "text": "Je descends à {pattern} ft et je traverse la piste.", "explain": "Vous coupez l'axe à la hauteur du circuit, face à un avion qui décolle. Restez au-dessus." }
       },
       "ref": {
-        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
       },
       "silence": "Pas de message ici : dans le virage, on n'annonce qu'un 360 de retardement, si la place est prise."
     },
@@ -939,7 +946,7 @@
         "go-away": { "text": "Je m'éloigne tout droit, et je reviendrai.", "explain": "Vous perdez de vue le circuit et l'autre avion. Restez au-dessus." }
       },
       "ref": {
-        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
       },
       "silence": "Pas de message ici : vous jugerez à nouveau avant de descendre."
     },
@@ -959,7 +966,7 @@
         "to-base": { "text": "Je coupe vers la base en descendant.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le début de vent arrière." }
       },
       "ref": {
-        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
       },
       "radio": [
         {

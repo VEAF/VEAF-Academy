@@ -8,9 +8,9 @@
       { "short": "Nitro", "spoken": "Nitro" },
       { "short": "Ninja", "spoken": "Ninja" },
       { "short": "Bengal", "spoken": "Bengale" },
-      { "short": "Blade", "spoken": "Blèïde" }
+      { "short": "Blade", "spoken": "Blèïde", "kind": "helicopter" }
     ],
     "numbers": ["unité", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"]
   },
-  "ref": { "source": "veaf-radio", "where": "Liste des patrouilles de la VEAF. « 1 » se dit « unité »", "match": "adapted", "note": "Liste réduite à huit patrouilles par la VEAF." }
+  "ref": { "source": "veaf-radio", "where": "Liste des patrouilles de la VEAF. « 1 » se dit « unité »", "match": "adapted", "note": "Liste réduite à huit patrouilles par la VEAF. Blade est une patrouille d'hélicoptères." }
 }

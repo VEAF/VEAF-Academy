@@ -4,7 +4,7 @@
   "aircraft": ["a10c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
-  "spoken": { "airborne": "èrborne", "numéro 2": "numéro deux", "360": "trois cent soixante" },
+  "spoken": { "airborne": "èrborne", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
@@ -23,7 +23,11 @@
   },
   "traffic": {
     "value": { "share": 0.5, "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
-    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, avec le numéro 1. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois." }
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, avec le numéro 1. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
+  },
+  "helicopter": {
+    "value": { "share": 0.3, "speedKt": 90, "heightFt": 300, "fromNm": 5, "offDeg": 40, "withinS": 360 },
+    "ref": { "toValidate": "Les hélicoptères de la VEAF viennent droit vers le parking, sans circuit. Le reste est choisi pour l'exercice : un UH-1H à 90 kt et 300 ft, dans trois vols sur dix, toujours du côté du parking, donc sans couper l'axe de la piste." }
   },
   "endsAt": "parked",
   "steps": [
@@ -78,6 +82,7 @@
     {
       "id": "take-off",
       "decideAt": "linedUp",
+      "waitsFor": "climbOut",
       "options": [
         { "id": "normal", "correct": true, "orders": [{ "do": "takeoff" }] },
         { "id": "pull-early", "orders": [{ "do": "takeoff", "rotateFactor": 0.7 }], "showForS": 55 },

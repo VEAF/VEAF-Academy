@@ -4,6 +4,7 @@ import { labels, rightMessages } from '../exercise/live'
 import { everywhere } from '../exercise/direction'
 import { callsignOf, sentence, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
+import { everyHelicopterCall } from '../exercise/helicopter'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
 import { turnText, withTurn } from '../exercise/turn'
 
@@ -113,6 +114,7 @@ function slipSounds(s: Scenario): Sound[] {
 export function allSpokenLines(s: Scenario): SpokenLine[] {
   const sounds: Sound[] = [
     ...slipSounds(s),
+    ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...Object.values(s.texts.steps).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(x) : [x])).flatMap((line) =>
@@ -133,7 +135,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     // The others have the number 1, see `drawFlight`, but they also name the pilot.
     ...(traffic ? [...names.map((x) => namePart('other', x.short)), ...numbers.map((_, i) => numberPart('other', i + 1))] : []),
     // Only the number 2: there is one other aircraft.
-    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [cut(s, who, turnText(s, 2, names[0]!.short))[0]!, ...cut(s, who, turnText(s, 2))]) : []),
+    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [...cut(s, who, turnText(s, 2, callsignOf().short)), ...cut(s, who, turnText(s, 2))]) : []),
   ]
 }
 

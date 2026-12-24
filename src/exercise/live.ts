@@ -308,9 +308,7 @@ export function comeBack(s: Scenario, session: LiveSession): LiveSession {
   const back = stepBack(s, session.route[session.stepIndex]!)
   if (session.phase !== 'finished' || back === undefined) return session
   const next = goTo(session, script(s, session.route).length)
-  // Who flew laps before is back to them, long before the pilot arrives.
-  const detours = session.detours.filter((x) => !s.others.some((other) => other.callsign.short === x.callsign))
-  const others = { detours, slip: undefined, owed: undefined, sees: undefined }
+  const others = { slip: undefined, owed: undefined, sees: undefined }
   return { ...next, ...others, phase: 'flying', route: [...session.route, back], stepIndex: session.stepIndex + 1, intent: undefined, ordered: false }
 }
 

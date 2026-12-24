@@ -2,10 +2,13 @@ import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { allSpokenLines, CLICKS, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
 import { callsigns, exercises } from '../src/data'
+import { directions } from '../src/exercise/arrival'
+import { offeredAt } from '../src/exercise/direction'
 import { dueIntent, lineNow, lineOver, readyToTalk, reply, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
 import { replyName, replySentences, rightReply } from '../src/exercise/slips'
 import { turnNow } from '../src/exercise/traffic'
-import { everyFlight, everyRunway, loadScenario, newFlight } from '../src/exercise/scenario'
+import { everyFlight, everyRunway, loadScenario, newFlight, startState, wingmenCounts } from '../src/exercise/scenario'
+import type { PilotLine } from '../src/data/schema'
 
 /** The text of each file. Most of them serve in many flights: once is enough. */
 const wanted = new Map(Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
@@ -33,6 +36,21 @@ describe('the sentences of any flight, whatever is drawn', () => {
   // A few at a time: each one flies the other aircraft in its own weather, and that takes time on a slow machine.
   it.each([0, 15, 30, 45])('have their sounds, from flight %i', (first) => {
     for (const s of flights.slice(first, first + 15)) expect(allSpokenLines(s).filter((line) => !wanted.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
+  })
+})
+
+describe('the minutes to the airfield', () => {
+  it.each(wingmenCounts)('have their sounds, from every direction, with %i wingmen', (wingmen) => {
+    for (const { conditions } of everyRunway('auto-information')) for (const from of directions) {
+      const s = loadScenario('auto-information', conditions, { start: 'arrival', from, weatherKnown: true, others: [], wingmen, callsign: { name: 'Archer' } })
+      const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, startState(s))
+      const { text } = rightMessage(s, line, 'break')
+      expect(text).toContain('à 2 minutes de')
+      for (const minutes of ['1 minute', '2 minutes', '3 minutes']) {
+        const sound = soundOf(s, { who: 'pilot', text: text.replace('2 minutes', minutes) })
+        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(wanted.has(soundFile(part, true)), part.text).toBe(true)
+      }
+    }
   })
 })
 

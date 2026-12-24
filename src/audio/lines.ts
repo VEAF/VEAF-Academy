@@ -119,7 +119,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyWingCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
-    ...Object.values(s.texts.steps).flatMap((step) =>
+    ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => Object.values(x.steps)).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(s, x) : [x])).flatMap((line) =>
         line.who === 'tower'
           ? [soundOf(s, lineText(s, line))]

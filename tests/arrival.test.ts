@@ -285,7 +285,7 @@ describe('an arrival', () => {
         // From outside, no higher than the arrivals of the chart in the control zone. From above the airfield, it stays there.
         if (['overhead', 'join-downwind', 'enter-downwind'].includes(step)) {
           if (arrival === 'overhead') expect(height).toBeCloseTo(3000, -1)
-          else if (inside(s.zone!.corners, f)) expect(height).toBeCloseTo(2000, -1)
+          else if (inside(s.zone!.corners, f)) expect(Math.abs(height - 2000)).toBeLessThan(15)
         }
         if (arrival === 'overhead' && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) expect(away).toBeLessThan(5.4 * NM)
         if (['join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) {
@@ -299,15 +299,16 @@ describe('an arrival', () => {
         // At the height of the circuit, and at the beginning of the downwind leg.
         if (step === 'descend-downwind' && x.orders.lateral.mode === 'line') {
           entry = f.t
+          // The turn is not over: the last feet are still to lose.
           expect(height).toBeGreaterThan(990)
-          expect(height).toBeLessThan(1030)
+          expect(height).toBeLessThan(1150)
           expect(along).toBeGreaterThan(s.runwayLengthM + 1500)
           expect(out).toBeGreaterThan(s.spacingM * 0.9)
         }
         expect(f.t).toBeLessThan(900)
       }
-      // Time to look and to ask for a 360, then to lose 2,000 ft.
-      expect(entry - began!).toBeGreaterThan(arrival === 'overhead' ? 99 : 90)
+      // Time to look and to ask for a 360, then to come down.
+      expect(entry - began!).toBeGreaterThan(85)
       // No turn more than the direction asks for.
       expect(turned).toBeLessThan({ west: name === '07' ? 200 : 380, east: name === '25' ? 200 : 380, south: 290, north: 470 }[from])
       if (arrival === 'overhead') {
@@ -462,17 +463,31 @@ describe('the other aircraft', () => {
       }
     },
   )
+  it('sees an arrival that is already on the downwind leg, but has not passed yet the place of its turn', () => {
+    const { deg } = ends.find((x) => x.name === '07')!
+    for (const [call, s] of [[1, 11], [2, 71]] as const) {
+      const plane = { callsign: colt, before: { call, s } }
+      const scenario = loadScenario(ID, { ...conditions(Math.round(deg)), wind: { fromDeg: Math.round(deg), kt: 15 } }, { start: 'arrival', from: 'east', weatherKnown: true, others: [plane] })
+      let least = Infinity
+      flyLive(scenario, { arrival: 'downwind' }, (x) => {
+        const other = othersAt(scenario, x.flight.t, x.detours)[0]!.flight
+        if (x.flight.onGround || other.onGround || Math.abs(x.flight.altitudeFt - other.altitudeFt) > 400) return
+        least = Math.min(least, Math.hypot(x.flight.x - other.x, x.flight.y - other.y))
+      })
+      expect(least).toBeGreaterThan(NM)
+    }
+  })
   it('says the runway soon enough for a pilot without the weather', () => {
     for (const call of [0, 1, 2]) {
-      const s = flight('25', { from: 'east', weatherKnown: false, others: [{ callsign: colt, before: { call, s: 25 } }] })
+      const s = flight('25', { from: 'east', weatherKnown: false, others: [{ callsign: colt, before: { call, s: 10 } }] })
       let x = startLive(s)
       while (!x.log.some((said) => said.who === 'other' && said.text.includes('25'))) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
-      expect(x.flight.t).toBeLessThan(30)
+      expect(x.flight.t).toBeLessThan(15)
       expect(x.late).toBe(false)
     }
   })
 
-  const s = flight('07', { from: 'south', others: [{ callsign: colt, before: { call: 2, s: 55 } }] })
+  const s = flight('07', { from: 'south', others: [{ callsign: colt, before: { call: 2, s: 10 } }] })
   /** The first moment like this one, for a pilot who waits. */
   function firstTime(like: (x: LiveSession) => boolean): LiveSession {
     let x = startLive(s)

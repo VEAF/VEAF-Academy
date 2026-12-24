@@ -174,7 +174,7 @@
       "id": "landing",
       "decideAt": "shortFinal",
       "options": [
-        { "id": "flare", "correct": true, "orders": [{ "do": "land" }], "then": { "at": "landed", "orders": [{ "do": "vacate" }] } },
+        { "id": "flare", "correct": true, "orders": [{ "do": "land" }], "then": { "at": "touchdown", "orders": [{ "do": "brake" }], "then": { "at": "landed", "orders": [{ "do": "vacate" }] } } },
         { "id": "pull-up", "orders": [{ "do": "level" }, { "do": "speedFactorOfStall", "factor": 0.8 }], "showForS": 32 },
         { "id": "dive", "orders": [{ "do": "descend", "fpm": 2000 }, { "do": "speed", "phase": "base" }], "showForS": 14 }
       ],

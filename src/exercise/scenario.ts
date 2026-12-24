@@ -93,6 +93,8 @@ export interface Scenario {
   weatherKnown: boolean
   /** The weather or somebody else gives the runway in use. */
   runwayKnown: boolean
+  /** When nothing gives it: the texts once the pilot has seen the windsock. */
+  textsOnceSeen?: ExerciseTexts
   others: Other[]
   slips?: Slips
   helicopter?: Helicopter
@@ -212,6 +214,14 @@ export const flapsName = (plane: Aircraft, deg: number): string | undefined =>
 /** Magnetic direction of each end of the runway. */
 export const runwayDirections = (field: Airfield) =>
   runwayEnds(field).map(({ name, axis }) => ({ name, deg: norm360(axis.deg - field.magneticVariationDeg.value) }))
+
+const reported = new Set<string>()
+/** A sentence with a hole must not stop a flight: the console says it once, and any test where it happens fails. */
+function noWord(key: string, text: string): string {
+  if (!reported.has(text)) console.error(`Missing data: placeholder {${key}} in « ${text} »`)
+  reported.add(text)
+  return '…'
+}
 
 /** What is true of a flight. For a reporting point, it depends on which one the pilot announces. */
 export type Holds = Record<Need, boolean | ((intent: string) => boolean)>
@@ -386,7 +396,7 @@ export function buildScenario(
   values['flaps.fullLimit'] = String(must(limits.at(-1), 'flap limits').maxKt)
 
   const fill = (text: string, others: Record<string, string>) =>
-    noBreak(text.replace(/\{([\w.]+)\}/g, (_, key: string) => must(others[key] ?? (key === 'self' ? others.callsign : undefined) ?? values[key], `placeholder {${key}}`)))
+    noBreak(text.replace(/\{([\w.]+)\}/g, (_, key: string) => others[key] ?? (key === 'self' ? others.callsign : undefined) ?? values[key] ?? noWord(key, text)))
 
   const scenario: Scenario = {
     exercise,
@@ -443,7 +453,12 @@ export function buildScenario(
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),
     exit: (point) => waysOf('exits').includes(point),
   }
-  return { ...scenario, texts: textsToday(texts, chart?.points ?? [], holds, !flight.weatherKnown, canBreak(plane)) }
+  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane))
+  return {
+    ...scenario,
+    texts: today(holds, !flight.weatherKnown),
+    ...(!runwayKnown && { textsOnceSeen: today({ ...holds, runway: true, entry: (point) => waysOf('entries').includes(point) }, false) }),
+  }
 }
 
 /** `conditions`: see `drawConditions`. Without them, an exercise that draws its weather has a light wind on the first runway. */
@@ -489,8 +504,9 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
   if (traffic && (wishes.traffic === 'some' || (wishes.traffic === 'any' && somebody))) {
     // Early enough for the pilot to hear which runway they use.
     // Who takes off has the weather. Anywhere in its lap, the other one is also behind the pilot at times: see `turn` in `slips.ts`.
-    const within = wishes.slips && start === 'parking' ? ANYWHERE_S : 20
-    const before = { call: Math.floor(random() * 3), s: 8 + Math.floor(random() * within) }
+    // An arrival has half a minute to call: the other one talks before that.
+    const [first, within] = start === 'arrival' && !wishes.points ? [3, 8] : [8, wishes.slips && start === 'parking' ? ANYWHERE_S : 20]
+    const before = { call: Math.floor(random() * 3), s: first + Math.floor(random() * within) }
     // Only one: they never see the pilot, and a second one would leave no room to land between them.
     // Two aircraft never have the same name.
     const mine = callsignOf(wishes.callsign).short

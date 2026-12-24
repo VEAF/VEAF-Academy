@@ -183,11 +183,6 @@ export function decisionOf(film: Moment[], stepIndex: number): number | undefine
   return index < 0 ? undefined : index
 }
 
-/** Index of the last moment flown at this second, or before. For a mode where time never goes back. */
-export function indexAtTime(film: Moment<Flown>[], t: number): number {
-  return Math.max(film.findLastIndex(({ session }) => session.flight.t <= t), 0)
-}
-
 /**
  * Index of the moment to try a message again. A failed message may be on air at this second, or have
  * begun as soon as it could: the pilot must not hear it again, so this is before it.

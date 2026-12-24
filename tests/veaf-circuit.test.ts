@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
-import { directions } from '../src/exercise/arrival'
+import { baseIsOnTheWay, directions } from '../src/exercise/arrival'
 import { minutesAway, offeredAt } from '../src/exercise/direction'
-import { lastTurnM } from '../src/exercise/events'
+import { lastTurnM, reached } from '../src/exercise/events'
 import { compose, rightMessage, sentences, speak, startLive } from '../src/exercise/live'
 import { startOrders } from '../src/exercise/orders'
 import { circuitCorners, circuitOutline, flyOn, flyPerfectly } from '../src/exercise/reference'
@@ -103,14 +103,14 @@ describe('the minutes to the airfield', () => {
   const now = minutesAway(s, startState(s))
   const say = (...parts: string[]) => speak(s, x, x.lineIndex, compose(s, line, ['Kobuleti', 'Archer', 'un A-10 au sud', ...parts, "je rappelle à l'initial 07 pour un break main droite"]))
   it('are the distance at the speed of the moment', () => {
-    expect(now).toBe(4)
-    expect(rightMessage(s, line, 'break').text).toBe("Kobuleti, Archer, un A-10 au sud, à 4 minutes de vos installations, je rappelle à l'initial 07 pour un break main droite.")
+    expect(now).toBe(2)
+    expect(rightMessage(s, line, 'break').text).toBe("Kobuleti, Archer, un A-10 au sud, à 2 minutes de vos installations, je rappelle à l'initial 07 pour un break main droite.")
   })
   it('may be left out, or be one minute off, but not more', () => {
     expect(say().faults).toEqual([])
-    for (const n of [3, 4, 5]) expect(speak(s, x, x.lineIndex, { text: rightMessage(s, line, 'break').text.replace('4 minutes', `${n} minutes`) }).faults, String(n)).toEqual([])
-    const wrong = sentences(s, line).find((y) => y.text.includes('à 7 minutes'))!
-    expect(speak(s, x, x.lineIndex, wrong).faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('Vous êtes à 4 minutes')])
+    for (const n of [1, 2, 3]) expect(speak(s, x, x.lineIndex, { text: rightMessage(s, line, 'break').text.replace('2 minutes', n === 1 ? '1 minute' : `${n} minutes`) }).faults, String(n)).toEqual([])
+    const wrong = sentences(s, line).find((y) => y.text.includes('à 5 minutes'))!
+    expect(speak(s, x, x.lineIndex, wrong).faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('Vous êtes à 2 minutes')])
   })
 })
 
@@ -146,28 +146,81 @@ function toLine(p: Point, line: Point[]): number {
 }
 
 describe('the circuit on the map', () => {
-  it.each([[ID, '07'], [ID, '25'], ['tour-de-piste', '07']])('is where everybody flies, after a take-off and after a touch: %s, runway %s', (id, runway) => {
-    for (const [kt, offDeg, mostM] of [[0, 0, 180], [15, 85, 260], [15, -85, 260], [15, 0, 260]] as const) {
+  it.each([[ID, '07'], [ID, '25'], ['tour-de-piste', '07']])('is where everybody flies, but for the corners, after a take-off and after a touch: %s, runway %s', (id, runway) => {
+    for (const [kt, offDeg] of [[0, 0], [15, 85], [15, -85], [15, 0]] as const) {
       const alone = flight(runway, kt, id === ID ? parked : undefined, id, offDeg)
       const s: Scenario = { ...alone, others: id === ID ? [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 30 } }] : [] }
       const line = circuitOutline(s)
+      const corners = circuitCorners(s)
       const mine = flyPerfectly(alone).trail
       const theirs = s.others.length ? Array.from({ length: 700 }, (_, t) => othersAt(s, t)[0]!.flight) : []
       for (const p of [...mine.filter((p) => inCircuit(s, p).along > s.runwayLengthM || inCircuit(s, p).out > 1000), ...theirs]) {
         const { along, out } = inCircuit(s, p)
-        expect(toLine(p, line), `${kt} kt ${offDeg}: ${Math.round(along)} ${Math.round(out)}`).toBeLessThan(mostM)
+        // The turn begins before the corner, and ends after it.
+        const turns = corners.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 2300)
+        expect(toLine(p, line), `${kt} kt ${offDeg}: ${Math.round(along)} ${Math.round(out)}`).toBeLessThan(turns ? 800 : 260)
       }
     }
   })
-  it('has round corners, and real straight legs between them', () => {
-    const s = flight('07', 5, parked)
-    const line = circuitOutline(s).map((p) => inCircuit(s, p))
-    const corners = circuitCorners(s).map((p) => inCircuit(s, p))
-    // About 0.4 of a radius: 0.7 NM for the fast turns, 0.8 NM for the slow ones.
-    for (const c of corners) expect(Math.min(...line.map((p) => Math.hypot(p.along - c.along, p.out - c.out)))).toBeGreaterThan(300)
-    for (const a of [corners[0]!.along, corners[3]!.along]) {
-      const straight = line.filter((p) => Math.abs(p.along - a) < 20).map((p) => p.out)
-      expect(Math.max(...straight) - Math.min(...straight)).toBeGreaterThan(1500)
+  it('is a rectangle with corners a little round', () => {
+    for (const [id, runway] of [[ID, '07'], [ID, '25'], ['tour-de-piste', '07']] as const) {
+      const s = flight(runway, 5, id === ID ? parked : undefined, id)
+      const line = circuitOutline(s).map((p) => inCircuit(s, p))
+      const corners = circuitCorners(s).map((p) => inCircuit(s, p))
+      // An arc of 500 m passes 207 m from the corner.
+      for (const c of corners) expect(Math.min(...line.map((p) => Math.hypot(p.along - c.along, p.out - c.out)))).toBeCloseTo(500 * (Math.SQRT2 - 1), -1)
+      const [least, most] = [Math.min(...line.map((p) => p.along)), Math.max(...line.map((p) => p.along))]
+      expect([least, most]).toEqual([expect.closeTo(corners[3]!.along, 0), expect.closeTo(corners[0]!.along, 0)])
+      // Only straight legs between the arcs: from one to the next, the longest pieces of the drawing.
+      const pieces = line.map((p, i) => ({ a: line.at(i - 1)!, b: p })).filter(({ a, b }) => Math.hypot(a.along - b.along, a.out - b.out) > 500)
+      expect(pieces).toHaveLength(4)
+      for (const { a, b } of pieces) expect(Math.min(Math.abs(a.along - b.along), Math.abs(a.out - b.out))).toBeLessThan(1)
+    }
+  })
+})
+
+describe('the descent to the circuit', () => {
+  it.each(directions)('ends just before the leg, and not sooner: from the %s', (from) => {
+    for (const runway of ['07', '25']) for (const offDeg of [0, 85, -85]) for (const way of ['downwind', 'base', 'final']) {
+      const s = flight(runway, 15, arriving(from), ID, offDeg)
+      if (way === 'base' && !baseIsOnTheWay(s, startState(s))) continue
+      const event = ({ downwind: 'downwindLevel', base: 'baseEntry', final: 'longFinal' } as const)[way]!
+      const steps = { downwind: ['descend-downwind', 'abeam'], base: ['join-base', 'final'], final: ['join-final', 'direct-final'] }[way]!
+      const film: { t: number; ft: number }[] = []
+      let wasIn = false
+      const x = flyTo(s, (y) => {
+        const { flight: f } = y
+        if (film.at(-1)?.t !== f.t) film.push({ t: f.t, ft: f.altitudeFt })
+        const isIn = inside(s.zone!.corners, f) && f.altitudeFt < s.zone!.ceilingFt
+        if (isIn && !wasIn) expect(f.altitudeFt, `${runway} ${way}`).toBeLessThan(2020)
+        wasIn = isIn
+        return steps.includes(stepOf(s, y)) && reached(s, f, y.orders, event)
+      }, way)
+      const about = `${runway} ${offDeg} ${way}`
+      // Straight in, from the side of the final: no time to be there sooner, and the final is still above.
+      if (way === 'final' && from === (runway === '07' ? 'west' : 'east')) {
+        expect(x.flight.altitudeFt, about).toBeLessThan(1800)
+        continue
+      }
+      const before = (sec: number) => film.findLast((y) => y.t <= x.flight.t - sec)!.ft
+      expect(before(0), about).toBeLessThan(1030)
+      expect(before(15), about).toBeGreaterThan(1300)
+      expect(before(30), about).toBeGreaterThan(1800)
+    }
+  })
+  it('begins at 3,000 ft for who has looked at the airfield, by the reporting points too', () => {
+    for (const points of [false, true]) {
+      const s = flight('07', 8, { ...arriving('south'), points })
+      let begins = 0
+      let x = startSession(s)
+      while (stepOf(s, x) !== 'descend-downwind' || x.phase !== 'decision') {
+        if (x.phase === 'decision') x = chooseAction(s, x, s.exercise.steps[x.route[x.stepIndex]!]!.options.find((o) => o.correct)!.id)
+        else if (x.phase === 'radio') x = messagePassed(s, x, ({ arrival: 'overhead', 'to-point': 'overhead', overhead: 'downwind' } as Record<string, string>)[stepOf(s, x)])
+        else if (x.phase === 'radioDone') x = leaveRadio(s, x)
+        else x = tick(s, x)
+        begins = x.flight.altitudeFt
+      }
+      expect(begins, String(points)).toBeCloseTo(3000, -1)
     }
   })
 })
@@ -209,4 +262,20 @@ describe('a leg', () => {
     expect(turnedT).toBeGreaterThan(0)
     expect(turnedT).toBeLessThan(60)
   })
+})
+
+it('brakes with the speed brakes wide open after the landing, with the tower too, and clears by an exit before the end', () => {
+  const s = flight('07', 8, undefined, 'tour-de-piste')
+  let x = startSession(s)
+  const open = new Set<number>()
+  while (x.phase !== 'finished') {
+    if (x.phase === 'decision') x = chooseAction(s, x, s.exercise.steps[x.route[x.stepIndex]!]!.options.find((o) => o.correct)!.id)
+    else if (x.phase === 'radio') x = messagePassed(s, x)
+    else if (x.phase === 'radioDone') x = leaveRadio(s, x)
+    else x = tick(s, x)
+    if (stepOf(s, x) !== 'landing' || !x.flight.onGround || x.orders.power !== 'brake') continue
+    open.add(x.orders.speedBrake ?? 0)
+    expect(inCircuit(s, x.flight).along).toBeLessThan(s.runwayLengthM - 500)
+  }
+  expect([...open]).toEqual([1])
 })

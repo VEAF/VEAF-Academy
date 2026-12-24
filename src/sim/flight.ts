@@ -40,6 +40,8 @@ export interface Orbit extends Circle {
   first?: Circle & { untilT: number }
   /** Second of flight when the aircraft gets where it was going. The aircraft itself does nothing with it. */
   arriveT?: number
+  /** Second of flight when it comes down to the circuit, to be there just in time. */
+  descendT?: number
 }
 
 /** A whole turn around a place, then straight on along the track it had. */
@@ -70,7 +72,8 @@ export interface Orders {
   /** `rollout` and `brake` stop slowing down there. Absent: walking pace. */
   rollKt?: number
   vertical:
-    | { mode: 'altitude'; ft: number; fpm: number }
+    /** `later`: another altitude, from that second on. */
+    | { mode: 'altitude'; ft: number; fpm: number; later?: { t: number; ft: number } }
     /** Aim for the runway, then flare and touch down. */
     | { mode: 'land' }
   flapsDeg: number
@@ -294,8 +297,9 @@ function wantedVertical(state: FlightState, orders: Orders, world: World): numbe
   const p = world.performance
   if (state.speedKt < stallSpeed(p, state.flapsDeg)) return -900
   if (orders.vertical.mode === 'altitude') {
-    const missing = orders.vertical.ft - state.altitudeFt
-    const limit = missing > 0 ? Math.min(orders.vertical.fpm, p.climbFpm) : orders.vertical.fpm
+    const { ft, fpm, later } = orders.vertical
+    const missing = (later && state.t >= later.t ? later.ft : ft) - state.altitudeFt
+    const limit = missing > 0 ? Math.min(fpm, p.climbFpm) : fpm
     return clamp(missing * 12, -limit, limit)
   }
   const height = state.altitudeFt - world.elevationFt

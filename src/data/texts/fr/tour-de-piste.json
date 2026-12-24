@@ -1,6 +1,6 @@
 {
   "title": "Tour de piste avec une tour",
-  "summary": "Kutaisi, en A-10C, du parking au parking. La tour vous répond et vous autorise. Environ 13 minutes en temps réel.",
+  "summary": "Kutaisi, en A-10C, du parking au parking. La tour vous répond et vous autorise. Environ 11 minutes en temps réel.",
   "intro": [
     "Vous êtes au parking de {airfield}, en {aircraft}, indicatif {callsign}. Vous allez faire un tour de piste, seul dans le circuit, puis revenir au parking.",
     "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",

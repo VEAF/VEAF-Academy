@@ -259,7 +259,8 @@ describe('each pause is where its text says', () => {
     const downwind = at(id === 'tour-de-piste-a10' ? 'Vent arrière' : 'Début de vent arrière')
     for (const [leg, deg, kt] of [[downwind, 180, 220], [at('Base'), 270, 180], [at('Finale'), 0, 140]] as const) {
       near(turnTo(deg, leg.fromRunwayDeg), 0, 11)
-      near(leg.altitudeFt, 1000, 10)
+      // After the arrival, the aircraft levels off right there.
+      near(leg.altitudeFt, 1000, leg === downwind ? 20 : 10)
       near(leg.speedKt, kt, 2)
     }
     expect(at('Finale')).toMatchObject({ speedBrake: 0.4, flapsDeg: 20, gearDown: true })
@@ -386,7 +387,8 @@ describe('a lesson in the flight of the pilot', () => {
       }))
       const is = (title: string, ft: number, kt: number) => {
         if (!at[title]) return
-        expect(Math.abs(at[title].altitudeFt - ft), title).toBeLessThan(10)
+        // It levels off where it reaches the downwind leg.
+        expect(Math.abs(at[title].altitudeFt - ft), title).toBeLessThan(title === 'Début de vent arrière' ? 20 : 10)
         expect(Math.abs(at[title].speedKt - kt), title).toBeLessThan(3)
       }
       for (const title of ["S'annoncer de loin", 'Verticale terrain', 'Annoncer la patrouille', 'Descendre vers la zone']) is(title, 3000, 250)
@@ -453,6 +455,10 @@ describe('during a pause, the cards open at the one of now', () => {
     const arrival = (wingmen: 0 | 3) => loadScenario('auto-information', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [], wingmen })
     expect(cardsDuring(arrival(0)).get('arrival')).toBe("arrivee-circuit-a10: S'annoncer de loin")
     expect(cardsDuring(arrival(3), 'break').get('arrival')).toBe('break-a-quatre-a10: Annoncer la patrouille')
+  })
+  it('to a break by the overhead: on the way to the initial, the lesson of the break', () => {
+    const s = loadScenario('auto-information', undefined, { start: 'arrival', from: 'south', weatherKnown: false, others: [], wingmen: 3 })
+    expect(cardsDuring(s, 'break').get('leave-to-initial')).toBe('break-a-quatre-a10: Descendre vers la zone')
   })
   it('for a departure, or before the lesson has something to say with the tower: none', () => {
     const s = loadScenario('auto-information')

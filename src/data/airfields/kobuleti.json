@@ -23,7 +23,7 @@
     "25": { "value": { "side": "left" }, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : circuit tracé au sud de la piste", "match": "adapted" } }
   },
   "patternHeightFt": { "value": 1000, "ref": { "source": "veaf-a10", "where": "Hauteur du circuit : toujours 1 000 ft au-dessus du sol", "match": "exact", "note": "La carte DCS (VAD 01) écrit 1500 à côté du circuit, sans dire si c'est une altitude ou une hauteur." } },
-  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "Écartement de 3 NM, proposé pour l'exercice et à confirmer. À 200 kt et 30° d'inclinaison, un demi-tour fait environ 3 750 m de diamètre : à 3 NM, le vent traversier et la base gardent une ligne droite. Le schéma de break du cours VEAF sur le tour de piste indique 1,5 à 2 NM, pour un break et non pour ce circuit." } },
+  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "Écartement de 3 NM, proposé pour l'exercice et à confirmer. À 220 kt et 30° d'inclinaison, un demi-tour fait environ 4 500 m de diamètre : à 3 NM, le vent traversier et la base gardent une ligne droite. Le schéma de break du cours VEAF sur le tour de piste indique 1,5 à 2 NM, pour un break et non pour ce circuit." } },
   "zone": {
     "value": {
       "corners": [
@@ -35,7 +35,7 @@
     },
     "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : rectangle tireté « D (HX), GND - 2500 »", "match": "adapted", "note": "La carte ne donne pas les coordonnées des coins. Ils sont relevés sur le dessin, calé sur les quatre points de report, à environ 200 m près : 10,5 NM sur 6,5 NM, dans l'axe de la piste." }
   },
-  "zoneCeilingFt": { "value": 2500, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : « D (HX), GND - 2500 »", "match": "exact", "note": "La carte n'écrit pas l'unité. C'est une altitude MSL, confirmé par David : la légende des cartes écrit « AGL » quand la limite est une hauteur." } },
+  "zoneCeilingFt": { "value": 2500, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : « D (HX), GND - 2500 »", "match": "exact", "note": "La carte n'écrit pas l'unité. C'est une altitude MSL, confirmé par la VEAF : la légende des cartes écrit « AGL » quand la limite est une hauteur." } },
   "reportingPoints": {
     "value": [
       { "name": "Black Sea", "lat": 42.01877, "lon": 41.75207 },
@@ -43,7 +43,7 @@
       { "name": "East", "radio": "Est", "lat": 41.90988, "lon": 42.00775 },
       { "name": "South", "radio": "Sud", "lat": 41.82358, "lon": 41.77267 }
     ],
-    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : coordonnées des CRP Black Sea, North-East, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. À la radio, un point cardinal se dit en français : « Sud » pour « South ». C'est l'usage de la VEAF, donné par David." }
+    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : coordonnées des CRP Black Sea, North-East, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. À la radio, un point cardinal se dit en français : « Sud » pour « South ». C'est l'usage de la VEAF." }
   },
   "transitMaxFt": { "value": 2000, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : « ARR / DEP max. 2000 »", "match": "exact", "note": "C'est une altitude MSL, comme le plafond de la zone." } },
   "visualRoutes": {

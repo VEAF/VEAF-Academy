@@ -28,6 +28,7 @@
         "break"
       ],
       "cards": {
+        "leave-to-initial": "join-initial",
         "initial": "lead-initial"
       }
     }

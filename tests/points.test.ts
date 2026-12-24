@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { existsSync } from 'node:fs'
+import { describe, expect, it, vi } from 'vitest'
+import { soundFile, soundOf } from '../src/audio/lines'
 import { directions, fromField } from '../src/exercise/arrival'
 import { rightWords } from '../src/components/titles'
 import { closestIsBest, MOST_CHOICES, offeredAt } from '../src/exercise/direction'
@@ -285,8 +287,8 @@ describe('the option', () => {
     expect([off.points, on.points]).toEqual([false, true])
     expect([on.from, on.others, on.conditions]).toEqual([off.from, off.others, off.conditions])
     const miles = (s: Scenario) => fromField(s, startState(s)).m / NM
-    expect(miles(off)).toBeCloseTo(15)
-    expect(miles(on)).toBeCloseTo(20)
+    expect(miles(off)).toBeCloseTo(10)
+    expect(miles(on)).toBeCloseTo(13)
     expect(startState(on).altitudeFt).toBe(on.transitMaxFt)
   })
   it('never makes a list longer than the digits', () => {
@@ -299,6 +301,81 @@ describe('the option', () => {
           expect(new Set(list).size).toBe(list.length)
         }
       }
+    }
+  })
+})
+
+/** Spread over all the draws, always the same. */
+function drawnBy(seed: number): () => number {
+  let state = seed * 2654435
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let x = Math.imul(state ^ (state >>> 15), 1 | state)
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+describe('somebody who leaves by the reporting points', () => {
+  const flights = Array.from({ length: 120 }, (_, i) => newFlight(ID, drawnBy(i + 1), { start: 'parking', from: 'any', traffic: 'any', slips: true, points: true }))
+    .filter((s) => s.slips?.visitor?.when === 'takeoff')
+  it('names a point that serves the runway in use, with its sound, and the flight goes on', () => {
+    const heard: Record<string, string[]> = { '07': [], '25': [] }
+    for (const s of flights) {
+      let touches = 0
+      let x = startLive(s)
+      while (x.phase === 'flying' && x.flight.t < 1000) {
+        if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
+        else if (readyToTalk(s, x)) {
+          const now = lineNow(s, x)
+          const lands = idOf(s, { route: wholeRouteOf(s, x), stepIndex: script(s, wholeRouteOf(s, x))[x.lineIndex]!.stepIndex }) === 'final'
+          x = speak(s, x, x.lineIndex, rightMessage(s, now, dueIntent(s, x) ?? (lands && touches++ > 1 ? 'stop' : 'touch'), turnNow(s, now, x.flight, x.detours)))
+        } else x = tickLive(s, x)
+      }
+      for (const { who, text } of x.log) {
+        if (who !== 'other' || !text.includes('point de sortie')) continue
+        heard[s.runway]!.push(text)
+        const sound = soundOf(s, { who, text })
+        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+      }
+    }
+    for (const runway of RUNWAYS) {
+      expect(heard[runway]!.length, runway).toBeGreaterThan(0)
+      for (const text of heard[runway]!) expect(EXITS[runway].some((x) => text.endsWith(`je rappelle au point de sortie ${SAID[x]}.`)), text).toBe(true)
+    }
+  }, 60_000)
+})
+
+it('a sentence with a hole never stops a flight: the console says it once', () => {
+  const s = flight('07')
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  expect(s.fill('Je rappelle à {nowhere}.', {})).toBe('Je rappelle à ….')
+  s.fill('Je rappelle à {nowhere}.', {})
+  expect(errors.mock.calls).toEqual([[expect.stringContaining('placeholder {nowhere}')]])
+  errors.mockClear()
+})
+
+describe('a pilot who has seen the windsock', () => {
+  it.each([[false, 'arrival', 'downwind'], [true, 'entry-point', undefined]] as const)('knows the runway for the rest of the flight, by the points: %s', (points, first, way) => {
+    for (const runway of RUNWAYS) {
+      const s = flight(runway, { weatherKnown: false, from: 'south', points })
+      const before = startLive(s)
+      expect(knowsRunway(s, before.route)).toBe(false)
+      const plan: Plan = { arrival: 'overhead', 'entry-point': ENTRIES[runway][0]!, 'to-point': 'overhead', overhead: 'downwind', 'descend-downwind': 'touch', final: 'touch', downwind: 'touch', 'touch-and-go': 'leave', 'exit-point': EXITS[runway][0]! }
+      const out = flyLive(s, plan)
+      expect(out.faults).toEqual([])
+      const back = comeBack(s, out)
+      expect(back.phase).toBe('flying')
+      let x = back
+      while (idOf(s, x) !== first || !readyToTalk(s, x)) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
+      expect(knowsRunway(s, x.route)).toBe(true)
+      const said = way ?? ENTRIES[runway][0]!
+      const message = rightMessage(s, lineNow(s, x), said)
+      if (way) expect(message.text).toContain(`je rappelle en début de vent arrière ${runway}`)
+      const after = speak(s, x, x.lineIndex, message)
+      expect(after.faults).toEqual([])
+      // A point that serves the other end is wrong now.
+      if (points) expect(rightMessages(s, lineNow(s, x)).map((m) => m.intent).toSorted()).toEqual([...ENTRIES[runway]].toSorted())
     }
   })
 })

@@ -29,7 +29,7 @@ export function stepAt(s: Scenario, route: Route, stepIndex: number) {
 
 export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseTexts['steps'][string] {
   const { id } = stepAt(s, route, stepIndex)
-  const texts = s.texts.steps[id]
+  const texts = textsFor(s, route.slice(0, stepIndex)).steps[id]
   if (!texts) throw new Error(`No text for the step ${id}`)
   return texts
 }
@@ -40,10 +40,13 @@ export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? index
 /** Has the pilot seen the windsock? */
 export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
 
-/** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. */
+/** The texts for a pilot who has gone through these steps. */
+const textsFor = (s: Scenario, before: Route): ExerciseTexts => (s.textsOnceSeen && seesWind(s, before) ? s.textsOnceSeen : s.texts)
+
+/** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. Once seen, it stays known. */
 export function knowsRunway(s: Scenario, route: Route): boolean {
   const step = stepAt(s, route, route.length - 1)
-  return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind && !step.beforeRunway)
+  return s.weatherKnown || seesWind(s, route.slice(0, -1)) || (step.id !== s.exercise.arrival?.value.step && !step.showsWind && !step.beforeRunway)
 }
 
 /** Slower than that on the ground, the aircraft taxies. */
@@ -76,21 +79,21 @@ export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[ste
 /** Another step takes the place of the present one, which never was. */
 export const insteadOf = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), indexOf(s, named)]
 
-/** The step that follows this one. Nothing: the exercise is over. */
-export function stepAfter(s: Scenario, step: number, intent?: string): number | undefined {
+/** The step that follows this one. Nothing: the exercise is over. `before`: the steps already gone through. */
+export function stepAfter(s: Scenario, step: number, intent?: string, before: Route = []): number | undefined {
   const { next, ends, comeBack } = s.exercise.steps[step]!
   if (ends || comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   if (typeof next === 'string') return indexOf(s, next)
-  return indexOf(s, next.byIntent[intent ?? otherwise(s, step) ?? ''] ?? next.byIntent[next.otherwise]!)
+  return indexOf(s, next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
 }
 
 /** What happens when the pilot announces nothing. If that would be wrong today: the first thing that is right. */
-function otherwise(s: Scenario, step: number): string | undefined {
+function otherwise(s: Scenario, step: number, before: Route): string | undefined {
   const { id, next } = s.exercise.steps[step]!
   const usual = typeof next === 'object' ? next.otherwise : undefined
   const intents = (texts: ExerciseTexts) => (texts.steps[id]?.radio ?? []).flatMap((x) => (x.who === 'pilot' ? choicesOf(x).map((c) => c.intent) : []))
-  const today = intents(s.texts)
+  const today = intents(textsFor(s, before))
   return usual && intents(s.rawTexts).includes(usual) && !today.includes(usual) ? today[0] : usual
 }
 
@@ -157,10 +160,10 @@ export function wholeRoute(s: Scenario, route: Route, { intent, kept }: Announce
   if (found) return found
   const whole = [...route]
   for (let step = route.at(-1)!; whole.length < LONGEST; whole.push(step)) {
-    for (const line of s.texts.steps[s.exercise.steps[step]!.id]?.radio ?? []) {
+    for (const line of textsFor(s, whole.slice(0, -1)).steps[s.exercise.steps[step]!.id]?.radio ?? []) {
       if (line.who === 'pilot' && !line.optional) intent = usualIntent(line, intent) ?? intent
     }
-    const next = stepAfter(s, step, intent)
+    const next = stepAfter(s, step, intent, whole)
     if (next === undefined) {
       routes.set(key, whole)
       return whole

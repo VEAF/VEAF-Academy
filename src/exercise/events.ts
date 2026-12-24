@@ -1,7 +1,7 @@
 import type { EventName } from '../data/schema'
 import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { atEntry, DESCENT_S, entryTime, fromField } from './arrival'
+import { atEntry, DESCENT_S, entryTime, fromField, pointAhead } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
@@ -25,6 +25,8 @@ const NEAR_ENTRY_S = 10
 const OVER_FIELD_M = 2500
 /** A pilot who leaves calls while reaching the limit of the control zone. */
 const NEAR_ZONE_S = 10
+/** A pilot calls a reporting point from that far, and has as much again to say it. */
+const AROUND_POINT_M = 1.5 * NM_TO_M
 const LONG_FINAL_M = 5 * NM_TO_M
 /** Usual place of the initial point, from the threshold. */
 const INITIAL_M = 3 * NM_TO_M
@@ -150,8 +152,14 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return fromField(s, state).m >= arrivalOf(s).farNm * NM_TO_M
     case 'inbound':
       return !state.onGround && fromField(s, state).offDeg < JOINING_DEG
-    case 'nearField':
+    case 'nearPoint':
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= -AROUND_POINT_M
+    case 'nearField': {
+      // The reporting points are closer than that: the aircraft first passes the one it goes to.
+      const ahead = pointAhead(s, state, orders)
+      if (ahead) return ahead.pastM >= AROUND_POINT_M
       return fromField(s, state).m <= arrivalOf(s).nearNm * NM_TO_M
+    }
     case 'overField':
       return fromField(s, state).m <= OVER_FIELD_M
     case 'entryAhead':

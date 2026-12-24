@@ -722,7 +722,7 @@
         },
         "stay-low": { "text": "Je garde mon altitude et je sors au plus vite.", "explain": "Vous restez sous l'altitude du circuit, près du relief. Montez en vous éloignant." }
       },
-      "ref": { "toValidate": "Départ dans l'axe de la piste, choisi pour l'exercice. La carte d'approche a ses propres points de sortie : ils viendront plus tard." },
+      "ref": { "toValidate": "Départ dans l'axe de la piste, choisi pour l'exercice. L'option « points de report » fait sortir par les points de la carte." },
       "silence": "Pas de message ici : le prochain se passe à la sortie de la zone."
     },
     "zone-exit": {
@@ -752,6 +752,87 @@
             { "text": "airborne", "why": "Vous l'avez dit au décollage." }
           ],
           "ref": { "toValidate": "Phrase donnée par David. La marge de 10° entre deux directions est choisie pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
+        }
+      ]
+    },
+    "exit-point": {
+      "title": "Point de sortie",
+      "situation": "Vous avez annoncé que vous quittez le circuit. Vous montez dans l'axe à {climb.speed} kt. La carte VAC a ses points de sortie.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "straight": {
+          "text": "Je monte à {transit} ft au plus, j'accélère vers {arrival.speed} kt, et j'annonce mon point de sortie.",
+          "explain": "Exact. Le point dépend de la piste en service. La carte VAC limite les arrivées et les départs à {transit} ft MSL."
+        },
+        "crosswind": {
+          "text": "Je vire en vent traversier, puis je sortirai par le vent arrière.",
+          "explain": "Vous avez dit que vous partiez, et vous restez dans le circuit. Les autres ne vous attendent plus là."
+        },
+        "stay-low": { "text": "Je garde mon altitude et je sors au plus vite.", "explain": "Vous restez sous l'altitude du circuit, près du relief. Montez en vous éloignant." }
+      },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. Les points de sortie, leurs pistes et l'altitude viennent de la carte VAC de Kobuleti, dans DCS." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez par quel point vous sortez.",
+          "when": "Ce message se passe dès que vous quittez le circuit, avant de virer vers le point.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Point de sortie",
+              "choices": [
+                {
+                  "intent": "leave",
+                  "eachPoint": true,
+                  "text": "je rappelle au point {point}",
+                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {point}. Sortez par {exits}." }
+                }
+              ],
+              "whyOne": "Annoncez un seul point de sortie."
+            }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, sortie de zone.", "why": "Vous êtes encore dans la zone. Dites à quel point vous rappellerez." },
+            { "text": "{station}, {callsign}, demande la sortie.", "why": "Aucune tour ne répond ici. Dites par quel point vous sortez." }
+          ],
+          "traps": [
+            { "text": "sortie de zone", "why": "Vous êtes encore dans la zone. Dites à quel point vous rappellerez." },
+            { "text": "demande la sortie", "why": "Aucune tour ne répond ici. Dites par quel point vous sortez." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de « je rappelle en sortie de zone ». Les noms des points sont ceux de la carte VAC, en anglais." }
+        }
+      ]
+    },
+    "to-exit": {
+      "title": "Vers le point de sortie",
+      "situation": "Vous avez annoncé votre point de sortie.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "by-the-point": { "text": "Je rejoins le point par la route de la carte, à {transit} ft au plus.", "explain": "Exact. Vous partez par où les autres vous attendent. Vous rappellerez au point." },
+        "straight-on": { "text": "Je continue tout droit : l'axe mène aussi hors de la zone.", "explain": "Vous avez annoncé un point, et vous n'y allez pas. Les autres vous cherchent au mauvais endroit." },
+        "turn-back": { "text": "Je repasse au-dessus du terrain pour prendre mon cap.", "explain": "Vous revenez au-dessus du circuit, alors que les autres vous croient parti." }
+      },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. La route suit la carte VAC de Kobuleti, dans DCS." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez que vous sortez.",
+          "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "au point {point}" },
+            { "role": "Sortie", "text": "je quitte la zone" },
+            { "role": "Fréquence", "text": "je quitte la fréquence" }
+          ],
+          "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point {point}." },
+          "wrong": [
+            { "text": "{station}, {callsign}, au point {point}, je quitte la zone.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, au point {point}, je quitte la zone, je quitte la fréquence.", "why": "Il manque votre indicatif." }
+          ],
+          "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." }],
+          "ref": { "toValidate": "Phrase composée pour l'exercice, à partir de celle donnée par David pour la sortie de zone. Le point remplace la direction." }
         }
       ]
     },
@@ -852,6 +933,134 @@
           "ref": {
             "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
           }
+        }
+      ]
+    },
+    "entry-point": {
+      "title": "Point d'entrée",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL. La carte VAC a ses points d'entrée. Vous allez choisir le vôtre.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "listen": {
+          "text": "Je cherche la piste en service, je lis la carte, puis j'annonce mon point d'entrée.",
+          "explain": "Exact. Chaque point mène à une piste. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, tous les points conviennent."
+        },
+        "silent": {
+          "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",
+          "explain": "Personne ne sait que vous arrivez. On annonce où l'on est et ce que l'on va faire avant d'entrer dans la zone."
+        },
+        "wait": {
+          "text": "Je tourne loin du terrain en attendant qu'un contrôleur m'autorise à entrer.",
+          "explain": "Personne ne vous répondra. En auto-information, vous choisissez vous-même, et vous l'annoncez."
+        }
+      },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. Les points, leurs pistes et l'altitude viennent de la carte VAC de Kobuleti, dans DCS." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez votre arrivée, et votre point d'entrée.",
+          "when": "Ce message se passe loin du terrain, avant de prendre le cap du point d'entrée.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Appareil", "text": "un {type} en arrivée" },
+            {
+              "role": "Point d'entrée",
+              "choices": [
+                {
+                  "intent": "arrive",
+                  "eachPoint": true,
+                  "text": "je rappelle au point {point}",
+                  "needs": { "entry": "Sur la carte VAC, {point} mène à la piste {otherRunway}. La piste en service est la {runway} : entrez par {entries}." }
+                }
+              ],
+              "whyOne": "Annoncez un seul point d'entrée."
+            }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, un {type} en arrivée, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites par quel point vous entrez." },
+            { "text": "{station}, {callsign}, un {type} en arrivée, je rappelle en sortie de zone.", "why": "Vous arrivez : dites par quel point vous entrez." }
+          ],
+          "traps": [
+            { "text": "demande l'intégration", "why": "Aucune tour ne répond ici. Dites par quel point vous entrez." },
+            { "text": "je rappelle en sortie de zone", "why": "Vous arrivez : dites par quel point vous entrez." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice. Les noms des points sont ceux de la carte VAC, en anglais." }
+        }
+      ]
+    },
+    "to-point": {
+      "title": "Vers le point d'entrée",
+      "situation": "Vous avez annoncé votre point d'entrée. Vous êtes encore loin du terrain, à {arrival.speed} kt.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "by-the-point": {
+          "text": "Je vais au point en contournant la zone, à {transit} ft au plus. J'annoncerai là-bas comment je m'intègre.",
+          "explain": "Exact. La carte VAC limite les arrivées à {transit} ft MSL. Vous ralentirez au point, à {downwind.speed} kt, pour avoir le temps de vous placer."
+        },
+        "direct": { "text": "Je vais droit vers le terrain : c'est plus court.", "explain": "Vous entrez dans la zone ailleurs qu'au point annoncé. Les autres vous cherchent au mauvais endroit." },
+        "low": { "text": "Je descends tout de suite pour arriver au ras du sol.", "explain": "Vous serez plus difficile à voir, et vous perdez l'altitude dont vous aurez besoin pour rejoindre le circuit." }
+      },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. L'altitude vient de la carte VAC de Kobuleti, dans DCS." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez où vous êtes, et où vous rappellerez.",
+          "when": "Ce message se passe au point d'entrée, un peu avant ou un peu après.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "un {type} au point {point}" },
+            {
+              "role": "Intention",
+              "choices": [
+                {
+                  "intent": "downwind",
+                  "text": "je rappelle en début de vent arrière {runway}",
+                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder." }
+                },
+                {
+                  "intent": "final",
+                  "text": "je rappelle en finale {runway}",
+                  "needs": {
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
+                    "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
+                  }
+                },
+                {
+                  "intent": "base",
+                  "text": "je rappelle en base {runway}",
+                  "needs": {
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
+                    "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont.",
+                    "baseSide": "Le circuit est de l'autre côté de la piste. Pour rejoindre la base, vous couperiez l'axe."
+                  }
+                },
+                {
+                  "intent": "break",
+                  "text": "je rappelle à l'initial {runway} pour un break",
+                  "needs": {
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
+                    "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
+                  }
+                },
+                { "intent": "overhead", "text": "je rappelle verticale terrain" }
+              ],
+              "whyOne": "Annoncez une seule façon de rejoindre le circuit."
+            }
+          ],
+          "direction": { "offered": 2, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point {point}." },
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, un {type} au point {point}, je rappelle en début de vent arrière {otherRunway}.",
+              "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres."
+            },
+            { "text": "{station}, {callsign}, un {type} au point {point}, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites ce que vous allez faire, et où vous rappellerez." }
+          ],
+          "traps": [
+            { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report. Le point remplace la direction." }
         }
       ]
     },

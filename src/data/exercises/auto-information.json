@@ -16,9 +16,9 @@
     "ref": { "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kobuleti. La vitesse de roulage est estimée." }
   },
   "arrival": {
-    "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35 },
+    "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35, "points": { "startNm": 20, "instead": { "arrival": "entry-point", "leave": "exit-point" } } },
     "ref": {
-      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge."
+      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 20 NM et personne ne dépasse l'altitude de la carte : la verticale se fait donc plus bas."
     }
   },
   "traffic": {
@@ -289,6 +289,32 @@
       "comeBack": "come-back"
     },
     {
+      "id": "exit-point",
+      "chart": true,
+      "decideAt": "crosswindTurn",
+      "options": [
+        { "id": "straight", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToTransit" }] },
+        { "id": "crosswind", "orders": [{ "do": "leg", "leg": "crosswind" }], "showForS": 50 },
+        { "id": "stay-low", "orders": [{ "do": "level" }], "showForS": 40 }
+      ],
+      "radioAt": "now",
+      "calls": [{ "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 30 secondes pour lire la carte et annoncer le point de sortie." } }],
+      "next": { "byIntent": { "leave": "to-exit" }, "otherwise": "leave", "keeps": true }
+    },
+    {
+      "id": "to-exit",
+      "chart": true,
+      "decideAt": "now",
+      "options": [
+        { "id": "by-the-point", "correct": true, "orders": [{ "do": "goTo", "place": "exitPoint" }, { "do": "climbToTransit" }] },
+        { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 60 },
+        { "id": "turn-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 }
+      ],
+      "radioAt": "nearPoint",
+      "calls": [{ "opens": "nearPoint", "closes": { "afterS": 40 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 1,5 NM avant le point, pendant 40 secondes." } }],
+      "comeBack": "come-back"
+    },
+    {
       "id": "come-back",
       "chart": true,
       "decideAt": "now",
@@ -310,6 +336,37 @@
       ],
       "radioAt": "now",
       "calls": [{ "opens": "now", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : jusqu'à 9 NM du terrain. L'arrêté dit seulement « avant de s'intégrer dans la circulation d'aérodrome »." } }],
+      "next": {
+        "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "overhead": "overhead" },
+        "otherwise": "overhead"
+      }
+    },
+    {
+      "id": "entry-point",
+      "chart": true,
+      "beforeRunway": true,
+      "decideAt": "inbound",
+      "options": [
+        { "id": "listen", "correct": true, "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "silent", "orders": [{ "do": "goTo", "place": "final" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 90 },
+        { "id": "wait", "orders": [{ "do": "turn", "towards": "circuit", "byDeg": 180 }], "showForS": 60 }
+      ],
+      "radioAt": "now",
+      "calls": [{ "opens": "now", "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour chercher la piste, lire la carte et annoncer le point d'entrée." } }],
+      "next": { "byIntent": { "arrive": "to-point" }, "otherwise": "arrive", "keeps": true }
+    },
+    {
+      "id": "to-point",
+      "chart": true,
+      "beforeRunway": true,
+      "decideAt": "now",
+      "options": [
+        { "id": "by-the-point", "correct": true, "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "climb", "abovePatternFt": 2000 }], "then": { "at": "nearPoint", "orders": [{ "do": "speed", "phase": "downwind" }] } },
+        { "id": "direct", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 90 },
+        { "id": "low", "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "descend", "fpm": 1500 }], "showForS": 40 }
+      ],
+      "radioAt": "nearPoint",
+      "calls": [{ "opens": "nearPoint", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : de 1,5 NM avant le point à 1,5 NM après." } }],
       "next": {
         "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "overhead": "overhead" },
         "otherwise": "overhead"

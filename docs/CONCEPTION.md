@@ -321,7 +321,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 - **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 13 NM.
 - **À l'arrivée**, le passage verticale terrain reste à 3 000 ft au-dessus du sol, décision de David. Il passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
 - **Arrivées directes** : en finale, en base et à l'initial, l'avion est sous 2 000 ft en entrant dans la zone. En début de vent arrière, il entre au-dessus de la zone, jusqu'à 3 060 ft, et passe de 2 500 à 2 000 ft à l'intérieur pendant sa descente, en 15 secondes environ. C'est un écart avec la carte : à valider.
-- **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. « Initial 07 » et « Initial 25 » n'ont pas de coordonnées écrites : leur position est relevée sur le dessin, à environ 200 m près. Leur emploi dans les phrases, et les trajets volés, viendront plus tard.
+- **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. « Initial 07 » et « Initial 25 » n'ont pas de coordonnées écrites : leur position est relevée sur le dessin, à environ 200 m près. L'option « Par les points de report » s'en sert : voir plus bas.
 - **La carte VAC dans l'app** : l'image de DCS porte un copyright, et le dépôt est public. L'app ne contient donc ni l'image, ni un décalque. Elle redessine l'information dans son style, à partir de deux sortes de données.
   - De la carte VAD 01 : la zone, les points, les caps des trajets d'arrivée (trait plein) et de départ (tirets), la piste servie par chaque point d'entrée, les limites d'altitude. Le tracé des trajets est calculé à partir de ces caps, sans le cap de finale : la carte écrit 064°, et l'axe des seuils donne 070°.
   - D'OpenStreetMap : routes principales, lignes électriques, villes et sommets, avec `tools/map/make_map.py`. Le fichier de Kobuleti passe de 26 à 49 ko.
@@ -507,6 +507,37 @@ Le reste est à valider.
 - Il n'a pas de place dans le circuit : personne n'est numéro 2 derrière lui. Aucune réponse ne le nomme.
 - Sa place dépend seulement de l'heure. Un test vérifie qu'il reste loin du pilote et des autres avions.
 
+### Les points de report
+
+C'est une option du vol, plus difficile, coupée par défaut (décision de David).
+Elle vaut pour l'arrivée et pour le départ.
+Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
+
+| Piste en service | Entrée | Sortie |
+|---|---|---|
+| 07 | Black Sea, South | North-East, East |
+| 25 | North-East, East | Black Sea, South |
+
+**À l'arrivée**, le pilote passe deux messages.
+
+1. Loin du terrain, il choisit son point : « Kobuleti, Archer 1, un A-10 en arrivée, je rappelle au point South. »
+2. Au point, il choisit comment il s'intègre : « Kobuleti, Archer 1, un A-10 au point South, je rappelle en début de vent arrière 07. »
+
+**Au départ**, il en passe deux aussi, après « airborne ».
+
+1. Dans l'axe : « Kobuleti, Archer 1, je rappelle au point East. »
+2. Au point : « Kobuleti, Archer 1, au point East, je quitte la zone, je quitte la fréquence. »
+
+- **Les quatre points** sont toujours dans la liste. Un point qui sert l'autre piste est une erreur expliquée.
+- **Sans la météo ni les autres avions**, rien ne donne la piste : les quatre points conviennent. Le pilote passe ensuite verticale terrain.
+- **L'altitude** : 2 000 ft MSL au plus, comme sur la carte. La verticale terrain se fait donc à 2 000 ft, et non à 3 000 ft au-dessus du sol. À valider.
+- **Le trajet d'arrivée** commence à 20 NM. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 200 kt dès le point : de là, il ne reste que 7 NM.
+- **Après le point**, il vole comme les autres arrivées. Il ne suit pas la route de la carte jusqu'à l'axe : elle rejoint la finale trop près du seuil pour ces virages.
+- **Au départ**, il garde l'axe, puis suit la route de la carte vers le point.
+- **Le message au point** se passe de 1,5 NM avant à 1,5 NM après. Le point le plus proche est le bon.
+- **Dans les données** : deux étapes prennent la place de l'arrivée, et deux celle du départ (`points.instead`). Une phrase demande un choix par point avec `eachPoint`. Les noms viennent du terrain.
+- Toutes les phrases sont à valider.
+
 ### Le journal radio
 
 - Il montre tous les messages du vol, avec l'heure de vol et l'indicatif. Le plus récent est en bas.
@@ -524,7 +555,6 @@ Décrit par la VEAF le 2026-12-23, pas encore codé.
 
 - Le pilote choisit s'il a des ailiers. Ce n'est jamais tiré au hasard.
 - Le fan break les attend.
-- Les points d'entrée et de sortie de la carte d'approche sont une option, plus difficile.
 
 ### Choix par défaut, à changer si besoin
 

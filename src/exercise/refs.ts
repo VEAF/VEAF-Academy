@@ -64,6 +64,8 @@ export function allRefs(s: Scenario): NamedRef[] {
     const { startNm, nearNm, cruiseFt, overheadFt } = e.arrival.value
     list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit`, ref: e.arrival.ref })
   }
+  const byPoints = e.arrival?.value.points
+  if (e.arrival && byPoints && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point`, ref: e.arrival.ref })
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
   if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })
   if (s.texts.helicopter) for (const { value, ref } of Object.values(s.texts.helicopter)) list.push({ about: `Hélicoptère : « ${s.fill(value, { callsign: '…', from: 'au sud' })} »`, ref })

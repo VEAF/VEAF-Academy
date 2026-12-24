@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, norm360, onAxis, type Point } from '../sim/geo'
-import { waitingTurn, wayTo, wideTurn } from './arrival'
+import { aboveCircuitFt, waitingTurn, wayTo, wideTurn } from './arrival'
 import { phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
@@ -70,8 +70,8 @@ function fullTurn(s: Scenario, state: FlightState, before: Orders, towards: 'cir
   return { mode: 'fullTurn', centre: fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side), radius, turn: side === 1 ? 'right' : 'left', deg, sinceT: state.t }
 }
 
-/** Applies one order from the data files on top of the orders already given. */
-export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData): Orders {
+/** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
+export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData, intent?: string): Orders {
   const p = s.world.performance
   switch (order.do) {
     case 'hold':
@@ -92,7 +92,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'leg':
       return { ...before, bankDeg: undefined, lateral: legOrder(s, order.leg) }
     case 'goTo':
-      return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place) } }
+      return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place, intent) } }
     case 'orbit':
       return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
     case 'fullTurn':
@@ -122,7 +122,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'climb':
       return {
         ...before,
-        vertical: { mode: 'altitude', ft: s.patternAltitudeFt + order.abovePatternFt, fpm: p.climbFpm },
+        vertical: { mode: 'altitude', ft: aboveCircuitFt(s, order.abovePatternFt), fpm: p.climbFpm },
       }
     case 'climbToTransit':
       if (s.transitMaxFt === undefined) throw new Error(`${s.airfield.id} has no highest altitude for departures`)
@@ -156,5 +156,5 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
   }
 }
 
-export const giveOrders = (s: Scenario, state: FlightState, before: Orders, orders: OrderData[]): Orders =>
-  orders.reduce((all, order) => giveOrder(s, state, all, order), before)
+export const giveOrders = (s: Scenario, state: FlightState, before: Orders, orders: OrderData[], intent?: string): Orders =>
+  orders.reduce((all, order) => giveOrder(s, state, all, order, intent), before)

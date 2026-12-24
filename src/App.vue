@@ -16,11 +16,12 @@ const settings = useSettings()
 const mode = useStored('mode', ['steps', 'live'])
 const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
 /** The engine draws nothing by itself: the weather of each flight is drawn here. */
-const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: settings.slips && mode.value === 'live', ...chosen(exercise.value) })
+const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: settings.slips && mode.value === 'live', points: points.value === 'on', ...chosen(exercise.value) })
 /** What the pilot asks for, in an exercise with an arrival. */
 const from = useStored('start', ['parking', 'arrival'])
 const direction = useStored('from', ['any', 'north', 'east', 'south', 'west'])
 const traffic = useStored('traffic', ['any', 'some', 'none'])
+const points = useStored('points', ['off', 'on'])
 const scenario = shallowRef(draw())
 watch([exercise, () => settings.callsign, () => settings.aircraft], () => (scenario.value = draw()), { deep: true })
 const summaries = computed(() =>
@@ -78,7 +79,7 @@ function start() {
         </label>
       </fieldset>
       <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
-      <FlightChoice v-if="scenario.exercise.arrival" v-model:start="from" v-model:from="direction" v-model:traffic="traffic" />
+      <FlightChoice v-if="scenario.exercise.arrival" v-model:start="from" v-model:from="direction" v-model:traffic="traffic" v-model:points="points" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
       <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
       <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>

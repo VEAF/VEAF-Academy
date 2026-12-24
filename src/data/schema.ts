@@ -214,6 +214,8 @@ export const eventNames = [
   /** On the runway line, before the break. */
   'initial',
   'breakPoint',
+  /** About to be above the reporting point on the way of the aircraft, or past it. */
+  'nearPoint',
 ] as const
 
 const phase = z.enum(phaseNames)
@@ -224,8 +226,11 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('lineUp') }),
   z.strictObject({ do: z.literal('takeoff'), rotateFactor: positive.optional() }),
   z.strictObject({ do: z.literal('leg'), leg: z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final']) }),
-  /** An arrival: the way to this place, clear of the circuit. */
-  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial']) }),
+  /**
+   * The way to this place, clear of the circuit. `entryPoint`, `exitPoint`: the reporting point that the pilot has just
+   * announced, then on towards the airfield, or away from it.
+   */
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint']) }),
   /**
    * A wide turn, always towards the circuit side, above the circuit. `entry`: up to the beginning of the downwind
    * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.
@@ -290,6 +295,8 @@ const nextSchema = z.union([
     byIntent: z.record(text, text),
     /** The intention that counts when the pilot has announced none. */
     otherwise: text,
+    /** What was announced still counts in the step that follows. */
+    keeps: z.literal(true).optional(),
     /**
      * `intent`: the only right intention while another aircraft has the place where this way leads. In the real-time
      * mode, who announces nothing goes on, and it is a mistake.
@@ -345,6 +352,8 @@ export const exerciseSchema = z.strictObject({
       overheadFt: positive,
       /** How often the weather is missing, from 0 to 1. */
       noWeather: z.number().min(0).max(1),
+      /** For a pilot who asks for the reporting points of the chart: these steps, instead of those. */
+      points: z.strictObject({ startNm: positive, instead: z.record(text, text) }).optional(),
     }),
   ).optional(),
   /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight, with a callsign of `callsigns.json`. */
@@ -381,6 +390,8 @@ export const exerciseSchema = z.strictObject({
         id: text,
         /** The pilot reads the approach chart here. */
         chart: z.literal(true).optional(),
+        /** The pilot has not said which runway they take. */
+        beforeRunway: z.literal(true).optional(),
         decideAt: z.enum(eventNames),
         options: z
           .array(
@@ -420,8 +431,10 @@ export const exerciseSchema = z.strictObject({
 /** The mistakes of the others: see `slips.ts`. */
 export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 
-/** What must be true of a flight for a choice to be right: the runway is known, nobody else is there, the base leg is on this side. */
-export const needs = ['runway', 'empty', 'baseSide'] as const
+/**
+ * What must be true of a flight for a choice to be right: the runway is known, nobody
+ * else is there, the base leg is on this side, the reporting point is on a way in, or out, of the runway in use. */
+export const needs = ['runway', 'empty', 'baseSide', 'entry', 'exit'] as const
 
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
@@ -432,6 +445,8 @@ const elementSchema = z.union([
     choices: z.array(z.strictObject({
       intent: text,
       text,
+      /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. */
+      eachPoint: z.literal(true).optional(),
       /** Why this choice is wrong when one of these is missing. */
       needs: z.partialRecord(z.enum(needs), text).optional(),
     })).min(1),
@@ -455,7 +470,7 @@ const lineSchema = z.discriminatedUnion('who', [
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.
     /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why; `short` then offers the number alone too. */
     turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text, short: z.literal(true).optional() })]).optional(),
-    /** One of the elements says where the aircraft is, with {from} or {by}: see `direction.ts`. `offered`: how many directions the list has. */
+    /** One of the elements says where the aircraft is, with {from} or {by}, or {point}: see `direction.ts`. `offered`: how many places the list has. */
     direction: z.strictObject({ offered: z.union([z.literal(2), z.literal(4)]), why: text }).optional(),
     /** Real-time mode: labels that do not belong in this message. */
     traps: z.array(z.strictObject({ text, why: text })).min(1).max(4),

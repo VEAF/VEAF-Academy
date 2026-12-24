@@ -259,7 +259,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   const option = currentStep(s, session).options.find((o) => o.id === optionId)
   if (!option) throw new Error(`No option ${optionId}`)
   const { flight, trail, log, detours } = session
-  const orders = giveOrders(s, flight, session.orders, option.orders)
+  const orders = giveOrders(s, flight, session.orders, option.orders, session.intent)
   if (option.correct) {
     return settle(s, { ...session, orders, pending: option.then, phase: 'flying', next: 'radio' })
   }

@@ -22,6 +22,8 @@ export interface Flight {
   /** The mistakes of the others. Absent: they make none, and the pilot has nobody to answer. */
   slips?: Slips
   helicopter?: Helicopter
+  /** By the reporting points of the chart, for an airfield that has them. */
+  points?: boolean
 }
 
 /** A helicopter that comes to the parking. `t`: second when it appears. `offDeg`: from the perpendicular of the runway. */
@@ -91,6 +93,8 @@ export interface Scenario {
   /** Highest altitude of the arrivals and departures. */
   transitMaxFt?: number
   chart?: ApproachChart
+  /** The pilot arrives and leaves by the reporting points of the chart. */
+  points: boolean
   /** +1 when the circuit is on the right of the runway in use, -1 on the left. */
   circuitSign: 1 | -1
   /** Same thing for the apron. */
@@ -163,14 +167,41 @@ export const flapsName = (plane: Aircraft, deg: number): string | undefined =>
 export const runwayDirections = (field: Airfield) =>
   runwayEnds(field).map(({ name, axis }) => ({ name, deg: norm360(axis.deg - field.magneticVariationDeg.value) }))
 
+/** What is true of a flight. For a reporting point, it depends on which one the pilot announces. */
+export type Holds = Record<Need, boolean | ((intent: string) => boolean)>
+
+/** The message with a choice for each of these reporting points, where it asks for them. */
+function withPoints(line: PilotLine, points: string[]): PilotLine {
+  const named = (text: string, point: string) => text.replaceAll('{point}', point)
+  return {
+    ...line,
+    elements: line.elements.map((x) =>
+      'choices' in x
+        ? {
+            ...x,
+            choices: x.choices.flatMap(({ eachPoint, ...c }): typeof x.choices =>
+              eachPoint
+                ? points.map((point) => ({ intent: point, text: named(c.text, point), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, point)])) }))
+                : [c],
+            ),
+          }
+        : x,
+    ),
+  }
+}
+
 /**
  * A message as it is today. A choice that would be wrong, for instance a direct final while somebody is in
  * the circuit, goes with the wrong sentences and the traps, with its explanation: the list always has every
  * choice. `bothEnds`: the pilot has to find the runway, so every other wrong one names its other end.
  */
-export function lineToday(line: PilotLine, holds: Record<Need, boolean>, bothEnds = false): PilotLine {
+export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): PilotLine {
   const all = line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
-  const whyNot = ({ needs = {} }: (typeof all)[number]) => (Object.entries(needs) as [Need, string][]).find(([need]) => !holds[need])?.[1]
+  const holdsFor = (need: Need, intent: string) => {
+    const now = holds[need]
+    return typeof now === 'function' ? now(intent) : now
+  }
+  const whyNot = ({ intent, needs = {} }: (typeof all)[number]) => (Object.entries(needs) as [Need, string][]).find(([need]) => !holdsFor(need, intent))?.[1]
   const wrong = all.flatMap((choice, i) => {
     const why = whyNot(choice)
     const { intent, text } = choice
@@ -187,9 +218,9 @@ export function lineToday(line: PilotLine, holds: Record<Need, boolean>, bothEnd
 }
 
 /** The texts of this flight. */
-function textsToday(texts: ExerciseTexts, holds: Record<Need, boolean>, bothEnds: boolean): ExerciseTexts {
+function textsToday(texts: ExerciseTexts, points: string[], holds: Holds, bothEnds: boolean): ExerciseTexts {
   const steps = Object.entries(texts.steps).map(([id, step]) => {
-    const radio = step.radio?.map((line) => (line.who === 'pilot' ? lineToday(line, holds, bothEnds) : line))
+    const radio = step.radio?.map((line) => (line.who === 'pilot' ? lineToday(withPoints(line, points), holds, bothEnds) : line))
     return [id, radio ? { ...step, radio } : step] as const
   })
   return { ...texts, steps: Object.fromEntries(steps) }
@@ -224,6 +255,11 @@ export function buildScenario(
 
   const from = flight.from ?? directionOf(runway.deg)
   const arrival = exercise.arrival?.value
+  const chart = approachChart(field, placeOn(field), ends)
+  const points = Boolean(flight.points && chart && arrival?.points)
+  // Nobody arrives higher than the chart allows, when the pilot follows it.
+  const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
+  const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const callsign = exercise.callsign === 'chosen' ? callsignOf(flight.callsign) : exercise.callsign.value
 
   const values: Record<string, string> = {
@@ -245,9 +281,10 @@ export function buildScenario(
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     ...(field.zoneCeilingFt && { ceiling: feet(field.zoneCeilingFt.value) }),
     ...(arrival && {
-      overhead: feet(patternAltitudeFt + arrival.overheadFt),
-      cruise: feet(patternAltitudeFt + arrival.cruiseFt),
+      overhead: feet(aboveCircuit(arrival.overheadFt)),
+      cruise: feet(aboveCircuit(arrival.cruiseFt)),
     }),
+    ...(chart && { entries: waysOf('entries').join(' ou '), exits: waysOf('exits').join(' ou ') }),
     ...(plane.breakTurn && { breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
   }
   for (const [name, phase] of Object.entries(plane.phases)) {
@@ -281,7 +318,8 @@ export function buildScenario(
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
-    chart: approachChart(field, placeOn(field), ends),
+    chart,
+    points,
     circuitSign: circuitSide === 'right' ? 1 : -1,
     apronSign: apronSide === 'right' ? 1 : -1,
     patternAltitudeFt,
@@ -306,8 +344,13 @@ export function buildScenario(
   if (!arrival) return scenario
   // The side of the base leg depends on where the aircraft is when the pilot talks: see `direction.ts`.
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
-  const holds = { runway: flight.weatherKnown || flight.others.length > 0, empty: !flight.others.length, baseSide: true }
-  return { ...scenario, texts: textsToday(texts, holds, !flight.weatherKnown) }
+  const runwayKnown = flight.weatherKnown || flight.others.length > 0
+  const holds: Holds = {
+    runway: runwayKnown, empty: !flight.others.length, baseSide: true,
+    entry: (point) => !runwayKnown || waysOf('entries').includes(point),
+    exit: (point) => waysOf('exits').includes(point),
+  }
+  return { ...scenario, texts: textsToday(texts, chart?.points.map((x) => x.name) ?? [], holds, !flight.weatherKnown) }
 }
 
 /** `conditions`: see `drawConditions`. Without them, an exercise that draws its weather has a light wind on the first runway. */
@@ -334,6 +377,7 @@ export interface Wishes {
   slips?: boolean
   callsign?: ChosenCallsign
   aircraft?: string
+  points?: boolean
 }
 
 /** About the longest time between two calls that name the runway. */
@@ -360,7 +404,7 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
     others.push({ callsign: callsignOf({ name: pick(free).short, number: 1 }), before })
   }
   const slips = traffic && wishes.slips ? drawSlips(traffic.value.slips, wishes, start, others, random) : undefined
-  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft, slips, helicopter: helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined }
+  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, slips, helicopter: helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined }
 }
 
 function drawHelicopter({ share, offDeg, withinS }: NonNullable<Exercise['helicopter']>['value'], random: () => number): Helicopter | undefined {
@@ -407,11 +451,14 @@ export function everyRunway(id: string): Scenario[] {
   return steadyConditions(must(airfields[exercise.airfield], `airfield ${exercise.airfield}`)).map((x) => loadScenario(id, x))
 }
 
-/** The exercise with each aircraft, each runway and each direction: together, they have every sentence a pilot may say. */
+/** The exercise with each aircraft, each runway and each direction, and by the reporting points: together, they have every sentence a pilot may say. */
 export const everyFlight = (id: string): Scenario[] =>
   must(exercises[id], `exercise ${id}`).aircraft.flatMap((plane) =>
     everyRunway(id).flatMap((s) =>
-      (s.exercise.arrival ? directions : [undefined]).map((from) => loadScenario(id, s.conditions, { ...QUIET, from, aircraft: plane })),
+      [
+        ...(s.exercise.arrival ? directions : [undefined]).map((from) => ({ from })),
+        ...(s.exercise.arrival?.value.points ? [{ points: true }] : []),
+      ].map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane })),
     ),
   )
 

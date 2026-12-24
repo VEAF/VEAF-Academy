@@ -17,10 +17,12 @@
       "parking": "Du parking",
       "parkingHint": "Roulage, décollage, puis le circuit. Vous pouvez aussi quitter la zone et revenir.",
       "arrival": "En arrivée",
-      "arrivalHint": "Vous êtes en l'air, à 15 NM. À vous de choisir comment rejoindre le circuit."
+      "arrivalHint": "Vous êtes en l'air, loin du terrain. À vous de choisir comment rejoindre le circuit."
     },
     "from": "Vous arrivez",
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
+    "points": "Par les points de report",
+    "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de la carte VAC, à l'altitude qu'elle autorise. À vous de trouver ceux de la piste en service.",
     "traffic": "Autres avions",
     "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" }
   },

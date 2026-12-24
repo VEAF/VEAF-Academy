@@ -6,6 +6,8 @@ import { ui } from '../ui'
 const start = defineModel<Wishes['start']>('start', { required: true })
 const from = defineModel<Wishes['from']>('from', { required: true })
 const traffic = defineModel<Wishes['traffic']>('traffic', { required: true })
+const points = defineModel<'off' | 'on'>('points', { required: true })
+defineProps<{ hasPoints: boolean }>()
 </script>
 
 <template>
@@ -30,4 +32,8 @@ const traffic = defineModel<Wishes['traffic']>('traffic', { required: true })
       </select>
     </label>
   </div>
+  <label v-if="hasPoints" class="option mb-5">
+    <input v-model="points" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
+    <span><strong>{{ ui.flight.points }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.pointsHint }}</span></span>
+  </label>
 </template>

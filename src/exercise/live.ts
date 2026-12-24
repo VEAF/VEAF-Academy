@@ -260,7 +260,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     if (waiting && busy(s, step.waitsFor!, flight, session.orders, session.detours)) return session
     const right = step.options.find((o) => o.correct)
     if (!right) throw new Error(`Step ${step.id} has no right answer`)
-    session = { ...session, ordered: true, orders: giveOrders(s, flight, session.orders, right.orders), pending: right.then }
+    session = { ...session, ordered: true, orders: giveOrders(s, flight, session.orders, right.orders, session.intent), pending: right.then }
   }
   const present = session.route[session.stepIndex]!
   // The way depends on what the pilot is about to say: not before their time is over.

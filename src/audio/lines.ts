@@ -73,8 +73,8 @@ const numberPart = (who: SpokenLine['who'], number: number): SpokenLine => {
 }
 const chosenCallsign = new RegExp(`\\b(${names.map((x) => x.short).join('|')}) ([1-9])\\b`)
 
-/** The place in the circuit is a piece of its own, and so is what follows a direction or « négatif »: each one goes with many others. */
-const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest), /
+/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point or « négatif »: each one goes with many others. */
+const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+), /
 
 /** The pieces of a text: the callsigns, and what is said around them. */
 function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
@@ -117,7 +117,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...Object.values(s.texts.steps).flatMap((step) =>
-      (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(x) : [x])).flatMap((line) =>
+      (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(s, x) : [x])).flatMap((line) =>
         line.who === 'tower'
           ? [soundOf(s, lineText(s, line))]
           : [

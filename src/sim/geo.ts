@@ -35,6 +35,13 @@ export function inside(corners: Point[], p: Point): boolean {
   return odd
 }
 
+/** How far this point is from the line between two others. */
+export function offSegment(a: Point, b: Point, p: Point): number {
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const part = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+  return Math.hypot(a.x + part * dx - p.x, a.y + part * dy - p.y)
+}
+
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Flat-earth projection, accurate to a few metres over an aerodrome circuit. */

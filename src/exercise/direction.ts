@@ -1,7 +1,8 @@
 /**
  * Where the aircraft is, seen from the airfield, in a message that says it: « un A-10 au nord », « je quitte
  * la zone par le nord-est ». The texts have {from} and {by}. The words depend on the aircraft when the
- * message is sent, so everything here takes its present state.
+ * message is sent, so everything here takes its present state. By the reporting points of the chart, {point} is the
+ * closest one: the pilot says it when they get there.
  */
 import type { PilotLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
@@ -24,6 +25,7 @@ const directions: readonly Words[] = [
 interface Words {
   from: string
   by: string
+  point?: string
 }
 
 const SECTOR_DEG = 360 / directions.length
@@ -32,8 +34,13 @@ const TOLERANCE_DEG = 10
 /** The digits 1 to 9 choose a label or a sentence. */
 export const MOST_CHOICES = 9
 
-const say = (text: string, { from, by }: Words) => text.replaceAll('{from}', from).replaceAll('{by}', by)
-const saysPlace = (text: string) => /\{(?:from|by)\}/.test(text)
+const say = (text: string, { from, by, point = '…' }: Words) => text.replaceAll('{from}', from).replaceAll('{by}', by).replaceAll('{point}', point)
+const saysPlace = (text: string) => /\{(?:from|by|point)\}/.test(text)
+const byPoint = (line: PilotLine) => line.elements.some((x) => 'text' in x && x.text.includes('{point}'))
+const named = (point: string): Words => ({ from: '', by: '', point })
+/** The reporting points of the chart, from the closest one. */
+const pointsFrom = (s: Scenario, flight: Point): Words[] =>
+  (s.chart?.points ?? []).map((p) => ({ name: p.name, m: Math.hypot(p.x - flight.x, p.y - flight.y) })).toSorted((a, b) => a.m - b.m).map((x) => named(x.name))
 const opposite = (x: Words) => directions[(directions.indexOf(x) + directions.length / 2) % directions.length]!
 
 /** From the closest direction to the farthest. */
@@ -50,7 +57,7 @@ export const placeFrom = (s: Scenario, place: Point): string => closest(s, place
 
 /** This message, for an aircraft in that direction. `every`: with all the wrong sentences, not only the ones of the list. */
 function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, every: boolean): PilotLine {
-  const line = lineToday(raw, { runway: true, empty: true, baseSide: base })
+  const line = lineToday(raw, { runway: true, empty: true, entry: true, exit: true, baseSide: base })
   const why = say(line.direction!.why, right)
   const place = line.elements.flatMap((x) => ('text' in x && saysPlace(x.text) ? [x.text] : []))[0]!
   const intents = intentsOf(line)
@@ -75,10 +82,14 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
 /** This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose. */
 export function lineAt(s: Scenario, raw: PilotLine, flight: FlightState, said = ''): PilotLine {
   if (!raw.direction) return raw
+  if (byPoint(raw)) {
+    const [right, ...wrong] = pointsFrom(s, flight)
+    return lineFor(raw, right!, wrong, baseIsOnTheWay(s, flight), true)
+  }
   const all = closest(s, flight)
   const rights = all.filter((x) => x.right).map((x) => x.words)
-  const named = (x: Words) => [x.from, x.by].some((words) => new RegExp(`${words}(?:[,.]|$)`, 'i').test(said))
-  return lineFor(raw, rights.find(named) ?? rights[0]!, all.filter((x) => !x.right).map((x) => x.words), baseIsOnTheWay(s, flight), true)
+  const isSaid = (x: Words) => [x.from, x.by].some((words) => new RegExp(`${words}(?:[,.]|$)`, 'i').test(said))
+  return lineFor(raw, rights.find(isSaid) ?? rights[0]!, all.filter((x) => !x.right).map((x) => x.words), baseIsOnTheWay(s, flight), true)
 }
 
 /**
@@ -87,9 +98,10 @@ export function lineAt(s: Scenario, raw: PilotLine, flight: FlightState, said = 
  */
 export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): PilotLine {
   if (!raw.direction) return raw
-  const [right, next] = closest(s, flight).map((x) => x.words) as [Words, Words]
+  const places = byPoint(raw) ? pointsFrom(s, flight) : closest(s, flight).map((x) => x.words)
+  const [right, next] = places as [Words, Words]
   // Always with the opposite ones: the list only tells a line, not on which side of the airfield the aircraft is.
-  const wrong = raw.direction.offered === 4 ? [next, opposite(right), opposite(next)] : [opposite(right)]
+  const wrong = byPoint(raw) ? places.slice(1, raw.direction.offered) : raw.direction.offered === 4 ? [next, opposite(right), opposite(next)] : [opposite(right)]
   const line = lineFor(raw, right, wrong, baseIsOnTheWay(s, flight), false)
   // Every way to arrive stays in the list, wrong today or not. The runway makes room, after them.
   const count = line.elements.length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length
@@ -97,8 +109,12 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
 }
 
 /** This message from everywhere, for the sounds. */
-export const everywhere = (raw: PilotLine): PilotLine[] =>
-  raw.direction ? directions.flatMap((x) => [true, false].map((base) => lineFor(raw, x, [opposite(x)], base, true))) : [raw]
+export function everywhere(s: Scenario, raw: PilotLine): PilotLine[] {
+  if (!raw.direction) return [raw]
+  const all = byPoint(raw) ? (s.chart?.points ?? []).map((x) => named(x.name)) : directions
+  const other = (x: Words) => (byPoint(raw) ? all.find((y) => y !== x)! : opposite(x))
+  return all.flatMap((x) => [true, false].map((base) => lineFor(raw, x, [other(x)], base, true)))
+}
 
 /** A message that nobody said: no direction is known. */
 export const unplaced = (raw: PilotLine): PilotLine => (raw.direction ? lineFor(raw, { from: '…', by: 'par …' }, [], true, true) : raw)

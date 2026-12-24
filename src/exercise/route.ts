@@ -12,7 +12,9 @@ export type Route = readonly number[]
 /** Nobody flies that many steps. Beyond that, the data go round in circles. */
 const LONGEST = 1000
 
-const indexOf = (s: Scenario, id: string) => {
+const indexOf = (s: Scenario, named: string) => {
+  // By the reporting points, some steps take the place of others.
+  const id = (s.points && s.exercise.arrival?.value.points?.instead[named]) || named
   const index = s.exercise.steps.findIndex((x) => x.id === id)
   if (index < 0) throw new Error(`No step ${id}`)
   return index
@@ -40,7 +42,7 @@ export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) =
 /** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. */
 export function knowsRunway(s: Scenario, route: Route): boolean {
   const step = stepAt(s, route, route.length - 1)
-  return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind)
+  return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind && !step.beforeRunway)
 }
 
 /** Does the pilot read the approach chart now? Not in the circuit. */
@@ -81,10 +83,10 @@ export function announce({ intent, kept }: Announced, now: string, waits: string
   return now === waits && intent !== now ? { intent: now, kept: intent } : { intent: now, kept }
 }
 
-/** What still counts after this step. It has been used by a fork, unless that fork was only about waiting. */
+/** What still counts after this step. It has been used by a fork, unless that fork was only about waiting, or keeps it. */
 export function announcedAfter(s: Scenario, step: number, { intent, kept }: Announced): Announced {
   const { next } = s.exercise.steps[step]!
-  if (typeof next !== 'object') return { intent, kept }
+  if (typeof next !== 'object' || next.keeps) return { intent, kept }
   if (!next.whenBusy) return { intent: undefined, kept: undefined }
   return { intent: intent === next.whenBusy.intent ? kept : intent, kept: undefined }
 }

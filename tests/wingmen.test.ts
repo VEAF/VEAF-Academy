@@ -3,7 +3,7 @@ import type { PilotLine } from '../src/data/schema'
 import { directions } from '../src/exercise/arrival'
 import { MOST_CHOICES, offeredAt } from '../src/exercise/direction'
 import { compose, dueIntent, flyLiveOn, labels, lineNow, lineOver, readyToTalk, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
-import { breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, wingmenOf, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
+import { breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, places, runwayDirections, startState, wingmenOf, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
 import { intentsOf, stepAfter } from '../src/exercise/route'
@@ -257,6 +257,36 @@ describe('the silence and the runway of a flight', () => {
     expect(x.log.filter((l) => l.text.includes('parking'))).toHaveLength(1)
     expect(x.faults).toEqual([])
     expect(reached(s, x.flight, x.orders, 'parked') && wingDone(x.wing)).toBe(true)
+  })
+  it.each([['07', 1, 'downwind'], ['07', 1, 'break'], ['25', 3, 'break']] as const)('leaves by the last exit, waits past the holding point, then taxies together: runway %s, %i wingmen, %s', (runway, wingmen, way) => {
+    const s = flight(runway, { wingmen })
+    const { otherEnd, otherTurn } = places(s)
+    const exit = inCircuit(s, otherEnd).along
+    const stopped = new Map<number, number>()
+    let movedAt = 0
+    let clearAt = 0
+    let closest = Infinity
+    const end = flyLive(s, way, ({ flight: f, wing, route }) => {
+      const all = [{ n: 1, flight: f }, ...wing]
+      expect(wing.some((w) => w.phase === 'goAround')).toBe(false)
+      all.forEach((a, i) => {
+        const { along, out } = inCircuit(s, a.flight)
+        // Nobody leaves the runway before its end.
+        if (a.flight.onGround && Math.abs(out) > 40 && ids(s, { route }).at(-1) !== 'taxi-back') expect(along).toBeGreaterThan(exit - 250)
+        for (const b of all.slice(i + 1)) if (a.flight.onGround && b.flight.onGround) closest = Math.min(closest, Math.hypot(a.flight.x - b.flight.x, a.flight.y - b.flight.y))
+      })
+      const queue = all.filter((x) => x.flight.onGround).map((x) => inCircuit(s, x.flight)).filter((x) => Math.abs(x.out) > 140).map((x) => x.along)
+      expect(queue).toEqual(queue.toSorted((a, b) => a - b))
+      for (const { n, flight: x } of all) if (x.speedKt < 0.5 && Math.abs(inCircuit(s, x).out) < 200) stopped.set(n, inCircuit(s, x).along)
+      if (wing.every((w) => w.phase !== 'formation' && w.flight.onGround && ['clear', 'taxi'].includes(w.phase))) clearAt ||= f.t
+      if (stopped.has(1) && f.speedKt > 1) movedAt ||= f.t
+    })
+    expect(end.faults).toEqual([])
+    // The leader waits for all of them. The last one may still roll towards its place when the flight goes on.
+    for (let n = 1; n < Math.max(wingmen, 2); n++) expect(stopped.has(n), `${n}`).toBe(true)
+    for (const along of stopped.values()) expect(along).toBeLessThan(inCircuit(s, otherTurn).along - 40)
+    expect(movedAt).toBeGreaterThan(clearAt)
+    expect(closest).toBeGreaterThan(40)
   })
   it('goes on when the leader never says that the runway is free', () => {
     const s = flight('07', { wingmen: 1 })

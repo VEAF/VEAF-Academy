@@ -164,7 +164,7 @@ function settle(s: Scenario, session: Session): Session {
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) return settle(s, { ...session, route: insteadOf(s, session.route, instead) })
     const waits = step.waitsFor && busy(s, step.waitsFor, session.flight, session.orders, session.detours)
-    return reached(s, session.flight, session.orders, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
+    return happened(s, session, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }
   if (!step.radioAt || !textsAt(s, session.route, session.stepIndex).radio) return nextStep(s, session)
   if (!happened(s, session, step.radioAt)) return session

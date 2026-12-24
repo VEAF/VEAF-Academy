@@ -192,6 +192,10 @@ export const eventNames = [
   'touchdown',
   /** Slow enough to leave the runway. */
   'landed',
+  /** Rolling, where a flight begins to slow down for the exit at the end of the runway. */
+  'nearLastExit',
+  /** Out of the runway. In a flight: everybody is, and has stopped behind the leader. */
+  'readyToTaxi',
   'offRunway',
   'vacated',
   /** Stopped on the apron. */
@@ -286,7 +290,10 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('touchAndGo') }),
   /** Firmly, once on the runway. */
   z.strictObject({ do: z.literal('brake') }),
-  z.strictObject({ do: z.literal('vacate') }),
+  /** By the next exit. `last`: by the one at the end of the runway. */
+  z.strictObject({ do: z.literal('vacate'), last: z.literal(true).optional() }),
+  /** Down to a fast roll, along the runway: whoever lands behind has more room. */
+  z.strictObject({ do: z.literal('rollOn') }),
 ])
 
 /**

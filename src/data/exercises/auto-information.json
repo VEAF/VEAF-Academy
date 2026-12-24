@@ -23,7 +23,7 @@
   },
   "flights": {
     "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "initial": "lead-initial", "roll-out": "lead-out" } },
-    "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, et seulement en arrivée. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin." }
+    "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, et seulement en arrivée. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin. La VEAF demande une sortie tardive, à la dernière bretelle, une attente après le point d'attente, puis un roulage ensemble. Le roulage à 50 kt sur la piste et les 45 m entre deux avions arrêtés sont choisis pour l'exercice." }
   },
   "pairLanding": {
     "value": { "windSideKt": 5, "wingtipFt": 10 },
@@ -691,7 +691,7 @@
       "id": "lead-out",
       "decideAt": "touchdown",
       "options": [
-        { "id": "brake", "correct": true, "orders": [{ "do": "brake" }], "then": { "at": "landed", "orders": [{ "do": "vacate" }] } },
+        { "id": "brake", "correct": true, "orders": [{ "do": "rollOn" }], "then": { "at": "nearLastExit", "orders": [{ "do": "vacate", "last": true }] } },
         { "id": "go", "orders": [{ "do": "touchAndGo" }], "showForS": 20 },
         { "id": "stop", "orders": [{ "do": "hold" }], "showForS": 30 }
       ],
@@ -731,7 +731,7 @@
     },
     {
       "id": "taxi-back",
-      "decideAt": "vacated",
+      "decideAt": "readyToTaxi",
       "options": [
         { "id": "parking", "correct": true, "orders": [{ "do": "taxi", "to": "parking" }] },
         { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 },
@@ -750,7 +750,7 @@
     },
     {
       "id": "taxi-on",
-      "decideAt": "vacated",
+      "decideAt": "readyToTaxi",
       "options": [
         { "id": "parking", "correct": true, "orders": [{ "do": "taxi", "to": "parking" }] },
         { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 },

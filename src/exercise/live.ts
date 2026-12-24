@@ -296,7 +296,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
     session = { ...session, orders: giveOrders(s, flight, session.orders, next.onTheWay, session.intent) }
   }
-  if (after === undefined || !next || !reached(s, flight, session.orders, next.decideAt)) return session
+  if (after === undefined || !next || !happened(s, session, next.decideAt)) return session
   if (next.needsClearance) {
     const { from, waitS } = next.needsClearance
     const asked = session.route.findLastIndex((x) => s.exercise.steps[x]!.id === from)

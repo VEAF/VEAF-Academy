@@ -71,7 +71,8 @@ export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData,
     const beside = (p: Point) => fromAxis({ ...p, deg: s.world.runway.deg }, side * (rank - 1) * STAND_M, 0)
     return [...start, beside(place.parkingTurn), beside(place.parking)]
   }
-  if (to === 'aside') return [...start, place.at(middle + side * (ASIDE_M + (rank - 1) * STAND_M), taxiwayM)]
+  // In a queue towards the parking, in order: each one leaves the room for those who come behind.
+  if (to === 'aside') return [...start, place.at(along - side * (ASIDE_M + (s.wingmen + 1 - rank) * STAND_M), taxiwayM)]
   return to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd]
 }
 
@@ -83,6 +84,8 @@ export const isComingBack = ({ bankDeg }: Orders): boolean => bankDeg === TIGHT_
 const EXIT_M = 40
 /** The aircraft stops there, clear of the runway: past the holding point. */
 const CLEAR_M = 90
+/** A flight rolls at this speed to the end of the runway. */
+const ROLL_KT = 50
 /** Speed gained on the ground between the two parts of a touch-and-go. */
 const TOUCH_KT = 12
 
@@ -181,6 +184,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, power: 'rollout', vertical: { mode: 'land' } }
     case 'brake':
       return { ...before, power: 'brake' }
+    case 'rollOn':
+      return { ...before, power: 'rollout', rollKt: ROLL_KT }
     case 'touchAndGo': {
       const takeoff = giveOrder(s, state, before, { do: 'takeoff' })
       return { ...takeoff, flapsDeg: phaseOf(s, 'takeoff').flapsDeg, rotateKt: Math.max(p.rotateKt, state.speedKt + TOUCH_KT) }
@@ -189,9 +194,9 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       if (s.exercise.ground) {
         const { at, exits, otherEnd } = places(s)
         const { along } = onAxis(s.world.runway, state)
-        const exit = exits.find((x) => x >= along + EXIT_M) ?? onAxis(s.world.runway, otherEnd).along
+        const exit = (order.last ? undefined : exits.find((x) => x >= along + EXIT_M)) ?? onAxis(s.world.runway, otherEnd).along
         const points = [{ x: state.x, y: state.y }, at(exit, 0), at(exit, CLEAR_M)]
-        return { ...before, power: 'speed', speedKt: s.exercise.ground.value.taxiKt, lateral: { mode: 'path', points } }
+        return { ...before, power: 'speed', speedKt: order.last ? ROLL_KT : s.exercise.ground.value.taxiKt, rollKt: undefined, lateral: { mode: 'path', points } }
       }
       return {
         ...before,

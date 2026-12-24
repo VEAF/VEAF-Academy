@@ -1729,11 +1729,11 @@
       "situation": "Vos roues sont sur la piste. Vos ailiers sont encore en finale ou sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je freine en gardant ma ligne, puis je dégage dès que la vitesse le permet.", "explain": "Exact. Un ailier est derrière vous : libérez la piste sans traîner." },
+        "brake": { "text": "Je garde ma ligne, je ralentis, et je dégage à la dernière bretelle.", "explain": "Exact. Vos ailiers ont ainsi plus de piste devant eux. Roulez sans traîner jusqu'à la dernière bretelle." },
         "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers." },
         "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le sur le taxiway." }
       },
-      "ref": { "source": "afman-a10c", "where": "§ 3.22.4 : se poser au milieu de la piste, puis la dégager dès que la vitesse le permet", "match": "adapted" },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet." },
       "radio": [
         {
           "who": "pilot",
@@ -1763,11 +1763,11 @@
       "situation": "Vous avez dégagé la piste. Vos ailiers la quittent l'un après l'autre.",
       "question": "Que faites-vous ?",
       "options": {
-        "aside": { "text": "J'avance un peu sur le taxiway, je m'arrête, et j'écoute mes ailiers.", "explain": "Exact. La sortie reste libre pour eux. Vous direz « piste dégagée » quand le dernier sera sorti." },
+        "aside": { "text": "Je passe le point d'attente, j'avance pour laisser la place aux suivants, et je m'arrête.", "explain": "Exact. La bretelle reste libre pour vos ailiers. Vous direz « piste dégagée » quand le dernier sera sorti, puis vous roulerez tous ensemble." },
         "stay": { "text": "Je m'arrête juste après la sortie de la piste.", "explain": "Vous bloquez la sortie : l'ailier qui suit reste sur la piste, et un autre encore en finale remet les gaz." },
         "runway": { "text": "Je retourne sur la piste pour regarder mes ailiers arriver.", "explain": "Un ailier est encore en finale ou sur la piste. Vous lui barrez le chemin." }
       },
-      "ref": { "toValidate": "Attente choisie pour l'exercice : le leader laisse la sortie libre, et roule vers le parking après « piste dégagée »." },
+      "ref": { "toValidate": "Donné par la VEAF : chacun s'arrête après le point d'attente, sur le taxiway, puis la patrouille roule ensemble vers le parking." },
       "radio": [
         {
           "who": "pilot",

@@ -67,6 +67,8 @@ export interface Orders {
   /** `rollout` brings the aircraft down to walking pace, `brake` does it faster; `takeoff` is full power until it flies. */
   power: 'speed' | 'takeoff' | 'rollout' | 'brake'
   speedKt: number
+  /** `rollout` and `brake` stop slowing down there. Absent: walking pace. */
+  rollKt?: number
   vertical:
     | { mode: 'altitude'; ft: number; fpm: number }
     /** Aim for the runway, then flare and touch down. */
@@ -266,8 +268,8 @@ function nextSpeed(state: FlightState, orders: Orders, world: World): number {
       const early = state.speedKt >= orders.rotateKt && state.speedKt < world.performance.rotateKt
       return state.speedKt + dv(early ? 0.4 : 3)
     }
-    if (orders.power === 'rollout') return approach(state.speedKt, TAXI_KT, dv(3))
-    if (orders.power === 'brake') return approach(state.speedKt, TAXI_KT, dv(5))
+    if (orders.power === 'rollout') return approach(state.speedKt, orders.rollKt ?? TAXI_KT, dv(3))
+    if (orders.power === 'brake') return approach(state.speedKt, orders.rollKt ?? TAXI_KT, dv(5))
     return approach(state.speedKt, orders.speedKt, dv(2))
   }
   return approach(state.speedKt, orders.speedKt, dv(1.5))

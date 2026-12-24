@@ -1,6 +1,6 @@
 import type { EventName } from '../data/schema'
 import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
-import { FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
+import { onAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { atInitialDescent, atEntry, DESCENT_S, entryTime, fromField, INITIAL_M, pointAhead } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
@@ -78,6 +78,9 @@ export const TIGHT_ROOM_M = 1800
 /** Waiting for their break, the pilot decides there whether they go on along the runway or come back to the initial point. */
 const breakLimitM = (s: Scenario) => Math.max(...(s.zone?.corners ?? []).map((p) => inCircuit(s, p).along)) - COME_BACK_ROOM_M
 
+/** From the fast roll of a flight to the speed of the last exit, at the pace of a taxiing aircraft. */
+const SLOWS_M = 700
+
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
   if (inFullTurn(state, orders) && legEvents.includes(event)) return false
@@ -150,8 +153,11 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return state.onGround
     case 'landed':
       return state.onGround && state.speedKt <= 12
+    case 'nearLastExit':
+      return state.onGround && onAxis(s.world.runway, state).along >= onAxis(s.world.runway, places(s).otherEnd).along - SLOWS_M
     case 'offRunway':
       return state.onGround && Math.abs(out) >= s.airfield.runway.value.widthM / 2
+    case 'readyToTaxi':
     case 'vacated':
       return state.onGround && Math.abs(out) >= 60
     case 'parked':

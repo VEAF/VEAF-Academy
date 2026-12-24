@@ -170,7 +170,7 @@ function land(s: Scenario, w: Wingman): Wingman {
   const at = (event: Parameters<typeof reached>[3]) => reached(s, w.flight, w.orders, event)
   const now = (orders: OrderData[], phase = w.phase): Wingman => ({ ...w, phase, orders: giveOrders(s, w.flight, w.orders, orders) })
   if (w.phase === 'base' && at('finalTurn')) return now([...(w.short ? [] : [{ do: 'leg', leg: 'final' } as const]), { do: 'configure', phase: 'final' }], 'final')
-  if (w.phase === 'final' && w.flight.onGround) return now([{ do: 'brake' }], 'runway')
+  if (w.phase === 'final' && w.flight.onGround) return now([{ do: 'rollOn' }], 'runway')
   if (w.phase === 'final' && w.orders.vertical.mode !== 'land' && at('descentPoint')) return now([{ do: 'land' }])
   return w
 }
@@ -244,6 +244,9 @@ const GO_AROUND_FT = 60
 /** The wheels never touch exactly where they aim. */
 const TOLERANCE = 0.9
 
+/** On the runway, two aircraft that land together are in line before the exit. */
+const BEHIND_LEADER_M = 200
+
 /** The leader taxies to the parking: the others follow. */
 const goesToParking = (s: Scenario, { orders: { lateral } }: Leader) => {
   const { parking } = places(s)
@@ -261,7 +264,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
         return next('straight', [{ do: 'leg', leg: 'upwind' }, { do: 'configure', phase: 'arrival' }, { do: 'climbToInitial' }, { do: 'straightOn' }], { breakT: flight.t + (n - 1) * s.exercise.breakEveryS!.value })
       }
       // Without a break, two aircraft stay together down to the runway. The leader talks for both.
-      if (flight.onGround) return next('runway', [{ do: 'brake' }])
+      if (flight.onGround) return next('runway', [{ do: 'rollOn' }])
       if (leader.orders.vertical.mode === 'land' || leader.flight.onGround) return { wingman: { ...w, orders: landInPair(s, w, leader, wing) } }
       return { wingman: { ...w, orders: keepPlace(s, w, leader, wing) } }
     }
@@ -289,10 +292,12 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       if (at('vacated')) {
         return { ...next('clear', [], { orders: taxi(s, w, 'aside') }), says: wingCall(s, 'clear', n) }
       }
-      if (!at('landed') || orders.lateral.mode === 'path') return { wingman: w }
-      // Who lands beside the leader lets it out first.
-      const waits = leader.flight.onGround && !reached(s, leader.flight, leader.orders, 'vacated')
-      return waits && orders.power !== 'brake' ? { wingman: w } : next('runway', [{ do: waits ? 'hold' : 'vacate' }])
+      if (orders.lateral.mode === 'path') return { wingman: w }
+      if (at('nearLastExit')) return next('runway', [{ do: 'vacate', last: true }])
+      // Who lands beside the leader brakes more at first, to leave the runway behind it.
+      const ahead = onAxis(s.world.runway, leader.flight).along - onAxis(s.world.runway, flight).along
+      const beside = leader.flight.onGround && !reached(s, leader.flight, leader.orders, 'offRunway') && ahead < BEHIND_LEADER_M
+      return { wingman: { ...w, orders: { ...orders, power: beside ? 'brake' : 'rollout' } } }
     }
     case 'clear':
       return goesToParking(s, leader) ? next('taxi', [], { orders: taxi(s, w, 'parking') }) : { wingman: w }
@@ -305,7 +310,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       return { wingman: w }
   }
 }
-const taxi = (s: Scenario, { n, flight, orders }: Wingman, to: 'aside' | 'parking'): Orders => ({ ...orders, lateral: { mode: 'path', points: taxiPath(s, flight, to, n) } })
+const taxi = (s: Scenario, { n, flight, orders }: Wingman, to: 'aside' | 'parking'): Orders => ({ ...orders, speedKt: s.exercise.ground!.value.taxiKt, lateral: { mode: 'path', points: taxiPath(s, flight, to, n) } })
 
 /** One step of the simulation for the whole flight. `leader`: where the pilot is after it. */
 export function flyWing(s: Scenario, wing: readonly Wingman[], leader: Leader): { wing: readonly Wingman[]; says: WingCall[] } {
@@ -329,4 +334,7 @@ export const wingDone = (wing: readonly Wingman[]): boolean =>
 
 /** Has this happened for the pilot, or for the whole flight? */
 export const happened = (s: Scenario, { flight, orders, wing }: Leader & { wing: readonly Wingman[] }, event: EventName): boolean =>
-  event === 'flightClear' ? wing.every((x) => x.phase === 'clear' || x.phase === 'taxi') : reached(s, flight, orders, event)
+  reached(s, flight, orders, event === 'flightClear' ? 'vacated' : event) &&
+  (event !== 'flightClear' || wing.every(isOut)) &&
+  (event !== 'readyToTaxi' || !wing.length || (flight.speedKt < 0.5 && wing.every((x) => isOut(x) && x.flight.speedKt < 0.5)))
+const isOut = ({ phase }: Wingman) => phase === 'clear' || phase === 'taxi'

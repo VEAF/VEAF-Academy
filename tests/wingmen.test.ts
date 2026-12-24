@@ -395,7 +395,8 @@ describe('what the pilot may say', () => {
   it('is said with the name of the flight, or with the one of the leader, and never the other', () => {
     const s = flight('07', { wingmen: 1 })
     const own = ['break', 'last-turn', 'lead-out']
-    for (const step of ['arrival', 'overhead', 'lead-initial', 'back-to-initial', 'descend-downwind', 'base', 'final', 'runway-clear', 'taxi-back', ...own]) {
+    expect(labels(s, offeredAt(s, raw(s, 'arrival'), startState(s)))).toEqual(expect.arrayContaining(['Archer', 'Archer leader']))
+    for (const step of ['overhead', 'lead-initial', 'back-to-initial', 'descend-downwind', 'base', 'final', 'runway-clear', 'taxi-back', ...own]) {
       const line = raw(s, step)
       const [good, bad] = own.includes(step) ? ['Archer leader', 'Archer'] : ['Archer', 'Archer leader']
       const words = labels(s, line)
@@ -408,7 +409,7 @@ describe('what the pilot may say', () => {
       expect(compose(s, line, parts).problems, step).toMatchObject({ whys: [expect.stringContaining(why)], missing: [], order: false })
     }
     const alone = flight('07', { wingmen: 0 })
-    expect(own.concat('arrival').flatMap((x) => labels(alone, raw(alone, x))).join()).not.toContain('leader')
+    expect(own.concat('overhead').flatMap((x) => labels(alone, raw(alone, x))).join()).not.toContain('leader')
   })
   it('never makes a list longer than the digits', () => {
     for (const wingmen of [1, 3] as const) for (const others of [nobody, ninja()]) for (const points of [false, true]) for (const weatherKnown of [true, false]) {

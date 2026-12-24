@@ -15,8 +15,8 @@ export function placesOf(s: Scenario, route: Route): { title: string; lap: numbe
   return route.map((step, i) => ({ title: titleOf(s, step, lap[i]!), lap: lap[i]! }))
 }
 
-/** The right sentences, in one text. Only the one with what the pilot announced, if it is one of them. */
-export function rightWords(rights: Message[], intent?: string | null): string {
+/** The right sentences, in one text. Only the one with what the pilot announced, if it is one of them. `best`: only the first one. */
+export function rightWords(rights: Message[], intent?: string | null, best = false): string {
   const meant = rights.filter((x) => x.intent === intent)
-  return (meant.length ? meant : rights).map((x) => x.text).join(` » ${ui.or} « `)
+  return (meant.length ? meant : best ? rights.slice(0, 1) : rights).map((x) => x.text).join(` » ${ui.or} « `)
 }

@@ -91,6 +91,8 @@ export interface Scenario {
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
   weatherKnown: boolean
+  /** The weather or somebody else gives the runway in use. */
+  runwayKnown: boolean
   others: Other[]
   slips?: Slips
   helicopter?: Helicopter
@@ -320,6 +322,8 @@ export function buildScenario(
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
   const wingmen = wingmenOf(exercise, plane).find((x) => flight.start === 'arrival' && x === flight.wingmen) ?? 0
+  // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
+  const runwayKnown = flight.weatherKnown || flight.others.length > 0
   const callsign = exercise.callsign === 'chosen' ? callsignOf(flight.callsign) : exercise.callsign.value
 
   const values: Record<string, string> = {
@@ -378,6 +382,7 @@ export function buildScenario(
     start: flight.start,
     from,
     weatherKnown: flight.weatherKnown,
+    runwayKnown,
     others: flight.others,
     slips: texts.replies && flight.slips,
     helicopter: exercise.helicopter && flight.helicopter,
@@ -410,8 +415,6 @@ export function buildScenario(
   }
   if (!arrival) return scenario
   // The side of the base leg depends on where the aircraft is when the pilot talks: see `direction.ts`.
-  // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
-  const runwayKnown = flight.weatherKnown || flight.others.length > 0
   const holds: Holds = {
     runway: runwayKnown, empty: !flight.others.length, pair: wingmen <= 1, alone: !wingmen, baseSide: true,
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),

@@ -82,9 +82,23 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
   }
 }
 
+/** Any reporting point is right when nothing gives the runway in use, but only the closest one is worth showing. */
+export const closestIsBest = (s: Scenario, line: PilotLine): boolean =>
+  !s.runwayKnown && choicesOf(line).length > 1 && choicesOf(line).every((x) => s.chart?.points.some((p) => p.name === x.intent))
+
+/** The choice of a reporting point, from the closest one. */
+function closestFirst(s: Scenario, line: PilotLine, flight: Point): PilotLine {
+  if (!closestIsBest(s, line)) return line
+  const away = (intent: string) => {
+    const { x, y } = s.chart!.points.find((p) => p.name === intent)!
+    return Math.hypot(x - flight.x, y - flight.y)
+  }
+  return { ...line, elements: line.elements.map((e) => ('choices' in e ? { ...e, choices: e.choices.toSorted((a, b) => away(a.intent) - away(b.intent)) } : e)) }
+}
+
 /** This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose. */
 export function lineAt(s: Scenario, raw: PilotLine, flight: FlightState, said = ''): PilotLine {
-  if (!raw.direction) return raw
+  if (!raw.direction) return closestFirst(s, raw, flight)
   if (byPoint(raw)) {
     const [right, ...wrong] = pointsFrom(s, flight)
     return lineFor(raw, right!, wrong, baseIsOnTheWay(s, flight), true)

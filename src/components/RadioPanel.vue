@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { lineAt, offeredAt } from '../exercise/direction'
+import { closestIsBest, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, sentences, type Message } from '../exercise/live'
 import { choicesOf, usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -66,7 +66,7 @@ function choose(message: Message) {
   // Its own mistake first, then the place: the others have moved since the list appeared.
   const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return emit('passed', false, intent, text)
-  tried.value = [...tried.value, { text, why, expected: rightWords(rights.value, intent) }]
+  tried.value = [...tried.value, { text, why, expected: rightWords(rights.value, intent, closestIsBest(props.scenario, here.value)) }]
   emit('missed', text)
 }
 </script>

@@ -17,6 +17,10 @@
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
     "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
+  "noRunway": {
+    "value": "Rien ne donne la piste en service. Prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air.",
+    "ref": { "toValidate": "Conseil donné par la VEAF pour une arrivée sans météo ni autre avion, sans document publié." }
+  },
   "wingmen": {
     "names": {
       "self": { "value": "« {callsign} » désigne toute la patrouille. Ici, chacun parle pour lui : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
@@ -955,7 +959,7 @@
       "options": {
         "listen": {
           "text": "Je cherche la piste en service, je lis la carte, puis j'annonce mon point d'entrée.",
-          "explain": "Exact. Chaque point mène à une piste. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, tous les points conviennent."
+          "explain": "Exact. Chaque point mène à une piste. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air."
         },
         "silent": {
           "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",

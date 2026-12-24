@@ -310,8 +310,9 @@ export function messageMissed(session: Session, words?: string): Session {
 export function messagePassed(s: Scenario, session: Session, intent?: string | null, words?: string): Session {
   const line = currentLine(s, session)
   if (!line) return session
-  const said = usualIntent(line, intent === undefined ? session.intent : intent)
-  const text = words ?? withTurn(s.interpolate(sentence(lineAt(s, line, session.flight), said)), turnNow(s, line, session.flight, session.detours))
+  const here = lineAt(s, line, session.flight)
+  const said = usualIntent(here, intent === undefined ? session.intent : intent)
+  const text = words ?? withTurn(s.interpolate(sentence(here, said)), turnNow(s, line, session.flight, session.detours))
   return waitForPilot(s, {
     ...session,
     lineIndex: session.lineIndex + 1,

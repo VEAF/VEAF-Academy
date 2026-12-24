@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { directions, fromField } from '../src/exercise/arrival'
-import { MOST_CHOICES, offeredAt } from '../src/exercise/direction'
-import { comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { rightWords } from '../src/components/titles'
+import { closestIsBest, MOST_CHOICES, offeredAt } from '../src/exercise/direction'
+import { comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { knowsRunway } from '../src/exercise/route'
 import { callsignOf, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
@@ -133,6 +134,33 @@ describe('an arrival by the reporting points', () => {
       const end = flyLive(s, { 'entry-point': ENTRIES[runway][1]!, 'to-point': 'downwind' })
       expect(end.faults).toEqual([])
       expect(ids(s, end).at(-1)).toBe('taxi-back')
+    }
+  })
+})
+
+describe('an arrival by the reporting points, when nothing gives the runway', () => {
+  it.each([['north', 'Black Sea'], ['east', 'East'], ['south', 'South']] as const)('shows the closest point from the %s, and still accepts the others', (from, point) => {
+    const s = flight('07', { weatherKnown: false, from })
+    const x = startLive(s)
+    const line = lineNow(s, x)
+    expect(closestIsBest(s, line)).toBe(true)
+    const rights = rightMessages(s, line)
+    expect(rights.map((m) => m.intent).toSorted()).toEqual(['Black Sea', 'East', 'North-East', 'South'])
+    const away = rights.map((m) => at(s, m.intent!)).map((p) => Math.hypot(p.x - x.flight.x, p.y - x.flight.y))
+    expect(away).toEqual(away.toSorted((a, b) => a - b))
+    expect(rights[0]!.intent).toBe(point)
+    expect(rightWords(rights, undefined, true)).toBe(rights[0]!.text)
+    // A pilot who has chosen another one sees their own.
+    expect(rightWords(rights, rights[2]!.intent, true)).toBe(rights[2]!.text)
+    for (const m of rights) expect(speak(s, x, x.lineIndex, m).faults).toEqual([])
+    // Step by step, the app takes the closest one too.
+    expect(flySteps(s, {}).log.map((l) => l.text)).toContain(rights[0]!.text)
+    expect(s.texts.noRunway!.value).toContain('Prenez le point le plus proche, puis passez verticale terrain')
+  })
+  it('says nothing of it when the weather or somebody else gives the runway', () => {
+    for (const other of [{}, { weatherKnown: false, others: ninja }]) {
+      const s = flight('07', other)
+      expect(closestIsBest(s, lineNow(s, startLive(s)))).toBe(false)
     }
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { liveFilm, marksOf, retryIndex, places, type Moment } from '../src/exercise/history'
 import {
-  compose, cutShort, flyLiveOn, isRefused, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, speak, startLive, tickLive, timeRate,
+  compose, cutShort, flyFor, flyLiveOn, isRefused, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, silentS, speak, startLive, tickLive, timeRate,
   type LiveSession, type Message,
 } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
@@ -243,6 +243,60 @@ it('cuts a message of the pilot or of the tower, which counts as heard to its en
   const end = flyLiveOn(s, free)
   expect(end.phase).toBe('finished')
   expect(end.faults).toEqual([])
+})
+
+describe('a fast flight, one second at a time', () => {
+  /** The pilot has just said the first message that the tower answers. */
+  const said = speak(s, due(0), 0, right(0))
+  const fly = (session: LiveSession, voices: boolean) => {
+    const seen: LiveSession[] = []
+    const left = flyFor(s, session, 1, (x) => seen.push(x), true, voices)
+    return { now: seen.at(-1)!, left, seen }
+  }
+
+  it('without the voices, goes on under the pilot and the tower, who keep the frequency busy as long', () => {
+    let now = said
+    const ends: number[] = []
+    for (let i = 0; i < 30 && now.log.length < 3; i++) {
+      const next = fly(now, false)
+      // Nothing is lost: the whole second is flown, whoever begins or ends.
+      expect(next.now.flight.t + next.left).toBeCloseTo(now.flight.t + 1)
+      let before = now.onAir
+      for (const x of next.seen) {
+        if (before && x.onAir !== before) ends.push(x.flight.t - before.t - silentS(before))
+        before = x.onAir
+      }
+      now = next.now
+      if (!now.onAir) break
+    }
+    expect(now.log.map((x) => x.who)).toEqual(['pilot', 'tower'])
+    expect(ends).toHaveLength(2)
+    for (const late of ends) {
+      expect(late).toBeGreaterThanOrEqual(-1e-6)
+      expect(late).toBeLessThan(0.11)
+    }
+  })
+  it('with the voices, waits for the interface to say that the sentence is over', () => {
+    let now = said
+    for (let i = 0; i < 20; i++) now = fly(now, true).now
+    expect(now.onAir).toBe(said.onAir)
+  })
+  it('gives the same flight without the voices, at any speed', () => {
+    const flight = (seconds: number) => {
+      let session = startLive(s)
+      while (session.phase === 'flying') {
+        if (!session.onAir && session.openSinceT !== undefined && !session.tried) session = speak(s, session, session.lineIndex, right(session.lineIndex))
+        flyFor(s, session, seconds, (x) => (session = x), true, false)
+      }
+      return session
+    }
+    const [slow, fast] = [flight(0.1), flight(0.5)]
+    for (const x of [slow, fast]) {
+      expect(x.phase).toBe('finished')
+      expect(x.faults).toEqual([])
+    }
+    expect(fast.log.map((x) => x.text)).toEqual(slow.log.map((x) => x.text))
+  })
 })
 
 describe('the film', () => {

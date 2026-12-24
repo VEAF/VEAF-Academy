@@ -83,9 +83,11 @@ const slowDown = () => (fast.value = undefined)
 const paused = ref(false)
 /** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
 const speeding = computed(() => fast.value !== undefined && !session.value.slip)
+/** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */
+const silent = computed(() => !props.exam && !player.voices.value)
 const rate = computed(() =>
   engine.timeRate({
-    paused: paused.value, composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: Boolean(session.value.onAir),
+    paused: paused.value, composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: !silent.value && Boolean(session.value.onAir),
   }),
 )
 let frame = 0
@@ -99,12 +101,12 @@ function onFrame(now: number) {
     owed += Math.min((now - last) / 1000, 0.25) * rate.value
     let next = session.value
     owed = engine.flyFor(s, next, owed, (now) => {
-      next = now
       // Straight to the radio log: no voice, and the time goes on.
-      if (speeding.value && now.onAir?.who === 'other') player.beep()
+      if (speeding.value && now.onAir?.who === 'other' && now.onAir !== next.onAir) player.beep()
+      next = now
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
-    }, speeding.value)
+    }, speeding.value, !silent.value)
     if (next !== session.value) session.value = next
   }
   last = now
@@ -135,19 +137,18 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Changes when the exercise jumps to another moment: what was on air there is heard again. */
 const jumps = ref(0)
 let hearing = 0
-// After a pause, or a look at the past, the sentence is heard again from its beginning.
-watch([() => (shown.value === undefined && !paused.value ? session.value.onAir : undefined), jumps], async ([said]) => {
+// After a pause, or a look at the past, the sentence is heard again from its beginning. Without the voices, `flyFor` ends it.
+watch([() => (shown.value === undefined && !paused.value && !silent.value ? session.value.onAir : undefined), jumps], async ([said]) => {
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
   const heard = await player.autoPlay([heardAs(said)])
   // Not heard: leave the time to read it.
-  if (!heard) await pause(Math.max(1500 + 60 * said.text.length - (performance.now() - began), 0))
-  await pause(400)
+  await pause(heard ? 400 : Math.max(engine.silentS(said) * 1000 - (performance.now() - began), 400))
   if (mine === hearing) session.value = engine.lineOver(s, session.value)
 })
 function listen(said: engine.Transmission) {
-  if (shown.value !== undefined || paused.value || !session.value.onAir) void player.play([heardAs(said)])
+  if (shown.value !== undefined || paused.value || silent.value || !session.value.onAir) void player.play([heardAs(said)])
 }
 
 // --- The pilot talks ---------------------------------------------------------------------------
@@ -232,14 +233,14 @@ function pressTalk() {
   else if (composing.value) closeTalk()
   else send()
 }
-// A message of the pilot or the tower, or a mistake, ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
-watch(() => session.value.onAir, (said) => said && slowDown())
+// A message of the pilot or the tower that is heard, or a mistake, ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
+watch(() => session.value.onAir, (said) => said && !silent.value && slowDown())
 watch([composing, () => session.value.faults.length, paused], slowDown)
 const canSpeedUp = computed(() => flying.value && !composing.value && !paused.value)
 function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
   if (!canSpeedUp.value || (event instanceof KeyboardEvent && event.repeat)) return
   // Its sound stops with it. Those who waited behind have a beep, as always at this speed.
-  if (session.value.onAir) {
+  if (session.value.onAir && !silent.value) {
     session.value = engine.cutShort(s, session.value, (now) => {
       session.value = now
       player.beep()

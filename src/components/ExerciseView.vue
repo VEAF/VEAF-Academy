@@ -165,7 +165,8 @@ watch(said, async (now, before) => {
   sayAloudFirst = false
   const heard = await player.autoPlay(fresh.map((x) => soundOf(s, x)))
   if (shown.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
-  leaveRadioSoon(heard || !fresh.length ? 600 : readingTime(fresh))
+  // Only for a sound that could not be played: without the voices, the radio log is enough.
+  leaveRadioSoon(heard || !fresh.length || !player.voices.value ? 600 : readingTime(fresh))
 })
 
 // --- Going back --------------------------------------------------------------------------------

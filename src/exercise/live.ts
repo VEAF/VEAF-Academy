@@ -227,16 +227,25 @@ export function cutShort(s: Scenario, session: LiveSession, visit?: (session: Li
   return session
 }
 
+/** Seconds that a sentence lasts when nobody hears it: the time to read it. */
+export const silentS = ({ text }: Pick<Transmission, 'text'>): number => 1.9 + 0.06 * text.length
+
 /**
  * Lets this much flying time go by, in whole steps, and gives back what is left of it. `visit` sees every
  * step. Somebody starts to talk: it stops there, or a fast flight would go on for seconds under the first words.
  * `fast`: another aircraft does not stop it. Its message goes straight to the log, and `visit` sees it on air once.
+ * Without the voices, nobody stops it, and each sentence keeps the frequency busy for `silentS`.
  */
-export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit: (session: LiveSession) => void, fast = false): number {
+export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit: (session: LiveSession) => void, fast = false, voices = true): number {
   for (; seconds >= STEP_S && session.phase === 'flying'; seconds -= STEP_S) {
     const quiet = !session.onAir
     session = tickLive(s, session, fast)
     visit(session)
+    if (!voices) {
+      const { onAir, flight } = session
+      if (onAir && flight.t - onAir.t >= silentS(onAir)) visit((session = lineOver(s, session, fast)))
+      continue
+    }
     while (fast && quiet && session.onAir?.who === 'other') visit((session = lineOver(s, session, fast)))
     if (quiet && session.onAir) return 0
   }

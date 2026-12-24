@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { soundOf } from '../src/audio/lines'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import { compose, dueIntent, flyLiveOn, labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
-import { loadScenario, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
+import { everyRunway, loadScenario, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { flyPerfectly } from '../src/exercise/reference'
 import { othersAt, turnNow, turnProblem } from '../src/exercise/traffic'
-import { offeredTurns, toGo, turnsBehind } from '../src/exercise/turn'
+import { legNow, offeredTurns, toGo, turnsBehind } from '../src/exercise/turn'
 import type { FlightState } from '../src/sim/flight'
 import { fromAxis } from '../src/sim/geo'
 
@@ -192,6 +192,42 @@ describe('the place in the circuit', () => {
     expect(sentences(s, line).filter((x) => x.turn).map((x) => x.turn)).toContain('numéro 2')
     // Nothing on the final.
     expect(s.texts.steps.final!.radio!.some((x) => x.who === 'pilot' && x.turn)).toBe(false)
+  })
+  it('counts metres that only go down, in the turns too, with any wind', () => {
+    for (const { conditions } of everyRunway('auto-information')) for (const off of [-40, 0, 40]) for (const kt of [5, 15]) for (const start of ['parking', 'arrival'] as const) {
+      const wind = { fromDeg: (conditions!.wind.fromDeg + off + 360) % 360, kt }
+      const s = loadScenario('auto-information', { ...conditions!, wind }, { start, from: 'south', weatherKnown: true, others: [] })
+      let last: { t: number; m: number } | undefined
+      let least = Infinity
+      flyLiveOn(s, startLive(s), ({ flight: f }) => {
+        const m = toGo(s, f)
+        // What is flown in a tenth of a second is about 10 m: more would be a jump.
+        if (m !== undefined && last && f.t > last.t) {
+          expect(m, `${s.runway} ${off} ${kt} ${start} ${f.t}`).toBeLessThanOrEqual(last.m + 0.05)
+          expect(last.m - m, `${s.runway} ${off} ${kt} ${start} ${f.t}`).toBeLessThan((f.t - last.t) * 130)
+        }
+        if (m !== undefined) [last, least] = [{ t: f.t, m }, Math.min(least, m)]
+      })
+      expect(least).toBeLessThan(500)
+    }
+  })
+  it('does not ask for a number on the base leg because of an aircraft that follows', () => {
+    // 0.5 to 1 NM behind: less than what an aircraft flies past the corner in its turn. Without a rule between them, as it was then.
+    for (const runway of ['07', '25']) for (const m of [900, 1300, 1900]) {
+      const s = flight(runway, undefined)
+      const line = s.texts.steps.base!.radio!.find((x) => x.who === 'pilot')!
+      const track: FlightState[] = []
+      flyLiveOn(s, startLive(s), ({ flight: f }) => track.push(f))
+      let seconds = 0
+      track.forEach((me) => {
+        if (legNow(s, me) !== 'base' && !(legNow(s, me) === 'downwind' && toGo(s, me)! < 2.1 * s.spacingM)) return
+        const behind = track.findLast((x) => x.t < me.t && Math.hypot(x.x - me.x, x.y - me.y) >= m)!
+        expect(turnsBehind(s, line, me, [{ callsign: 'Ninja 1', flight: behind }]), `${runway} ${m} ${me.t}`).toEqual([])
+        expect(turnsBehind(s, line, behind, [{ callsign: 'Archer 3', flight: me }])[0], `${runway} ${m} ${me.t}`).toBe('numéro 2')
+        seconds++
+      })
+      expect(seconds).toBeGreaterThan(400)
+    }
   })
   it('follows nobody who is out of the circuit, or done with the runway', () => {
     const none = {

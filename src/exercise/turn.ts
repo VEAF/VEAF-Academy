@@ -3,7 +3,7 @@
  * circuit: « numéro 2 derrière … ». On the base leg, « numéro 2 » is enough. The same rule for the pilot of the exercise and for the others.
  */
 import type { PilotLine } from '../data/schema'
-import { TOUCHDOWN_M, type FlightState } from '../sim/flight'
+import { isTurning, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
 import { KT_TO_MS, norm360, turnTo } from '../sim/geo'
 import { inCircuit, planeNames as names, type Scenario } from './scenario'
 
@@ -18,36 +18,58 @@ const ABOVE_FT = 500
 
 const CLIMBS_FPM = 300
 
+/** Who flies a 360 keeps their place: the one where it began. */
+export const inPlace = (flight: FlightState): FlightState => (flight.turning && isTurning(flight) ? { ...flight, ...flight.turning } : flight)
+
 /** The leg of an aircraft, from its heading: 0 along the runway, then in the order of the circuit. */
 const legOf = (s: Scenario, { headingDeg }: FlightState) => Math.round(norm360(turnTo(s.world.runway.deg, headingDeg) * s.circuitSign) / 90) % 4
 
 export type Leg = 'downwind' | 'base' | 'final'
 /** Where an aircraft is on its way to the runway. Nothing: nobody follows it. */
 export const legNow = (s: Scenario, flight: FlightState): Leg | undefined =>
-  toGo(s, flight) === undefined ? undefined : ({ 0: 'final', 2: 'downwind', 3: 'base' } as const)[legOf(s, flight) as 0 | 2 | 3]
+  toGo(s, flight) === undefined ? undefined : ({ 0: 'final', 2: 'downwind', 3: 'base' } as const)[legOf(s, inPlace(flight)) as 0 | 2 | 3]
+
+/** On its way from the runway line to the downwind leg. Nobody has a place there yet. */
+export function onCrosswind(s: Scenario, flight: FlightState): boolean {
+  const here = inPlace(flight)
+  const { along, out } = inCircuit(s, here)
+  return !here.onGround && here.altitudeFt <= s.patternAltitudeFt + ABOVE_FT && legOf(s, here) === 1 && along > 0 && Math.abs(out) < s.spacingM * 1.6
+}
+
+/** The base leg begins as far behind the threshold as the downwind leg is from the runway: see `baseTurn`. */
+const baseBehind = (s: Scenario, out: number) => Math.max(out, s.spacingM)
+
+/** Metres to fly before the turn to the base leg, from a place on the downwind leg. */
+export function beforeBase(s: Scenario, flight: FlightState): number {
+  const { along, out } = inCircuit(s, inPlace(flight))
+  return Math.max(along + baseBehind(s, out), 0)
+}
 
 /** Metres to fly before the runway, from a place on the downwind leg. */
 function fromDownwind(s: Scenario, flight: FlightState): number {
-  const { along, out } = inCircuit(s, flight)
-  // The base leg begins as far behind the threshold as the downwind leg is from the runway: see `baseTurn`.
-  const base = Math.max(out, s.spacingM)
-  return along + base + out + base
+  const { out } = inCircuit(s, inPlace(flight))
+  return beforeBase(s, flight) + out + baseBehind(s, out)
 }
 
 /**
- * Metres to fly before touching the runway, for an aircraft on the downwind leg, the base leg or the final.
+ * Metres to fly before touching the runway, for an aircraft on the downwind leg, the base leg or the final. It
+ * only ever goes down, in the turns too: what an aircraft flies past the corner of the circuit does not count.
  * Nothing: it has touched, it is climbing, or it is not in the circuit, so nobody follows it.
  */
 export function toGo(s: Scenario, flight: FlightState): number | undefined {
   if (flight.onGround || flight.altitudeFt > s.patternAltitudeFt + ABOVE_FT) return undefined
-  const { along, out } = inCircuit(s, flight)
+  const here = inPlace(flight)
+  const { along, out } = inCircuit(s, here)
   const { spacingM } = s
-  const leg = legOf(s, flight)
+  const leg = legOf(s, here)
   if (leg === 2) return out > spacingM / 2 && out < spacingM * 1.6 && along > -2 * spacingM ? fromDownwind(s, flight) : undefined
-  if (leg === 3) return along < 0 && along > -2 * spacingM && out < spacingM * 1.6 ? Math.max(out, 0) - along : undefined
+  // The turn to the base leg goes past the corner by one radius, and the last turn comes back from it.
+  const corner = Math.max(spacingM, -along - turnRadius(here.speedKt, s.world.performance.bankDeg))
+  const rest = Math.max(out, 0) + Math.min(corner, -along)
+  if (leg === 3) return along < 0 && along > -2 * spacingM && out < spacingM * 1.6 ? rest : undefined
   if (leg !== 0 || Math.abs(out) > spacingM / 2 || along < -2 * spacingM) return undefined
   // Climbing: it is going around, and will be behind.
-  if (along < 0) return flight.verticalFpm > CLIMBS_FPM ? undefined : -along
+  if (along < 0) return flight.verticalFpm > CLIMBS_FPM ? undefined : rest
   return flight.verticalFpm < 0 && along < 2 * TOUCHDOWN_M ? 0 : undefined
 }
 

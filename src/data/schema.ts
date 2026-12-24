@@ -244,7 +244,7 @@ export const orderSchema = z.discriminatedUnion('do', [
    * The way to this place, clear of the circuit. `entryPoint`, `exitPoint`: the reporting point that the pilot has just
    * announced, then on towards the airfield, or away from it.
    */
-  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint']) }),
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain']) }),
   /**
    * A wide turn, always towards the circuit side, above the circuit. `entry`: up to the beginning of the downwind
    * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.
@@ -378,6 +378,8 @@ export const exerciseSchema = z.strictObject({
   ).optional(),
   /** The pilot may lead a flight, on arrival. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. */
   flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive, instead: z.record(text, text) })).optional(),
+  /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
+  pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
   /** Seconds between the breaks of two aircraft of a flight. */
   breakEveryS: sourced(positive).optional(),
   /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight, with a callsign of `callsigns.json`. */
@@ -445,7 +447,7 @@ export const exerciseSchema = z.strictObject({
         /** The aircraft stays where it is while another one is about to use this place. */
         waitsFor: z.enum(['runway', 'climbOut', 'break']).optional(),
         /** The place is still taken there: this other step takes the place of this one. */
-        givesUp: z.strictObject({ at: z.enum(eventNames), next: text }).optional(),
+        givesUp: z.strictObject({ at: z.enum(eventNames), /** For a flight, which does not wait. */ flightAt: z.enum(eventNames), next: text }).optional(),
         next: nextSchema.optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
@@ -460,8 +462,8 @@ export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 /**
  * What must be true of a flight for a choice to be right: the runway is known, nobody
  * else is there, the base leg is on this side, the reporting point is on a way in, or out, of the runway in use,
- * the pilot has no wingmen. `emptyForFlight`: nobody else is there, or the pilot has no wingmen. */
-export const needs = ['runway', 'empty', 'emptyForFlight', 'alone', 'baseSide', 'entry', 'exit'] as const
+ * the pilot has no wingmen. `pair`: they are two aircraft at most. */
+export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit'] as const
 
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([

@@ -401,7 +401,7 @@ export function buildScenario(
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
   const holds: Holds = {
-    runway: runwayKnown, empty: !flight.others.length, emptyForFlight: !flight.others.length || !wingmen, alone: !wingmen, baseSide: true,
+    runway: runwayKnown, empty: !flight.others.length, pair: wingmen <= 1, alone: !wingmen, baseSide: true,
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),
     exit: (point) => waysOf('exits').includes(point),
   }

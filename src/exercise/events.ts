@@ -71,12 +71,12 @@ const ROLL_OUT_M = 600
 /** Where the turn to the runway begins, before the threshold, for wings level at the right place on the final. */
 export const lastTurnM = (s: Scenario) => (s.aircraft.lastTurn?.value.finalNm ?? Infinity) * NM_TO_M - TOUCHDOWN_M + ROLL_OUT_M
 
-/** Room for the tight turn to the crosswind leg, then for a 360 away from the circuit, before the end of the control zone. */
-const CROSSWIND_ROOM_M = 5750
+/** Before the end of the control zone: room for the tight turn, with some of the time left for the pilot to talk. */
+const COME_BACK_ROOM_M = 5750
 /** Room for the tight turn only. */
 export const TIGHT_ROOM_M = 1800
-/** Waiting for their break, the pilot decides there whether they go on along the runway or join the usual circuit. */
-const breakLimitM = (s: Scenario) => Math.max(...(s.zone?.corners ?? []).map((p) => inCircuit(s, p).along)) - CROSSWIND_ROOM_M
+/** Waiting for their break, the pilot decides there whether they go on along the runway or come back to the initial point. */
+const breakLimitM = (s: Scenario) => Math.max(...(s.zone?.corners ?? []).map((p) => inCircuit(s, p).along)) - COME_BACK_ROOM_M
 
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {

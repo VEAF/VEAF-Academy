@@ -60,7 +60,16 @@ export function stepAfter(s: Scenario, step: number, intent?: string): number | 
   if (comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   if (typeof next === 'string') return indexOf(s, next)
-  return indexOf(s, next.byIntent[intent ?? next.otherwise] ?? next.byIntent[next.otherwise]!)
+  return indexOf(s, next.byIntent[intent ?? otherwise(s, step) ?? ''] ?? next.byIntent[next.otherwise]!)
+}
+
+/** What happens when the pilot announces nothing. If that would be wrong today: the first thing that is right. */
+function otherwise(s: Scenario, step: number): string | undefined {
+  const { id, next } = s.exercise.steps[step]!
+  const usual = typeof next === 'object' ? next.otherwise : undefined
+  const intents = (texts: ExerciseTexts) => (texts.steps[id]?.radio ?? []).flatMap((x) => (x.who === 'pilot' ? choicesOf(x).map((c) => c.intent) : []))
+  const today = intents(s.texts)
+  return usual && intents(s.rawTexts).includes(usual) && !today.includes(usual) ? today[0] : usual
 }
 
 /** The exercise ends after this step, but the pilot may go on with this one. */

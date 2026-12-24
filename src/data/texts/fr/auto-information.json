@@ -5,7 +5,7 @@
     "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec le terrain et votre indicatif.",
     "Le vent change à chaque exercice, et la piste avec lui. Reprenez la piste en service dans vos annonces.",
-    "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Avec des ailiers, vous êtes le leader : vous parlez pour la patrouille jusqu'au break."
+    "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Avec des ailiers, vous êtes le leader : vous parlez pour la patrouille. Après un break, chacun parle pour lui. Sans break, deux avions se posent ensemble."
   ],
   "turn": {
     "role": "Place dans le circuit",
@@ -893,7 +893,7 @@
                 {
                   "intent": "downwind",
                   "text": "je rappelle en début de vent arrière {runway}",
-                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder." }
+                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.", "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." }
                 },
                 {
                   "intent": "final",
@@ -919,8 +919,7 @@
                   "breaks": true,
                   "text": "je rappelle à l'initial {runway} pour un break main {side}",
                   "needs": {
-                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
-                    "emptyForFlight": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder."
                   }
                 },
                 { "intent": "overhead", "text": "je rappelle verticale terrain" }
@@ -1026,7 +1025,7 @@
                 {
                   "intent": "downwind",
                   "text": "je rappelle en début de vent arrière {runway}",
-                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder." }
+                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.", "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." }
                 },
                 {
                   "intent": "final",
@@ -1052,8 +1051,7 @@
                   "breaks": true,
                   "text": "je rappelle à l'initial {runway} pour un break main {side}",
                   "needs": {
-                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
-                    "emptyForFlight": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder."
                   }
                 },
                 { "intent": "overhead", "text": "je rappelle verticale terrain" }
@@ -1108,7 +1106,7 @@
             {
               "role": "Intention",
               "choices": [
-                { "intent": "downwind", "text": "je rappelle en début de vent arrière {runway}" },
+                { "intent": "downwind", "text": "je rappelle en début de vent arrière {runway}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } },
                 {
                   "intent": "final",
                   "text": "je rappelle en finale {runway}",
@@ -1122,8 +1120,7 @@
                 {
                   "intent": "break",
                   "breaks": true,
-                  "text": "je rappelle à l'initial {runway} pour un break main {side}",
-                  "needs": { "emptyForFlight": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont." }
+                  "text": "je rappelle à l'initial {runway} pour un break main {side}"
                 }
               ],
               "whyOne": "Annoncez une seule façon de rejoindre le circuit."
@@ -1248,47 +1245,39 @@
       },
       "silence": "Pas de message ici : vous jugerez à nouveau avant de descendre."
     },
-    "leave-break": {
-      "title": "Break abandonné",
-      "situation": "Vous prolongez dans l'axe à {initial} ft et {arrival.speed} kt. La place n'est toujours pas libre pour votre break, et la limite de la zone de contrôle approche.",
+    "back-to-initial": {
+      "title": "Circuit blanc",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initial} ft et {arrival.speed} kt. La place n'est pas libre pour votre break, et vous ne pouvez plus attendre.",
       "question": "Que faites-vous ?",
       "options": {
-        "crosswind": { "text": "Je laisse tomber le break. Je vire serré à {side}, en vent traversier, je ralentis et je descends à {pattern} ft.", "explain": "Exact. Vous rejoignez le circuit normal, et vous restez dans la zone de contrôle. Vous regarderez encore avant de virer en vent arrière." },
-        "break-anyway": { "text": "Je fais quand même mon break.", "explain": "Vous arrivez sur l'autre avion. Un seul avion dans chaque phase du circuit : si la place ne se libère pas, rejoignez le circuit normal." },
-        "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la place soit libre.", "explain": "Vous sortez de la zone de contrôle, et vous n'êtes plus dans le circuit. Virez en vent traversier avant la limite." }
+        "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous vous annoncez de nouveau." },
+        "break-anyway": { "text": "Je fais quand même mon break.", "explain": "Vous arrivez sur l'autre avion. Un seul avion dans chaque phase du circuit : si la place n'est pas libre, faites un circuit blanc." },
+        "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la place soit libre.", "explain": "Vous allez sortir de la zone de contrôle. Seul, on prolonge un moment dans l'axe. En patrouille, on ne prolonge pas. Faites un circuit blanc." }
       },
-      "ref": { "toValidate": "Choix de l'app, sans source : quand la place n'est pas libre à temps, le pilote abandonne le break et rejoint le circuit par le vent traversier, sans message de plus." },
-      "silence": "Pas de message ici, sauf un 360 de retardement si un avion est déjà en vent arrière.",
-      "busy": "{other} est {where}, devant vous. Il garde sa route : un seul avion en vent arrière, et c'est au suivant d'attendre. Il fallait annoncer un 360 de retardement avant de virer en vent arrière.",
+      "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Manœuvre validée par la VEAF. Dans la source, c'est la tour qui la demande. Le trajet du retour, du côté du circuit et entre la piste et le vent arrière, est un choix de l'app." },
       "radio": [
         {
           "who": "pilot",
-          "cue": "Un autre avion est en vent arrière, devant vous. Annoncez que vous attendez avant d'y entrer.",
-          "when": "Ce message se passe en vent traversier, avant de virer en vent arrière.",
-          "optional": true,
+          "cue": "Votre break n'est pas possible. Annoncez que vous passez, et où vous rappelez.",
+          "when": "Ce message se passe dès que le break n'est plus possible : au seuil en patrouille, plus loin dans l'axe pour un avion seul.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            {
-              "role": "Manœuvre",
-              "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
-              "whyOne": "Une seule manœuvre par message."
-            }
+            { "role": "Manœuvre", "text": "circuit blanc" },
+            { "role": "Intention", "text": "je rappelle à l'initial {runway}" }
           ],
-          "turn": { "trap": "Vous le direz en vent arrière." },
           "wrong": [
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre intention : toucher ou complet." }
+            { "text": "{callsign}, break.", "why": "Un autre avion a la place. Passez la piste sans virer au break : c'est un circuit blanc." },
+            { "text": "{station}, {callsign}, remise de gaz.", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
+            { "text": "{station}, {callsign}, circuit blanc.", "why": "Il manque où vous rappelez : les autres ne savent pas que vous revenez à l'initial." },
+            { "text": "{station}, {callsign}, circuit blanc, je rappelle à l'initial {otherRunway}.", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
           ],
           "traps": [
-            { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position." },
-            { "text": "pour un complet", "why": "Vous le direz en vent arrière." },
-            { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
-            { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+            { "text": "break", "why": "Un autre avion a la place. Passez la piste sans virer au break : c'est un circuit blanc." },
+            { "text": "remise de gaz", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
+            { "text": "je rappelle à l'initial {otherRunway}", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : règle de la VEAF." }
+          "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : « Mamba A, reçu, on rappelle initial 04 »", "match": "adapted", "note": "Phrase adaptée à l'auto-information : le terrain, l'indicatif, la manœuvre, puis où le pilote rappelle." }
         }
       ]
     },
@@ -1629,7 +1618,7 @@
         "descend": { "text": "Je vire serré à {side}, et je descends dans le virage.", "explain": "Virage serré, gaz réduits et descente : vous perdez vite trop de hauteur. Le break se fait en palier." }
       },
       "ref": { "source": "afman-a10c", "where": "§ 3.23.4 : chaque avion vire seul, en palier, jusqu'au vent arrière, 5 secondes au moins après celui d'avant", "match": "adapted" },
-      "busy": "{other} est {where}. Un seul avion dans chaque phase du circuit : prolongez dans l'axe, et virez quand la place est libre. Votre dernier virage mène droit en finale : la base et la finale doivent être libres aussi.",
+      "busy": "{other} est {where}. Un seul avion dans chaque phase du circuit : attendez que la place soit libre pour virer. Seul, prolongez dans l'axe. En patrouille, faites un circuit blanc. Votre dernier virage mène droit en finale : la base et la finale doivent être libres aussi.",
       "radio": [
         {
           "who": "pilot",
@@ -1717,12 +1706,12 @@
     },
     "lead-out": {
       "title": "Atterrissage en patrouille",
-      "situation": "Vos roues sont sur la piste. Vos ailiers se posent derrière vous.",
+      "situation": "Vos roues sont sur la piste. Vos ailiers sont encore en finale ou sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je me pose au milieu de la piste, je freine, puis je dégage dès que la vitesse le permet.", "explain": "Exact. Votre ailier arrive : libérez la piste sans traîner." },
+        "brake": { "text": "Je freine en gardant ma ligne, puis je dégage dès que la vitesse le permet.", "explain": "Exact. Un ailier est derrière vous : libérez la piste sans traîner." },
         "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers." },
-        "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Votre ailier est en finale : il devrait remettre les gaz. Attendez-le sur le taxiway." }
+        "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le sur le taxiway." }
       },
       "ref": { "source": "afman-a10c", "where": "§ 3.22.4 : se poser au milieu de la piste, puis la dégager dès que la vitesse le permet", "match": "adapted" },
       "radio": [
@@ -1735,12 +1724,12 @@
             { "role": "Position", "text": "sorti" }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers se posent encore. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
+            { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
             { "text": "Sorti.", "why": "Il manque votre indicatif : chacun annonce sa sortie." },
             { "text": "{callsign}, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
           ],
           "traps": [
-            { "text": "piste dégagée", "why": "Vos ailiers se posent encore. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
+            { "text": "piste dégagée", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
             { "text": "atterrissage terminé", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." },
             { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
           ],
@@ -1750,19 +1739,19 @@
     },
     "runway-clear": {
       "title": "Attendre ses ailiers",
-      "situation": "Vous avez dégagé la piste. Vos ailiers se posent l'un après l'autre.",
+      "situation": "Vous avez dégagé la piste. Vos ailiers la quittent l'un après l'autre.",
       "question": "Que faites-vous ?",
       "options": {
         "aside": { "text": "J'avance un peu sur le taxiway, je m'arrête, et j'écoute mes ailiers.", "explain": "Exact. La sortie reste libre pour eux. Vous direz « piste dégagée » quand le dernier sera sorti." },
-        "stay": { "text": "Je m'arrête juste après la sortie de la piste.", "explain": "Vous bloquez la sortie : l'ailier qui suit reste sur la piste, et le suivant remet les gaz." },
-        "runway": { "text": "Je retourne sur la piste pour regarder mes ailiers arriver.", "explain": "Un ailier est en finale. Vous l'obligez à remettre les gaz." }
+        "stay": { "text": "Je m'arrête juste après la sortie de la piste.", "explain": "Vous bloquez la sortie : l'ailier qui suit reste sur la piste, et un autre encore en finale remet les gaz." },
+        "runway": { "text": "Je retourne sur la piste pour regarder mes ailiers arriver.", "explain": "Un ailier est encore en finale ou sur la piste. Vous lui barrez le chemin." }
       },
       "ref": { "toValidate": "Attente choisie pour l'exercice : le leader laisse la sortie libre, et roule vers le parking après « piste dégagée »." },
       "radio": [
         {
           "who": "pilot",
           "cue": "Toute la patrouille est sortie. Dites aux autres que la piste est libre.",
-          "when": "Ce message se passe après « sorti » du dernier ailier. Avant, un autre avion croirait la piste libre pendant que vos ailiers se posent.",
+          "when": "Ce message se passe après « sorti » du dernier ailier. Avant, un autre avion croirait la piste libre, et vos ailiers y sont encore.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },

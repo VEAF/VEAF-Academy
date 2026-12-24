@@ -40,6 +40,20 @@ function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): O
   }
 }
 
+/** From the middle of the runway to the middle of each half: two aircraft land side by side. */
+const halfM = (s: Scenario) => s.airfield.runway.value.widthM / 4
+/** The half of the wingman, +1 on the right: where the wind comes from. Otherwise the outside of the circuit, where it already is. */
+export function wingSide(s: Scenario): 1 | -1 {
+  const { runway, wind } = s.world
+  const fromRightKt = wind.kt * Math.sin(((wind.fromDeg - runway.deg) * Math.PI) / 180)
+  if (Math.abs(fromRightKt) > s.exercise.pairLanding!.value.windSideKt) return fromRightKt > 0 ? 1 : -1
+  return s.circuitSign === 1 ? -1 : 1
+}
+export function halfOfRunway(s: Scenario, who: 'leader' | 'wingman'): Extract<Orders['lateral'], { mode: 'line' }> {
+  const { runway } = s.world
+  return { mode: 'line', axis: { ...fromAxis(runway, 0, (who === 'leader' ? -1 : 1) * wingSide(s) * halfM(s)), deg: runway.deg } }
+}
+
 /** Between two aircraft of a flight on the ground, and from the place where they wait to the one where they leave the taxiway. */
 const STAND_M = 45
 const ASIDE_M = 60
@@ -63,6 +77,8 @@ export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData,
 
 /** Almost a break, but the others must not take it for one. */
 const TIGHT_DEG = 45
+/** On its way back to the initial point, above the circuit: nobody follows this aircraft to the runway. */
+export const isComingBack = ({ bankDeg }: Orders): boolean => bankDeg === TIGHT_DEG
 /** The aircraft needs this much room to turn into an exit. */
 const EXIT_M = 40
 /** The aircraft stops there, clear of the runway: past the holding point. */
@@ -106,8 +122,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'tighten':
       return { ...before, bankDeg: TIGHT_DEG }
     case 'leg':
-      // Only the turn to the crosswind leg may be tight: see the step `leave-break`.
-      return { ...before, bankDeg: order.leg === 'crosswind' ? before.bankDeg : undefined, lateral: legOrder(s, order.leg) }
+      return { ...before, bankDeg: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
     case 'goTo':
       return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place, intent) } }
     case 'orbit':

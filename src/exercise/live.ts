@@ -453,7 +453,7 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
   // The pilot has to answer: whoever has a call to make waits.
   if (session.slip) return undefined
   const pilot = pilotNow(s, session)
-  const call = nextCall(s, Math.max(session.heardT, flight.t - STALE_S), flight, session.detours, session.wing)
+  const call = nextCall(s, Math.max(session.heardT, flight.t - STALE_S), session, session.detours, session.wing)
   if (call) {
     const slip = slipOf(s, call, pilot, session.putOff)
     const heard = { ...session, heardT: call.t }

@@ -240,7 +240,7 @@ export function tick(s: Scenario, session: Session): Session {
     ...flown.says.map((x): Said => ({ ...x, who: 'other', t: flight.t })),
     ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),
   ]
-  const call = nextCall(s, session.flight.t, flight, detours, wing)
+  const call = nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)
   const log = call || said.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : [])] : session.log
   return settle(s, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
 }

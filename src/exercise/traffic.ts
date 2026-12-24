@@ -10,7 +10,7 @@ import { fromAxis, NM_TO_M, turnTo } from '../sim/geo'
 import { fromField } from './arrival'
 import { reached } from './events'
 import { helicopterAt, helicopterCalls } from './helicopter'
-import { giveOrders, startOrders } from './orders'
+import { giveOrders, isComingBack, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
 import { givesTurn, toGo, turnsBehind, withTurn, type Seen } from './turn'
 import { wingCallsign, type Wingman } from './wingmen'
@@ -345,15 +345,20 @@ const CALLS_PER_LAP = 4
 const coursesAt = (s: Scenario, t: number, detours: readonly Detour[]): Course[] =>
   [...new Set([...s.others.map((x) => x.callsign.short), ...detours.map((x) => x.callsign)])].flatMap((x) => courseAt(s, x, t, detours) ?? [])
 
+interface Pilot {
+  flight: FlightState
+  orders: Orders
+}
 /** `pilot`: where the pilot of the exercise is while this one talks. */
-function said(s: Scenario, { callsign, film, start, rank }: Course, call: Film['calls'][number], pilot?: FlightState, detours?: readonly Detour[], wing: readonly Wingman[] = []): OtherCall {
+function said(s: Scenario, { callsign, film, start, rank }: Course, call: Film['calls'][number], pilot?: Pilot, detours?: readonly Detour[], wing: readonly Wingman[] = []): OtherCall {
   const line = lineOfStep(s, call.step)
   let turn: string | undefined
   if (pilot && line && givesTurn(s, line)) {
+    const { flight, orders } = pilot
     // A flight counts as one: who comes behind follows its last aircraft.
-    const mine: Seen[] = [{ callsign: s.callsign.short, flight: pilot }, ...wing.map((x) => ({ callsign: wingCallsign(s, x.n), flight: x.flight }))]
-    const last = mine.reduce((a, b) => ((toGo(s, b.flight) ?? -1) > (toGo(s, a.flight) ?? -1) ? b : a))
-    const all: Seen[] = [...lappingAt(s, pilot.t, detours), last]
+    const mine: Seen[] = isComingBack(orders) ? [] : [{ callsign: s.callsign.short, flight }, ...wing.map((x) => ({ callsign: wingCallsign(s, x.n), flight: x.flight }))]
+    const last = mine.toSorted((a, b) => (toGo(s, b.flight) ?? -1) - (toGo(s, a.flight) ?? -1)).slice(0, 1)
+    const all: Seen[] = [...lappingAt(s, flight.t, detours), ...last]
     turn = turnsBehind(s, line, all.find((x) => x.callsign === callsign)!.flight, all.filter((x) => x.callsign !== callsign))[0]
   }
   return { t: call.t - start, callsign, step: call.step, turn, nth: rank + film.calls.indexOf(call), text: withTurn(s.fill(call.text, { callsign }), turn) }
@@ -375,8 +380,8 @@ export function lastCallsOfEach(s: Scenario, count = 1): OtherCall[] {
 }
 
 /** The first call made after this second, and by now at the latest. `pilot`: where the pilot of the exercise is now. */
-export function nextCall(s: Scenario, afterT: number, pilot: FlightState, detours: readonly Detour[] = [], wing: readonly Wingman[] = []): OtherCall | undefined {
-  const { t } = pilot
+export function nextCall(s: Scenario, afterT: number, pilot: Pilot, detours: readonly Detour[] = [], wing: readonly Wingman[] = []): OtherCall | undefined {
+  const { t } = pilot.flight
   const calls = coursesAt(s, t, detours).flatMap((course) => {
     const { film, start } = course
     film.upTo(t + start)

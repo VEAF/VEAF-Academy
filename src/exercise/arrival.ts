@@ -180,6 +180,7 @@ function linesUpAt(s: Scenario, state: FlightState, points: Point[]): number | u
 
 /** The way there from here. It goes around the circuit, never through it. `named`: what the pilot announced. */
 export function wayTo(s: Scenario, state: FlightState, place: Place, named?: string): Point[] {
+  if (place === 'initialAgain') return wayAround(s, state)
   const usual = usualWay(s, state, place, named)
   if (place !== 'initial' || linesUpAt(s, state, usual) !== undefined) return usual
   // Too short to be along the runway at the initial point: the soonest of the longer ways.
@@ -191,7 +192,19 @@ export function wayTo(s: Scenario, state: FlightState, place: Place, named?: str
   return good.toSorted((a, b) => a.t - b.t)[0]?.points ?? usual
 }
 
-function usualWay(s: Scenario, state: FlightState, place: Place, named?: string): Point[] {
+/** The way back to the initial point turns after the end of the runway, then this far before the threshold: there is time to line up. */
+const PAST_END_M = 500
+const BACK_M = 6800
+/** The control zone ends 8 km before the threshold: this leg stays inside, between the runway and the downwind leg. */
+const AROUND_M = 3500
+/** Around again above the circuit, on its side, without leaving the control zone. */
+function wayAround(s: Scenario, state: FlightState): Point[] {
+  const { along } = inCircuit(s, state)
+  const far = Math.max(along + 200, s.runwayLengthM + PAST_END_M)
+  return [{ x: state.x, y: state.y }, at(s, far, 0), at(s, far, AROUND_M), at(s, -BACK_M, AROUND_M), at(s, -BACK_M, 0), at(s, -LINE_END_M, 0)]
+}
+
+function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initialAgain'>, named?: string): Point[] {
   const { along, out } = inCircuit(s, state)
   const here = { x: state.x, y: state.y }
   const wide = s.spacingM + OUTSIDE_M

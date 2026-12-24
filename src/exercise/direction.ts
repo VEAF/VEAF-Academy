@@ -11,7 +11,7 @@ import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, sentence, type Scenario } from './scenario'
 
 /** The eight directions, clockwise from the north. */
-const directions = [
+const directions: readonly Words[] = [
   { from: 'au nord', by: 'par le nord' },
   { from: 'au nord-est', by: 'par le nord-est' },
   { from: "à l'est", by: "par l'est" },
@@ -20,8 +20,11 @@ const directions = [
   { from: 'au sud-ouest', by: 'par le sud-ouest' },
   { from: "à l'ouest", by: "par l'ouest" },
   { from: 'au nord-ouest', by: 'par le nord-ouest' },
-] as const
-type Words = (typeof directions)[number]
+]
+interface Words {
+  from: string
+  by: string
+}
 
 const SECTOR_DEG = 360 / directions.length
 /** Past the limit between two directions, the other one is still right for that long. */
@@ -98,5 +101,8 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
 export const everywhere = (raw: PilotLine): PilotLine[] =>
   raw.direction ? directions.flatMap((x) => [true, false].map((base) => lineFor(raw, x, [opposite(x)], base, true))) : [raw]
 
+/** A message that nobody said: no direction is known. */
+export const unplaced = (raw: PilotLine): PilotLine => (raw.direction ? lineFor(raw, { from: '…', by: 'par …' }, [], true, true) : raw)
+
 /** The words of a message, for a text about the message itself. */
-export const anywhere = (text: string): string => say(text, directions[0])
+export const anywhere = (text: string): string => say(text, directions[0]!)

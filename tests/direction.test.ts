@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
-import { lineAt, MOST_CHOICES, offeredAt } from '../src/exercise/direction'
+import { lineAt, MOST_CHOICES, offeredAt, unplaced } from '../src/exercise/direction'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import {
-  comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, sentences, speak, startLive, tickLive, type LiveSession, type Message,
+  comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, sentences, speak, startLive, tickLive, type LiveSession, type Message,
 } from '../src/exercise/live'
 import { flyOn } from '../src/exercise/reference'
 import { everyFlight, exerciseIds, loadScenario, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
@@ -88,6 +88,10 @@ describe('the direction of an arrival', () => {
     const north = sentences(s, line).find((m) => m.text.includes('au nord, je rappelle en début de vent arrière 25'))!
     expect(speak(s, x, x.lineIndex, north).faults).toMatchObject([{ kind: 'wrong' }])
     expect(labels(s, line)).toEqual(expect.arrayContaining(['un A-10 au sud', 'un A-10 au nord']))
+  })
+  it('is left out of a message that nobody said', () => {
+    const s = flight('07')
+    expect(rightMessages(s, unplaced(s.texts.steps['zone-exit']!.radio![0] as PilotLine)).map((m) => m.text)).toEqual(['Kobuleti, Archer 1, je quitte la zone par …, je quitte la fréquence.'])
   })
   it('decides of the base leg too: after a departure along the runway, both sides are as good', () => {
     for (const runway of ['07', '25']) {

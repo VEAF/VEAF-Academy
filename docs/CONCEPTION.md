@@ -202,12 +202,12 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Point d'attente | « point d'attente 07, je m'aligne » | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
-| Sortie de la zone de contrôle, par le haut ou par le côté | « sortie de zone » | à valider |
+| Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence » | David |
 | Arrivée | « un A-10 au nord, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
 | Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
 | Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
-| Base | « base 07 » | à valider |
+| Base | « base 07 », et « numéro 2 » s'il y a un avion devant | à valider |
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
 | Hors de la piste | « piste dégagée » | VEAF |
 | Avant de rouler | « je roule pour le parking » | VEAF |
@@ -253,7 +253,9 @@ Décrit par la VEAF le 2026-12-23.
 
 - Après le décollage ou après un toucher, le pilote peut annoncer « airborne, je rappelle en sortie de zone ». L'avion quitte alors le circuit.
 - Après « airborne » seul, il peut encore l'annoncer, tant que le virage en vent traversier n'a pas commencé.
-- Il annonce sa sortie de zone. L'exercice continue avec une arrivée, d'à peu près la même direction.
+- Il annonce par où il quitte la zone, et qu'il quitte la fréquence.
+- L'exercice s'arrête là, avec le bilan. « Terminer » ramène à l'accueil. « Revenir au terrain » continue le même vol, depuis l'endroit où est l'avion.
+- Le retour commence par une étape sans message : l'avion s'éloigne jusqu'à 13 NM, puis revient en arrivée, avec une nouvelle prise de contact. La limite de la zone est trop près du terrain pour préparer une arrivée. Le bilan final et la barre de temps couvrent tout le vol. Cette étape et ses textes sont à valider.
 
 **L'arrivée.**
 
@@ -313,7 +315,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
 - **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. David a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
-- **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». Il s'éloigne ensuite jusqu'à 13 NM, puis revient en arrivée.
+- **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 13 NM.
 - **À l'arrivée**, la verticale reste à 3 000 ft au-dessus du sol, décision de David. Elle passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
 - **Arrivées directes** : en finale, en base et à l'initial, l'avion est sous 2 000 ft en entrant dans la zone. En début de vent arrière, il entre au-dessus de la zone, jusqu'à 3 060 ft, et passe de 2 500 à 2 000 ft à l'intérieur pendant sa descente, en 15 secondes environ. C'est un écart avec la carte : à valider.
 - **Les points de report** : Black Sea, North-East, East et South, avec leurs coordonnées et leurs noms sur la même carte. « Initial 07 » et « Initial 25 » n'ont pas de coordonnées écrites : leur position est relevée sur le dessin, à environ 200 m près. Leur emploi dans les phrases, et les trajets volés, viendront plus tard.
@@ -326,13 +328,19 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
   - Trois boutons : +, − et « Vue d'ensemble ». Le dernier recadre sur ce qui sert maintenant.
   - Le zoom et le déplacement ont des limites : le terrain reste toujours à portée.
 - **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
-- **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un départ fait demi-tour à 13 NM.
-- **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
+- **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un retour après un départ fait demi-tour à 13 NM.
+- **La direction de l'avion**, à la sortie et à l'arrivée : une des huit directions, selon l'endroit où est l'avion quand le message part (`direction.ts`).
+  - C'est le relèvement magnétique de l'avion, vu du milieu de la piste.
+  - Chaque direction couvre 45°. Près d'une limite, à 10° ou moins, les deux directions sont justes : « nord-est » et « est » en sortant dans l'axe de la 07, « ouest » et « sud-ouest » en 25. Ces 10° sont un choix de l'app, à valider.
+  - La liste propose toujours la direction opposée. Elle ne dit donc pas de quel côté est l'avion.
+  - Le vol d'une arrivée commence au nord, à l'est, au sud ou à l'ouest.
+  - Le côté de la base dépend aussi de l'endroit où est l'avion. Dans l'axe de la piste, les deux côtés conviennent.
+- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic. En arrivée, il reste donc peu de pièges parmi les étiquettes.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne cède jamais le passage au pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place ne dépend que de l'heure, donc la barre de temps le montre juste aussi dans le passé. Seule sa phrase dépend du pilote : sa place dans le circuit.
-- **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
+- **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui. En base, il redit « numéro 2 » si l'avion n'a pas encore touché ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
   - Un avion est devant s'il lui reste moins de chemin à faire dans le circuit jusqu'au seuil. Il doit être en vent arrière, en base ou en finale. Un avion qui a touché, qui remonte, qui sort de la zone ou qui arrive de loin ne compte pas.
   - La règle vaut pour plusieurs avions : le numéro les compte tous, et « derrière » nomme le plus proche. Seul le numéro 2 est enregistré, car il n'y a qu'un autre avion.
   - La place se calcule quand le message part, pas quand le pilote le prépare.
@@ -372,6 +380,7 @@ Ces choix restent à valider.
 **Le son de l'indicatif.**
 Enregistrer chaque phrase pour chaque indicatif demanderait environ 20 000 fichiers.
 L'app enchaîne donc quatre morceaux, comme les étiquettes du niveau 2 : le terrain, la patrouille, le numéro, puis le reste de la phrase d'un seul tenant.
+La place dans le circuit et ce qui suit une direction sont aussi des morceaux à part.
 « Kobuleti », « Archer », « unité », « finale 07, pour un toucher ».
 
 | Solution | Fichiers des deux exercices |

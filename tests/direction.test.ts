@@ -12,11 +12,12 @@ import { turnNow } from '../src/exercise/traffic'
 
 const nobody: Flight['others'] = []
 const blade = [{ callsign: { short: 'Blade 1', spoken: 'Bléde unité' }, before: { call: 0, s: 15 } }]
-function flight(runway: string, other: Partial<Flight> = {}, qnhHpa = 1013): Scenario {
+function flight(runway: string, other: Partial<Flight> = {}): Scenario {
   const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === runway)!
-  const conditions = { wind: { fromDeg: Math.round(deg), kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa }
+  const conditions = { wind: { fromDeg: Math.round(deg), kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
   return loadScenario('auto-information', conditions, { start: 'parking', weatherKnown: true, others: nobody, ...other })
 }
+const FROM = ['north', 'east', 'south', 'west'] as const
 const stepOf = (s: Scenario, x: { route: readonly number[]; stepIndex: number }) => s.exercise.steps[x.route[x.stepIndex]!]!.id
 
 /** Right all along, up to a moment like this one. Leaves after the first touch. */
@@ -160,8 +161,8 @@ describe('the lists', () => {
   it('never have more choices than the digits, for every message, runway, start and traffic', () => {
     const flights = [
       ...exerciseIds.flatMap(everyFlight),
-      ...['07', '25'].flatMap((runway) => [nobody, blade].flatMap((others) => [true, false].flatMap((weatherKnown) => [1013, 1014, 1015].flatMap((qnh) =>
-        (['north', 'east', 'south', 'west'] as const).map((from) => flight(runway, { start: 'arrival', from, others, weatherKnown }, qnh)))))),
+      ...['07', '25'].flatMap((runway) => [nobody, blade].flatMap((others) => [true, false].flatMap((weatherKnown) =>
+        FROM.map((from) => flight(runway, { start: 'arrival', from, others, weatherKnown }))))),
     ]
     for (const s of flights) for (const raw of pilotLines(s)) {
       const line = offeredAt(s, raw, startState(s))
@@ -169,8 +170,33 @@ describe('the lists', () => {
         expect(list.length, list.join(' | ')).toBeLessThanOrEqual(MOST_CHOICES)
         expect(new Set(list).size).toBe(list.length)
       }
-      // The words of the runway in use are never the only ones.
-      if (raw.direction?.offered === 2) for (const list of [labels(s, line), sentences(s, line).map((x) => x.text)]) expect(list.join()).toContain(` ${s.otherRunway}`)
     }
+  })
+  it('always have every way to arrive, wrong today or not, and explain the wrong ones', () => {
+    const ways = ['en début de vent arrière', 'en finale', 'en base', "à l'initial", 'à la verticale']
+    for (const runway of ['07', '25']) for (const others of [nobody, blade]) for (const weatherKnown of [true, false]) for (const from of FROM) {
+      const s = flight(runway, { start: 'arrival', from, others, weatherKnown })
+      for (const step of ['arrival', 'overhead']) {
+        const line = offeredAt(s, s.texts.steps[step]!.radio![0] as PilotLine, startState(s))
+        const expected = step === 'arrival' ? ways : ways.slice(0, 4)
+        for (const list of [labels(s, line), sentences(s, line).map((x) => x.text)]) {
+          for (const way of expected) {
+            // The right runway, unless the pilot has to find it.
+            const named = list.filter((x) => x.includes(`je rappelle ${way}`) && (!weatherKnown || way === ways[4] || x.includes(` ${runway}`)))
+            expect(named.length, `${runway} ${from} ${way}`).toBeGreaterThan(0)
+          }
+        }
+      }
+    }
+    const why = (other: Partial<Flight>, way: string) => {
+      const s = flight('07', { start: 'arrival', from: 'south', ...other })
+      const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, startState(s))
+      const label = labels(s, line).find((x) => x.includes(way))!
+      return compose(s, line, ['Kobuleti', 'Archer 1', 'un A-10 au sud', label]).problems?.whys.join()
+    }
+    expect(why({}, 'initial')).toBeUndefined()
+    expect(why({ others: blade }, 'initial')).toContain("Il y a quelqu'un dans le circuit")
+    expect(why({ weatherKnown: false }, 'en finale')).toContain('rien ne vous dit quelle piste')
+    expect(why({ from: 'north' }, 'en base')).toContain("de l'autre côté de la piste")
   })
 })

@@ -432,7 +432,8 @@ const lineSchema = z.discriminatedUnion('who', [
     when: text,
     elements: z.array(elementSchema).min(1),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
-    wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional() })).min(2).max(4),
+    wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
+    // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.
     /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why. */
     turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text })]).optional(),
     /** One of the elements says where the aircraft is, with {from} or {by}: see `direction.ts`. `offered`: how many directions the list has. */

@@ -7,7 +7,7 @@ import * as history from '../exercise/history'
 import { stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
-import { busy } from '../exercise/traffic'
+import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
@@ -132,10 +132,10 @@ const log = computed(() => view.value.log)
 const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
-  const { phase, next, stepIndex: now, flight, orders } = session.value
+  const { phase, next, stepIndex: now, flight, orders, detours } = session.value
   if (phase !== 'flying' || next !== 'decision') return undefined
   const step = stepAt(s, session.value.route, now)
-  return step.waitsFor && busy(s, step.waitsFor, flight, orders) ? ui.waiting : undefined
+  return step.waitsFor && busy(s, step.waitsFor, flight, orders, detours) ? ui.waiting : undefined
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))
@@ -212,7 +212,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
     </FlightDisplay>
 
@@ -289,7 +289,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
-          <RadioPanel
+          <RadioPanel :detours="session.detours"
             v-if="line" v-model:mode="mode" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
           />

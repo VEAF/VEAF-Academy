@@ -12,6 +12,7 @@ import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { startOrders } from './orders'
 import { inCircuit, planeNames, type Scenario } from './scenario'
+import { giveWay } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
 
@@ -39,6 +40,13 @@ export interface Slip {
   closedT?: number
 }
 
+/** What another aircraft has to say. `path`: where it goes then. */
+export interface Owed {
+  callsign: string
+  text: string
+  path?: Detour['path']
+}
+
 /** What a session keeps about the other aircraft. */
 export interface OthersState {
   /** The mistake that waits for an answer. */
@@ -46,8 +54,8 @@ export interface OthersState {
   /** Those of before. */
   slips: readonly Slip[]
   detours: readonly Detour[]
-  /** What another aircraft says as soon as the frequency is free. */
-  owed?: { callsign: string; text: string; path?: Detour['path'] }
+  /** What the others say as soon as the frequency is free, in this order. */
+  owed: readonly Owed[]
   /** Nobody told this one that the runway is taken: it goes around by itself, late. */
   sees?: string
 }
@@ -252,13 +260,18 @@ const LONG_CLIMB_M = 4 * NM_TO_M
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
 export function moveOthers<T extends OthersState>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
+  const way = giveWay(s, state.detours, flight)
+  if (way) {
+    const { detour, says } = way
+    return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }
+  }
   if (!s.slips) return state
   const { t } = flight
   // Around the circuit again, once there is room.
   const climbing = [...new Set(state.detours.map((x) => x.callsign))].find((x) => lastDetour(state, x)?.path === 'goAround')
   const up = climbing && othersAt(s, t, state.detours).find((x) => x.callsign === climbing)
   if (up && mayTurn(s, up.flight, flight)) return { ...state, detours: [...state.detours, { callsign: up.callsign, t, path: 'lap' }] }
-  const go = (callsign: string, path: Detour['path'], text: string): T => ({ ...state, detours: [...state.detours, { callsign, t, path }], owed: { callsign, text } })
+  const go = (callsign: string, path: Detour['path'], text: string): T => ({ ...state, detours: [...state.detours, { callsign, t, path }], owed: [...state.owed, { callsign, text }] })
   const { sees } = state
   if (sees) {
     const it = othersAt(s, t, state.detours).find((x) => x.callsign === sees)
@@ -266,7 +279,7 @@ export function moveOthers<T extends OthersState>(s: Scenario, state: T, flight:
     return { ...go(sees, 'goAround', afterwards.goAround(s, sees)), sees: undefined }
   }
   const visitor = s.slips.visitor
-  if (visitor?.when !== 'holding' || state.slip || state.owed) return state
+  if (visitor?.when !== 'holding' || state.slip || state.owed.length) return state
   const callsign = visitor.callsign.short
   const last = lastDetour(state, callsign)
   const m = toGo(s, flight)

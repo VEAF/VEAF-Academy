@@ -8,7 +8,7 @@ import { judged, rightMessages, sentences, type Message } from '../exercise/live
 import { choicesOf, usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { shuffled } from '../exercise/session'
-import { turnNow, turnProblem } from '../exercise/traffic'
+import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
 
@@ -17,6 +17,7 @@ const props = defineProps<{
   line: PilotLine
   /** Where the aircraft is now: the place in the circuit depends on it. */
   flight: FlightState
+  detours: readonly Detour[]
   /** What the pilot has already announced. */
   intent?: string
   seed: number
@@ -39,7 +40,7 @@ watch(
 const asked = computed((before?: { line: PilotLine; flight: FlightState }) => (before?.line === props.line ? before : { line: props.line, flight: props.flight }))
 const here = computed(() => lineAt(props.scenario, asked.value.line, asked.value.flight))
 /** The place to give now, behind another aircraft. */
-const turn = computed(() => turnNow(props.scenario, props.line, props.flight))
+const turn = computed(() => turnNow(props.scenario, props.line, props.flight, props.detours))
 /** Several, when the pilot decides here what comes next. */
 const rights = computed(() => rightMessages(props.scenario, here.value, turn.value))
 const phrases = computed(() => shuffled(sentences(props.scenario, offeredAt(props.scenario, asked.value.line, asked.value.flight)), props.seed))
@@ -62,7 +63,7 @@ function sayAgain() {
 function choose(message: Message) {
   const { text, intent, turn, problems } = judged(props.scenario, props.line, props.flight, message)
   // Its own mistake first, then the place: the others have moved since the list appeared.
-  const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn)
+  const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return emit('passed', false, intent, text)
   tried.value = [...tried.value, { text, why }]
   emit('missed', text)

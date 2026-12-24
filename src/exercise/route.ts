@@ -64,11 +64,29 @@ export function stepBack(s: Scenario, step: number): number | undefined {
   return comeBack ? indexOf(s, comeBack) : undefined
 }
 
-/** The intention that still counts after this step. It has been used by a fork, unless that fork was only about waiting. */
-export function intentAfter(s: Scenario, step: number, intent: string | undefined): string | undefined {
+/** What the pilot announced for later. `kept`: what they had announced before a 360, which counts again after it. */
+export interface Announced {
+  intent?: string
+  kept?: string
+}
+
+/** The intention that asks for more time at this step, when the place may be taken. */
+export function waitingIntent(s: Scenario, step: number): string | undefined {
   const { next } = s.exercise.steps[step]!
-  if (typeof next !== 'object') return intent
-  return next.whenBusy && intent !== next.whenBusy ? intent : undefined
+  return typeof next === 'object' ? next.whenBusy?.intent : undefined
+}
+
+/** The pilot announces this. A 360 does not change what they will do on the runway. */
+export function announce({ intent, kept }: Announced, now: string, waits: string | undefined): Announced {
+  return now === waits && intent !== now ? { intent: now, kept: intent } : { intent: now, kept }
+}
+
+/** What still counts after this step. It has been used by a fork, unless that fork was only about waiting. */
+export function announcedAfter(s: Scenario, step: number, { intent, kept }: Announced): Announced {
+  const { next } = s.exercise.steps[step]!
+  if (typeof next !== 'object') return { intent, kept }
+  if (!next.whenBusy) return { intent: undefined, kept: undefined }
+  return { intent: intent === next.whenBusy.intent ? kept : intent, kept: undefined }
 }
 
 /** What the pilot announces when the app talks for them: what they have already announced, if they have. `null`: they chose to announce nothing. */
@@ -87,10 +105,10 @@ export const intentsOf = (line: PilotLine): (string | null)[] =>
 const known = new WeakMap<Scenario, Map<string, Route>>()
 
 /** This route, up to the end of the exercise, if the pilot announces nothing new. */
-export function wholeRoute(s: Scenario, route: Route, intent?: string): Route {
+export function wholeRoute(s: Scenario, route: Route, { intent, kept }: Announced = {}): Route {
   const routes = known.get(s) ?? new Map<string, Route>()
   known.set(s, routes)
-  const key = `${route.join()} ${intent}`
+  const key = `${route.join()} ${intent} ${kept}`
   const found = routes.get(key)
   if (found) return found
   const whole = [...route]
@@ -103,7 +121,7 @@ export function wholeRoute(s: Scenario, route: Route, intent?: string): Route {
       routes.set(key, whole)
       return whole
     }
-    intent = intentAfter(s, step, intent)
+    ;({ intent, kept } = announcedAfter(s, step, { intent, kept }))
     step = next
   }
   throw new Error('The exercise never ends')

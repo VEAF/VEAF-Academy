@@ -111,7 +111,8 @@ export function offeredTurns(s: Scenario, line: PilotLine): string[] {
   const absent = names.map((_, i) => `${names[(first + i) % names.length]!.short} 1`)
     .filter((x) => !there.includes(x) && x.split(' ')[0] !== s.callsign.short.split(' ')[0])
   const long = [...there, ...absent].slice(0, Math.max(there.length, 1) + 1).map((x) => turnText(s, 2, x))
-  return line.turn === 'short' ? [turnText(s, 2), ...long] : long
+  const short = typeof line.turn === 'object' ? line.turn.short : line.turn === 'short'
+  return short ? [turnText(s, 2), ...long] : long
 }
 
 /** Adds the place at the end of a sentence. */

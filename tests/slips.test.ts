@@ -141,8 +141,8 @@ describe.each(slipKinds)('the mistake « %s »', (kind) => {
       const end = fly(s, { answer: reaction, touches: 2 })
       expect(end.phase).toBe('finished')
       expect(end.faults.filter((f) => f.id)).toEqual([])
-      // The place behind the other aircraft may change: it is not there any more, or not at the same time.
-      const words = (y: LiveSession) => own(y).map((t) => t.replace(/, numéro 2.*(?=\.$)/, ''))
+      // The place behind the other aircraft, and who waits, may change: it is not there any more, or not at the same time.
+      const words = (y: LiveSession) => own(y).filter((t) => !t.includes('360')).map((t) => t.replace(/, numéro 2.*(?=\.$)/, ''))
       expect(words(end)).toEqual(words(fly({ ...s, slips: undefined }, { touches: 2 })))
       expect(results(s, end).every((r) => r.outcome === 'right' || r.outcome === 'unsaid')).toBe(true)
     }
@@ -162,7 +162,7 @@ describe('an answer that nobody needs', () => {
     const end = fly(s, {}, reply(s, x, list(s, x)[0]!))
     expect(end.faults).toHaveLength(1)
     expect(own(end)).toEqual(own(fly(s)))
-    expect(replyResults(end, end.faults)).toMatchObject([{ outcome: 'faulty' }])
+    expect(replyResults(end, end.faults).filter((r) => r.outcome !== 'right')).toMatchObject([{ outcome: 'faulty' }])
   })
   it('does not go through while the other one is talking', () => {
     const x = fly(s, { until: (y) => y.onAir?.who === 'other' })
@@ -314,8 +314,8 @@ describe('the other aircraft', () => {
     expect(Math.max(...out)).toBeLessThan(50)
     const calls = end.log.filter((l) => l.callsign === 'Nitro 1').map((l) => l.text)
     const again = calls.slice(calls.indexOf('Kobuleti, Nitro 1, je remets les gaz.') + 1)
-    // Its place follows, and it leaves after a touch.
-    expect(again[0]).toBe('Kobuleti, Nitro 1, vent arrière 07, pour un toucher, numéro 2 derrière Archer 1.')
+    // It may have to wait. Its place follows, and it leaves after a touch.
+    expect(again.find((t) => !t.includes('360'))).toBe('Kobuleti, Nitro 1, vent arrière 07, pour un toucher, numéro 2 derrière Archer 1.')
     expect(again).toContain('Kobuleti, Nitro 1, finale 07, pour un toucher.')
   })
   it('has a place in the circuit after going around: the pilot who comes back gives theirs behind it', () => {

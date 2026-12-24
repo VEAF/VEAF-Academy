@@ -9,7 +9,8 @@ import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, me
 import {
   comeBack, compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineNow, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
-import { busy, othersAt, turnNow } from '../src/exercise/traffic'
+import { busy } from '../src/exercise/spacing'
+import { othersAt, turnNow } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
 import { inside, KT_TO_MS, turnTo } from '../src/sim/geo'
 
@@ -54,7 +55,7 @@ function flyLive(s: Scenario, plan: Plan, visit?: (x: LiveSession) => void, star
     else if (readyToTalk(s, x)) {
       const firstLap = x.route.some((i) => s.exercise.steps[i]!.id === 'touch-and-go') ? undefined : said.firstLap
       const step = idOf(s, { route: wholeRouteOf(s, x), stepIndex: script(s, wholeRouteOf(s, x))[x.lineIndex]!.stepIndex })
-      x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), firstLap && LAPS.includes(step) ? firstLap : dueIntent(s, x) === 'delay' ? 'delay' : said[step], turnNow(s, lineNow(s, x), x.flight)))
+      x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), firstLap && LAPS.includes(step) ? firstLap : dueIntent(s, x) === 'delay' ? 'delay' : said[step], turnNow(s, lineNow(s, x), x.flight, x.detours)))
     } else x = tickLive(s, x)
     if (x.flight.t > 3000) throw new Error(`Never ends: ${idOf(s, x)}`)
   }
@@ -438,10 +439,10 @@ describe('the other aircraft', () => {
       for (const [call, plan] of [0, 1, 2].flatMap((c) => plans.map((p) => [c, p] as const))) {
         const s = flight(name, { ...start, weatherKnown: false, others: [{ callsign: colt, before: { call, s: 15 } }] })
         let second = -1
-        const x = flyLive(s, plan, ({ flight: f }) => {
+        const x = flyLive(s, plan, ({ flight: f, detours }) => {
           if (Math.floor(f.t) === second) return
           second = Math.floor(f.t)
-          const [other] = othersAt(s, f.t)
+          const [other] = othersAt(s, f.t, detours)
           const onRunway = f.onGround && Math.abs(inCircuit(s, f).out) < 40
           if (onRunway) expect(other!.flight.onGround).toBe(false)
           if (f.onGround && !onRunway) return
@@ -463,11 +464,12 @@ describe('the other aircraft', () => {
     }
   })
 
-  const s = flight('07', { from: 'south', others: [{ callsign: colt, before: { call: 0, s: 10 } }] })
+  const s = flight('07', { from: 'south', others: [{ callsign: colt, before: { call: 1, s: 75 } }] })
   /** The first moment like this one, for a pilot who waits. */
   function firstTime(like: (x: LiveSession) => boolean): LiveSession {
     let x = startLive(s)
     while (!like(x)) {
+      if (x.phase !== 'flying') throw new Error('Never seen')
       if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
       else if (readyToTalk(s, x) && idOf(s, x) === 'arrival') x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'downwind'))
       else x = tickLive(s, x)
@@ -486,7 +488,7 @@ describe('the other aircraft', () => {
     expect(again.onAir).toMatchObject({ who: 'pilot', passed: true })
   })
   it('has the priority: who comes down in front of it is told why, and may go back to the turn for a 360', () => {
-    const turn = firstTime((now) => idOf(s, now) === 'enter-downwind' && now.openSinceT !== undefined && !now.onAir && busy(s, 'entry', now.flight, now.orders))
+    const turn = firstTime((now) => idOf(s, now) === 'enter-downwind' && now.openSinceT !== undefined && !now.onAir && busy(s, 'entry', now.flight, now.orders, now.detours))
     // Nobody says anything: the aircraft comes down.
     let x = turn
     while (!x.faults.length) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
@@ -539,7 +541,7 @@ describe('the other aircraft', () => {
       let taken: boolean | undefined
       flySteps(sc, { arrival: 'overhead', overhead: 'downwind' }, (x) => {
         const step = idOf(sc, x)
-        if (step === 'enter-downwind' && x.phase === 'decision') taken = busy(sc, 'entry', x.flight, x.orders)
+        if (step === 'enter-downwind' && x.phase === 'decision') taken = busy(sc, 'entry', x.flight, x.orders, x.detours)
         if (step === 'enter-downwind' && x.phase === 'radio') asked++
         if (step === 'delay' && x.phase === 'decision') expect(taken).toBe(true)
         if (step === 'descend-downwind' && x.phase === 'decision') expect(taken).toBe(false)
@@ -627,7 +629,7 @@ describe('the draw', () => {
   it('takes the callsign of the pilot everywhere, and the default one when it is unknown', () => {
     const as = (name: string, number: number) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name, number }, aircraft: 'none' })
     const s = as('Nitro', 7)
-    const words = s.interpolate(anywhere(JSON.stringify(s.texts.steps)))
+    const words = s.fill(anywhere(JSON.stringify(s.texts.steps)), { other: '', where: '' })
     expect(words).toContain('Kobuleti, Nitro 7, ')
     expect(words).not.toContain('Archer')
     expect(as('Enfield', 12)).toMatchObject({ callsign: { short: 'Archer 1', spoken: 'Artcheur unité' }, aircraft: { id: 'a10c' } })

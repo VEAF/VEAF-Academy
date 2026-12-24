@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { lineOf, rightMessages, type Fault } from '../exercise/live'
 import { lineAt } from '../exercise/direction'
+import { busyWhy } from '../exercise/spacing'
 import { needlessWhy, rightReply, whySlip } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
@@ -30,8 +31,8 @@ const reasons = computed(() => {
   if (kind === 'early') return [ui.faults.earlyWhy, when]
   if (kind === 'late') return [ui.faults.lateWhy, when]
   if (kind === 'busy') {
-    const { exercise, texts, interpolate } = props.scenario
-    return [interpolate(texts.steps[exercise.steps[id.step]!.id]!.busy ?? '')]
+    const { blocker } = props.fault
+    return blocker ? [busyWhy(props.scenario, props.scenario.exercise.steps[id.step]!, blocker)] : []
   }
   const { whys = [], missing = [], order } = message?.problems ?? {}
   return [

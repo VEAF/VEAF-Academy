@@ -17,6 +17,14 @@
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
     "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
+  "where": {
+    "upwind": "dans l'axe, après son décollage",
+    "crosswind": "en vent traversier",
+    "downwind": "en vent arrière",
+    "base": "en base",
+    "final": "en finale",
+    "runway": "sur la piste"
+  },
   "helicopter": {
     "arriving": { "value": "{station}, {callsign}, un Huey {from}, arrivée directe parking.", "ref": { "toValidate": "Phrase proposée pour l'exercice. Les pilotes d'hélicoptère de la VEAF n'ont pas encore donné les leurs." } },
     "landed": { "value": "{station}, {callsign}, posé parking.", "ref": { "toValidate": "Phrase proposée pour l'exercice. Les pilotes d'hélicoptère de la VEAF n'ont pas encore donné les leurs." } }
@@ -382,7 +390,39 @@
         "match": "adapted",
         "note": "Règle écrite pour l'aviation légère, reprise ici pour l'A-10."
       },
-      "silence": "Pas de message ici : le prochain se passe en vent arrière."
+      "silence": "Pas de message ici, sauf un 360 de retardement si un avion est déjà en vent arrière.",
+      "busy": "{other} est {where}, devant vous. Il garde sa route : un seul avion en vent arrière, et c'est au suivant d'attendre. Il fallait annoncer un 360 de retardement avant de virer en vent arrière.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Un autre avion est en vent arrière, devant vous. Annoncez que vous attendez avant d'y entrer.",
+          "when": "Ce message se passe en vent traversier, avant de virer en vent arrière.",
+          "optional": true,
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Manœuvre",
+              "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
+              "whyOne": "Une seule manœuvre par message."
+            }
+          ],
+          "turn": { "trap": "Vous le direz en vent arrière." },
+          "wrong": [
+            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre intention : toucher ou complet." }
+          ],
+          "traps": [
+            { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position." },
+            { "text": "pour un complet", "why": "Vous le direz en vent arrière." },
+            { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
+            { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+        }
+      ]
     },
     "downwind": {
       "title": "Vent arrière",
@@ -425,11 +465,11 @@
               "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit."
             },
             { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet. Celui qui vous suit doit savoir si vous restez sur la piste." },
-            { "text": "{station}, {callsign}, base {runway}, pour un toucher.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." }
+            { "text": "{station}, {callsign}, 360 de retardement en vent arrière {runway}.", "why": "Trop tard : vous êtes déjà en vent arrière. Un 360 de retardement s'annonce avant de virer. Le prochain s'annonce en fin de vent arrière, avant la base." }
           ],
           "traps": [
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "base {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." }
+            { "text": "360 de retardement en vent arrière {runway}", "why": "Trop tard : vous êtes déjà en vent arrière. Un 360 de retardement s'annonce avant de virer. Le prochain s'annonce en fin de vent arrière, avant la base." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice. « Pour un complet » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
         }
@@ -452,7 +492,38 @@
         "unchanged": { "text": "Je ne change rien jusqu'au virage en base.", "explain": "Vous restez à {downwind.speed} kt, train rentré. Il faudra ralentir et tout sortir plus tard, en peu de temps." }
       },
       "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 180 kt une fois le train et les volets sortis", "match": "adapted" },
-      "silence": "Pas de message ici : le prochain se passe en base."
+      "silence": "Pas de message ici, sauf un 360 de retardement si la base ou la finale ne se libère pas à temps.",
+      "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale avant qu'il ait libéré la piste. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "L'avion devant vous n'aura pas libéré la piste quand vous arriverez en finale. Annoncez que vous attendez.",
+          "when": "Ce message se passe en vent arrière, avant de virer en base.",
+          "optional": true,
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Manœuvre",
+              "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
+              "whyOne": "Une seule manœuvre par message."
+            }
+          ],
+          "turn": { "trap": "Vous le direz en base.", "short": true },
+          "wrong": [
+            { "text": "{station}, {callsign}, base {runway}.", "why": "Vous n'y êtes pas encore : vous êtes en vent arrière. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." },
+            { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "{station}, base {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre indicatif." }
+          ],
+          "traps": [
+            { "text": "base {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent arrière. Annoncez votre vraie position." },
+            { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+        }
+      ]
     },
     "base": {
       "title": "Base",
@@ -484,12 +555,13 @@
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
             { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
-            { "text": "{station}, base {runway}.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, base {runway}.", "why": "Il manque votre indicatif." },
+            { "text": "{station}, {callsign}, 360 de retardement en vent arrière {runway}.", "why": "Trop tard : vous êtes déjà en base. Un 360 de retardement s'annonce avant de virer." }
           ],
           "traps": [
             { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
             { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
-            { "text": "je décolle", "why": "Vous êtes en l'air, en base. Donnez votre position." }
+            { "text": "360 de retardement en vent arrière {runway}", "why": "Trop tard : vous êtes déjà en base. Un 360 de retardement s'annonce avant de virer." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
         }
@@ -895,11 +967,11 @@
         "to-base": { "text": "Je file droit vers la base.", "explain": "Vous doublez ceux qui sont en vent arrière et vous leur coupez la route." }
       },
       "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 7.1 : séparation visuelle avec ceux qui sont dans le circuit, en leur laissant la priorité", "match": "adapted" },
-      "busy": "L'autre avion est trop près du début de vent arrière au moment où vous y arrivez. Il a la priorité. Il fallait annoncer un 360 de retardement dans le virage, avant de descendre.",
+      "busy": "{other} est {where}, et il sera en vent arrière quand vous y arriverez. Il est déjà dans le circuit : il garde sa route, et c'est à vous d'attendre. Il fallait annoncer un 360 de retardement dans le virage, avant de descendre.",
       "radio": [
         {
           "who": "pilot",
-          "cue": "L'autre avion sera trop près du début de vent arrière. Annoncez que vous retardez votre descente.",
+          "cue": "L'autre avion sera en vent arrière quand vous y arriverez. Annoncez que vous retardez votre descente.",
           "when": "Ce message se passe dans le virage large, avant de descendre.",
           "optional": true,
           "elements": [
@@ -949,6 +1021,97 @@
         "toValidate": "Méthode enseignée en aéroclub, donnée par David : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
       },
       "silence": "Pas de message ici : vous jugerez à nouveau avant de descendre."
+    },
+    "delay-crosswind": {
+      "title": "360 avant le vent arrière",
+      "situation": "Un avion est en vent arrière, devant vous. Vous avez annoncé un 360 de retardement. Vous êtes en fin de vent traversier.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "turn": {
+          "text": "Je fais un tour complet vers l'extérieur du circuit, à {pattern} ft.",
+          "explain": "Exact. Vous vous écartez du circuit, et vous revenez au même endroit. Vous regarderez à nouveau avant de virer en vent arrière."
+        },
+        "inside": { "text": "Je fais un tour complet vers la piste, à {pattern} ft.", "explain": "Vous tournez à l'intérieur du circuit, à la hauteur des avions qui décollent. Tournez vers l'extérieur." },
+        "go-away": { "text": "Je garde mon cap et je m'éloigne.", "explain": "Vous sortez du circuit et vous perdez l'autre avion de vue. Un tour complet vous garde à votre place." }
+      },
+      "ref": { "toValidate": "Règle donnée par David : un seul avion dans chaque branche du circuit, et celui de derrière attend. Le côté du 360, vers l'extérieur du circuit, est un choix de l'app." },
+      "busy": "{other} est {where}, devant vous. Il garde sa route : un seul avion en vent arrière, et c'est au suivant d'attendre. Il fallait annoncer un 360 de retardement avant de virer en vent arrière.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Un avion est encore en vent arrière. Annoncez un autre 360.",
+          "when": "Ce message se passe à la fin du 360, avant de virer en vent arrière.",
+          "optional": true,
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Manœuvre",
+              "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
+              "whyOne": "Une seule manœuvre par message."
+            }
+          ],
+          "turn": { "trap": "Vous le direz en vent arrière." },
+          "wrong": [
+            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre intention : toucher ou complet." }
+          ],
+          "traps": [
+            { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
+            { "text": "pour un complet", "why": "Vous le direz en vent arrière." },
+            { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
+            { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+        }
+      ]
+    },
+    "delay-downwind": {
+      "title": "360 avant la base",
+      "situation": "L'avion devant vous n'aura pas libéré la piste à temps. Vous avez annoncé un 360 de retardement. Vous êtes en fin de vent arrière.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "turn": {
+          "text": "Je fais un tour complet vers l'extérieur du circuit, et je garde {pattern} ft.",
+          "explain": "Exact. Vous vous écartez de la piste, et vous revenez au même endroit. Vous regarderez à nouveau avant de virer en base."
+        },
+        "inside": { "text": "Je fais un tour complet vers la piste, et je garde {pattern} ft.", "explain": "Vous coupez la route de l'avion qui est en base ou en finale. Tournez vers l'extérieur." },
+        "go-away": { "text": "Je continue tout droit jusqu'à ce que la finale soit libre.", "explain": "Vous vous éloignez de la piste, et votre finale devient très longue. Un tour complet vous garde à votre place." }
+      },
+      "ref": { "toValidate": "Règle donnée par David : un seul avion dans chaque branche du circuit, et celui de derrière attend. Le côté du 360, vers l'extérieur du circuit, est un choix de l'app." },
+      "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale avant qu'il ait libéré la piste. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "L'avion devant vous n'aura toujours pas libéré la piste. Annoncez un autre 360.",
+          "when": "Ce message se passe à la fin du 360, avant de virer en base.",
+          "optional": true,
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Manœuvre",
+              "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
+              "whyOne": "Une seule manœuvre par message."
+            }
+          ],
+          "turn": { "trap": "Vous le direz en base.", "short": true },
+          "wrong": [
+            { "text": "{station}, {callsign}, base {runway}.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." },
+            { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "{station}, base {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre indicatif." }
+          ],
+          "traps": [
+            { "text": "base {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
+            { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+        }
+      ]
     },
     "descend-downwind": {
       "title": "Descente en fin de virage",

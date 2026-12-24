@@ -1,5 +1,5 @@
 import type { EventName } from '../data/schema'
-import { flapLimit, groundVelocity, headingForTrack, heightFt, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { atEntry, DESCENT_S, entryTime, fromField } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
@@ -50,13 +50,23 @@ function outOfZone(s: Scenario, state: FlightState, inS = 0): boolean {
 }
 
 /** Room needed to turn onto a line, matching how the flight model joins it. */
-const lead = (s: Scenario, state: FlightState) => 1.6 * turnRadius(state.speedKt, s.world.performance.bankDeg)
+export const lead = (s: Scenario, state: FlightState) => 1.6 * turnRadius(state.speedKt, s.world.performance.bankDeg)
 
 const stoppedAt = (state: FlightState, place: Point) =>
   state.onGround && state.speedKt < 0.5 && Math.hypot(state.x - place.x, state.y - place.y) < 5
 
+/** In the middle of a 360, the aircraft goes through every heading: it is on none of the legs. */
+const legEvents: readonly EventName[] = [
+  'crosswindEstablished', 'downwindTurn', 'downwindJoined', 'midDownwind', 'abeamThreshold', 'nearBase', 'baseTurn', 'baseStarted', 'baseJoined',
+  'baseEstablished', 'finalTurn', 'finalRollOut',
+]
+
+/** From the order itself: the turn has not begun yet at that very instant. */
+const inFullTurn = (state: FlightState, { lateral }: Orders) => lateral.mode === 'fullTurn' && (state.turning?.sinceT !== lateral.sinceT || isTurning(state))
+
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
+  if (inFullTurn(state, orders) && legEvents.includes(event)) return false
   /** Seconds left before the aircraft joins the downwind leg from its wide turn. */
   const toEntry = (entryTime(orders) ?? Infinity) - state.t
   const { along, out } = inCircuit(s, state)
@@ -79,6 +89,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return !state.onGround
     case 'airborne':
       return !state.onGround && height >= 50
+    case 'fullTurnHalf':
+      return orders.lateral.mode === 'fullTurn' && state.turning?.sinceT === orders.lateral.sinceT && state.turning.turnedDeg >= 180
     case 'crosswindTurn':
       // Past the end of the runway and less than 300 ft below the circuit (FAA AFH, chapter 8).
       return along > s.runwayLengthM && state.altitudeFt >= s.patternAltitudeFt - 300

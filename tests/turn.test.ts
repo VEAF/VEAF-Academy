@@ -30,7 +30,7 @@ function fly(s: Scenario, laps: number, visit: (x: LiveSession) => void, plan: R
     else if (readyToTalk(s, x)) {
       const line = lineNow(s, x)
       if (line.turn === true) n++
-      x = speak(s, x, x.lineIndex, rightMessage(s, line, dueIntent(s, x) === 'delay' ? 'delay' : (plan[stepOf(s, x)] ?? (stepOf(s, x) === 'arrival' ? 'downwind' : n < laps ? 'touch' : 'stop')), turnNow(s, line, x.flight)))
+      x = speak(s, x, x.lineIndex, rightMessage(s, line, dueIntent(s, x) === 'delay' ? 'delay' : (plan[stepOf(s, x)] ?? (stepOf(s, x) === 'arrival' ? 'downwind' : n < laps ? 'touch' : 'stop')), turnNow(s, line, x.flight, x.detours)))
     } else x = tickLive(s, x)
   }
   return x
@@ -54,11 +54,11 @@ describe('the place in the circuit', () => {
       const mine: { t: number; onGround: boolean }[] = []
       const theirs: { t: number; onGround: boolean }[] = []
       let second = -1
-      const x = fly(s, 2, ({ flight: f }) => {
+      const x = fly(s, 2, ({ flight: f, detours }) => {
         if (Math.floor(f.t) === second) return
         second = Math.floor(f.t)
         mine.push({ t: f.t, onGround: f.onGround })
-        theirs.push({ t: f.t, onGround: othersAt(s, f.t)[0]!.flight.onGround })
+        theirs.push({ t: f.t, onGround: othersAt(s, f.t, detours)[0]!.flight.onGround })
       })
       expect(x.faults).toEqual([])
       for (const { who, text, t } of x.log.filter((l) => /, (début de )?vent arrière|, base/.test(l.text))) {

@@ -206,6 +206,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Arrivée | « un A-10 au nord, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
 | Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
+| Fin du vent traversier, ou fin du vent arrière | rien, ou « 360 de retardement en vent arrière 07 » si la branche suivante est prise | à valider |
 | Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
 | Base | « base 07 », et « numéro 2 » s'il y a un avion devant | à valider |
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
@@ -309,7 +310,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 | Par le nord, à l'opposé du circuit | un tour et quart | 3 min 20 à 3 min 50 |
 
 - **Par le nord**, le tour et quart vient de la règle « toujours du côté du circuit ». Pour raccourcir, il faudrait d'abord s'écarter de l'autre côté : à valider.
-- **Le 360 de retardement** : un tour complet en palier, du côté du circuit, en un peu plus de 2 minutes. Le pilote juge à nouveau ensuite, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
+- **Le 360 de retardement au-dessus du circuit** : un tour complet en palier, du côté du circuit, en un peu plus de 2 minutes. Le pilote juge à nouveau ensuite, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
 - **Descendre quand la place est prise** : l'erreur est comptée au début de la descente. « Réessayer » ramène dans le virage, là où l'appel du 360 s'ouvre.
 - **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.
 - **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
@@ -342,7 +343,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
-- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne cède jamais le passage au pilote. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
+- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
 - **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui. En base, il redit « numéro 2 » si l'avion n'a pas encore touché ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
   - Un avion est devant s'il lui reste moins de chemin à faire dans le circuit jusqu'au seuil. Il doit être en vent arrière, en base ou en finale. Un avion qui a touché, qui remonte, qui sort de la zone ou qui arrive de loin ne compte pas.
@@ -353,12 +354,23 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - Le break n'a pas de numéro : il demande un circuit vide.
   - La phrase de l'autre avion est gardée dans le journal du vol. Le même passé redonne donc la même phrase.
 - **La piste est à lui** de son annonce en base jusqu'à son « airborne ».
-- **L'entrée du circuit est prise** si l'autre avion est à moins de 3,5 NM du début de vent arrière quand le pilote y arrive. L'app le calcule avec la vraie place des deux avions. L'entrée est libre plus de la moitié du temps. Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre, et jamais ensemble sur la piste.
+- **Un seul avion par branche** (règle de David) : un seul avion en vent traversier, en vent arrière, en base et en finale. La règle est la même pour le pilote et pour l'autre avion, dans un seul fichier (`spacing.ts`).
+  - Celui de devant garde sa route. Celui de derrière s'adapte : si la branche suivante est prise au moment d'y entrer, il annonce un 360 de retardement et le fait. Il juge à nouveau après le tour.
+  - Un hélicoptère et un avion qui attend au sol ne comptent pas. La règle de la piste ne change pas.
+  - **Avant le vent arrière**, on attend si un avion y est encore. S'il en sort dans les 10 secondes, on y va.
+  - **Avant la base**, on regarde aussi la finale : elle doit être libre au moment d'y arriver. Un pilote qui a bien attendu avant le vent arrière n'a presque jamais à attendre là. Ce 360 sert surtout à rattraper un premier oubli.
+  - **En arrivée**, le premier au début de vent arrière passe. S'ils y arrivent ensemble, l'avion du circuit passe et le pilote fait le 360. Un avion qui vient d'annoncer « airborne » en est à 80 secondes : il attend derrière un pilote qui commence sa descente.
+  - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 15 secondes avant, pour ne pas s'approcher d'elle.
+  - Le 360 se fait vers l'extérieur du circuit, à la hauteur du circuit, en un peu moins de 2 minutes. Ce côté et ces durées sont des choix de l'app, à valider.
+  - Personne n'attend sans fin : celui qui est sur une branche n'attend jamais celui qui le suit. Les tests volent des tours entiers, avec l'autre avion partout dans son tour. Les deux avions restent à plus de 1 NM l'un de l'autre, et jamais ensemble en finale.
+  - Par vent fort, les deux avions peuvent attendre chacun leur tour pendant deux ou trois tours, avant que l'écart soit bon.
+  - Le 360 de l'autre avion est un détour gardé dans l'état du vol. La barre de temps le montre donc juste, et « Réessayer » redonne le même passé.
+  - Virer trop tôt est une erreur. L'app dit où est l'autre avion, et pourquoi c'est au pilote d'attendre.
 - **Message envoyé quand la place est prise** : il ne passe pas, et l'app explique qui a la priorité.
 - **Message envoyé pendant qu'un autre parle** : il ne passe pas. La phrase reste prête, et le pilote la renvoie.
 - **Un message en retard à cause d'un autre avion** n'est pas compté : le délai part quand la place est libre.
 - **Le deuxième message après « airborne » seul** n'existe qu'en temps réel. S'il n'est pas dit, personne ne le reproche.
-- **Pas à pas** : le temps y passe trop vite pour écouter. Les messages de l'autre avion restent dans le journal radio, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, elle lui demande d'annoncer un 360 quand la place est prise.
+- **Pas à pas** : le temps y passe trop vite pour écouter. Les messages de l'autre avion restent dans le journal radio, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, en fin de vent traversier et en fin de vent arrière, elle lui demande d'annoncer un 360 quand la place est prise.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
 
 ### Les réglages du pilote : ce qui est décidé

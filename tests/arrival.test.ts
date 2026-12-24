@@ -464,7 +464,7 @@ describe('the other aircraft', () => {
     }
   })
 
-  const s = flight('07', { from: 'south', others: [{ callsign: colt, before: { call: 1, s: 75 } }] })
+  const s = flight('07', { from: 'south', others: [{ callsign: colt, before: { call: 2, s: 55 } }] })
   /** The first moment like this one, for a pilot who waits. */
   function firstTime(like: (x: LiveSession) => boolean): LiveSession {
     let x = startLive(s)

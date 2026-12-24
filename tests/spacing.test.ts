@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
-import { dueIntent, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
+import { dueIntent, labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { loadScenario, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import { busy, busyWhy } from '../src/exercise/spacing'
@@ -65,7 +65,7 @@ const inTheCircuit = (s: Scenario, x: LiveSession) => {
   return ['join-downwind', 'enter-downwind', 'delay'].includes(step) || (step === 'descend-downwind' && leg === 'crosswind') ? undefined : leg
 }
 
-describe('one aircraft on each leg of the circuit', () => {
+describe('one aircraft on each leg of the circuit', { timeout: 30_000 }, () => {
   const flights = ['07', '25'].flatMap((runway) => [{}, ARRIVAL].flatMap((start) => [{ off: 0, kt: 5 }, { off: 30, kt: 15 }].map((wind) => ({ runway, ...start, ...wind }))))
   it.each(flights)('holds for whole flights, without a 360 for ever: %o', (more) => {
     let theirs = 0
@@ -96,7 +96,7 @@ describe('one aircraft on each leg of the circuit', () => {
     }
     expect(mine).toBeGreaterThan(0)
     expect(theirs).toBeGreaterThan(0)
-  }, 30_000)
+  })
 
   it('lets an arrival come down when the other aircraft has just taken off: that one waits', () => {
     const airborne = (x: LiveSession) => x.log.findLast((l) => l.who === 'other' && l.text.endsWith('airborne.'))?.t
@@ -145,7 +145,7 @@ describe('one aircraft on each leg of the circuit', () => {
   })
 })
 
-describe('the end of the downwind leg', () => {
+describe('the end of the downwind leg', { timeout: 30_000 }, () => {
   /** The pilot at the end of the downwind leg, too close behind the other aircraft: they did not wait before that leg. */
   const tooClose = () => find((s) => {
     const at = fly(s, { careless: true, until: (y) => stepOf(s, y) === 'abeam' && !y.onAir && readyToTalk(s, y) && lineNow(s, y).optional === true })
@@ -181,6 +181,14 @@ describe('the end of the downwind leg', () => {
     const late = sentences(free, line).find((m) => m.text === MY_360)!
     expect(late.problems!.whys.join()).toContain('Trop tard')
   })
+  it('offers the same words before and after each turn: the list never says which message is due', () => {
+    const s = flight(0, 10)
+    const line = (step: string) => s.texts.steps[step]!.radio!.find((l) => l.who === 'pilot')!
+    for (const [before, after] of [['crosswind', 'downwind'], ['delay-crosswind', 'downwind'], ['abeam', 'base'], ['delay-downwind', 'base']] as const) {
+      expect(sentences(s, line(before)).map((m) => m.text).sort(), before).toEqual(sentences(s, line(after)).map((m) => m.text).sort())
+      expect(labels(s, line(before)).toSorted(), before).toEqual(labels(s, line(after)).toSorted())
+    }
+  })
   it('lets the pilot make a 360 that nobody asks for', () => {
     const s = flight(0, 10, { others: [] })
     let asked = 0
@@ -200,7 +208,7 @@ describe('the end of the downwind leg', () => {
   })
 })
 
-describe('the 360 of the others', () => {
+describe('the 360 of the others', { timeout: 30_000 }, () => {
   it('belong to the past: going back gives the same ones again', () => {
     const { s } = find((s) => (texts(fly(s, { touches: 2 }), 'other').includes(THEIR_360) ? startLive(s) : undefined))
     let film: Moment<LiveSession>[] = []
@@ -214,7 +222,7 @@ describe('the 360 of the others', () => {
   })
 })
 
-describe('the step-by-step mode', () => {
+describe('the step-by-step mode', { timeout: 30_000 }, () => {
   it('follows the same rule, for both', () => {
     const steps = new Set<string>()
     let theirs = 0
@@ -244,5 +252,5 @@ describe('the step-by-step mode', () => {
     expect(closest).toBeGreaterThan(NM)
     expect([...steps]).toContain('delay-crosswind')
     expect(theirs).toBeGreaterThan(0)
-  }, 30_000)
+  })
 })

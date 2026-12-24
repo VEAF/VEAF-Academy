@@ -254,7 +254,7 @@
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
       ],
-      "busy": "Un autre avion a la piste : elle est à lui de son annonce en base jusqu'à son « airborne ». Attendez qu'il soit reparti."
+      "busy": "{other} est {where}. La piste est à lui de son annonce en base jusqu'à son « airborne ». Attendez qu'il soit reparti."
     },
     "take-off": {
       "title": "Décollage",
@@ -296,7 +296,7 @@
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b) : une fois aligné, avant de décoller." }
         }
       ],
-      "busy": "Un avion remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
+      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
     },
     "airborne": {
       "title": "Après le décollage",
@@ -493,11 +493,11 @@
       },
       "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 180 kt une fois le train et les volets sortis", "match": "adapted" },
       "silence": "Pas de message ici, sauf un 360 de retardement si la base ou la finale ne se libère pas à temps.",
-      "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale avant qu'il ait libéré la piste. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
+      "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale alors qu'il y est encore. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
       "radio": [
         {
           "who": "pilot",
-          "cue": "L'avion devant vous n'aura pas libéré la piste quand vous arriverez en finale. Annoncez que vous attendez.",
+          "cue": "L'avion devant vous sera encore en finale quand vous y arriverez. Annoncez que vous attendez.",
           "when": "Ce message se passe en vent arrière, avant de virer en base.",
           "optional": true,
           "elements": [
@@ -1070,7 +1070,7 @@
     },
     "delay-downwind": {
       "title": "360 avant la base",
-      "situation": "L'avion devant vous n'aura pas libéré la piste à temps. Vous avez annoncé un 360 de retardement. Vous êtes en fin de vent arrière.",
+      "situation": "L'avion devant vous sera encore en finale quand vous y arriverez. Vous avez annoncé un 360 de retardement. Vous êtes en fin de vent arrière.",
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
@@ -1081,11 +1081,11 @@
         "go-away": { "text": "Je continue tout droit jusqu'à ce que la finale soit libre.", "explain": "Vous vous éloignez de la piste, et votre finale devient très longue. Un tour complet vous garde à votre place." }
       },
       "ref": { "toValidate": "Règle donnée par David : un seul avion dans chaque branche du circuit, et celui de derrière attend. Le côté du 360, vers l'extérieur du circuit, est un choix de l'app." },
-      "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale avant qu'il ait libéré la piste. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
+      "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale alors qu'il y est encore. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
       "radio": [
         {
           "who": "pilot",
-          "cue": "L'avion devant vous n'aura toujours pas libéré la piste. Annoncez un autre 360.",
+          "cue": "L'avion devant vous sera encore en finale quand vous y arriverez. Annoncez un autre 360.",
           "when": "Ce message se passe à la fin du 360, avant de virer en base.",
           "optional": true,
           "elements": [

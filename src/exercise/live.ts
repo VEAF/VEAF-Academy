@@ -262,8 +262,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     const talking = (session.onAir && session.onAir.who !== 'other') || (due && !session.late)
     // Somebody else is about to use the place: only a message that passed lets the aircraft go.
     const waiting = step.waitsFor && line?.stepIndex === session.stepIndex
-    // Their message is still on air: a moment later.
-    const instead = givesUp(s, step, flight, session.orders, session.detours)
+    // Once they have said their break, it is theirs. While a message is on air: a moment later.
+    const instead = waiting ? givesUp(s, step, flight, session.orders, session.detours) : undefined
     if (instead && !session.onAir) return { ...goTo(session, session.lineIndex), route: insteadOf(s, session.route, instead) }
     if ((flight.onGround || waiting) && talking) return session
     if (waiting && busy(s, step.waitsFor!, flight, session.orders, session.detours)) return session

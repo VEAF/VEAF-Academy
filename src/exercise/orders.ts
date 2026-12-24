@@ -106,7 +106,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'tighten':
       return { ...before, bankDeg: TIGHT_DEG }
     case 'leg':
-      // Only the turn to the crosswind leg may be tight: see `givesUp`.
+      // Only the turn to the crosswind leg may be tight: see the step `leave-break`.
       return { ...before, bankDeg: order.leg === 'crosswind' ? before.bankDeg : undefined, lateral: legOrder(s, order.leg) }
     case 'goTo':
       return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place, intent) } }

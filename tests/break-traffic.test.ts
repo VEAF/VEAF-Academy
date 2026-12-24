@@ -36,6 +36,7 @@ function flyLive(s: Scenario, visit?: (x: LiveSession) => void, until: (x: LiveS
 /** The leg that the pilot has for themself. Their last turn is a base leg, then a final. */
 function legOfPilot(s: Scenario, x: LiveSession): string | undefined {
   const id = stepOf(s, x)
+  if (id === 'short-downwind' && x.ordered) return 'downwind'
   if (id === 'last-turn' && x.ordered) return 'base'
   if (id === 'short-turn' || id === 'roll-out') return x.flight.onGround ? 'runway' : (legNow(s, x.flight) ?? 'base')
   return undefined

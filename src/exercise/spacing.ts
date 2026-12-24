@@ -102,7 +102,7 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
     // Not on the downwind leg yet: it looks at the pilot before it turns there. Unless it has just looked.
     const turns = now === 'crosswind' && beforeTurn(s, 'downwind', x.flight) <= LOOK_S + LOOKED_S + toBreak
     if (now === 'upwind' || (now === 'crosswind' && !turns)) return false
-    return ((turns || now === 'downwind') && place(join + LEAVING_S) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + SHORT_FINAL_S) === 'runway'
+    return ((turns || now === 'downwind') && place(join) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + SHORT_FINAL_S) === 'runway'
   })
 }
 

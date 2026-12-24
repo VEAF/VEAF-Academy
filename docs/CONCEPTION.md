@@ -342,8 +342,8 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
-- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne cède jamais le passage au pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.
-- **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place ne dépend que de l'heure, donc la barre de temps le montre juste aussi dans le passé. Seule sa phrase dépend du pilote : sa place dans le circuit.
+- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne cède jamais le passage au pilote. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
+- **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
 - **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui. En base, il redit « numéro 2 » si l'avion n'a pas encore touché ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
   - Un avion est devant s'il lui reste moins de chemin à faire dans le circuit jusqu'au seuil. Il doit être en vent arrière, en base ou en finale. Un avion qui a touché, qui remonte, qui sort de la zone ou qui arrive de loin ne compte pas.
   - La règle vaut pour plusieurs avions : le numéro les compte tous, et « derrière » nomme le plus proche. Seul le numéro 2 est enregistré, car il n'y a qu'un autre avion.
@@ -369,6 +369,7 @@ Demande de David du 2026-12-23 : un écran de réglages lié au pilote, avec l'i
 - **Avion** : parmi ceux que l'exercice accepte. En auto-information, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
 - **Son et effet radio** : les mêmes réglages que pendant le vol.
+- **Erreurs des autres avions** : cochées au départ, en temps réel seulement.
 
 ### Les réglages du pilote : comment c'est fait
 
@@ -400,6 +401,7 @@ Couper aussi le reste de la phrase à chaque virgule donnerait environ 340 fichi
 - Une touche est repérée par ce qu'elle écrit, pas par sa place : `A` reste la lettre A sur un clavier AZERTY comme sur un QWERTY.
 - Sont refusés : les chiffres et leurs touches sur la rangée du haut, l'espace, Tab, les flèches, les touches F1 à F12, et les combinaisons avec Ctrl, Alt ou Maj.
 - Une touche déjà prise est refusée, et l'app dit à quoi elle sert.
+- Une action ajoutée plus tard ne change pas les touches du pilote. Si sa touche de départ est déjà prise, elle en reçoit une autre.
 - Sur un bouton, `Entrée` et l'espace appuient toujours sur ce bouton.
 
 **L'avion.**
@@ -407,21 +409,68 @@ Un exercice donne la liste des avions qu'il accepte dans `aircraft`.
 Ajouter un avion demande son fichier de données, et son nom dans cette liste.
 Le nom dit à la radio (« un A-10 ») vient de la fiche de l'avion.
 
-### Plus tard : réagir à l'erreur d'un autre avion
+### L'erreur d'un autre avion : ce qui est décidé
 
-Demande de David : le pilote est sur la piste, au décollage ou à l'atterrissage, et quelqu'un s'annonce en finale.
-Il doit lui répondre, par exemple : « négatif, Archer 1 sur la piste ».
-Seule cette phrase vient de David : les autres restent à valider.
+Demande de David : un autre avion se trompe à la radio, et le pilote doit réagir.
+Il y a quatre situations.
 
-Ce que cela demande :
+| Ce que fait l'autre | La bonne réponse | Origine de la phrase | S'il l'entend |
+|---|---|---|---|
+| Le pilote est sur la piste, au décollage ou à l'atterrissage, et l'autre s'annonce en finale | « Négatif, Archer 1 sur la piste. » | David | il remet les gaz |
+| Le pilote est en finale, et l'autre annonce qu'il s'aligne | « Négatif, Archer 1 en finale 07. » | à valider | il reste au point d'attente |
+| L'autre annonce la mauvaise piste | « Bengal 1, négatif, piste en service 07. » | à valider | il redit son message avec la bonne piste |
+| L'autre annonce sa vent arrière sans « numéro 2 », et le pilote est devant lui | « Bengal 1, Archer 1 en base 07, numéro 2 derrière moi. » | la fin est de David, le début est à valider | il redit son message avec sa place |
 
-- un autre avion qui se trompe, alors que son vol ne dépend aujourd'hui que de l'heure ;
-- un message du pilote qui répond à celui d'un autre, et non à une étape de son propre vol ;
-- un délai court pour le dire ;
-- un autre avion qui réagit : il remet les gaz.
+- L'erreur arrive de temps en temps. Rien ne la signale à l'écran : il faut l'entendre.
+- Le pilote a quelques secondes. Il utilise le même bouton « Parler à la radio », puis « Envoyer ».
+- S'il se tait, l'app explique son erreur, avec un trait rouge sur la barre de temps.
+- L'autre avion ne croise jamais le pilote : il finit par remettre les gaz, ou par attendre, de lui-même.
+- Intervenir sans raison est aussi une erreur.
+- Le réglage « Erreurs des autres avions » les supprime. Il est coché au départ.
 
-Rien n'empêche de le faire : les phrases de l'autre avion dépendent déjà du pilote, et le journal du vol les garde.
-Le plus gros changement est la trajectoire : elle devra dépendre du message du pilote, donc entrer dans l'état du vol.
+### L'erreur d'un autre avion : comment c'est fait
+
+Ces choix restent à valider.
+
+**Qui se trompe.**
+
+- L'avion qui tourne dans le circuit se trompe de piste, ou oublie sa place. S'il s'annonce en finale quand le pilote est encore sur la piste, le pilote doit aussi le lui dire.
+- Un **avion de passage** fait les deux erreurs les plus graves. Il vient une fois par vol au plus, et pour cela seulement. Il arrive en longue finale, à 3,5 NM, ou il roule du parking au point d'attente.
+- Cet avion de passage est la solution la plus simple. L'avion du circuit ne se pose jamais pour de bon, et ses tours sont calculés pour rester loin du pilote : il ne pourrait pas être au point d'attente au bon moment.
+- L'avion qui remet les gaz s'écarte du circuit et quitte la zone. L'avion retenu au point d'attente décolle une fois la piste libre, puis quitte la zone.
+- L'avion de passage vient dans 40 % des vols. Une mauvaise piste arrive dans 12 % des messages de l'avion du circuit, et un oubli de sa place dans 50 % des cas où le pilote est devant lui.
+- L'interface tire ces nombres, comme la météo. Avec le même tirage et les mêmes messages du pilote, le vol est le même.
+
+**Le délai.**
+
+- Le pilote a 12 secondes de vol, comme pour répondre à la tour. Le délai part à la fin de la phrase entendue. Pendant que le pilote prépare sa réponse, le temps passe à ×0,5.
+- Une bonne réponse qui arrive un peu après le délai n'est pas une deuxième erreur.
+- À ×5 ou ×10, le premier mot de l'autre avion arrête l'accélération, comme avant. Le pilote doit appuyer de nouveau pour la reprendre.
+
+**La réponse.**
+
+- Le choix des mots a deux onglets : « Mon annonce » et « Répondre à un autre avion ». La touche `T` passe de l'un à l'autre. Sans cela, il faudrait mélanger les deux listes, et dépasser neuf choix.
+- L'onglet est là dès que le pilote connaît la piste, et sa liste ne change jamais pendant le vol. Il ne dit donc pas que quelqu'un se trompe.
+- La liste a huit phrases, ou neuf étiquettes.
+- Répondre ne passe aucun message du pilote et n'en efface aucun. Une phrase déjà prête revient après la réponse. Le délai du message suivant attend la fin de la situation.
+- Une mauvaise piste ou un oubli n'arrive pas au moment où le pilote doit passer son propre message.
+
+**La trajectoire de l'autre avion.**
+
+- Son vol dépendait seulement de l'heure. Il dépend maintenant aussi des messages du pilote.
+- L'état du vol garde la liste des **détours** : quel avion, à quelle heure, et lequel (longue finale, roulage, remise de gaz, départ). La place d'un avion se calcule avec cette liste et l'heure.
+- La barre de temps garde l'état entier. Revoir un moment, reprendre de là et « Recommencer ce message » redonnent donc le même vol.
+- Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre en vol, que le pilote réponde ou se taise.
+
+**Si le pilote se tait.**
+
+- L'avion en finale remet les gaz de lui-même à 1,5 NM du seuil. L'avion au point d'attente voit le pilote et ne s'aligne pas.
+- Pour une mauvaise piste ou un oubli, l'autre ne se corrige pas : il continue son tour, au bon endroit.
+- Le silence n'est pas reproché si le pilote est sur le point de décoller : la piste sera libre à temps. Sa réponse reste juste.
+
+**Le pas à pas n'a pas ces erreurs.**
+Le temps y passe trop vite pour écouter, et les messages des autres y sont une simple liste affichée.
+Signaler l'erreur à l'écran enlèverait l'exercice : il n'y a rien à trouver si on ne l'entend pas.
 
 ### Lot suivant : les ailiers
 

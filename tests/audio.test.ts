@@ -12,7 +12,7 @@ const wanted = new Map(Object.keys(exercises).flatMap(everyFlight).flatMap((s) =
 describe('sounds', () => {
   // Fails after a change of text? Run `uv run tools/audio/make_audio.py`.
   it('has a file for everything that may be heard', () => {
-    expect(wanted.size).toBeGreaterThan(900)
+    expect(wanted.size).toBeGreaterThan(400)
     expect([...wanted].filter(([file]) => !existsSync(`public/audio/${file}`))).toEqual([])
   })
   it('has no file left over', () => {

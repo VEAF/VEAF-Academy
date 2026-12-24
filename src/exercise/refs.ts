@@ -60,6 +60,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     ...(a.radioName ? [{ about: `${a.name} : « ${a.radioName.value.short} » à la radio`, ref: a.radioName.ref }] : []),
   ]
   if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
+  if (e.qnhHpa) list.push({ about: `QNH de l'exercice, ${e.qnhHpa.value}, et moment où la météo s'affiche`, ref: e.qnhHpa.ref })
   if (e.weather) {
     const { windKt, offRunwayDeg } = e.weather.value
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })

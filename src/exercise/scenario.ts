@@ -344,6 +344,8 @@ export function buildScenario(
     side: circuitSide === 'right' ? 'droite' : 'gauche',
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
     wind: `vent ${windDeg} degrés ${wind.kt} nœuds`,
+    windKt: String(wind.kt),
+    ...(exercise.qnhHpa && { qnh: String(exercise.qnhHpa.value) }),
     spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
     pattern: feet(patternAltitudeFt),
     rotate: String(plane.rotateKt.value),

@@ -119,7 +119,7 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
 
-Le tour à Kutaisi, volé sans erreur en A-10C, dure environ 470 secondes de vol.
+Le tour à Kutaisi, volé sans erreur en A-10C, du parking au parking, dure environ 780 secondes de vol.
 Celui de Kobuleti, du parking au parking, en dure environ 690 pour un seul tour.
 
 ### Le temps réel : comment c'est fait
@@ -427,6 +427,26 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. Elle vient du terrain, pas de la fiche de l'avion.
 - **Phraséologie** : celle du manuel de la DGAC, inchangée. Seul l'indicatif change : « Archer, piste 07, autorisé atterrissage ».
 - La tour peut finir l'autorisation d'atterrir alors que l'avion a déjà passé le seuil : elle compte, si le pilote a appelé à temps.
+- **Du parking au parking** (demande de la VEAF) : l'exercice commence par un premier contact, et finit quand l'avion est revenu à sa place.
+- **Roulage** : le même tracé simplifié qu'à Kobuleti. Ce ne sont pas les vrais taxiways de Kutaisi.
+
+| Moment | Qui | Phrase | Source : manuel de la DGAC |
+|---|---|---|---|
+| Parking | pilote | « Kutaisi Tour, Archer, bonjour. » | p. 45 |
+| | tour | « Archer, Kutaisi Tour, bonjour. » | p. 45 |
+| | pilote | « (Kutaisi Tour,) Archer, un A-10 au parking, pour un tour de piste, demande roulage. » | p. 44 et 45, adapté |
+| | tour | « Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, roulez point d'attente piste 07, rappelez prêt. » | p. 44, 45 et 148, adapté |
+| | pilote | « Je roule point d'attente piste 07, QNH 1013, je rappelle prêt, Archer. » | p. 34, 44 et 45, adapté |
+| Piste dégagée | pilote | « Piste dégagée, Archer. » | p. 160 et 169 |
+| | tour | « Archer, roulez parking. » | p. 44 et 160 |
+| | pilote | « Je roule parking, Archer. » | p. 160, adapté |
+
+- **Un ou deux messages** : le pilote peut demander à rouler dès son premier appel. La tour répond alors aux deux à la fois. Le manuel ne montre que la version en deux messages : à valider.
+- **Collationnement** : la piste et le QNH sont obligatoires (p. 34). Les oublier, ou se tromper de piste, est une faute expliquée. « Je rappelle prêt » est facultatif.
+- **Le vent** n'est pas dans la liste de la page 34. Le répéter n'est pas une faute, mais c'est inutile : l'étiquette passe, et l'app le dit. La même règle vaut pour l'autorisation d'atterrir.
+- **La météo vient de la tour** : l'app ne l'affiche pas avant, ni dans la présentation, ni sur la carte. Une fois la phrase de la tour finie, la piste, le vent et le QNH restent affichés.
+- **En examen**, la météo de la tour ne s'affiche jamais : à valider.
+- **Sans autorisation**, l'avion ne quitte pas sa place : au bout d'un moment, l'exercice s'arrête, au parking comme à la sortie de la piste.
 
 ### Les réglages du pilote : ce qui est décidé
 

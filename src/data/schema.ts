@@ -447,6 +447,8 @@ export const exerciseSchema = z.strictObject({
       withinS: positive,
     }),
   ).optional(),
+  /** With a wind that is always the same. The tower gives it: see `givesWeather`. */
+  qnhHpa: sourced(positive).optional(),
   /** The exercise goes on until the aircraft gets there. Absent: it ends with the last message. */
   endsAt: z.enum(eventNames).optional(),
   steps: z
@@ -511,7 +513,8 @@ export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', '
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional() }),
+  /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
+  z.strictObject({ role: text, text, spare: z.literal(true).optional(), needed: text.optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */
@@ -535,9 +538,14 @@ const elementSchema = z.union([
 ])
 
 const lineSchema = z.discriminatedUnion('who', [
-  z.strictObject({ who: z.literal('tower'), text, ref: refSchema }),
+  /**
+   * `unless`: the line is left out when the pilot has announced this. `givesWeather`: the tower gives the runway in use,
+   * the wind and the QNH. The app does not show them before.
+   */
+  z.strictObject({ who: z.literal('tower'), text, unless: text.optional(), givesWeather: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
+    unless: text.optional(),
     cue: text,
     /** Real-time mode: when this message is due. Shown after a mistake only. */
     when: text,
@@ -552,6 +560,8 @@ const lineSchema = z.discriminatedUnion('who', [
     /** Real-time mode: labels that do not belong in this message. */
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
+    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. */
+    extra: z.array(z.strictObject({ text, why: text })).min(1).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
     optional: z.literal(true).optional(),
     ref: refSchema,

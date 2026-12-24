@@ -1,11 +1,128 @@
 {
   "title": "Tour de piste avec une tour",
-  "summary": "Kutaisi, en A-10C. La tour vous répond et vous autorise. Environ 8 minutes en temps réel.",
+  "summary": "Kutaisi, en A-10C, du parking au parking. La tour vous répond et vous autorise. Environ 13 minutes en temps réel.",
   "intro": [
-    "Vous êtes seul dans le circuit de {airfield}, en {aircraft}, piste {runway}, {wind}.",
-    "Vous avez déjà contacté la tour sur {tower} et roulé jusqu'au point d'attente. Les vérifications avant le décollage sont faites."
+    "Vous êtes au parking de {airfield}, en {aircraft}, indicatif {callsign}. Vous allez faire un tour de piste, seul dans le circuit, puis revenir au parking.",
+    "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
+    "Les vérifications avant le roulage sont faites."
   ],
   "steps": {
+    "contact": {
+      "title": "Premier contact",
+      "situation": "Vous êtes au parking, moteurs en marche, prêt à rouler. Le terrain a une tour. Vous ne connaissez pas encore la piste en service.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "call": {
+          "text": "J'appelle la tour, puis je lui demande à rouler.",
+          "explain": "Exact. La tour doit savoir qui vous êtes et ce que vous voulez faire. Elle vous donnera la piste, le vent et le QNH."
+        },
+        "roll": {
+          "text": "Je roule vers la piste, et j'appellerai la tour au point d'attente.",
+          "explain": "Vous roulez sans autorisation, et vous ne savez même pas vers quelle piste. La tour doit d'abord vous autoriser à rouler."
+        },
+        "announce": {
+          "text": "J'annonce mon roulage à tous, sans attendre de réponse.",
+          "explain": "C'est ce qu'on fait en auto-information, sans contrôleur. Ici, il y a une tour : on lui demande, et on attend sa réponse."
+        }
+      },
+      "ref": { "source": "dgac", "where": "p. 45, Roulage : cas d'un vol VFR", "match": "adapted" },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez. Vous pouvez aussi demander à rouler dans le même message.",
+          "when": "Cet appel se fait au parking, avant de rouler.",
+          "elements": [
+            { "role": "Station appelée", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Salutation", "text": "bonjour" },
+            {
+              "role": "Demande",
+              "choices": [{ "intent": "taxi", "text": "un {type} au parking, pour un tour de piste, demande roulage" }],
+              "whyOne": "Faites une seule demande.",
+              "optional": "rare"
+            }
+          ],
+          "wrong": [
+            { "text": "{station}, bonjour.", "why": "Il manque votre indicatif : la tour ne sait pas qui l'appelle." },
+            { "text": "{station}, {callsign}, bonjour, je roule vers la piste.", "why": "La tour ne vous a pas encore autorisé à rouler. Demandez-le : « demande roulage »." },
+            { "text": "{callsign}, bonjour à tous.", "why": "Au premier appel, on nomme la station qu'on appelle : « {station} »." }
+          ],
+          "traps": [
+            { "text": "je roule vers la piste", "why": "La tour ne vous a pas encore autorisé à rouler." },
+            { "text": "prêt au départ", "why": "« Prêt au départ » se dit au point d'attente. Vous êtes encore au parking." },
+            { "text": "bonjour à tous", "why": "Vous parlez à la tour, pas à tout le monde. Dites seulement « bonjour »." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 45, « Chavenay tour, F B X, bonjour »", "match": "exact", "note": "Le manuel fait la demande de roulage dans un deuxième message. Tout dire en un seul message est aussi accepté : à valider." }
+        },
+        { "who": "tower", "unless": "taxi", "text": "{callsign}, {station}, bonjour.", "ref": { "source": "dgac", "where": "p. 45, « F B X, Chavenay tour, bonjour »", "match": "exact" } },
+        {
+          "who": "pilot",
+          "unless": "taxi",
+          "cue": "La tour vous écoute. Dites-lui votre avion, où vous êtes et ce que vous voulez faire. Demandez à rouler.",
+          "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
+          "elements": [
+            { "role": "Station appelée", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Avion et position", "text": "un {type} au parking" },
+            { "role": "Intention", "text": "pour un tour de piste" },
+            { "role": "Demande", "text": "demande roulage" }
+          ],
+          "wrong": [
+            { "text": "{callsign}, demande décollage.", "why": "Vous êtes au parking. Demandez d'abord à rouler, et dites où vous êtes. Le mot « décollage » est réservé à l'autorisation de la tour." },
+            { "text": "{station}, demande roulage.", "why": "Il manque votre indicatif, votre avion, votre position et ce que vous voulez faire." },
+            { "text": "{callsign}, un {type} au parking, je roule vers la piste.", "why": "La tour ne vous a pas encore autorisé à rouler. Demandez-le : « demande roulage »." }
+          ],
+          "traps": [
+            { "text": "demande décollage", "why": "Vous êtes au parking : demandez d'abord à rouler. Le mot « décollage » est réservé à l'autorisation de la tour." },
+            { "text": "je roule vers la piste", "why": "La tour ne vous a pas encore autorisé à rouler." },
+            { "text": "prêt au départ", "why": "« Prêt au départ » se dit au point d'attente. Vous êtes encore au parking." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 45, « F B G B X, T B 10, parking club, demande consignes de roulage pour vol à destination de Guéret », et p. 44, « Demande roulage »", "match": "adapted", "note": "Le nom de la station n'est plus dans ce deuxième message du manuel : il est facultatif ici. « Pour un tour de piste » n'a pas de modèle exact dans le manuel." }
+        },
+        {
+          "who": "tower",
+          "givesWeather": true,
+          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, roulez point d'attente piste {runway}, rappelez prêt.",
+          "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 44, « Roulez point d'attente piste 27 » ; p. 45, « rappelez prêt »", "match": "adapted", "note": "La page 148 parle d'un avion qui entre dans le circuit, sans ATIS. Le même ordre est repris au départ." }
+        },
+        {
+          "who": "pilot",
+          "cue": "Collationnez : répétez ce que la tour doit vérifier avant de vous laisser rouler.",
+          "when": "On collationne dès que la tour a fini de parler, avant de rouler.",
+          "elements": [
+            { "role": "Clairance et piste", "text": "Je roule point d'attente piste {runway}", "needed": "Le point d'attente et sa piste se répètent toujours." },
+            { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
+            { "role": "Rappel", "text": "je rappelle prêt", "spare": true },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "Je roule point d'attente piste {runway}, je rappelle prêt, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
+            { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, je rappelle prêt, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Reçu, je roule, {callsign}.", "why": "Il faut répéter la piste et le QNH. « Reçu » ne prouve pas que vous avez bien compris." }
+          ],
+          "traps": [
+            { "text": "Je roule point d'attente piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}.", "instead": "Clairance et piste" },
+            { "text": "Je m'aligne piste {runway}", "why": "La tour vous envoie au point d'attente. Elle ne vous a pas autorisé à entrer sur la piste.", "instead": "Clairance et piste" },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "extra": [{ "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }],
+          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : calage altimétrique, piste ; p. 44, « Je roule point d'attente piste 27 » ; p. 45, « et rappelle prêt »", "match": "adapted", "note": "Le vent n'est pas dans la liste de la page 34 : le répéter est inutile, mais le manuel n'en fait pas une faute. « Je rappelle prêt » n'y est pas non plus : il est dit dans l'exemple de la page 45, et facultatif ici." }
+        }
+      ]
+    },
+    "taxi": {
+      "title": "Roulage",
+      "situation": "La tour vous a donné la piste en service et vous a autorisé à rouler.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "in-use": { "text": "Je roule jusqu'au point d'attente de la piste {runway}.", "explain": "Exact. La tour a donné la piste {runway}. Vous vous arrêterez au point d'attente." },
+        "other-end": { "text": "Je roule jusqu'au point d'attente de la piste {otherRunway}.", "explain": "Vous allez à l'autre bout du terrain. La tour a donné la piste {runway}, face au vent." },
+        "wait": { "text": "J'attends une autre autorisation avant de bouger.", "explain": "« Roulez point d'attente piste {runway} » est votre autorisation. Elle s'arrête au point d'attente." }
+      },
+      "ref": { "source": "dgac", "where": "p. 44, « Roulez point d'attente piste 27 »", "match": "adapted" },
+      "silence": "Vous avez déjà collationné l'autorisation de rouler. Le prochain appel se fait au point d'attente.",
+      "noClearance": "La tour ne vous a pas autorisé à rouler. Sans son accord, on reste au parking : appelez-la, puis demandez à rouler."
+    },
     "holding-point": {
       "title": "Point d'attente",
       "situation": "Vous êtes arrêté au point d'attente de la piste {runway}. Votre avion est prêt. La tour ne vous a pas encore autorisé à entrer sur la piste.",
@@ -390,9 +507,9 @@
           ],
           "traps": [
             { "text": "autorisé atterrissage", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris »." },
-            { "text": "{wind}", "why": "Le vent n'a pas besoin d'être répété." },
             { "text": "reçu", "why": "Il faut répéter la piste et l'autorisation. « Reçu » ne suffit pas." }
           ],
+          "extra": [{ "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }],
           "ref": { "source": "dgac", "where": "p. 154, « Piste 26 gauche, j'atterris »", "match": "adapted" }
         }
       ]
@@ -434,8 +551,42 @@
             { "text": "Merci et au revoir", "why": "Ces mots n'apprennent rien à la tour et occupent la fréquence." }
           ],
           "ref": { "source": "dgac", "where": "p. 160, « Piste dégagée », et p. 169, « Piste dégagée Rapidair 3245 »", "match": "adapted" }
+        },
+        { "who": "tower", "text": "{callsign}, roulez parking.", "ref": { "source": "dgac", "where": "p. 44, « Roulez parking », et p. 160, Après atterrissage", "match": "adapted" } },
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'autorisation de rouler.",
+          "when": "On collationne dès que la tour a fini de parler, avant de rouler.",
+          "elements": [
+            { "role": "Clairance", "text": "Je roule parking" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "Reçu, {callsign}.", "why": "Répétez où vous allez : « je roule parking ». « Reçu » ne prouve pas que vous avez bien compris." },
+            { "text": "Je roule parking.", "why": "Il manque votre indicatif." },
+            { "text": "Je roule point d'attente piste {runway}, {callsign}.", "why": "Ce n'est pas ce que la tour a dit : elle vous envoie au parking." }
+          ],
+          "traps": [
+            { "text": "Je roule point d'attente piste {runway}", "why": "Ce n'est pas ce que la tour a dit : elle vous envoie au parking.", "instead": "Clairance" },
+            { "text": "Demande roulage", "why": "La tour vient de vous autoriser à rouler.", "instead": "Clairance" },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 160, « Je roule parking aviation générale »", "match": "adapted" }
         }
       ]
+    },
+    "taxi-back": {
+      "title": "Retour au parking",
+      "situation": "Vous avez dégagé la piste, et la tour vous a autorisé à rouler au parking.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "parking": { "text": "Je roule jusqu'au parking par le taxiway.", "explain": "Exact. La tour sait où vous êtes et où vous allez." },
+        "wait": { "text": "J'attends que la tour me donne un numéro de poste.", "explain": "« Roulez parking » suffit. Vous gênez l'avion qui sortirait derrière vous." },
+        "runway": { "text": "Je reprends la piste pour rejoindre le parking.", "explain": "Vous venez de dire que la piste est dégagée, et vous y retournez sans autorisation. Prenez le taxiway." }
+      },
+      "ref": { "source": "dgac", "where": "p. 160, Après atterrissage", "match": "adapted" },
+      "silence": "Vous avez déjà collationné. Il n'y a plus rien à dire.",
+      "noClearance": "La tour ne vous a pas autorisé à rouler au parking. Dites-lui d'abord que la piste est dégagée : elle attend ce message."
     }
   }
 }

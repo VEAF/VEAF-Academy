@@ -6,12 +6,43 @@
   "airfield": "kutaisi",
   "runway": "07",
   "callsign": "chosen",
-  "spoken": { "1\\s150": "mille cent cinquante" },
+  "spoken": { "1\\s150": "mille cent cinquante", "QNH": "cu enne hache", "1013": "mille treize" },
   "wind": { "value": { "fromDeg": 70, "kt": 8 }, "ref": { "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 07." } },
+  "qnhHpa": { "value": 1013, "ref": { "toValidate": "QNH choisi pour l'exercice. La tour donne la météo : l'app l'affiche après ce message seulement, et jamais en examen." } },
+  "ground": {
+    "value": { "taxiwayM": 150, "parkingM": 250, "taxiKt": 25 },
+    "ref": { "toValidate": "Tracé simplifié, le même qu'à Kobuleti : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kutaisi. La vitesse de roulage est estimée." }
+  },
+  "endsAt": "parked",
   "steps": [
     {
-      "id": "holding-point",
+      "id": "contact",
       "decideAt": "now",
+      "options": [
+        { "id": "call", "correct": true, "orders": [{ "do": "hold" }] },
+        { "id": "roll", "orders": [{ "do": "taxi", "to": "holdingPoint" }], "showForS": 8 },
+        { "id": "announce", "orders": [{ "do": "hold" }], "showForS": 10 }
+      ],
+      "radioAt": "now",
+      "calls": [
+        { "opens": "now", "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour appeler la tour." } },
+        { "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour demander le roulage, après la réponse de la tour." } },
+        { "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour. Ce message est plus long que les autres." } }
+      ]
+    },
+    {
+      "id": "taxi",
+      "decideAt": "now",
+      "options": [
+        { "id": "in-use", "correct": true, "orders": [{ "do": "taxi", "to": "holdingPoint" }] },
+        { "id": "other-end", "orders": [{ "do": "taxi", "to": "otherEnd" }], "showForS": 60 },
+        { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 }
+      ],
+      "needsClearance": { "from": "contact", "waitS": 60, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de rouler, il s'arrête au parking, 1 minute après la fin du délai pour appeler." } }
+    },
+    {
+      "id": "holding-point",
+      "decideAt": "holdingPoint",
       "options": [
         { "id": "wait", "correct": true, "orders": [{ "do": "hold" }] },
         { "id": "line-up", "orders": [{ "do": "lineUp" }], "showForS": 30 },
@@ -19,7 +50,7 @@
       ],
       "radioAt": "now",
       "calls": [
-        { "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 30 secondes pour se signaler prêt." } }
+        { "opens": "now", "ahead": "nearHoldingPoint", "closes": { "afterS": 30 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente." } }
       ]
     },
     {
@@ -138,9 +169,20 @@
       ],
       "radioAt": "vacated",
       "calls": [
-        { "opens": "offRunway", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste." } }
+        { "opens": "offRunway", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste." } },
+        { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "needsClearance": { "from": "final", "waitS": 0, "ref": { "toValidate": "Hauteur choisie pour l'exercice : sans autorisation d'atterrir, il s'arrête à 200 ft du sol." } }
+    },
+    {
+      "id": "taxi-back",
+      "decideAt": "readyToTaxi",
+      "options": [
+        { "id": "parking", "correct": true, "orders": [{ "do": "taxi", "to": "parking" }] },
+        { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 },
+        { "id": "runway", "orders": [{ "do": "lineUp" }], "showForS": 35 }
+      ],
+      "needsClearance": { "from": "landing", "waitS": 60, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de rouler au parking, il s'arrête 1 minute après que l'avion a dégagé la piste." } }
     }
   ]
 }

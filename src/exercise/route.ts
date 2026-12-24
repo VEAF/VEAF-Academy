@@ -45,6 +45,15 @@ export function knowsRunway(s: Scenario, route: Route): boolean {
   return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind && !step.beforeRunway)
 }
 
+/**
+ * Has the tower given the weather? `log`: what was said so far. An exercise where the tower never gives it hides
+ * nothing: the wind is on the chart, or the pilot reads the weather in a message.
+ */
+export function hasWeather(s: Scenario, log: readonly { who: string; text: string }[]): boolean {
+  const lines = Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather))
+  return !lines.length || lines.some((line) => 'text' in line && log.some((x) => x.who === 'tower' && x.text === s.interpolate(line.text)))
+}
+
 /** Does the pilot read the approach chart now? Not in the circuit. */
 export const readsChart = (s: Scenario, route: Route): boolean => stepAt(s, route, route.length - 1).chart === true
 

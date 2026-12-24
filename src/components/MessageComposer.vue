@@ -109,7 +109,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
     </template>
     <p class="mt-2 text-sm text-ink-soft">
-      <template v-if="!paused">{{ format(ui.talk.slow, { rate }) }}</template>
+      <!-- The space goes with the sentence: between two tags on their own lines, there would be none. -->
+      <template v-if="!paused">{{ format(ui.talk.slow, { rate }) + ' ' }}</template>
       <span class="max-lg:hidden">{{ withKeys(level === 'choose' ? ui.talk.keys : ui.talk.keysCompose, keys) }}</span>
     </p>
   </section>

@@ -60,7 +60,7 @@ export interface Orders {
     | { mode: 'heading'; deg: number }
     | { mode: 'line'; axis: Axis }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
-    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number }
+    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number; /** On the ground, once stopped at the last point, the aircraft turns there to this heading. */ standDeg?: number }
     /** In the air: go there, then turn around that place. */
     | Orbit
     | FullTurn
@@ -254,6 +254,9 @@ function turn(state: FlightState, orders: Orders, world: World): number {
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }
   const moving = state.speedKt > 0.5
+  if (!moving && state.onGround && orders.lateral.mode === 'path' && orders.lateral.standDeg !== undefined && alongPath(state, orders.lateral.points).maxKt <= 0.5) {
+    return norm360(state.headingDeg + clamp(turnTo(state.headingDeg, orders.lateral.standDeg), -rate * STEP_S, rate * STEP_S))
+  }
   return moving ? norm360(state.headingDeg + clamp(delta, -rate * STEP_S, rate * STEP_S)) : state.headingDeg
 }
 

@@ -9,7 +9,7 @@ import type { EventName, OrderData } from '../data/schema'
 import { flapLimit, heightFt, step as fly, STEP_S, stallSpeed, TOUCHDOWN_M, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { lastTurnM, reached } from './events'
-import { giveOrders, halfOfRunway, isComingBack, taxiPath, wingSide } from './orders'
+import { giveOrders, halfOfRunway, isComingBack, STAND_M, taxiPath, wingSide } from './orders'
 import { inCircuit, isBreaking, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
 import { legNow } from './turn'
 
@@ -299,8 +299,13 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       const beside = leader.flight.onGround && !reached(s, leader.flight, leader.orders, 'offRunway') && ahead < BEHIND_LEADER_M
       return { wingman: { ...w, orders: { ...orders, power: beside ? 'brake' : 'rollout' } } }
     }
-    case 'clear':
-      return goesToParking(s, leader) ? next('taxi', [], { orders: taxi(s, w, 'parking') }) : { wingman: w }
+    case 'clear': {
+      // Each one in its turn, once the one before it is far enough.
+      const before = wing.find((x) => x.n === n - 1)
+      const gone = before ? before.phase === 'taxi' : goesToParking(s, leader)
+      const { x, y } = before?.flight ?? leader.flight
+      return gone && Math.hypot(x - flight.x, y - flight.y) >= STAND_M ? next('taxi', [], { orders: taxi(s, w, 'parking') }) : { wingman: w }
+    }
     case 'goAround':
       return at('crosswindTurn') ? next('crosswind', [{ do: 'leg', leg: 'crosswind' }]) : { wingman: w }
     case 'crosswind':
@@ -310,7 +315,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       return { wingman: w }
   }
 }
-const taxi = (s: Scenario, { n, flight, orders }: Wingman, to: 'aside' | 'parking'): Orders => ({ ...orders, speedKt: s.exercise.ground!.value.taxiKt, lateral: { mode: 'path', points: taxiPath(s, flight, to, n) } })
+const taxi = (s: Scenario, { n, flight, orders }: Wingman, to: 'aside' | 'parking'): Orders => ({ ...orders, speedKt: s.exercise.ground!.value.taxiKt, lateral: taxiPath(s, flight, to, n) })
 
 /** One step of the simulation for the whole flight. `leader`: where the pilot is after it. */
 export function flyWing(s: Scenario, wing: readonly Wingman[], leader: Leader): { wing: readonly Wingman[]; says: WingCall[] } {
@@ -336,5 +341,8 @@ export const wingDone = (wing: readonly Wingman[]): boolean =>
 export const happened = (s: Scenario, { flight, orders, wing }: Leader & { wing: readonly Wingman[] }, event: EventName): boolean =>
   reached(s, flight, orders, event === 'flightClear' ? 'vacated' : event) &&
   (event !== 'flightClear' || wing.every(isOut)) &&
-  (event !== 'readyToTaxi' || !wing.length || (flight.speedKt < 0.5 && wing.every((x) => isOut(x) && x.flight.speedKt < 0.5)))
+  (event !== 'readyToTaxi' || !wing.length || (waits({ flight, orders }) && wing.every((x) => isOut(x) && waits(x))))
+/** Stopped, and turned aside from the one before it. */
+const waits = ({ flight, orders: { lateral } }: Leader) =>
+  flight.speedKt < 0.5 && (lateral.mode !== 'path' || lateral.standDeg === undefined || Math.abs(turnTo(flight.headingDeg, lateral.standDeg)) < 1)
 const isOut = ({ phase }: Wingman) => phase === 'clear' || phase === 'taxi'

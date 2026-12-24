@@ -241,7 +241,7 @@ export const eventNames = [
 const phase = z.enum(phaseNames)
 export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('hold') }),
-  /** Along the taxiway. `aside`: only as far as needed to leave room for the wingmen. `otherEnd` is the holding point of the runway that is not in use. */
+  /** Along the taxiway. `aside`: only to the end of the exit, where the wingmen come behind. `otherEnd` is the holding point of the runway that is not in use. */
   z.strictObject({ do: z.literal('taxi'), to: z.enum(['holdingPoint', 'otherEnd', 'parking', 'aside']) }),
   z.strictObject({ do: z.literal('lineUp') }),
   z.strictObject({ do: z.literal('takeoff'), rotateFactor: positive.optional() }),

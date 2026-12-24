@@ -632,9 +632,11 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 **Au sol**, à deux comme à quatre (demandes de la VEAF).
 
 - **La sortie tardive** laisse de la piste aux suivants. Chacun roule à 50 kt jusqu'à la dernière bretelle, et freine 700 m avant. Un avion seul garde sa sortie d'avant.
-- **L'attente** : chacun passe le point d'attente et s'arrête sur le taxiway, à 45 m du précédent. La bretelle reste libre.
-- **Le roulage** : la patrouille part ensemble vers le parking, dans l'ordre, quand tous sont arrêtés et que le leader l'a annoncé.
-- Les 50 kt, les 700 m et les 45 m sont des choix de l'app, à valider.
+- **L'attente** se fait sur la bretelle, l'un derrière l'autre (demande de la VEAF). Le leader va jusqu'au bout, et le dernier s'arrête juste après le point d'attente.
+- **À 45°** : chacun s'arrête, puis pivote de 45°, pour éviter le souffle et les cailloux du précédent. Tous tournent du côté du parking : le souffle passe derrière l'extrémité de la piste. De l'autre côté, il irait vers la piste.
+- **L'écart** est de 26 m entre deux avions à l'arrêt. La bretelle du dessin a 75 m entre le point d'attente et le taxiway : à 30 m, le quatrième avion serait encore avant le point d'attente. À quatre, le leader dépasse de 10 m l'axe du taxiway.
+- **Le roulage** : personne ne bouge avant « piste dégagée » et l'annonce du roulage. Chacun s'aligne ensuite à son tour, quand le précédent est à 45 m.
+- Les 50 kt, les 700 m, les 26 m, les 45 m et le côté du pivot sont des choix de l'app, à valider.
 
 | Du toucher à la piste libre | Avant | Avec la sortie tardive |
 |---|---|---|

@@ -2,7 +2,7 @@ import type { OrderData } from '../data/schema'
 import { stallSpeed, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, KT_TO_MS, norm360, onAxis, type Point } from '../sim/geo'
 import { aboveCircuitFt, entryRoute, initialTime, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn } from './arrival'
-import { breakBankDeg, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
+import { breakBankDeg, inCircuit, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
   const parked: Orders = {
@@ -54,26 +54,41 @@ export function halfOfRunway(s: Scenario, who: 'leader' | 'wingman'): Extract<Or
   return { mode: 'line', axis: { ...fromAxis(runway, 0, (who === 'leader' ? -1 : 1) * wingSide(s) * halfM(s)), deg: runway.deg } }
 }
 
-/** Between two aircraft of a flight on the ground, and from the place where they wait to the one where they leave the taxiway. */
-const STAND_M = 45
-const ASIDE_M = 60
+/** Between two aircraft of a flight that taxi, and at the parking. */
+export const STAND_M = 45
+/** They wait on the exit, each one behind the other: from the centre line, the last one, then the leader, at least. */
+const LAST_WAITS_M = 82
+const LEADER_WAITS_M = 140
+/** Between two of them. More would not fit between the holding point and the taxiway for four aircraft. */
+const QUEUE_M = 26
+/** Each one turns by this much there: nobody is in the blast of the one before, nor in the stones it throws. */
+const QUEUE_DEG = 45
+
+/** Room to turn from the exit into the taxiway. */
+const JOINS_M = 20
 
 /** The way there along the taxiway, from the apron or from an exit of the runway. `place`: in a flight, the leader is the first one. */
-export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData, { do: 'taxi' }>['to'], rank = 1): Point[] {
+export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData, { do: 'taxi' }>['to'], rank = 1): Extract<Orders['lateral'], { mode: 'path' }> {
   const place = places(s)
   const { along } = onAxis(s.world.runway, state)
   const taxiwayM = s.exercise.ground?.value.taxiwayM ?? 0
-  const start = [{ x: state.x, y: state.y }, place.at(along, taxiwayM)]
+  const here = { x: state.x, y: state.y }
+  const start = [here, place.at(along, taxiwayM)]
   const middle = s.runwayLengthM / 2
   /** Where they come from. */
   const side = along < middle ? -1 : 1
   if (to === 'parking') {
     const beside = (p: Point) => fromAxis({ ...p, deg: s.world.runway.deg }, side * (rank - 1) * STAND_M, 0)
-    return [...start, beside(place.parkingTurn), beside(place.parking)]
+    // Who waited at the end of the exit is already on the taxiway, or almost.
+    const there = Math.abs(inCircuit(s, state).out) > taxiwayM - JOINS_M ? [here, place.at(along - side * 2 * JOINS_M, taxiwayM)] : start
+    return { mode: 'path', points: [...there, beside(place.parkingTurn), beside(place.parking)] }
   }
-  // In a queue towards the parking, in order: each one leaves the room for those who come behind.
-  if (to === 'aside') return [...start, place.at(along - side * (ASIDE_M + (s.wingmen + 1 - rank) * STAND_M), taxiwayM)]
-  return to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd]
+  // One behind the other on the exit, the leader first. All turned to the side of the parking: behind them is the end of the runway, not the runway.
+  if (to === 'aside') {
+    const outM = Math.max(LEADER_WAITS_M, LAST_WAITS_M + s.wingmen * QUEUE_M) - (rank - 1) * QUEUE_M
+    return { mode: 'path', points: [here, place.at(along, outM)], standDeg: norm360(s.world.runway.deg + s.apronSign * (90 + side * QUEUE_DEG)) }
+  }
+  return { mode: 'path', points: to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd] }
 }
 
 /** On its way back to the initial point, above the circuit: nobody follows this aircraft to the runway. */
@@ -108,7 +123,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'hold':
       return { ...before, power: 'speed', speedKt: 0 }
     case 'taxi':
-      return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: { mode: 'path', points: taxiPath(s, state, order.to) } }
+      return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: taxiPath(s, state, order.to) }
     case 'lineUp':
       return { ...before, power: 'speed', speedKt: 6, lateral: legOrder(s, 'upwind') }
     case 'takeoff':

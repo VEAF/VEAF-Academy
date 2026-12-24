@@ -4,7 +4,7 @@ import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
-import { circuitGivesRunway, stepAt, stepBack, textsAt } from '../exercise/route'
+import { circuitGivesRunway, hasWeather, stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
@@ -138,6 +138,7 @@ const liveSaid = computed(() => session.value.said)
 const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value, said: liveSaid.value }, liveStep.value, liveCount.value))
 /** Time goes too fast here to hear the others: their calls are there to read, and to hear on demand. */
 const log = computed(() => view.value.log)
+const weather = computed(() => hasWeather(s, log.value))
 const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
@@ -222,7 +223,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
@@ -238,7 +239,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
           ></li>
         </ol>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :told="weather" />
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">

@@ -34,12 +34,12 @@ const LEAVING_S = 10
 const ENTRY_S = 5
 /** An arrival this close to the downwind leg is on its way down: it does not wait any more. */
 const COMMITTED_S = 60
-/** From the turn to the base leg to the last turn, measured in flight: 43 to 50 seconds. */
+/** From the turn to the base leg to the last turn, measured in flight. */
 const BASE_S = 43
 /** The others look at who is on the leg this long before they turn to it. */
 const LOOK_S = 1
 /** They see an arrival from further: its wide turn ends where they are about to turn. */
-const LOOK_ARRIVAL_S = 15
+const LOOK_ARRIVAL_S = 26
 
 const whereIs = (s: Scenario, flight: FlightState): Where =>
   flight.onGround ? 'runway' : (legNow(s, flight) ?? (onCrosswind(s, flight) ? 'crosswind' : 'upwind'))
@@ -55,7 +55,7 @@ function turnLeft(s: Scenario, flight: FlightState): number {
 /** Seconds before an aircraft turns to this leg, from the one before. */
 function beforeTurn(s: Scenario, leg: SharedLeg, flight: FlightState): number {
   const here = inPlace(flight)
-  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - lead(s, here) - inCircuit(s, here).out, 0)
+  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - lead(here, s.aircraft.circuitBankDeg.value) - inCircuit(s, here).out, 0)
   return turnLeft(s, flight) + m / speedOf(flight)
 }
 
@@ -80,9 +80,10 @@ function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: 
  * final. With the metres flown along the downwind leg in between, this tells where they will be, and when.
  */
 const BREAK_S = 40
-/** At least: in a light wind, it takes five seconds less than in a strong one. */
+/** From there to the runway line. */
 const LAST_TURN_S = 37
-const SHORT_FINAL_S = 48
+/** Then to the touchdown: 66 seconds in a light wind, 79 seconds in 15 kt. */
+const SHORT_FINAL_S = 70
 /** The turn of another aircraft is known to that many seconds. */
 const LOOKED_S = 2
 
@@ -112,7 +113,7 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
 }
 
 /**
- * Who is about to use this place, if anybody. The runway belongs to an aircraft from its call on the base leg until
+ * Who is about to use this place, if anybody. The runway belongs to an aircraft from its turn to the base leg until
  * it is airborne. A leg belongs to who is on it. An arrival looks at who gets to the downwind leg before it.
  */
 export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Orders, detours?: readonly Detour[]): Blocker | undefined {
@@ -135,9 +136,11 @@ export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Ord
     case 'break':
       return named(onShortCircuit(s, state, detours))
     case 'runway':
-      return named(lappingAt(s, state.t, detours).find(({ flight, lastStep }) => {
-        const last = lastStep && s.exercise.steps.find((x) => x.id === lastStep)!.calls![0]!.opens
-        return flight.onGround || last === 'baseStarted' || last === 'finalRollOut'
+      return named(lappingAt(s, state.t, detours).find(({ flight, detour }) => {
+        if (flight.onGround) return true
+        if (detour === 'goAround' || detour === 'delay') return false
+        const leg = legNow(s, flight)
+        return leg === 'base' || leg === 'final' || (leg === 'downwind' && beforeBase(s, flight) === 0)
       }))
   }
 }

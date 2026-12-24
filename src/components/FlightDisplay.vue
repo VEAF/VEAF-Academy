@@ -21,6 +21,8 @@ const props = defineProps<{
   route: Route
   circuit: Point[]
   showCircuit: boolean
+  /** The pilot may see the weather. */
+  weather: boolean
   /** The approach chart is shown. */
   approach: boolean
   mistakeFrom?: number
@@ -68,7 +70,7 @@ const others = computed((): (OtherNow & { label?: string })[] => [
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
           :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-          :show-circuit="showCircuit" :others="others" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
+          :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
         />
       </div>
       <!-- Its line stays there without the chart: the height of the map would change, and move it. -->

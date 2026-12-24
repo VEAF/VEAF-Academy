@@ -2,7 +2,7 @@
  * Runs an exercise step by step. Everything here is a pure function of the session: no clock, no Vue,
  * no randomness. The interface calls `tick` as time goes by, and the other functions on a click.
  */
-import type { EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
+import type { Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
@@ -89,7 +89,7 @@ export interface Session extends Announced {
   orders: Orders
   trail: TrailPoint[]
   /** Orders to give when the aircraft gets there. */
-  pending?: { at: EventName; orders: OrderData[] }
+  pending?: Later
   /** Index in the radio lines of the step: the line being worked on. */
   lineIndex: number
   /** While a mistake is shown or explained. */
@@ -105,11 +105,12 @@ const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, 
 
 /**
  * The lines of a step. The pilot chooses in the first message: a later chance to do it is only for the real
- * time. A message that asks for more time is there when the place is taken: `intent` says it.
+ * time. A message that asks for more time is there when the place is taken: `intent` says it. So are the lines
+ * that are left out: see `unless`.
  */
 export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: string | null): RadioLine[] {
   const waits = intent !== undefined && waitingIntent(s, route[stepIndex]!) === intent
-  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => x.who === 'tower' || !x.optional || waits)
+  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => (!x.unless || x.unless !== intent) && (x.who === 'tower' || !x.optional || waits))
 }
 
 export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
@@ -152,7 +153,7 @@ function settle(s: Scenario, session: Session): Session {
   if (session.phase !== 'flying') return session
   if (session.pending && reached(s, session.flight, session.orders, session.pending.at)) {
     const orders = giveOrders(s, session.flight, session.orders, session.pending.orders)
-    session = { ...session, orders, pending: undefined }
+    session = { ...session, orders, pending: session.pending.then }
   }
   const step = currentStep(s, session)
   if (session.next === 'end') {

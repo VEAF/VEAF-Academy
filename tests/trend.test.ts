@@ -7,7 +7,7 @@ import type { FlightState, Orders } from '../src/sim/flight'
 import { targetsOf, trendsOf } from '../src/sim/trend'
 
 const s = loadScenario('auto-information', undefined, { start: 'arrival', weatherKnown: true, others: [] })
-const state: FlightState = { x: 0, y: 0, t: 10, altitudeFt: 2000, headingDeg: 90, speedKt: 200, verticalFpm: 0, flapsDeg: 0, gearDown: false, onGround: false }
+const state: FlightState = { x: 0, y: 0, t: 10, altitudeFt: 2000, headingDeg: 90, speedKt: 200, verticalFpm: 0, flapsDeg: 0, gearDown: false, speedBrake: 0, onGround: false }
 const orders = (other: Partial<Orders> = {}): Orders => ({ ...startOrders(s), power: 'speed', speedKt: 200, lateral: { mode: 'heading', deg: 90 }, vertical: { mode: 'altitude', ft: 2000, fpm: 1000 }, ...other })
 const trends = (other: Partial<Orders>, now: Partial<FlightState> = {}) => trendsOf({ ...state, ...now }, orders(other), s.world)
 
@@ -40,5 +40,5 @@ it('a lesson that explains a descent shows it, although nothing moves', () => {
   const flown = lessonScenario(lesson)
   const { session, orders: next } = cardsOf(lesson, flown, lessonFilm(lesson, flown)).find((x) => x.pause.title === 'Descendre')!
   expect(trendsOf(session.flight, next, flown.world).altitude).toBe(-1)
-  expect(targetsOf(session.flight, next, flown.world).altitudeFt).toBe(1060)
+  expect(targetsOf(session.flight, next, flown.world).altitudeFt).toBe(1000)
 })

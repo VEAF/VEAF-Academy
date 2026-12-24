@@ -56,7 +56,7 @@ const cases: Record<SlipKind, () => Scenario> = {
   runway: () => flight('07', visit('takeoff')),
   final: () => flight('07', visit('holding')),
   wrongRunway: () => flight('07', { calls: [{ runway: true, turn: false }] }, lapping(1, 15)),
-  turn: () => flight('07', { calls: [{ runway: false, turn: true }] }, lapping(0, 75)),
+  turn: () => flight('07', { calls: [{ runway: false, turn: true }] }, lapping(0, 90)),
 }
 /** Up to the moment when the pilot can answer it. */
 const upTo = (kind: SlipKind) => {
@@ -307,9 +307,11 @@ describe('time', () => {
     }
   }, 30_000)
   it('lets who finds the pilot on the runway go around by itself, while it is fast', () => {
-    const s = flight('07', { calls: never }, lapping(1, 123))
+    const s = flight('07', { calls: never }, lapping(1, 146))
     let x = fly(s, { until: (y) => y.flight.t > 125 && !y.onAir && readyToTalk(s, y) })
-    for (let i = 0; i < 200; i++) x = tickLive(s, x)
+    for (let i = 0; i < 280; i++) x = tickLive(s, x)
+    x = fly(s, { until: (y) => y.stepIndex > 2 && !y.onAir && readyToTalk(s, y) }, x)
+    for (let i = 0; i < 100; i++) x = tickLive(s, x)
     while (x.flight.t < 420) {
       if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x, true) : tickLive(s, x, true)
       else if (readyToTalk(s, x)) x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'stop', turnNow(s, lineNow(s, x), x.flight, x.detours)))
@@ -392,13 +394,13 @@ describe('the other aircraft', () => {
 
   /** The one who flies laps gets to the final while the pilot is on the runway, though nothing was drawn. */
   const natural = () => {
-    const s = flight('07', { calls: never }, lapping(1, 123))
-    // The pilot lines up just before the other one calls the base leg, then takes their time.
+    const s = flight('07', { calls: never }, lapping(1, 146))
+    // The pilot lines up before the other one turns to its base leg, then takes their time: they are still rolling.
     let x = fly(s, { until: (y) => y.flight.t > 125 && !y.onAir && readyToTalk(s, y) })
-    for (let i = 0; i < 200; i++) x = tickLive(s, x)
+    for (let i = 0; i < 280; i++) x = tickLive(s, x)
     x = fly(s, { until: (y) => y.slip?.openT !== undefined && !y.onAir }, x)
     expect(x.slip).toMatchObject({ kind: 'runway', callsign: 'Bengal' })
-    expect(x.slip!.lenient).toBeUndefined()
+    expect(x.slip!.lenient).toBe(true)
     return { s, x }
   }
   it('is told too when nothing was drawn, then flies another lap', () => {
@@ -406,8 +408,10 @@ describe('the other aircraft', () => {
     const after = (answer: Answer) => fly(s, { answer, until: (y) => y.slips.length > 0 && y.flight.t > x.flight.t + 120 }, x)
     for (const answer of [right, silent]) {
       const y = after(answer)
-      expect(y.log.filter((l) => l.callsign === 'Bengal').at(-1)!.text).toContain('je remets les gaz')
-      expect(othersAt(s, y.flight.t, y.detours).every((o) => o.detour === 'goAround' && o.laps)).toBe(true)
+      // Nobody is blamed for saying nothing: the runway is free before the other one gets there.
+      expect(y.faults).toEqual([])
+      expect(y.log.filter((l) => l.callsign === 'Bengal').some((l) => l.text.includes('je remets les gaz'))).toBe(answer === right)
+      if (answer === right) expect(othersAt(s, y.flight.t, y.detours).every((o) => o.detour === 'goAround' && o.laps)).toBe(true)
       expect(closest(s, answer, 0, x)).toBeGreaterThan(NM)
     }
   })
@@ -437,7 +441,7 @@ describe('the other aircraft', () => {
 describe('the radio log', () => {
   it('opens with where everybody is: the last call of each one before the beginning, and nothing without the weather', () => {
     // Three seconds after its call on the final, then nothing before « airborne ».
-    const s = flight('25', { calls: never }, lapping(0, 182.5))
+    const s = flight('25', { calls: never }, lapping(0, 182))
     const x = startLive(s)
     expect(x.log).toMatchObject([{ who: 'other', callsign: 'Bengal', text: expect.stringContaining(', finale 25'), passed: false }])
     expect(x.log[0]!.t).toBeCloseTo(-3, 0)
@@ -451,9 +455,9 @@ describe('the radio log', () => {
     // Going back to the first moment gives it too.
     const film = liveFilm.record(liveFilm.record([], x), tickLive(s, x))
     expect(liveFilm.resumeFrom(film, 0).at(-1)!.session.log).toEqual(x.log)
-    const two = flight('25', undefined, [...lapping(0, 182.5), { callsign: callsign('Nitro'), before: { call: 0, s: 20 } }])
+    const two = flight('25', undefined, [...lapping(0, 182), { callsign: callsign('Nitro'), before: { call: 0, s: 20 } }])
     expect(startLive(two).log.map((l) => l.callsign)).toEqual(['Nitro', 'Bengal'])
-    expect(startLive(flight('25', undefined, lapping(0, 182.5), { start: 'arrival', from: 'south', weatherKnown: false })).log).toEqual([])
+    expect(startLive(flight('25', undefined, lapping(0, 182), { start: 'arrival', from: 'south', weatherKnown: false })).log).toEqual([])
     expect(startLive(flight('25', undefined)).log).toEqual([])
   })
   const refused = (x: LiveSession) => x.log.filter((l) => isRefused(x, l)).map((l) => l.text)

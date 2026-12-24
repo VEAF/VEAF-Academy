@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { directions } from '../src/exercise/arrival'
-import { MOST_CHOICES, offeredAt } from '../src/exercise/direction'
+import { MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
 import { compose, dueIntent, flyLiveOn, labels, lineNow, lineOver, readyToTalk, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { HOLDING_POINT_M, breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, places, runwayDirections, startState, wingmenOf, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import { reached } from '../src/exercise/events'
@@ -112,7 +112,7 @@ describe('a break', () => {
         const step = idOf(s, x)
         const { along, out } = inCircuit(s, x.flight)
         const ft = heightFt(x.flight, s.world)
-        if (step === 'initial' || step === 'break') expect(Math.abs(ft - 1500)).toBeLessThan(20)
+        if (step === 'initial' || step === 'break') expect(Math.abs(x.flight.altitudeFt - 1500)).toBeLessThan(20)
         if (step === 'short-downwind' || step === 'last-turn') farthest = Math.max(farthest, out)
         if (step === 'short-turn') expect(x.orders.bankDeg).toBeUndefined()
         if (step === 'short-turn' && Math.abs(turnTo(s.world.runway.deg, x.flight.headingDeg)) < 5 && Math.abs(out) < 60) level ??= { nm: (TOUCHDOWN_M - along) / NM_TO_M, ft }
@@ -122,10 +122,10 @@ describe('a break', () => {
       // 1.5 to 2 NM on the drawing of the VEAF, 1.7 here.
       expect(farthest / NM_TO_M).toBeGreaterThan(1.55)
       expect(farthest / NM_TO_M).toBeLessThan(1.75)
-      // About 1 NM and 300 ft.
-      expect(level!.nm).toBeGreaterThan(0.75)
-      expect(level!.nm).toBeLessThan(1.2)
-      expect(Math.abs(level!.ft - 300)).toBeLessThan(40)
+      // The turn begins with the threshold 45° behind. It ends on the usual slope, further than the 1 NM and 300 ft of the AFMAN.
+      expect(level!.nm).toBeGreaterThan(1.25)
+      expect(level!.nm).toBeLessThan(1.55)
+      expect(Math.abs((Math.atan2(level!.ft * FT_TO_M, level!.nm * NM_TO_M) * 180) / Math.PI - 3)).toBeLessThan(0.2)
       // Alone, the runway is free as soon as the pilot is out of it.
       expect(end.log.slice(1).map((x) => x.text)).toEqual([
         `Kobuleti, Archer, initial ${runway}, pour un break main ${runway === '07' ? 'droite' : 'gauche'}.`,
@@ -452,8 +452,8 @@ describe('what the pilot may say', () => {
       for (const step of ['arrival', 'to-point', 'overhead', ...BREAK]) for (const line of s.texts.steps[step]!.radio ?? []) {
         if (line.who !== 'pilot') continue
         const offered = offeredAt(s, line, startState(s))
-        for (const list of [labels(s, offered), sentences(s, offered).map((x) => x.text)]) {
-          expect(list.length, `${step}: ${list.join(' | ')}`).toBeLessThanOrEqual(MOST_CHOICES)
+        for (const [most, list] of [[mostLabels(offered), labels(s, offered)], [MOST_CHOICES, sentences(s, offered).map((x) => x.text)]] as const) {
+          expect(list.length, `${step}: ${list.join(' | ')}`).toBeLessThanOrEqual(most)
           expect(new Set(list).size).toBe(list.length)
         }
       }

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { liveFilm, marksOf, retryIndex, places, type Moment } from '../src/exercise/history'
 import {
-  compose, cutShort, flyFor, flyLiveOn, isRefused, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, silentS, speak, startLive, tickLive, timeRate,
+  compose, cutShort, flyFor, flyLiveOn, isRefused, labels, lineOver, nextMessage, pilotLine, results, rightMessage, rightMessages, script, sentences, silentS, speak, startLive, tickLive, timeRate,
   type LiveSession, type Message,
 } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
+import { hasWeather } from '../src/exercise/route'
 import { loadScenario } from '../src/exercise/scenario'
 import { warnings } from '../src/sim/flight'
 
@@ -39,22 +40,23 @@ const kinds = (session: LiveSession) => session.faults.map((f) => f.kind)
 describe('a circuit without a mistake', () => {
   const end = flyLiveOn(s, startLive(s))
 
-  it('ends on the taxiway, every message passed', () => {
+  it('ends at the parking, every message passed', () => {
     expect(end.phase).toBe('finished')
     expect(end.faults).toEqual([])
-    expect(results(s, end)).toHaveLength(10)
+    expect(results(s, end)).toHaveLength(14)
     expect(end.log.map((x) => x.line)).toEqual(lines.map((_, i) => i))
   })
   it('flies the same path as the step-by-step mode', () => {
     const track = (trail: LiveSession['trail']) => trail.at(-1)!.distance
     expect(Math.abs(track(end.trail) - track(flyPerfectly(s).trail))).toBeLessThan(60)
   })
-  it('never breaks a limit, and never stops once it rolls', () => {
+  it('never breaks a limit, and never stops between the take-off and the exit of the runway', () => {
     let rolling = false
-    flyLiveOn(s, startLive(s), ({ flight }) => {
+    flyLiveOn(s, startLive(s), ({ flight, route, stepIndex }) => {
       expect(warnings(flight, s.world.performance)).toEqual([])
-      if (flight.speedKt > 0) rolling = true
-      if (rolling) expect(flight.speedKt).toBeGreaterThan(0)
+      const { id } = s.exercise.steps[route[stepIndex]!]!
+      rolling = id !== 'taxi-back' && (rolling || (id === 'take-off' && flight.speedKt > 10))
+      if (rolling && id !== 'landing') expect(flight.speedKt).toBeGreaterThan(0)
     })
   })
   it('leaves room to answer: each exchange can end before the next one, even at the last moment', () => {
@@ -155,21 +157,91 @@ describe('clearances', () => {
     expect(flyLiveOn(s, speak(s, session, final, right(final))).phase).toBe('finished')
   })
   it('lands with a clearance that was not read back', () => {
-    const session = wait(due(messageOf('final', 1)), () => false)
-    expect(session.phase).toBe('finished')
-    expect(session.flight.onGround).toBe(true)
+    const session = wait(due(messageOf('final', 1)), (x) => x.flight.onGround)
+    expect(session.phase).toBe('flying')
+  })
+  it('does not go to the parking without a clearance', () => {
+    const session = wait(due(messageOf('landing')), () => false)
+    expect(session.phase).toBe('stopped')
+    expect(s.exercise.steps[session.stepIndex]!.id).toBe('landing')
+    expect(kinds(session)).toEqual(['late'])
+    // The clearance that was not read back is enough.
+    expect(wait(due(messageOf('landing', 1)), () => false).phase).toBe('finished')
   })
   it('stays at the holding point without a clearance to take off, then stops', () => {
-    const session = wait(startLive(s), () => false)
+    const before = due(messageOf('holding-point'))
+    const session = wait(before, () => false)
     expect(session.phase).toBe('stopped')
     expect(session.flight.speedKt).toBe(0)
-    expect(session.flight.t).toBeCloseTo(120, 0)
+    // The message is right a little before the aircraft stops there.
+    expect(session.flight.t - before.flight.t).toBeGreaterThan(120)
+    expect(session.flight.t - before.flight.t).toBeLessThan(150)
+  })
+  it.each([0, 1])('stays at the parking without a clearance to taxi, then stops (message %d)', (nth) => {
+    const before = due(messageOf('contact', nth))
+    const session = wait(before, () => false)
+    expect(session.phase).toBe('stopped')
+    expect(session.flight).toMatchObject({ x: before.flight.x, y: before.flight.y })
+    expect(session.flight.t - before.flight.t).toBeCloseTo(120, 0)
   })
   it('takes off after the time to answer when the clearance was not read back', () => {
     const answer = messageOf('take-off')
     const session = wait(due(answer), (x) => x.late)
     expect(session.flight.speedKt).toBeLessThan(1)
     expect(wait(session, (x) => !x.flight.onGround).phase).toBe('flying')
+  })
+})
+
+describe('at the parking', () => {
+  const contact = messageOf('contact')
+  const request = messageOf('contact', 1)
+  const readback = messageOf('contact', 2)
+
+  it('takes the first contact and the request in one message: the tower then answers both', () => {
+    const [plain, all] = rightMessages(s, pilotLine(s, contact))
+    expect(plain!.text).toBe('Kutaisi Tour, Archer, bonjour.')
+    expect(all!.text).toBe('Kutaisi Tour, Archer, bonjour, un A-10 au parking, pour un tour de piste, demande roulage.')
+    let session = speak(s, startLive(s), contact, all!)
+    expect(nextMessage(s, session)).toBe(readback)
+    session = wait(session, (x) => x.lineIndex === readback && x.openSinceT !== undefined)
+    expect(session.log.map((x) => x.line)).toEqual([contact, readback - 1])
+    const end = flyLiveOn(s, session)
+    expect(end.faults).toEqual([])
+    expect(results(s, end).map((x) => x.line)).not.toContain(request)
+    expect(results(s, end)).toHaveLength(13)
+  })
+  it('hides the weather until the tower gives it', () => {
+    const before = due(request)
+    expect(hasWeather(s, before.log)).toBe(false)
+    expect(before.log.map((x) => x.text).join()).not.toMatch(/07|070|1013/)
+    expect(hasWeather(s, due(readback).log)).toBe(true)
+    expect(s.texts.intro.map(s.interpolate).join()).not.toMatch(/07|070|1013/)
+    const { situation, question, options } = s.texts.steps.contact!
+    expect(s.interpolate([situation, question, ...Object.values(options).flatMap((x) => [x.text, x.explain])].join())).not.toMatch(/07|070|1013/)
+    for (const line of [contact, request].map((x) => pilotLine(s, x))) {
+      expect([...labels(s, line), ...sentences(s, line).map((x) => x.text)].join()).not.toMatch(/07|070|1013/)
+    }
+    expect(hasWeather(loadScenario('auto-information'), [])).toBe(true)
+  })
+  it('wants the runway and the QNH in the read-back, not the wind', () => {
+    const line = pilotLine(s, readback)
+    const [taxi, qnh, ready, callsign, otherRunway] = labels(s, line) as [string, string, string, string, string]
+    const wind = 'vent 070 degrés 8 nœuds'
+    expect(labels(s, line)).toContain(wind)
+    expect(right(readback).text).toBe("Je roule point d'attente piste 07, QNH 1013, je rappelle prêt, Archer.")
+    expect(compose(s, line, [taxi, qnh, ready, callsign])).toEqual(right(readback))
+    expect(compose(s, line, [taxi, qnh, callsign])).toEqual({ text: "Je roule point d'attente piste 07, QNH 1013, Archer.", parts: [taxi, qnh, callsign] })
+    const useless = compose(s, line, [taxi, wind, qnh, callsign])
+    expect(useless).toMatchObject({ text: "Je roule point d'attente piste 07, vent 070 degrés 8 nœuds, QNH 1013, Archer.", parts: [taxi, wind, qnh, callsign] })
+    expect(useless.problems).toBeUndefined()
+    expect(useless.advice).toMatch(/inutile/)
+    expect(compose(s, line, [taxi, ready, callsign]).problems).toMatchObject({ missing: ['QNH'], whys: [expect.stringContaining('QNH')] })
+    expect(compose(s, line, [otherRunway, qnh, callsign]).problems).toMatchObject({ missing: [], whys: [expect.stringContaining('piste 07')] })
+    // With the wind, what is wrong stays wrong.
+    expect(compose(s, line, [taxi, wind, callsign])).toMatchObject({ problems: { missing: ['QNH'] } })
+    const passed = speak(s, due(readback), readback, useless)
+    expect(passed.onAir).toMatchObject({ passed: true, text: useless.text })
+    expect(passed.faults).toEqual([])
   })
 })
 
@@ -326,13 +398,13 @@ describe('the film', () => {
     expect(kinds(end)).toEqual(['late'])
   })
   it('has a mark for each message, and only a red one for a message in error', () => {
-    const first = messageOf('holding-point')
-    const right = marksOf(film, () => false).filter((x) => x.kind !== 'error')
-    expect(right.map((x) => x.said!.text)).toEqual(film.at(-1)!.session.log.map((x) => x.text))
-    expect(new Set(right.map((x) => x.kind))).toEqual(new Set(['sent', 'received']))
-    const bad = recorded(startLive(s), (i) => (i === first ? wrong(i) : undefined))
+    const first = messageOf('contact', 1)
+    const passed = marksOf(film, () => false).filter((x) => x.kind !== 'error')
+    expect(passed.map((x) => x.said!.text)).toEqual(film.at(-1)!.session.log.map((x) => x.text))
+    expect(new Set(passed.map((x) => x.kind))).toEqual(new Set(['sent', 'received']))
+    const bad = recorded(startLive(s), (i) => (i === first ? wrong(i) : i < first ? right(i) : undefined))
     const marks = marksOf(bad, (x) => isRefused(bad.at(-1)!.session, x))
-    expect(marks.map((x) => [x.kind, x.said?.text])).toEqual([['error', wrong(first).text]])
+    expect(marks.flatMap((x) => (x.kind === 'error' && x.said ? [x.said.text] : []))).toEqual([wrong(first).text])
   })
   it('shows the rest without a mistake, and tells what the app said', () => {
     const whole = liveFilm.toTheEnd(s, film.slice(0, 20))

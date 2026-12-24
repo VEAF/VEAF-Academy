@@ -23,9 +23,11 @@ const props = defineProps<{
   mistakeFrom?: number
   /** What a lesson points at: one point for a place, two for a leg. */
   marked?: Point[]
-  /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
+  /** The corners around the circuit: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
+  /** The pilot may see the weather. When they read it in a message, only the windsock is drawn. */
+  weather: boolean
   /** `label`: written instead of the callsign. */
   others: (OtherNow & { label?: string })[]
   /** The pilot is, or has been, above the airfield. */
@@ -194,7 +196,7 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
     </template>
 
     <!-- When the pilot has to read the weather, the chart does not do it for them. -->
-    <div v-if="!s.conditions || windsock" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
+    <div v-if="s.conditions ? windsock : weather" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
       <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">
         <path
           d="M0 -9 V9 M-4 4 L0 9 L4 4" class="fill-none stroke-ink" stroke-width="2"

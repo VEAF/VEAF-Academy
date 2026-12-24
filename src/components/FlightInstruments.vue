@@ -53,6 +53,10 @@ const flaps = computed(() => {
   const { flapsDeg } = props.flight
   return flapsDeg < 0.5 ? ui.band.flapsUp : (flapsName(aircraft, flapsDeg) ?? `${Math.round(flapsDeg)}°`)
 })
+const brakes = computed(() => {
+  const { speedBrake } = props.flight
+  return speedBrake < 0.01 ? ui.band.brakesIn : speedBrake > 0.99 ? ui.band.brakesOut : `${Math.round(100 * speedBrake)} %`
+})
 
 // --- What changes draws the eye ------------------------------------------------------------------
 const trends = computed(() => trendsOf(props.flight, props.orders, props.scenario.world))
@@ -69,7 +73,7 @@ const aims = computed(() => {
 const LIT_MS = 4000
 /** More than that between two pictures: the time bar moved, not the pilot. */
 const JUMP_S = 2
-const lit = reactive({ gear: false, flaps: false })
+const lit = reactive({ gear: false, flaps: false, brakes: false })
 const timers: Partial<Record<keyof typeof lit, number>> = {}
 function light(what: keyof typeof lit) {
   lit[what] = true
@@ -80,6 +84,7 @@ watch(() => props.flight, (now, before) => {
   if (Math.abs(now.t - before.t) > JUMP_S) return
   if (now.gearDown !== before.gearDown) light('gear')
   if (now.flapsDeg !== before.flapsDeg) light('flaps')
+  if (now.speedBrake !== before.speedBrake) light('brakes')
 })
 onBeforeUnmount(() => Object.values(timers).forEach(clearTimeout))
 const alerts = computed(() => warnings(props.flight, props.scenario.world.performance))
@@ -152,6 +157,10 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
             </span>
             {{ flaps }}
           </dd>
+        </div>
+        <div v-if="aircraft.speedBrakes" class="lamp" :class="lit.brakes && 'lamp-moving'">
+          <dt class="text-[#b9cbdb]">{{ ui.band.brakes }}</dt>
+          <dd>{{ brakes }}</dd>
         </div>
       </dl>
     </div>

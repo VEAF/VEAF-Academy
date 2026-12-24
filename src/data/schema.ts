@@ -63,13 +63,16 @@ export const aircraftSchema = z.strictObject({
       z.strictObject({ type: z.literal('retractable'), maxKt: positive }),
     ]),
   ),
+  /** The most in the slow turns: to the base leg, and to the final. */
   bankDeg: sourced(positive),
+  /** In the fast turns of the circuit: to the crosswind leg, and to the downwind leg. */
+  circuitBankDeg: sourced(positive),
   /** The half turn above the runway: how far its downwind leg is. The bank follows from it, and from the speed of the arrival. */
   breakTurn: sourced(z.strictObject({ spacingM: positive })).optional(),
   /** Height above the ground from the initial point to the end of the break. */
   initialHeightFt: sourced(positive).optional(),
-  /** After a break, the base leg and the final are one turn. Where it ends: from the place where the wheels touch, and above the ground. */
-  lastTurn: sourced(z.strictObject({ finalNm: positive, finalHeightFt: positive })).optional(),
+  /** How far the speed brakes are open, from 0 to 1. Everywhere else, they are closed. */
+  speedBrakes: z.strictObject({ final: sourced(z.number().min(0).max(1)), rollOut: sourced(z.number().min(0).max(1)) }).optional(),
   /** Between two aircraft of a flight, when the second one touches the runway. */
   landingGapFt: sourced(positive).optional(),
   phases: z.strictObject({
@@ -107,7 +110,11 @@ export const airfieldSchema = z.strictObject({
       ends: z.tuple([latLon.extend({ name: text }), latLon.extend({ name: text })]),
     }),
   ),
-  circuits: z.record(text, sourced(z.strictObject({ side }))),
+  /**
+   * `turnM`: only where the chart gives it. The turn to the base leg, or the last turn after a break, then begins that far
+   * before the threshold. Otherwise, it begins once the threshold is 45° behind.
+   */
+  circuits: z.record(text, sourced(z.strictObject({ side, turnM: positive.optional() }))),
   patternHeightFt: sourced(positive),
   downwindSpacingM: sourced(positive),
   /** Limit of the control zone on the chart, seen from above. */
@@ -171,11 +178,15 @@ export const eventNames = [
   'crosswindTurn',
   'crosswindEstablished',
   'downwindTurn',
-  /** In the turn to the downwind leg, a few seconds before its end. */
-  'nearDownwind',
   'downwindJoined',
+  /** Out of the turn, wings almost level: a pilot calls this leg. */
+  'downwindLevel',
   'midDownwind',
   'abeamThreshold',
+  /** On the downwind leg: from here, the aircraft has just the time to be slow, gear and flaps down, before the base leg. */
+  'slowDown',
+  /** Slow enough for the gear. */
+  'gearSpeed',
   /** Slow enough for the flaps of the approach. */
   'flapSpeed',
   /** A few seconds before the turn to the base leg. */
@@ -183,13 +194,14 @@ export const eventNames = [
   'baseTurn',
   /** Turning from the downwind leg to the base leg, or on it. */
   'baseStarted',
-  'baseJoined',
+  /** Out of the turn, wings almost level: a pilot calls this leg. */
+  'baseLevel',
   'baseEstablished',
   'finalTurn',
-  /** In the last turn, a few seconds before its end. */
-  'nearFinal',
-  /** Rolling out of the last turn: a pilot already calls the final. */
+  /** Rolling out of the last turn. */
   'finalRollOut',
+  /** Out of the turn, wings almost level: a pilot calls the final. */
+  'finalLevel',
   /** On the final, where a slope of 3° leads to the runway: time to come down. */
   'descentPoint',
   'finalEstablished',
@@ -198,7 +210,9 @@ export const eventNames = [
   'touchdown',
   /** Slow enough to leave the runway. */
   'landed',
-  /** Rolling, where a flight begins to slow down for the exit at the end of the runway. */
+  /** Rolling: from here, usual braking brings the aircraft to the speed of a taxi at the exit at the end of the runway. */
+  'lastBraking',
+  /** About to turn into that exit. */
   'nearLastExit',
   /** Out of the runway. In a flight: everybody is, and has stopped behind the leader. */
   'readyToTaxi',
@@ -223,8 +237,6 @@ export const eventNames = [
   'entryJudge',
   /** On the same way: from here, the aircraft is at the height of the circuit just in time for the downwind leg. */
   'entryDescent',
-  /** A few seconds before the downwind leg. */
-  'nearEntry',
   'downwindEntry',
   /** A few seconds before it. */
   'nearBaseEntry',
@@ -262,7 +274,7 @@ export const orderSchema = z.discriminatedUnion('do', [
    * The way to this place, clear of the circuit. `entryPoint`, `exitPoint`: the reporting point that the pilot has just
    * announced, then on towards the airfield, or away from it.
    */
-  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain']), /** To the initial point only: when it gets there matters. */ timed: z.literal(true).optional() }),
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain']), /** To the initial point only: when it gets there matters. */ timed: z.literal(true).optional(), /** Then: the rate of the descent on the way. Absent: the one from above the airfield. */ descentFpm: positive.optional() }),
   /**
    * A wide turn, always towards the circuit side, above the circuit. `entry`: up to the beginning of the downwind
    * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.
@@ -283,10 +295,15 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('configure'), phase }),
   z.strictObject({ do: z.literal('flaps'), phase }),
   z.strictObject({ do: z.literal('gear'), phase }),
+  z.strictObject({ do: z.literal('speedBrakes'), phase }),
   z.strictObject({ do: z.literal('speed'), phase }),
   z.strictObject({ do: z.literal('speedFactorOfStall'), factor: positive }),
   /** Height above the circuit height, in feet. */
   z.strictObject({ do: z.literal('climb'), abovePatternFt: z.number() }),
+  /** Above the circuit for the wide turn. Who has looked at the airfield from above stays there. Who comes from outside goes through the limit of the zone at the highest altitude of the arrivals. */
+  z.strictObject({ do: z.literal('stayAbove') }),
+  /** The altitude that the aircraft already has, or is on its way to. */
+  z.strictObject({ do: z.literal('keepAltitude') }),
   /** To the highest altitude of the arrivals and departures of this airfield. */
   z.strictObject({ do: z.literal('climbToTransit') }),
   /**
@@ -309,8 +326,10 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('brake') }),
   /** By the next exit. `last`: by the one at the end of the runway. */
   z.strictObject({ do: z.literal('vacate'), last: z.literal(true).optional() }),
-  /** Down to a fast roll, along the runway: whoever lands behind has more room. */
+  /** Straight on along the runway, without braking yet: whoever lands behind has more room. */
   z.strictObject({ do: z.literal('rollOn') }),
+  /** Then usual braking, down to the speed of a taxi. */
+  z.strictObject({ do: z.literal('slowToTaxi') }),
 ])
 
 /**
@@ -325,6 +344,15 @@ const callSchema = z.strictObject({
   ahead: z.enum(eventNames).optional(),
   closes: z.union([z.strictObject({ at: z.enum(eventNames) }), z.strictObject({ afterS: positive })]),
   ref: refSchema,
+})
+
+/** Orders that wait for their event. Others may follow them. */
+const laterSchema = z.strictObject({
+  at: z.enum(eventNames),
+  orders: z.array(orderSchema).min(1),
+  get then() {
+    return laterSchema.optional()
+  },
 })
 
 /** The places a pilot does not enter while another aircraft is there, or about to be: see `spacing.ts`. */
@@ -413,6 +441,8 @@ export const exerciseSchema = z.strictObject({
       }).optional(),
       /** From above the airfield down to the initial point. */
       descentFpm: positive,
+      /** To look at the airfield: how far it is on the left of the aircraft, which is where the pilot sits. */
+      besideM: positive,
     }),
   ).optional(),
   /** The pilot may lead a flight, on arrival. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. */
@@ -447,6 +477,8 @@ export const exerciseSchema = z.strictObject({
       withinS: positive,
     }),
   ).optional(),
+  /** With a wind that is always the same. The tower gives it: see `givesWeather`. */
+  qnhHpa: sourced(positive).optional(),
   /** The exercise goes on until the aircraft gets there. Absent: it ends with the last message. */
   endsAt: z.enum(eventNames).optional(),
   steps: z
@@ -467,13 +499,13 @@ export const exerciseSchema = z.strictObject({
               correct: z.literal(true).optional(),
               orders: z.array(orderSchema).min(1),
               /** Orders added later, when the aircraft gets there. */
-              then: z.strictObject({ at: z.enum(eventNames), orders: z.array(orderSchema).min(1) }).optional(),
+              then: laterSchema.optional(),
               /** Wrong options only: how long the aircraft flies the mistake, in simulated seconds. */
               showForS: positive.optional(),
             }),
           )
           .min(3)
-          .max(4),
+          .max(5),
         /** When the message is due. Absent when the step has no message. */
         radioAt: z.enum(eventNames).optional(),
         /** One window for each message of the pilot, in the same order. */
@@ -511,7 +543,8 @@ export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', '
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional() }),
+  /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
+  z.strictObject({ role: text, text, spare: z.literal(true).optional(), needed: text.optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */
@@ -535,12 +568,19 @@ const elementSchema = z.union([
 ])
 
 const lineSchema = z.discriminatedUnion('who', [
-  z.strictObject({ who: z.literal('tower'), text, ref: refSchema }),
+  /**
+   * `unless`: the line is left out when the pilot has announced this. `givesWeather`: the tower gives the runway in use,
+   * the wind and the QNH. The app does not show them before.
+   */
+  z.strictObject({ who: z.literal('tower'), text, unless: text.optional(), givesWeather: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
+    unless: text.optional(),
     cue: text,
     /** Real-time mode: when this message is due. Shown after a mistake only. */
     when: text,
+    /** For a leg, called once out of the turn: where, after « une fois ». */
+    once: text.optional(),
     elements: z.array(elementSchema).min(1),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
@@ -548,10 +588,12 @@ const lineSchema = z.discriminatedUnion('who', [
     /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why; `short` then offers the number alone too. */
     turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text, short: z.literal(true).optional() })]).optional(),
     /** One of the elements says where the aircraft is, with {from} or {by}, or {point}: see `direction.ts`. `offered`: how many places the list has. */
-    direction: z.strictObject({ offered: z.union([z.literal(2), z.literal(4)]), why: text }).optional(),
+    direction: z.strictObject({ offered: z.union([z.literal(2), z.literal(4)]), why: text, /** The message also says how far the airfield is, with {minutes}: why another number is wrong. */ minutesWhy: text.optional() }).optional(),
     /** Real-time mode: labels that do not belong in this message. */
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
+    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. */
+    extra: z.array(z.strictObject({ text, why: text })).min(1).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
     optional: z.literal(true).optional(),
     ref: refSchema,
@@ -699,6 +741,7 @@ export type SlipKind = (typeof slipKinds)[number]
 export type Need = (typeof needs)[number]
 export type Direction = 'north' | 'east' | 'south' | 'west'
 export type OrderData = z.infer<typeof orderSchema>
+export type Later = z.infer<typeof laterSchema>
 export type Exercise = z.infer<typeof exerciseSchema>
 export type ExerciseStep = Exercise['steps'][number]
 export type ExerciseTexts = z.infer<typeof exerciseTextsSchema>

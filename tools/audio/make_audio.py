@@ -41,6 +41,11 @@ SEEDS = {
     "08555607b0124215": 5,
     "4296d39dfbc94d23": 4,
     "61355d70985a31ce": 2,
+    # « Archer » said by the tower: the recogniser heard « aqchar ».
+    "df098ea7315d3459": 4,
+    # « QNH » in the read-back, and « zéro sept zéro » in the weather: the clearest of several.
+    "32d5b886a9357694": 3,
+    "723081c96c7ee92f": 5,
 }
 QWEN = [
     "--index", "https://download.pytorch.org/whl/cu128", "--index-strategy", "unsafe-best-match",

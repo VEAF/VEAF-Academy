@@ -14,12 +14,13 @@
     "ref": { "source": "dcs-a10c", "where": "Flaps : MVR 7°, DN 20°, rentrée automatique au-dessus de 185 KIAS", "match": "exact", "note": "La page sur la conception donne 185 à 219 KIAS selon l'altitude. La page sur l'anémomètre donne 200 kt au maximum." }
   },
   "gear": { "value": { "type": "retractable", "maxKt": 200 }, "ref": { "source": "dcs-a10c", "where": "Anémomètre : repère jaune à 200 kt, vitesse maximale de sortie des volets et du train", "match": "exact", "note": "Une autre page du manuel dit de ne sortir le train qu'en dessous de 250 kt. La plus basse des deux est retenue." } },
-  "bankDeg": { "value": 30, "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "exact" } },
+  "bankDeg": { "value": 30, "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "exact", "note": "La VEAF précise que cette limite vaut pour la base, la finale et le dernier virage, à basse vitesse." } },
+  "circuitBankDeg": { "value": 45, "ref": { "toValidate": "Inclinaison choisie pour les virages rapides du circuit, vers le vent traversier et vers le vent arrière. La VEAF les veut plus serrés qu'à 30°, sans donner de valeur." } },
   "breakTurn": {
     "value": { "spacingM": 3150 },
     "ref": {
       "source": "veaf-a10", "where": "Schéma du break : vent arrière à 1,5 ou 2 NM de la piste", "match": "adapted",
-      "note": "1,7 NM, choisi avec la VEAF : assez loin pour un dernier virage à 30° d'inclinaison. L'inclinaison du break est calculée avec cet écart et la vitesse à l'initial."
+      "note": "1,7 NM, choisi avec la VEAF : assez loin pour un dernier virage à 30° d'inclinaison, commencé quand le seuil est à 45° derrière. L'inclinaison du break est calculée avec cet écart et la vitesse à l'initial."
     }
   },
   "initialHeightFt": {
@@ -29,9 +30,9 @@
       "note": "Le manuel DCS donne 2 000 ft. L'AFMAN 11-2A-10C, volume 3, § 3.23.1, renvoie au manuel de l'avion ou aux consignes locales. À Kobuleti, la carte limite les arrivées à 2 000 ft MSL."
     }
   },
-  "lastTurn": {
-    "value": { "finalNm": 1, "finalHeightFt": 300 },
-    "ref": { "source": "afman-a10c", "where": "§ 3.23.5 : ailes à plat en finale vers 300 ft au-dessus du sol, à 1 mile du point de toucher", "match": "exact" }
+  "speedBrakes": {
+    "final": { "value": 0.4, "ref": { "source": "dcs-a10c", "where": "Landing, p. 606, et approches, p. 603 à 606 : aérofreins à 40 % en finale", "match": "exact" } },
+    "rollOut": { "value": 1, "ref": { "toValidate": "Aérofreins grands ouverts au roulage, après le toucher : choix de l'app, à confirmer avec la VEAF." } }
   },
   "landingGapFt": {
     "value": 3000,
@@ -51,8 +52,8 @@
       "ref": { "source": "dcs-a10c", "where": "Circling 360° Landing Approach, p. 605 : 250 à 300 KIAS à l'initial", "match": "exact", "note": "La VEAF vole l'initial à 240 ou 250 kt." }
     },
     "downwind": {
-      "value": { "speedKt": 200, "flapsDeg": 0, "gearDown": false },
-      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 200 kt en début de vent arrière", "match": "exact" }
+      "value": { "speedKt": 220, "flapsDeg": 0, "gearDown": false },
+      "ref": { "toValidate": "Décision de la VEAF, sans document publié : 220 kt, la vitesse de manœuvre de l'avion, pour ne pas ralentir ceux qui suivent. Le manuel DCS donne 200 à 250 kt en vent arrière." }
     },
     "approach": {
       "value": { "speedKt": 180, "flapsDeg": 7, "gearDown": true },

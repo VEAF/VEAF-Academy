@@ -7,7 +7,7 @@ import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
-import { circuitGivesRunway, knowsRunway, stepAfter, stepBack } from '../exercise/route'
+import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
@@ -224,7 +224,10 @@ function send(message = draft.value?.message) {
     session.value = engine.reply(s, session.value, message as Reply)
     if (!props.exam) advice.value = session.value.slip?.advice
   }
-  else if (index !== undefined) session.value = engine.speak(s, session.value, index, message)
+  else if (index !== undefined) {
+    session.value = engine.speak(s, session.value, index, message)
+    if (!props.exam && session.value.onAir?.passed) advice.value = message.advice
+  }
   if (over) return keep(message)
   closeTalk()
 }
@@ -332,6 +335,8 @@ const seeReport = () => (session.value = engine.finishNow(s, session.value))
 const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
+/** Once the tower has finished its sentence. */
+const weather = computed(() => hasWeather(s, said.value.filter((x) => x !== view.value.onAir)))
 /** Everything said on the frequency. In an exam, not before the end: only the last sentence, for who cannot hear it. */
 const log = computed(() => {
   const hidden = props.exam && !over.value
@@ -352,7 +357,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :owed="sinceStep">
+    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -364,7 +369,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" />
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>

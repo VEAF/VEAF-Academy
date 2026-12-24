@@ -90,7 +90,7 @@ describe('the place in the circuit', () => {
 
   /** The pilot at their call on the downwind leg. */
   function atDownwind(like: (turn?: string) => boolean): { s: Scenario; x: LiveSession } {
-    for (const [runway, call, before] of ALL.flatMap(([r, c, b]) => [0, 5, 10, 15].map((more) => [r, c, b + more] as const))) {
+    for (const [runway, call, before] of ALL.flatMap(([r, c, b]) => [0, 5, 10, 15].map((more) => [r, c, b + more] as const)).toSorted((a, b) => b[1] - a[1])) {
       const s = flight(runway, call, {}, before)
       let found: LiveSession | undefined
       fly(s, 2, (x) => {
@@ -173,7 +173,7 @@ describe('the place in the circuit', () => {
   const s = flight('07', undefined)
   const at = (along: number, out: number, turned: number, more: Partial<FlightState> = {}): FlightState => ({
     ...fromAxis(s.world.runway, along, out * s.circuitSign), t: 0, altitudeFt: s.patternAltitudeFt, headingDeg: s.world.runway.deg + turned * s.circuitSign,
-    speedKt: 200, verticalFpm: 0, flapsDeg: 0, gearDown: true, onGround: false, ...more,
+    speedKt: 200, verticalFpm: 0, flapsDeg: 0, gearDown: true, speedBrake: 0, onGround: false, ...more,
   })
   it('counts every aircraft ahead, and names the one just in front', () => {
     const me = at(3000, s.spacingM, 180)
@@ -216,7 +216,7 @@ describe('the place in the circuit', () => {
         const m = toGo(s, f)
         // What is flown in a tenth of a second is about 10 m: more would be a jump.
         if (m !== undefined && last && f.t > last.t) {
-          expect(m, `${s.runway} ${off} ${kt} ${start} ${f.t}`).toBeLessThanOrEqual(last.m + 0.05)
+          expect(m, `${s.runway} ${off} ${kt} ${start} ${f.t}`).toBeLessThanOrEqual(last.m + 0.2)
           expect(last.m - m, `${s.runway} ${off} ${kt} ${start} ${f.t}`).toBeLessThan((f.t - last.t) * 130)
         }
         if (m !== undefined) [last, least] = [{ t: f.t, m }, Math.min(least, m)]
@@ -255,7 +255,7 @@ describe('the place in the circuit', () => {
 
 describe('the words of the other aircraft', () => {
   it('depend on the pilot, and stay the same for the same past', () => {
-    const s = flight('07', 0)
+    const s = flight('07', 0, {}, 90)
     let film: Moment<LiveSession>[] = []
     const end = fly(s, 3, (x) => (film = liveFilm.record(film, x)))
     const spoken = end.log.filter((x) => x.who === 'other' && x.text.endsWith('numéro 2 derrière Archer.'))

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { shownText, compose, judged, lineNow, lineOver, nextMessage, pilotLine, readyToTalk, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
-import { reached } from '../src/exercise/events'
+import { isTurningTo, reached } from '../src/exercise/events'
 import { callsignOf, inCircuit, loadScenario, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import type { EventName } from '../src/data/schema'
+import { trackOf } from '../src/sim/flight'
+import { turnTo } from '../src/sim/geo'
 
 const ID = 'auto-information'
 const field = loadScenario(ID).airfield
@@ -54,21 +56,40 @@ describe('a message a little before its place', () => {
     expect(x.flight.t - opens.flight.t).toBeLessThan(15.5)
   })
 
-  it.each(['07', '25'])('is never right on the leg before, runway %s', (runway) => {
+  it.each(['07', '25'])('is never right in the turn: a leg is called once on it, runway %s', (runway) => {
     for (const id of [ID, 'tour-de-piste']) {
       const s = flight(runway, { start: 'parking' }, id)
-      const legs: [string, EventName, EventName][] = [['downwind', 'downwindTurn', 'downwindJoined'], ['final', 'finalTurn', 'finalRollOut']]
-      for (const [step, turns, joined] of legs) {
+      const legs: [string, EventName, number][] = [['downwind', 'downwindTurn', 180], ['base', 'baseTurn', 270], ['final', 'finalTurn', 0]]
+      for (const [step, turns, deg] of legs) {
         const waits = (x: LiveSession) => !x.onAir && due(s, x) === step
+        const off = (x: LiveSession) => Math.abs(turnTo(trackOf(x.flight, s.world.wind), s.world.runway.deg + deg * s.circuitSign))
         const turn = fly(s, {}, (x) => waits(x) && isAt(s, x, turns))
         expect(kindOf(s, turn), step).toBe('early')
-        const opens = fly(s, {}, (x) => waits(x) && x.openSinceT !== undefined, turn)
-        expect(opens.flight.t - turn.flight.t, step).toBeGreaterThan(2)
+        const middle = fly(s, {}, (x) => off(x) < 45, turn)
+        const early = sayNext(s, middle).faults.at(-1)!
+        expect(early.kind, step).toBe('early')
+        // The explanation says that the aircraft is still turning.
+        const at = s.exercise.steps.find((x) => x.id === step)!
+        expect(isTurningTo(s, at, early.flight), step).toBe(true)
+        expect(isTurningTo(s, at, turn.flight), step).toBe(false)
+        const opens = fly(s, {}, (x) => waits(x) && x.openSinceT !== undefined, middle)
+        expect(off(opens), step).toBeLessThan(11)
+        expect(kindOf(s, opens), step).toBeUndefined()
+        // Time to say it: the next leg is not there yet.
         let x = opens
-        while (!isAt(s, x, joined)) x = tickLive(s, x)
-        expect(x.flight.t - opens.flight.t, step).toBeLessThan(15.5)
+        while (!x.late && x.phase === 'flying') x = tickLive(s, x)
+        expect(x.flight.t - opens.flight.t, step).toBeGreaterThan(12)
       }
     }
+  })
+  it('is right at the end of the wide turn of an arrival, not before', () => {
+    const s = flight('07', { from: 'south' })
+    const plan = { arrival: 'downwind' }
+    const turning = fly(s, plan, (x) => !x.onAir && due(s, x) === 'descend-downwind' && isAt(s, x, 'downwindEntry'))
+    expect(kindOf(s, turning)).toBe('early')
+    const opens = fly(s, plan, (x) => x.openSinceT !== undefined, turning)
+    expect(opens.flight.t - turning.flight.t).toBeLessThan(15)
+    expect(kindOf(s, opens)).toBeUndefined()
   })
 
   it('does not change the way of the others: the pilot has one place, whenever they talk', () => {

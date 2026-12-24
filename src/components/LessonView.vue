@@ -158,7 +158,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
       v-if="flying" :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
-      :approach="chart.shown.value" :show-circuit="showReference" :owed="sinceStep" lesson
+      :approach="chart.shown.value" :show-circuit="showReference" weather :owed="sinceStep" lesson
     >
       <TimeBar :film="film" :steps="parts" :present="present" :marks="marks" @look="look" />
     </FlightDisplay>
@@ -171,7 +171,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <!-- On a low screen, the whole panel scrolls rather than a card without room for its text. -->
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin] lg:overflow-y-auto">
       <!-- Read at the first pause. Then it folds, even in flight: the cards need the room. -->
-      <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" class="shrink-0" />
+      <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" told class="shrink-0" />
 
       <h2 ref="heading" tabindex="-1" :class="flying ? 'sr-only' : 'px-4 pt-3 text-xl font-bold sm:px-5'">{{ title }}</h2>
       <template v-if="flying">

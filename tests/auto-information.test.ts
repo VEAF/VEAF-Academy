@@ -11,7 +11,8 @@ import {
 } from '../src/exercise/live'
 import { liveFilm, places, record, resumeFrom, retryIndex, toTheEnd, type Moment } from '../src/exercise/history'
 import { legNow, onCrosswind } from '../src/exercise/turn'
-import { heightFt, TOUCHDOWN_M, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
+import { heightFt, TOUCHDOWN_M, trackOf, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
+import { turnTo } from '../src/sim/geo'
 
 const ID = 'auto-information'
 const weather = exercises[ID]!.weather!.value
@@ -96,10 +97,10 @@ const slopeDeg = (sc: Scenario, f: FlightState) =>
   (Math.atan2(heightFt(f, sc.world) * 0.3048, TOUCHDOWN_M - inCircuit(sc, f).along) * 180) / Math.PI
 
 describe('the aircraft', () => {
-  it('never banks more than 30°, and has room for its half turn', () => {
+  it('never banks more than 30° in the slow turns, and has room for its half turn', () => {
     const { performance } = s.world
     expect(performance.bankDeg).toBeLessThanOrEqual(30)
-    expect(s.spacingM).toBeGreaterThan(2 * turnRadius(200, 30))
+    expect(s.spacingM).toBeGreaterThan(2 * turnRadius(220, 30))
   })
   // The strongest wind, on both sides, for both runways.
   const winds = runwayDirections(s.airfield).flatMap(({ name, deg }) =>
@@ -138,7 +139,7 @@ describe('the aircraft', () => {
     expect(end.scores).toEqual([])
     expect(touchdowns).toBe(2)
     expect([...warned]).toEqual([])
-    expect(speeds.abeam).toBeCloseTo(200, 0)
+    expect(speeds.abeam).toBeCloseTo(220, 0)
     expect(slopes).toHaveLength(2)
     expect(Math.min(...slopes)).toBeGreaterThan(2.3)
     expect(Math.max(...slopes)).toBeLessThan(3.7)
@@ -332,9 +333,11 @@ describe('a call made while arriving', () => {
     expect(out(said['take-off 1']!)).toBeGreaterThan(20)
     expect(out(said['take-off 1']!)).toBeLessThan(30)
     for (const call of ['airborne 1', 'touch-and-go 1']) expect(heightFt(said[call]!, sc.world)).toBeLessThan(25)
-    const { along, out: abeam } = inCircuit(sc, said['base 1']!)
-    expect(-along).toBeLessThan(abeam)
-    expect(-along).toBeGreaterThan(abeam - 600)
+    // Out of the turn, wings almost level.
+    for (const [call, deg] of [['downwind 1', 180], ['base 1', 270], ['final 1', 0]] as const) {
+      const track = trackOf(said[call]!, sc.world.wind)
+      expect(Math.abs(turnTo(track, sc.world.runway.deg + deg * sc.circuitSign)), call).toBeLessThan(11)
+    }
     // Not before the aircraft has left the runway.
     expect(out(said['roll-out 2']!)).toBeGreaterThanOrEqual(30)
     // The orders wait for their own event.
@@ -421,7 +424,7 @@ describe('the final call', () => {
   const winds = runwayDirections(s.airfield).flatMap(({ deg }) => weather.windKt.flatMap((kt) =>
     [-weather.offRunwayDeg, 0, weather.offRunwayDeg].map((off) => ({ fromDeg: Math.round(deg + off), kt }))))
 
-  it.each(winds)('may be made a little before the last turn ends, for 30 seconds at least: wind $fromDeg / $kt kt', (wind) => {
+  it.each(winds)('is made out of the last turn, for 30 seconds at least: wind $fromDeg / $kt kt', (wind) => {
     const sc = loadScenario(ID, { wind, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
     let opened: LiveSession | undefined
     let closed: LiveSession | undefined
@@ -432,10 +435,10 @@ describe('the final call', () => {
       else opened ??= x
     })
     expect(closed!.flight.t - opened!.flight.t).toBeGreaterThan(30)
-    // In the turn, 15 seconds before its end, still far from the runway line. The aircraft comes down later.
-    expect(inCircuit(sc, opened!.flight).out).toBeGreaterThan(200)
+    // Almost on the runway line. The aircraft comes down later.
+    expect(inCircuit(sc, opened!.flight).out).toBeLessThan(400)
     expect(opened!.pending).toMatchObject({ at: 'descentPoint', orders: [{ do: 'land' }] })
-    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(75)
+    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(17)
   })
 })
 

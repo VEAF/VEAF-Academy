@@ -210,7 +210,7 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   const base = { callsign: call.callsign, t: flight.t, flight }
   const step = s.exercise.steps.find((x) => x.id === call.step)
   if (!step) return undefined
-  if (step.calls![0]!.opens === 'finalRollOut' && onRunway(s, flight)) {
+  if (step.calls![0]!.opens === 'finalLevel' && onRunway(s, flight)) {
     return { ...base, kind: 'runway', heard: call.text, ...(!staysOnRunway(pilot) && { lenient: true }) }
   }
   const drawn = s.slips.calls[call.nth % s.slips.calls.length]!

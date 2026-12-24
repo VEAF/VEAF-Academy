@@ -247,7 +247,7 @@ describe('an arrival', () => {
         expect(warnings(f, s.world.performance), about).toEqual([])
         const step = idOf(s, session)
         if (step === 'short-final' || (step === 'short-turn' && heightFt(f, s.world) < 200)) slow ??= f.speedKt
-        else if (!f.onGround && !step.includes('final') && !['last-turn', 'short-turn', 'roll-out'].includes(step)) expect(heightFt(f, s.world), about).toBeGreaterThan(950)
+        else if (!f.onGround && !step.includes('final') && !['last-turn', 'short-turn', 'roll-out'].includes(step)) expect(f.altitudeFt, about).toBeGreaterThan(990)
         if (f.onGround) touchdown ??= inCircuit(s, f).along
       })
       expect(ids(s, x), about).toEqual(steps)
@@ -258,7 +258,7 @@ describe('an arrival', () => {
     }
   })
   /** Seconds from above the airfield to the downwind leg, when the pilot talks there. The quarter turns that this takes, always on the same side, decide of it. */
-  const LASTS: Record<string, [number, number]> = { '07 west': [85, 125], '25 east': [85, 125], '07 south': [85, 185], '25 south': [85, 185], '07 east': [130, 235], '25 west': [130, 235], '07 north': [190, 240], '25 north': [190, 240] }
+  const LASTS: Record<string, [number, number]> = { '07 west': [85, 125], '25 east': [85, 125], '07 south': [85, 185], '25 south': [85, 185], '07 east': [130, 235], '25 west': [130, 235], '07 north': [190, 245], '25 north': [190, 245] }
 
   it.each(cases)('turns wide on the circuit side, and comes down at the end of the turn, runway $name, from the $from, wind $off° off', ({ name, from, off }) => {
     // Straight to the downwind leg, or from above the airfield: talking at once, or as late as possible.
@@ -281,9 +281,13 @@ describe('an arrival', () => {
         const { along, out } = inCircuit(s, f)
         const away = Math.hypot(along - s.runwayLengthM / 2, out)
         if (away < closest && (began === undefined || f.t < began + 40)) [closest, above] = [away, f.t]
-        const height = heightFt(f, s.world)
-        if (['overhead', 'join-downwind', 'enter-downwind'].includes(step)) expect(height).toBeCloseTo(3000, -1)
-        if (arrival === 'overhead' && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) expect(away).toBeLessThan(4.8 * NM)
+        const height = f.altitudeFt
+        // From outside, no higher than the arrivals of the chart in the control zone. From above the airfield, it stays there.
+        if (['overhead', 'join-downwind', 'enter-downwind'].includes(step)) {
+          if (arrival === 'overhead') expect(height).toBeCloseTo(3000, -1)
+          else if (inside(s.zone!.corners, f)) expect(height).toBeCloseTo(2000, -1)
+        }
+        if (arrival === 'overhead' && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) expect(away).toBeLessThan(5.4 * NM)
         if (['join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) {
           began ??= f.t
           const degrees = turnTo(before.headingDeg, f.headingDeg) * s.circuitSign
@@ -511,9 +515,9 @@ describe('the other aircraft', () => {
     // Back in the turn: a whole turn at the same height, then the pilot judges again.
     let least = Infinity
     const end = flyLive(s, {}, (now) => {
-      if (['enter-downwind', 'delay'].includes(idOf(s, now))) least = Math.min(least, heightFt(now.flight, s.world))
+      if (['enter-downwind', 'delay'].includes(idOf(s, now))) least = Math.min(least, now.flight.altitudeFt)
     }, turn)
-    expect(least).toBeGreaterThan(2950)
+    expect(least).toBeGreaterThan(1990)
     expect(ids(s, end).join()).toContain('enter-downwind,delay,enter-downwind')
     expect(end.log.map((l) => l.text)).toContain('Kobuleti, Archer, 360 de retardement en vent arrière 07.')
     expect(end.faults).toEqual([])

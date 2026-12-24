@@ -41,6 +41,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? digitByDigit(x))
     .replace(/\d{3}(?= degrés)/g, digitByDigit)
     .replace(/degrés (?=\d)/, 'degrés, ')
+    // « à 4 minutes »
+    .replace(/\b(\d+) (?=minutes?\b)/g, (_, n: string) => `${n === '1' ? 'une' : (digits[Number(n)] ?? 'dix')} `)
     // « 1 100 ft »
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
@@ -74,8 +76,8 @@ const callsignPart = (who: SpokenLine['who'], callsign: string): SpokenLine => {
 }
 const chosenCallsign = new RegExp(`\\b((?:${names.map((x) => x.short).join('|')})(?: (?:${members.map((x) => x.short).join('|')}))?)\\b`)
 
-/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point or « négatif »: each one goes with many others. */
-const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+), /
+/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point, a number of minutes or « négatif »: each one goes with many others. */
+const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations), /
 
 /** The pieces of a text: the callsigns, and what is said around them. */
 function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {

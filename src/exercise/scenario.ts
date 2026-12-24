@@ -143,7 +143,7 @@ export const wingmenOf = (exercise: Exercise, plane: Aircraft): Wingmen[] =>
   exercise.breakEveryS && canBreak(plane) ? (exercise.flights?.value.wingmen ?? []) : []
 
 /** A break needs all of this. */
-const canBreak = (x: Aircraft) => Boolean(x.breakTurn && x.initialHeightFt && x.lastTurn && x.landingGapFt)
+const canBreak = (x: Aircraft) => Boolean(x.breakTurn && x.initialHeightFt && x.landingGapFt)
 
 /** 2 G. The break of an aircraft stays well below. */
 const STEEPEST_DEG = 60
@@ -156,10 +156,17 @@ export function breakBankDeg({ id, breakTurn, phases }: Aircraft): number {
 /** Between its break and its last turn, this aircraft is on its downwind leg, or on its way there. */
 export const isBreaking = (s: Scenario, { bankDeg }: Orders): boolean => bankDeg !== undefined && s.aircraft.breakTurn !== undefined && bankDeg === breakBankDeg(s.aircraft)
 
-/** To the closest ten feet, like the height of the circuit. */
+/** Below that, nobody counts the altitude of the airfield. */
+const LOW_FT = 100
+/** Above, to the closest fifty feet. */
+const ROUND_FT = 50
+/** A height above the airfield as the altitude that a pilot flies: MSL, in round figures. */
+const roundMsl = ({ elevationFt: { value } }: Airfield, heightFt: number): number =>
+  value < LOW_FT ? heightFt : Math.round((value + heightFt) / ROUND_FT) * ROUND_FT
+
 export const initialFt = (s: Pick<Scenario, 'aircraft' | 'airfield'>): number => {
   if (!s.aircraft.initialHeightFt) throw new Error(`No initial point for ${s.aircraft.id}`)
-  return Math.round((s.airfield.elevationFt.value + s.aircraft.initialHeightFt.value) / 10) * 10
+  return roundMsl(s.airfield, s.aircraft.initialHeightFt.value)
 }
 
 /** One aircraft of a flight, from the leader, who is the first one: « Archer leader », « Archer 2 ». The name alone is the whole flight. */
@@ -312,7 +319,7 @@ export function buildScenario(
   const apronSide = apron.runway === runwayName ? apron.side : apron.side === 'left' ? 'right' : 'left'
   const variation = field.magneticVariationDeg.value
   const gear = plane.gear.value
-  const patternAltitudeFt = Math.round((field.elevationFt.value + field.patternHeightFt.value) / 10) * 10
+  const patternAltitudeFt = roundMsl(field, field.patternHeightFt.value)
 
   const spacingM = Math.max(field.downwindSpacingM.value, halfTurn(plane))
   const windDeg = String(wind.fromDeg).padStart(3, '0')
@@ -344,6 +351,8 @@ export function buildScenario(
     side: circuitSide === 'right' ? 'droite' : 'gauche',
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
     wind: `vent ${windDeg} degrés ${wind.kt} nœuds`,
+    windKt: String(wind.kt),
+    ...(exercise.qnhHpa && { qnh: String(exercise.qnhHpa.value) }),
     spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
     pattern: feet(patternAltitudeFt),
     rotate: String(plane.rotateKt.value),
@@ -351,7 +360,8 @@ export function buildScenario(
     aircraft: plane.name,
     ...(plane.radioName && { type: plane.radioName.value.short, planes: `${({ 0: 'un', 1: 'deux', 3: 'quatre' } as const)[wingmen]} ${plane.radioName.value.short}` }),
     ...(plane.initialHeightFt && { initial: feet(initialFt({ aircraft: plane, airfield: field })) }),
-    ...(plane.lastTurn && { lastTurnHeight: String(plane.lastTurn.value.finalHeightFt), lastTurnNm: String(plane.lastTurn.value.finalNm).replace('.', ',') }),
+    ...(plane.speedBrakes && { brakes: String(plane.speedBrakes.final.value * 100) }),
+    ...(gear.type === 'retractable' && { 'gear.limit': String(gear.maxKt) }),
     ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
@@ -359,10 +369,10 @@ export function buildScenario(
     ...(arrival && {
       overhead: feet(overheadFt!),
       initialNm: (initialM / NM_TO_M).toFixed(1).replace('.0', '').replace('.', ','),
-      wide: feet(aboveCircuit(arrival.overheadFt)),
       cruise: feet(aboveCircuit(arrival.cruiseFt)),
     }),
     ...(chart && { entries: saidOf('entries'), exits: saidOf('exits') }),
+    circuitBank: String(plane.circuitBankDeg.value),
     ...(plane.breakTurn && { breakBank: String(Math.round(breakBankDeg(plane))), breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
   }
   for (const [name, phase] of Object.entries(plane.phases)) {
@@ -559,7 +569,17 @@ export function inCircuit(s: Scenario, p: Point): { along: number; out: number }
   return { along, out: right * s.circuitSign }
 }
 
-export const phaseOf = (s: Scenario, name: PhaseName) => must(s.aircraft.phases[name], `${name} of ${s.aircraft.id}`).value
+/** What an aircraft looks like in this phase. The speed brakes are open on the final only. */
+export const phaseOf = (s: Scenario, name: PhaseName) => ({
+  ...must(s.aircraft.phases[name], `${name} of ${s.aircraft.id}`).value,
+  speedBrake: name === 'final' ? (s.aircraft.speedBrakes?.final.value ?? 0) : 0,
+})
+
+/**
+ * How far before the threshold an aircraft turns to the runway, from a downwind leg at this distance: once the threshold is
+ * 45° behind. A circuit published on the chart comes first.
+ */
+export const turnsAtM = (s: Scenario, out: number): number => s.airfield.circuits[s.runway]!.value.turnM ?? out
 
 export const magnetic = (s: Scenario, trueDeg: number) =>
   norm360(trueDeg - s.airfield.magneticVariationDeg.value)
@@ -604,6 +624,7 @@ export function startState(s: Scenario): FlightState {
     verticalFpm: 0,
     flapsDeg: takeoff.flapsDeg,
     gearDown: true,
+    speedBrake: 0,
     onGround: true,
   }
 }

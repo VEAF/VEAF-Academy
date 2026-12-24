@@ -1,7 +1,8 @@
 import type { OrderData } from '../data/schema'
-import { stallSpeed, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
-import { fromAxis, KT_TO_MS, norm360, onAxis, type Point } from '../sim/geo'
-import { aboveCircuitFt, entryRoute, initialTime, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn } from './arrival'
+import { stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
+import { fromAxis, norm360, onAxis, turnTo, type Point } from '../sim/geo'
+import { aboveCircuitFt, entryRoute, initialFpm, initialTime, initialTimeByZone, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
+import { reached, slopeHeightFt } from './events'
 import { breakBankDeg, inCircuit, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
@@ -22,6 +23,9 @@ export function startOrders(s: Scenario): Orders {
 const downwindLine = (s: Scenario, spacingM: number): Orders['lateral'] => ({
   mode: 'line', axis: { ...fromAxis(s.world.runway, 0, spacingM * s.circuitSign), deg: norm360(s.world.runway.deg + 180) },
 })
+
+/** The turns to these legs are fast, so tighter. The other ones have the usual bank. */
+const bankOf = (s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']) => (leg === 'crosswind' || leg === 'downwind' ? s.aircraft.circuitBankDeg.value : undefined)
 
 function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): Orders['lateral'] {
   const { runway } = s.world
@@ -97,8 +101,6 @@ export const isComingBack = ({ toInitial }: Orders): boolean => toInitial === 'b
 const EXIT_M = 40
 /** The aircraft stops there, clear of the runway: past the holding point. */
 const CLEAR_M = 90
-/** A flight rolls at this speed to the end of the runway. */
-const ROLL_KT = 50
 /** Speed gained on the ground between the two parts of a touch-and-go. */
 const TOUCH_KT = 12
 
@@ -116,6 +118,29 @@ function fullTurn(s: Scenario, state: FlightState, before: Orders, towards: 'cir
   return { mode: 'fullTurn', centre: fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side), radius, turn: side === 1 ? 'right' : 'left', deg, sinceT: state.t }
 }
 
+/** On the runway line at the end of the last turn: that close to it, and to its direction. */
+const ON_LINE = { m: 60, deg: 5 }
+/** Nobody takes longer to turn. */
+const LAST_TURN_S = 120
+/** Levelling off at the end of the turn takes this long. */
+const EASE_S = 5
+
+/**
+ * From the downwind leg to the runway line in one turn, going down to the usual slope of a final. The flight itself says where
+ * the turn ends, wind included.
+ */
+function lastTurn(s: Scenario, state: FlightState, before: Orders): Orders {
+  const { runway, wind } = s.world
+  const turned: Orders = { ...before, bankDeg: undefined, lateral: legOrder(s, 'final') }
+  const over = (now: FlightState) => Math.abs(onAxis(runway, now).right) < ON_LINE.m && Math.abs(turnTo(trackOf(now, wind), runway.deg)) < ON_LINE.deg
+  let now = state
+  for (let orders = turned; !over(now) && now.t < state.t + LAST_TURN_S; now = fly(now, orders, s.world)) {
+    if (orders === turned && reached(s, now, orders, 'finalTurn')) orders = { ...turned, ...phaseOf(s, 'final') }
+  }
+  const ft = s.world.elevationFt + slopeHeightFt(onAxis(runway, now).along)
+  return { ...turned, vertical: { mode: 'altitude', ft, fpm: Math.max((60 * (state.altitudeFt - ft)) / (now.t - state.t - EASE_S), 0) } }
+}
+
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData, intent?: string): Orders {
   const p = s.world.performance
@@ -130,6 +155,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return {
         ...before,
         power: 'takeoff',
+        speedBrake: 0,
         lateral: legOrder(s, 'upwind'),
         rotateKt: p.rotateKt * (order.rotateFactor ?? 1),
         speedKt: phaseOf(s, 'climb').speedKt,
@@ -138,40 +164,36 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'tighten':
       return { ...before, bankDeg: TIGHT_DEG, toInitial: 'back' }
     case 'leg':
-      return { ...before, bankDeg: undefined, toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
+      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
     case 'followEntry': {
       if (before.toInitial === 'entry') return before
       const lateral = entryRoute(s, state, before)
       if (!lateral) return before
-      return giveOrders(s, state, { ...before, bankDeg: TIGHT_DEG, toInitial: 'entry', lateral }, [{ do: 'speed', phase: 'arrival' }, { do: 'climbToInitial' }])
+      return giveOrders(s, state, { ...before, bankDeg: TIGHT_DEG, toInitial: 'entry', lateral }, [{ do: 'speed', phase: 'arrival' }])
     }
     case 'goTo': {
       // Already on the way of the chart, or about to be.
       const route = order.place === 'initial' ? giveOrder(s, state, before, { do: 'followEntry' }) : before
-      if (route.toInitial === 'entry') return route
+      if (route.toInitial === 'entry') return route.lateral.mode === 'path' ? { ...route, lateral: { ...route.lateral, descentFpm: order.descentFpm } } : route
       if (order.timed && s.points) {
         const away = wayAway(s, state)
         return { ...before, bankDeg: TIGHT_DEG, toInitial: 'away', lateral: { mode: 'path', points: away, arriveT: initialTime(s, state, away, TIGHT_DEG) } }
       }
       const points = wayTo(s, state, order.place, intent)
-      return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: initialTime(s, state, points) }) } }
+      return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: order.descentFpm ? initialTimeByZone(s, state, points, order.descentFpm) : initialTime(s, state, points), descentFpm: order.descentFpm }) } }
     }
     case 'orbit':
       return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
     case 'fullTurn':
-      return { ...before, lateral: fullTurn(s, state, before, order.towards) }
+      return { ...before, bankDeg: undefined, lateral: fullTurn(s, state, before, order.towards) }
     case 'straightOn':
       return { ...before, lateral: { mode: 'track', deg: trackOf(state, s.world.wind) } }
     case 'break': {
       const bankDeg = breakBankDeg(s.aircraft)
       return { ...before, bankDeg, toInitial: undefined, lateral: downwindLine(s, s.aircraft.breakTurn!.value.spacingM) }
     }
-    case 'lastTurn': {
-      if (!s.aircraft.lastTurn) throw new Error(`No last turn for ${s.aircraft.id}`)
-      const ft = s.world.elevationFt + s.aircraft.lastTurn.value.finalHeightFt
-      const seconds = (Math.PI * Math.abs(onAxis(s.world.runway, state).right)) / 2 / (before.speedKt * KT_TO_MS)
-      return { ...before, bankDeg: undefined, lateral: legOrder(s, 'final'), vertical: { mode: 'altitude', ft, fpm: Math.max((60 * (state.altitudeFt - ft)) / seconds, 0) } }
-    }
+    case 'lastTurn':
+      return lastTurn(s, state, before)
     case 'turn': {
       const sign = order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
       const deg = norm360(state.headingDeg + sign * order.byDeg)
@@ -183,6 +205,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, flapsDeg: phaseOf(s, order.phase).flapsDeg }
     case 'gear':
       return { ...before, gearDown: phaseOf(s, order.phase).gearDown }
+    case 'speedBrakes':
+      return { ...before, speedBrake: phaseOf(s, order.phase).speedBrake }
     case 'speed':
       return { ...before, speedKt: phaseOf(s, order.phase).speedKt }
     case 'speedFactorOfStall':
@@ -192,6 +216,10 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         ...before,
         vertical: { mode: 'altitude', ft: aboveCircuitFt(s, order.abovePatternFt), fpm: p.climbFpm },
       }
+    case 'stayAbove':
+      return { ...before, vertical: { mode: 'altitude', ft: wideTurnFt(s, state), fpm: p.climbFpm } }
+    case 'keepAltitude':
+      return before
     case 'climbToTransit':
       if (s.transitMaxFt === undefined) throw new Error(`${s.airfield.id} has no highest altitude for departures`)
       return { ...before, vertical: { mode: 'altitude', ft: s.transitMaxFt, fpm: p.climbFpm } }
@@ -201,7 +229,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       if (s.overheadFt === undefined) throw new Error('No altitude to look at the airfield')
       return { ...before, vertical: { mode: 'altitude', ft: s.overheadFt, fpm: p.climbFpm } }
     case 'descendToInitial':
-      return { ...before, vertical: { mode: 'altitude', ft: initialFt(s), fpm: s.exercise.arrival!.value.descentFpm } }
+      return { ...before, vertical: { mode: 'altitude', ft: initialFt(s), fpm: initialFpm(s, before) } }
     case 'level':
       return { ...before, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }
     case 'descend':
@@ -209,9 +237,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'land':
       return { ...before, power: 'rollout', vertical: { mode: 'land' } }
     case 'brake':
-      return { ...before, power: 'brake' }
+      return { ...before, power: 'brake', speedBrake: s.aircraft.speedBrakes?.rollOut.value }
     case 'rollOn':
-      return { ...before, power: 'rollout', rollKt: ROLL_KT }
+      return { ...before, power: 'rollout', rollKt: state.speedKt }
+    case 'slowToTaxi':
+      return { ...before, power: 'brake', rollKt: s.exercise.ground?.value.taxiKt, speedBrake: s.aircraft.speedBrakes?.rollOut.value }
     case 'touchAndGo': {
       const takeoff = giveOrder(s, state, before, { do: 'takeoff' })
       return { ...takeoff, flapsDeg: phaseOf(s, 'takeoff').flapsDeg, rotateKt: Math.max(p.rotateKt, state.speedKt + TOUCH_KT) }
@@ -222,7 +252,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         const { along } = onAxis(s.world.runway, state)
         const exit = (order.last ? undefined : exits.find((x) => x >= along + EXIT_M)) ?? onAxis(s.world.runway, otherEnd).along
         const points = [{ x: state.x, y: state.y }, at(exit, 0), at(exit, CLEAR_M)]
-        return { ...before, power: 'speed', speedKt: order.last ? ROLL_KT : s.exercise.ground.value.taxiKt, rollKt: undefined, lateral: { mode: 'path', points } }
+        return { ...before, power: 'speed', speedKt: s.exercise.ground.value.taxiKt, rollKt: undefined, speedBrake: 0, lateral: { mode: 'path', points } }
       }
       return {
         ...before,

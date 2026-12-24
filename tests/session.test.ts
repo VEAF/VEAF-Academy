@@ -37,8 +37,10 @@ function mistake(stepId: string, optionId: string) {
 }
 
 describe('a perfect circuit', () => {
-  it('goes from the holding point to the taxiway', () => {
+  it('goes from the parking to the parking', () => {
     const end = flyPerfectly(s)
+    const start = startSession(s).flight
+    expect(Math.hypot(end.flight.x - start.x, end.flight.y - start.y)).toBeLessThan(2)
     expect(end.phase).toBe('finished')
     expect(end.flight.onGround).toBe(true)
     expect(end.scores).toEqual([])
@@ -122,6 +124,18 @@ describe('radio', () => {
     expect(currentLine(s, session)).toBe(line)
     expect(session.scores[0]!.radioErrors).toBe(1)
     expect(messagePassed(s, session).phase).toBe('radioDone')
+  })
+  it('takes the first contact and the request to taxi in one message, or in two', () => {
+    const calling = chooseAction(s, skipAhead(s, startSession(s)), 'call')
+    const two = messagePassed(s, calling, null)
+    expect(two.log.map((x) => x.text)).toEqual(['Kutaisi Tour, Archer, bonjour.', 'Archer, Kutaisi Tour, bonjour.'])
+    const weather = 'Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, roulez point d\'attente piste 07, rappelez prêt.'
+    for (const told of [messagePassed(s, two), messagePassed(s, calling, 'taxi')]) {
+      expect(told.log.at(-1)!.text).toBe(weather)
+      const end = messagePassed(s, told)
+      expect(end.phase).toBe('radioDone')
+      expect(s.exercise.steps[leaveRadio(s, end).stepIndex]!.id).toBe('taxi')
+    }
   })
   it('waits for the pilot to pass both messages of the downwind leg', () => {
     let session = skipAhead(s, chooseAction(s, at('downwind'), 'turn'))

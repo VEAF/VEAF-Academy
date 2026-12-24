@@ -122,6 +122,7 @@
     "heard": "Vous avez entendu : « {text} »",
     "overWhy": "Deux voix en même temps : personne ne comprend. Attendez la fin du message, puis passez le vôtre.",
     "earlyWhy": "Le message est bon, mais ce n'est pas le moment.",
+    "turningWhy": "Vous virez encore. Annoncez-vous une fois {where}.",
     "lateWhy": "Vous n'avez pas passé ce message à temps.",
     "stillTime": "Vous pouvez encore le passer.",
     "missing": "Il manque : {roles}.",
@@ -205,6 +206,7 @@
   "or": "ou",
   "optional": "facultatif",
   "weather": "Météo",
+  "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
   "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
@@ -219,6 +221,7 @@
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",
     "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés",
+    "brakes": "Aérofreins", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
     "up": "augmente", "down": "diminue", "target": "visé : {value}"
   },
   "warnings": {

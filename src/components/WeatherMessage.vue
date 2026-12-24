@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { weatherMessage } from '../exercise/conditions'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
 /**
  * The weather, as the pilot reads it in DCS: the runway in use comes first. Saying it right in each
- * message is part of the exercise.
+ * message is part of the exercise. With a tower that gives it, it is there from then on: see `told`.
  */
-const props = defineProps<{ scenario: Scenario; onGround: boolean; exam?: boolean }>()
+const props = defineProps<{ scenario: Scenario; onGround: boolean; exam?: boolean; /** The tower has given the weather. */ told: boolean }>()
 const { conditions, airfield, runway, runwayKnown, weatherKnown, points, texts } = props.scenario
 /** An exam explains nothing before its end. */
 const advice = !props.exam && points && !runwayKnown ? texts.noRunway?.value : undefined
 const onAir = format(ui.selfAnnounce, { mhz: airfield.towerMhz.value.toFixed(3) })
-const lines = conditions && (weatherKnown ? [
+const read = conditions && (weatherKnown ? [
   format(ui.welcome, { airfield: airfield.name, runway }), ...weatherMessage(conditions), onAir,
 ] : [ui.noWeather, ...(advice ? [advice] : []), onAir])
+/** In an exam, the pilot has to remember what the tower said. */
+const lines = computed(() => read ?? (props.scenario.exercise.qnhHpa && props.told && !props.exam ? ui.towerWeather.map(props.scenario.interpolate) : undefined))
 /** After the take-off, the pilot has read it: it folds, and stays within reach. */
 const open = ref(true)
 watch(() => props.onGround, (now) => now || (open.value = false))

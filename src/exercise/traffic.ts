@@ -4,7 +4,7 @@
  * for instance a 360 behind the pilot: the time bar shows them right in the past too. Their words may depend
  * on the pilot: who is ahead of them. When they give way is in `spacing.ts`.
  */
-import type { EventName, ExerciseStep, OrderData, PilotLine } from '../data/schema'
+import type { EventName, ExerciseStep, Later, OrderData, PilotLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, NM_TO_M, turnTo } from '../sim/geo'
 import { fromField } from './arrival'
@@ -65,7 +65,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
   const { steps } = s.exercise
   const right = (index: number) => steps[index]!.options.find((o) => o.correct)!
   let { index, flight, orders } = from
-  let pending: { at: EventName; orders: OrderData[] } | undefined
+  let pending: Later | undefined
   let toSay: number | undefined
   const film: Film = { states: [flight], orders: [orders], calls: [], turns: [], upTo }
   function upTo(t: number) {
@@ -74,7 +74,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
         flight = fly(flight, orders, s.world)
         if (pending && reached(s, flight, orders, pending.at)) {
           orders = giveOrders(s, flight, orders, pending.orders)
-          pending = undefined
+          pending = pending.then
         }
         const next = stepAfter(s, index, intents(steps[index]!))
         if (next !== undefined && reached(s, flight, orders, steps[next]!.decideAt)) {
@@ -162,11 +162,12 @@ const AWAY: OrderData[] = [{ do: 'turn', towards: 'outside', byDeg: 90 }, { do: 
 
 /** What the aircraft does there: each group of orders waits for its event, one after the other. */
 type Planned = Exclude<Detour['path'], 'lap' | 'delay'>
+const stagesOf = (later?: Later): Later[] => (later ? [later, ...stagesOf(later.then)] : [])
 function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[] }[] {
   switch (path) {
     case 'straightIn': {
       const { orders, then } = rightOf(s, (x) => x.do === 'leg' && x.leg === 'final')
-      return [{ at: 'now', orders }, ...(then ? [then] : [])]
+      return [{ at: 'now', orders }, ...stagesOf(then)]
     }
     case 'taxi':
       return [{ at: 'now', orders: [{ do: 'taxi', to: 'holdingPoint' }] }]
@@ -266,8 +267,6 @@ function planFilm(s: Scenario, path: Planned, flight: FlightState): Film {
 export interface OtherNow {
   callsign: string
   flight: FlightState
-  /** The step of the last thing they said. */
-  lastStep?: string
   detour?: Detour['path']
   /** In the circuit: it has a place there, and others may follow it. */
   laps?: true
@@ -299,7 +298,7 @@ export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = []
     const film = filmOf(s)
     const at = t + startOf(s, other)
     film.upTo(at)
-    return { callsign: other.callsign.short, flight: between(film.states, at), lastStep: film.calls.findLast((x) => x.t <= at)?.step, laps: true }
+    return { callsign: other.callsign.short, flight: between(film.states, at), laps: true }
   })
   const elsewhere = [...new Set(detours.map((x) => x.callsign))].flatMap((callsign): OtherNow[] => {
     const detour = detourAt(callsign, t, detours)
@@ -310,7 +309,7 @@ export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = []
     const flight = between(film.states, at)
     if (gone(s, detour, flight)) return []
     const { path } = detour
-    return [{ callsign, flight, detour: path, ...((path === 'goAround' || path === 'lap' || path === 'delay') && { laps: true, lastStep: film.calls.findLast((x) => x.t <= at)?.step }) }]
+    return [{ callsign, flight, detour: path, ...((path === 'goAround' || path === 'lap' || path === 'delay') && { laps: true }) }]
   })
   const helicopter = helicopterAt(s, t)
   return [...lapping, ...elsewhere, ...(helicopter ? [{ callsign: s.helicopter!.callsign.short, flight: helicopter, helicopter: true } as const] : [])]

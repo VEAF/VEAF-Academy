@@ -64,7 +64,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **Écran** : le circuit vu de dessus, et des instruments à aiguilles (badin, altimètre, compas) avec le train et les volets. Demande de la VEAF du 2026-12-23 : ils remplacent le profil d'altitude et le bandeau de chiffres. Chaque valeur existe aussi en texte pour les lecteurs d'écran.
 - **Barre de temps** (demande de David, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas. En temps réel, elle n'a pas les étapes : voir plus bas.
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
-- **Avion** : un avion léger pour apprendre, ou le module du pilote. Une fiche de valeurs par avion.
+- **Avion** : le module du pilote, en commençant par l'A-10C. Une fiche de valeurs par avion. Le premier essai avait aussi un avion léger, un Cessna : il est retiré (demande de la VEAF du 2026-12-24).
 - **Terrain** : Kutaisi, piste 07, pour commencer. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de David en essayant l'app, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
 - **Validation du contenu** : David seul. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
@@ -120,7 +120,7 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
 
-Le tour à Kutaisi, volé sans erreur, dure 367 secondes de vol.
+Le tour à Kutaisi, volé sans erreur en A-10C, dure environ 470 secondes de vol.
 Celui de Kobuleti, du parking au parking, en dure environ 690 pour un seul tour.
 
 ### Le temps réel : comment c'est fait
@@ -178,7 +178,6 @@ Les deux clics sont deux sons à part.
 
 Décisions de la VEAF du 2026-12-23.
 C'est l'exercice par défaut.
-Le tour de piste avec une tour, à Kutaisi, reste le deuxième exercice.
 
 - **Terrain et avion** : Kobuleti, en A-10C, du parking au parking. Un autre avion est parfois dans le circuit.
 - **Vitesses** : 200 kt en début de vent arrière, 180 kt une fois le train et les volets sortis, 180 kt en base, 140 kt en finale.
@@ -244,13 +243,29 @@ Ils restent à valider.
 | Point d'attente | dernier virage du taxiway |
 | Aligné | entrée sur la piste |
 | Après le décollage, après un toucher | les roues quittent le sol |
-| Sortie de zone | 10 secondes avant le plafond ou la limite, au premier des deux |
-| Début de vent arrière, en arrivée | 10 secondes avant d'y être |
-| Vent arrière | sortie du virage, à 30° près |
+| Sortie de zone | 15 secondes avant le plafond ou la limite, au premier des deux |
+| Début de vent arrière, en arrivée | 15 secondes avant d'y être |
+| Vent arrière | 15 secondes avant la sortie du virage, jamais avant le virage |
 | Base | 5 secondes avant le virage |
-| Finale | sortie du dernier virage, à 30° près |
+| Finale | 15 secondes avant la sortie du dernier virage, jamais avant ce virage |
+| Base ou finale directe, en arrivée | 15 secondes avant d'y être |
+| Point de report | 1,5 NM avant, soit une vingtaine de secondes |
+| Initial | 15 secondes avant, jamais avant le virage vers l'axe |
+| Break, dernier virage | 5 secondes avant |
 | Piste dégagée | bord de la piste passé, jamais avant |
 | Retour au parking | bord de la piste passé |
+
+- **La marge de 15 secondes** vaut pour les annonces liées à un endroit. Elle est à valider. L'app vole ce virage d'avance pour connaître sa fin, vent compris.
+- **Jamais dans la branche d'avant** : la marge commence au plus tôt une fois le virage commencé. La base garde ses 5 secondes avant le virage : avec 15, on l'annoncerait en pleine vent arrière.
+- **Un fait accompli** garde sa limite : « airborne », « sorti », « piste dégagée ».
+- Une annonce en avance ne change pas la place de l'avion : les autres regardent où il est, pas ce qu'il a dit.
+
+**Le nom du terrain** (demande de la VEAF) est obligatoire au premier appel, facultatif ensuite.
+
+- Le premier appel est la prise de contact au parking ou en arrivée. Un pilote qui revient après avoir quitté la fréquence le dit de nouveau.
+- Avec ou sans, le message est juste, sans remarque. L'étiquette reste proposée. Après une erreur, l'app montre « (Kobuleti,) Archer, base 07. »
+- Dans les données, `spare` marque cette étiquette. Les autres avions et les ailiers disent toujours le terrain.
+- Avec la tour, la station appelée reste obligatoire.
 
 
 ### Le départ, l'arrivée et le trafic : ce qui est décidé
@@ -392,12 +407,34 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 - **Pas à pas** : le temps y passe trop vite pour écouter. Les messages de l'autre avion restent dans le journal radio, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, en fin de vent traversier et en fin de vent arrière, elle lui demande d'annoncer un 360 quand la place est prise.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
 
+### L'accueil : ce qui est décidé
+
+Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
+
+| | Au sol | En arrivée |
+|---|---|---|
+| **Non contrôlé** | Kobuleti, en auto-information | Kobuleti, en auto-information |
+| **Contrôlé** | Kutaisi, tour de piste avec la tour | grisé, « Bientôt. » |
+
+- Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
+- Un pilote qui passe de « contrôlé » à « en arrivée » vole sur le terrain non contrôlé. Son choix revient quand il se remet au sol.
+- Un réglage ne s'affiche que s'il sert. Avec la tour, il n'y a ni trafic, ni ailiers, ni points de report.
+- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. « Commencer » se voit sans défiler dans une fenêtre de 1 920 × 950 px.
+
+### Le tour de piste avec la tour, en A-10C : ce qui est décidé
+
+- **Même vol qu'à Kobuleti** : mêmes vitesses, mêmes volets, mêmes choix à chaque étape. L'étape « Après le décollage » s'ajoute, pour rentrer le train et les volets. La descente commence en finale, sur une pente de 3°.
+- **Écartement** : 3 NM, comme à Kobuleti. C'est une valeur à valider. Avec les 0,8 NM d'un avion léger, l'A-10C finit son dernier virage trop près de la piste et trop haut.
+- **Hauteur du circuit** : 1 000 ft au-dessus du terrain. Elle vient du terrain, pas de la fiche de l'avion.
+- **Phraséologie** : celle du manuel de la DGAC, inchangée. Seul l'indicatif change : « Archer, piste 07, autorisé atterrissage ».
+- La tour peut finir l'autorisation d'atterrir alors que l'avion a déjà passé le seuil : elle compte, si le pilote a appelé à temps.
+
 ### Les réglages du pilote : ce qui est décidé
 
 Demande de David du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif, l'avion et les touches, et d'autres réglages plus tard.
 
-- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour l'auto-information. À Kutaisi, le Cessna garde son immatriculation. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
-- **Avion** : parmi ceux que l'exercice accepte. En auto-information, il n'y a que l'A-10C.
+- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
+- **Avion** : parmi ceux que l'exercice accepte. Pour l'instant, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
 - **Son et effet radio** : les mêmes réglages que pendant le vol.
 - **Erreurs des autres avions** : cochées au départ, en temps réel seulement.
@@ -726,7 +763,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 - Les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
 - Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée en circuit et le break à quatre.
-- Le Cessna avec la tour viendra plus tard.
+- Une leçon avec la tour viendra plus tard.
   Le fan break aura sa propre leçon, dans son lot.
 
 ### La leçon : comment c'est fait

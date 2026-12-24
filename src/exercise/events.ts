@@ -1,5 +1,5 @@
 import type { EventName } from '../data/schema'
-import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { onAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { atInitialDescent, atEntry, DESCENT_S, entryTime, fromField, pointAhead } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
@@ -21,12 +21,14 @@ const NEAR_BASE_S = 5
 const JUDGE_S = 45
 /** A message that comes sooner still speaks of this time around. */
 const AHEAD_S = 75
+/** A message about a place is right that long before the place, but never on the leg before. */
+const SOON_S = 15
 /** A pilot calls the downwind leg while rolling out onto it. */
-const NEAR_ENTRY_S = 10
+const NEAR_ENTRY_S = SOON_S
 /** Almost above the airfield: from this height, the pilot already sees the windsock. */
 const OVER_FIELD_M = 2500
 /** A pilot who leaves calls while reaching the limit of the control zone. */
-const NEAR_ZONE_S = 10
+const NEAR_ZONE_S = SOON_S
 /** A pilot calls a reporting point from that far, and has as much again to say it. */
 const AROUND_POINT_M = 1.5 * NM_TO_M
 const LONG_FINAL_M = 5 * NM_TO_M
@@ -36,6 +38,22 @@ function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance
   const track = s.world.runway.deg + fromRunwayDeg * s.circuitSign
   const heading = headingForTrack(track, state.speedKt, s.world.wind)
   return Math.abs(turnTo(state.headingDeg, heading)) < tolerance
+}
+
+/** Metres flown in that time. */
+const soonM = ({ speedKt }: FlightState) => speedKt * KT_TO_MS * SOON_S
+
+/** In one step of the simulation. Slower than that, the aircraft only corrects its heading. */
+const TURNS_DEG = 0.1
+
+/** In the turn to this leg, and about to roll out onto it. At the very beginning of the turn, the aircraft is still on the leg before. */
+function joinsSoon(s: Scenario, state: FlightState, orders: Orders, fromRunwayDeg: number, event: 'downwindJoined' | 'finalRollOut' | 'initial'): boolean {
+  if (!onLeg(s, state, fromRunwayDeg, 90 - TURNING_DEG)) return false
+  // An arrival may come at any angle: the turn has begun, or is over.
+  if (!onLeg(s, state, fromRunwayDeg, LANDING_DEG) && Math.abs(turnTo(state.headingDeg, fly(state, orders, s.world).headingDeg)) < TURNS_DEG) return false
+  // How a turn ends depends on the wind: flown in advance, it is known.
+  for (let ahead = state; ahead.t <= state.t + SOON_S; ahead = fly(ahead, orders, s.world)) if (reached(s, ahead, orders, event)) return true
+  return false
 }
 
 function arrivalOf(s: Scenario) {
@@ -59,8 +77,8 @@ const stoppedAt = (state: FlightState, place: Point) =>
 
 /** In the middle of a 360, the aircraft goes through every heading: it is on none of the legs. */
 const legEvents: readonly EventName[] = [
-  'crosswindEstablished', 'downwindTurn', 'downwindJoined', 'midDownwind', 'abeamThreshold', 'nearBase', 'baseTurn', 'baseStarted', 'baseJoined',
-  'baseEstablished', 'finalTurn', 'finalRollOut',
+  'crosswindEstablished', 'downwindTurn', 'nearDownwind', 'downwindJoined', 'midDownwind', 'abeamThreshold', 'nearBase', 'baseTurn', 'baseStarted', 'baseJoined',
+  'baseEstablished', 'finalTurn', 'nearFinal', 'finalRollOut',
 ]
 
 /** From the order itself: the turn has not begun yet at that very instant. */
@@ -115,6 +133,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 90)
     case 'downwindTurn':
       return onLeg(s, state, 90) && out >= s.spacingM - lead(s, state)
+    case 'nearDownwind':
+      return joinsSoon(s, state, orders, 180, 'downwindJoined')
     case 'downwindJoined':
       return onLeg(s, state, 180, JOINING_DEG)
     case 'midDownwind':
@@ -139,6 +159,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 270)
     case 'finalTurn':
       return onLeg(s, state, 270) && along < 0 && out <= lead(s, state)
+    case 'nearFinal':
+      return joinsSoon(s, state, orders, 0, 'finalRollOut')
     case 'finalRollOut':
       // A fast aircraft rolls out far from the runway line: the room it has depends on its turn.
       return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < turnRadius(state.speedKt, s.world.performance.bankDeg) * 0.75
@@ -148,7 +170,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'finalEstablished':
       return onLeg(s, state, 0) && along < 0 && Math.abs(out) < 30
     case 'shortFinal':
-      return along < 0 && Math.abs(out) < 30 && height <= 200
+      // Up to the runway: a fast aircraft gets there while the tower is still giving the clearance.
+      return along < s.runwayLengthM && Math.abs(out) < 30 && height <= 200
     case 'touchdown':
       return state.onGround
     case 'landed':
@@ -191,12 +214,16 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'downwindEntry':
       if (orders.lateral.mode === 'orbit') return atEntry(s, state, orders.lateral)
       return onLeg(s, state, 180, JOINING_DEG) && out > s.spacingM / 2
+    case 'nearBaseEntry':
     case 'baseEntry':
-      return onLeg(s, state, 270, JOINING_DEG) && along < -s.spacingM / 2 && out <= s.spacingM
+      return onLeg(s, state, 270, JOINING_DEG) && along < -s.spacingM / 2 && out <= s.spacingM + (event === 'baseEntry' ? 0 : soonM(state))
+    case 'nearLongFinal':
     case 'longFinal':
-      return onLeg(s, state, 0, JOINING_DEG) && along < -LONG_FINAL_M / 2 && along >= -LONG_FINAL_M && Math.abs(out) < 600
+      return onLeg(s, state, 0, JOINING_DEG) && along < -LONG_FINAL_M / 2 && along >= -LONG_FINAL_M - (event === 'longFinal' ? 0 : soonM(state)) && Math.abs(out) < 600
     case 'initialDescent':
       return atInitialDescent(s, state, orders)
+    case 'nearInitial':
+      return joinsSoon(s, state, orders, 0, 'initial')
     case 'initial':
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -s.initialM && Math.abs(out) < 300
     case 'breakPoint':

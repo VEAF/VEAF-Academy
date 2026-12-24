@@ -130,10 +130,12 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ),
   ]
   const { callsign, traffic, flights } = s.exercise
+  const tower = Object.values(s.texts.steps).some((step) => step.radio?.some((x) => x.who === 'tower'))
   return [
     ...sounds.flatMap((x) => ('parts' in x ? x.parts : [x])),
     // The pilot is alone, leads a flight, or names another aircraft.
     ...(callsign === 'chosen' ? planeNames.flatMap((x) => [x.short, ...(flights ? [memberOf(x.short, 1)] : [])]).map((x) => callsignPart('pilot', x)) : []),
+    ...(callsign === 'chosen' && tower ? planeNames.map((x) => callsignPart('tower', x.short)) : []),
     ...(traffic ? names.map((x) => callsignPart('other', x.short)) : []),
     // The wingmen of any flight.
     ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [2, 3, 4].map((n) => callsignPart('other', memberOf(x.short, n)))) : []),

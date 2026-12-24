@@ -323,9 +323,9 @@ const opened = (s: Scenario, session: LiveSession, x: ScriptLine, event: EventNa
   (session.stepIndex > x.stepIndex || (session.stepIndex === x.stepIndex && (session.ordered || event === 'now'))) &&
   happened(s, session, event)
 
-/** Is the aircraft arriving where this message is due, in the step before? */
+/** Is the aircraft arriving where this message is due, in the step before or in the same one? */
 const nearly = (s: Scenario, session: LiveSession, x: ScriptLine) =>
-  x.ahead !== undefined && x.stepIndex === session.stepIndex + 1 && reached(s, session.flight, session.orders, x.ahead)
+  x.ahead !== undefined && (x.stepIndex === session.stepIndex + 1 || (x.stepIndex === session.stepIndex && session.ordered)) && reached(s, session.flight, session.orders, x.ahead)
 
 const goTo = (session: LiveSession, lineIndex: number): LiveSession => ({
   ...session, lineIndex, openSinceT: undefined, dueSinceT: undefined, late: false, tried: false,
@@ -545,6 +545,28 @@ export function pilotLine(s: Scenario, index: number, route?: Route): PilotLine 
   return x.line
 }
 
+/** The first words of this message, when it is also right without them. */
+const spareWords = (s: Scenario, { elements: [first] }: PilotLine): string | undefined =>
+  first && 'text' in first && first.spare ? `${s.interpolate(first.text)}, ` : undefined
+
+const withoutSpare = (s: Scenario, line: PilotLine, text: string): string => {
+  const words = spareWords(s, line)
+  return words && text.startsWith(words) ? text.slice(words.length) : text
+}
+
+/** The sentence for the pilot to read: « (Kobuleti,) Archer… » when the first words may be left out. */
+export function shownText(s: Scenario, line: PilotLine, text: string): string {
+  const words = spareWords(s, line)
+  return words && text.startsWith(words) ? `(${words.trim()}) ${text.slice(words.length)}` : text
+}
+
+/** The sentence of the list with these words, or with the same ones but for the spare ones. */
+function sentenceOf(s: Scenario, line: PilotLine, { text }: Message): Message | undefined {
+  const all = sentences(s, line)
+  const bare = all.find((x) => withoutSpare(s, line, x.text) === text)
+  return all.find((x) => x.text === text) ?? (bare && { ...bare, text })
+}
+
 /** This message, or the next one, for the aircraft as it is now. */
 export const lineNow = (s: Scenario, session: LiveSession, index = session.lineIndex): PilotLine =>
   lineAt(s, pilotLine(s, index, wholeRouteOf(s, session)), session.flight)
@@ -553,7 +575,7 @@ export const lineNow = (s: Scenario, session: LiveSession, index = session.lineI
 export function judged(s: Scenario, line: PilotLine, flight: FlightState, message: Message): Message {
   if (!line.direction) return message
   const here = lineAt(s, line, flight, message.text)
-  return (message.parts ? compose(s, here, message.parts) : sentences(s, here).find((x) => x.text === message.text)) ?? message
+  return (message.parts ? compose(s, here, message.parts) : sentenceOf(s, here, message)) ?? message
 }
 
 /**
@@ -569,7 +591,7 @@ function meantNext(s: Scenario, session: LiveSession, index: number, message: Me
   const line = lines[next]
   if (line?.who !== 'pilot') return undefined
   const here = lineAt(s, line.line, session.flight, message.text)
-  const again = message.parts ? compose(s, here, message.parts) : sentences(s, here).find((x) => x.text === message.text)
+  const again = message.parts ? compose(s, here, message.parts) : sentenceOf(s, here, message)
   return again && (over || !again.problems) ? { index: next, message: again } : undefined
 }
 
@@ -664,18 +686,22 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   const turn = turns[0]
   const announced = choicesOf(line).filter((x) => has(x.text))
   const intent = announced[0]?.intent ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
-  const wanted = [...wordsOf(line, intent).map(s.interpolate), ...turns]
+  const left = line.elements.flatMap((x) => ('text' in x && x.spare && !has(x.text) ? [s.interpolate(x.text)] : []))
+  const wanted = [...wordsOf(line, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns]
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
   if (turn && typeof line.turn === 'object') whys.push(s.interpolate(line.turn.trap))
   if (turns.length > 1 && s.texts.turn) whys.push(s.texts.turn.twice)
   // Said in its place: the reason is enough.
   const replaced = line.traps.filter((x) => has(x.text)).map((x) => x.instead)
-  const missing = line.elements.filter((x) => !replaced.includes(x.role) && ('text' in x ? !has(x.text) : !announced.length && !x.optional)).map((x) => x.role)
+  const missing = line.elements.filter((x) => !replaced.includes(x.role) && ('text' in x ? !x.spare && !has(x.text) : !announced.length && !x.optional)).map((x) => x.role)
   // A message that may be left out is not the one to complete.
   if (line.optional && whys.length) missing.length = 0
   const order = !whys.length && !missing.length && parts.some((x, i) => x !== wanted[i])
-  if (!whys.length && !missing.length && !order) return rightMessage(s, line, intent, turn)
+  if (!whys.length && !missing.length && !order) {
+    const right = rightMessage(s, line, intent, turn)
+    return left.length ? { ...right, text: withoutSpare(s, line, right.text) } : right
+  }
   // Only a name keeps its capital letter inside the sentence, and names come from the variables.
   const names = [...elementTexts(line), ...line.traps.map((x) => x.text)].filter((x) => x.startsWith('{')).map(s.interpolate)
   const inside = parts.map((x) => (names.includes(x) ? x : x.charAt(0).toLowerCase() + x.slice(1))).join(', ') + '.'

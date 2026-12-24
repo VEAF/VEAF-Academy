@@ -9,5 +9,5 @@ it('the first screen shows', async () => {
   const page = await renderToString(createSSRApp(App))
   expect(page).toContain(ui.lesson.legend)
   // A lesson is ready to look at: nothing else to choose.
-  expect(page).not.toContain(ui.exercise)
+  expect(page).not.toContain(ui.flight.start)
 })

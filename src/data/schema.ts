@@ -171,6 +171,8 @@ export const eventNames = [
   'crosswindTurn',
   'crosswindEstablished',
   'downwindTurn',
+  /** In the turn to the downwind leg, a few seconds before its end. */
+  'nearDownwind',
   'downwindJoined',
   'midDownwind',
   'abeamThreshold',
@@ -184,6 +186,8 @@ export const eventNames = [
   'baseJoined',
   'baseEstablished',
   'finalTurn',
+  /** In the last turn, a few seconds before its end. */
+  'nearFinal',
   /** Rolling out of the last turn: a pilot already calls the final. */
   'finalRollOut',
   /** On the final, where a slope of 3° leads to the runway: time to come down. */
@@ -222,10 +226,16 @@ export const eventNames = [
   /** A few seconds before the downwind leg. */
   'nearEntry',
   'downwindEntry',
+  /** A few seconds before it. */
+  'nearBaseEntry',
   /** On the base leg, for an arrival that comes straight to it. */
   'baseEntry',
+  /** A few seconds before it. */
+  'nearLongFinal',
   /** On a long final, for an arrival that comes straight to it. */
   'longFinal',
+  /** A few seconds before the initial point, on the runway line or in the turn to it. */
+  'nearInitial',
   /** On the runway line, before the break. */
   'initial',
   'breakPoint',
@@ -306,7 +316,7 @@ export const orderSchema = z.discriminatedUnion('do', [
 /**
  * When a message may be passed, in the real-time mode. `opens` is absent for an answer to the tower:
  * its window opens as soon as the tower has spoken. Seconds are seconds of flight.
- * `ahead`: a pilot calls while arriving, not at the exact second. The message is accepted from there, in
+ * `ahead`: a pilot calls while arriving, not at the exact second. The message is accepted from there, also in
  * the step before. Nothing else depends on it: the aircraft waits for its own event, and `afterS` is
  * counted from `opens`.
  */
@@ -347,8 +357,10 @@ const nextSchema = z.union([
 
 export const exerciseSchema = z.strictObject({
   id: text,
-  /** Place in the list of exercises. The first one is the default. */
+  /** Place in the settings and in the sources. */
   order: z.number(),
+  /** A tower answers the pilot. The first choice of the pilot, with where the flight begins. */
+  controlled: z.boolean(),
   /** The aircraft the pilot may choose. The first one is the default. */
   aircraft: z.array(text).min(1),
   airfield: text,
@@ -498,7 +510,8 @@ export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', '
 
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
-  z.strictObject({ role: text, text }),
+  /** `spare`: the message is also right without it. It is said, and shown, all the same. */
+  z.strictObject({ role: text, text, spare: z.literal(true).optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */
@@ -552,6 +565,8 @@ export const exerciseTextsSchema = z.strictObject({
   intro: z.array(text).min(1),
   /** The place in the circuit, at the end of a call on the downwind leg, and what is wrong with it. */
   turn: z.strictObject({ role: text, text, short: text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
+  /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
+  stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
   noRunway: sourced(text).optional(),
   /** Where another aircraft is, when the pilot had to wait for it: {where} in the explanation of a step. */

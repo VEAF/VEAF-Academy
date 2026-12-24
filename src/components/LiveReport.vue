@@ -6,7 +6,7 @@ import { replyResults, rightReply } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
-import { titleOf } from './titles'
+import { rightWords, titleOf } from './titles'
 
 const props = defineProps<{ scenario: Scenario; session: LiveSession; canRetry: boolean }>()
 const emit = defineEmits<{ retry: [fault: Fault] }>()
@@ -21,7 +21,7 @@ const right = computed(() => [...all.value, ...replies.value].filter((x) => x.ou
 /** What the pilot said, or could have said. */
 const words = ({ id, line }: Result) =>
   props.session.log.find((x) => x.line === line && x.who === 'pilot' && x.passed)?.text ??
-  rightMessages(s, unplaced(lineOf(s, id))).map((x) => x.text).join(` » ${ui.or} « `)
+  rightWords(s, lineOf(s, id), rightMessages(s, unplaced(lineOf(s, id))))
 </script>
 
 <template>

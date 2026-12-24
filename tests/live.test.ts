@@ -206,8 +206,8 @@ describe('composing', () => {
     expect(problems()?.missing).toHaveLength(3)
   })
   it('keeps the capital letters of the names only', () => {
-    expect(compose(s, line, [callsign, runway, landing]).text).toBe("F-BX, piste 07, j'atterris.")
-    expect(compose(s, line, [landing, callsign]).text).toBe("J'atterris, F-BX.")
+    expect(compose(s, line, [callsign, runway, landing]).text).toBe("Archer, piste 07, j'atterris.")
+    expect(compose(s, line, [landing, callsign]).text).toBe("J'atterris, Archer.")
   })
   it('never has the same label twice', () => {
     for (const x of lines) if (x.who === 'pilot') expect(new Set(labels(s, x.line)).size).toBe(labels(s, x.line).length)

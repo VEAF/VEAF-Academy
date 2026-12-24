@@ -1,5 +1,4 @@
 {
-  "exercise": "Quel exercice ?",
   "start": "Commencer",
   "changeMode": "Changer de mode",
   "changeModeShort": "Modes",
@@ -30,13 +29,17 @@
     "pauseHint": "Déplacez-vous sur la barre de temps pour revoir un moment."
   },
   "flight": {
-    "start": "D'où partez-vous ?",
+    "title": "Votre vol",
+    "start": "Position initiale",
     "starts": {
-      "parking": "Du parking",
-      "parkingHint": "Roulage, décollage, puis le circuit. Vous pouvez aussi quitter la zone et revenir.",
+      "parking": "Au sol",
+      "parkingHint": "Décollage, puis tour de piste.",
       "arrival": "En arrivée",
       "arrivalHint": "Vous êtes en l'air, loin du terrain. À vous de choisir comment rejoindre le circuit."
     },
+    "field": "Terrain",
+    "fields": { "free": "Non contrôlé", "controlled": "Contrôlé" },
+    "soon": "Bientôt.",
     "from": "Vous arrivez",
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",
@@ -134,7 +137,7 @@
     "saved": "Vos réglages sont enregistrés dans ce navigateur, dès que vous les changez.",
     "back": "Retour à l'accueil",
     "callsign": "Indicatif",
-    "callsignHint": "Il sert en auto-information. Seul ou en patrouille, vous dites ce nom, sans numéro. À Kutaisi, le Cessna garde son immatriculation.",
+    "callsignHint": "Seul ou en patrouille, vous dites ce nom, sans numéro.",
     "name": "Patrouille",
     "aircraft": "Avion",
     "onlyOne": "{aircraft}, le seul avion de cet exercice pour l'instant.",

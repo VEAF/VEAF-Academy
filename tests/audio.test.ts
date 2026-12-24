@@ -75,8 +75,8 @@ it('has the sound of every sentence really said in flight', () => {
 
 it('says runways and directions digit by digit, also at the start of a sentence', () => {
   const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)
-  expect(spoken).toContain("Piste zéro sept, j'atterris, Foxtrot Bravo X-ray.")
-  expect(spoken).toContain('Foxtrot Bravo X-ray, piste zéro sept, autorisé atterrissage, vent zéro sept zéro degrés, 8 nœuds.')
+  expect(spoken).toContain("Piste zéro sept, j'atterris.")
+  expect(spoken).toContain('Piste zéro sept, autorisé atterrissage, vent zéro sept zéro degrés, 8 nœuds.')
   expect(spoken.filter((text) => /piste \d/i.test(text))).toEqual([])
   expect(spoken).toContain('mille cent cinquante pieds.')
 })
@@ -108,10 +108,12 @@ describe('a callsign that the pilot chooses', () => {
   })
   it('leaves the other sentences whole', () => {
     expect(heard(soundOf(s, { who: 'pilot', text: 'Kobuleti, un A-10 au parking, bonjour.' }))).toBe('Kobouléti, un A dix au parking, bonjour.')
-    expect(heard(soundOf(loadScenario('tour-de-piste'), { who: 'pilot', text: "Piste 07, j'atterris, F-BX." }))).toBe("Piste zéro sept, j'atterris, Foxtrot Bravo X-ray.")
   })
-  it('adds no other sound: each one needs the same files', () => {
-    const files = (x: typeof s) => new Set(allSpokenLines(x).map((line) => soundFile(line, true)))
-    expect(files(s)).toEqual(files(as('Ninja')))
+  it('is said by the tower too', () => {
+    expect(heard(soundOf(loadScenario('tour-de-piste', undefined, { start: 'parking', weatherKnown: true, others: [], callsign: { name: 'Bengal' } }), { who: 'tower', text: 'Bengal, rappelez finale piste 07.' }))).toEqual(['Bengale.', 'Rappelez finale piste zéro sept.'])
+  })
+  it.each(['auto-information', 'tour-de-piste'])('adds no other sound: each one needs the same files (%s)', (id) => {
+    const files = (name: string) => new Set(allSpokenLines(loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], callsign: { name } })).map((line) => soundFile(line, true)))
+    expect(files('Bengal')).toEqual(files('Ninja'))
   })
 })

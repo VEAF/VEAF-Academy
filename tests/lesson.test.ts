@@ -3,10 +3,11 @@ import { lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { places } from '../src/exercise/history'
 import { flyLesson, goOn, lessonFilm, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
-import { flyLiveOn, startLive } from '../src/exercise/live'
+import { flyLiveOn, script, startLive } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { stepAt } from '../src/exercise/route'
 import { runwayDirections } from '../src/exercise/scenario'
+import { happened } from '../src/exercise/wingmen'
 import { cosDeg } from '../src/sim/geo'
 import { heightFt, warnings } from '../src/sim/flight'
 
@@ -104,6 +105,17 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     const calls = lesson.pauses.filter((x) => x.at === 'call')
     expect(end.log.filter((x) => x.who === 'pilot')).toHaveLength(calls.length)
   })
+  it('says each message at its place, not in the seconds before, and in full', () => {
+    const talks = film.filter(({ session: x }, i) => x.onAir?.who === 'pilot' && x.onAir !== film[i - 1]?.session.onAir)
+    expect(talks.length).toBeGreaterThan(5)
+    for (const { session: x } of talks) {
+      const { opens } = script(s, x.route)[x.onAir!.line]!
+      if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
+      expect(opens ?? '').not.toMatch(/^near(?!Point)/)
+      expect(x.onAir!.text).toMatch(/^(Kobuleti, )?Archer/)
+    }
+  })
+
   it('has one part of the time bar for each pause, and each part begins with it', () => {
     const where = places(film)
     expect([...new Set(film.map((x) => x.step))]).toEqual(lesson.pauses.map((_, i) => i))

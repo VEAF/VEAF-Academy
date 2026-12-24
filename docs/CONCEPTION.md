@@ -811,7 +811,11 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 - « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
 - Les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée en circuit et le break à quatre.
+- Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée par la verticale terrain et le break à quatre.
+- Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
+  « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
+- On s'annonce une fois établi sur la branche.
+  Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage, et la fiche dit de finir le virage avant de parler.
 - Une leçon avec la tour viendra plus tard.
   Le fan break aura sa propre leçon, dans son lot.
 
@@ -823,10 +827,14 @@ Ces choix restent à valider, comme tous les textes des leçons.
   En ajouter une ne demande pas de code.
 - **Le moteur** est celui du temps réel (`live.ts`). `lesson.ts` y ajoute seulement les pauses et les messages dits à la place du pilote.
 - **Une pause** est accrochée à une étape de l'exercice, jamais à une seconde : juste avant le message (`call`), juste après (`said`), ou quand l'avion arrive à un endroit (`now`, ou un autre événement du vol).
+- **Le moment de virer** a sa propre pause, « Virer en base », juste avant le virage.
+  Un trait va de l'avion au seuil, sur la carte et sur la fiche, avec l'angle mesuré : 45°.
+  La pause « Dernier virage » du break a le même trait.
+- **Des tests** comparent l'avion et le texte à ces pauses : position, altitude, vitesse et cap (`tests/lesson.test.ts`).
 - **Le vol ne se fige jamais au milieu d'une phrase** : la pause attend la fin du message.
 - **Les fiches** viennent du vol fait d'avance : elles ne changent pas pendant la leçon.
   L'image est un petit dessin de ce moment, sans villes ni rivières (`LessonPicture.vue`).
-  Elle montre le circuit en l'air, les bretelles au sol, ou seulement les avions quand leur place compte.
+  Elle montre le circuit en l'air, avec ses virages arrondis, les bretelles au sol, ou seulement les avions quand leur place compte.
 - **Le point d'attente** a son propre dessin (`HoldingPointPicture.vue`), demandé par la VEAF le 2026-12-24.
   Il montre la ligne jaune et les panneaux selon l'annexe 14 de l'OACI.
   C'est un exemple général : il ne montre pas Kobuleti.
@@ -836,6 +844,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Au téléphone**, la page va à la fiche quand le vol se fige, et à la carte quand il repart.
 - **Les cadrans** portent un repère rose : la valeur que le pilote vise.
   Pendant une pause en vol, ils montrent déjà ce que la fiche explique.
+  L'indicateur des aérofreins se met en évidence comme ceux du train et des volets.
 - **Le journal radio** est ouvert sous les fiches, avec une hauteur fixe.
   Le pilote peut le replier : l'app retient ce choix.
 - **La roulette** : un cran, une fiche, aussi vite qu'on la roule (`wheel.ts`).
@@ -854,7 +863,11 @@ Ces choix restent à valider, comme tous les textes des leçons.
   Avec les voix, une phrase passe toujours en entier, à ×1.
   Sans les voix, le message va tout de suite dans le journal, et le vol garde sa vitesse (demande de la VEAF du 2026-12-24).
 - **Les trois vols** se font en piste 07, avec un vent du 080° à 8 kt, sans autre avion.
-  Les deux arrivées viennent du sud, du côté du circuit.
+  Les deux arrivées viennent du sud, à 3 000 ft MSL.
+- **L'arrivée par la verticale terrain** cache la météo, sauf la manche à air : le pilote vient choisir la piste.
+  La fiche dit aussi qu'on peut rejoindre directement le début de vent arrière si on connaît la piste.
+  « À vous » garde la météo cachée.
+- **Le break** a une pause au début de la descente, avant la zone, puis une autre dans l'axe, avant l'initial.
 - **L'indicatif** est celui des réglages.
 - **La météo** se replie après la première pause, pour laisser la place aux explications.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.

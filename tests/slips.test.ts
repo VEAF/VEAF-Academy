@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { slipKinds, type SlipKind } from '../src/data/schema'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import {
-  flyFor, flyLiveOn, lineNow, lineOver, readyToTalk, reply, results, rightMessage, speak, startLive, tickLive, dueIntent, type LiveSession,
+  flyFor, flyLiveOn, isRefused, lineNow, lineOver, readyToTalk, reply, results, rightMessage, speak, startLive, tickLive, dueIntent, type LiveSession,
 } from '../src/exercise/live'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario, type Slips } from '../src/exercise/scenario'
 import { composeReply, replyLabels, replyName, replyResults, replySentences, REPLY_S, rightReply, type Reply } from '../src/exercise/slips'
@@ -323,6 +323,23 @@ describe('the other aircraft', () => {
     const y = fly(s, { touches: 3 }, reply(s, x, right(s, x)!))
     expect(y.faults.filter((f) => f.id)).toEqual([])
     expect(y.log.filter((l) => l.callsign === 'Bengal 1' && l.t > x.flight.t + 60).some((l) => l.text.includes('numéro 2'))).toBe(true)
+  })
+})
+
+describe('the radio log', () => {
+  const refused = (x: LiveSession) => x.log.filter((l) => isRefused(x, l)).map((l) => l.text)
+  it('marks what was wrong or useless, not a right answer nor a late one', () => {
+    const { s, x } = upTo('runway')
+    expect(refused(reply(s, x, right(s, x)!))).toEqual([])
+    const wrong = list(s, x).at(-1)!
+    expect(refused(reply(s, x, wrong))).toEqual([wrong.text])
+    expect(refused(fly(s, { touches: 1 }, startLive(s)))).toEqual([])
+    // Said over the other one: never heard, so not in the log.
+    const early = fly(s, { until: (y) => y.slip !== undefined && y.onAir?.who === 'other' })
+    expect(reply(s, early, wrong).log).toEqual(early.log)
+    // Needless, with nobody wrong.
+    const quiet = fly(s, { until: (y) => !y.slip && !y.onAir && y.flight.t > 5 })
+    expect(refused(reply(s, quiet, wrong))).toEqual([wrong.text])
   })
 })
 

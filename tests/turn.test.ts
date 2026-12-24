@@ -245,7 +245,9 @@ describe('the words of the other aircraft', () => {
   it('are heard in the step-by-step mode too', () => {
     const s = flight('25', 1)
     const end = flyPerfectly(s)
-    expect(end.heard).toHaveLength(2)
+    expect(end.log.filter((x) => x.callsign === 'Ninja 1').length).toBeGreaterThan(4)
+    expect(end.log.filter((x) => x.who === 'pilot').length).toBeGreaterThan(4)
+    expect(end.log.map((x) => x.t)).toEqual(end.log.map((x) => x.t).toSorted((a, b) => a - b))
     expect(flyLiveOn(s, startLive(s)).faults).toEqual([])
   })
 })

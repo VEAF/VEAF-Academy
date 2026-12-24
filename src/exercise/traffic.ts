@@ -306,7 +306,7 @@ function said(s: Scenario, { callsign, film, start }: Course, call: Film['calls'
 }
 
 /** The last calls before the exercise begins, for a pilot who does not listen in real time. Two of them always give the runway. */
-export const HEARD = 2
+const HEARD = 2
 export function callsBefore(s: Scenario): OtherCall[] {
   const calls = s.others.flatMap((other) => {
     const course = lapsOf(s, other)

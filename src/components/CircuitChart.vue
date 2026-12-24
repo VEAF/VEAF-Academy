@@ -30,6 +30,9 @@ const props = defineProps<{
   wide: boolean
 }>()
 
+/** Seen from above, nose up, and its two blades. */
+const HELICOPTER = 'M0 -10 C5 -10 5 -3 4 1 L1.5 5 L1.5 15 L5 15 L5 17 L-5 17 L-5 15 L-1.5 15 L-1.5 5 L-4 1 C-5 -3 -5 -10 0 -10 Z'
+const BLADES = 'M-12 -15 L12 9 M12 -15 L-12 9'
 const PLANE = 'M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 15 L-6 15 L-6 13 L-2 10 L-2.5 3 L-16 4 L-16 0 L-2.5 -4 L-2.5 -9 Z'
 
 const { element, size } = useSize()
@@ -196,8 +199,11 @@ const TAXIWAYS_SCALE = 0.05
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
 
-      <g v-for="{ callsign, flight: o } in others" :key="callsign" :transform="`translate(${view.px(o).x} ${view.px(o).y})`">
-        <path :d="PLANE" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round" :transform="`rotate(${o.headingDeg}) scale(0.8)`" />
+      <g v-for="{ callsign, flight: o, helicopter } in others" :key="callsign" :transform="`translate(${view.px(o).x} ${view.px(o).y})`">
+        <g :transform="`rotate(${o.headingDeg}) scale(0.8)`" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round">
+          <path :d="helicopter ? HELICOPTER : PLANE" />
+          <path v-if="helicopter" :d="BLADES" />
+        </g>
         <text y="26" class="chart-text">{{ callsign }}</text>
       </g>
       <g :transform="`translate(${plane.x} ${plane.y}) rotate(${flight.headingDeg})`">

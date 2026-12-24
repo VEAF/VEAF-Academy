@@ -54,6 +54,13 @@ export interface Transmission {
   byApp?: true
 }
 
+/**
+ * Did this message of the pilot fail? `passed` is not enough: a late message, or an answer to another aircraft,
+ * passes no line, but may be right. What was said over somebody else was never heard.
+ */
+export const isRefused = ({ faults }: Pick<LiveSession, 'faults'>, { who, text, t }: Transmission): boolean =>
+  who === 'pilot' && faults.some((x) => x.kind !== 'over' && x.message?.text === text && x.flight.t === t)
+
 /** A line of an exercise, wherever it is in the script: the script depends on what the pilot announces. */
 export interface LineId {
   /** Index of the step in the exercise. */

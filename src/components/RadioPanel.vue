@@ -23,7 +23,7 @@ const props = defineProps<{
   mode: 'say' | 'choose'
   player: ReturnType<typeof usePlayer>
 }>()
-const emit = defineEmits<{ missed: []; passed: [heard: boolean, intent?: string | null, text?: string]; 'update:mode': [mode: 'say' | 'choose'] }>()
+const emit = defineEmits<{ missed: [text?: string]; passed: [heard: boolean, intent?: string | null, text?: string]; 'update:mode': [mode: 'say' | 'choose'] }>()
 
 const revealed = ref(false)
 const tried = ref<{ text: string; why: string }[]>([])
@@ -65,7 +65,7 @@ function choose(message: Message) {
   const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn)
   if (!why) return emit('passed', false, intent, text)
   tried.value = [...tried.value, { text, why }]
-  emit('missed')
+  emit('missed', text)
 }
 </script>
 

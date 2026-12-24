@@ -9,7 +9,7 @@ import { giveOrders, startOrders } from './orders'
 import { firstStep, intentAfter, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { lineAt } from './direction'
 import { sentence, startState, type Scenario } from './scenario'
-import { busy, callsBefore, forcedIntent, HEARD, nextCall, turnNow, type OtherCall } from './traffic'
+import { busy, callsBefore, forcedIntent, nextCall, turnNow, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 
 export interface TrailPoint {
@@ -18,6 +18,19 @@ export interface TrailPoint {
   altitudeFt: number
   /** Distance flown since the start, in metres. */
   distance: number
+}
+
+/** A message heard during the flight, for the radio log. */
+export interface Said {
+  /** `other`: another aircraft. */
+  who: 'pilot' | 'tower' | 'other'
+  /** Of the one who talks. The pilot, or the tower, when it is not there. */
+  callsign?: string
+  text: string
+  /** Second of flight. Before 0: heard before the exercise began. */
+  t: number
+  /** A message of the pilot that was wrong, or not at the right time. */
+  refused?: true
 }
 
 /** The mistakes made in one step. A step without a mistake has no score. */
@@ -33,7 +46,7 @@ interface Checkpoint {
   flight: FlightState
   orders: Orders
   trail: TrailPoint[]
-  heard: OtherCall[]
+  log: readonly Said[]
 }
 
 export type Phase =
@@ -61,8 +74,8 @@ export interface Session {
   announced: Record<number, string | null>
   /** The words of the pilot, by place in the route, then by line: they depend on where the aircraft was. */
   said: Record<string, string>
-  /** The last calls of the others. */
-  heard: OtherCall[]
+  /** Everything said on the frequency. */
+  log: readonly Said[]
   phase: Phase
   /** While flying: what comes next. */
   next: 'decision' | 'radio' | 'end'
@@ -96,6 +109,8 @@ export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: 
 
 export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
 
+const ofOther = ({ callsign, text, t }: OtherCall): Said => ({ who: 'other', callsign, text, t })
+
 export function startSession(s: Scenario): Session {
   const flight = startState(s)
   return settle(s, {
@@ -103,7 +118,7 @@ export function startSession(s: Scenario): Session {
     stepIndex: 0,
     announced: {},
     said: {},
-    heard: callsBefore(s),
+    log: callsBefore(s).map(ofOther),
     phase: 'flying',
     next: 'decision',
     flight,
@@ -153,9 +168,11 @@ function startRadio(s: Scenario, session: Session): Session {
 /** Skips the lines of the tower: they are heard, not answered on their own. */
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
-  let lineIndex = session.lineIndex
-  while (lineIndex < lines.length && lines[lineIndex]?.who === 'tower') lineIndex++
-  return { ...session, lineIndex, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
+  let { lineIndex, log } = session
+  for (let line = lines[lineIndex]; line?.who === 'tower'; line = lines[++lineIndex]) {
+    log = [...log, { who: 'tower', text: s.interpolate(line.text), t: session.flight.t }]
+  }
+  return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
 }
 
 function nextStep(s: Scenario, session: Session): Session {
@@ -203,8 +220,8 @@ export function tick(s: Scenario, session: Session): Session {
   if (!isMoving(s, session)) return session
   const flight = fly(session.flight, session.orders, s.world)
   const call = nextCall(s, session.flight.t, flight)
-  const heard = call ? [...session.heard, call].slice(-HEARD) : session.heard
-  return settle(s, { ...session, flight, heard, trail: extendTrail(session.trail, session.flight, flight) })
+  const log = call ? [...session.log, ofOther(call)] : session.log
+  return settle(s, { ...session, flight, log, trail: extendTrail(session.trail, session.flight, flight) })
 }
 
 /** Longest time between two decisions, in simulated seconds. Beyond that, the data are wrong. */
@@ -232,7 +249,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   if (session.phase !== 'decision') return session
   const option = currentStep(s, session).options.find((o) => o.id === optionId)
   if (!option) throw new Error(`No option ${optionId}`)
-  const { flight, trail, heard } = session
+  const { flight, trail, log } = session
   const orders = giveOrders(s, flight, session.orders, option.orders)
   if (option.correct) {
     const intent = session.intent ?? forcedIntent(s, currentStep(s, session), flight, orders)
@@ -245,7 +262,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
     mistake: {
       optionId,
       untilT: flight.t + (option.showForS ?? 30),
-      resume: { flight, orders: session.orders, trail, heard },
+      resume: { flight, orders: session.orders, trail, log },
     },
     scores: countError(session, 'actionErrors'),
   }
@@ -262,9 +279,11 @@ export function currentLine(s: Scenario, session: Session): PilotLine | undefine
   return line?.who === 'pilot' ? line : undefined
 }
 
-/** The message was not right. The pilot tries again. */
-export function messageMissed(session: Session): Session {
-  return session.phase === 'radio' ? { ...session, scores: countError(session, 'radioErrors') } : session
+/** The message was not right. The pilot tries again. `words`: what they said, when the app knows it. */
+export function messageMissed(session: Session, words?: string): Session {
+  if (session.phase !== 'radio') return session
+  const log = words ? [...session.log, { who: 'pilot', text: words, t: session.flight.t, refused: true } as const] : session.log
+  return { ...session, log, scores: countError(session, 'radioErrors') }
 }
 
 /** `intent`: what the pilot announced, for a message that decides what the aircraft does. `words`: what they said. */
@@ -278,6 +297,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
     lineIndex: session.lineIndex + 1,
     ...(said && { intent: said }),
     ...(said !== undefined && { announced: { ...session.announced, [session.stepIndex]: said } }),
+    log: [...session.log, { who: 'pilot', text, t: session.flight.t }],
     said: { ...session.said, [saidKey(session.stepIndex, session.lineIndex)]: text },
   })
 }

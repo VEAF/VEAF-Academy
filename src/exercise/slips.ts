@@ -84,10 +84,11 @@ const legs: Leg[] = ['downwind', 'base', 'final']
 
 /**
  * The aircraft named in the answers: the last one that talked, right or wrong, so the list tells nothing.
+ * Not the helicopter: nobody has anything to answer to it.
  * Nobody yet: somebody who may be there.
  */
 export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
-  const last = log.findLast((x) => x.who === 'other')?.callsign ?? s.others[0]?.callsign.short
+  const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short)?.callsign ?? s.others[0]?.callsign.short
   return last ?? `${planeNames.find((x) => !s.callsign.short.startsWith(`${x.short} `))!.short} 1`
 }
 

@@ -6,7 +6,7 @@ import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt } from '../exercise/direction'
-import { composeReply, replyLabels, replySentences, type Reply } from '../exercise/slips'
+import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
@@ -20,7 +20,7 @@ import FlightDisplay from './FlightDisplay.vue'
 import FlownBar from './FlownBar.vue'
 import LiveReport from './LiveReport.vue'
 import MessageComposer, { type Offer } from './MessageComposer.vue'
-import RadioExchange from './RadioExchange.vue'
+import RadioLog from './RadioLog.vue'
 import { placesOf } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
@@ -153,8 +153,18 @@ function openTalk() {
   const index = engine.nextMessage(s, session.value)
   if (index !== undefined || canAnswer.value) draft.value = { index, at: session.value.flight, toOther: index === undefined, chosen: [], reply: [] }
 }
-/** Always there once the pilot knows the runway, which these answers name: it never tells that somebody is wrong. */
-const canAnswer = computed(() => s.slips !== undefined && knowsRunway(s, session.value.route))
+/** Why the pilot cannot answer anybody. These answers name the runway. It never tells whether somebody is wrong. */
+const noAnswer = computed(() => {
+  if (!s.slips) return ui.talk.repliesOff
+  return knowsRunway(s, session.value.route) ? undefined : ui.talk.noRunway
+})
+const canAnswer = computed(() => !noAnswer.value)
+/** Straight to the answers. The pilot's own sentence waits if it was ready. */
+function openReply() {
+  if (!flying.value || !canAnswer.value) return
+  const { index, at, chosen, reply, own, message, toOther } = draft.value ?? { index: engine.nextMessage(s, session.value), at: session.value.flight, chosen: [], reply: [] }
+  draft.value = { index, at, chosen, reply, toOther: true, own: (toOther ? undefined : message) ?? own }
+}
 function talkTo(toOther: boolean) {
   if (draft.value && canAnswer.value && (toOther || draft.value.index !== undefined)) draft.value = { ...draft.value, toOther }
 }
@@ -162,10 +172,17 @@ const rawLine = computed(() =>
   draft.value?.index !== undefined && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
 )
 const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at))
-const answers: Offer | undefined = s.slips && { sentences: replySentences(s), labels: replyLabels(s), compose: (parts) => composeReply(s, parts) }
+/** Who the answers name: the last one that talked. */
+const answered = computed(() => replyName(s, session.value.log))
+watch(answered, (now, before) => {
+  if (draft.value) draft.value = { ...draft.value, reply: draft.value.reply.map((x) => (x === before ? now : x)) }
+})
+const answers = computed((): Offer | undefined =>
+  s.slips && { sentences: replySentences(s, answered.value), labels: replyLabels(s, answered.value), compose: (parts) => composeReply(s, parts, answered.value) },
+)
 const offer = computed((): Offer | undefined => {
   if (!composing.value) return undefined
-  if (draft.value!.toOther) return answers
+  if (draft.value!.toOther) return answers.value
   const line = composedLine.value
   return line && { sentences: engine.sentences(s, line), labels: engine.labels(s, line), compose: (parts) => engine.compose(s, line, parts) }
 })
@@ -177,7 +194,9 @@ function keep(message: engine.Message) {
   toTheButton()
 }
 function closeTalk() {
-  draft.value = undefined
+  // The answer does not cost the pilot the message they had prepared.
+  const now = draft.value
+  draft.value = now?.toOther && now.own ? { ...now, toOther: false, reply: [], own: undefined, message: now.own } : undefined
   toTheButton()
 }
 /** Too early, on time or too late: only this instant counts. */
@@ -185,15 +204,11 @@ function send(message = draft.value?.message) {
   if (!draft.value || !message || !flying.value || held.value) return
   explained.value = undefined
   const over = onAir.value !== undefined
-  const before = draft.value
-  const { index, toOther } = before
+  const { index, toOther } = draft.value
   if (toOther) session.value = engine.reply(s, session.value, message as Reply)
   else if (index !== undefined) session.value = engine.speak(s, session.value, index, message)
   if (over) return keep(message)
-  const { own } = before
   closeTalk()
-  // The answer does not cost the pilot the message they had prepared.
-  if (toOther && own) draft.value = { ...before, toOther: false, reply: [], own: undefined, message: own }
 }
 function pressTalk() {
   if (!draft.value) openTalk()
@@ -218,7 +233,10 @@ function onKey(event: KeyboardEvent) {
   if (key === keys.talk) {
     if (composing.value) closeTalk()
     else openTalk()
-  } else if (key === keys.other && composing.value) talkTo(!draft.value!.toOther)
+  } else if (key === keys.other && s.texts.replies) {
+    if (composing.value && draft.value!.toOther) talkTo(false)
+    else openReply()
+  }
   else if (key === keys.send && draft.value?.message) send()
   else if (fastKeys[key] && !props.exam) {
     heldKey = event.code
@@ -276,14 +294,13 @@ const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
 const over = computed(() => view.value.phase !== 'flying')
-/** The last exchange. In an exam, only for who cannot hear it. */
-const exchange = computed(() => {
-  if (over.value || (props.exam && player.enabled.value && !player.failed.value)) return []
-  const { log } = view.value
-  const at = log.at(-1)
-  // What the others say belongs to no exchange.
-  const near = (x: engine.Transmission) => x.who === 'other' || at?.who === 'other' || Math.abs(x.line - at!.line) <= 2
-  return at ? log.filter((x) => at.t - x.t < 30 && near(x)).slice(-3) : []
+const said = computed(() => view.value.log)
+const faults = computed(() => view.value.faults)
+/** Everything said on the frequency. In an exam, not before the end: only the last sentence, for who cannot hear it. */
+const log = computed(() => {
+  const hidden = props.exam && !over.value
+  if (hidden && player.enabled.value && !player.failed.value) return undefined
+  return (hidden ? said.value.slice(-1) : said.value).map((x) => ({ ...x, refused: !hidden && engine.isRefused({ faults: faults.value }, x) ? (true as const) : undefined }))
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : ui.finishedTitle
@@ -317,11 +334,10 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
       <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
 
-      <div class="min-h-0 flex-1 px-4 py-4 sm:px-5 lg:overflow-y-auto">
+      <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="shown !== undefined">
-          <RadioExchange v-if="exchange.length" :lines="exchange" @listen="listen" />
           <p role="status" class="mb-3 text-ink-soft">{{ ui.past }}</p>
           <div class="mb-3 grid gap-2">
             <button type="button" class="btn-main" @click="jumpTo(film, shown)">{{ ui.resumeHere }}</button>
@@ -348,7 +364,6 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
               <button type="button" class="btn-second flex-1 px-3" @click="closeTalk">{{ ui.talk.drop }}</button>
             </div>
           </section>
-          <RadioExchange v-if="exchange.length && !composing" :lines="exchange" aria-live="polite" @listen="listen" />
           <fieldset v-if="composing && canAnswer" class="mb-3">
             <legend class="mb-1 text-sm">{{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span></legend>
             <div class="grid grid-cols-2 rounded-md border border-ink p-0.5">
@@ -381,10 +396,13 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </template>
       </div>
 
-      <!-- Always there, and never says when to talk. -->
-      <div v-if="!over || shown !== undefined" class="z-10 flex gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
+      <RadioLog v-if="log" :lines="log" @listen="listen" />
+      <div v-else class="flex-1"></div>
+
+      <!-- Always there, and never says when to talk, nor to whom. -->
+      <div v-if="!over || shown !== undefined" class="z-10 flex flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
         <button
-          ref="talkButton" type="button" class="btn-talk" :disabled="!flying || (held && Boolean(draft?.message))"
+          ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying || (held && Boolean(draft?.message))"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           <template v-if="composing">{{ ui.close }}</template>
@@ -397,6 +415,10 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
         >
           ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ withKeys(ui.fast.keys[x], keys) }}</span>
+        </button>
+        <button v-if="s.texts.replies" type="button" class="btn-reply" :aria-pressed="composing && draft!.toOther" :disabled="!flying || !canAnswer" @click="openReply">
+          {{ ui.talk.toOther }}
+          <span class="text-sm font-normal" :class="!noAnswer && 'max-lg:hidden'">({{ noAnswer ?? withKeys(ui.talk.otherKey, keys) }})</span>
         </button>
       </div>
 

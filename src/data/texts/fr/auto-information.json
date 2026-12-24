@@ -1288,7 +1288,7 @@
             { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : règle de la VEAF." }
         }
       ]
     },

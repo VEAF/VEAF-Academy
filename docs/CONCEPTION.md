@@ -205,8 +205,8 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Sortie de la zone de contrôle, par le haut ou par le côté | « sortie de zone » | à valider |
 | Arrivée | « un A-10 au nord, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
-| Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
-| Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet » | à valider |
+| Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
+| Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
 | Base | « base 07 » | à valider |
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
 | Hors de la piste | « piste dégagée » | VEAF |
@@ -218,7 +218,7 @@ Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
-- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue à la verticale. Au parking et au roulage, il montre le terrain, pas le circuit.
+- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue à la verticale. Au parking et au roulage, il cache le circuit, qui donnerait la piste en service.
 - **Circuit sur la carte** : un rectangle, demandé par la VEAF. Ses coins viennent de la piste, du côté du circuit, de l'écartement et de l'endroit où l'avion vole le vent traversier et la base. C'est un schéma : l'avion ne le suit pas, et son vrai trajet se dessine par-dessus.
 - **Descente** : seulement en finale, sur une pente de 3°. À 3 NM de la piste, l'avion garde 1 060 ft en vent arrière et en base : s'il descendait avant, la finale serait trop plate.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
@@ -312,7 +312,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 - **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.
 - **L'arrivée directe en début de vent arrière** suit la même logique, à partir de 9 NM du terrain.
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
-- **Le plafond de la zone** : 2 500 ft, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. C'est une altitude : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
+- **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. David a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
 - **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». Il s'éloigne ensuite jusqu'à 13 NM, puis revient en arrivée.
 - **À l'arrivée**, la verticale reste à 3 000 ft au-dessus du sol, décision de David. Elle passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
 - **Arrivées directes** : en finale, en base et à l'initial, l'avion est sous 2 000 ft en entrant dans la zone. En début de vent arrière, il entre au-dessus de la zone, jusqu'à 3 060 ft, et passe de 2 500 à 2 000 ft à l'intérieur pendant sa descente, en 15 secondes environ. C'est un écart avec la carte : à valider.
@@ -321,13 +321,25 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
   - De la carte VAD 01 : la zone, les points, les caps des trajets d'arrivée (trait plein) et de départ (tirets), la piste servie par chaque point d'entrée, les limites d'altitude. Le tracé des trajets est calculé à partir de ces caps, sans le cap de finale : la carte écrit 064°, et l'axe des seuils donne 070°.
   - D'OpenStreetMap : routes principales, lignes électriques, villes et sommets, avec `tools/map/make_map.py`. Le fichier de Kobuleti passe de 26 à 49 ko.
 - **Quand elle s'affiche** : pendant un départ ou une arrivée, pas dans le circuit. La case « Carte VAC » la montre ou la cache, et les réglages gardent ce choix : pendant un départ ou une arrivée, toujours, ou jamais. Elle reste disponible en examen blanc, car le pilote l'a dans l'avion. Elle ne dit pas quel message passer.
+- **Seul le pilote bouge la carte** (demande de David, comme dans la SITAC) : il glisse à la souris et zoome avec la roulette, ou avec un ou deux doigts. Ni l'avion, ni une étape, ni la barre de temps ne changent la vue.
+  - La première vue montre ce qui sert au vol : le circuit au départ du parking, la zone et les points avec l'avion en arrivée.
+  - Trois boutons : +, − et « Vue d'ensemble ». Le dernier recadre sur ce qui sert maintenant.
+  - Le zoom et le déplacement ont des limites : le terrain reste toujours à portée.
 - **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
 - **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un départ fait demi-tour à 13 NM.
 - **La direction** : nord, est, sud ou ouest. Après un départ, c'est celle de l'axe de la piste.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît à la verticale, et montre d'où vient le vent.
-- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne voit pas le pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.
-- **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place ne dépend que de l'heure, donc la barre de temps le montre juste aussi dans le passé.
+- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, avec le numéro 1. Il n'a jamais le nom de patrouille du pilote. Il fait des touchers sans fin et ne cède jamais le passage au pilote. Avec un deuxième, il ne resterait pas assez de place pour se poser entre les deux.
+- **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place ne dépend que de l'heure, donc la barre de temps le montre juste aussi dans le passé. Seule sa phrase dépend du pilote : sa place dans le circuit.
+- **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal 1 » si un avion est devant lui. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
+  - Un avion est devant s'il lui reste moins de chemin à faire dans le circuit jusqu'au seuil. Il doit être en vent arrière, en base ou en finale. Un avion qui a touché, qui remonte, qui sort de la zone ou qui arrive de loin ne compte pas.
+  - La règle vaut pour plusieurs avions : le numéro les compte tous, et « derrière » nomme le plus proche. Seul le numéro 2 est enregistré, car il n'y a qu'un autre avion.
+  - La place se calcule quand le message part, pas quand le pilote le prépare.
+  - Pour le pilote, les deux réponses sont justes quand l'ordre vient de changer ou va changer : de 10 secondes avant que l'autre touche la piste à 20 secondes après. Ces durées sont un choix de l'app, à valider. Un mauvais indicatif reste faux.
+  - La liste des phrases ne dépend pas de l'endroit où est l'autre avion. S'il n'y a personne, elle propose l'indicatif d'un avion absent.
+  - Le break n'a pas de numéro : il demande un circuit vide.
+  - La phrase de l'autre avion est gardée dans le journal du vol. Le même passé redonne donc la même phrase.
 - **La piste est à lui** de son annonce en base jusqu'à son « airborne ».
 - **L'entrée du circuit est prise** si l'autre avion est à moins de 3,5 NM du début de vent arrière quand le pilote y arrive. L'app le calcule avec la vraie place des deux avions. L'entrée est libre plus de la moitié du temps. Un test vérifie que les deux avions restent à plus de 1 NM l'un de l'autre, et jamais ensemble sur la piste.
 - **Message envoyé quand la place est prise** : il ne passe pas, et l'app explique qui a la priorité.
@@ -381,6 +393,22 @@ Couper aussi le reste de la phrase à chaque virgule donnerait environ 340 fichi
 Un exercice donne la liste des avions qu'il accepte dans `aircraft`.
 Ajouter un avion demande son fichier de données, et son nom dans cette liste.
 Le nom dit à la radio (« un A-10 ») vient de la fiche de l'avion.
+
+### Plus tard : réagir à l'erreur d'un autre avion
+
+Demande de David : le pilote est sur la piste, au décollage ou à l'atterrissage, et quelqu'un s'annonce en finale.
+Il doit lui répondre, par exemple : « négatif, Archer 1 sur la piste ».
+Seule cette phrase vient de David : les autres restent à valider.
+
+Ce que cela demande :
+
+- un autre avion qui se trompe, alors que son vol ne dépend aujourd'hui que de l'heure ;
+- un message du pilote qui répond à celui d'un autre, et non à une étape de son propre vol ;
+- un délai court pour le dire ;
+- un autre avion qui réagit : il remet les gaz.
+
+Rien n'empêche de le faire : les phrases de l'autre avion dépendent déjà du pilote, et le journal du vol les garde.
+Le plus gros changement est la trajectoire : elle devra dépendre du message du pilote, donc entrer dans l'état du vol.
 
 ### Lot suivant : les ailiers
 

@@ -20,7 +20,7 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
-  /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
+  /** The corners around the circuit: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
   /** The pilot may see the weather. When they read it in a message, only the windsock is drawn. */

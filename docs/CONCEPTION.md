@@ -134,14 +134,15 @@ Elle est comptée en secondes de vol : ralentir le temps laisse donc plus de tem
 | Message | Début | Fin |
 |---|---|---|
 | Prêt au départ | dès le début | 30 s plus tard |
-| Vent arrière | sortie du virage, à 30° près | travers du seuil |
-| Base | sortie du virage, à 30° près | dernier virage |
-| Finale | sortie du dernier virage, à 30° près, à moins de trois quarts d'un rayon de virage de l'axe | 200 ft du sol |
+| Vent arrière | sortie du virage, à 10° près | travers du seuil |
+| Base | sortie du virage, à 10° près | dernier virage |
+| Finale | sortie du dernier virage, à 10° près | 200 ft du sol |
 | Piste dégagée | bord de la piste passé | 20 s plus tard |
 | Réponse à la tour | la tour a fini de parler | 12 s plus tard |
 
 **Un peu en avance.**
-Un pilote annonce en arrivant, pas à l'instant exact.
+Un pilote annonce un point en arrivant, pas à l'instant exact.
+Une branche, au contraire, s'annonce une fois établi : voir « Fenêtres des messages ».
 `ahead`, dans les données, donne le moment à partir duquel l'appel est accepté, pendant l'étape d'avant.
 La manœuvre attend toujours son propre événement, et le délai se compte depuis l'arrivée.
 
@@ -186,10 +187,12 @@ C'est l'exercice par défaut.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
 - **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer », avec la prononciation américaine. Un avion seul n'a pas de numéro. Avec des ailiers, « Archer » est la patrouille, « Archer leader » l'avion de tête, et les ailiers sont « Archer 2 » à « Archer 4 » : voir « Les ailiers et le break ».
 - **Piste 25** : à Kobuleti, elle se dit « vingt-cinq » dans tous les messages (usage de la VEAF). La 07 reste « zéro sept ». Le texte affiché garde les chiffres. Dans l'exercice avec la tour, la 25 se dit « deux cinq ».
-- **Forme du circuit** : un rectangle, avec une vraie ligne droite en vent traversier et en base.
+- **Forme du circuit** : un rectangle aux coins arrondis, avec une vraie ligne droite en vent traversier et en base.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. La carte de DCS écrit 1500.
 - **Altitudes rondes** (demande de la VEAF) : sous 100 ft, l'altitude du terrain ne compte pas. Au-dessus, le résultat s'arrondit à 50 ft. Kobuleti donne 1 000 ft en circuit, 1 500 ft à l'initial et 3 000 ft à la verticale. Kutaisi donne 1 150 ft en circuit. L'avion vole ces altitudes-là, et l'altimètre les montre.
-- **Inclinaison** : 30° au maximum. Un demi-tour à 200 kt prend donc environ 2 NM.
+- **Inclinaison** : 45° dans les virages rapides, vers le vent traversier et vers le vent arrière, à l'arrivée aussi. La VEAF les veut plus serrés ; les 45° sont à valider. À 220 kt, le rayon passe de 1,2 à 0,7 NM. Pour la base, la finale et le dernier virage après un break, 30° au maximum (VEAF).
+- **Les autres virages gardent 30°** : le virage large, au-dessus du circuit, et les 360 de retardement. À 45°, un 360 durerait environ 40 % de moins, et l'avion de devant serait souvent encore là.
+- **Le vent traversier commence toujours au même endroit** : là où un décollage sans vent arrive à 300 ft sous la hauteur du circuit. Après un toucher, l'avion y est plus tôt, et il attend ce point. Sinon, il virerait 600 m avant. C'est un choix de l'app, à valider.
 - **Vent** : il change à chaque exercice, et il décide de la piste. Les deux sens se jouent.
 - **Météo** : le pilote la lit, avec la présentation de VEAF Mission Creation Tools. Le message donne la piste en service. Le pilote la reprend juste dans ses annonces.
 - **L'annonce du pilote choisit la suite** : « pour un toucher » ou « pour un complet ». Les deux sont justes, et l'avion fait ce qui est annoncé.
@@ -229,7 +232,7 @@ Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
 - **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, il cache le circuit, qui donnerait la piste en service.
-- **Circuit sur la carte** : un rectangle, demandé par la VEAF. Ses coins viennent de la piste, du côté du circuit, de l'écartement et de l'endroit où l'avion vole le vent traversier et la base. C'est un schéma : l'avion ne le suit pas, et son vrai trajet se dessine par-dessus.
+- **Circuit sur la carte** : un rectangle aux coins arrondis. C'est un tour volé d'avance par le modèle, seul et sans vent. L'avion ne le suit pas : son vrai trajet se dessine par-dessus. L'écart est de 180 m au plus sans vent, et de 260 m au plus avec 15 kt, de face ou de travers, à Kobuleti comme à Kutaisi.
 - **Descente** : seulement en finale, sur une pente de 3°. À 3 NM de la piste, l'avion garde 1 000 ft en vent arrière et en base : s'il descendait avant, la finale serait trop plate.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
 - **Intention facultative** : `optional`, dans les données, dit qu'un message est juste aussi sans son intention.
@@ -247,10 +250,7 @@ Ils restent à valider.
 | Aligné | entrée sur la piste |
 | Après le décollage, après un toucher | les roues quittent le sol |
 | Sortie de zone | 15 secondes avant le plafond ou la limite, au premier des deux |
-| Début de vent arrière, en arrivée | 15 secondes avant d'y être |
-| Vent arrière | 15 secondes avant la sortie du virage, jamais avant le virage |
-| Base | 5 secondes avant le virage |
-| Finale | 15 secondes avant la sortie du dernier virage, jamais avant ce virage |
+| Vent arrière, base, finale, début de vent arrière en arrivée | sortie du virage, presque ailes à plat |
 | Base ou finale directe, en arrivée | 15 secondes avant d'y être |
 | Point de report | 1,5 NM avant, soit une vingtaine de secondes |
 | Initial | 15 secondes avant, jamais avant le virage vers l'axe |
@@ -258,8 +258,10 @@ Ils restent à valider.
 | Piste dégagée | bord de la piste passé, jamais avant |
 | Retour au parking | bord de la piste passé |
 
-- **La marge de 15 secondes** vaut pour les annonces liées à un endroit. Elle est à valider. L'app vole ce virage d'avance pour connaître sa fin, vent compris.
-- **Jamais dans la branche d'avant** : la marge commence au plus tôt une fois le virage commencé. La base garde ses 5 secondes avant le virage : avec 15, on l'annoncerait en pleine vent arrière.
+- **On annonce une branche une fois établi, pas en virage** (règle de la VEAF). La fenêtre s'ouvre quand il reste 10° à tourner : cette tolérance est à valider. Avant, l'app répond : « Vous virez encore. Annoncez-vous une fois en base. » Les autres avions et les ailiers font pareil.
+- **La branche est prise dès le virage**, même si l'annonce vient après. La piste aussi, dès le virage en base.
+- **Le temps pour parler**, avec 5 à 15 kt de vent : 18 à 22 secondes en vent arrière, 17 à 24 en base, une minute en finale. Avec la tour, l'autorisation d'atterrir arrive à plus de 2 NM du seuil, même si le pilote attend 8 secondes avant chaque appel.
+- **La marge de 15 secondes** vaut pour les autres annonces liées à un endroit. Elle est à valider. Pour l'initial, l'app vole le virage d'avance pour connaître sa fin, vent compris.
 - **Un fait accompli** garde sa limite : « airborne », « sorti », « piste dégagée ».
 - Une annonce en avance ne change pas la place de l'avion : les autres regardent où il est, pas ce qu'il a dit.
 
@@ -334,7 +336,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 | Dans le sens de la piste (est en 25, ouest en 07) | un demi-tour | 1 min 30 à 2 min |
 | Par le sud, du côté du circuit | trois quarts de tour | 1 min 40 à 3 min |
 | Face à la piste (ouest en 25, est en 07) | un tour | 2 min 30 à 3 min 50 |
-| Par le nord, à l'opposé du circuit | un tour et quart | 3 min 20 à 3 min 50 |
+| Par le nord, à l'opposé du circuit | un tour et quart | 3 min 20 à 4 min |
 
 - **Par le nord**, le tour et quart vient de la règle « toujours du côté du circuit ». Pour raccourcir, il faudrait d'abord s'écarter de l'autre côté : à valider.
 - **Le 360 de retardement au-dessus du circuit** : un tour complet en palier, du côté du circuit, en un peu plus de 2 minutes. Le pilote juge à nouveau ensuite, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
@@ -393,14 +395,14 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - La liste des phrases ne dépend pas de l'endroit où est l'autre avion. S'il n'y a personne, elle propose l'indicatif d'un avion absent.
   - Les messages du break n'ont pas de numéro, même avec un autre avion dans le circuit. C'est à valider.
   - La phrase de l'autre avion est gardée dans le journal du vol. Le même passé redonne donc la même phrase.
-- **La piste est à lui** de son annonce en base jusqu'à son « airborne ».
+- **La piste est à lui** de son virage en base jusqu'à son « airborne ».
 - **Un seul avion par branche** (règle de David) : un seul avion en vent traversier, en vent arrière, en base et en finale. La règle est la même pour le pilote et pour l'autre avion, dans un seul fichier (`spacing.ts`).
   - Celui de devant garde sa route. Celui de derrière s'adapte : si la branche suivante est prise au moment d'y entrer, il annonce un 360 de retardement et le fait. Il juge à nouveau après le tour.
   - Un hélicoptère et un avion qui attend au sol ne comptent pas. La règle de la piste ne change pas.
   - **Avant le vent arrière**, on attend si un avion y est encore. S'il en sort dans les 10 secondes, on y va.
   - **Avant la base**, on regarde aussi la finale : elle doit être libre au moment d'y arriver. Un pilote qui a bien attendu avant le vent arrière n'a presque jamais à attendre là. Ce 360 sert surtout à rattraper un premier oubli.
   - **En arrivée**, le premier au début de vent arrière passe. S'ils y arrivent ensemble, l'avion du circuit passe et le pilote fait le 360. Un avion qui vient d'annoncer « airborne » en est à 80 secondes : il attend derrière un pilote qui commence sa descente.
-  - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 15 secondes avant, pour ne pas s'approcher d'elle.
+  - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 26 secondes avant, pour ne pas s'approcher d'elle.
   - Le 360 se fait vers l'extérieur du circuit, à la hauteur du circuit, en un peu moins de 2 minutes. Ce côté et ces durées sont des choix de l'app, à valider.
   - Personne n'attend sans fin : celui qui est sur une branche n'attend jamais celui qui le suit. Les tests volent des tours entiers, avec l'autre avion partout dans son tour. Les deux avions restent à plus de 1 NM l'un de l'autre, et jamais ensemble en finale.
   - Par vent fort, les deux avions peuvent attendre chacun leur tour pendant deux ou trois tours, avant que l'écart soit bon.
@@ -660,12 +662,12 @@ En temps réel, l'avion prolonge ou passe seul. L'écran ne dit pas quand annonc
 
 | Mesure, avec un autre avion, sur 192 arrivées par ligne | Circuits blancs | Autre avion, à moins de 400 ft de hauteur d'écart | De l'initial à « piste dégagée », médiane et maximum |
 |---|---|---|---|
-| Seul, avec break | 11 | 3,3 km au moins | 4 min 33 s, 8 min 23 s |
-| À deux, avec break | 44 | 3,1 km au moins | 4 min 49 s, 7 min 55 s |
-| À quatre, avec break | 45 | 1 km au moins, d'un avion qui attend | 5 min 32 s, 8 min 39 s |
-| À deux, sans break | aucun | 5 km au moins | non comparable : mesuré depuis le vent arrière |
+| Seul, avec break | 1 | 3,1 km au moins | 4 min 33 s, 8 min 23 s |
+| À deux, avec break | 25 | 2,8 km au moins | 4 min 49 s, 7 min 55 s |
+| À quatre, avec break | 25 | 1,1 km au moins | 5 min 32 s, 8 min 39 s |
+| À deux, sans break | aucun | 1,9 km au moins | non comparable : mesuré depuis le vent arrière |
 
-Ces mesures datent d'avant la sortie par la dernière bretelle, qui ajoute 10 à 15 secondes après un break.
+Les durées datent d'avant la sortie par la dernière bretelle, qui ajoute 10 à 15 secondes après un break.
 Aucune arrivée n'a eu deux circuits blancs, et personne n'est sorti de la zone de contrôle.
 
 ### Les ailiers et le break

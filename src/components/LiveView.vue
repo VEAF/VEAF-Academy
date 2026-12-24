@@ -334,7 +334,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
       <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
 
-      <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
+      <div class="min-h-0 shrink-[0.2] px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="shown !== undefined">
@@ -396,7 +396,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </template>
       </div>
 
-      <RadioLog v-if="log" :lines="log" @listen="listen" />
+      <RadioLog v-if="log" :lines="log" :compact="composing" @listen="listen" />
       <div v-else class="flex-1"></div>
 
       <!-- Always there, and never says when to talk, nor to whom. -->

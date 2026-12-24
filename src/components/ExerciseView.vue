@@ -230,7 +230,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
       </div>
       <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
 
-      <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
+      <div class="min-h-0 shrink-[0.2] px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>

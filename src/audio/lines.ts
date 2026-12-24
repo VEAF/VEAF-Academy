@@ -2,7 +2,7 @@ import { callsigns } from '../data'
 import type { RadioLine } from '../data/schema'
 import { labels, rightMessages } from '../exercise/live'
 import { everywhere } from '../exercise/direction'
-import { callsignOf, sentence, type Scenario } from '../exercise/scenario'
+import { callsignOf, planeNames, sentence, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
@@ -131,7 +131,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
   const { callsign, traffic } = s.exercise
   return [
     ...sounds.flatMap((x) => ('parts' in x ? x.parts : [x])),
-    ...(callsign === 'chosen' ? [...names.map((x) => namePart('pilot', x.short)), ...numbers.map((_, i) => numberPart('pilot', i + 1))] : []),
+    ...(callsign === 'chosen' ? [...planeNames.map((x) => namePart('pilot', x.short)), ...numbers.map((_, i) => numberPart('pilot', i + 1))] : []),
     // The others have the number 1, see `drawFlight`, but they also name the pilot.
     ...(traffic ? [...names.map((x) => namePart('other', x.short)), ...numbers.map((_, i) => numberPart('other', i + 1))] : []),
     // Only the number 2: there is one other aircraft.

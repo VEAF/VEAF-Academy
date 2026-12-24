@@ -3,7 +3,11 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Said } from '../exercise/session'
 import { clock, ui } from '../ui'
 
-const props = defineProps<{ lines: readonly T[] }>()
+const props = defineProps<{
+  lines: readonly T[]
+  /** Leaves the room to a list of sentences: the last messages only. */
+  compact?: boolean
+}>()
 const emit = defineEmits<{ listen: [line: T] }>()
 
 const box = ref<HTMLElement>()
@@ -26,8 +30,8 @@ onBeforeUnmount(() => sizes?.disconnect())
 </script>
 
 <template>
-  <section class="flex min-h-28 flex-1 basis-28 flex-col border-t border-line max-lg:max-h-64" :aria-label="ui.log.title">
-    <h3 class="px-4 pt-2 text-sm font-bold sm:px-5">{{ ui.log.title }}</h3>
+  <section class="flex flex-1 flex-col border-t border-line" :class="compact ? 'min-h-14 basis-14 max-lg:max-h-32' : 'min-h-26 basis-26 max-lg:max-h-64'" :aria-label="ui.log.title">
+    <h3 v-if="!compact" class="px-4 pt-2 text-sm font-bold sm:px-5">{{ ui.log.title }}</h3>
     <!-- In the order of the keyboard, so that the arrows scroll it. -->
     <div ref="box" role="log" tabindex="0" :aria-label="ui.log.title" class="min-h-0 flex-1 overflow-y-auto px-4 pb-2 -outline-offset-2 sm:px-5" @scroll="onScroll($event.currentTarget as HTMLElement)">
       <p v-if="!lines.length" class="text-sm text-ink-soft">{{ ui.log.empty }}</p>

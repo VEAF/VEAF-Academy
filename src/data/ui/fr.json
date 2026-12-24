@@ -37,6 +37,10 @@
     "overHint": "Relisez les fiches, ou refaites le même vol. Cette fois, c'est vous qui parlez à la radio.",
     "yours": "À vous",
     "again": "Revoir la leçon",
+    "see": "Revoir la leçon",
+    "seeCard": "Revoir la leçon, fiche « {title} »",
+    "backToReport": "Revenir au bilan",
+    "backToReportShort": "Bilan",
     "speed": "Vitesse du vol",
     "rate": "×{rate}"
   },

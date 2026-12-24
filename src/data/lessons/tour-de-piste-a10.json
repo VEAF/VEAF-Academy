@@ -20,6 +20,29 @@
   "announces": {
     "downwind": "stop"
   },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "downwind"
+      ],
+      "cards": {
+        "delay-crosswind": "crosswind",
+        "touch-and-go": "airborne"
+      }
+    },
+    "tour-de-piste": {
+      "through": [
+        "downwind"
+      ],
+      "cards": {
+        "downwind": "downwind",
+        "abeam": "abeam",
+        "base": "base",
+        "final": "final",
+        "landing": "roll-out"
+      }
+    }
+  },
   "pauses": [
     {
       "title": "Au parking",

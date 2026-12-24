@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { places } from '../src/exercise/history'
-import { cardsOf, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { cardOfStep, cardsOf, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
 import { flyLiveOn, script, startLive } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
-import { stepAt } from '../src/exercise/route'
-import { inCircuit, runwayDirections } from '../src/exercise/scenario'
+import { firstStep, stepAt, wholeRoute } from '../src/exercise/route'
+import { inCircuit, loadScenario, runwayDirections } from '../src/exercise/scenario'
 import { happened } from '../src/exercise/wingmen'
 import { cosDeg, inside, turnTo } from '../src/sim/geo'
 import { heightFt, isTurning, warnings } from '../src/sim/flight'
@@ -42,6 +42,11 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     expect(s.wingmen).toBe(lesson.flight.wingmen ?? 0)
     const steps = s.exercise.steps.map((x) => x.id)
     for (const { step } of lesson.pauses) expect(steps).toContain(step)
+    for (const [exercise, { through, cards }] of Object.entries(lesson.reviews)) {
+      const known = loadScenario(exercise).exercise.steps.map((x) => x.id)
+      for (const step of [...through, ...Object.keys(cards)]) expect(known).toContain(step)
+      for (const step of Object.values(cards)) expect(lesson.pauses.map((x) => x.step)).toContain(step)
+    }
     for (const step of Object.keys(lesson.announces)) expect(steps).toContain(step)
     for (const { ref } of lessonRefs(lesson.exercise)) if ('source' in ref) expect(Object.keys(sources)).toContain(ref.source)
   })
@@ -293,5 +298,48 @@ describe('each pause is where its text says', () => {
     near(-turn.along, turn.out, 0.05)
     expect(turn.marks).toHaveLength(3)
     near(at('Laisser de la piste').speedKt, 140, 2)
+  })
+})
+
+describe('from the report, the pilot sees the lesson again', () => {
+  const indexOf = (s: ReturnType<typeof loadScenario>, id: string) => s.exercise.steps.findIndex((x) => x.id === id)
+  const about = (s: ReturnType<typeof loadScenario>, route: readonly number[], id: string) => {
+    const place = cardOfStep(s, route, indexOf(s, id))
+    return place && [place.lesson.id, place.lesson.pauses[place.card!]!.title]
+  }
+  const flownAs = (id: string) => {
+    const s = lessonScenario(lessons[id]!)
+    return { s, route: lessonFilm(lessons[id]!, s).at(-1)!.session.route }
+  }
+
+  it.each(all.map((x) => x.id))('the flight of %s', (id) => {
+    const { s, route } = flownAs(id)
+    expect(lessonOfFlight(s, route)?.id).toBe(id)
+    for (const { step, title, at } of lessons[id]!.pauses) if (at === 'call') expect(about(s, route, step)).toEqual([id, title])
+  })
+  it('a circuit with the tower: what is the same there', () => {
+    const s = loadScenario('tour-de-piste')
+    const { route } = flyLiveOn(s, startLive(s))
+    expect(lessonOfFlight(s, route)?.id).toBe('tour-de-piste-a10')
+    expect(about(s, route, 'final')).toEqual(['tour-de-piste-a10', 'Finale'])
+    expect(about(s, route, 'landing')).toEqual(['tour-de-piste-a10', 'Piste dégagée'])
+    // The lesson says nothing there, or something else than the tower waits for.
+    for (const id of ['contact', 'holding-point', 'crosswind']) expect(about(s, route, id)).toBeUndefined()
+  })
+  it('a step under another name, or in another lesson', () => {
+    const arrival = flownAs('arrivee-circuit-a10')
+    expect(about(arrival.s, arrival.route, 'direct-final')).toEqual(['arrivee-circuit-a10', 'Finale'])
+    const inBreak = flownAs('break-a-quatre-a10')
+    expect(about(inBreak.s, inBreak.route, 'initial')).toEqual(['break-a-quatre-a10', 'Initial'])
+    expect(about(inBreak.s, inBreak.route, 'roll-out')).toEqual(['tour-de-piste-a10', 'Piste dégagée'])
+  })
+  it('a departure has no lesson yet', () => {
+    const s = loadScenario('auto-information')
+    const upTo = wholeRoute(s, [firstStep(s)])
+    const route = wholeRoute(s, upTo.slice(0, upTo.indexOf(indexOf(s, 'airborne')) + 1), { intent: 'leave' })
+    expect(route).toContain(indexOf(s, 'zone-exit'))
+    expect(lessonOfFlight(s, route)).toBeUndefined()
+    expect(about(s, route, 'zone-exit')).toBeUndefined()
+    expect(about(s, route, 'line-up')).toEqual(['tour-de-piste-a10', "Point d'attente"])
   })
 })

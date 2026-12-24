@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
+import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
 import { circuitGivesRunway, hasWeather, stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -16,6 +17,7 @@ import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
 import CircuitBox from './CircuitBox.vue'
 import FlightDisplay from './FlightDisplay.vue'
+import LessonLink from './LessonLink.vue'
 import RadioLog from './RadioLog.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
@@ -25,7 +27,7 @@ import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario }>()
-const emit = defineEmits<{ again: []; home: [] }>()
+const emit = defineEmits<{ again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
@@ -211,6 +213,8 @@ watch(
 )
 
 const canComeBack = computed(() => stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
+/** The lesson that shows such a flight. */
+const lesson = computed(() => (session.value.phase === 'finished' ? lessonOfFlight(s, session.value.route) : undefined))
 const choose = (id: string) => (session.value = engine.chooseAction(s, session.value, id))
 const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
@@ -320,13 +324,13 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             </thead>
             <tbody>
               <tr v-for="e in errors" :key="e.title" class="border-b border-line">
-                <td class="py-1.5 pr-2">{{ e.title }}</td>
+                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink :scenario="s" :route="session.route" :step="e.step" class="block" @lesson="emit('lesson', $event)" /></td>
                 <td class="py-1.5 pr-2 text-right font-mono">{{ e.actionErrors }}</td>
                 <td class="py-1.5 text-right font-mono">{{ e.radioErrors }}</td>
               </tr>
             </tbody>
           </table>
-          <AfterFlight :can-come-back="canComeBack" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
+          <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && emit('lesson', { lesson })" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
         </template>
       </div>
       <RadioLog :lines="log" @listen="listen" />

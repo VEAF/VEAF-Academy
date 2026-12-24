@@ -11,7 +11,8 @@ import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import { useStored } from './components/useStored'
 import { lessons } from './data'
-import { lessonScenario, lessonsOf } from './exercise/lesson'
+import type { Lesson } from './data/schema'
+import { lessonScenario, lessonsOf, type LessonPlace } from './exercise/lesson'
 import { exerciseFor, exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
 import { useSettings } from './settings/useSettings'
 import { ui } from './ui'
@@ -20,7 +21,7 @@ const settings = useSettings()
 const mode = useStored('mode', ['lesson', 'steps', 'live'])
 const lessonId = useStored('lesson', exerciseIds.flatMap(lessonsOf).map((x) => x.id) as [string, ...string[]])
 const lesson = computed(() => lessons[lessonId.value]!)
-const drawLesson = () => lessonScenario(lesson.value, { callsign: settings.callsign, slips: settings.slips })
+const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, slips: settings.slips })
 const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
 /** What the pilot asks for. */
 const from = useStored('start', ['parking', 'arrival'])
@@ -48,8 +49,27 @@ const summaryOf = (id: string | undefined) => {
   return s.interpolate(s.texts.summary)
 }
 const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), controlled: summaryOf(exerciseOn('controlled')) }))
-/** The pilot flies what the lesson has just shown: the same flight, as an exercise. */
-const yours = ref(false)
+/** The lesson whose flight the pilot does in their turn: the same one, as an exercise. */
+const flown = shallowRef<Lesson>()
+/** The lesson seen again from a report, which waits behind it. */
+const review = shallowRef<LessonPlace & { scenario: Scenario }>()
+/** Changes each time a lesson is seen again: it starts from there. */
+const reviews = ref(0)
+let openedFrom: { button: Element | null; y: number } | undefined
+function seeAgain(place: LessonPlace) {
+  review.value = { ...place, scenario: drawLesson(place.lesson) }
+  reviews.value++
+}
+function openLesson(place: LessonPlace) {
+  openedFrom = { button: document.activeElement, y: window.scrollY }
+  seeAgain(place)
+}
+async function backToReport() {
+  review.value = undefined
+  await nextTick()
+  if (openedFrom?.button instanceof HTMLElement) openedFrom.button.focus({ preventScroll: true })
+  window.scrollTo(0, openedFrom?.y ?? 0)
+}
 /** Changes with each flight: everything starts again with it. */
 const flight = ref(0)
 const started = ref(false)
@@ -66,18 +86,23 @@ async function closeSettings() {
 const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 
 function start() {
-  yours.value = false
-  begin(mode.value === 'lesson' ? drawLesson() : draw())
+  flown.value = undefined
+  begin(mode.value === 'lesson' ? drawLesson(lesson.value) : draw())
 }
-function flyLesson() {
-  yours.value = true
-  begin(drawLesson())
+function flyLesson(x: Lesson) {
+  flown.value = x
+  begin(drawLesson(x))
 }
 function begin(next: Scenario) {
+  review.value = undefined
   scenario.value = next
   flight.value++
   started.value = true
   window.scrollTo(0, 0)
+}
+function leave() {
+  review.value = undefined
+  started.value = false
 }
 </script>
 
@@ -86,19 +111,28 @@ function begin(next: Scenario) {
     <h1 class="font-bold">VEAF-Academy</h1>
     <div class="flex gap-4 text-sm">
       <button v-if="!started && !settingsOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
-      <button v-if="started" type="button" class="link" @click="started = false"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
+      <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
+      <button v-if="started" type="button" class="link" @click="leave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">
-    <ExerciseView v-if="started && mode === 'steps'" :key="flight" v-model:show-reference="showReference" :scenario="scenario" @again="start" @home="started = false" />
     <LessonView
-      v-else-if="started && mode === 'lesson' && !yours" :key="`lesson ${flight}`" v-model:show-reference="showReference" :lesson="lesson" :scenario="scenario"
-      @again="start" @yours="flyLesson"
+      v-if="review" :key="`review ${reviews}`" v-model:show-reference="showReference" :lesson="review.lesson" :scenario="review.scenario" :from="review.card"
+      @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.lesson)"
+    />
+    <!-- Hidden, not closed: the pilot comes back to the same report. -->
+    <ExerciseView
+      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario"
+      @again="start" @home="leave" @lesson="openLesson"
+    />
+    <LessonView
+      v-else-if="started && mode === 'lesson' && !flown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :lesson="lesson" :scenario="scenario"
+      @again="start" @yours="flyLesson(lesson)"
     />
     <LiveView
-      v-else-if="started" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam' && !yours" :level="level" @again="yours ? flyLesson() : start()" @home="started = false"
+      v-else-if="started" v-show="!review" :key="-flight" v-model:show-reference="showReference"
+      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">

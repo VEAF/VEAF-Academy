@@ -11,7 +11,7 @@ import { entryPlace } from './arrival'
 import { filmOf, sameLiveEvent, type Moment } from './history'
 import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, type FastSpeed, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
-import { stepAt } from './route'
+import { stepAt, type Route } from './route'
 import { loadScenario, places, type ChosenCallsign, type Scenario } from './scenario'
 import { happened } from './wingmen'
 
@@ -180,6 +180,40 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const orders = nowOn && next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
     return { pause, session, said: after?.session.log.at(-1), orders }
   })
+}
+
+// --- From the report of an exercise ----------------------------------------------------------------
+
+/** A lesson to see again, from its beginning or from one of its cards. */
+export interface LessonPlace {
+  lesson: Lesson
+  /** From 0. */
+  card?: number
+}
+
+/** The lessons that explain something of this exercise, in the order of the list. */
+const reviewing = (exercise: string): Lesson[] =>
+  Object.values(lessons).filter((x) => x.reviews[exercise]).toSorted((a, b) => a.order - b.order)
+
+/** The lesson that shows such a flight. None, for what no lesson explains yet. */
+export function lessonOfFlight({ exercise }: Scenario, route: Route): Lesson | undefined {
+  const gone = new Set(route.map((x) => exercise.steps[x]!.id))
+  return reviewing(exercise.id).findLast((x) => x.reviews[exercise.id]!.through.some((id) => gone.has(id)))
+}
+
+/** The card about this step of the exercise. In the lesson of the flight if it has one, or else in another lesson. */
+export function cardOfStep(s: Scenario, route: Route, step: number): LessonPlace | undefined {
+  const { id: exercise, steps } = s.exercise
+  const { id } = steps[step]!
+  const own = lessonOfFlight(s, route)
+  for (const lesson of [...(own ? [own] : []), ...reviewing(exercise)]) {
+    const explained = lesson.reviews[exercise]!.cards[id] ?? (lesson.exercise === exercise ? id : undefined)
+    // Several cards for one step: the one about its message.
+    const call = lesson.pauses.findIndex((x) => x.step === explained && x.at === 'call')
+    const card = call >= 0 ? call : lesson.pauses.findIndex((x) => x.step === explained)
+    if (card >= 0) return { lesson, card }
+  }
+  return undefined
 }
 
 // --- The chart -------------------------------------------------------------------------------------

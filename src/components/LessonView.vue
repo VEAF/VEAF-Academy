@@ -23,7 +23,12 @@ import { useChart } from './useChart'
 import WeatherMessage from './WeatherMessage.vue'
 
 /** A lesson: the app flies and talks, and explains what it does. The pilot looks, or somebody tells the lesson to a room. */
-const props = defineProps<{ lesson: Lesson; scenario: Scenario }>()
+const props = defineProps<{
+  lesson: Lesson
+  scenario: Scenario
+  /** The card to begin with, from 0. The cards before it are in the pile. */
+  from?: number
+}>()
 const emit = defineEmits<{ again: []; yours: [] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const { lesson, scenario: s } = props
@@ -43,7 +48,7 @@ const cards = engine.cardsOf(lesson, s, film)
 const cardMarks = cards.map((x) => engine.markedAt(s, circuit, x.pause, x.session))
 const parts = lesson.pauses.map(({ title }) => ({ title, lap: 1 }))
 
-const session = shallowRef(film[0]!.session)
+const session = shallowRef(cards[props.from ?? -1]?.session ?? film[0]!.session)
 const present = computed(() => engine.placeInFilm(film, session.value))
 
 // --- The clock ---------------------------------------------------------------------------------

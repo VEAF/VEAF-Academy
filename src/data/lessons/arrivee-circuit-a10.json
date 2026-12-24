@@ -24,6 +24,18 @@
     "overhead": "downwind",
     "descend-downwind": "stop"
   },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "arrival",
+        "entry-point"
+      ],
+      "cards": {
+        "join-base": "base",
+        "direct-final": "final"
+      }
+    }
+  },
   "pauses": [
     {
       "title": "S'annoncer de loin",

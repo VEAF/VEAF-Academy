@@ -4,6 +4,7 @@ import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
+import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
@@ -28,7 +29,7 @@ import { placesOf } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose' }>()
-const emit = defineEmits<{ again: []; home: [] }>()
+const emit = defineEmits<{ again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
@@ -339,6 +340,12 @@ function comeBack() {
   draft.value = undefined
   session.value = engine.comeBack(s, session.value)
 }
+/** The lesson that shows such a flight. The report stays there, for the pilot to come back to it. */
+const lesson = computed(() => (over.value ? lessonOfFlight(s, session.value.route) : undefined))
+function see(place: LessonPlace) {
+  player.stop()
+  emit('lesson', place)
+}
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
@@ -398,8 +405,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <p class="mb-3 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ s.interpolate(stopReason) }}</p>
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
-          <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" />
-          <AfterFlight :can-come-back="canComeBack" @again="emit('again')" @home="emit('home')" @back="comeBack" />
+          <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" @lesson="see" />
+          <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && see({ lesson })" @again="emit('again')" @home="emit('home')" @back="comeBack" />
         </template>
 
         <template v-else>

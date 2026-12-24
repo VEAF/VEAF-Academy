@@ -824,6 +824,9 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 - La barre de temps permet de revenir en arrière, ou de sauter à une étape.
 - À la fin, toutes les fiches s'étalent pour être relues.
 - « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
+- Le bilan d'un exercice propose « Revoir la leçon » (demande de la VEAF du 2026-12-24), dans les trois modes où le pilote joue.
+  Sous une erreur, le lien ouvre la fiche de l'étape fautive, avec les fiches précédentes dans la pile.
+  Sans leçon ou sans fiche pour ce cas, il n'y a pas de lien.
 - Les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
 - Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée par la verticale terrain et le break à quatre.
@@ -885,6 +888,14 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Le break** a une pause au début de la descente, avant la zone, puis une autre dans l'axe, avant l'initial.
 - **L'indicatif** est celui des réglages.
 - **La météo** se replie après la première pause, pour laisser la place aux explications.
+- **Du bilan à la leçon** : chaque leçon dit dans son fichier quels vols elle explique (`reviews`).
+  - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée ou la vent arrière.
+    S'il convient à plusieurs leçons, la dernière de la liste l'emporte.
+  - Une étape sans fiche dans cette leçon prend celle d'une autre leçon, si elle existe.
+  - Avec la tour, seules les étapes du vent arrière à l'atterrissage ont un lien.
+    Avant, les fiches disent autre chose que ce que la tour attend.
+  - Un départ n'a pas encore de leçon.
+- **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
 
 ### Choix par défaut, à changer si besoin

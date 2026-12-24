@@ -22,6 +22,16 @@
   "announces": {
     "arrival": "break"
   },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "break"
+      ],
+      "cards": {
+        "initial": "lead-initial"
+      }
+    }
+  },
   "pauses": [
     {
       "title": "Annoncer la patrouille",

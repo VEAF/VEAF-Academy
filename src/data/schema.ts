@@ -694,6 +694,16 @@ export const lessonSchema = z.strictObject({
   }),
   /** What the app announces, by step. Elsewhere: what is usual. */
   announces: z.record(text, text),
+  /** The flights of the pilot that this lesson explains, by exercise: the report offers to see it. */
+  reviews: z.record(
+    text,
+    z.strictObject({
+      /** A flight that went through one of these steps. If it suits several lessons, the last one of the list is the closest. */
+      through: z.array(text).min(1),
+      /** The step of the pause that explains a step. In the exercise of the lesson, a step with its own pause is not here. */
+      cards: z.record(text, text),
+    }),
+  ),
   /** In the order of the flight. The first one is at its very beginning. */
   pauses: z
     .array(

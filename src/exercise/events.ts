@@ -267,6 +267,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return toEntry <= DESCENT_S + AHEAD_S
     case 'entryJudge':
       return toEntry <= DESCENT_S + JUDGE_S
+    case 'nearEntryDescent':
+      return toEntry <= DESCENT_S + SOON_S
     case 'entryDescent':
       return toEntry <= DESCENT_S
     case 'downwindEntry':

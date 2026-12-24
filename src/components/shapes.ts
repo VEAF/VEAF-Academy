@@ -12,3 +12,11 @@ export function taxiwaysOf(s: Scenario): { lines: Point[][]; parking: Point } | 
   const lines = [[holdingPoint, holdingTurn, otherTurn, otherEnd], [parkingTurn, parking], ...exits.map((x) => [at(x, 0), at(x, taxiwayM)])]
   return { lines, parking }
 }
+
+/** The angle at which the pilot sees a place behind them, on a picture: `a` the aircraft, `b` the place, `c` straight behind. Points of the screen, `room` pixels from the aircraft to its label. */
+export function angleOf([a, b, c]: readonly [Point, Point, Point], room: number): { text: string; x: number; y: number } {
+  const [toB, toC] = [b, c].map((p) => Math.atan2(p.y - a.y, p.x - a.x)) as [number, number]
+  const between = Math.atan2(Math.sin(toC - toB), Math.cos(toC - toB))
+  const middle = toB + between / 2
+  return { text: `${Math.round((Math.abs(between) * 180) / Math.PI)}°`, x: a.x + room * Math.cos(middle), y: a.y + room * Math.sin(middle) }
+}

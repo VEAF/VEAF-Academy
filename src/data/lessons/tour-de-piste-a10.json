@@ -110,22 +110,34 @@
       "at": "call",
       "mark": "downwind",
       "gist": "Vous longez la piste, et vous dites ce que vous y ferez.",
-      "doing": "Vous volez parallèlement à la piste, à {pattern} ft MSL et {downwind.speed} kt. Vous annoncez ce que vous ferez sur la piste.",
+      "doing": "Finissez votre virage, puis annoncez-vous, avec ce que vous ferez sur la piste. Vous volez parallèlement à la piste, à {pattern} ft MSL et {downwind.speed} kt.",
       "why": "« Pour un complet » : vous vous posez et vous quittez la piste. « Pour un toucher » : vous redécollez aussitôt.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Vitesse et phrase : VEAF."
+        "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Vitesse et phrase : VEAF."
       }
     },
     {
-      "title": "Travers du seuil",
+      "title": "Fin de vent arrière",
       "step": "abeam",
-      "at": "now",
+      "at": "slowDown",
       "mark": "aircraft",
-      "gist": "Vous préparez l'avion : le train, puis les volets.",
-      "doing": "Vous sortez le train et vous ralentissez vers {approach.speed} kt. Sous {flaps.fullLimit} kt, vous sortez les volets sur {approach.flaps}.",
-      "why": "Vous préparez l'avion avant de virer. Vous gardez {pattern} ft MSL : la descente viendra en finale.",
+      "gist": "Vous ralentissez au dernier moment, puis vous sortez le train et les volets.",
+      "doing": "Vous avez gardé {downwind.speed} kt, et vous ralentissez maintenant vers {approach.speed} kt. Vous sortez le train sous {gear.limit} kt, puis les volets sur {approach.flaps} sous {flaps.fullLimit} kt.",
+      "why": "Si vous ralentissez plus tôt, ceux de derrière vous rattrapent. Vous gardez {pattern} ft MSL : la descente viendra en finale.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Valeurs de circuit de l'A-10C données par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Vitesses et ralentissement tardif donnés par la VEAF. Limites du train et des volets : manuel de l'A-10C de DCS."
+      }
+    },
+    {
+      "title": "Virer en base",
+      "step": "base",
+      "at": "now",
+      "mark": "behind",
+      "gist": "Le seuil est à 45° derrière vous : c'est le moment de virer.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side}. Vous gardez {base.speed} kt et {pattern} ft MSL.",
+      "why": "Le bon moment se voit dehors : c'est cet angle, pas une distance.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8. Vitesse et altitude : VEAF."
       }
     },
     {
@@ -133,11 +145,11 @@
       "step": "base",
       "at": "call",
       "mark": "base",
-      "gist": "Vous virez vers la piste, sans descendre.",
-      "doing": "Le seuil était à 45° derrière vous. Vous virez à {side}, à {base.speed} kt, et vous gardez {pattern} ft MSL.",
+      "gist": "Vous êtes établi en base, et vous le dites.",
+      "doing": "Finissez votre virage, puis annoncez-vous. C'est vrai pour chaque branche : on s'annonce une fois établi, pas en entamant le virage.",
       "why": "On n'est jamais deux en base, ni deux en finale. Votre message dit que la place est prise.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8. Un seul avion par branche : règle de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Un seul avion par branche : règle de la VEAF."
       }
     },
     {
@@ -146,10 +158,10 @@
       "at": "call",
       "mark": "final",
       "gist": "Vous êtes face à la piste, et vous redites votre intention.",
-      "doing": "Vous arrivez dans l'axe, volets sur {final.flaps}, à {final.speed} kt. Vous descendez ensuite sur une pente d'environ 3°.",
-      "why": "Vous redites votre intention. Si vous avez changé d'avis, c'est le moment de l'annoncer.",
+      "doing": "Finissez votre virage, puis annoncez-vous. À {final.speed} kt, volets sur {final.flaps} et aérofreins à {brakes} %, vous descendez ensuite sur une pente d'environ 3°.",
+      "why": "Avec les aérofreins ouverts, les moteurs tournent plus haut en régime. Quand vous les rentrez, la puissance est disponible tout de suite.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a), qui demande aussi d'annoncer un changement d'intention. Vitesse et volets : VEAF."
+        "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Vitesse et volets : VEAF. Aérofreins à 40 % : manuel de l'A-10C de DCS. Leur raison est donnée par la VEAF."
       }
     },
     {

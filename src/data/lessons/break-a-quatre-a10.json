@@ -37,13 +37,25 @@
       }
     },
     {
+      "title": "Descendre vers la zone",
+      "step": "join-initial",
+      "at": "initialDescent",
+      "mark": "aircraft",
+      "gist": "Vous descendez en approchant de la zone, pas avant.",
+      "doing": "Vous quittez {overhead} ft MSL maintenant. Vous entrez dans la zone à {transit} ft MSL au plus.",
+      "why": "La carte limite les arrivées à {transit} ft MSL. Avant la zone, rien ne presse : vous restez haut.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Descente aux abords de la zone : demande de la VEAF. Maximum de 2 000 ft MSL : carte VAC de Kobuleti dans DCS."
+      }
+    },
+    {
       "title": "Vers l'initial",
       "step": "join-initial",
-      "at": "now",
+      "at": "nearInitial",
       "mark": "initial",
-      "gist": "Vous rejoignez l'axe de la piste, loin du seuil.",
-      "doing": "Vous rejoignez l'axe de la piste loin du seuil, à {initial} ft MSL et {arrival.speed} kt. Vous gardez le train et les volets rentrés.",
-      "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Il est plus haut que le circuit : vous descendrez après le break.",
+      "gist": "Vous êtes dans l'axe de la piste, loin du seuil.",
+      "doing": "Vous finissez de descendre à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train et les volets rentrés.",
+      "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Il est plus haut que le circuit : vous descendrez encore après le break.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Valeurs du break données par la VEAF. Les 3 NM sont un choix de l'exercice."
       }
@@ -101,12 +113,12 @@
       "title": "Dernier virage",
       "step": "last-turn",
       "at": "call",
-      "mark": "aircraft",
-      "gist": "Un seul virage vous amène face à la piste.",
-      "doing": "Vous virez à {side} jusqu'à l'axe, en descendant. Vous finissez les ailes à plat à {lastTurnNm} NM du point de toucher, à {lastTurnHeight} ft du sol.",
+      "mark": "behind",
+      "gist": "Le seuil est à 45° derrière vous : vous virez jusqu'à l'axe.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side} jusqu'à l'axe, en descendant. Vous finissez les ailes à plat, face à la piste.",
       "why": "Après un break, la base et la finale se font dans le même virage. Un seul message suffit donc pour les deux.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.5. Phrase donnée par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8, étendu par la VEAF au dernier virage après un break. Phrase donnée par la VEAF."
       }
     },
     {
@@ -114,11 +126,11 @@
       "step": "lead-out",
       "at": "now",
       "mark": "lastExit",
-      "gist": "Vous roulez jusqu'à la dernière bretelle, pour laisser de la piste aux ailiers.",
-      "doing": "Vous ralentissez, et vous roulez jusqu'à la dernière bretelle.",
-      "why": "Vos ailiers se posent derrière vous. Ils ont ainsi plus de piste devant eux.",
+      "gist": "Vous roulez jusqu'à la dernière bretelle, et vous freinez tard.",
+      "doing": "Vous laissez rouler l'avion, et vous freinez le plus tard possible, pour sortir à la dernière bretelle.",
+      "why": "Vous laissez ainsi de la place à ceux qui se posent derrière vous.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Sortie tardive : demande de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Sortie à la dernière bretelle et freinage tardif : demandes de la VEAF."
       }
     },
     {

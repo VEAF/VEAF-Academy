@@ -8,7 +8,7 @@ import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
 import ChartBackground from './ChartBackground.vue'
 import { boxOf, type Box } from './labels'
-import { PLANE } from './shapes'
+import { angleOf, PLANE } from './shapes'
 import { framing, toPx, type ChartMap, type View } from './chartView'
 import { linePath } from './clip'
 import { useChartView } from './useChartView'
@@ -21,7 +21,7 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
-  /** What a lesson points at: one point for a place, two for a leg. */
+  /** What a lesson points at: see `markedAt`. */
   marked?: Point[]
   /** The corners around the circuit: a picture, not a path to follow. */
   circuit: Point[]
@@ -112,6 +112,10 @@ const taken = computed((): Box[] => [
 /** Written each time the aircraft moves: apart, for the rest of the chart to stay as it is. */
 const line = (points: Point[]) => linePath(points.map(view.value.px), size)
 const pointed = computed(() => (props.marked ?? []).map(view.value.px))
+const angle = computed(() => {
+  const [a, b, c] = pointed.value
+  return a && b && c && angleOf([a, b, c], 80)
+})
 /** In pieces: only the last one is drawn again when the trail grows. */
 const PIECE = 40
 const flown = computed(() => {
@@ -166,7 +170,11 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
         class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
       >
-        <path v-if="marked && marked.length > 1" :d="line(marked)" class="fill-none stroke-magenta" stroke-width="18" stroke-opacity="0.3" stroke-linecap="round" />
+        <template v-if="marked && angle">
+          <path :d="line([marked[1]!, marked[0]!, marked[2]!])" class="fill-none stroke-magenta" stroke-width="2" stroke-dasharray="8 5" />
+          <text :x="angle.x" :y="angle.y" dy="0.35em" class="chart-text font-bold">{{ angle.text }}</text>
+        </template>
+        <path v-else-if="marked && marked.length > 1" :d="line(marked)" class="fill-none stroke-magenta" stroke-width="18" stroke-opacity="0.3" stroke-linecap="round" />
         <circle v-else-if="pointed[0]" :cx="pointed[0].x" :cy="pointed[0].y" r="28" class="fill-magenta stroke-magenta" fill-opacity="0.15" stroke-width="3" />
         <path v-for="(d, i) in flown" :key="i" :d="d" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
         <path v-if="mistaken" :d="mistaken" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />

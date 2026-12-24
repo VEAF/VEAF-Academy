@@ -237,6 +237,8 @@ export const eventNames = [
   'entryJudge',
   /** On the same way: from here, the aircraft is at the height of the circuit just in time for the downwind leg. */
   'entryDescent',
+  /** A few seconds before it. */
+  'nearEntryDescent',
   'downwindEntry',
   /** A few seconds before it. */
   'nearBaseEntry',
@@ -663,8 +665,8 @@ export const exerciseTextsSchema = z.strictObject({
   ),
 })
 
-/** What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. */
-export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final'] as const
+/** What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. `behind`: the angle at which the pilot sees the threshold. */
+export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind'] as const
 
 /**
  * A flight that the app flies and explains: the pilot only looks. The texts are for the pilot, with the placeholders of
@@ -685,6 +687,8 @@ export const lessonSchema = z.strictObject({
     from: z.enum(['north', 'east', 'south', 'west']).optional(),
     wingmen: z.union([z.literal(1), z.literal(3)]).optional(),
     points: z.literal(true).optional(),
+    /** The pilot has to find the runway in use from above the airfield. */
+    weatherKnown: z.literal(false).optional(),
     /** The wind is magnetic, and gives the runway in use. */
     conditions: z.strictObject({ wind: windSchema, temperatureC: z.number(), dewPointC: z.number(), qnhHpa: positive }),
   }),

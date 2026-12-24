@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { wingCallsign } from '../exercise/wingmen'
 import type { LessonSession } from '../exercise/lesson'
+import { circuitOutline } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
 import { fromAxis, type Point } from '../sim/geo'
 import { ui } from '../ui'
 import { bounds } from './chartView'
-import { PLANE, taxiwaysOf } from './shapes'
+import { angleOf, PLANE, taxiwaysOf } from './shapes'
 
 /** The flight at one pause, seen from above, on a card. Drawn once: it does not follow the flight. */
 const props = defineProps<{
@@ -44,6 +45,7 @@ const names = [
   { name: s.otherRunway, x: to.x + away.x, y: to.y + away.y },
 ]
 const spots = marked.map(px)
+const angle = spots.length > 2 && angleOf([spots[0]!, spots[1]!, spots[2]!], 38)
 const planes = wing.map((x) => ({ name: wingCallsign(s, x.n), n: x.n, flight: x.flight }))
 /** Numbers over each other would tell nothing. */
 const numbered = close || planes.every((a, i) => [flight, ...planes.slice(0, i).map((x) => x.flight)].every((b) => Math.hypot(px(a.flight).x - px(b).x, px(a.flight).y - px(b).y) > 12))
@@ -56,10 +58,14 @@ const turned = (p: Point & { headingDeg: number }) => `${place(p)} rotate(${p.he
     <template v-if="field && scale > 0.05">
       <path v-for="(points, i) in field.lines" :key="i" :d="path(points)" class="fill-none stroke-[#9aa19d]" :stroke-width="Math.max(25 * scale, 3)" stroke-linejoin="round" />
     </template>
-    <path v-if="!flight.onGround" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft" stroke-width="1.2" stroke-dasharray="6 5" />
+    <path v-if="!flight.onGround" :d="`${path(circuitOutline(s))}Z`" class="fill-none stroke-ink-soft" stroke-width="1.2" stroke-dasharray="6 5" />
     <path :d="path([runway, runwayEnd])" class="stroke-tarmac" :stroke-width="Math.max(s.airfield.runway.value.widthM * scale, 6)" />
     <path :d="path([runway, runwayEnd])" class="stroke-white" stroke-width="1" stroke-dasharray="6 5" />
-    <path v-if="marked.length > 1" :d="path(marked)" class="fill-none stroke-magenta" stroke-width="14" stroke-opacity="0.3" stroke-linecap="round" />
+    <template v-if="angle">
+      <path :d="path([marked[1]!, marked[0]!, marked[2]!])" class="fill-none stroke-magenta" stroke-width="1.8" stroke-dasharray="5 4" />
+      <text :x="angle.x" :y="angle.y" dy="0.35em" class="chart-text font-bold">{{ angle.text }}</text>
+    </template>
+    <path v-else-if="marked.length > 1" :d="path(marked)" class="fill-none stroke-magenta" stroke-width="14" stroke-opacity="0.3" stroke-linecap="round" />
     <circle v-else-if="spots[0] && !close" :cx="spots[0].x" :cy="spots[0].y" r="20" class="fill-magenta stroke-magenta" fill-opacity="0.15" stroke-width="2.5" />
     <path v-if="trail.length > 1" :d="path(trail)" class="fill-none stroke-magenta" stroke-width="2.5" stroke-linejoin="round" />
     <text v-for="x in names" :key="x.name" :x="x.x" :y="x.y" dy="0.35em" class="chart-text font-bold">{{ x.name }}</text>

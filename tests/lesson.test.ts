@@ -6,10 +6,10 @@ import { cardsOf, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonR
 import { flyLiveOn, script, startLive } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { stepAt } from '../src/exercise/route'
-import { runwayDirections } from '../src/exercise/scenario'
+import { inCircuit, runwayDirections } from '../src/exercise/scenario'
 import { happened } from '../src/exercise/wingmen'
-import { cosDeg } from '../src/sim/geo'
-import { heightFt, warnings } from '../src/sim/flight'
+import { cosDeg, inside, turnTo } from '../src/sim/geo'
+import { heightFt, isTurning, warnings } from '../src/sim/flight'
 
 const all = Object.values(lessons)
 const stepOf = (s: ReturnType<typeof lessonScenario>, x: LessonSession) => stepAt(s, x.route, x.stepIndex).id
@@ -166,7 +166,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     }
   })
   it('tells that one message is enough for the runway and the way to the parking', () => {
-    const texts = lesson.pauses.filter((x) => x.note).map((x) => [x.step, s.interpolate(x.note!).replaceAll('\u00a0', ' ')])
+    const texts = lesson.pauses.filter((x) => x.note && x.step !== 'arrival').map((x) => [x.step, s.interpolate(x.note!).replaceAll('\u00a0', ' ')])
     expect(texts).toHaveLength(2)
     expect(texts[0]![1]).toContain('« Kobuleti, Archer, piste dégagée, je roule pour le parking. »')
     expect(texts[1]).toEqual(['taxi-back', 'Si vous l\'avez déjà annoncé avec « piste dégagée », ne le répétez pas.'])
@@ -230,4 +230,68 @@ it('the break: everybody lands, and the pilot speaks for the flight at the end',
   for (const x of [end.flight, ...end.wing.map((w) => w.flight)]) expect(heightFt(x, s.world)).toBeLessThan(1)
   const texts = end.log.map((x) => x.text)
   expect(texts.findIndex((x) => x === 'Kobuleti, Archer, piste dégagée.')).toBeGreaterThan(texts.indexOf('Archer 4, sorti.'))
+})
+
+describe('each pause is where its text says', () => {
+  const NM = 1852
+  const cardsBy = (id: string) => {
+    const s = lessonScenario(lessons[id]!)
+    const film = lessonFilm(lessons[id]!, s)
+    const at = (title: string) => {
+      const card = cardsOf(lessons[id]!, s, film).find((x) => x.pause.title === title)!
+      const { flight } = card.session
+      const { along, out } = inCircuit(s, flight)
+      return { ...flight, orders: card.orders, along: along / NM, out: out / NM, fromRunwayDeg: turnTo(s.world.runway.deg, flight.headingDeg), turns: isTurning(flight), marks: markedAt(s, circuitCorners(s), card.pause, card.session) }
+    }
+    return { s, film, at }
+  }
+  const near = (value: number, wanted: number, room: number) => expect(Math.abs(value - wanted), `${value} for ${wanted}`).toBeLessThanOrEqual(room)
+
+  it.each(['tour-de-piste-a10', 'arrivee-circuit-a10'])('in the circuit of %s', (id) => {
+    const { at } = cardsBy(id)
+    const downwind = at(id === 'tour-de-piste-a10' ? 'Vent arrière' : 'Début de vent arrière')
+    for (const [leg, deg, kt] of [[downwind, 180, 220], [at('Base'), 270, 180], [at('Finale'), 0, 140]] as const) {
+      near(turnTo(deg, leg.fromRunwayDeg), 0, 11)
+      near(leg.altitudeFt, 1000, 10)
+      near(leg.speedKt, kt, 2)
+    }
+    expect(at('Finale')).toMatchObject({ speedBrake: 0.4, flapsDeg: 20, gearDown: true })
+    const slow = at('Fin de vent arrière')
+    near(slow.speedKt, 220, 1)
+    expect(slow.along).toBeLessThan(-1)
+    expect(slow.gearDown).toBe(false)
+    expect(slow.orders.speedKt).toBe(180)
+    const turn = at('Virer en base')
+    near(turn.speedKt, 180, 1)
+    near(-turn.along, turn.out, 0.05)
+    expect(turn).toMatchObject({ gearDown: true, flapsDeg: 7, turns: false })
+  })
+  it('on the way from above the airfield', () => {
+    const { at } = cardsBy('arrivee-circuit-a10')
+    for (const title of ["S'annoncer de loin", 'Verticale terrain', 'Virage large', 'Regarder avant de descendre', 'Descendre']) near(at(title).altitudeFt, 3000, 5)
+    expect(at("S'annoncer de loin").out).toBeGreaterThan(9)
+    near(at('Verticale terrain').out, 1.35, 0.05)
+    near(at('Virage large').out, 0, 0.15)
+    // In the wide turn, not before it.
+    for (const [a, b] of [['Virage large', 'Regarder avant de descendre'], ['Regarder avant de descendre', 'Descendre']] as const) expect(turnTo(at(a).fromRunwayDeg, at(b).fromRunwayDeg)).toBeGreaterThan(30)
+    expect(at('Descendre').t - at('Regarder avant de descendre').t).toBeLessThan(20)
+    expect(at('Descendre').orders.vertical).toMatchObject({ ft: 1000 })
+  })
+  it('in the break', () => {
+    const { at } = cardsBy('break-a-quatre-a10')
+    near(at('Descendre vers la zone').altitudeFt, 3000, 5)
+    const { s, film } = cardsBy('break-a-quatre-a10')
+    const enters = film.find(({ session: { flight } }) => inside(s.zone!.corners, flight))!.session.flight
+    expect(enters.altitudeFt).toBeLessThanOrEqual(2000)
+    expect(enters.t).toBeGreaterThan(at('Descendre vers la zone').t)
+    near(at("Vers l'initial").altitudeFt, 1650, 200)
+    near(at("Vers l'initial").out, 0, 0.1)
+    near(at('Initial').altitudeFt, 1500, 10)
+    near(at('Initial').along, -3, 0.05)
+    near(at('Break').along, 0, 0.05)
+    const turn = at('Dernier virage')
+    near(-turn.along, turn.out, 0.05)
+    expect(turn.marks).toHaveLength(3)
+    near(at('Laisser de la piste').speedKt, 140, 2)
+  })
 })

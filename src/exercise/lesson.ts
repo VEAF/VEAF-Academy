@@ -6,7 +6,7 @@
 import { lessons } from '../data'
 import type { Lesson, LessonPause } from '../data/schema'
 import { STEP_S, type Orders } from '../sim/flight'
-import { fromAxis, type Point } from '../sim/geo'
+import { fromAxis, onAxis, type Point } from '../sim/geo'
 import { entryPlace } from './arrival'
 import { filmOf, sameLiveEvent, type Moment } from './history'
 import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, type FastSpeed, type LiveSession, type Transmission } from './live'
@@ -21,7 +21,7 @@ export const lessonsOf = (exercise: string): Lesson[] =>
 /** The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make a mistake. */
 export function lessonScenario({ exercise, flight }: Lesson, own: { callsign?: ChosenCallsign; slips?: boolean } = {}): Scenario {
   const { conditions, ...rest } = flight
-  return loadScenario(exercise, conditions, { ...rest, weatherKnown: true, others: [], callsign: own.callsign, ...(own.slips && { slips: { calls: [] } }) })
+  return loadScenario(exercise, conditions, { weatherKnown: true, ...rest, others: [], callsign: own.callsign, ...(own.slips && { slips: { calls: [] } }) })
 }
 
 export interface LessonSession extends LiveSession {
@@ -174,15 +174,20 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const { session } = film[index]!
     const after = pause.at === 'call' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
     const next = film.slice(index).find(({ session: x }) => x.ordered && stepId(s, x, x.stepIndex) === pause.step)?.session.orders
+    // At an event of the flight, what it changes is already ordered.
+    const nowOn = pause.at === 'call' || pause.at === 'said' || pause.at === 'now'
     // On the ground, the aircraft first stops for the message. Only the take-off has a speed to look at.
-    const orders = next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
+    const orders = nowOn && next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
     return { pause, session, said: after?.session.log.at(-1), orders }
   })
 }
 
 // --- The chart -------------------------------------------------------------------------------------
 
-/** What the pause points at: one point for a place, two for a leg. `corners`: of the circuit, see `circuitCorners`. */
+/**
+ * What the pause points at: one point for a place, two for a leg. Three for an angle: the aircraft, what the pilot looks
+ * at, and straight behind them. `corners`: of the circuit, see `circuitCorners`.
+ */
 export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Point], { mark }: LessonPause, { flight, orders }: LiveSession): Point[] {
   const { runway } = s.world
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = corners
@@ -197,6 +202,8 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
       return [places(s).otherEnd]
     case 'runway':
       return [runway, fromAxis(runway, s.runwayLengthM, 0)]
+    case 'behind':
+      return [{ x: flight.x, y: flight.y }, { x: runway.x, y: runway.y }, fromAxis(runway, 0, onAxis(runway, flight).right)]
     case 'threshold':
       return [runway]
     case 'initial':

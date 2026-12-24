@@ -300,7 +300,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 
 - **Sources** : le début de vent arrière et la priorité viennent de l'arrêté du 12 juillet 2019, § 7.1, cité par l'info sécurité DGAC 2022/02. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC de 2024. Les autres phrases sont à valider.
-- **Le break**, seul ou en patrouille : 250 kt à l'initial, à 3 NM du seuil et 1 500 ft au-dessus du sol, puis un virage au-dessus du seuil. La partie « Les ailiers et le break » le décrit.
+- **Le break**, seul ou en patrouille : 250 kt à l'initial, à 3 NM du seuil et 1 500 ft au-dessus du sol (par les points de report, à l'initial de la carte), puis un virage au-dessus du seuil. La partie « Les ailiers et le break » le décrit.
 - **Le côté du break** se dit : « main droite » en 07, « main gauche » en 25. Il vient du sens du circuit du terrain. Se tromper de côté est une erreur expliquée.
 - **Le fan break est hors du lot.** La VEAF le juge expérimental : l'app ne fait que le break classique.
 - **Verticale terrain**, l'avion continue tout droit, à 200 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
@@ -549,7 +549,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **Le trajet d'arrivée** commence à 20 NM. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 200 kt dès le point : de là, il ne reste que 7 NM.
 - **Après le point**, il vole comme les autres arrivées, sauf pour un break.
 - **Pour un break**, il suit le trait plein de la carte jusqu'à l'axe, puis passe par l'initial de la carte, à 2,3 NM du seuil 07 et 2,4 NM du seuil 25 (demande de la VEAF). Il y passe son message, au lieu de 3 NM.
-- Le virage vers l'axe se fait à 45° d'inclinaison, au lieu de 30° : avec 30°, l'avion serait encore en virage à l'initial. Le 45° est à valider. Les ailiers passent en échelon dès cette route : après l'initial, il ne reste que 32 secondes avant le break.
+- Le virage vers l'axe se fait à 45° d'inclinaison, au lieu de 30° : avec 30°, l'avion serait encore en virage à l'initial. Le 45° est à valider. Les ailiers passent en échelon dès cette route : après l'initial, il ne reste qu'une trentaine de secondes avant le break.
 - **Pour un break après la verticale terrain**, il part du côté opposé au circuit, à 45° d'inclinaison lui aussi, puis revient dans l'axe. Il ne traverse pas le circuit.
 - **Au départ**, il garde l'axe, puis suit la route de la carte vers le point.
 - **Le message au point** se passe de 1,5 NM avant à 1,5 NM après. Le point le plus proche est le bon.

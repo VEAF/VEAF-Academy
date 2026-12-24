@@ -41,6 +41,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? digitByDigit(x))
     .replace(/\d{3}(?= degrés)/g, digitByDigit)
     .replace(/degrés (?=\d)/, 'degrés, ')
+    // « à 4 minutes »
+    .replace(/\b(\d+) (?=minutes?\b)/g, (_, n: string) => `${n === '1' ? 'une' : (digits[Number(n)] ?? 'dix')} `)
     // « 1 100 ft »
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')

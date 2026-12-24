@@ -1,4 +1,4 @@
-import { callsigns, exercises } from '../data'
+import { exercises } from '../data'
 import { planeNames } from '../exercise/scenario'
 import type { ChosenCallsign } from '../exercise/scenario'
 import { actions, defaultKeys, isUsable, type Keys } from './keys'
@@ -30,7 +30,7 @@ export const chartChoice = (show: boolean, useful: boolean): ChartChoice => (sho
 export const VERSION = 1
 
 export const defaultSettings = (): Settings => ({
-  callsign: { name: planeNames[0]!.short, number: 1 },
+  callsign: { name: planeNames[0]!.short },
   aircraft: {},
   keys: { ...defaultKeys },
   sound: true,
@@ -69,10 +69,9 @@ export function readSettings(text: string | null | undefined): Settings {
   } catch {
     return settings
   }
-  const { name, number } = asObject(saved.callsign)
-  const { numbers } = callsigns.value
+  // A number was saved once: it is left out.
+  const { name } = asObject(saved.callsign)
   if (planeNames.some((x) => x.short === name)) settings.callsign.name = name as string
-  if (Number.isInteger(number) && numbers[(number as number) - 1]) settings.callsign.number = number as number
   for (const [id, plane] of Object.entries(asObject(saved.aircraft))) {
     if (Object.hasOwn(exercises, id) && exercises[id]!.aircraft.includes(plane as string)) settings.aircraft[id] = plane as string
   }

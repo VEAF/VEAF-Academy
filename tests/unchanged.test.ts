@@ -42,9 +42,9 @@ describe('a flight alone, without the options', () => {
 })
 
 const BEFORE: Record<string, { live: string; steps: string }> = {
-  'from the parking, alone': { live: 'a7ab314c', steps: '26b0d3ea' },
-  'from the parking, with somebody who makes mistakes': { live: 'd9eafca1', steps: '345f534a' },
-  'an arrival, alone': { live: '1b3cdb98', steps: 'f2d0a428' },
-  'an arrival, with somebody': { live: '911f6766', steps: '2f8295ef' },
-  'an arrival, as drawn': { live: '3283d58d', steps: '611adabe' },
+  'from the parking, alone': { live: 'beb4912c', steps: '5781386a' },
+  'from the parking, with somebody who makes mistakes': { live: '96541ead', steps: '9f13cbc6' },
+  'an arrival, alone': { live: '78921a1e', steps: '59cbf63a' },
+  'an arrival, with somebody': { live: '445db81c', steps: '3464c831' },
+  'an arrival, as drawn': { live: '1387f3f2', steps: 'f10ce689' },
 }

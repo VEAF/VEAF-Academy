@@ -13,7 +13,7 @@ import { helicopterAt, helicopterCalls } from './helicopter'
 import { giveOrders, isComingBack, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
 import { givesTurn, toGo, turnsBehind, withTurn, type Seen } from './turn'
-import { wingCallsign, type Wingman } from './wingmen'
+import type { Wingman } from './wingmen'
 import { callsignOf, phaseOf, sentence, startState, type Other, type Scenario } from './scenario'
 
 /** What another pilot says. */
@@ -355,8 +355,8 @@ function said(s: Scenario, { callsign, film, start, rank }: Course, call: Film['
   let turn: string | undefined
   if (pilot && line && givesTurn(s, line)) {
     const { flight, orders } = pilot
-    // A flight counts as one: who comes behind follows its last aircraft.
-    const mine: Seen[] = isComingBack(orders) ? [] : [{ callsign: s.callsign.short, flight }, ...wing.map((x) => ({ callsign: wingCallsign(s, x.n), flight: x.flight }))]
+    // A flight counts as one, and has one name: who comes behind follows its last aircraft.
+    const mine: Seen[] = isComingBack(orders) ? [] : [{ callsign: s.callsign.short, flight }, ...wing.map((x) => ({ callsign: s.callsign.short, flight: x.flight }))]
     const last = mine.toSorted((a, b) => (toGo(s, b.flight) ?? -1) - (toGo(s, a.flight) ?? -1)).slice(0, 1)
     const all: Seen[] = [...lappingAt(s, flight.t, detours), ...last]
     turn = turnsBehind(s, line, all.find((x) => x.callsign === callsign)!.flight, all.filter((x) => x.callsign !== callsign))[0]

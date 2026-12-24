@@ -106,11 +106,11 @@ const legs: Leg[] = ['downwind', 'base', 'final']
  * Nobody yet: somebody who may be there.
  */
 /** One of the wingmen of the pilot. */
-const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.callsign.short.split(' ')[0]
+const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.callsign.short
 
 export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
   const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short && !isMine(s, x.callsign))?.callsign ?? s.others[0]?.callsign.short
-  return last ?? `${planeNames.find((x) => !s.callsign.short.startsWith(`${x.short} `))!.short} 1`
+  return last ?? planeNames.find((x) => x.short !== s.callsign.short)!.short
 }
 
 const fillReply = (s: Scenario, text: string, leg: Leg | undefined, other: string) =>
@@ -142,7 +142,7 @@ const noOf = (s: Scenario) => textsOf(s).right.runway.labels[0]!
 export function composeReply(s: Scenario, parts: string[], other = replyName(s)): Reply {
   const no = noOf(s)
   const says = everyRight.find((x) => !partsProblems(s, parts, labelsFor(s, x, other)).length)
-  // No comma in « Négatif Bengal 1 », nor in « Archer 1 sur la piste ».
+  // No comma in « Négatif Bengal », nor in « Archer sur la piste ».
   const text = parts.reduce((all, x, i) => all + (i === 0 ? '' : (parts[i - 1] === no && x === other) || parts[i - 1] === s.callsign.short ? ' ' : ', ') + x, '') + '.'
   const said = { text: text.charAt(0).toUpperCase() + text.slice(1), parts }
   // What exactly is wrong depends on the mistake of the other one: see `replyProblems`.
@@ -220,7 +220,6 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   if ((drawn.turn || putOff === 'turn') && call.turn?.includes(s.callsign.short) && ahead !== undefined && ahead > TIME_TO_ANSWER_M) {
     return { ...base, kind: 'turn', heard: call.text.replace(`, ${call.turn}`, ''), corrected: call.text }
   }
-  // As a whole word: the callsign has numbers too.
   const runway = new RegExp(`\\b${s.runway}\\b`)
   if ((drawn.runway || putOff === 'wrongRunway') && runway.test(call.text)) return { ...base, kind: 'wrongRunway', heard: call.text.replace(runway, s.otherRunway), corrected: call.text }
   return undefined

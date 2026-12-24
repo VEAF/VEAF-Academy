@@ -207,7 +207,7 @@ describe('what the pilot announces', () => {
 })
 
 const AIRBORNE = [
-  'Kobuleti, Archer 1, airborne, je reste dans le circuit.', 'Kobuleti, Archer 1, airborne, je rappelle en sortie de zone.', 'Kobuleti, Archer 1, airborne.',
+  'Kobuleti, Archer, airborne, je reste dans le circuit.', 'Kobuleti, Archer, airborne, je rappelle en sortie de zone.', 'Kobuleti, Archer, airborne.',
 ]
 
 describe('the messages', () => {
@@ -219,21 +219,22 @@ describe('the messages', () => {
       const said = script(sc).flatMap((x) => (x.who === 'pilot' ? [rightMessages(sc, x.line).map((m) => m.text)] : []))
       const r = sc.runway
       expect(said).toEqual([
-        ['Kobuleti, Archer 1, un A-10 au parking, bonjour.'],
-        [`Kobuleti, Archer 1, je roule pour la ${r}.`],
-        [`Kobuleti, Archer 1, point d'attente ${r}, je m'aligne.`],
-        [`Kobuleti, Archer 1, aligné ${r}, je décolle.`],
+        ['Kobuleti, Archer, un A-10 au parking, bonjour.'],
+        [`Kobuleti, Archer, je roule pour la ${r}.`],
+        [`Kobuleti, Archer, point d'attente ${r}, je m'aligne.`],
+        [`Kobuleti, Archer, aligné ${r}, je décolle.`],
         AIRBORNE,
         // For who said « airborne » alone.
-        ['Kobuleti, Archer 1, je reste dans le circuit.', 'Kobuleti, Archer 1, je rappelle en sortie de zone.'],
+        ['Kobuleti, Archer, je reste dans le circuit.', 'Kobuleti, Archer, je rappelle en sortie de zone.'],
         // When another aircraft has the next leg.
-        [`Kobuleti, Archer 1, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer 1, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer 1, vent arrière ${r}, pour un toucher.`],
-        [`Kobuleti, Archer 1, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer 1, base ${r}.`],
-        [`Kobuleti, Archer 1, finale ${r}, pour un complet.`, `Kobuleti, Archer 1, finale ${r}, pour un toucher.`],
-        ['Kobuleti, Archer 1, piste dégagée.'],
-        ['Kobuleti, Archer 1, je roule pour le parking.'],
+        [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
+        [`Kobuleti, Archer, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer, vent arrière ${r}, pour un toucher.`],
+        [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
+        [`Kobuleti, Archer, base ${r}.`],
+        [`Kobuleti, Archer, finale ${r}, pour un complet.`, `Kobuleti, Archer, finale ${r}, pour un toucher.`],
+        // Both in one message, or one after the other.
+        ['Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, piste dégagée, je roule pour le parking.'],
+        ['Kobuleti, Archer, je roule pour le parking.'],
       ])
     }
   })
@@ -249,7 +250,7 @@ describe('the messages', () => {
     expect(compose(s, line, [station, callsign, stay]).problems?.missing).toEqual(['Position'])
     expect(compose(s, line, [callsign, airborne]).problems?.missing).toEqual(['Terrain'])
     expect(compose(s, line, [station, airborne, callsign]).problems?.order).toBe(true)
-    expect(sentences(s, line).find((x) => x.text === 'Kobuleti, Archer 1, je reste dans le circuit.')?.problems).toBeDefined()
+    expect(sentences(s, line).find((x) => x.text === 'Kobuleti, Archer, je reste dans le circuit.')?.problems).toBeDefined()
   })
   it('« airborne » alone keeps the aircraft in the circuit, after the take-off and after a touch', () => {
     let session = startLive(s)
@@ -267,7 +268,7 @@ describe('the messages', () => {
         session = speak(s, session, session.lineIndex, alone ?? rightMessage(s, line, lap === 1 ? 'touch' : 'stop'))
       }
     }
-    expect(session.log.filter((x) => x.text === 'Kobuleti, Archer 1, airborne.')).toHaveLength(2)
+    expect(session.log.filter((x) => x.text === 'Kobuleti, Archer, airborne.')).toHaveLength(2)
     expect(session.faults).toEqual([])
     expect(idsOf(s, session.route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'touch-and-go', ...LAP, 'roll-out', 'taxi-back'])
   })

@@ -10,6 +10,7 @@ import { turnTo, type Point } from '../sim/geo'
 import { baseIsOnTheWay, bearingFromField } from './arrival'
 import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, sentence, type Scenario } from './scenario'
+import { offeredTurns } from './turn'
 
 /** The eight directions, clockwise from the north. */
 const directions: readonly Words[] = [
@@ -99,15 +100,19 @@ export function lineAt(s: Scenario, raw: PilotLine, flight: FlightState, said = 
  * among the wrong ones here and be accepted. See `judged` in `live.ts`.
  */
 export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): PilotLine {
-  if (!raw.direction) return raw
+  if (!raw.direction) return shortened(s, raw)
   const places = byPoint(raw) ? pointsFrom(s, flight) : closest(s, flight).map((x) => x.words)
   const [right, next] = places as [Words, Words]
   // Always with the opposite ones: the list only tells a line, not on which side of the airfield the aircraft is.
   const wrong = byPoint(raw) ? places.slice(1, raw.direction.offered) : raw.direction.offered === 4 ? [next, opposite(right), opposite(next)] : [opposite(right)]
-  const line = lineFor(raw, right, wrong, baseIsOnTheWay(s, flight), false)
-  // Every way to arrive stays in the list, wrong today or not. The runway makes room, after them.
-  const count = line.elements.length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length
-  return { ...line, traps: line.traps.slice(0, Math.min(MOST_CHOICES - count, 0) || undefined) }
+  return shortened(s, lineFor(raw, right, wrong, baseIsOnTheWay(s, flight), false))
+}
+
+/** No more labels, nor sentences, than digits. Every way to arrive stays in the list, wrong today or not: the last wrong ones make room. */
+function shortened(s: Scenario, line: PilotLine): PilotLine {
+  const count = line.elements.length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length
+  const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1)
+  return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(MOST_CHOICES - count, 0) || undefined) }
 }
 
 /** This message from everywhere, for the sounds. */

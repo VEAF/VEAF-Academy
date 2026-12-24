@@ -697,7 +697,7 @@
       ],
       "radioAt": "flightClear",
       "calls": [{ "opens": "flightClear", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 30 secondes dès que le dernier ailier a dégagé la piste." } }],
-      "next": "taxi-back"
+      "next": { "byIntent": { "separate": "taxi-back", "parking": "taxi-on" }, "otherwise": "separate" }
     },
     {
       "id": "roll-out",
@@ -714,7 +714,8 @@
           "closes": { "afterS": 20 },
           "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste." }
         }
-      ]
+      ],
+      "next": { "byIntent": { "separate": "taxi-back", "parking": "taxi-on" }, "otherwise": "separate" }
     },
     {
       "id": "taxi-back",
@@ -732,6 +733,16 @@
           "closes": { "afterS": 30 },
           "ref": { "toValidate": "Limites choisies pour l'exercice : dès que l'avion passe le bord de la piste, jusqu'à 30 secondes après l'avoir dégagée." }
         }
+      ],
+      "ends": true
+    },
+    {
+      "id": "taxi-on",
+      "decideAt": "vacated",
+      "options": [
+        { "id": "parking", "correct": true, "orders": [{ "do": "taxi", "to": "parking" }] },
+        { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 },
+        { "id": "runway", "orders": [{ "do": "lineUp" }], "showForS": 35 }
       ]
     }
   ]

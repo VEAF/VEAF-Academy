@@ -6,7 +6,7 @@ import { ui } from '../src/ui'
 describe('saved settings', () => {
   const mine = {
     ...defaultSettings(),
-    callsign: { name: 'Ninja', number: 9 }, aircraft: { 'auto-information': 'a10c' }, sound: false, radioEffect: false,
+    callsign: { name: 'Ninja' }, aircraft: { 'auto-information': 'a10c' }, sound: false, radioEffect: false,
     slips: false, keys: { ...defaultKeys, talk: 'n', undo: 'delete' },
   }
 
@@ -14,8 +14,8 @@ describe('saved settings', () => {
     expect(readSettings(writeSettings(mine))).toEqual(mine)
     expect(JSON.parse(writeSettings(mine))).toMatchObject({ version: 1 })
   })
-  it('start with Archer 1, and the usual keys', () => {
-    expect(defaultSettings()).toMatchObject({ callsign: { name: 'Archer', number: 1 }, sound: true, radioEffect: true })
+  it('start with Archer, and the usual keys', () => {
+    expect(defaultSettings()).toMatchObject({ callsign: { name: 'Archer' }, sound: true, radioEffect: true })
     expect(defaultSettings().keys).toMatchObject({ talk: 'r', send: 'enter', fast5: 'a', fast10: 'z' })
   })
   it.each([null, undefined, '', '{', 'null', '3', '"text"', '[]', '{"callsign":null,"keys":7,"aircraft":[1]}'])('are the default ones when %j is saved', (text) => {
@@ -24,10 +24,10 @@ describe('saved settings', () => {
   it('lose only what cannot be read, or is no longer offered', () => {
     const change = (values: object) => readSettings(JSON.stringify({ ...mine, ...values }))
     // Two of them were offered once.
-    for (const name of ['Enfield', 'Pinder', 'Gordon']) expect(change({ callsign: { name, number: 9 } })).toEqual({ ...mine, callsign: { name: 'Archer', number: 9 } })
+    for (const name of ['Enfield', 'Pinder', 'Gordon']) expect(change({ callsign: { name } })).toEqual({ ...mine, callsign: { name: 'Archer' } })
     // A flight of helicopters: it was offered to the pilots of aeroplanes once.
-    expect(change({ callsign: { name: 'Blade', number: 3 } }).callsign).toEqual({ name: 'Archer', number: 3 })
-    for (const number of [0, 10, 1.5, '2', null]) expect(change({ callsign: { name: 'Ninja', number } }).callsign).toEqual({ name: 'Ninja', number: 1 })
+    expect(change({ callsign: { name: 'Blade' } }).callsign).toEqual({ name: 'Archer' })
+    for (const number of [0, 10, 1.5, '2', null]) expect(change({ callsign: { name: 'Ninja', number } }).callsign).toEqual({ name: 'Ninja' })
     expect(change({ aircraft: { 'auto-information': 'c172s', gone: 'a10c', constructor: 'a10c' } })).toEqual({ ...mine, aircraft: {} })
     expect(change({ sound: 'yes', later: true })).toEqual({ ...mine, sound: true })
     expect(change({ keys: { ...mine.keys, talk: 'f5', send: '7' } }).keys).toEqual({ ...mine.keys, talk: 'r', send: 'enter' })

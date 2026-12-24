@@ -13,7 +13,7 @@ type Case = [runway: string, from: NonNullable<Flight['from']>, kt: number, call
 
 function flight([runway, from, kt, call, s]: Case, wingmen: Flight['wingmen'] = 0): Scenario {
   const { deg } = runwayDirections(field).find((x) => x.name === runway)!
-  return loadScenario('auto-information', { wind: { fromDeg: Math.round(deg), kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { start: 'arrival', from, wingmen, weatherKnown: true, others: [{ callsign: callsignOf({ name: 'Ninja', number: 1 }), before: { call, s } }] })
+  return loadScenario('auto-information', { wind: { fromDeg: Math.round(deg), kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { start: 'arrival', from, wingmen, weatherKnown: true, others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call, s } }] })
 }
 const stepOf = (s: Scenario, x: { route: readonly number[] }) => s.exercise.steps[x.route.at(-1)!]!.id
 
@@ -90,7 +90,7 @@ describe('a break with somebody in the circuit', () => {
     const s = flight(WAITS)
     const x = flyLive(s, undefined, (x) => stepOf(s, x) === 'break' && !x.onAir && inCircuit(s, x.flight).along > 200)
     const said = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'stop'))
-    expect(said.faults.at(-1)).toMatchObject({ kind: 'busy', blocker: { callsign: 'Ninja 1' } })
+    expect(said.faults.at(-1)).toMatchObject({ kind: 'busy', blocker: { callsign: 'Ninja' } })
     // Saying nothing is right: nobody has to announce that they go on.
     const later = flyLiveOn(s, x)
     expect(later.faults).toEqual([])
@@ -151,14 +151,14 @@ describe('a break with somebody in the circuit', () => {
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
     const texts = x.log.map((l) => l.text)
-    const blank = texts.filter((t) => t === `Kobuleti, Archer leader, circuit blanc, je rappelle à l'initial ${of[0]}.`).length
+    const blank = texts.filter((t) => t === `Kobuleti, Archer, circuit blanc, je rappelle à l'initial ${of[0]}.`).length
     expect(blank).toBeLessThan(2)
-    expect(texts.filter((t) => t.includes(`leader, initial ${of[0]}, pour un break`))).toHaveLength(1 + blank)
+    expect(texts.filter((t) => t.includes(`Archer, initial ${of[0]}, pour un break`))).toHaveLength(1 + blank)
     around += blank
     // Whoever waits says it, and does not land before the runway is free.
-    const clear = texts.indexOf('Kobuleti, Archer leader, piste dégagée.')
-    const first = texts.findIndex((t) => t.startsWith('Kobuleti, Archer leader, initial'))
-    expect(texts.slice(first, clear).filter((t) => /Ninja 1, base/.test(t)).length).toBeLessThan(2)
+    const clear = texts.indexOf('Kobuleti, Archer, piste dégagée.')
+    const first = texts.findIndex((t) => t.startsWith('Kobuleti, Archer, initial'))
+    expect(texts.slice(first, clear).filter((t) => /Ninja, base/.test(t)).length).toBeLessThan(2)
   })
   it('brings a flight back to the initial point when the place is taken, step by step too', () => {
     expect(around).toBeGreaterThan(0)

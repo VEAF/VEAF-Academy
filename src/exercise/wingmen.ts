@@ -10,7 +10,7 @@ import { flapLimit, heightFt, step as fly, STEP_S, stallSpeed, TOUCHDOWN_M, type
 import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { lastTurnM, reached } from './events'
 import { giveOrders, halfOfRunway, isComingBack, taxiPath, wingSide } from './orders'
-import { inCircuit, isBreaking, phaseOf, places, sentence, type Scenario } from './scenario'
+import { inCircuit, isBreaking, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
 import { legNow } from './turn'
 
 export type WingPhase =
@@ -54,7 +54,7 @@ export interface WingCall {
   text: string
 }
 
-export const wingCallsign = (s: Scenario, n: number) => `${s.callsign.short.split(' ')[0]} ${n}`
+export const wingCallsign = (s: Scenario, n: number) => memberOf(s.callsign.short, n)
 
 /** What a wingman says. After a go-around, it is alone in the usual circuit: it says what a pilot says there. */
 const calls = ['break', 'lastTurn', 'goAround', 'downwind', 'base', 'final', 'clear'] as const

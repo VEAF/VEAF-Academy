@@ -18,6 +18,10 @@
     "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
   "wingmen": {
+    "names": {
+      "self": { "value": "« {callsign} » désigne toute la patrouille. Ici, chacun parle pour lui : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
+      "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } }
+    },
     "break": { "value": "{callsign}, break.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "lastTurn": { "value": "{station}, {callsign}, dernier virage et finale, piste {runway}, complet.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
@@ -905,7 +909,7 @@
                   }
                 },
                 {
-                  "intent": "base",
+                  "intent": "base", "alone": true,
                   "text": "je rappelle en base {runway}",
                   "needs": {
                     "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
@@ -1037,7 +1041,7 @@
                   }
                 },
                 {
-                  "intent": "base",
+                  "intent": "base", "alone": true,
                   "text": "je rappelle en base {runway}",
                   "needs": {
                     "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord verticale terrain pour regarder.",
@@ -1625,13 +1629,13 @@
           "cue": "Vous virez. Annoncez votre break.",
           "when": "Ce message se passe au moment de virer : au seuil, ou plus loin dans l'axe si la place était prise.",
           "elements": [
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Indicatif", "text": "{self}" },
             { "role": "Manœuvre", "text": "break" }
           ],
           "wrong": [
             { "text": "Break.", "why": "Il manque votre indicatif : on ne sait pas qui vire." },
-            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Vous virez à peine. Au break, dites seulement votre indicatif et « break »." },
-            { "text": "{callsign}, finale {runway}.", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
+            { "text": "{station}, {self}, vent arrière {runway}.", "why": "Vous virez à peine. Au break, dites seulement votre indicatif et « break »." },
+            { "text": "{self}, finale {runway}.", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien." },
@@ -1671,16 +1675,16 @@
           "when": "Ce message se passe à la fin de la vent arrière, au moment du dernier virage. Entre le break et le dernier virage, on ne dit rien.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Indicatif", "text": "{self}" },
             { "role": "Position", "text": "dernier virage et finale" },
             { "role": "Piste", "text": "piste {runway}" },
             { "role": "Intention", "text": "complet" }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Après un break, la vent arrière ne s'annonce pas. Annoncez le dernier virage et la finale." },
-            { "text": "{station}, {callsign}, base {runway}, pour un complet.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
-            { "text": "{station}, {callsign}, dernier virage et finale, piste {otherRunway}, complet.", "why": "Vous vous posez sur la {runway}." },
-            { "text": "{station}, {callsign}, dernier virage et finale, piste {runway}.", "why": "Il manque votre intention : celui qui vous suit doit savoir si vous restez sur la piste." }
+            { "text": "{station}, {self}, vent arrière {runway}, pour un complet.", "why": "Après un break, la vent arrière ne s'annonce pas. Annoncez le dernier virage et la finale." },
+            { "text": "{station}, {self}, base {runway}, pour un complet.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
+            { "text": "{station}, {self}, dernier virage et finale, piste {otherRunway}, complet.", "why": "Vous vous posez sur la {runway}." },
+            { "text": "{station}, {self}, dernier virage et finale, piste {runway}.", "why": "Il manque votre intention : celui qui vous suit doit savoir si vous restez sur la piste." }
           ],
           "traps": [
             { "text": "vent arrière", "why": "Après un break, la vent arrière ne s'annonce pas." },
@@ -1720,13 +1724,14 @@
           "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers.",
           "when": "Ce message se passe une fois sorti de la piste, jamais avant.",
           "elements": [
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Indicatif", "text": "{self}" },
             { "role": "Position", "text": "sorti" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
+            { "text": "{station}, {callsign}, piste dégagée, je roule pour le parking.", "why": "Vos ailiers sont encore en finale ou sur la piste. Dites seulement « sorti », puis attendez-les sur le taxiway." },
             { "text": "Sorti.", "why": "Il manque votre indicatif : chacun annonce sa sortie." },
-            { "text": "{callsign}, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
+            { "text": "{self}, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
           ],
           "traps": [
             { "text": "piste dégagée", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
@@ -1755,19 +1760,19 @@
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "piste dégagée" }
+            { "role": "Position", "text": "piste dégagée" },
+            { "role": "Intention", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
           ],
           "wrong": [
-            { "text": "{callsign}, sorti.", "why": "Vous l'avez déjà dit pour vous. Dites maintenant que la piste est libre pour tous." },
+            { "text": "{self}, sorti.", "why": "Vous l'avez déjà dit pour vous. Dites maintenant que la piste est libre pour tous." },
             { "text": "Piste dégagée.", "why": "Il manque le terrain et votre indicatif." },
             { "text": "{station}, {callsign}, je roule pour le parking.", "why": "Les autres attendent d'abord que la piste soit libre. Dites « piste dégagée »." }
           ],
           "traps": [
             { "text": "sorti", "why": "Vous l'avez déjà dit pour vous. Dites maintenant que la piste est libre pour tous." },
-            { "text": "je roule pour le parking", "why": "Les autres attendent d'abord que la piste soit libre." },
             { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
           ],
-          "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : le leader annonce « piste dégagée » après la sortie du dernier ailier", "match": "exact" }
+          "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : le leader annonce « piste dégagée » après la sortie du dernier ailier", "match": "exact", "note": "Le roulage peut s'annoncer dans le même message : usage donné par la VEAF." }
         }
       ]
     },
@@ -1786,18 +1791,24 @@
           "who": "pilot",
           "cue": "Vous êtes sorti de la piste. Dites-le aux autres.",
           "when": "Ce message se passe une fois sorti de la piste, jamais avant.",
-          "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position", "text": "piste dégagée" }],
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "piste dégagée" },
+            { "role": "Intention", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
+          ],
           "wrong": [
             { "text": "{station}, {callsign}, atterrissage terminé, au revoir.", "why": "Les autres doivent savoir si la piste est libre. C'est ce que dit « piste dégagée »." },
             { "text": "Piste dégagée.", "why": "Il manque le terrain et votre indicatif." },
-            { "text": "{station}, {callsign}, finale {runway}, pour un complet.", "why": "Vous êtes déjà posé. Dites que la piste est libre." }
+            { "text": "{station}, {callsign}, finale {runway}, pour un complet.", "why": "Vous êtes déjà posé. Dites que la piste est libre." },
+            { "text": "{station}, {callsign}, je roule pour le parking.", "why": "Les autres attendent d'abord que la piste soit libre. Dites « piste dégagée »." }
           ],
           "traps": [
             { "text": "atterrissage terminé", "why": "Les autres doivent savoir si la piste est libre. C'est ce que dit « piste dégagée »." },
             { "text": "finale {runway}", "why": "Vous êtes déjà posé." },
             { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
           ],
-          "ref": { "source": "veaf-radio", "where": "Après l'atterrissage", "match": "exact", "note": "Moment prévu par l'arrêté du 12 juillet 2019, § 8.2 a)." }
+          "ref": { "source": "veaf-radio", "where": "Après l'atterrissage", "match": "exact", "note": "Moment prévu par l'arrêté du 12 juillet 2019, § 8.2 a). Le roulage peut s'annoncer dans le même message : usage donné par la VEAF." }
         }
       ]
     },
@@ -1830,6 +1841,18 @@
           "ref": { "source": "veaf-radio", "where": "Après l'atterrissage", "match": "exact", "note": "Moment prévu par l'arrêté du 12 juillet 2019, § 8.2 a)." }
         }
       ]
+    },
+    "taxi-on": {
+      "title": "Retour au parking",
+      "situation": "Vous avez dégagé la piste, et vous avez déjà annoncé votre roulage.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "parking": { "text": "Je roule jusqu'au parking.", "explain": "Exact. Les autres savent que la piste est libre, et que vous êtes sur le taxiway." },
+        "wait": { "text": "J'attends qu'on m'indique une place.", "explain": "Personne ne vous répondra. Choisissez une place libre et allez-y." },
+        "runway": { "text": "Je reprends la piste pour rejoindre le parking.", "explain": "Vous venez d'annoncer que la piste est libre, et vous y retournez. Prenez le taxiway." }
+      },
+      "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, sur l'aire de trafic", "match": "adapted" },
+      "silence": "Vous avez annoncé votre roulage avec « piste dégagée ». Il n'y a rien à redire."
     }
   }
 }

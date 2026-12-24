@@ -10,7 +10,12 @@
       { "short": "Bengal", "spoken": "Bengale" },
       { "short": "Blade", "spoken": "Blèïde", "kind": "helicopter" }
     ],
-    "numbers": ["unité", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"]
+    "members": [
+      { "short": "leader", "spoken": "lideur" },
+      { "short": "2", "spoken": "deux" },
+      { "short": "3", "spoken": "trois" },
+      { "short": "4", "spoken": "quatre" }
+    ]
   },
-  "ref": { "source": "veaf-radio", "where": "Liste des patrouilles de la VEAF. « 1 » se dit « unité »", "match": "adapted", "note": "Liste réduite à huit patrouilles par la VEAF. Blade est une patrouille d'hélicoptères." }
+  "ref": { "source": "veaf-radio", "where": "Liste des patrouilles de la VEAF", "match": "adapted", "note": "Liste réduite à huit patrouilles par la VEAF. Blade est une patrouille d'hélicoptères. Un avion seul dit le nom sans numéro, comme une patrouille : règle donnée par la VEAF. Pour l'hélicoptère, c'est une déduction." }
 }

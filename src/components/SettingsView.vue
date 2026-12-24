@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
-import { aircraft, callsigns } from '../data'
+import { nextTick, onMounted, ref } from 'vue'
+import { aircraft } from '../data'
 import { aircraftFor, exerciseIds, loadScenario, planeNames } from '../exercise/scenario'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
 import { chartChoices } from '../settings/settings'
@@ -15,10 +15,6 @@ onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
 })
-
-const { numbers } = callsigns.value
-/** The name as it is written: the data have another spelling, only for the synthetic voice. */
-const spoken = computed(() => `${settings.callsign.name} ${numbers[settings.callsign.number - 1]}`)
 
 const planes = exerciseIds.map((id) => {
   const { exercise, texts: { title } } = loadScenario(id)
@@ -71,21 +67,12 @@ async function resetKeys() {
     <fieldset class="mb-7">
       <legend class="mb-1 font-bold">{{ texts.callsign }}</legend>
       <p class="mb-3 text-sm text-ink-soft">{{ texts.callsignHint }}</p>
-      <div class="grid grid-cols-[2fr_1fr] gap-3">
-        <label>
-          <span class="mb-1 block text-sm">{{ texts.name }}</span>
-          <select v-model="settings.callsign.name" class="field">
-            <option v-for="x in planeNames" :key="x.short">{{ x.short }}</option>
-          </select>
-        </label>
-        <label>
-          <span class="mb-1 block text-sm">{{ texts.number }}</span>
-          <select v-model="settings.callsign.number" class="field">
-            <option v-for="(_, i) in numbers" :key="i" :value="i + 1">{{ i + 1 }}</option>
-          </select>
-        </label>
-      </div>
-      <p class="mt-2">{{ format(texts.youAre, { spoken }) }}</p>
+      <label>
+        <span class="mb-1 block text-sm">{{ texts.name }}</span>
+        <select v-model="settings.callsign.name" class="field">
+          <option v-for="x in planeNames" :key="x.short">{{ x.short }}</option>
+        </select>
+      </label>
     </fieldset>
 
     <section class="mb-7">

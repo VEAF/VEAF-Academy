@@ -14,7 +14,7 @@ const ID = 'auto-information'
 const NM = 1852
 const field = loadScenario(ID).airfield
 const nobody: Flight['others'] = []
-const ninja: Flight['others'] = [{ callsign: callsignOf({ name: 'Ninja', number: 1 }), before: { call: 0, s: 10 } }]
+const ninja: Flight['others'] = [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 0, s: 10 } }]
 
 function flight(runway: string, other: Partial<Flight> = {}): Scenario {
   const { deg } = runwayDirections(field).find((x) => x.name === runway)!
@@ -81,7 +81,7 @@ describe('an arrival by the reporting points', () => {
     expect(closest(end, at(s, point))).toBeLessThan(NM)
     // Into the zone on the side of the point, not somewhere else on the way to it.
     expect(Math.hypot(entered!.x - at(s, point).x, entered!.y - at(s, point).y)).toBeLessThan(5 * NM)
-    expect(end.log.map((x) => x.text)).toContain(`Kobuleti, Archer 1, un A-10 au point d'entrée ${SAID[point]}, je rappelle en début de vent arrière ${runway}.`)
+    expect(end.log.map((x) => x.text)).toContain(`Kobuleti, Archer, un A-10 au point d'entrée ${SAID[point]}, je rappelle en début de vent arrière ${runway}.`)
   })
   it('joins in every way from every point, in both modes', () => {
     for (const runway of RUNWAYS) for (const point of ENTRIES[runway]) for (const way of ['base', 'final', 'break', 'overhead']) {
@@ -105,7 +105,7 @@ describe('an arrival by the reporting points', () => {
         const why = message.problems?.whys[0]
         if (ENTRIES[runway].includes(point)) expect(why).toBeUndefined()
         else expect(why).toContain(`entrez par ${ENTRIES[runway].map((x) => SAID[x]).join(' ou ')}`)
-        const composed = compose(s, line, ['Kobuleti', 'Archer 1', 'un A-10 en arrivée', `je rappelle au point d'entrée ${said}`])
+        const composed = compose(s, line, ['Kobuleti', 'Archer', 'un A-10 en arrivée', `je rappelle au point d'entrée ${said}`])
         expect(composed.problems?.whys[0]).toBe(why)
       }
     }
@@ -145,7 +145,7 @@ describe('a departure by the reporting points', () => {
       const end = flyLive(s, plan, (x) => expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10))
       expect(end.faults).toEqual([])
       expect(ids(s, end).slice(-3)).toEqual(['airborne', 'exit-point', 'to-exit'])
-      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer 1, au point de sortie ${SAID[point]}, je quitte la zone, je quitte la fréquence.`)
+      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer, au point de sortie ${SAID[point]}, je quitte la zone, je quitte la fréquence.`)
       expect(closest(end, at(s, point))).toBeLessThan(2 * NM)
       const back = flyLive(s, plan, undefined, comeBack(s, end))
       expect(back.faults).toEqual([])

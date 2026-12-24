@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { directions } from '../src/exercise/arrival'
 import { MOST_CHOICES, offeredAt } from '../src/exercise/direction'
-import { compose, dueIntent, labels, lineNow, lineOver, readyToTalk, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
-import { breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, wingmenOf, type Flight, type Scenario } from '../src/exercise/scenario'
+import { compose, dueIntent, flyLiveOn, labels, lineNow, lineOver, readyToTalk, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, wingmenOf, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
+import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
-import { stepAfter } from '../src/exercise/route'
+import { intentsOf, stepAfter } from '../src/exercise/route'
 import * as steps from '../src/exercise/session'
 import { replyName } from '../src/exercise/slips'
 import { lappingAt, turnNow } from '../src/exercise/traffic'
@@ -17,7 +18,7 @@ import { FT_TO_M, fromAxis, inside, NM_TO_M, onAxis, turnTo } from '../src/sim/g
 const ID = 'auto-information'
 const field = loadScenario(ID).airfield
 const nobody: Flight['others'] = []
-const ninja = (call = 0, s = 10): Flight['others'] => [{ callsign: callsignOf({ name: 'Ninja', number: 1 }), before: { call, s } }]
+const ninja = (call = 0, s = 10): Flight['others'] => [{ callsign: callsignOf({ name: 'Ninja' }), before: { call, s } }]
 
 function flight(runway: string, other: Partial<Flight> = {}, kt = 15, off = 0): Scenario {
   const { deg } = runwayDirections(field).find((x) => x.name === runway)!
@@ -89,12 +90,12 @@ describe('a break', () => {
     const side = runway === '07' ? 'droite' : 'gauche'
     const names = ['Archer leader', 'Archer 2', 'Archer 3', 'Archer 4'].slice(0, wingmen + 1)
     expect(end.log.map((x) => x.text).slice(1)).toEqual([
-      `Kobuleti, Archer leader, initial ${runway}, pour un break main ${side}.`,
+      `Kobuleti, Archer, initial ${runway}, pour un break main ${side}.`,
       ...names.map((x) => `${x}, break.`),
       ...names.map((x) => `Kobuleti, ${x}, dernier virage et finale, piste ${runway}, complet.`),
       ...names.map((x) => `${x}, sorti.`),
-      'Kobuleti, Archer leader, piste dégagée.',
-      'Kobuleti, Archer leader, je roule pour le parking.',
+      'Kobuleti, Archer, piste dégagée.',
+      'Kobuleti, Archer, je roule pour le parking.',
     ])
     expect(end.log[0]!.text).toMatch(new RegExp(`${wingmen === 1 ? 'deux' : 'quatre'} A-10 .*, je rappelle à l'initial ${runway} pour un break main ${side}\\.$`))
     // Time for each one to speak.
@@ -127,11 +128,11 @@ describe('a break', () => {
       expect(Math.abs(level!.ft - 300)).toBeLessThan(40)
       // Alone, the runway is free as soon as the pilot is out of it.
       expect(end.log.slice(1).map((x) => x.text)).toEqual([
-        `Kobuleti, Archer 1, initial ${runway}, pour un break main ${runway === '07' ? 'droite' : 'gauche'}.`,
-        'Archer 1, break.',
-        `Kobuleti, Archer 1, dernier virage et finale, piste ${runway}, complet.`,
-        'Kobuleti, Archer 1, piste dégagée.',
-        'Kobuleti, Archer 1, je roule pour le parking.',
+        `Kobuleti, Archer, initial ${runway}, pour un break main ${runway === '07' ? 'droite' : 'gauche'}.`,
+        'Archer, break.',
+        `Kobuleti, Archer, dernier virage et finale, piste ${runway}, complet.`,
+        'Kobuleti, Archer, piste dégagée.',
+        'Kobuleti, Archer, je roule pour le parking.',
       ])
     }
   })
@@ -162,7 +163,7 @@ describe('a break', () => {
     expect(x.log.filter((l) => /^Archer [234], sorti\.$/.test(l.text))).toHaveLength(3)
     // The leader says it for all, once the last one is out.
     const texts = x.log.map((l) => l.text)
-    expect(texts.indexOf('Kobuleti, Archer leader, piste dégagée.')).toBeGreaterThan(texts.indexOf('Archer 4, sorti.'))
+    expect(texts.indexOf('Kobuleti, Archer, piste dégagée.')).toBeGreaterThan(texts.indexOf('Archer 4, sorti.'))
   })
   it('also comes after a reporting point, or from above the airfield', () => {
     const byPoint = flight('07', { points: true })
@@ -219,7 +220,7 @@ describe('the silence and the runway of a flight', () => {
     for (const wingmen of [0, 3] as const) {
       const s = flight('07', { wingmen })
       const x = flyTo(s, 'short-downwind')
-      const who = wingmen ? 'Archer leader' : 'Archer 1'
+      const who = wingmen ? 'Archer leader' : 'Archer'
       const said = saying(s, x, ['Kobuleti', who, 'vent arrière'])
       expect(['early', 'wrong']).toContain(said?.kind)
       const line = s.texts.steps['last-turn']!.radio![0] as PilotLine
@@ -236,12 +237,26 @@ describe('the silence and the runway of a flight', () => {
     expect(sentences(s, line).find((m) => m.text.endsWith('piste dégagée.'))!.problems!.whys[0]).toContain('Vos ailiers sont encore en finale ou sur la piste')
     // After it, while they still land.
     const x = flyTo(s, 'runway-clear')
-    const fault = saying(s, x, ['Kobuleti', 'Archer leader', 'piste dégagée'])
+    const fault = saying(s, x, ['Kobuleti', 'Archer', 'piste dégagée'])
     expect(fault?.kind).toBe('early')
     expect((s.texts.steps['runway-clear']!.radio![0] as PilotLine).when).toContain('croirait la piste libre')
     // And the leader still has to say it, at the right time.
     const end = flyLive(s, 'break')
-    expect(end.log.at(-2)!.text).toBe('Kobuleti, Archer leader, piste dégagée.')
+    expect(end.log.at(-2)!.text).toBe('Kobuleti, Archer, piste dégagée.')
+  })
+  it.each([0, 1, 3] as const)('may say « piste dégagée » and the taxi in one message, and is not asked for it again: %i wingmen', (wingmen) => {
+    const s = flight('07', { wingmen })
+    const both = ['Kobuleti', 'Archer', 'piste dégagée', 'je roule pour le parking']
+    let x = flyTo(s, wingmen ? 'runway-clear' : 'roll-out', (y) => y.openSinceT !== undefined)
+    // Too early for a flight, as long as somebody is on the runway.
+    if (wingmen) expect(saying(s, flyTo(s, 'runway-clear'), both)?.kind).toBe('early')
+    x = speak(s, x, x.lineIndex, compose(s, lineNow(s, x), both))
+    expect(x.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer, piste dégagée, je roule pour le parking.', passed: true })
+    x = flyLiveOn(s, x)
+    expect(ids(s, x).at(-1)).toBe('taxi-on')
+    expect(x.log.filter((l) => l.text.includes('parking'))).toHaveLength(1)
+    expect(x.faults).toEqual([])
+    expect(reached(s, x.flight, x.orders, 'parked') && wingDone(x.wing)).toBe(true)
   })
   it('goes on when the leader never says that the runway is free', () => {
     const s = flight('07', { wingmen: 1 })
@@ -277,10 +292,10 @@ describe('the ordinary way in, with wingmen', () => {
     expect(end.faults).toEqual([])
     expect(Math.abs(seen.landed.get(2)! - seen.landed.get(1)!)).toBeLessThan(2)
     expect(end.log.slice(1).map((x) => x.text)).toEqual([
-      `Kobuleti, Archer leader, début de vent arrière ${runway}, pour un complet.`,
-      `Kobuleti, Archer leader, base ${runway}.`,
-      `Kobuleti, Archer leader, finale ${runway}, pour un complet.`,
-      'Archer leader, sorti.', 'Archer 2, sorti.', 'Kobuleti, Archer leader, piste dégagée.', 'Kobuleti, Archer leader, je roule pour le parking.',
+      `Kobuleti, Archer, début de vent arrière ${runway}, pour un complet.`,
+      `Kobuleti, Archer, base ${runway}.`,
+      `Kobuleti, Archer, finale ${runway}, pour un complet.`,
+      'Archer leader, sorti.', 'Archer 2, sorti.', 'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, je roule pour le parking.',
     ])
   })
   it('goes around in formation when the leader does', () => {
@@ -374,9 +389,26 @@ describe('what the pilot may say', () => {
   it('may be a break with somebody in the circuit, and explains why a flight does not come straight in', () => {
     expect(whyOf(flight('07', { others: ninja() }), 'pour un break main droite.')).toBe('right')
     expect(whyOf(flight('07'), 'en finale 07.')).toContain('Vous avez des ailiers')
-    expect(whyOf(flight('07'), 'en base 07.')).toContain('Vous avez des ailiers')
     const touch = sentences(flight('07'), raw(flight('07'), 'descend-downwind')).find((x) => x.text.endsWith('pour un toucher.'))!
     expect(touch.problems?.whys[0]).toContain('Vous avez des ailiers')
+  })
+  it('is said with the name of the flight, or with the one of the leader, and never the other', () => {
+    const s = flight('07', { wingmen: 1 })
+    const own = ['break', 'last-turn', 'lead-out']
+    for (const step of ['arrival', 'overhead', 'lead-initial', 'back-to-initial', 'descend-downwind', 'base', 'final', 'runway-clear', 'taxi-back', ...own]) {
+      const line = raw(s, step)
+      const [good, bad] = own.includes(step) ? ['Archer leader', 'Archer'] : ['Archer', 'Archer leader']
+      const words = labels(s, line)
+      expect(words, step).toEqual(expect.arrayContaining([good, bad]))
+      expect(rightMessages(s, line).every((x) => x.text.includes(`${good}, `)), step).toBe(true)
+      const why = own.includes(step) ? 'chacun parle pour lui' : 'vous parlez pour toute la patrouille'
+      expect(sentences(s, line).some((x) => x.text.includes(`${bad}, `) && x.problems?.whys[0]!.includes(why)), step).toBe(true)
+      // Composed: only the name is wrong, and nothing is missing.
+      const parts = wordsOf(line, intentsOf(line)[0]).map((x) => s.interpolate(x)).map((x) => (x === good ? bad : x))
+      expect(compose(s, line, parts).problems, step).toMatchObject({ whys: [expect.stringContaining(why)], missing: [], order: false })
+    }
+    const alone = flight('07', { wingmen: 0 })
+    expect(own.concat('arrival').flatMap((x) => labels(alone, raw(alone, x))).join()).not.toContain('leader')
   })
   it('never makes a list longer than the digits', () => {
     for (const wingmen of [1, 3] as const) for (const others of [nobody, ninja()]) for (const points of [false, true]) for (const weatherKnown of [true, false]) {
@@ -393,8 +425,8 @@ describe('what the pilot may say', () => {
   })
   it('never answers to a wingman', () => {
     const s = flight('07', { others: ninja() })
-    const log = [{ who: 'other', callsign: 'Ninja 1', text: '', line: -1, passed: false, t: 1 }, { who: 'other', callsign: 'Archer 2', text: '', line: -1, passed: false, t: 2 }] as const
-    expect(replyName(s, log)).toBe('Ninja 1')
+    const log = [{ who: 'other', callsign: 'Ninja', text: '', line: -1, passed: false, t: 1 }, { who: 'other', callsign: 'Archer 2', text: '', line: -1, passed: false, t: 2 }] as const
+    expect(replyName(s, log)).toBe('Ninja')
   })
 })
 
@@ -402,19 +434,19 @@ describe('the choice of the pilot', () => {
   const drawn = (wingmen: 0 | 1 | 3 | undefined, start: Flight['start'] = 'arrival') => {
     let state = 7
     const random = () => (state = (state * 16807) % 2147483647) / 2147483647
-    return newFlight(ID, random, { start, from: 'any', traffic: 'any', slips: true, wingmen, callsign: { name: 'Nickel', number: 5 } })
+    return newFlight(ID, random, { start, from: 'any', traffic: 'any', slips: true, wingmen, callsign: { name: 'Nickel' } })
   }
   it('is never drawn, and changes nothing else in the flight', () => {
     const [alone, four] = [drawn(undefined), drawn(3)]
     expect([alone.wingmen, four.wingmen]).toEqual([0, 3])
     expect([four.from, four.others, four.conditions]).toEqual([alone.from, alone.others, alone.conditions])
-    expect([alone.callsign.short, four.callsign.short]).toEqual(['Nickel 5', 'Nickel leader'])
+    expect([alone.callsign.short, four.callsign.short]).toEqual(['Nickel', 'Nickel'])
     expect(wingCallsign(four, 2)).toBe('Nickel 2')
     expect(startLive(alone).wing).toEqual([])
   })
   it('is only for an arrival', () => {
     const s = drawn(3, 'parking')
-    expect([s.wingmen, s.callsign.short]).toEqual([0, 'Nickel 5'])
+    expect([s.wingmen, s.callsign.short]).toEqual([0, 'Nickel'])
   })
   it('brings nobody who would land between the aircraft of the flight', () => {
     let state = 3

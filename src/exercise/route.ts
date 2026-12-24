@@ -56,8 +56,8 @@ export const insteadOf = (s: Scenario, route: Route, named: string): Route => [.
 
 /** The step that follows this one. Nothing: the exercise is over. */
 export function stepAfter(s: Scenario, step: number, intent?: string): number | undefined {
-  const { next, comeBack } = s.exercise.steps[step]!
-  if (comeBack) return undefined
+  const { next, ends, comeBack } = s.exercise.steps[step]!
+  if (ends || comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   if (typeof next === 'string') return indexOf(s, next)
   return indexOf(s, next.byIntent[intent ?? otherwise(s, step) ?? ''] ?? next.byIntent[next.otherwise]!)
@@ -103,18 +103,26 @@ export function announcedAfter(s: Scenario, step: number, { intent, kept }: Anno
   return { intent: intent === next.whenBusy.intent ? kept : intent, kept: undefined }
 }
 
+/** Does the app leave out what this message may announce? */
+const isRare = (line: PilotLine) => line.elements.some((x) => 'choices' in x && x.optional === 'rare')
+
 /** What the pilot announces when the app talks for them: what they have already announced, if they have. `null`: they chose to announce nothing. */
 export function usualIntent(line: PilotLine, intent?: string | null): string | null | undefined {
   if (intent === null) return null
   const choices = choicesOf(line)
-  return (choices.find((x) => x.intent === intent) ?? choices[0])?.intent
+  const known = choices.find((x) => x.intent === intent)
+  return known || !isRare(line) ? (known ?? choices[0])?.intent : null
 }
 
 export const choicesOf = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
 
-/** Each thing this message may announce. `null`: nothing. Empty: the pilot has no choice here. */
+/** Each thing this message may announce, the usual one first. `null`: nothing. Empty: the pilot has no choice here. */
 export const intentsOf = (line: PilotLine): (string | null)[] =>
-  line.elements.flatMap((x) => ('choices' in x ? [...x.choices.map((c) => c.intent), ...(x.optional ? [null] : [])] : []))
+  line.elements.flatMap((x) => {
+    if (!('choices' in x)) return []
+    const intents = x.choices.map((c) => c.intent)
+    return x.optional === 'rare' ? [null, ...intents] : x.optional ? [...intents, null] : intents
+  })
 
 const known = new WeakMap<Scenario, Map<string, Route>>()
 

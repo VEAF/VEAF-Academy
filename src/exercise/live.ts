@@ -666,7 +666,9 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
   if (turn && typeof line.turn === 'object') whys.push(s.interpolate(line.turn.trap))
   if (turns.length > 1 && s.texts.turn) whys.push(s.texts.turn.twice)
-  const missing = line.elements.filter((x) => ('text' in x ? !has(x.text) : !announced.length && !x.optional)).map((x) => x.role)
+  // Said in its place: the reason is enough.
+  const replaced = line.traps.filter((x) => has(x.text)).map((x) => x.instead)
+  const missing = line.elements.filter((x) => !replaced.includes(x.role) && ('text' in x ? !has(x.text) : !announced.length && !x.optional)).map((x) => x.role)
   // A message that may be left out is not the one to complete.
   if (line.optional && whys.length) missing.length = 0
   const order = !whys.length && !missing.length && parts.some((x, i) => x !== wanted[i])

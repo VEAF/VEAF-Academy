@@ -116,9 +116,8 @@ export const givesTurn = (s: Scenario, line: PilotLine): boolean => (line.turn =
 export function offeredTurns(s: Scenario, line: PilotLine): string[] {
   if (!line.turn || !s.texts.turn) return []
   const there = s.others.map((x) => x.callsign.short)
-  const first = names.findIndex((x) => s.callsign.short.startsWith(`${x.short} `)) + 1
-  const absent = names.map((_, i) => `${names[(first + i) % names.length]!.short} 1`)
-    .filter((x) => !there.includes(x) && x.split(' ')[0] !== s.callsign.short.split(' ')[0])
+  const first = names.findIndex((x) => x.short === s.callsign.short) + 1
+  const absent = names.map((_, i) => names[(first + i) % names.length]!.short).filter((x) => !there.includes(x) && x !== s.callsign.short)
   const long = [...there, ...absent].slice(0, Math.max(there.length, 1) + 1).map((x) => turnText(s, 2, x))
   const short = typeof line.turn === 'object' ? line.turn.short : line.turn === 'short'
   return short ? [turnText(s, 2), ...long] : long

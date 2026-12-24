@@ -71,7 +71,11 @@ export function allRefs(s: Scenario): NamedRef[] {
   if (e.arrival && byPoints && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point`, ref: e.arrival.ref })
   if (e.flights) list.push({ about: `Patrouille : la taille au choix, et les règles du vol avec des ailiers`, ref: e.flights.ref })
   if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })
-  if (s.texts.wingmen) for (const { value, ref } of Object.values(s.texts.wingmen)) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…' })} »`, ref })
+  if (s.texts.wingmen) {
+    const { names, ...calls } = s.texts.wingmen
+    for (const { value, ref } of Object.values(calls)) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…' })} »`, ref })
+    for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
+  }
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
   if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })
   if (s.texts.helicopter) for (const { value, ref } of Object.values(s.texts.helicopter)) list.push({ about: `Hélicoptère : « ${s.fill(value, { callsign: '…', from: 'au sud' })} »`, ref })

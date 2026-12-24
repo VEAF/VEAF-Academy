@@ -19,7 +19,7 @@ const NM = 1852
 const field = loadScenario(ID).airfield
 const conditions = (fromDeg: number) => ({ wind: { fromDeg, kt: 15 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
 const ends = runwayDirections(field)
-const colt = callsignOf({ name: 'Ninja', number: 1 })
+const colt = callsignOf({ name: 'Ninja' })
 const nobody: Flight['others'] = []
 
 function flight(runway: string, other: Partial<Flight> = {}, offDeg = 0): Scenario {
@@ -107,8 +107,8 @@ describe('a departure', () => {
       expect(ids(s, live)).toEqual(expected)
       expect(live.faults).toEqual([])
       expect(results(s, live).every((x) => x.outcome === 'right')).toBe(true)
-      expect(live.log.map((x) => x.text)).toContain('Kobuleti, Archer 1, airborne, je rappelle en sortie de zone.')
-      expect(live.log.map((x) => x.text)).toContain(`Kobuleti, Archer 1, je quitte la zone par ${name === '07' ? "l'est" : "l'ouest"}, je quitte la fréquence.`)
+      expect(live.log.map((x) => x.text)).toContain('Kobuleti, Archer, airborne, je rappelle en sortie de zone.')
+      expect(live.log.map((x) => x.text)).toContain(`Kobuleti, Archer, je quitte la zone par ${name === '07' ? "l'est" : "l'ouest"}, je quitte la fréquence.`)
       // Straight ahead of the runway: the arrival says the same side.
       const { along, out } = inCircuit(s, turned!.flight)
       expect(along).toBeGreaterThan(10 * NM)
@@ -143,7 +143,7 @@ describe('a departure', () => {
     const now = lineNow(s, x)
     expect(now.optional).toBe(true)
     x = speak(s, x, x.lineIndex, rightMessage(s, now, 'leave'))
-    expect(x.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer 1, je rappelle en sortie de zone.', passed: true })
+    expect(x.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer, je rappelle en sortie de zone.', passed: true })
     x = flyLive(s, { arrival: 'downwind' }, undefined, x)
     expect(ids(s, x)).toContain('zone-exit')
     expect(x.faults).toEqual([])
@@ -320,12 +320,12 @@ describe('an arrival', () => {
       if (now.onAir && now.onAir.t === now.flight.t) said.push({ text: now.onAir.text, along: inCircuit(s, now.flight).along })
       if (idOf(s, now) === 'enter-downwind') x = now
     })
-    const call = said.find((l) => l.text === 'Kobuleti, Archer 1, début de vent arrière 25, pour un toucher.')
+    const call = said.find((l) => l.text === 'Kobuleti, Archer, début de vent arrière 25, pour un toucher.')
     expect(call!.along).toBeGreaterThan(s.runwayLengthM + 1500)
     // In the turn, the same sentence is too early, chosen or composed.
     const turn = lineNow(s, x)
     expect(turn.optional).toBe(true)
-    const parts = ['Kobuleti', 'Archer 1', 'début de vent arrière 25', 'pour un toucher']
+    const parts = ['Kobuleti', 'Archer', 'début de vent arrière 25', 'pour un toucher']
     for (const message of [sentences(s, turn).find((m) => m.text === call!.text)!, compose(s, turn, parts)]) {
       const early = speak(s, x, x.lineIndex, message)
       expect(early.faults).toMatchObject([{ kind: 'early' }])
@@ -452,7 +452,7 @@ describe('the other aircraft', () => {
           if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(NM)
         })
         expect(x.faults).toEqual([])
-        expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Ninja 1' && said.text.startsWith('Kobuleti, Ninja 1, '))).toBe(true)
+        expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Ninja' && said.text.startsWith('Kobuleti, Ninja, '))).toBe(true)
       }
     },
   )
@@ -513,7 +513,7 @@ describe('the other aircraft', () => {
     }, turn)
     expect(least).toBeGreaterThan(2950)
     expect(ids(s, end).join()).toContain('enter-downwind,delay,enter-downwind')
-    expect(end.log.map((l) => l.text)).toContain('Kobuleti, Archer 1, 360 de retardement en vent arrière 07.')
+    expect(end.log.map((l) => l.text)).toContain('Kobuleti, Archer, 360 de retardement en vent arrière 07.')
     expect(end.faults).toEqual([])
   })
   it('lets the pilot turn as often as they want, and keeps what they announce for the runway', () => {
@@ -594,7 +594,7 @@ describe('the fast time', () => {
     expect(slow.some((x) => x.includes('late'))).toBe(true)
     // Even a pilot who never speaks gets into the circuit, and lands.
     expect(slow.at(-1)).toContain('taxi-back')
-    expect(slow.some((x) => x.includes('Ninja 1'))).toBe(true)
+    expect(slow.some((x) => x.includes('Ninja'))).toBe(true)
     // An ordinary screen, then the longest frame the interface allows.
     for (const rate of FAST_SPEEDS) for (const frame of [1 / 60, 0.25]) expect(events(rate * frame).join('\n') === slow.join('\n'), `x${rate}`).toBe(true)
   })
@@ -622,20 +622,28 @@ describe('the draw', () => {
   })
   it('never gives the flight of the pilot to somebody else, and may give any other one', () => {
     const flights = (name: string) =>
-      new Set(seeds.map((x) => draw(x, { start: 'arrival', from: 'any', traffic: 'some', callsign: { name, number: 4 } }).others[0]!.callsign.short))
+      new Set(seeds.map((x) => draw(x, { start: 'arrival', from: 'any', traffic: 'some', callsign: { name } }).others[0]!.callsign.short))
     expect(flights('Archer').size).toBe(6)
-    expect(flights('Archer')).not.toContain('Archer 1')
-    expect(flights('Ninja')).toContain('Archer 1')
-    expect(flights('Ninja')).not.toContain('Ninja 1')
+    expect(flights('Archer')).not.toContain('Archer')
+    expect(flights('Ninja')).toContain('Archer')
+    expect(flights('Ninja')).not.toContain('Ninja')
+  })
+  it('gives each aircraft its own name, and no number', () => {
+    for (const seed of seeds) {
+      const s = draw(seed, { start: seed % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, callsign: { name: 'Nickel' } })
+      const all = [s.callsign, ...s.others.map((x) => x.callsign), s.helicopter?.callsign, s.slips?.visitor?.callsign].flatMap((x) => x?.short ?? [])
+      expect(new Set(all).size, all.join()).toBe(all.length)
+      expect(all.join()).not.toMatch(/[\d ]/)
+    }
   })
   it('takes the callsign of the pilot everywhere, and the default one when it is unknown', () => {
-    const as = (name: string, number: number) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name, number }, aircraft: 'none' })
-    const s = as('Nitro', 7)
+    const as = (name: string) => draw(1, { start: 'parking', from: 'any', traffic: 'none', callsign: { name }, aircraft: 'none' })
+    const s = as('Nitro')
     const words = s.fill(anywhere(JSON.stringify(s.texts.steps)), { other: '', where: '' })
-    expect(words).toContain('Kobuleti, Nitro 7, ')
+    expect(words).toContain('Kobuleti, Nitro, ')
     expect(words).not.toContain('Archer')
-    expect(as('Enfield', 12)).toMatchObject({ callsign: { short: 'Archer 1', spoken: 'Artcheur unité' }, aircraft: { id: 'a10c' } })
-    expect(newFlight('tour-de-piste', Math.random, { start: 'parking', from: 'any', traffic: 'any', callsign: { name: 'Nitro', number: 7 } }).callsign.short).toBe('F-BX')
+    expect(as('Enfield')).toMatchObject({ callsign: { short: 'Archer', spoken: 'Artcheur' }, aircraft: { id: 'a10c' } })
+    expect(newFlight('tour-de-piste', Math.random, { start: 'parking', from: 'any', traffic: 'any', callsign: { name: 'Nitro' } }).callsign.short).toBe('F-BX')
   })
   it('comes from where the pilot asks, or from anywhere', () => {
     expect(seeds.every((x) => draw(x, { start: 'arrival', from: 'west', traffic: 'any' }).from === 'west')).toBe(true)

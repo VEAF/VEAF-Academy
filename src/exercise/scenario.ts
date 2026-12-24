@@ -322,6 +322,9 @@ export interface Wishes {
   aircraft?: string
 }
 
+/** About the longest time between two calls that name the runway. */
+const ANYWHERE_S = 180
+
 /** Who else is there, and what the pilot knows. `random`: see `drawConditions`. */
 function drawFlight({ arrival, traffic }: Exercise, wishes: Wishes, random: () => number): Flight {
   const start = arrival ? wishes.start : 'parking'
@@ -333,7 +336,9 @@ function drawFlight({ arrival, traffic }: Exercise, wishes: Wishes, random: () =
   const others: Other[] = []
   if (traffic && (wishes.traffic === 'some' || (wishes.traffic === 'any' && somebody))) {
     // Early enough for the pilot to hear which runway they use.
-    const before = { call: Math.floor(random() * 3), s: 8 + Math.floor(random() * 20) }
+    // Who takes off has the weather. Anywhere in its lap, the other one is also behind the pilot at times: see `turn` in `slips.ts`.
+    const within = wishes.slips && start === 'parking' ? ANYWHERE_S : 20
+    const before = { call: Math.floor(random() * 3), s: 8 + Math.floor(random() * within) }
     // Only one: they never see the pilot, and a second one would leave no room to land between them.
     // Never the flight of the pilot, whatever its number.
     const mine = callsignOf(wishes.callsign).short

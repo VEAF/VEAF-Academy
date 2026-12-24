@@ -56,7 +56,7 @@ const cases: Record<SlipKind, () => Scenario> = {
   runway: () => flight('07', visit('takeoff')),
   final: () => flight('07', visit('holding')),
   wrongRunway: () => flight('07', { calls: [{ runway: true, turn: false }] }, lapping(1, 15)),
-  turn: () => flight('07', { calls: [{ runway: false, turn: true }] }, lapping(0, 15)),
+  turn: () => flight('07', { calls: [{ runway: false, turn: true }] }, lapping(0, 75)),
 }
 /** Up to the moment when the pilot can answer it. */
 const upTo = (kind: SlipKind) => {
@@ -153,8 +153,8 @@ describe('an answer that nobody needs', () => {
     const x = fly(s, { until: (y) => y.flight.t > 30 && !y.onAir && y.openSinceT === undefined })
     for (const message of replySentences(s)) {
       const said = reply(s, x, message)
-      expect(said.faults).toMatchObject([{ kind: 'needless', slip: undefined }])
-      expect(said.faults[0]!.id).toBeUndefined()
+      expect(said.faults).toMatchObject([{ kind: 'needless' }])
+      expect([said.faults[0]!.id, said.faults[0]!.slip]).toEqual([undefined, undefined])
       expect([said.lineIndex, said.openSinceT]).toEqual([x.lineIndex, x.openSinceT])
     }
     const end = fly(s, {}, reply(s, x, replySentences(s)[0]!))
@@ -234,7 +234,7 @@ describe('time', () => {
 
 describe('the other aircraft', () => {
   /** How close it comes, with less than 400 ft between them, out of the taxiways. */
-  function closest(s: Scenario, answer: Answer, touches: number): number {
+  function closest(s: Scenario, answer: Answer, touches: number, from?: LiveSession): number {
     let least = Infinity
     let second = -1
     const end = fly(s, {
@@ -247,7 +247,7 @@ describe('the other aircraft', () => {
         // One of them is stopped, or taxis, away from the runway.
         if (!mine) for (const o of all) if (Math.abs(f.altitudeFt - o.flight.altitudeFt) < 400) least = Math.min(least, Math.hypot(f.x - o.flight.x, f.y - o.flight.y))
       },
-    })
+    }, from)
     expect(end.phase).toBe('finished')
     expect(end.faults.filter((x) => x.id)).toEqual([])
     return least
@@ -271,12 +271,14 @@ describe('the other aircraft', () => {
 
   /** The one who flies laps gets to the final while the pilot is on the runway, though nothing was drawn. */
   const natural = () => {
-    for (const call of [0, 1, 2]) for (let before = 5; before < 140; before += 10) {
-      const s = flight('07', { calls: never }, lapping(call, before))
-      const x = fly(s, { until: (y) => y.slip?.kind === 'runway' && !y.slip.lenient && y.slip.openT !== undefined })
-      if (x.slip) return { s, x }
-    }
-    throw new Error('Never seen')
+    const s = flight('07', { calls: never }, lapping(1, 123))
+    // The pilot lines up just before the other one calls the base leg, then takes their time.
+    let x = fly(s, { until: (y) => y.flight.t > 125 && !y.onAir && readyToTalk(s, y) })
+    for (let i = 0; i < 200; i++) x = tickLive(s, x)
+    x = fly(s, { until: (y) => y.slip?.openT !== undefined && !y.onAir }, x)
+    expect(x.slip).toMatchObject({ kind: 'runway', callsign: 'Bengal 1' })
+    expect(x.slip!.lenient).toBeUndefined()
+    return { s, x }
   }
   it('is told too when nothing was drawn, and leaves the circuit empty', () => {
     const { s, x } = natural()
@@ -285,7 +287,7 @@ describe('the other aircraft', () => {
       const y = after(answer)
       expect(y.log.filter((l) => l.callsign === 'Bengal 1').at(-1)!.text).toContain('je remets les gaz')
       expect(othersAt(s, y.flight.t, y.detours).every((o) => o.detour === 'goAround')).toBe(true)
-      expect(closest(s, answer, 0)).toBeGreaterThan(NM)
+      expect(closest(s, answer, 0, x)).toBeGreaterThan(NM)
     }
   })
   it('is back to its laps when the pilot comes back from out of the zone', () => {
@@ -312,7 +314,8 @@ describe('what is drawn', () => {
       expect(draw(seed, true).slips).toEqual(draw(seed, true).slips)
       const { slips, ...others } = draw(seed, true)
       expect(slips).toBeDefined()
-      expect(JSON.stringify({ ...others, slips: undefined })).toBe(JSON.stringify({ ...draw(seed, false), slips: undefined }))
+      const off = draw(seed, false)
+      expect([others.wind, others.weatherKnown, others.others.map((x) => x.callsign)]).toEqual([off.wind, off.weatherKnown, off.others.map((x) => x.callsign)])
       expect(draw(seed, false).slips).toBeUndefined()
       expect(draw(seed, true, 'none').slips?.visitor).toBeUndefined()
     }

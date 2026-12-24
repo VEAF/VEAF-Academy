@@ -6,7 +6,7 @@
  * flight, so the same past always gives the same mistake.
  */
 import { slipKinds, type OrderData, type SlipKind } from '../data/schema'
-import { TOUCHDOWN_M, type FlightState } from '../sim/flight'
+import type { FlightState } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
 import { callsigns } from '../data'
 import type { Fault, Message } from './live'
@@ -260,7 +260,7 @@ export function moveOthers<T extends OthersState>(s: Scenario, state: T, flight:
   if (!last) return comes ? go(callsign, 'taxi', visitorCalls.taxi(s, callsign)) : state
   // Kept at the holding point by the pilot: goes once the runway is free for long enough.
   if (last.path !== 'taxi' || !state.slips.some((x) => x.callsign === callsign)) return state
-  const past = flight.onGround ? reached(s, flight, startOrders(s), 'vacated') : (m === undefined && inCircuit(s, flight).along > TOUCHDOWN_M)
+  const past = flight.onGround ? reached(s, flight, startOrders(s), 'vacated') : (m === undefined && inCircuit(s, flight).along > s.runwayLengthM)
   return past && nobodyClose(s, t, state.detours) ? go(callsign, 'depart', visitorCalls.lineUp(s, callsign)) : state
 }
 

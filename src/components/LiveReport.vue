@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { lineOf, results, rightMessages, type Fault, type LiveSession, type Result } from '../exercise/live'
 import { unplaced } from '../exercise/direction'
+import { replyResults, rightReply } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
@@ -13,8 +14,10 @@ const emit = defineEmits<{ retry: [fault: Fault] }>()
 const s = props.scenario
 const all = computed(() => results(s, props.session))
 /** What the app said in place of the pilot does not count. */
-const total = computed(() => all.value.filter((x) => x.outcome !== 'skipped').length)
-const right = computed(() => all.value.filter((x) => x.outcome === 'right').length)
+/** The answers to the mistakes of the others count like messages. */
+const replies = computed(() => replyResults(props.session, props.session.faults))
+const total = computed(() => [...all.value, ...replies.value].filter((x) => x.outcome !== 'skipped').length)
+const right = computed(() => [...all.value, ...replies.value].filter((x) => x.outcome === 'right').length)
 /** What the pilot said, or could have said. */
 const words = ({ id, line }: Result) =>
   props.session.log.find((x) => x.line === line && x.who === 'pilot' && x.passed)?.text ??
@@ -39,4 +42,19 @@ const words = ({ id, line }: Result) =>
       </FaultNote>
     </li>
   </ol>
+  <template v-if="replies.length">
+    <h3 class="mb-3 font-bold">{{ ui.report.replies }}</h3>
+    <ol class="mb-5 grid gap-4">
+      <li v-for="(r, i) in replies" :key="i">
+        <p class="flex items-baseline justify-between gap-3 border-b border-line pb-1">
+          <strong>{{ r.slip ? format(ui.report.reply, { callsign: r.slip.callsign }) : ui.report.needless }}</strong>
+          <span v-if="r.outcome !== 'faulty'" class="text-sm" :class="r.outcome === 'right' ? 'font-bold text-good' : 'text-ink-soft'">{{ ui.report[r.outcome] }}</span>
+        </p>
+        <p v-if="r.outcome !== 'faulty' && r.slip" class="mt-1 text-sm">« {{ r.slip.heard }} » → « {{ rightReply(s, r.slip).text }} »</p>
+        <FaultNote v-for="(f, n) in r.faults" :key="n" :scenario="s" :fault="f" answer class="mt-2 text-sm">
+          <button v-if="canRetry && n === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
+        </FaultNote>
+      </li>
+    </ol>
+  </template>
 </template>

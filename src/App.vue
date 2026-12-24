@@ -15,7 +15,7 @@ const exercise = useStored('exercise', exerciseIds as [string, ...string[]])
 const settings = useSettings()
 const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
 /** The engine draws nothing by itself: the weather of each flight is drawn here. */
-const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, ...chosen(exercise.value) })
+const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: settings.slips && mode.value === 'live', ...chosen(exercise.value) })
 /** What the pilot asks for, in an exercise with an arrival. */
 const from = useStored('start', ['parking', 'arrival'])
 const direction = useStored('from', ['any', 'north', 'east', 'south', 'west'])

@@ -148,6 +148,8 @@ export function rightReply(s: Scenario, slip: Slip, flight = slip.flight): Reply
 /** Why the other one is wrong. */
 export const whySlip = (s: Scenario, slip: Slip): string => fillReply(s, textsOf(s).right[slip.kind].why, undefined, slip.callsign)
 
+export const needlessWhy = (s: Scenario): string => textsOf(s).needless
+
 /** What is wrong with this answer to this mistake. Nothing: it is right. */
 export function replyProblem(s: Scenario, slip: Slip, flight: FlightState, { says, problems }: Reply): string | undefined {
   if (problems) return problems.whys[0]

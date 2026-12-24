@@ -7,7 +7,7 @@ describe('saved settings', () => {
   const mine = {
     ...defaultSettings(),
     callsign: { name: 'Blade', number: 9 }, aircraft: { 'auto-information': 'a10c' }, sound: false, radioEffect: false,
-    keys: { ...defaultKeys, talk: 't', undo: 'delete' },
+    slips: false, keys: { ...defaultKeys, talk: 'p', undo: 'delete' },
   }
 
   it('are read back as they were', () => {
@@ -29,6 +29,10 @@ describe('saved settings', () => {
     expect(change({ aircraft: { 'auto-information': 'c172s', gone: 'a10c', constructor: 'a10c' } })).toEqual({ ...mine, aircraft: {} })
     expect(change({ sound: 'yes', later: true })).toEqual({ ...mine, sound: true })
     expect(change({ keys: { ...mine.keys, talk: 'f5', send: '7' } }).keys).toEqual({ ...mine.keys, talk: 'r', send: 'enter' })
+  })
+  it('keep the keys of the pilot when a new action comes with a key that they already use', () => {
+    const before = Object.fromEntries(Object.entries({ ...defaultKeys, talk: 't' }).filter(([action]) => action !== 'other'))
+    expect(readSettings(JSON.stringify({ keys: before })).keys).toEqual({ ...before, other: 'y' })
   })
   it('never give one key to two actions', () => {
     // `talk` cannot be read, and its default key is taken.
@@ -60,8 +64,8 @@ describe('keys', () => {
   })
   it('are named in the texts', () => {
     expect(keyName('escape')).toBe('Échap')
-    const keys = { ...defaultKeys, talk: 't', send: 's', close: 'x', undo: 'delete', fast5: 'q', fast10: 'w' }
-    const texts = [ui.talk.key, ui.talk.sendKey, ui.talk.keys, ui.talk.keysCompose, ...Object.values(ui.fast.keys)].map((x) => withKeys(x, keys))
+    const keys = { ...defaultKeys, talk: 't', other: 'v', send: 's', close: 'x', undo: 'delete', fast5: 'q', fast10: 'w' }
+    const texts = [ui.talk.key, ui.talk.sendKey, ui.talk.keys, ui.talk.keysCompose, ui.talk.toKey, ...Object.values(ui.fast.keys)].map((x) => withKeys(x, keys))
     expect(texts.join(' ')).not.toMatch(/\{|Entrée|Échap|Retour arrière/)
     expect(texts[0]).toBe('touche T')
     expect(Object.keys(ui.settings.actions)).toEqual(actions)

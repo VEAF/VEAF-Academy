@@ -4,28 +4,30 @@ import { allSpokenLines, CLICKS, soundFile, soundOf, soundOfLabels, type Sound }
 import { callsigns, exercises } from '../src/data'
 import { everyFlight, everyRunway, loadScenario, newFlight } from '../src/exercise/scenario'
 
-const wanted = Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
-  allSpokenLines(s).flatMap((line) => [true, false].map((effect) => ({ text: line.text, file: soundFile(line, effect) }))),
-)
+/** The text of each file. Most of them serve in many flights: once is enough. */
+const wanted = new Map(Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
+  allSpokenLines(s).flatMap((line) => [true, false].map((effect) => [soundFile(line, effect), line.text] as const)),
+))
 
 describe('sounds', () => {
   // Fails after a change of text? Run `uv run tools/audio/make_audio.py`.
-  it.each(wanted)('$file: $text', ({ file }) => {
-    expect(existsSync(`public/audio/${file}`)).toBe(true)
+  it('has a file for everything that may be heard', () => {
+    expect(wanted.size).toBeGreaterThan(900)
+    expect([...wanted].filter(([file]) => !existsSync(`public/audio/${file}`))).toEqual([])
   })
   it('has no file left over', () => {
     const files = readdirSync('public/audio').filter((f) => f.endsWith('.mp3'))
-    expect(files.sort()).toEqual([...new Set([...wanted.map((w) => w.file), ...Object.values(CLICKS)])].sort())
+    expect(files.sort()).toEqual([...wanted.keys(), ...Object.values(CLICKS)].sort())
   })
 })
 
 it('has the sentences of any flight, whatever is drawn', () => {
-  const known = new Set(wanted.map((x) => x.file))
+  const known = new Set(wanted.keys())
   let state = 1
   const random = () => (state = (state * 16807) % 2147483647) / 2147483647
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)]!
   for (let i = 0; i < 60; i++) {
-    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', callsign: { name: pick(callsigns.value.names).short, number: 1 + (i % 9) } })
+    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, callsign: { name: pick(callsigns.value.names).short, number: 1 + (i % 9) } })
     expect(allSpokenLines(flight).filter((line) => !known.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
   }
 })

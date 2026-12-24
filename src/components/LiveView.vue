@@ -6,7 +6,8 @@ import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt } from '../exercise/direction'
-import { stepAfter, stepBack } from '../exercise/route'
+import { composeReply, replyLabels, replySentences, type Reply } from '../exercise/slips'
+import { knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
@@ -18,7 +19,7 @@ import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import FlownBar from './FlownBar.vue'
 import LiveReport from './LiveReport.vue'
-import MessageComposer from './MessageComposer.vue'
+import MessageComposer, { type Offer } from './MessageComposer.vue'
 import RadioExchange from './RadioExchange.vue'
 import { placesOf } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
@@ -56,7 +57,20 @@ watch(
  * The message being prepared. `index` stays the same if the exchange moves on meanwhile: the pilot says
  * what they have prepared, on time or not. `at`: where the aircraft was, for a list that does not change. With `message`, the sentence is ready and waits to be sent.
  */
-const draft = shallowRef<{ index: number; at: FlightState; chosen: string[]; message?: engine.Message }>()
+interface Draft {
+  /** Nothing: the pilot has passed every message, and can only answer somebody. */
+  index?: number
+  at: FlightState
+  /** An answer to another aircraft, not the pilot's own message. */
+  toOther: boolean
+  /** The labels placed, for each of the two. */
+  chosen: string[]
+  reply: string[]
+  /** Their own sentence, ready before they answered somebody else. */
+  own?: engine.Message
+  message?: engine.Message
+}
+const draft = shallowRef<Draft>()
 const composing = computed(() => draft.value !== undefined && !draft.value.message)
 /** Practice only: the button or the key is being held. */
 const fast = ref<engine.FastSpeed>()
@@ -131,18 +145,35 @@ const flying = computed(() => shown.value === undefined && session.value.phase =
 /** Opens the choice of the words, at any time: even while somebody talks. Again: back to a sentence already prepared. */
 function openTalk() {
   if (!flying.value) return
-  const index = draft.value?.index ?? engine.nextMessage(s, session.value)
-  if (index !== undefined) draft.value = { index, at: draft.value?.at ?? session.value.flight, chosen: draft.value?.chosen ?? [] }
+  if (draft.value) {
+    const { toOther, message, own } = draft.value
+    draft.value = { ...draft.value, message: undefined, own: (toOther ? undefined : message) ?? own }
+    return
+  }
+  const index = engine.nextMessage(s, session.value)
+  if (index !== undefined || canAnswer.value) draft.value = { index, at: session.value.flight, toOther: index === undefined, chosen: [], reply: [] }
+}
+/** Always there once the pilot knows the runway, which these answers name: it never tells that somebody is wrong. */
+const canAnswer = computed(() => s.slips !== undefined && knowsRunway(s, session.value.route))
+function talkTo(toOther: boolean) {
+  if (draft.value && canAnswer.value && (toOther || draft.value.index !== undefined)) draft.value = { ...draft.value, toOther }
 }
 const rawLine = computed(() =>
-  draft.value && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
+  draft.value?.index !== undefined && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
 )
 const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at))
-const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, chosen })
+const answers: Offer | undefined = s.slips && { sentences: replySentences(s), labels: replyLabels(s), compose: (parts) => composeReply(s, parts) }
+const offer = computed((): Offer | undefined => {
+  if (!composing.value) return undefined
+  if (draft.value!.toOther) return answers
+  const line = composedLine.value
+  return line && { sentences: engine.sentences(s, line), labels: engine.labels(s, line), compose: (parts) => engine.compose(s, line, parts) }
+})
+const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
 /** The button at the bottom sends the sentence once it is ready: the focus goes there. */
 const toTheButton = () => talkButton.value?.focus({ preventScroll: true })
 function keep(message: engine.Message) {
-  if (draft.value) draft.value = { ...draft.value, message }
+  if (draft.value) draft.value = { ...draft.value, message, ...(!draft.value.toOther && { own: undefined }) }
   toTheButton()
 }
 function closeTalk() {
@@ -154,9 +185,15 @@ function send(message = draft.value?.message) {
   if (!draft.value || !message || !flying.value || held.value) return
   explained.value = undefined
   const over = onAir.value !== undefined
-  session.value = engine.speak(s, session.value, draft.value.index, message)
-  if (over) keep(message)
-  else closeTalk()
+  const before = draft.value
+  const { index, toOther } = before
+  if (toOther) session.value = engine.reply(s, session.value, message as Reply)
+  else if (index !== undefined) session.value = engine.speak(s, session.value, index, message)
+  if (over) return keep(message)
+  const { own } = before
+  closeTalk()
+  // The answer does not cost the pilot the message they had prepared.
+  if (toOther && own) draft.value = { ...before, toOther: false, reply: [], own: undefined, message: own }
 }
 function pressTalk() {
   if (!draft.value) openTalk()
@@ -181,7 +218,8 @@ function onKey(event: KeyboardEvent) {
   if (key === keys.talk) {
     if (composing.value) closeTalk()
     else openTalk()
-  } else if (key === keys.send && draft.value?.message) send()
+  } else if (key === keys.other && composing.value) talkTo(!draft.value!.toOther)
+  else if (key === keys.send && draft.value?.message) send()
   else if (fastKeys[key] && !props.exam) {
     heldKey = event.code
     speedUp(fastKeys[key])
@@ -261,7 +299,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :detours="view.detours" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam">
       <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -311,13 +349,24 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             </div>
           </section>
           <RadioExchange v-if="exchange.length && !composing" :lines="exchange" aria-live="polite" @listen="listen" />
+          <fieldset v-if="composing && canAnswer" class="mb-3">
+            <legend class="mb-1 text-sm">{{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span></legend>
+            <div class="grid grid-cols-2 rounded-md border border-ink p-0.5">
+              <button
+                v-for="toOther in [false, true]" :key="String(toOther)" type="button" :aria-pressed="draft!.toOther === toOther" class="min-h-9 rounded px-2 text-sm font-bold disabled:opacity-40"
+                :class="draft!.toOther === toOther ? 'bg-ink text-white' : 'text-ink'" :disabled="!toOther && draft!.index === undefined" @click="talkTo(toOther)"
+              >
+                {{ toOther ? ui.talk.toOther : ui.talk.toAll }}
+              </button>
+            </div>
+          </fieldset>
           <MessageComposer
-            v-if="composedLine" :chosen="draft!.chosen" :scenario="s" :line="composedLine" :level="level" :seed="seed + draft!.index" :busy="held" :rate="rate"
+            v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :rate="rate"
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">
             <FaultNote :scenario="s" :fault="explained">
-              <p v-if="explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
+              <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
             </FaultNote>
             <div class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>

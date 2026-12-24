@@ -4,7 +4,7 @@ import { format, ui } from '../ui'
  * What the pilot does with a key, and the key it has at first. A key is what it writes, in small letters: on
  * a French keyboard, `a` is where an American one has its Q.
  */
-export const defaultKeys = { talk: 'r', send: 'enter', fast5: 'a', fast10: 'z', close: 'escape', undo: 'backspace' }
+export const defaultKeys = { talk: 'r', other: 't', send: 'enter', fast5: 'a', fast10: 'z', close: 'escape', undo: 'backspace' }
 export type Action = keyof typeof defaultKeys
 export type Keys = Record<Action, string>
 export const actions = Object.keys(defaultKeys) as Action[]

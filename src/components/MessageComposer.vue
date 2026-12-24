@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { PilotLine } from '../data/schema'
-import { compose, labels, sentences, type Message } from '../exercise/live'
-import type { Scenario } from '../exercise/scenario'
+import type { Message } from '../exercise/live'
 import { shuffled } from '../exercise/session'
 import { keyOf, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 
+/** What the pilot can say: an announcement, or an answer to another aircraft. */
+export interface Offer {
+  sentences: Message[]
+  labels: string[]
+  compose: (parts: string[]) => Message
+}
 const props = defineProps<{
-  scenario: Scenario
-  /** The message to pass. */
-  line: PilotLine
+  offer: Offer
   level: 'choose' | 'compose'
   seed: number
   /** Somebody is talking: the message can be prepared, not sent. */
@@ -24,8 +26,8 @@ const emit = defineEmits<{ ready: [message: Message]; send: [message: Message]; 
 /** The labels already placed. Kept outside: the pilot may come back to them. */
 const chosen = defineModel<string[]>('chosen', { required: true })
 
-const phrases = computed(() => shuffled(sentences(props.scenario, props.line), props.seed))
-const pool = computed(() => shuffled(labels(props.scenario, props.line), props.seed))
+const phrases = computed(() => shuffled(props.offer.sentences, props.seed))
+const pool = computed(() => shuffled(props.offer.labels, props.seed))
 
 const { keys } = useSettings()
 const root = ref<HTMLElement>()
@@ -34,7 +36,7 @@ const rate = computed(() => String(props.rate).replace('.', ','))
 const add = (label: string) => (chosen.value = [...chosen.value, label])
 const remove = (label: string) => (chosen.value = chosen.value.filter((x) => x !== label))
 const toggle = (label: string) => (chosen.value.includes(label) ? remove(label) : add(label))
-const composed = () => compose(props.scenario, props.line, chosen.value)
+const composed = () => props.offer.compose(chosen.value)
 function send() {
   if (chosen.value.length && !props.busy) emit('send', composed())
 }

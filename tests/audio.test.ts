@@ -24,15 +24,16 @@ describe('sounds', () => {
   })
 })
 
-it('has the sentences of any flight, whatever is drawn', () => {
-  const known = new Set(wanted.keys())
+describe('the sentences of any flight, whatever is drawn', () => {
   let state = 1
   const random = () => (state = (state * 16807) % 2147483647) / 2147483647
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)]!
-  for (let i = 0; i < 60; i++) {
-    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, points: i % 3 === 0, callsign: { name: pick(callsigns.value.names).short } })
-    expect(allSpokenLines(flight).filter((line) => !known.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
-  }
+  const flights = Array.from({ length: 60 }, (_, i) =>
+    newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, points: i % 3 === 0, callsign: { name: pick(callsigns.value.names).short } }))
+  // A few at a time: each one flies the other aircraft in its own weather, and that takes time on a slow machine.
+  it.each([0, 15, 30, 45])('have their sounds, from flight %i', (first) => {
+    for (const s of flights.slice(first, first + 15)) expect(allSpokenLines(s).filter((line) => !wanted.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
+  })
 })
 
 /** What the interface plays, in flights where the others make mistakes, and where the pilot answers them well or badly. */

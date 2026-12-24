@@ -206,8 +206,8 @@ describe('the place in the circuit', () => {
     // Nothing on the final.
     expect(s.texts.steps.final!.radio!.some((x) => x.who === 'pilot' && x.turn)).toBe(false)
   })
-  it('counts metres that only go down, in the turns too, with any wind', () => {
-    for (const { conditions } of everyRunway('auto-information')) for (const off of [-40, 0, 40]) for (const kt of [5, 15]) for (const start of ['parking', 'arrival'] as const) {
+  it.each(everyRunway('auto-information'))('counts metres that only go down, in the turns too, with any wind, runway $runway', ({ conditions }) => {
+    for (const off of [-40, 0, 40]) for (const kt of [5, 15]) for (const start of ['parking', 'arrival'] as const) {
       const wind = { fromDeg: (conditions!.wind.fromDeg + off + 360) % 360, kt }
       const s = loadScenario('auto-information', { ...conditions!, wind }, { start, from: 'south', weatherKnown: true, others: [] })
       let last: { t: number; m: number } | undefined

@@ -499,8 +499,8 @@ describe('what is drawn', () => {
       if (s.others.length) expect(when).toBe('holding')
     }
   })
-  it('can always be flown to the end without a mistake', () => {
-    for (let seed = 1; seed < 25; seed++) {
+  it.each([1, 9, 17])('can always be flown to the end without a mistake, from draw %i', (first) => {
+    for (let seed = first; seed < first + 8; seed++) {
       const s = draw(seed * 7919, true)
       expect(flyLiveOn(s, startLive(s)).faults, String(seed)).toEqual([])
     }

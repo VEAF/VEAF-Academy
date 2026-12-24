@@ -534,13 +534,18 @@ describe('the ground', () => {
 })
 
 describe('mistakes', () => {
-  /** The session at the first decision of this step. */
+  const decisions = new Map<typeof s, Map<string, Session>>()
+  /** The session at the first decision of this step. One flight goes through them all. */
   function at(stepId: string, sc = s) {
-    let found: Session | undefined
-    flySteps(sc, ['touch', 'touch', 'stop', 'stop'], (x) => {
-      if (x.phase === 'decision' && idOf(sc, x) === stepId) found ??= x
-    })
-    return found!
+    let found = decisions.get(sc)
+    if (!found) {
+      const first = (found = new Map<string, Session>())
+      decisions.set(sc, first)
+      flySteps(sc, ['touch', 'touch', 'stop', 'stop'], (x) => {
+        if (x.phase === 'decision' && !first.has(idOf(sc, x))) first.set(idOf(sc, x), x)
+      })
+    }
+    return found.get(stepId)!
   }
   function mistake(stepId: string, optionId: string, sc = s) {
     const before = at(stepId, sc)

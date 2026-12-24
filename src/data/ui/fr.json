@@ -67,11 +67,11 @@
     "keys": "Au clavier : un chiffre pour choisir, {close} pour fermer.",
     "keysCompose": "Au clavier : un chiffre pour poser, {undo} pour retirer, {send} pour envoyer, {close} pour fermer."
   },
-  "speed": "Vitesse du temps",
+  "pause": { "pause": "Pause", "resume": "Reprendre", "key": "touche {pause}", "on": "En pause : tout est arrêté.", "hint": "Vous pouvez lire la carte et le journal, et préparer votre phrase. L'envoyer fait repartir le temps." },
   "fast": {
     "button": "Accélérer à ×{rate}",
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
-    "hint": "Maintenez pour passer le temps à ×{rate}. Quand un autre avion parle, vous entendez un bip, et son message est dans le journal radio."
+    "hint": "Maintenez pour passer le temps à ×{rate}. Le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio."
   },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",
@@ -137,6 +137,7 @@
       "send": "Envoyer le message",
       "fast5": "Accélérer à ×5",
       "fast10": "Accélérer à ×10",
+      "pause": "Pause, ou reprendre",
       "close": "Fermer le choix du message",
       "undo": "Retirer la dernière étiquette"
     },

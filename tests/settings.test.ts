@@ -7,7 +7,7 @@ describe('saved settings', () => {
   const mine = {
     ...defaultSettings(),
     callsign: { name: 'Ninja', number: 9 }, aircraft: { 'auto-information': 'a10c' }, sound: false, radioEffect: false,
-    slips: false, keys: { ...defaultKeys, talk: 'p', undo: 'delete' },
+    slips: false, keys: { ...defaultKeys, talk: 'n', undo: 'delete' },
   }
 
   it('are read back as they were', () => {
@@ -66,7 +66,7 @@ describe('keys', () => {
   })
   it('are named in the texts', () => {
     expect(keyName('escape')).toBe('Échap')
-    const keys = { ...defaultKeys, talk: 't', other: 'v', send: 's', close: 'x', undo: 'delete', fast5: 'q', fast10: 'w' }
+    const keys = { ...defaultKeys, talk: 't', other: 'v', send: 's', close: 'x', undo: 'delete', fast5: 'q', fast10: 'w', pause: 'g' }
     const texts = [ui.talk.key, ui.talk.sendKey, ui.talk.keys, ui.talk.keysCompose, ui.talk.toKey, ...Object.values(ui.fast.keys)].map((x) => withKeys(x, keys))
     expect(texts.join(' ')).not.toMatch(/\{|Entrée|Échap|Retour arrière/)
     expect(texts[0]).toBe('touche T')

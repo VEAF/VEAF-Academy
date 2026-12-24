@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { liveFilm, marksOf, retryIndex, places, type Moment } from '../src/exercise/history'
 import {
-  compose, flyLiveOn, isRefused, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, speak, startLive, tickLive, timeRate,
+  compose, cutShort, flyLiveOn, isRefused, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, speak, startLive, tickLive, timeRate,
   type LiveSession, type Message,
 } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
@@ -219,14 +219,30 @@ describe('composing', () => {
 })
 
 it('slows down while the pilot composes, and never speeds up', () => {
-  expect([1, 0.5, 0.25].map((x) => timeRate(x, {}))).toEqual([1, 0.5, 0.25])
-  expect([1, 0.5, 0.25].map((x) => timeRate(x, { composing: true }))).toEqual([0.5, 0.5, 0.25])
+  expect(timeRate({})).toBe(1)
+  expect(timeRate({ composing: true })).toBe(0.5)
+  expect(timeRate({ paused: true, composing: true, fast: 10 })).toBe(0)
 })
 it('goes faster on demand, but not while somebody talks or composes', () => {
-  expect([1, 0.25].map((x) => timeRate(x, { fast: 5 }))).toEqual([5, 5])
-  expect(timeRate(1, { fast: 10 })).toBe(10)
-  expect(timeRate(1, { fast: 10, talking: true })).toBe(1)
-  expect(timeRate(1, { fast: 10, composing: true })).toBe(0.5)
+  expect(timeRate({ fast: 5 })).toBe(5)
+  expect(timeRate({ fast: 10 })).toBe(10)
+  expect(timeRate({ fast: 10, talking: true })).toBe(1)
+  expect(timeRate({ fast: 10, composing: true })).toBe(0.5)
+})
+it('cuts a message of the pilot or of the tower, which counts as heard to its end', () => {
+  const heard = wait(startLive(s), (x) => x.openSinceT !== undefined)
+  const said = speak(s, heard, heard.lineIndex, right(heard.lineIndex))
+  const tower = cutShort(s, said)
+  // The tower has the same rule as before: its answer is heard, unless it is cut too.
+  expect(tower.onAir?.who).toBe('tower')
+  const free = cutShort(s, tower)
+  expect(free.onAir).toBeUndefined()
+  expect(free.log).toEqual(tower.log)
+  expect(free.log.map((x) => x.who)).toEqual(['pilot', 'tower'])
+  expect(free.lineIndex).toBe(tower.lineIndex + 1)
+  const end = flyLiveOn(s, free)
+  expect(end.phase).toBe('finished')
+  expect(end.faults).toEqual([])
 })
 
 describe('the film', () => {

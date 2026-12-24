@@ -36,7 +36,6 @@ const flight = ref(0)
 const started = ref(false)
 const goal = useStored('goal', ['practice', 'exam'])
 const level = useStored('level', ['choose', 'compose'])
-const speed = ref(1)
 const showReference = ref(true)
 const settingsOpen = ref(false)
 const settingsButton = ref<HTMLButtonElement>()
@@ -67,7 +66,7 @@ function start() {
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">
     <ExerciseView v-if="started && mode === 'steps'" :key="flight" v-model:show-reference="showReference" :scenario="scenario" @again="start" @home="started = false" />
     <LiveView
-      v-else-if="started" :key="-flight" v-model:show-reference="showReference" v-model:speed="speed"
+      v-else-if="started" :key="-flight" v-model:show-reference="showReference"
       :scenario="scenario" :exam="goal === 'exam'" :level="level" @again="start" @home="started = false"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />

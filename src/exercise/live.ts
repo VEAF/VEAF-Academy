@@ -200,7 +200,6 @@ export function startLive(s: Scenario): LiveSession {
 
 // --- Time ------------------------------------------------------------------------------------------
 
-export const SPEEDS = [1, 0.5, 0.25] as const
 /** Picking words takes longer than saying them: time slows down meanwhile. */
 const COMPOSING_SPEED = 0.5
 
@@ -208,10 +207,24 @@ const COMPOSING_SPEED = 0.5
 export const FAST_SPEEDS = [5, 10] as const
 export type FastSpeed = (typeof FAST_SPEEDS)[number]
 
-/** Seconds of flight in one real second. A sentence always lasts its own time: nothing is fast while somebody talks. */
-export function timeRate(chosen: number, now: { composing?: boolean; fast?: FastSpeed; talking?: boolean }): number {
-  if (now.composing) return Math.min(chosen, COMPOSING_SPEED)
-  return now.talking ? chosen : now.fast ?? chosen
+/** Seconds of flight in one real second. A sentence that is heard lasts its own time: to go faster, the pilot cuts it. */
+export function timeRate(now: { paused?: boolean; composing?: boolean; fast?: FastSpeed; talking?: boolean }): number {
+  if (now.paused) return 0
+  if (now.composing) return COMPOSING_SPEED
+  return now.talking ? 1 : now.fast ?? 1
+}
+
+/**
+ * The pilot goes faster while somebody talks: the sentence stops there, and counts as heard to its end. The others who
+ * were waiting to talk follow the rule of a fast flight: `visit` sees each one on air once.
+ */
+export function cutShort(s: Scenario, session: LiveSession, visit?: (session: LiveSession) => void): LiveSession {
+  session = lineOver(s, session, true)
+  while (session.onAir?.who === 'other') {
+    visit?.(session)
+    session = lineOver(s, session, true)
+  }
+  return session
 }
 
 /**

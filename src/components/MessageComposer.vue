@@ -20,6 +20,8 @@ const props = defineProps<{
   busy: boolean
   /** Speed of time meanwhile. */
   rate: number
+  /** The time is stopped: nothing to say about its speed. */
+  paused?: boolean
 }>()
 /** `ready`: the sentence is kept, and time goes on. Nothing is said before `send`. */
 const emit = defineEmits<{ ready: [message: Message]; send: [message: Message]; close: [] }>()
@@ -107,7 +109,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
     </template>
     <p class="mt-2 text-sm text-ink-soft">
-      {{ format(ui.talk.slow, { rate }) }}
+      <template v-if="!paused">{{ format(ui.talk.slow, { rate }) }}</template>
       <span class="max-lg:hidden">{{ withKeys(level === 'choose' ? ui.talk.keys : ui.talk.keysCompose, keys) }}</span>
     </p>
   </section>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { FlightState } from '../sim/flight'
 import { clamp, fromAxis, type Point } from '../sim/geo'
 import type { Scenario } from '../exercise/scenario'
@@ -12,7 +12,7 @@ import { framing, toPx, type ChartMap, type View } from './chartView'
 import { linePath } from './clip'
 import { useChartView } from './useChartView'
 import { useSize } from './useSize'
-import { useSmooth, type Poses } from './useSmooth'
+import { useSmooth, type Moving } from './useSmooth'
 
 const props = defineProps<{
   scenario: Scenario
@@ -31,6 +31,8 @@ const props = defineProps<{
   approach: boolean
   /** The flight is on its way in or out: it needs the whole approach chart. */
   wide: boolean
+  /** The seconds of flight that have gone by since the last step of the simulation. */
+  owed: () => number
 }>()
 
 /** Seen from above, nose up, and its two blades. */
@@ -110,32 +112,41 @@ const taken = computed((): Box[] => [
 
 /** Written each time the aircraft moves: apart, for the rest of the chart to stay as it is. */
 const line = (points: Point[]) => linePath(points.map(view.value.px), size)
-const flown = computed(() => line(props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)))
+/** In pieces: only the last one is drawn again when the trail grows. */
+const PIECE = 40
+const flown = computed(() => {
+  const trail = props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)
+  return Array.from({ length: Math.ceil(trail.length / PIECE) }, (_, i) => line(trail.slice(Math.max(i * PIECE - 1, 0), (i + 1) * PIECE)))
+})
 const mistaken = computed(() => (props.mistakeFrom === undefined ? '' : line(props.trail.slice(Math.max(props.mistakeFrom - 1, 0)))))
 
 // --- The aircraft: they move at each image, between two steps of the simulation --------------------
 const PILOT = 'pilot'
-const poses = computed((): Poses => new Map([[PILOT, props.flight], ...props.others.map((x) => [`other ${x.callsign}`, x.flight] as const)]))
+const moving = computed((): Moving => ({ t: props.flight.t, poses: new Map([[PILOT, props.flight], ...props.others.map((x) => [`other ${x.callsign}`, x.flight] as const)]) }))
 /** What moves on the page, by aircraft: its place, and its icon that turns. */
 const drawn = new Map<string, HTMLElement | SVGElement>()
 const icons = new Map<string, SVGElement>()
+/** What each icon has: turning it to the same heading again would still cost. */
+const turned = new WeakMap<Element, string>()
 const keep = <T extends Element>(all: Map<string, T>, name: string) => (element: unknown) => void (element ? all.set(name, element as T) : all.delete(name))
 /** From the last point of the trail to the nose of the aircraft. */
-let tip: SVGLineElement | undefined
-const { redraw } = useSmooth(() => poses.value, (now) => {
+const tip = ref<HTMLElement>()
+const { redraw } = useSmooth(() => moving.value, props.owed, (now) => {
   for (const [name, pose] of now) {
     const { x, y } = view.value.px(pose)
     drawn.get(name)?.style.setProperty('transform', `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`)
-    icons.get(name)?.setAttribute('transform', `rotate(${pose.headingDeg.toFixed(1)})`)
+    const icon = icons.get(name)
+    const heading = `rotate(${pose.headingDeg.toFixed(1)}deg)`
+    if (!icon || turned.get(icon) === heading) continue
+    turned.set(icon, heading)
+    icon.style.setProperty('transform', heading)
   }
   const last = props.trail.at(-1)
   const pilot = now.get(PILOT)
-  if (!tip || !last || !pilot) return
-  const ends = [view.value.px(last), view.value.px(pilot)]
-  ends.forEach(({ x, y }, i) => {
-    tip!.setAttribute(`x${i + 1}`, x.toFixed(1))
-    tip!.setAttribute(`y${i + 1}`, y.toFixed(1))
-  })
+  if (!tip.value || !last || !pilot) return
+  const [from, to] = [view.value.px(last), view.value.px(pilot)]
+  const [dx, dy] = [to.x - from.x, to.y - from.y]
+  tip.value.style.setProperty('transform', `translate(${from.x.toFixed(2)}px, ${from.y.toFixed(2)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scaleX(${Math.hypot(dx, dy).toFixed(2)})`)
 })
 watch([view, () => props.trail], redraw, { flush: 'post' })
 
@@ -155,32 +166,31 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
         class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
       >
-        <path :d="flown" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
+        <path v-for="(d, i) in flown" :key="i" :d="d" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
         <path v-if="mistaken" :d="mistaken" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
-        <line :ref="(x) => (tip = (x as SVGLineElement) ?? undefined)" stroke-width="3" :class="mistakeFrom === undefined ? 'stroke-magenta' : 'stroke-bad'" />
-
         <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
         <template v-if="showsLegs">
           <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
         </template>
       </svg>
 
-      <!-- One small picture for each aircraft: moving it draws nothing again. -->
-      <svg
-        v-for="{ callsign, helicopter, label } in others" :key="callsign" :ref="keep(drawn, `other ${callsign}`)"
-        width="1" height="1" aria-hidden="true" class="aircraft"
-      >
-        <g :ref="keep(icons, `other ${callsign}`)">
+      <div ref="tip" aria-hidden="true" class="tip" :class="mistakeFrom === undefined ? 'bg-magenta' : 'bg-bad'"></div>
+
+      <!-- One small picture for each aircraft, and one for its name: moving or turning them draws nothing again. -->
+      <div v-for="{ callsign, helicopter, label } in others" :key="callsign" :ref="keep(drawn, `other ${callsign}`)" aria-hidden="true" class="aircraft">
+        <svg :ref="keep(icons, `other ${callsign}`)" width="40" height="40" viewBox="-20 -20 40 40" class="icon">
           <g transform="scale(0.8)" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round">
             <path :d="helicopter ? HELICOPTER : PLANE" />
             <path v-if="helicopter" :d="BLADES" />
           </g>
-        </g>
-        <text y="26" class="chart-text">{{ label ?? callsign }}</text>
-      </svg>
-      <svg :ref="keep(drawn, PILOT)" width="1" height="1" aria-hidden="true" class="aircraft">
-        <path :ref="keep(icons, PILOT)" :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />
-      </svg>
+        </svg>
+        <svg v-if="label !== ''" width="1" height="1" class="name"><text y="26" class="chart-text">{{ label ?? callsign }}</text></svg>
+      </div>
+      <div :ref="keep(drawn, PILOT)" aria-hidden="true" class="aircraft">
+        <svg :ref="keep(icons, PILOT)" width="40" height="40" viewBox="-20 -20 40 40" class="icon">
+          <path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />
+        </svg>
+      </div>
     </template>
 
     <!-- When the pilot has to read the weather, the chart does not do it for them. -->
@@ -225,12 +235,21 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
   line-height: 1;
 }
 .view-button:hover { background: white; }
-.aircraft {
+.aircraft, .icon, .name, .tip {
   position: absolute;
   top: 0;
   left: 0;
-  overflow: visible;
   pointer-events: none;
-  will-change: transform;
+}
+.aircraft, .icon, .tip { will-change: transform; }
+/* Around its middle, which is the place of the aircraft. */
+.icon { margin: -20px 0 0 -20px; }
+.name { overflow: visible; }
+/* One pixel long: stretched up to the aircraft. */
+.tip {
+  width: 1px;
+  height: 3px;
+  margin-top: -1.5px;
+  transform-origin: 0 50%;
 }
 </style>

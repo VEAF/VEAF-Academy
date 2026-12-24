@@ -337,10 +337,12 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
   - Le zoom et le déplacement ont des limites : le terrain reste toujours à portée.
 - **La carte reste fluide**, même zoomée. Elle a trois couches :
   - le fond (`ChartBackground.vue`), redessiné seulement quand la vue ou les options changent ;
-  - le trajet et les noms ;
+  - le trajet et les noms. Le trajet est en morceaux de 40 points : seul le dernier change en vol ;
   - une petite image par avion, que l'app déplace sans rien redessiner.
   - Les tracés sont coupés au bord de l'écran (`clip.ts`). Avant, zoomés, ils débordaient de dizaines de milliers de pixels.
-  - Entre deux pas du simulateur, l'affichage fait glisser les avions (`useSmooth.ts`). Le vol n'en dépend pas. Si le système demande moins de mouvement, ils avancent pas à pas.
+  - Entre deux pas du simulateur, l'affichage fait glisser les avions (`useSmooth.ts`), à chaque image. Il les place selon le temps exact du vol, un pas en arrière (0,1 s) : l'allure reste régulière en ×5 et en ×10, où plusieurs pas tombent dans une image.
+  - Les cadrans changent dix fois par seconde au plus, même en ×10.
+  - Le vol ne dépend pas de l'affichage. Si le système demande moins de mouvement, ils avancent pas à pas.
 - **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
 - **Distances** : une arrivée commence à 15 NM, et le premier message se passe avant 9 NM. Un retour après un départ fait demi-tour à 13 NM.
 - **La direction de l'avion**, à la sortie et à l'arrivée : une des huit directions, selon l'endroit où est l'avion quand le message part (`direction.ts`).

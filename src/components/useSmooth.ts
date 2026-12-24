@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { STEP_S } from '../sim/flight'
 import { turnTo } from '../sim/geo'
 
 /** Where an aircraft is drawn. */
@@ -8,11 +9,14 @@ export interface Pose {
   headingDeg: number
 }
 export type Poses = Map<string, Pose>
+/** Where they all are at one second of the flight. */
+export interface Moving {
+  t: number
+  poses: Poses
+}
 
-/** The simulation gives a new place ten times per second. A little more than that, to never stop in between. */
-const STEP_MS = 110
-/** Further than that in one step, in metres, it is another moment of the flight: straight there. */
-const JUMP_M = 150
+/** Nothing here flies faster, in metres per second. Further than that, it is another place: straight there. */
+const FASTEST_MS = 300
 
 /** Between two poses: `share` from 0 to 1. */
 export function between(a: Pose, b: Pose, share: number): Pose {
@@ -23,49 +27,52 @@ export function between(a: Pose, b: Pose, share: number): Pose {
   }
 }
 
-/** Where to go from what is on screen now. A new aircraft, or a jump: at once. */
-export const startsFrom = (shown: Poses, to: Poses): Poses =>
-  new Map([...to].map(([name, pose]) => {
-    const before = shown.get(name)
-    return [name, before && Math.hypot(pose.x - before.x, pose.y - before.y) < JUMP_M ? before : pose]
+/** Where they are at this second, between two moments. A new aircraft, or one that jumped: where it is now. */
+export function posesAt(before: Moving, now: Moving, t: number): Poses {
+  const s = now.t - before.t
+  if (s <= 0) return now.poses
+  const share = Math.min(Math.max((t - before.t) / s, 0), 1)
+  return new Map([...now.poses].map(([name, pose]) => {
+    const from = before.poses.get(name)
+    return [name, from && Math.hypot(pose.x - from.x, pose.y - from.y) <= FASTEST_MS * s ? between(from, pose, share) : pose]
   }))
+}
 
 /**
- * Moves the aircraft on screen between two steps of the simulation. It is only a picture: nothing of it goes back to
- * the flight. `draw` writes straight on the page, so that nothing else is drawn again. Who asks for less motion sees
- * each step as it comes.
+ * Moves the aircraft on screen between two steps of the simulation, at each image. The picture is one step late, so
+ * that both ends are known: it goes on at the same pace however many steps fall in an image. `owed`: the seconds of
+ * flight that have gone by since the last step. It is only a picture: nothing of it goes back to the flight. `draw`
+ * writes straight on the page, so that nothing else is drawn again. Who asks for less motion sees each step as it comes.
  */
-export function useSmooth(poses: () => Poses, draw: (now: Poses) => void) {
+export function useSmooth(moving: () => Moving, owed: () => number, draw: (now: Poses) => void) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let now = moving()
+  let before = now
   let shown: Poses = new Map()
-  let from: Poses = new Map()
-  let to: Poses = new Map()
-  let since = 0
-  let length = STEP_MS
+  let shownT: number | undefined
   let frame = 0
 
-  function show(now: Poses) {
-    shown = now
-    draw(now)
+  function show() {
+    const t = calm.matches ? now.t : Math.min(now.t - STEP_S + owed(), now.t)
+    if (t === shownT) return
+    shownT = t
+    draw((shown = posesAt(before, now, t)))
   }
-  function onFrame(time: number) {
-    const share = Math.min(Math.max(time - since, 0) / length, 1)
-    show(new Map([...to].map(([name, pose]) => [name, between(from.get(name)!, pose, share)])))
-    frame = share < 1 ? requestAnimationFrame(onFrame) : 0
+  function onFrame() {
+    show()
+    frame = requestAnimationFrame(onFrame)
   }
-  function go(next: Poses) {
-    const now = performance.now()
-    // Faster than real time, the steps come at each image.
-    length = Math.min(now - since, STEP_MS)
-    since = now
-    from = startsFrom(shown, next)
-    to = next
-    if (calm.matches || length <= 0) return show(next)
-    frame ||= requestAnimationFrame(onFrame)
-  }
-  watch(poses, go, { flush: 'post' })
-  onMounted(() => show(poses()))
+  watch(moving, (next) => {
+    before = next.t > now.t ? now : next
+    now = next
+    // Drawn with the next image, even at the same second: something else has changed.
+    shownT = undefined
+  }, { flush: 'post' })
+  onMounted(() => {
+    show()
+    frame = requestAnimationFrame(onFrame)
+  })
   onBeforeUnmount(() => cancelAnimationFrame(frame))
-  /** The chart has moved: the same places, drawn elsewhere. */
+  /** The chart has moved: the same places, drawn elsewhere. A later one here would be one image too early. */
   return { redraw: () => draw(shown) }
 }

@@ -67,6 +67,8 @@ const mode = useStored('radio-mode', ['choose', 'say'])
 let frame = 0
 let last = 0
 let owed = 0
+/** For the aircraft to move between two steps. */
+const sinceStep = () => owed
 function onFrame(now: number) {
   const phase = session.value.phase
   if (shown.value === undefined && engine.isMoving(s, session.value) && phase in PACE) {
@@ -75,7 +77,9 @@ function onFrame(now: number) {
     let next = session.value
     for (; owed >= STEP_S && engine.isMoving(s, next); owed -= STEP_S) next = engine.tick(s, next)
     session.value = next
-  } else owed = 0
+    // What is left when the aircraft has to stop: the picture stays where it is.
+    owed = Math.min(owed, STEP_S)
+  }
   last = now
   frame = requestAnimationFrame(onFrame)
 }
@@ -213,7 +217,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 

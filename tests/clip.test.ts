@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { areaPath, linePath, outlinePath } from '../src/components/clip'
-import { between, startsFrom } from '../src/components/useSmooth'
+import { between, posesAt } from '../src/components/useSmooth'
+import { STEP_S } from '../src/sim/flight'
 
 const size = { width: 1000, height: 600 }
 const points = (path: string) => [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)] as const)
@@ -46,9 +47,30 @@ describe('an aircraft between two steps', () => {
   it('goes straight, and turns the short way through the north', () => {
     expect(between({ x: 0, y: 0, headingDeg: 358 }, { x: 10, y: 20, headingDeg: 4 }, 0.5)).toEqual({ x: 5, y: 10, headingDeg: 361 })
   })
-  it('begins where it is on screen, unless it is new or the flight has jumped', () => {
-    const shown = new Map([['a', { x: 0, y: 0, headingDeg: 0 }], ['b', { x: 0, y: 0, headingDeg: 0 }]])
-    const to = new Map([['a', { x: 13, y: 0, headingDeg: 0 }], ['b', { x: 9000, y: 0, headingDeg: 0 }], ['c', { x: 5, y: 5, headingDeg: 0 }]])
-    expect([...startsFrom(shown, to).values()].map((x) => x.x)).toEqual([0, 9000, 5])
+  const pose = (x: number) => ({ x, y: 0, headingDeg: 0 })
+  it('is where the time of the flight tells, unless it is new or has jumped', () => {
+    const before = { t: 10, poses: new Map([['a', pose(0)], ['b', pose(0)]]) }
+    const now = { t: 10.1, poses: new Map([['a', pose(12)], ['b', pose(9000)], ['c', pose(5)]]) }
+    const at = (t: number) => [...posesAt(before, now, t).values()].map((x) => Math.round(x.x * 100) / 100)
+    expect(at(10.05)).toEqual([6, 9000, 5])
+    expect(at(10.2)).toEqual([12, 9000, 5])
+    // Back to the past: no time between them.
+    expect([...posesAt(now, before, 10).values()].map((x) => x.x)).toEqual([0, 0])
+  })
+  it.each([1, 5, 10])('goes on by the same length at each image, at %i times the speed', (rate) => {
+    const IMAGE_S = 1 / 60
+    const flown = (t: number) => ({ t, poses: new Map([['a', pose(100 * t)]]) })
+    let steps = 0
+    let owed = 0
+    let [before, now] = [flown(0), flown(0)]
+    const drawn: number[] = []
+    for (let i = 0; i < 200; i++) {
+      drawn.push(posesAt(before, now, now.t - STEP_S + owed).get('a')!.x)
+      const was = steps
+      for (owed += IMAGE_S * rate; owed >= STEP_S; owed -= STEP_S) steps++
+      if (steps > was) [before, now] = [now, flown(steps * STEP_S)]
+    }
+    // The first images: the flight has not begun yet.
+    for (let i = 20; i < drawn.length; i++) expect(drawn[i]! - drawn[i - 1]!).toBeCloseTo(100 * IMAGE_S * rate, 6)
   })
 })

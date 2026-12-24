@@ -390,11 +390,11 @@
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
-          "text": "Je vire à {side}, à 30° d'inclinaison, et je continue de monter.",
+          "text": "Je vire à {side}, à {circuitBank}° d'inclinaison, et je continue de monter.",
           "explain": "Exact. Le circuit de la piste {runway} est main {side}, et il vous reste à monter jusqu'à {pattern} ft."
         },
         "wrong-side": {
-          "text": "Je vire à {otherSide}, à 30° d'inclinaison, et je continue de monter.",
+          "text": "Je vire à {otherSide}, à {circuitBank}° d'inclinaison, et je continue de monter.",
           "explain": "Vous sortez du circuit du mauvais côté : la piste {runway} se fait main {side} à {airfield}. Les autres pilotes vous attendent de l'autre côté."
         },
         "straight-on": {
@@ -448,28 +448,29 @@
     },
     "downwind": {
       "title": "Vent arrière",
-      "situation": "Vous êtes en virage, à {climb.speed} kt. À 30° d'inclinaison, un demi-tour fait environ 2 NM de large.",
+      "situation": "Vous êtes en fin de vent traversier, à {climb.speed} kt.",
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
-          "text": "Je continue le virage jusqu'à être parallèle à la piste, en palier à {pattern} ft et à {downwind.speed} kt.",
+          "text": "Je vire à {circuitBank}° d'inclinaison jusqu'à être parallèle à la piste, en palier à {pattern} ft et à {downwind.speed} kt.",
           "explain": "Exact. Le vent arrière est parallèle à la piste, à {pattern} ft. Ici, il passe à {spacing} NM de la piste."
         },
         "keep-climbing": {
-          "text": "Je continue le virage jusqu'à être parallèle à la piste, et je monte encore pour avoir de la marge.",
+          "text": "Je vire à {circuitBank}° d'inclinaison jusqu'à être parallèle à la piste, et je monte encore pour avoir de la marge.",
           "explain": "Vous passez au-dessus de l'altitude du circuit. Un avion qui arrive ne vous cherchera pas là. Le vent arrière se fait à {pattern} ft."
         },
         "go-on": {
-          "text": "J'arrête le virage et je garde ce cap une minute pour m'écarter de la piste.",
+          "text": "Je garde ce cap encore une minute pour m'écarter de la piste.",
           "explain": "Vous êtes maintenant loin de la piste, et vous sortez du circuit. Vous risquez de perdre la piste de vue."
         }
       },
-      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "adapted" },
+      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : hauteur et vitesse", "match": "adapted", "note": "L'inclinaison dans les virages rapides est à valider : voir les données de l'A-10C." },
       "radio": [
         {
           "who": "pilot",
           "cue": "Vous êtes en vent arrière. Annoncez votre position, et ce que vous ferez sur la piste.",
-          "when": "Ce message se passe en arrivant en vent arrière, avant le travers du seuil.",
+          "when": "Ce message se passe une fois établi en vent arrière, à la sortie du virage, avant le travers du seuil.",
+          "once": "en vent arrière",
           "elements": [
             { "role": "Terrain", "text": "{station}", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -572,7 +573,8 @@
         {
           "who": "pilot",
           "cue": "Vous êtes en base. Annoncez votre position.",
-          "when": "Ce message se passe en base, dès le début du virage.",
+          "when": "Ce message se passe une fois établi en base, à la sortie du virage, avant le dernier virage.",
+          "once": "en base",
           "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position et piste", "text": "base {runway}" }],
           "turn": "short",
           "wrong": [
@@ -615,7 +617,8 @@
         {
           "who": "pilot",
           "cue": "Vous êtes en finale. Annoncez votre position, et ce que vous allez faire.",
-          "when": "Ce message se passe en arrivant en finale, avant la courte finale.",
+          "when": "Ce message se passe une fois établi en finale, à la sortie du virage, avant la courte finale.",
+          "once": "en finale",
           "elements": [
             { "role": "Terrain", "text": "{station}", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1409,7 +1412,8 @@
         {
           "who": "pilot",
           "cue": "Vous entrez en vent arrière. Annoncez votre position, et ce que vous ferez sur la piste.",
-          "when": "Ce message se passe en entrant en vent arrière, une fois la descente presque finie.",
+          "when": "Ce message se passe une fois établi en vent arrière, à la sortie du virage large.",
+          "once": "en vent arrière",
           "elements": [
             { "role": "Terrain", "text": "{station}", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" },

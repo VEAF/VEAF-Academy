@@ -372,6 +372,7 @@ export function buildScenario(
       cruise: feet(aboveCircuit(arrival.cruiseFt)),
     }),
     ...(chart && { entries: saidOf('entries'), exits: saidOf('exits') }),
+    circuitBank: String(plane.circuitBankDeg.value),
     ...(plane.breakTurn && { breakBank: String(Math.round(breakBankDeg(plane))), breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
   }
   for (const [name, phase] of Object.entries(plane.phases)) {

@@ -35,6 +35,9 @@ interface Landing {
   along: number
 }
 
+const LEVEL = { downwind: 'downwindLevel', base: 'baseLevel', final: 'finalLevel' } as const
+type OwedCall = keyof typeof LEVEL
+
 export interface Wingman {
   /** Number in the flight: the leader is the first one. */
   n: number
@@ -45,6 +48,8 @@ export interface Wingman {
   breakT?: number
   /** Came from a break: its circuit is short. */
   short?: true
+  /** It has turned to this leg, and calls it once out of the turn. */
+  owes?: OwedCall
   /** When and where it lands, known from its last turn. */
   lands?: Landing
 }
@@ -288,16 +293,17 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       if (!orders.gearDown && at('flapSpeed')) return next('downwind', [{ do: 'configure', phase: 'approach' }])
       if (!mayTurn(s, w, leader, wing)) return { wingman: w }
       const turned = turnNow(s, w)
-      return { wingman: { ...turned, lands: landing(s, turned) }, says: wingCall(s, w.short ? 'lastTurn' : 'base', n) }
+      const lands = landing(s, turned)
+      return w.short ? { wingman: { ...turned, lands }, says: wingCall(s, 'lastTurn', n) } : { wingman: { ...turned, lands, owes: 'base' } }
     }
     case 'base':
     case 'final': {
       const before = [leader.flight, ...wing.filter((x) => x.n !== n).map((x) => x.flight)]
       if (w.phase === 'final' && !flight.onGround && before.some((x) => tooClose(s, flight, x))) {
-        return { ...next('goAround', CLIMB, { short: undefined, lands: undefined }), says: wingCall(s, 'goAround', n) }
+        return { ...next('goAround', CLIMB, { short: undefined, lands: undefined, owes: undefined }), says: wingCall(s, 'goAround', n) }
       }
       const wingman = land(s, w)
-      return { wingman, ...(!w.short && w.phase === 'base' && wingman.phase === 'final' && { says: wingCall(s, 'final', n) }) }
+      return { wingman: { ...wingman, ...(!w.short && w.phase === 'base' && wingman.phase === 'final' && { owes: 'final' }) } }
     }
     case 'runway': {
       if (at('vacated')) {
@@ -320,7 +326,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
     case 'goAround':
       return at('crosswindTurn') ? next('crosswind', [{ do: 'leg', leg: 'crosswind' }]) : { wingman: w }
     case 'crosswind':
-      if (at('downwindJoined')) return { ...next('downwind', []), says: wingCall(s, 'downwind', n) }
+      if (at('downwindJoined')) return next('downwind', [], { owes: 'downwind' })
       return at('downwindTurn') ? next('crosswind', [{ do: 'leg', leg: 'downwind' }, { do: 'speed', phase: 'downwind' }]) : { wingman: w }
     case 'taxi':
       return { wingman: w }
@@ -337,6 +343,11 @@ export function flyWing(s: Scenario, wing: readonly Wingman[], leader: Leader): 
     const done = decide(s, w, leader, all)
     all = all.map((x) => (x.n === w.n ? done.wingman : x))
     if (done.says) says.push(done.says)
+    const { owes, flight, orders } = done.wingman
+    if (owes && reached(s, flight, orders, LEVEL[owes])) {
+      says.push(wingCall(s, owes, w.n))
+      all = all.map((x) => (x.n === w.n ? { ...x, owes: undefined } : x))
+    }
   }
   return { wing: all, says }
 }

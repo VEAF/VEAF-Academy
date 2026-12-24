@@ -24,6 +24,9 @@ const downwindLine = (s: Scenario, spacingM: number): Orders['lateral'] => ({
   mode: 'line', axis: { ...fromAxis(s.world.runway, 0, spacingM * s.circuitSign), deg: norm360(s.world.runway.deg + 180) },
 })
 
+/** The turns to these legs are fast, so tighter. The other ones have the usual bank. */
+const bankOf = (s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']) => (leg === 'crosswind' || leg === 'downwind' ? s.aircraft.circuitBankDeg.value : undefined)
+
 function legOrder(s: Scenario, leg: Extract<OrderData, { do: 'leg' }>['leg']): Orders['lateral'] {
   const { runway } = s.world
   const turn = s.circuitSign === 1 ? 'right' : 'left'
@@ -161,7 +164,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'tighten':
       return { ...before, bankDeg: TIGHT_DEG, toInitial: 'back' }
     case 'leg':
-      return { ...before, bankDeg: undefined, toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
+      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
     case 'followEntry': {
       if (before.toInitial === 'entry') return before
       const lateral = entryRoute(s, state, before)
@@ -182,7 +185,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'orbit':
       return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
     case 'fullTurn':
-      return { ...before, lateral: fullTurn(s, state, before, order.towards) }
+      return { ...before, bankDeg: undefined, lateral: fullTurn(s, state, before, order.towards) }
     case 'straightOn':
       return { ...before, lateral: { mode: 'track', deg: trackOf(state, s.world.wind) } }
     case 'break': {

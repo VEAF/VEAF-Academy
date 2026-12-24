@@ -90,7 +90,7 @@ describe('the place in the circuit', () => {
 
   /** The pilot at their call on the downwind leg. */
   function atDownwind(like: (turn?: string) => boolean): { s: Scenario; x: LiveSession } {
-    for (const [runway, call, before] of ALL.flatMap(([r, c, b]) => [0, 5, 10, 15].map((more) => [r, c, b + more] as const))) {
+    for (const [runway, call, before] of ALL.flatMap(([r, c, b]) => [0, 5, 10, 15].map((more) => [r, c, b + more] as const)).toSorted((a, b) => b[1] - a[1])) {
       const s = flight(runway, call, {}, before)
       let found: LiveSession | undefined
       fly(s, 2, (x) => {
@@ -255,7 +255,7 @@ describe('the place in the circuit', () => {
 
 describe('the words of the other aircraft', () => {
   it('depend on the pilot, and stay the same for the same past', () => {
-    const s = flight('07', 0)
+    const s = flight('07', 0, {}, 90)
     let film: Moment<LiveSession>[] = []
     const end = fly(s, 3, (x) => (film = liveFilm.record(film, x)))
     const spoken = end.log.filter((x) => x.who === 'other' && x.text.endsWith('numéro 2 derrière Archer.'))

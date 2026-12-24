@@ -172,9 +172,9 @@
       "radioAt": "midDownwind",
       "calls": [
         {
-          "opens": "downwindJoined", "ahead": "nearDownwind",
+          "opens": "downwindLevel",
           "closes": { "at": "abeamThreshold" },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en vent arrière (à 30° près), jusqu'au travers du seuil. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage." }
+          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil." }
         }
       ]
     },
@@ -225,11 +225,10 @@
       "radioAt": "baseEstablished",
       "calls": [
         {
-          "opens": "baseStarted",
-          "ahead": "nearBase",
+          "opens": "baseLevel",
           "closes": { "at": "finalTurn" },
           "ref": {
-            "toValidate": "Limites choisies pour l'exercice : dès 5 secondes avant le virage en base, jusqu'au dernier virage."
+            "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au dernier virage."
           }
         }
       ]
@@ -252,9 +251,9 @@
       "radioAt": "finalEstablished",
       "calls": [
         {
-          "opens": "finalRollOut", "ahead": "nearFinal",
+          "opens": "finalLevel",
           "closes": { "at": "shortFinal" },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 30° près), jusqu'à 200 ft du sol. Le message est accepté 15 secondes plus tôt, mais jamais avant le dernier virage." }
+          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, à 200 ft du sol." }
         }
       ]
     },
@@ -523,12 +522,12 @@
         { "id": "high", "orders": [{ "do": "keepAltitude" }], "showForS": 80 },
         { "id": "to-base", "orders": [{ "do": "goTo", "place": "base" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 }
       ],
-      "radioAt": "downwindEntry",
+      "radioAt": "downwindLevel",
       "calls": [
         {
-          "opens": "downwindEntry", "ahead": "nearEntry",
+          "opens": "downwindLevel",
           "closes": { "at": "abeamThreshold" },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès le début de vent arrière, jusqu'au travers du seuil. Le message est accepté 15 secondes plus tôt." }
+          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil." }
         }
       ],
       "next": "abeam"

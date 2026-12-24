@@ -4,9 +4,13 @@ import { directions } from '../src/exercise/arrival'
 import { minutesAway, offeredAt } from '../src/exercise/direction'
 import { lastTurnM } from '../src/exercise/events'
 import { compose, rightMessage, sentences, speak, startLive } from '../src/exercise/live'
-import { inCircuit, loadScenario, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { startOrders } from '../src/exercise/orders'
+import { circuitCorners, circuitOutline, flyOn, flyPerfectly } from '../src/exercise/reference'
+import { callsignOf, inCircuit, loadScenario, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { chooseAction, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
-import { fromAxis, inside, turnTo } from '../src/sim/geo'
+import { blocker } from '../src/exercise/spacing'
+import { othersAt } from '../src/exercise/traffic'
+import { fromAxis, inside, KT_TO_MS, turnTo, type Point } from '../src/sim/geo'
 
 /** How the VEAF flies an A-10C: what does not come from the shape of the circuit itself. */
 const ID = 'auto-information'
@@ -128,5 +132,81 @@ describe('the way to a break', () => {
       expect(entryFt, runway).toBeLessThan(2050)
       expect(Math.abs(x.flight.altitudeFt - 1500), runway).toBeLessThan(10)
     }
+  })
+})
+
+/** From a place to a line, closed. */
+function toLine(p: Point, line: Point[]): number {
+  return Math.min(...line.map((b, i) => {
+    const a = line.at(i - 1)!
+    const [dx, dy] = [b.x - a.x, b.y - a.y]
+    const share = Math.min(Math.max(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx ** 2 + dy ** 2 || 1), 0), 1)
+    return Math.hypot(p.x - a.x - share * dx, p.y - a.y - share * dy)
+  }))
+}
+
+describe('the circuit on the map', () => {
+  it.each([[ID, '07'], [ID, '25'], ['tour-de-piste', '07']])('is where everybody flies, after a take-off and after a touch: %s, runway %s', (id, runway) => {
+    for (const [kt, offDeg, mostM] of [[0, 0, 180], [15, 85, 260], [15, -85, 260], [15, 0, 260]] as const) {
+      const alone = flight(runway, kt, id === ID ? parked : undefined, id, offDeg)
+      const s: Scenario = { ...alone, others: id === ID ? [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 30 } }] : [] }
+      const line = circuitOutline(s)
+      const mine = flyPerfectly(alone).trail
+      const theirs = s.others.length ? Array.from({ length: 700 }, (_, t) => othersAt(s, t)[0]!.flight) : []
+      for (const p of [...mine.filter((p) => inCircuit(s, p).along > s.runwayLengthM || inCircuit(s, p).out > 1000), ...theirs]) {
+        const { along, out } = inCircuit(s, p)
+        expect(toLine(p, line), `${kt} kt ${offDeg}: ${Math.round(along)} ${Math.round(out)}`).toBeLessThan(mostM)
+      }
+    }
+  })
+  it('has round corners, and real straight legs between them', () => {
+    const s = flight('07', 5, parked)
+    const line = circuitOutline(s).map((p) => inCircuit(s, p))
+    const corners = circuitCorners(s).map((p) => inCircuit(s, p))
+    // About 0.4 of a radius: 0.7 NM for the fast turns, 0.8 NM for the slow ones.
+    for (const c of corners) expect(Math.min(...line.map((p) => Math.hypot(p.along - c.along, p.out - c.out)))).toBeGreaterThan(300)
+    for (const a of [corners[0]!.along, corners[3]!.along]) {
+      const straight = line.filter((p) => Math.abs(p.along - a) < 20).map((p) => p.out)
+      expect(Math.max(...straight) - Math.min(...straight)).toBeGreaterThan(1500)
+    }
+  })
+})
+
+describe('the bank', () => {
+  it('is 45° in the fast turns of the circuit, and 30° at most in the slow ones', () => {
+    const s = flight('07', 0, parked)
+    const most: Record<string, number> = {}
+    let before: Session | undefined
+    flyOn(s, startSession(s), (x) => {
+      const { flight: f } = x
+      if (before && !f.onGround && f.t > before.flight.t) {
+        const rate = (Math.abs(turnTo(before.flight.headingDeg, f.headingDeg)) * Math.PI) / 180 / (f.t - before.flight.t)
+        const bank = (Math.atan((rate * f.speedKt * KT_TO_MS) / 9.81) * 180) / Math.PI
+        const id = stepOf(s, x)
+        most[id] = Math.max(most[id] ?? 0, bank)
+      }
+      before = x
+    })
+    for (const id of ['crosswind', 'downwind']) expect(most[id], id).toBeCloseTo(45, 0)
+    for (const id of ['base', 'final']) expect(most[id], id).toBeCloseTo(30, 0)
+  })
+})
+
+describe('a leg', () => {
+  it('is taken from the turn to it, before the call', () => {
+    const others = [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 60 } }]
+    const s = flight('07', 5, { ...parked, others })
+    const orders = startOrders(s)
+    let turnedT = 0
+    for (let t = 0; t < 120; t++) {
+      const { flight: f } = othersAt(s, t)[0]!
+      const off = Math.abs(turnTo(f.headingDeg, s.world.runway.deg + 180))
+      if (f.altitudeFt > 900 && off > 10 && off < 80 && inCircuit(s, f).along < 0) {
+        turnedT ||= t
+        expect(blocker(s, 'runway', { ...startState(s), t }, orders)?.callsign, `t ${t}`).toBe('Ninja')
+      }
+    }
+    expect(turnedT).toBeGreaterThan(0)
+    expect(turnedT).toBeLessThan(60)
   })
 })

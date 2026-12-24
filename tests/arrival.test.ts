@@ -258,7 +258,7 @@ describe('an arrival', () => {
     }
   })
   /** Seconds from above the airfield to the downwind leg, when the pilot talks there. The quarter turns that this takes, always on the same side, decide of it. */
-  const LASTS: Record<string, [number, number]> = { '07 west': [85, 125], '25 east': [85, 125], '07 south': [85, 185], '25 south': [85, 185], '07 east': [130, 235], '25 west': [130, 235], '07 north': [190, 240], '25 north': [190, 240] }
+  const LASTS: Record<string, [number, number]> = { '07 west': [85, 125], '25 east': [85, 125], '07 south': [85, 185], '25 south': [85, 185], '07 east': [130, 235], '25 west': [130, 235], '07 north': [190, 245], '25 north': [190, 245] }
 
   it.each(cases)('turns wide on the circuit side, and comes down at the end of the turn, runway $name, from the $from, wind $off° off', ({ name, from, off }) => {
     // Straight to the downwind leg, or from above the airfield: talking at once, or as late as possible.

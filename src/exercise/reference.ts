@@ -29,14 +29,33 @@ export function flyPerfectly(s: Scenario, atDecision?: (session: Session) => voi
   return flyOn(s, start, (session) => session.phase === 'decision' && atDecision?.(session))
 }
 
+const flights = new WeakMap<Scenario, Point[]>()
+
+/** The last lap of the exercise from the parking, alone and without wind, as the model flies it: from the runway line and back to it. */
+function lapOf(s: Scenario): Point[] {
+  const known = flights.get(s)
+  if (known) return known
+  const calm: Scenario = { ...s, start: 'parking', others: [], wingmen: 0, world: { ...s.world, wind: { ...s.world.wind, kt: 0 } } }
+  const { trail } = flyPerfectly(calm)
+  const out = trail.map((p) => inCircuit(s, p).out)
+  const downwind = out.findLastIndex((x) => x > s.spacingM / 2)
+  const from = out.findLastIndex((x, i) => i < downwind && x < ON_LINE_M)
+  const to = out.findIndex((x, i) => i > downwind && x < ON_LINE_M)
+  const lap = trail.slice(from, to + 1).map(({ x, y }) => ({ x, y }))
+  flights.set(s, lap)
+  return lap
+}
+const ON_LINE_M = 5
+
 /**
- * The circuit as pilots draw it, for the map: a rectangle around the runway line and the downwind leg. Its
- * four corners, in the order of the flight, from the end of the climb. The crosswind and base legs are where
- * this aircraft flies them. It is a picture: no aircraft follows it.
+ * The circuit, for the map: the way of the aircraft itself, with its round turns, closed by the runway line. It is a
+ * picture: no aircraft follows it, and the wind moves them away from it.
  */
+export const circuitOutline = (s: Scenario): Point[] => lapOf(s)
+
+/** The four corners around it, in the order of the flight, from the end of the climb: where its legs are. */
 export function circuitCorners(s: Scenario): [Point, Point, Point, Point] {
-  // A lap from the parking, alone: an arrival comes from much further.
-  const along = flyPerfectly({ ...s, start: 'parking', others: [], wingmen: 0 }).trail.map((p) => inCircuit(s, p).along)
+  const along = lapOf(s).map((p) => inCircuit(s, p).along)
   const [far, near] = [Math.max(...along), Math.min(...along)]
   const corner = (a: number, out: number) => fromAxis(s.world.runway, a, out * s.circuitSign)
   return [corner(far, 0), corner(far, s.spacingM), corner(near, s.spacingM), corner(near, 0)]

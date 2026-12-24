@@ -63,7 +63,10 @@ export const aircraftSchema = z.strictObject({
       z.strictObject({ type: z.literal('retractable'), maxKt: positive }),
     ]),
   ),
+  /** The most in the slow turns: to the base leg, and to the final. */
   bankDeg: sourced(positive),
+  /** In the fast turns of the circuit: to the crosswind leg, and to the downwind leg. */
+  circuitBankDeg: sourced(positive),
   /** The half turn above the runway: how far its downwind leg is. The bank follows from it, and from the speed of the arrival. */
   breakTurn: sourced(z.strictObject({ spacingM: positive })).optional(),
   /** Height above the ground from the initial point to the end of the break. */
@@ -175,9 +178,9 @@ export const eventNames = [
   'crosswindTurn',
   'crosswindEstablished',
   'downwindTurn',
-  /** In the turn to the downwind leg, a few seconds before its end. */
-  'nearDownwind',
   'downwindJoined',
+  /** Out of the turn, wings almost level: a pilot calls this leg. */
+  'downwindLevel',
   'midDownwind',
   'abeamThreshold',
   /** On the downwind leg: from here, the aircraft has just the time to be slow, gear and flaps down, before the base leg. */
@@ -191,13 +194,14 @@ export const eventNames = [
   'baseTurn',
   /** Turning from the downwind leg to the base leg, or on it. */
   'baseStarted',
-  'baseJoined',
+  /** Out of the turn, wings almost level: a pilot calls this leg. */
+  'baseLevel',
   'baseEstablished',
   'finalTurn',
-  /** In the last turn, a few seconds before its end. */
-  'nearFinal',
-  /** Rolling out of the last turn: a pilot already calls the final. */
+  /** Rolling out of the last turn. */
   'finalRollOut',
+  /** Out of the turn, wings almost level: a pilot calls the final. */
+  'finalLevel',
   /** On the final, where a slope of 3° leads to the runway: time to come down. */
   'descentPoint',
   'finalEstablished',
@@ -233,8 +237,6 @@ export const eventNames = [
   'entryJudge',
   /** On the same way: from here, the aircraft is at the height of the circuit just in time for the downwind leg. */
   'entryDescent',
-  /** A few seconds before the downwind leg. */
-  'nearEntry',
   'downwindEntry',
   /** A few seconds before it. */
   'nearBaseEntry',
@@ -577,6 +579,8 @@ const lineSchema = z.discriminatedUnion('who', [
     cue: text,
     /** Real-time mode: when this message is due. Shown after a mistake only. */
     when: text,
+    /** For a leg, called once out of the turn: where, after « une fois ». */
+    once: text.optional(),
     elements: z.array(elementSchema).min(1),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),

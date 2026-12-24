@@ -267,8 +267,6 @@ function planFilm(s: Scenario, path: Planned, flight: FlightState): Film {
 export interface OtherNow {
   callsign: string
   flight: FlightState
-  /** The step of the last thing they said. */
-  lastStep?: string
   detour?: Detour['path']
   /** In the circuit: it has a place there, and others may follow it. */
   laps?: true
@@ -300,7 +298,7 @@ export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = []
     const film = filmOf(s)
     const at = t + startOf(s, other)
     film.upTo(at)
-    return { callsign: other.callsign.short, flight: between(film.states, at), lastStep: film.calls.findLast((x) => x.t <= at)?.step, laps: true }
+    return { callsign: other.callsign.short, flight: between(film.states, at), laps: true }
   })
   const elsewhere = [...new Set(detours.map((x) => x.callsign))].flatMap((callsign): OtherNow[] => {
     const detour = detourAt(callsign, t, detours)
@@ -311,7 +309,7 @@ export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = []
     const flight = between(film.states, at)
     if (gone(s, detour, flight)) return []
     const { path } = detour
-    return [{ callsign, flight, detour: path, ...((path === 'goAround' || path === 'lap' || path === 'delay') && { laps: true, lastStep: film.calls.findLast((x) => x.t <= at)?.step }) }]
+    return [{ callsign, flight, detour: path, ...((path === 'goAround' || path === 'lap' || path === 'delay') && { laps: true }) }]
   })
   const helicopter = helicopterAt(s, t)
   return [...lapping, ...elsewhere, ...(helicopter ? [{ callsign: s.helicopter!.callsign.short, flight: helicopter, helicopter: true } as const] : [])]

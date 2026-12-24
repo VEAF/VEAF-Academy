@@ -105,7 +105,7 @@
       ],
       "radioAt": "midDownwind",
       "calls": [
-        { "opens": "downwindJoined", "ahead": "nearDownwind", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du virage en vent arrière (à 30° près), jusqu'au travers du seuil. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
+        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
         { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
@@ -145,7 +145,7 @@
       ],
       "radioAt": "baseEstablished",
       "calls": [
-        { "opens": "baseJoined", "ahead": "baseStarted", "closes": { "at": "finalTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès le virage en base, jusqu'au dernier virage." } },
+        { "opens": "baseLevel", "closes": { "at": "finalTurn" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au dernier virage." } },
         { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
@@ -166,7 +166,7 @@
       ],
       "radioAt": "finalEstablished",
       "calls": [
-        { "opens": "finalRollOut", "ahead": "nearFinal", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès la sortie du dernier virage (à 30° près), jusqu'à 200 ft du sol. Le message est accepté 15 secondes plus tôt, mais jamais avant le dernier virage." } },
+        { "opens": "finalLevel", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, à 200 ft du sol." } },
         { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },

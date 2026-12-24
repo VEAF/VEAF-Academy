@@ -24,7 +24,8 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${a.name} : décrochage volets sortis, ${a.stallLandingKt.value} kt`, ref: a.stallLandingKt.ref },
     { about: `${a.name} : vitesses maximales des volets`, ref: a.flapLimits.ref },
     { about: `${a.name} : train d'atterrissage`, ref: a.gear.ref },
-    { about: `${a.name} : inclinaison en virage, ${a.bankDeg.value}°`, ref: a.bankDeg.ref },
+    { about: `${a.name} : inclinaison en virage de base et de finale, ${a.bankDeg.value}°`, ref: a.bankDeg.ref },
+    { about: `${a.name} : inclinaison dans les virages rapides du circuit, ${a.circuitBankDeg.value}°`, ref: a.circuitBankDeg.ref },
     ...Object.entries(a.phases).map(([name, phase]) => ({
       about: `${a.name} : ${phaseLabels[name as keyof typeof phaseLabels]}, ${phase.value.speedKt} kt, volets ${flapsName(a, phase.value.flapsDeg) ?? `${phase.value.flapsDeg}°`}`,
       ref: phase.ref,

@@ -1,11 +1,14 @@
-import type { EventName } from '../data/schema'
+import type { EventName, ExerciseStep } from '../data/schema'
 import { AIR_KT_S, BRAKE_KT_S, flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { onAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { atInitial, atInitialDescent, atEntry, DESCENT_S, entryTime, fromField, INITIAL_ASIDE_M, pointAhead } from './arrival'
+import { crosswindM, TURNS_BELOW_FT } from './crosswind'
 import { inCircuit, phaseOf, places, turnsAtM, type Scenario } from './scenario'
 
-/** Rolling out of the turn: a pilot already calls this leg. */
+/** Rolling out of the turn. */
 const JOINING_DEG = 30
+/** Out of the turn, with the last degrees left: a pilot calls this leg. */
+const CALLING_DEG = 10
 /** On the final, the aircraft comes down only once it is closer to its heading. */
 const LANDING_DEG = 15
 /** The usual slope of a final. */
@@ -14,7 +17,7 @@ const SLOPE_DEG = 3
 export const slopeHeightFt = (along: number) => ((TOUCHDOWN_M - along) * Math.tan((SLOPE_DEG * Math.PI) / 180)) / FT_TO_M
 /** Out of the downwind leg by that much: the turn to the base leg has begun. */
 const TURNING_DEG = 15
-/** A pilot calls the base leg while reaching the turn. */
+/** A break or a last turn is called while reaching it. */
 const NEAR_BASE_S = 5
 
 /** The pilot judges the place this long before the descent, or as soon as the wide turn begins: time to look, then to talk. */
@@ -23,8 +26,6 @@ const JUDGE_S = 45
 const AHEAD_S = 75
 /** A message about a place is right that long before the place, but never on the leg before. */
 const SOON_S = 15
-/** A pilot calls the downwind leg while rolling out onto it. */
-const NEAR_ENTRY_S = SOON_S
 /** Almost above the airfield: from this height, the pilot already sees the windsock. */
 const OVER_FIELD_M = 2500
 /** A pilot who leaves calls while reaching the limit of the control zone. */
@@ -49,15 +50,13 @@ const soonM = ({ speedKt }: FlightState) => speedKt * KT_TO_MS * SOON_S
 /** In one step of the simulation. Slower than that, the aircraft only corrects its heading. */
 const TURNS_DEG = 0.1
 
-/** The aircraft cannot be there in that time, whatever its turn: a cheap answer, before flying in advance. */
-function tooFar(s: Scenario, state: FlightState, orders: Orders, event: 'downwindJoined' | 'finalRollOut' | 'initial'): boolean {
-  if (event === 'downwindJoined' || state.onGround) return false
-  const fastestKt = Math.max(state.speedKt, orders.speedKt)
+/** The aircraft cannot be at the initial point in that time, whatever its turn: a cheap answer, before flying in advance. */
+function tooFar(s: Scenario, state: FlightState, orders: Orders): boolean {
+  if (state.onGround) return false
   // One second more than the time to look at.
-  const reachM = (fastestKt + s.world.wind.kt) * KT_TO_MS * (SOON_S + 1)
+  const reachM = (Math.max(state.speedKt, orders.speedKt) + s.world.wind.kt) * KT_TO_MS * (SOON_S + 1)
   const { along, out } = inCircuit(s, state)
-  const [before, aside] = event === 'initial' ? [s.initialM, INITIAL_ASIDE_M] : [Infinity, rollOutM(s, fastestKt)]
-  return along > reachM || along < -before - reachM || Math.abs(out) > aside + reachM
+  return along > reachM || along < -s.initialM - reachM || Math.abs(out) > INITIAL_ASIDE_M + reachM
 }
 
 /** The last flight in advance with these orders that led nowhere: where the aircraft is one step later, and where it stopped. */
@@ -79,14 +78,14 @@ function happensSoon(s: Scenario, state: FlightState, orders: Orders, event: Eve
   return false
 }
 
-/** In the turn to this leg, and about to roll out onto it. At the very beginning of the turn, the aircraft is still on the leg before. */
-function joinsSoon(s: Scenario, state: FlightState, orders: Orders, fromRunwayDeg: number, event: 'downwindJoined' | 'finalRollOut' | 'initial'): boolean {
-  if (!onLeg(s, state, fromRunwayDeg, 90 - TURNING_DEG)) return false
-  if (tooFar(s, state, orders, event)) return false
+/** In the turn to the runway line, and about to be at the initial point. At the very beginning of the turn, the aircraft is still on its way there. */
+function atInitialSoon(s: Scenario, state: FlightState, orders: Orders): boolean {
+  if (!onLeg(s, state, 0, 90 - TURNING_DEG)) return false
+  if (tooFar(s, state, orders)) return false
   // An arrival may come at any angle: the turn has begun, or is over.
-  if (!onLeg(s, state, fromRunwayDeg, LANDING_DEG) && Math.abs(turnTo(state.headingDeg, fly(state, orders, s.world).headingDeg)) < TURNS_DEG) return false
+  if (!onLeg(s, state, 0, LANDING_DEG) && Math.abs(turnTo(state.headingDeg, fly(state, orders, s.world).headingDeg)) < TURNS_DEG) return false
   // How a turn ends depends on the wind: flown in advance, it is known.
-  return happensSoon(s, state, orders, event)
+  return happensSoon(s, state, orders, 'initial')
 }
 
 function arrivalOf(s: Scenario) {
@@ -103,15 +102,15 @@ function outOfZone(s: Scenario, state: FlightState, inS = 0): boolean {
 }
 
 /** Room needed to turn onto a line, matching how the flight model joins it. */
-export const lead = (s: Scenario, state: FlightState) => 1.6 * turnRadius(state.speedKt, s.world.performance.bankDeg)
+export const lead = (state: FlightState, bankDeg: number) => 1.6 * turnRadius(state.speedKt, bankDeg)
 
 const stoppedAt = (state: FlightState, place: Point) =>
   state.onGround && state.speedKt < 0.5 && Math.hypot(state.x - place.x, state.y - place.y) < 5
 
 /** In the middle of a 360, the aircraft goes through every heading: it is on none of the legs. */
 const legEvents: readonly EventName[] = [
-  'crosswindEstablished', 'downwindTurn', 'nearDownwind', 'downwindJoined', 'midDownwind', 'abeamThreshold', 'nearBase', 'baseTurn', 'baseStarted', 'baseJoined',
-  'baseEstablished', 'finalTurn', 'nearFinal', 'finalRollOut',
+  'crosswindEstablished', 'downwindTurn', 'downwindJoined', 'downwindLevel', 'midDownwind', 'abeamThreshold', 'nearBase', 'baseTurn', 'baseStarted', 'baseLevel',
+  'baseEstablished', 'finalTurn', 'finalRollOut', 'finalLevel',
 ]
 
 /** From the order itself: the turn has not begun yet at that very instant. */
@@ -147,6 +146,14 @@ const toLastExit = (s: Scenario, state: FlightState) => onAxis(s.world.runway, p
 const taxiBrakingM = (s: Scenario, { speedKt }: FlightState) =>
   (Math.max(speedKt ** 2 - (s.exercise.ground?.value.taxiKt ?? 0) ** 2, 0) / (2 * BRAKE_KT_S)) * KT_TO_MS
 
+/** The legs called once out of the turn, seen from the runway heading. */
+const CALLED: Partial<Record<EventName, number>> = { downwindLevel: 180, baseLevel: 270, finalLevel: 0 }
+/** Is the aircraft in the turn to the leg that this step announces? */
+export function isTurningTo(s: Scenario, { calls }: ExerciseStep, state: FlightState): boolean {
+  const deg = CALLED[calls?.[0]?.opens ?? 'now']
+  return deg !== undefined && !state.onGround && onLeg(s, state, deg, 90 - TURNING_DEG) && !onLeg(s, state, deg, CALLING_DEG)
+}
+
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
   if (inFullTurn(state, orders) && legEvents.includes(event)) return false
@@ -175,16 +182,16 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'fullTurnHalf':
       return orders.lateral.mode === 'fullTurn' && state.turning?.sinceT === orders.lateral.sinceT && state.turning.turnedDeg >= 180
     case 'crosswindTurn':
-      // Past the end of the runway and less than 300 ft below the circuit (FAA AFH, chapter 8).
-      return along > s.runwayLengthM && state.altitudeFt >= s.patternAltitudeFt - 300
+      return along > s.runwayLengthM && state.altitudeFt >= s.patternAltitudeFt - TURNS_BELOW_FT && along >= crosswindM(s)
     case 'crosswindEstablished':
       return onLeg(s, state, 90)
     case 'downwindTurn':
-      return onLeg(s, state, 90) && out >= s.spacingM - lead(s, state)
-    case 'nearDownwind':
-      return joinsSoon(s, state, orders, 180, 'downwindJoined')
+      return onLeg(s, state, 90) && out >= s.spacingM - lead(state, s.aircraft.circuitBankDeg.value)
     case 'downwindJoined':
       return onLeg(s, state, 180, JOINING_DEG)
+    case 'downwindLevel':
+      // An arrival first ends its wide turn.
+      return orders.lateral.mode !== 'orbit' && onLeg(s, state, 180, CALLING_DEG) && out > s.spacingM / 2
     case 'midDownwind':
       return onLeg(s, state, 180, LANDING_DEG) && along <= s.runwayLengthM / 2
     case 'abeamThreshold':
@@ -203,16 +210,16 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       const turned = turnTo(s.world.runway.deg + 180, state.headingDeg) * s.circuitSign
       return along < 0 && turned >= TURNING_DEG && turned <= 90 + TURNING_DEG
     }
-    case 'baseJoined':
-      return onLeg(s, state, 270, JOINING_DEG)
+    case 'baseLevel':
+      return onLeg(s, state, 270, CALLING_DEG) && along < 0
     case 'baseEstablished':
       return onLeg(s, state, 270)
     case 'finalTurn':
-      return onLeg(s, state, 270) && along < 0 && out <= lead(s, state)
-    case 'nearFinal':
-      return joinsSoon(s, state, orders, 0, 'finalRollOut')
+      return onLeg(s, state, 270) && along < 0 && out <= lead(state, s.world.performance.bankDeg)
     case 'finalRollOut':
       return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < rollOutM(s, state.speedKt)
+    case 'finalLevel':
+      return onLeg(s, state, 0, CALLING_DEG) && along < 0 && Math.abs(out) < rollOutM(s, state.speedKt)
     case 'descentPoint':
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && Math.abs(out) < 100 &&
         height >= slopeHeightFt(along)
@@ -262,8 +269,6 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return toEntry <= DESCENT_S + JUDGE_S
     case 'entryDescent':
       return toEntry <= DESCENT_S
-    case 'nearEntry':
-      return toEntry <= NEAR_ENTRY_S || reached(s, state, orders, 'downwindEntry')
     case 'downwindEntry':
       if (orders.lateral.mode === 'orbit') return atEntry(s, state, orders.lateral)
       return onLeg(s, state, 180, JOINING_DEG) && out > s.spacingM / 2
@@ -276,7 +281,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'initialDescent':
       return atInitialDescent(s, state, orders)
     case 'nearInitial':
-      return joinsSoon(s, state, orders, 0, 'initial')
+      return atInitialSoon(s, state, orders)
     case 'initial':
       return atInitial(s, state)
     case 'breakPoint':

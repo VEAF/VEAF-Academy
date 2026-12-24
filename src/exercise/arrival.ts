@@ -38,7 +38,7 @@ export function bearingFromField(s: Scenario, p: Point): number {
 }
 
 /** The downwind leg begins at least this far past the end of the runway, for an arrival. */
-const ENTRY_PAST_M = 2000
+const ENTRY_PAST_M = 2600
 /** The entry may move away by such steps, up to that many, to leave the pilot enough time. */
 const FURTHER_M = 250
 const FURTHER_MOST = 15

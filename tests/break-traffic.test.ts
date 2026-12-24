@@ -45,8 +45,8 @@ function legOfPilot(s: Scenario, x: LiveSession): string | undefined {
 describe('a break with somebody in the circuit', () => {
   // The other aircraft is before one of its calls, at several moments: some have the place free, others wait.
   const cases = ['07', '25'].flatMap((runway, r) => directions.flatMap((from, d) => [0, 1, 2].map((call): Case => [runway, from, (d + call) % 2 ? 5 : 15, call, [5, 30, 55, 80][(d + call + r) % 4]!])))
-  // These two cannot wait long enough inside the control zone.
-  cases.push(['25', 'south', 15, 0, 55], ['25', 'east', 15, 2, 55])
+  // This one cannot wait long enough inside the control zone.
+  cases.push(['25', 'south', 15, 0, 45])
   const seen = { atOnce: 0, waited: 0, around: 0 }
 
   it.each(cases)('has one aircraft on each leg: runway %s, from %s, wind %i kt, call %i in %i s', (...of) => {
@@ -117,7 +117,7 @@ describe('a break with somebody in the circuit', () => {
     expect([...at.keys()]).not.toContain('back-to-initial')
   })
   it('comes back to the initial point when the place cannot be free before the end of the control zone', () => {
-    const at = flySteps(flight(['25', 'east', 15, 2, 55]))
+    const at = flySteps(flight(['25', 'south', 15, 0, 45]))
     expect(at.get('back-to-initial')).toBeGreaterThan(5000)
     expect(at.get('back-to-initial')).toBeLessThan(6000)
     expect([...at.keys()].indexOf('break')).toBeGreaterThan([...at.keys()].indexOf('back-to-initial'))
@@ -125,7 +125,7 @@ describe('a break with somebody in the circuit', () => {
 
   const flights = ['07', '25'].flatMap((runway, r) => ([1, 3] as const).flatMap((wingmen) => directions.map((from, d) => [wingmen, runway, from, d % 2 ? 5 : 15, (d + r) % 3, [5, 30, 55, 80][(d + wingmen) % 4]!] as const)))
   // The other one is on its base leg when the leader is above the threshold.
-  const TAKEN = [3, '07', 'south', 15, 2, 30] as const
+  const TAKEN = [3, '07', 'south', 15, 2, 15] as const
   let around = 0
   it.each([...flights, TAKEN])('lets a flight pass: %i wingmen, runway %s, from %s, wind %i kt, call %i in %i s', (wingmen, ...of) => {
     const s = flight([...of], wingmen)
@@ -162,7 +162,7 @@ describe('a break with somebody in the circuit', () => {
   })
   it('brings a flight back to the initial point when the place is taken, step by step too', () => {
     expect(around).toBeGreaterThan(0)
-    const at = flySteps(flight(['07', 'south', 15, 1, 30], 3))
+    const at = flySteps(flight(['07', 'south', 15, 2, 15], 3))
     expect(at.get('back-to-initial')).toBeLessThan(100)
     expect([...at.keys()]).toContain('runway-clear')
   })

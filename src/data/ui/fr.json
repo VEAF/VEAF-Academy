@@ -92,6 +92,7 @@
     "heard": "Vous avez entendu : « {text} »",
     "overWhy": "Deux voix en même temps : personne ne comprend. Attendez la fin du message, puis passez le vôtre.",
     "earlyWhy": "Le message est bon, mais ce n'est pas le moment.",
+    "turningWhy": "Vous virez encore. Annoncez-vous une fois {where}.",
     "lateWhy": "Vous n'avez pas passé ce message à temps.",
     "stillTime": "Vous pouvez encore le passer.",
     "missing": "Il manque : {roles}.",

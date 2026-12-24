@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { lineOf, rightMessages, type Fault } from '../exercise/live'
 import { closestIsBest, lineAt } from '../exercise/direction'
+import { isTurningTo } from '../exercise/events'
 import { busyWhy } from '../exercise/spacing'
 import { needlessWhy, rightReply, whySlip } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
@@ -39,7 +40,8 @@ const mistakes = computed(() => {
   if (slip) return [format(ui.faults.heard, { text: slip.heard }), ...(message?.problems?.whys ?? []), whySlip(props.scenario, slip)]
   if (!line.value || !id) return []
   const when = props.scenario.interpolate(line.value.when)
-  if (kind === 'early') return [ui.faults.earlyWhy, when]
+  const { once } = line.value
+  if (kind === 'early') return [once && isTurningTo(props.scenario, props.scenario.exercise.steps[id.step]!, props.fault.flight) ? format(ui.faults.turningWhy, { where: once }) : ui.faults.earlyWhy, when]
   if (kind === 'late') return [ui.faults.lateWhy, when]
   if (kind === 'busy') {
     const { blocker } = props.fault

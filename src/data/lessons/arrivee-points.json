@@ -1,0 +1,81 @@
+{
+  "id": "arrivee-points",
+  "order": 4,
+  "group": "alone",
+  "exercise": "auto-information",
+  "title": "L'arrivée par les points de report",
+  "summary": "Vous lisez la carte, vous choisissez votre point d'entrée, puis vous dites comment vous rejoignez le circuit.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "south",
+    "points": true,
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    }
+  },
+  "stopsEarly": true,
+  "anySize": true,
+  "announces": {
+    "entry-point": "arrive"
+  },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "entry-point"
+      ],
+      "cards": {}
+    },
+    "tour-kobuleti": {
+      "through": [
+        "arrival"
+      ],
+      "cards": {
+        "arrival:1": "entry-point"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Choisir son point d'entrée",
+      "step": "entry-point",
+      "at": "call",
+      "mark": "point",
+      "gist": "La piste en service vous donne votre point d'entrée.",
+      "doing": "Vous cherchez la piste en service dans la météo, ou dans les messages des autres avions. Vous choisissez sur la carte un point d'entrée de cette piste, et vous l'annoncez avec votre direction.",
+      "why": "Deux points mènent à chaque piste : prenez le plus proche de votre route. Les autres savent ensuite par où vous venez.",
+      "note": "Si rien ne vous donne la piste, prenez le point le plus proche. Vous passerez ensuite verticale terrain, pour voir la manche à air.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Points et routes : carte VAC de Kobuleti dans DCS. Le point le plus proche : demande de la VEAF. Phrase composée pour l'exercice."
+      }
+    },
+    {
+      "title": "Au point d'entrée",
+      "step": "to-point",
+      "at": "call",
+      "mark": "point",
+      "gist": "Vous êtes au point, et vous dites comment vous rejoignez le circuit.",
+      "doing": "Vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, le début de vent arrière.",
+      "why": "Vous allez entrer dans la zone. Les autres savent maintenant où vous chercher.",
+      "note": "D'autres entrées sont possibles, comme la finale ou la verticale terrain. La suite du vol est dans la leçon précédente.",
+      "withWingmen": {
+        "1": {
+          "note": "À deux, vous pouvez aussi rejoindre l'initial, pour un break."
+        },
+        "3": {
+          "doing": "Vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, l'initial, pour un break.",
+          "note": "À quatre, il faut un break. Sans break, deux avions au plus se posent ensemble."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase composée pour l'exercice, à partir de « au point d'entrée Sud », donnée par la VEAF. Vitesse : choix de l'exercice. Un break à quatre : la VEAF limite un atterrissage à deux avions."
+      }
+    }
+  ]
+}

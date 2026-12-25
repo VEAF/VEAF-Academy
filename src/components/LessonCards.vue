@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { LessonCard as Card } from '../exercise/lesson'
+import type { Transmission } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import type { Point } from '../sim/geo'
 import { clamp } from '../sim/geo'
@@ -22,7 +23,7 @@ const props = defineProps<{
   apart?: boolean
   example?: string
 }>()
-const emit = defineEmits<{ listen: [card: Card]; review: [card: Card] }>()
+const emit = defineEmits<{ listen: [said: Transmission]; review: [card: Card] }>()
 
 const top = ref(props.now)
 const turned = ref(false)
@@ -110,7 +111,7 @@ const pile = computed(() => props.cards.map((card, i) => ({ card, i, depth: top.
       <div v-for="{ card, i, depth } in pile" :key="i" class="place" :class="{ landing: landing === i, under: depth > 0 }" :style="{ '--depth': depth, '--side': i % 2 ? 1 : -1, zIndex: UNDER - depth }" :inert="depth > 0">
         <LessonCard
           :scenario="scenario" :card="card" :n="i + 1" :circuit="circuit" :marked="marks[i]!" :here="apart || (explaining && now === i)" :example="example" :turned="depth === 0 && turned" class="h-full"
-          @update:turned="turn" @listen="emit('listen', card)" @review="emit('review', card)"
+          @update:turned="turn" @listen="emit('listen', $event)" @review="emit('review', card)"
         />
       </div>
     </div>

@@ -103,7 +103,7 @@ La feuille de route de la VEAF, du 2026-12-24 :
    - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
    - la reconnaissance vocale pour la radio.
 
-Le départ et l'arrivée avec contrôle sont faits, sans leçon : voir « Le départ et l'arrivée avec la tour ».
+Le départ et l'arrivée avec contrôle sont faits, avec leurs leçons : voir « Le départ et l'arrivée avec la tour ».
 
 Prévu aussi, sans place dans cette feuille de route :
 
@@ -254,12 +254,18 @@ Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
-- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, le circuit est masqué : il donnerait la piste en service.
+- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain.
+  - Tant que le pilote cherche la piste, au parking et au roulage aussi, la carte montre un circuit neutre (demande de la VEAF).
+    À Kobuleti, le circuit est du même côté pour les deux pistes : seuls les noms des branches et la longueur du tracé donneraient la piste.
+    Le circuit neutre est donc aussi long des deux côtés de la piste, et sans nom de branche.
+    Le cadrage de la carte suit ce circuit neutre.
+  - Avec une tour, le circuit reste masqué : le côté dépend de la piste ou du point d'entrée, et c'est la tour qui les donne.
 - **La coche « Circuit affiché »** fait toujours ce qu'elle dit (demande de la VEAF du 2026-12-24, `useCircuit.ts`).
-  - Pendant un exercice, elle se décoche seule quand le circuit donnerait la piste, et une phrase dit pourquoi.
+  - Avec le circuit neutre, elle reste au choix du pilote, en examen blanc aussi. Une phrase dit quand les noms des branches apparaîtront.
+  - Quand le circuit est masqué, elle se décoche seule, et une phrase dit pourquoi.
     Le pilote peut la recocher : le circuit s'affiche alors.
     Elle se recoche quand la piste est connue, sauf si le pilote l'avait décochée.
-  - En examen blanc, elle est grisée tant que la piste n'est pas trouvée.
+  - En examen blanc, elle est décochée au début. Elle est grisée tant que le circuit est masqué.
     Ensuite, le pilote peut la cocher ; elle est décochée au départ.
   - En leçon, l'app ne la change jamais.
 - **Circuit sur la carte** : un rectangle aux coins légèrement arrondis, comme sur une carte VAC (demande de la VEAF).
@@ -395,7 +401,20 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
 - **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. La VEAF a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
 - **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 10 NM.
+- **La limite d'altitude des arrivées et des départs** change avec le terrain.
+  À Kobuleti, elle vient de la carte VAC : 2 000 ft MSL.
+  À Kutaisi, elle vient de l'AIP, et la tour la donne au départ : 1 500 ft MSL.
+  Un texte qui donne cette limite nomme le terrain.
+- **Au départ, sans carte ou sans précision**, on monte à 2 000 ft au-dessus du circuit : règle de la VEAF, aucun texte trouvé pour le départ.
+  Le circuit standard est à 1 000 ft au-dessus du sol.
+  Cela donne 3 000 ft MSL sur un terrain au niveau de la mer, et plus sur un terrain haut.
+  Une fiche par leçon de départ rappelle cette règle.
+  Deux règles voisines concernent la verticale à l'arrivée.
+  En France, elle se fait « au-dessus du plus haut des circuits », avec 500 ft au moins en pratique ([aeroVFR](https://aerovfr.com/2019/09/circulation-aerienne-autour-des-aerodromes), sur l'arrêté du 12 juillet 2019).
+  Au Royaume-Uni, elle se fait à 2 000 ft au-dessus du terrain (CAA, CAP 413).
 - **À l'arrivée**, le passage verticale terrain reste à 3 000 ft MSL, décision de la VEAF. Il passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
+  Les données l'écrivent déjà par rapport au circuit : `overheadFt`, 2 000 ft au-dessus. Un terrain haut aura donc une verticale plus haute, sans changer le code.
+  Par les points de report, elle se calcule depuis le plafond de la zone : 500 ft au-dessus.
 - **Un break après la verticale terrain** : l'avion garde son altitude pendant le détour, puis descend vers l'initial (demande de la VEAF). L'altitude à l'initial est l'objectif : 1 500 ft MSL. La descente se fait à 2 500 ft/min, une valeur à valider. Partir de l'entrée de la zone demanderait environ 4 100 ft/min. Elle commence donc 49 secondes avant l'initial, soit 1,5 NM avant la zone en 07. Le simulateur mesure 1 500 à 1 506 ft à l'initial.
 - **Un break en arrivée directe** (demande de la VEAF) : 3 000 ft MSL jusqu'aux abords de la zone, 2 000 ft à l'entrée, puis 1 500 ft à l'initial. L'avion descend à 2 000 ft/min, une valeur à valider. L'app calcule le début de la descente pour chaque direction et chaque piste. Le simulateur mesure un départ entre 6,7 et 7,6 NM du terrain, 1 862 à 1 965 ft à l'entrée, et 1 500 à 1 506 ft à l'initial. De l'est vers la 07, et de l'ouest vers la 25, l'avion survole d'abord un coin de la zone, au-dessus de son plafond.
 - **Les autres arrivées directes**, en finale, en base et en début de vent arrière, entrent dans la zone à 2 000 ft au plus, à 20 ft près.
@@ -444,7 +463,15 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
-- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms sont masqués. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
+- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit est neutre et sans nom de branche. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
+  - Elle est dessinée à côté du milieu de la piste, rouge et blanche, avec son nom.
+    Elle a la même taille à l'écran à tous les zooms, et ne passe jamais sur la piste.
+    La grande ouverture est face au vent, la pointe va du côté où va le vent.
+  - Sa place est en face du parking principal (`windsock` du terrain).
+    C'est un choix à valider : la vraie place dans DCS n'est pas relevée.
+    Elle ne dépend pas de la piste en service.
+  - Quand elle apparaît, un cercle attire l'œil pendant 6 secondes, sauf en examen blanc.
+    Si le système demande moins de mouvement, le cercle ne bouge pas.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, sans numéro. Deux appareils présents ne portent jamais le même nom. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
 - **La place dans le circuit** (demande de la VEAF) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal » si un avion est devant lui, en vent arrière ou en base. En base, il dit « numéro 2 » si un avion est devant lui, en base ou en finale ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
@@ -747,6 +774,14 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **« Point de sortie »**, au départ, suit le même modèle : à valider.
 - **Les quatre points** sont toujours dans la liste. Un point qui sert l'autre piste est une erreur expliquée.
 - **Sans la météo ni les autres avions**, rien ne donne la piste : les quatre points conviennent. L'app conseille le plus proche, dans le bloc météo et après une erreur, mais pas en examen blanc. Le pilote passe ensuite verticale terrain, pour voir la manche à air.
+- **Le point d'entrée habituel** est le plus proche de la route du pilote (demande de la VEAF), parmi les deux qui mènent à la piste en service.
+  L'app compte la longueur du trajet qui contourne la zone.
+  C'est le point que l'app montre, nomme et rejoint, en leçon et quand le pilote ne dit rien.
+  - L'autre point qui mène à la même piste reste juste.
+    À partir de 1 NM d'écart, l'app dit seulement quel point était plus près.
+    Ce n'est pas une faute, et le bilan ne le compte pas.
+    En examen blanc, elle ne dit rien.
+  - Au départ, les deux points de sortie se valent : le pilote va où il veut.
 - **L'altitude** : 2 000 ft MSL au plus, comme sur la carte. Seule la verticale terrain se fait à 3 000 ft MSL, au-dessus du plafond de la zone (décision de la VEAF). L'avion y reste s'il fait ensuite un break, et descend vers l'initial.
 - **Le trajet d'arrivée** commence à 13 NM, et non à 10 : le point East est à 6,6 NM du terrain. À 13 NM, le pilote a encore 70 secondes au moins entre le départ et le message au point. À 12 NM, il n'aurait plus la minute prévue pour le premier message. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 220 kt dès le point : de là, il ne reste que 7 NM.
 - **Après le point**, il vole comme les autres arrivées, sauf pour un break.
@@ -1034,22 +1069,42 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   Vol fini, « Voir toute la leçon » ouvre la leçon à cette fiche, avec les fiches précédentes dans la pile.
   En examen blanc, il n'y a rien avant le bilan.
 - À la pause d'un exercice en temps réel, les fiches de la leçon s'affichent.
-  La première est celle de l'étape en cours, ou la plus proche avant elle.
+  La première est celle du message à dire maintenant.
+  Si rien n'est à dire, c'est celle de l'étape en cours, ou la plus proche avant elle.
+  Avec la tour, c'est alors celle du dernier message dit : chaque réponse change ce qui est autorisé, et une fiche ne revient pas en arrière.
 - Sans leçon ou sans fiche pour ce cas, il n'y a ni lien ni fiches.
 - Depuis un exercice, la leçon s'adapte au vol du pilote : météo, piste, avion, indicatif et direction d'arrivée.
-  Sa forme ne change pas : le break reste à quatre, l'arrivée passe par la verticale, et il n'y a pas d'autre avion.
+  Il n'y a pas d'autre avion.
+  - Le départ en patrouille et l'arrivée par les points de report prennent aussi le nombre d'avions du pilote (`anySize`).
+    À deux, le départ prend aussi sa façon de décoller, « à 5 secondes » ou « ensemble ».
+    Les phrases qui changent avec le nombre d'ailiers sont dans la fiche (`withWingmen`).
+    À quatre, le leader rejoint l'initial pour un break, et la fiche le dit.
+  - Les autres leçons gardent leur forme : le break reste à quatre, et l'arrivée par la verticale se fait avec un seul avion.
+    Si le pilote a un autre nombre d'avions, la fiche l'écrit : « Exemple de la leçon, à quatre avions ».
   - Tant que le pilote ne connaît pas la piste en service, la leçon adaptée la donnerait.
     Les fiches gardent alors l'exemple de la leçon, et l'écrivent : « Exemple de la leçon, piste 07 ».
-  - Un vol avec la tour garde toujours l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
+  - Une leçon sans tour, lue depuis un vol avec la tour, garde l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
+  - À Kobuleti avec un contrôleur, les fiches de la tour gardent leur exemple de Kutaisi, et l'écrivent.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée par la verticale terrain et le break à quatre.
+- Il y a neuf leçons, dans l'ordre où un débutant les suit.
+  L'accueil les numérote, les range en trois groupes, et marque la première « Commencez par ici ».
+
+| Groupe | Leçons |
+|---|---|
+| D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
+| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. L'arrivée |
+| Enfin en patrouille (Kobuleti) | 8. Le départ, à quatre. 9. Le break à quatre |
+
+- **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
+  Un test échoue si un message n'en a pas.
+  Seule exception : la réponse à l'erreur d'un autre avion n'est pas un message d'une étape, et n'a pas de fiche.
+- **Une fiche n'écrit ni le nom ni la vitesse d'un appareil** : ils viennent de la fiche de l'avion.
 - Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
 - On s'annonce une fois établi sur la branche.
   Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage, et la fiche dit de finir le virage avant de parler.
-- Les leçons avec la tour font partie du MVP (voir « Ensuite »).
-  Le fan break aura sa propre leçon, juste après.
+- Le fan break aura sa propre leçon, juste après le MVP.
 
 ### La leçon : comment c'est fait
 
@@ -1070,6 +1125,10 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Le point d'attente** a son propre dessin (`HoldingPointPicture.vue`), demandé par la VEAF le 2026-12-24.
   Il montre la ligne jaune et les panneaux selon l'annexe 14 de l'OACI.
   C'est un exemple général : il ne montre pas Kobuleti.
+- **La manche à air** a aussi son dessin (`WindsockPicture.vue`), sur la fiche « Verticale terrain ».
+  Le vent entre par la grande ouverture, et on se pose de la pointe vers l'ouverture.
+  Le dessin ne donne ni le vent ni la piste du vol.
+  Pendant cette pause, le schéma entoure la manche à air et l'avion.
 - **Un silence** suit la première annonce au parking (`quietS`, 5 secondes) : un contrôleur est peut-être en service.
 - **La face cachée d'une fiche** n'est ni lue ni atteignable au clavier.
   Si le système demande moins de mouvement, la fiche change de face sans tourner.
@@ -1094,8 +1153,21 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **La vitesse** se règle à ×1, ×5 ou ×10.
   Avec les voix, une phrase passe toujours en entier, à ×1.
   Sans les voix, le message va tout de suite dans le journal, et le vol garde sa vitesse (demande de la VEAF du 2026-12-24).
-- **Les trois vols** se font en piste 07, avec un vent du 080° à 8 kt, sans autre avion.
-  Les deux arrivées viennent du sud, à 3 000 ft MSL.
+- **Les vols** se font en piste 07, sans autre avion.
+  Le vent vient du 080° à 8 kt à Kobuleti, et du 070° à 8 kt à Kutaisi.
+  Pour le départ en patrouille, il vient du 100° à 12 kt : les impairs sont alors à gauche.
+  Les arrivées viennent du sud à Kobuleti, et du nord à Kutaisi, par OQIZO.
+- **Les points de report** ont une leçon courte (`stopsEarly`) : deux fiches, « Choisir son point d'entrée » et « Au point d'entrée ».
+  Elle s'arrête après le deuxième message, car la suite est celle de l'arrivée par la verticale terrain.
+  L'image montre les deux points qui mènent à la piste, avec un cercle sur le plus proche de la route.
+- **Avec la tour**, une étape contient plusieurs messages.
+  Une pause dit lequel elle explique (`message`), et la fiche montre l'échange entier, avec la phrase de la tour.
+  Le collationnement d'une autorisation se dit avant d'entrer dans l'étape suivante : la pause aussi tombe avant.
+- **L'attente au point** : dans la leçon 7, la tour fait toujours attendre, pour montrer ce cas.
+  La fiche « Entrer dans la zone » dit que la tour laisse souvent entrer tout de suite.
+- **Le briefing décollage** n'est pas un message de l'exercice : la fiche le donne à lire et à écouter (`briefing`), et rien n'est noté.
+  La vitesse de rotation vient de la fiche de l'avion, le nombre d'avions vient de la patrouille.
+  Le côté des impairs vient du vent, comme sur la piste.
 - **L'arrivée par la verticale terrain** cache la météo, sauf la manche à air : le pilote vient choisir la piste.
   La fiche dit aussi qu'on peut rejoindre directement le début de vent arrière si on connaît la piste.
   « À vous » garde la météo cachée.
@@ -1103,12 +1175,14 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **L'indicatif** est celui des réglages.
 - **La météo** se replie après la première pause, pour laisser la place aux explications.
 - **Du bilan à la leçon** : chaque leçon dit dans son fichier quels vols elle explique (`reviews`).
-  - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée ou la vent arrière.
+  - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée, la sortie ou la vent arrière.
     S'il convient à plusieurs leçons, la dernière de la liste l'emporte.
   - Une étape sans fiche dans cette leçon prend celle d'une autre leçon, si elle existe.
-  - Avec la tour, seules les étapes du vent arrière à l'atterrissage ont un lien.
-    Avant, les fiches disent autre chose que ce que la tour attend.
-  - Un départ n'a pas encore de leçon.
+  - « Airborne » a deux fiches : rester dans le circuit, ou partir.
+    La leçon du départ n'explique ce message que si le pilote est parti juste après (`onlyBefore`).
+  - Dans le bilan du mode pas à pas, chaque message raté d'une étape a son lien.
+  - Quand une étape contient plusieurs messages, chacun a sa fiche : `étape:2` désigne le deuxième.
+  - « Circuit blanc » et le 360 de retardement ont une phrase dans la fiche du break et dans celle de fin de vent arrière.
 - **À côté d'un exercice** : l'app vole la leçon d'avance pour dessiner les fiches, une seule fois par vol.
   Mesuré sur un PC de bureau : 0,1 seconde, et 0,2 pour le break à quatre.
   - Les textes ont été vérifiés avec le simulateur : les deux pistes, les quatre directions, un vent de 5 et de 15 kt.

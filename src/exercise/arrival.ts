@@ -191,25 +191,36 @@ function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
       const n = Math.ceil(m / LOOK_EVERY_M)
       return Array.from({ length: n + 1 }, (_, i) => i / (n || 1)).every((x) => !inside(zone, { x: start.x + (end.x - start.x) * x, y: start.y + (end.y - start.y) * x }))
     })
-  const length = (way: Point[]) => legs(way).reduce((sum, x) => sum + x.m, 0)
   const ways = [[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])].map((x) => [from, ...x, to])
-  return ways.filter(clear).toSorted((a, b) => length(a) - length(b))[0] ?? [from, to]
+  return ways.filter(clear).toSorted((a, b) => lengthOf(a) - lengthOf(b))[0] ?? [from, to]
 }
 
 /** Further than any flight goes before it turns back. */
 const AWAY_M = 60_000
 
-/** The first reporting point of the chart that serves the runway in use, for who names none. */
-export const usualPoint = ({ chart, airfield, runway }: Scenario, ways: 'entries' | 'exits') =>
-  chart?.points.find((x) => airfield.visualRoutes?.[ways].value.some((r) => r.point === x.name && r.runway === runway))
+/** The reporting points of the chart that serve the runway in use. */
+export const servingPoints = ({ chart, airfield, runway }: Scenario, ways: 'entries' | 'exits') =>
+  chart?.points.filter((x) => airfield.visualRoutes?.[ways].value.some((r) => r.point === x.name && r.runway === runway)) ?? []
 
-/** The way through this reporting point. `named`: the one the pilot announced. Another one, or nothing: the first one that serves the runway. */
+/** How far this reporting point is for an arrival, which goes around the control zone. */
+export const metresTo = ({ zone }: Scenario, { x, y }: Point, point: Point): number =>
+  lengthOf(zone ? aroundZone(zone.corners, { x, y }, point) : [{ x, y }, point])
+
+/** The way in that is the shortest from here, for who names none. */
+export function usualEntry(s: Scenario, from: Point) {
+  const points = servingPoints(s, 'entries').map((point) => ({ point, m: metresTo(s, from, point) }))
+  return points.toSorted((a, b) => a.m - b.m)[0]?.point
+}
+/** The first way out of the list: from the runway, the pilot goes where they want. */
+export const usualExit = (s: Scenario) => servingPoints(s, 'exits').at(0)
+
+/** The way through this reporting point. `named`: the one the pilot announced. Another one, or nothing: the usual one. */
 function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'exitPoint', named?: string): Point[] {
   const { chart, zone, airfield } = s
   const routes = airfield.visualRoutes?.[place === 'entryPoint' ? 'entries' : 'exits'].value ?? []
   if (!chart || !zone) throw new Error(`${airfield.id} has no reporting points`)
   const here = { x: state.x, y: state.y }
-  const point = s.gate ?? chart.points.find((x) => x.name === named) ?? usualPoint(s, place === 'entryPoint' ? 'entries' : 'exits')!
+  const point = s.gate ?? chart.points.find((x) => x.name === named) ?? (place === 'entryPoint' ? usualEntry(s, here) : usualExit(s))!
   if (place === 'entryPoint') return [...aroundZone(zone.corners, here, point), besideField(s, point)]
   // As on the chart: along the runway line, then the course to the point. The aircraft may already be past that corner.
   const turn = chart.exits[routes.findIndex((r) => r.point === point.name && r.runway === s.runway)]?.points[1]

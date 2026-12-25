@@ -1,0 +1,167 @@
+{
+  "id": "depart-tour",
+  "order": 6,
+  "group": "tower",
+  "exercise": "tour-de-piste",
+  "title": "Le départ avec la tour",
+  "summary": "À {airfield}, en {aircraft}. Vous demandez votre point de sortie, et vous quittez la fréquence avec l'accord de la tour.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "parking",
+    "gate": "OQIZO",
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "announces": {
+    "contact": "point"
+  },
+  "reviews": {
+    "tour-de-piste": {
+      "through": [
+        "to-exit"
+      ],
+      "cards": {}
+    }
+  },
+  "pauses": [
+    {
+      "title": "Appeler la tour",
+      "step": "contact",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous appelez la tour, et vous attendez sa réponse.",
+      "doing": "Vous dites qui vous appelez, puis votre indicatif. Vous ne roulez pas encore.",
+      "why": "Sur un terrain contrôlé, il faut l'accord de la tour pour rouler. Elle doit d'abord savoir qui lui parle.",
+      "note": "Vous pouvez aussi faire votre demande dans ce premier message.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45."
+      }
+    },
+    {
+      "title": "Dire par où vous sortez",
+      "step": "contact",
+      "at": "call",
+      "message": 2,
+      "mark": "parking",
+      "gist": "Vous dites par quel point vous voulez sortir.",
+      "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gate}, puis vous demandez le roulage.",
+      "why": "La tour sait ainsi où vous allez avant votre départ.",
+      "note": "Vous pouvez aussi donner la direction : « pour une sortie par {gateBy} ».",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase composée avec le manuel de phraséologie de la DGAC, p. 44 et 45. Point : AIP de Géorgie, AD 2.22."
+      }
+    },
+    {
+      "title": "Collationner",
+      "step": "contact",
+      "at": "call",
+      "message": 3,
+      "mark": "holdingPoint",
+      "gist": "Vous répétez ce que la tour vient de vous donner.",
+      "doing": "Vous répétez le point d'attente, la piste et le QNH, puis votre indicatif. Ensuite, vous roulez.",
+      "why": "La tour vérifie ainsi que vous avez bien compris. Votre autorisation s'arrête au point d'attente.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34. « Je rappelle prêt » est facultatif dans l'exercice."
+      }
+    },
+    {
+      "title": "Prêt au départ",
+      "step": "holding-point",
+      "at": "call",
+      "mark": "holdingPoint",
+      "gist": "Vous vous arrêtez avant la ligne jaune, et vous dites que vous êtes prêt.",
+      "doing": "Vous restez avant la ligne jaune peinte en travers du taxiway. Vous appelez quand votre avion est prêt à partir.",
+      "why": "Après cette ligne, vous êtes dans la zone de la piste. Il faut l'accord de la tour pour y entrer.",
+      "drawing": "holdingPoint",
+      "landmark": {
+        "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « {runways} ». À côté, un panneau noir et jaune donne la lettre du point.",
+        "ref": {
+          "source": "icao-an14",
+          "where": "§ 5.2.1.5 et 5.2.10 (marques), 5.4.2.6, 5.4.2.8, 5.4.2.12, 5.4.2.14, 5.4.3.21 et 5.4.3.26 (panneaux)",
+          "match": "adapted",
+          "note": "Près d'un bout de piste, le panneau rouge peut porter un seul numéro. Les panneaux de Kutaisi dans DCS ne sont pas vérifiés."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message composé avec les termes du manuel de phraséologie de la DGAC, p. 42, 44 et 50."
+      }
+    },
+    {
+      "title": "Collationner la sortie",
+      "step": "holding-point",
+      "at": "call",
+      "message": 2,
+      "mark": "point",
+      "gist": "La tour fixe le point et l'altitude, et vous les répétez.",
+      "doing": "Vous répétez le point et l'altitude maximum, puis votre indicatif. Vous n'entrez pas encore sur la piste.",
+      "why": "Une altitude donnée par la tour se répète toujours. Ce message n'autorise pas le décollage : l'autorisation vient ensuite.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34. Phrase de la tour validée par la VEAF."
+      }
+    },
+    {
+      "title": "Autorisé décollage",
+      "step": "take-off",
+      "at": "call",
+      "mark": "runway",
+      "gist": "La tour vous autorise, et vous répétez avant de bouger.",
+      "doing": "Vous répétez l'alignement, la piste et le décollage. Puis vous vous alignez, vous mettez plein gaz et vous tirez sur le manche à {rotate} kt.",
+      "why": "La même autorisation vaut pour l'alignement et le décollage. Ne vous arrêtez pas sur la piste : vous l'occuperiez pour rien.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Vitesse de rotation : fiche de l'avion."
+      }
+    },
+    {
+      "title": "Airborne",
+      "step": "airborne",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous avez quitté le sol, et vous le dites à la tour.",
+      "doing": "Vous rentrez le train et les volets. Vous montez dans l'axe à {climb.speed} kt.",
+      "why": "La tour vous demande alors de la rappeler à la sortie. Vous répétez.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. « Airborne » après chaque envol : décision de la VEAF. « Rappelez » : manuel de phraséologie de la DGAC, p. 149."
+      }
+    },
+    {
+      "title": "Vers le point de sortie",
+      "step": "to-exit",
+      "at": "now",
+      "mark": "point",
+      "gist": "Vous quittez l'axe pour rejoindre votre point de sortie.",
+      "doing": "Vous allez vers {gate}, à {transit} ft MSL au plus.",
+      "why": "La tour vous a donné ce maximum. Un autre avion peut passer au-dessus.",
+      "note": "À {airfield}, cette limite vient de {transitBy}. Ailleurs, la limite peut être différente. Sans carte ou sans précision, montez à 2 000 ft au-dessus du circuit : 3 000 ft MSL sur un terrain au niveau de la mer.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Altitude : AIP de Géorgie, AD 2.22, § 3. Sans carte, 2 000 ft au-dessus du circuit : règle de la VEAF, aucun texte trouvé pour le départ. Règles voisines, pour la verticale à l'arrivée : « au-dessus du plus haut des circuits », avec 500 ft au moins en pratique (aeroVFR, sur l'arrêté du 12 juillet 2019), et 2 000 ft au-dessus du terrain au Royaume-Uni (CAA, CAP 413)."
+      }
+    },
+    {
+      "title": "Au point de sortie",
+      "step": "to-exit",
+      "at": "call",
+      "mark": "point",
+      "gist": "Vous êtes au point, et vous demandez à quitter la fréquence.",
+      "doing": "Vous dites où vous êtes, puis « pour quitter la fréquence ».",
+      "why": "La tour vous a demandé de la rappeler ici. Elle doit savoir que vous n'écouterez plus.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 179."
+      }
+    },
+    {
+      "title": "Quitter la fréquence",
+      "step": "to-exit",
+      "at": "call",
+      "message": 2,
+      "mark": "aircraft",
+      "gist": "La tour est d'accord, et vous répétez avant de partir.",
+      "doing": "Vous répétez, puis vous changez de fréquence.",
+      "why": "Sans son accord, vous restez à l'écoute. Elle a peut-être encore quelque chose à vous dire.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 225 et 228. La raison est proposée pour la leçon."
+      }
+    }
+  ]
+}

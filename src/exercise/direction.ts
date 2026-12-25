@@ -36,8 +36,8 @@ const TOLERANCE_DEG = 10
 export const MOST_CHOICES = 9
 /** A message with the time to the airfield has one more label: the digit 0 chooses it. A polite word comes after all the others, with no digit if there is none left. */
 export const mostLabels = (line: PilotLine) => MOST_CHOICES + (line.direction?.minutesWhy ? 1 : 0) + politeExtras(line).length
-/** The polite words that the message does not have by itself. */
-export const politeExtras = ({ extra = [] }: PilotLine): string[] => extra.flatMap((x) => ('anywhere' in x ? [x.text] : []))
+/** What is right in the message, and that it does not have by itself: polite words, or the name of the airfield. */
+export const politeExtras = ({ extra = [] }: PilotLine): string[] => extra.flatMap((x) => ('why' in x ? [] : [x.text]))
 
 /** No aircraft calls from farther away. The sounds stop there. */
 const MOST_MINUTES = 10
@@ -172,8 +172,11 @@ export function closerEntry(s: Scenario, line: PilotLine, flight: Point, intent?
   return s.fill(closerPoint.value, { point: best!.said })
 }
 
-/** This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose. */
-export function lineAt(s: Scenario, inData: PilotLine, flight: FlightState, said = ''): PilotLine {
+/**
+ * This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose.
+ * `begun`: where the aircraft was when the pilot began to prepare the message. What was right there still is.
+ */
+export function lineAt(s: Scenario, inData: PilotLine, flight: FlightState, said = '', begun = flight): PilotLine {
   const raw = closestFirst(s, inData, flight)
   if (!raw.direction) return raw
   if (byPoint(raw)) {
@@ -181,15 +184,17 @@ export function lineAt(s: Scenario, inData: PilotLine, flight: FlightState, said
     return lineFor(raw, right!, wrong, baseIsOnTheWay(s, flight), true)
   }
   const all = closest(s, flight)
-  const rights = all.filter((x) => x.right).map((x) => x.words)
+  const before = closest(s, begun).filter((x) => x.right).map((x) => x.words)
+  const isRight = (x: (typeof all)[number]) => x.right || before.includes(x.words)
+  const rights = all.filter(isRight).map((x) => x.words)
   const isSaid = (x: Words) => [x.from, x.by].some((words) => new RegExp(`${words}(?:[,.]|$)`, 'i').test(said))
-  return lineFor(raw, rights.find(isSaid) ?? rights[0]!, all.filter((x) => !x.right).map((x) => x.words), baseIsOnTheWay(s, flight), true, minutesAt(s, flight, said))
+  return lineFor(raw, rights.find(isSaid) ?? rights[0]!, all.filter((x) => !isRight(x)).map((x) => x.words), baseIsOnTheWay(s, flight), true, minutesAt(s, flight, said, begun))
 }
 
 /** `said`: a number close enough is the right one. */
-function minutesAt(s: Scenario, flight: FlightState, said: string): Minutes {
+function minutesAt(s: Scenario, flight: FlightState, said: string, begun: FlightState): Minutes {
   const now = minutesAway(s, flight)
-  const close = everyMinute.filter((n) => Math.abs(n - now) <= MINUTES_OFF)
+  const close = everyMinute.filter((n) => [now, minutesAway(s, begun)].some((x) => Math.abs(n - x) <= MINUTES_OFF))
   return { right: close.find((n) => said.includes(`${inMinutes(n)} `)) ?? now, wrong: everyMinute.filter((n) => !close.includes(n)) }
 }
 

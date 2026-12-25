@@ -249,7 +249,7 @@ function send(message = draft.value?.message) {
     if (!props.exam) advice.value = session.value.slip?.advice
   }
   else if (index !== undefined) {
-    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight })
+    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
     if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice ?? closerEntry(s, engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value)), flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)

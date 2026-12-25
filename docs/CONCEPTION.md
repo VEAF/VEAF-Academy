@@ -456,16 +456,20 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - « Kobuleti, bonjour, Archer… », « Kobuleti, Archer, bonjour, quatre A-10 au parking », ou à la fin : tout est juste. Elle ne vient seulement pas en premier : on dit d'abord qui on appelle.
   - Dans les données, `anywhere` marque l'étiquette. C'est vrai pour une partie du message (`elements`) comme pour une étiquette que l'app ne dit pas d'elle-même (`extra`), par exemple au premier appel d'une arrivée.
   - Le journal et la voix gardent l'ordre du pilote.
-- **Deux paires se disent dans les deux ordres** (décision de la VEAF du 2026-12-25), seul ou en patrouille, avec ou sans tour.
-  - La position et les minutes : « un A-10 au sud, à 2 minutes de vos installations », ou « à 2 minutes de vos installations, un A-10 au sud ».
-  - La sortie de la zone et la fréquence : « je quitte la zone, je quitte la fréquence », ou l'inverse. En patrouille : « sortie de zone » et « on quitte la fréquence ».
-  - Dans les données, `swaps` marque l'élément qui peut aussi venir juste avant celui qui le précède.
-  - L'app dit toujours l'ordre habituel. Le journal et la voix gardent celui du pilote. L'ordre des autres étiquettes d'un appel reste imposé.
+- **Un appel a quatre blocs, toujours dans le même ordre** (décision de la VEAF), avec ou sans tour : qui j'appelle, qui je suis, ma situation, mes intentions.
+  - Dans un bloc, tout ordre est juste : « un A-10 au nord-est, 1 500 pieds, à 3 minutes de vos installations », ou « à 3 minutes de vos installations, 1 500 pieds, un A-10 au nord-est ». De même, « je quitte la zone, je quitte la fréquence », ou l'inverse.
+  - Dans les données, chaque élément d'un appel porte son bloc (`block`). Un élément dont les mots n'ont pas de sens séparés reste une seule étiquette : « un A-10 au nord-est ».
+  - La place derrière un autre avion (« numéro 2 ») se dit avec la situation, ou à la fin.
+  - Une erreur d'ordre nomme les deux blocs : « Dites d'abord votre situation, puis vos intentions. »
+  - Une fois que la tour a répondu, son nom n'est plus obligatoire. Le dire en premier reste juste : l'étiquette est proposée, sans chiffre s'il n'en reste pas.
+  - L'app dit toujours l'ordre habituel. Le journal et la voix gardent celui du pilote.
+- **Ce qui était juste quand le pilote a commencé à préparer son message le reste** : la direction et les minutes sont jugées à ce moment-là, et au moment de l'envoi.
+- **« Il fallait dire » ne montre qu'une phrase** : celle avec le choix du pilote, sinon la plus proche de ce qu'il a dit.
 - **Un collationnement est juste dans tout ordre qui se dit en bon français** (décision de la VEAF). « Piste 25, on atterrit, Archer. » et « On atterrit piste 25, Archer. » sont justes toutes les deux, sans remarque.
   - Les ordres acceptés sont écrits dans les données, en phrases (`orders`). L'indicatif vient au début ou à la fin, jamais au milieu.
   - Un autre ordre est refusé : « Tout y est, mais ça ne se dit pas dans cet ordre. »
   - Un ordre qui change le sens est refusé aussi : « break main gauche, on rappelle initial » annoncerait le break avant l'initial.
-- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. « Bonjour » s'y ajoute, en dernier, donc parfois sans chiffre. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
+- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. « Bonjour » ou le nom du terrain s'y ajoutent, en dernier, donc parfois sans chiffre. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
 - **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de la VEAF) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
   - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
@@ -1357,7 +1361,7 @@ Les procédures et leurs schémas animés sont décrits plus haut.
 Avec la voix, l'app devra accepter plusieurs constructions d'un même message.
 « Kobuleti, Archer, bonjour » vaut « Kobuleti, bonjour de Archer ».
 Elle vérifiera les informations présentes, pas l'ordre des mots.
-Au niveau 2, l'ordre des étiquettes reste imposé pour l'instant, sauf pour les formules de politesse, pour deux paires (`swaps`) et pour les collationnements (`orders`).
+Au niveau 2, l'ordre des étiquettes reste imposé pour l'instant, sauf pour les formules de politesse, à l'intérieur d'un bloc (`block`) et pour les collationnements (`orders`).
 
 Premières mesures de la session qui a préparé le prototype, avec le glossaire donné en aide.
 Le seuil visé est de 90 % d'éléments justes.

@@ -305,9 +305,9 @@ describe('an arrival by the reporting points, when nothing gives the runway', ()
     const away = rights.map((m) => at(s, m.intent!)).map((p) => Math.hypot(p.x - x.flight.x, p.y - x.flight.y))
     expect(away).toEqual(away.toSorted((a, b) => a - b))
     expect(rights[0]!.intent).toBe(point)
-    expect(rightWords(s, line, rights, undefined, true)).toBe(rights[0]!.text)
+    expect(rightWords(s, line, rights)).toBe(rights[0]!.text)
     // A pilot who has chosen another one sees their own.
-    expect(rightWords(s, line, rights, rights[2]!.intent, true)).toBe(rights[2]!.text)
+    expect(rightWords(s, line, rights, rights[2])).toBe(rights[2]!.text)
     for (const m of rights) expect(speak(s, x, x.lineIndex, m).faults).toEqual([])
     // Step by step, the app takes the closest one too.
     expect(flySteps(s, {}).log.map((l) => l.text)).toContain(rights[0]!.text)

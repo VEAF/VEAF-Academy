@@ -13,12 +13,12 @@ import { rightWords } from './titles'
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }>()
 
 /** Absent for an answer to another aircraft. */
-const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight))
+const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight, props.fault.message?.text, props.fault.message?.begun))
 /** How to choose, when nothing gives the runway in use. */
 const advice = computed(() => (line.value && closestIsBest(props.scenario, line.value) ? props.scenario.texts.noRunway?.value : undefined))
 const expected = computed(() => {
   const { slip, turn, flight, message } = props.fault
-  if (line.value) return rightWords(props.scenario, line.value, rightMessages(props.scenario, line.value, turn), props.answer ? undefined : message?.intent, advice.value !== undefined)
+  if (line.value) return rightWords(props.scenario, line.value, rightMessages(props.scenario, line.value, turn), message)
   return slip && rightReply(props.scenario, slip, flight).text
 })
 const expectedAs = computed(() => {
@@ -48,11 +48,12 @@ const mistakes = computed(() => {
     const { blocker } = props.fault
     return blocker ? [busyWhy(props.scenario, props.scenario.exercise.steps[id.step]!, blocker)] : []
   }
-  const { whys = [], missing = [], order } = message?.problems ?? {}
+  const { whys = [], missing = [], order, misplaced } = message?.problems ?? {}
+  const inBlocks = misplaced && format(ui.faults.misplaced, { first: ui.faults.blocks[misplaced.first], then: ui.faults.blocks[misplaced.then] })
   return [
     ...whys,
     ...(missing.length ? [format(ui.faults.missing, { roles: missing.join(', ').toLowerCase() })] : []),
-    ...(order ? [ui.faults.order] : []),
+    ...(order ? [inBlocks ?? ui.faults.order] : []),
   ]
 })
 </script>

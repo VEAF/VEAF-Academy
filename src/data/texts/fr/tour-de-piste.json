@@ -38,11 +38,12 @@
           "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez. Vous pouvez aussi demander à rouler dans le même message.",
           "when": "Cet appel se fait au parking, avant de rouler.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Salutation", "text": "bonjour", "anywhere": true },
             {
               "role": "Demande",
+              "block": "intentions",
               "choices": [
                 { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage" },
                 { "intent": "taxi:point", "text": "un {type} au parking, pour une sortie par {gate}, demande roulage" },
@@ -76,11 +77,12 @@
           "cue": "La tour vous écoute. Dites-lui votre avion, où vous êtes et ce que vous voulez faire : un tour de piste, ou une sortie de zone. Demandez à rouler.",
           "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "un {type} au parking" },
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avion et position", "block": "situation", "text": "un {type} au parking" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 { "intent": "circuit", "text": "pour un tour de piste" },
                 { "intent": "point", "text": "pour une sortie par {gate}" },
@@ -88,7 +90,7 @@
               ],
               "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle."
             },
-            { "role": "Demande", "text": "demande roulage" }
+            { "role": "Demande", "block": "intentions", "text": "demande roulage" }
           ],
           "wrong": [
             { "text": "{callsign}, demande décollage.", "why": "Vous êtes au parking. Demandez d'abord à rouler, et dites où vous êtes. Le mot « décollage » est réservé à l'autorisation de la tour." },
@@ -173,10 +175,10 @@
           "cue": "Dites à la tour où vous êtes et que vous êtes prêt à partir.",
           "when": "Cet appel se fait dès que vous êtes prêt, au point d'attente.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "point d'attente piste {runway}" },
-            { "role": "Intention", "text": "prêt au départ" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "point d'attente piste {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "prêt au départ" }
           ],
           "wrong": [
             { "text": "{callsign}, je m'aligne piste {runway} et je décolle.", "why": "C'est le collationnement d'une autorisation de décollage. Vous ne l'avez pas encore reçue." },
@@ -311,9 +313,9 @@
           "cue": "Annoncez à la tour que vous êtes en l'air.",
           "when": "Ce message se passe dès que vous avez quitté le sol, avant le premier virage.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "airborne" }
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" }
           ],
           "wrong": [
             { "text": "{callsign}, je décolle.", "why": "Vous avez déjà décollé." },
@@ -440,9 +442,9 @@
           "when": "Cet appel se fait dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "text": "vent arrière main {side} piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
@@ -515,9 +517,9 @@
           "when": "Cet appel se fait une fois établi en base, à la sortie du virage, avant le dernier virage.",
           "once": "en base",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "text": "base main {side} piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "base main {side} piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez perpendiculaire à la piste." },
@@ -577,9 +579,9 @@
           "when": "Cet appel se fait une fois établi en finale, à la sortie du virage. N'attendez pas : la tour doit encore vous autoriser à atterrir.",
           "once": "en finale",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "finale piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "finale piste {runway}" }
           ],
           "wrong": [
             { "text": "Piste {runway}, j'atterris, {callsign}.", "why": "C'est le collationnement de l'autorisation d'atterrir. Vous ne l'avez pas encore reçue." },
@@ -704,19 +706,23 @@
           "elements": [
             {
               "role": "Station appelée",
+              "block": "station",
               "text": "{station}",
               "spare": true
             },
             {
               "role": "Indicatif",
+              "block": "self",
               "text": "{callsign}"
             },
             {
               "role": "Position",
+              "block": "situation",
               "text": "au parking"
             },
             {
               "role": "Demande",
+              "block": "intentions",
               "text": "pour couper et quitter"
             }
           ],
@@ -822,10 +828,10 @@
           "cue": "Dites à la tour où vous êtes, et demandez à quitter la fréquence.",
           "when": "Ce message se passe à la sortie de la zone, un peu avant le point ou juste après.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" },
-            { "role": "Demande", "text": "pour quitter la fréquence" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" },
+            { "role": "Demande", "block": "intentions", "text": "pour quitter la fréquence" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, {gate}, je quitte la fréquence.", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
@@ -845,10 +851,10 @@
           "cue": "Dites à la tour où vous êtes, et demandez à quitter la fréquence.",
           "when": "Ce message se passe à la sortie de la zone, un peu avant le point ou juste après.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "sortie de zone par {gateBy}" },
-            { "role": "Demande", "text": "pour quitter la fréquence" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "sortie de zone par {gateBy}" },
+            { "role": "Demande", "block": "intentions", "text": "pour quitter la fréquence" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, sortie de zone par {gateBy}, je quitte la fréquence.", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
@@ -905,8 +911,8 @@
           "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez.",
           "when": "Cet appel se fait au parking, avant de rouler.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
           "wrong": [
@@ -927,11 +933,11 @@
           "cue": "La tour vous écoute. Dites-lui combien vous êtes, vos avions, où vous êtes et par où vous voulez sortir. Demandez à rouler.",
           "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "{planes} au parking" },
-            { "role": "Intention", "choices": [{ "intent": "point", "text": "pour une sortie par {gate}" }, { "intent": "by", "text": "pour une sortie par {gateBy}" }], "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle." },
-            { "role": "Demande", "text": "demande roulage" }
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avion et position", "block": "situation", "text": "{planes} au parking" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point", "text": "pour une sortie par {gate}" }, { "intent": "by", "text": "pour une sortie par {gateBy}" }], "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle." },
+            { "role": "Demande", "block": "intentions", "text": "demande roulage" }
           ],
           "wrong": [
             { "text": "{callsign}, demande décollage.", "why": "Vous êtes au parking. Demandez d'abord à rouler, et dites où vous êtes. Le mot « décollage » est réservé à l'autorisation de la tour." },
@@ -991,9 +997,9 @@
           "cue": "Dites à la tour où est la patrouille.",
           "when": "Cet appel se fait au point d'attente, avant d'entrer sur la piste.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "point d'attente piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "point d'attente piste {runway}" }
           ],
           "wrong": [
             { "text": "{callsign}, je m'aligne piste {runway} et je décolle.", "why": "C'est le collationnement d'une autorisation de décollage. Vous ne l'avez pas encore reçue." },
@@ -1116,7 +1122,7 @@
           "cue": "Demandez le run-up à vos ailiers.",
           "when": "Ce message se passe une fois que le dernier ailier s'est dit aligné, avant de vous dire prêts à la tour.",
           "elements": [
-            { "role": "Demande", "text": "run up" }
+            { "role": "Demande", "block": "intentions", "text": "run up" }
           ],
           "wrong": [
             { "text": "{callsign}, run up.", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
@@ -1149,9 +1155,9 @@
           "cue": "Toute la patrouille est prête. Dites-le à la tour.",
           "when": "Ce message se passe une fois toute la patrouille alignée et prête.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Intention", "text": "prêt au départ" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Intention", "block": "intentions", "text": "prêt au départ" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, prêt au décollage.", "why": "Le mot « décollage » est réservé à l'autorisation. On se dit prêt « au départ »." },
@@ -1222,9 +1228,9 @@
           "cue": "Toute la patrouille est en l'air. Dites-le à la tour.",
           "when": "Ce message se passe après le « airborne » du dernier ailier, sur la fréquence de la patrouille. Avant, un ailier est peut-être encore sur la piste.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "airborne" }
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" }
           ],
           "wrong": [
             { "text": "{callsign}, je décolle.", "why": "Vous avez déjà décollé." },
@@ -1300,8 +1306,8 @@
           "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez.",
           "when": "Cet appel se fait avant d'entrer dans la zone, assez tôt pour que la tour puisse répondre.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
           "wrong": [
@@ -1326,12 +1332,13 @@
           "cue": "La tour vous écoute. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
           "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
           "elements": [
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "un {type} {from}" },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
-            { "role": "Altitude", "text": "{transit} pieds" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avion et position", "block": "situation", "text": "un {type} {from}" },
+            { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 { "intent": "point", "text": "pour un atterrissage par {gate}" },
                 { "intent": "by", "text": "pour un atterrissage par {gateBy}" }
@@ -1348,6 +1355,7 @@
             { "text": "j'entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
             { "text": "je rappelle en début de vent arrière", "why": "C'est une annonce d'auto-information. Ici, la tour vous donne le chemin." }
           ],
+          "extra": [{ "text": "{station}", "block": "station" }],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
         },
         {
@@ -1450,9 +1458,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1472,9 +1480,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "en entrée de zone par {gateBy}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1533,9 +1541,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1555,9 +1563,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "en entrée de zone par {gateBy}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1696,9 +1704,9 @@
           "when": "Cet appel se fait dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "text": "vent arrière main {side} piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
@@ -1755,8 +1763,8 @@
           "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez.",
           "when": "Cet appel se fait avant d'entrer dans la zone, assez tôt pour que la tour puisse répondre.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
           "wrong": [
@@ -1777,11 +1785,11 @@
           "cue": "La tour vous écoute. Dites combien vous êtes, vos avions, où vous êtes, votre altitude et ce que vous voulez faire.",
           "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
           "elements": [
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avions et position", "text": "{planes} {from}" },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
-            { "role": "Altitude", "text": "{transit} pieds" },
-            { "role": "Intention", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
+            { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
@@ -1792,6 +1800,7 @@
             { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
             { "text": "on rappelle en début de vent arrière", "why": "C'est une annonce d'auto-information. Ici, la tour vous donne le chemin." }
           ],
+          "extra": [{ "text": "{station}", "block": "station" }],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
         },
         { "who": "tower", "unless": "by", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
@@ -1882,9 +1891,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1904,9 +1913,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "en entrée de zone par {gateBy}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1962,9 +1971,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1984,9 +1993,9 @@
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
           "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "en entrée de zone par {gateBy}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -2124,9 +2133,9 @@
           "cue": "La patrouille est à l'initial. La tour attend votre appel.",
           "when": "Ce message se passe dans l'axe, en arrivant à l'initial, à {initialNm} NM du seuil. N'attendez pas : la tour doit encore vous autoriser à faire le break.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "initial piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
@@ -2180,9 +2189,9 @@
           "cue": "La patrouille est à l'initial. La tour attend votre appel.",
           "when": "Ce message se passe dans l'axe, en arrivant à l'initial, à {initialNm} NM du seuil. N'attendez pas : la tour doit encore vous autoriser à faire le break.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "initial piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
@@ -2241,8 +2250,8 @@
           "cue": "Vous virez. Annoncez votre break, sur la fréquence de la tour.",
           "when": "Ce message se passe au moment de virer, au seuil. Chacun annonce le sien, et la tour ne répond pas.",
           "elements": [
-            { "role": "Indicatif", "text": "{self}" },
-            { "role": "Manœuvre", "text": "break" }
+            { "role": "Indicatif", "block": "self", "text": "{self}" },
+            { "role": "Manœuvre", "block": "intentions", "text": "break" }
           ],
           "wrong": [
             { "text": "Break.", "why": "Il manque votre indicatif : on ne sait pas qui vire." },
@@ -2286,9 +2295,9 @@
           "cue": "Vous finissez la vent arrière. La tour attend votre appel. Vous parlez pour votre avion seul.",
           "when": "Ce message se passe à la fin de la vent arrière, au moment du dernier virage. N'attendez pas : la tour doit encore vous autoriser à atterrir.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{self}" },
-            { "role": "Position", "text": "dernier virage" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{self}" },
+            { "role": "Position", "block": "situation", "text": "dernier virage" }
           ],
           "wrong": [
             { "text": "{station}, {self}, vent arrière main {side} piste {runway}.", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
@@ -2404,13 +2413,13 @@
           "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers, sur la fréquence de la patrouille.",
           "when": "Ce message se passe une fois sorti de la piste, jamais avant. Il est pour vos ailiers : la tour attend « piste dégagée », quand tout le monde est sorti.",
           "elements": [
-            { "role": "Qui parle", "text": "Leader",
+            { "role": "Qui parle", "block": "self", "text": "Leader",
                 "or": {
                   "text": "{self}",
                   "twice": "Dites « Leader » une seule fois, sans « {callsign} ».",
                   "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « Leader » suffit."
                 } },
-            { "role": "Position", "text": "sorti" }
+            { "role": "Position", "block": "situation", "text": "sorti" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
@@ -2444,9 +2453,9 @@
           "cue": "Toute la patrouille est sortie. Dites à la tour que la piste est libre.",
           "when": "Ce message se passe après « sorti » du dernier ailier. Avant, la tour croirait la piste libre, et vos ailiers y sont encore.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "piste dégagée" }
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "piste dégagée" }
           ],
           "wrong": [
             { "text": "{self}, sorti.", "why": "« Sorti » est pour vos ailiers. Dites à la tour que la piste est libre pour tous." },

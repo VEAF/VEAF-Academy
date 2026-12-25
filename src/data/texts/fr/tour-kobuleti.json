@@ -37,18 +37,22 @@
           "elements": [
             {
               "role": "Terrain",
+              "block": "station",
               "text": "{airfield}"
             },
             {
               "role": "Indicatif",
+              "block": "self",
               "text": "{callsign}"
             },
             {
               "role": "Appareil",
+              "block": "situation",
               "text": "un {type} en arrivée"
             },
             {
               "role": "Point d'entrée",
+              "block": "intentions",
               "text": "je rappelle au point d'entrée {gate}"
             }
           ],
@@ -91,24 +95,28 @@
           "elements": [
             {
               "role": "Indicatif",
+              "block": "self",
               "text": "{callsign}"
             },
             {
               "role": "Avion et position",
+              "block": "situation",
               "text": "un {type} {from}"
             },
             {
               "role": "Distance",
+              "block": "situation",
               "text": "à {minutes} de vos installations",
-              "spare": true,
-              "swaps": true
+              "spare": true
             },
             {
               "role": "Altitude",
+              "block": "situation",
               "text": "{transit} pieds"
             },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 {
                   "intent": "point",
@@ -147,6 +155,7 @@
               "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
             }
           ],
+          "extra": [{ "text": "{station}", "block": "station" }],
           "ref": {
             "source": "dgac",
             "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »",
@@ -352,10 +361,10 @@
           "cue": "Annoncez l'arrivée de la patrouille à tous.",
           "when": "Ce message se passe avant d'entrer dans la zone.",
           "elements": [
-            { "role": "Terrain", "text": "{airfield}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avions", "text": "{planes} en arrivée" },
-            { "role": "Point d'entrée", "text": "on rappelle au point d'entrée {gate}" }
+            { "role": "Terrain", "block": "station", "text": "{airfield}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avions", "block": "situation", "text": "{planes} en arrivée" },
+            { "role": "Point d'entrée", "block": "intentions", "text": "on rappelle au point d'entrée {gate}" }
           ],
           "wrong": [
             { "text": "{airfield}, {callsign}, {planes} en arrivée, demande l'intégration.", "why": "Pour l'instant, vous ne savez pas si un contrôleur est en service. Dites par quel point vous entrez." },
@@ -376,11 +385,11 @@
           "cue": "Un contrôleur vous répond. Dites combien vous êtes, vos avions, où vous êtes, votre altitude et ce que vous voulez faire.",
           "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
           "elements": [
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avions et position", "text": "{planes} {from}" },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
-            { "role": "Altitude", "text": "{transit} pieds" },
-            { "role": "Intention", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
+            { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
@@ -391,6 +400,7 @@
             { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
             { "text": "on rappelle en début de vent arrière", "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation." }
           ],
+          "extra": [{ "text": "{station}", "block": "station" }],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
         },
         { "who": "tower", "unless": "by", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },

@@ -627,16 +627,21 @@ export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
  * the pilot has no wingmen. `pair`: they are two aircraft at most. */
 export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit'] as const
 
+/** The parts of a call, in the only right order: whom the pilot calls, who they are, their situation, what they want or will do. Inside a part, any order is right. */
+export const blocks = ['station', 'self', 'situation', 'intentions'] as const
+export type Block = (typeof blocks)[number]
+
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
   /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
   /** `or`: other words that are right in its place. `twice`: why the message does not have both. `why`: right, but the usual ones are better. */
   /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
-  /** `swaps`: right just before the element that comes before it, too. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text, why: text.optional() }).optional(), swaps: z.literal(true).optional() }),
+  /** `block`: its part of the call. An answer to the tower has none: see `orders`. */
+  z.strictObject({ role: text, block: z.enum(blocks).optional(), text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text, why: text.optional() }).optional() }),
   z.strictObject({
     role: text,
+    block: z.enum(blocks).optional(),
     /** The first one is what the app says in place of the pilot. */
     choices: z.array(z.strictObject({
       intent: text,
@@ -691,8 +696,8 @@ const lineSchema = z.discriminatedUnion('who', [
     /** Real-time mode: labels that do not belong in this message. */
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
-    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. */
-    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) })])).min(1).optional(),
+    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. `block`: right in its part of the call, but the app never says it. */
+    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks) })])).min(1).optional(),
     /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */

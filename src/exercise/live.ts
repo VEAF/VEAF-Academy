@@ -4,7 +4,7 @@
  * The interface calls `tickLive` as time goes by, `speak` when the pilot sends a message, and `lineOver`
  * when a sentence has been heard.
  */
-import type { Call, EventName, ExerciseStep, Later, PilotLine, RadioLine } from '../data/schema'
+import { blocks, type Block, type Call, type EventName, type ExerciseStep, type Later, type PilotLine, type RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
@@ -26,6 +26,8 @@ export interface Problems {
   missing: string[]
   /** Everything is there, but not in the right order. */
   order: boolean
+  /** In a call: this part has to come before that one. */
+  misplaced?: { first: Block; then: Block }
 }
 
 export interface Message {
@@ -43,6 +45,8 @@ export interface Message {
   aside?: true
   /** Said on the frequency of the pilot's flight. Absent: on the common one. */
   flight?: true
+  /** Where the aircraft was when the pilot began to prepare it. */
+  begun?: FlightState
 }
 
 export interface Transmission {
@@ -748,7 +752,7 @@ export const lineNow = (s: Scenario, session: LiveSession, index = session.lineI
 /** The message as it is judged now: the aircraft has moved since the pilot prepared it. */
 export function judged(s: Scenario, line: PilotLine, flight: FlightState, message: Message): Message {
   if (!line.direction) return message
-  const here = lineAt(s, line, flight, message.text)
+  const here = lineAt(s, line, flight, message.text, message.begun)
   return (message.parts ? compose(s, here, message.parts) : sentenceOf(s, here, message)) ?? message
 }
 
@@ -764,7 +768,7 @@ function meantNext(s: Scenario, session: LiveSession, index: number, message: Me
   const next = lines.findIndex((x, i) => i > index && x.who === 'pilot')
   const line = lines[next]
   if (line?.who !== 'pilot') return undefined
-  const here = lineAt(s, line.line, session.flight, message.text)
+  const here = lineAt(s, line.line, session.flight, message.text, message.begun)
   const again = message.parts ? compose(s, here, message.parts) : sentenceOf(s, here, message)
   return again && (over || !again.problems) ? { index: next, message: again } : undefined
 }
@@ -788,7 +792,7 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   const wait = mustWait(s, step, session.flight, session.orders, message.intent, session.detours)
   const open = index === session.lineIndex && session.openSinceT !== undefined
   const line = pilotLine(s, index, wholeRouteOf(s, session))
-  message = judged(s, line, flight, message)
+  message = { ...judged(s, line, flight, message), ...(message.begun && { begun: message.begun }) }
   // Not wrong, but the message that is due is still to be said.
   if (message.aside && line.aside && reached(s, flight, session.orders, line.aside.opens)) {
     return transmit(session, { who: 'pilot', text: message.text, line: index, passed: false, t, ...(message.parts && { parts: message.parts }) })
@@ -875,21 +879,32 @@ const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' i
 const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[] =>
   [...elements, ...extra].flatMap((x) => ('anywhere' in x && x.anywhere ? [s.interpolate(x.text)] : []))
 
-/** The elements in every order that is right, the usual one first: see `swaps`. */
-const ordersOf = ({ elements }: PilotLine): PilotLine['elements'][] =>
-  elements.reduce<PilotLine['elements'][]>((all, x, i) => {
-    if (!i || !('swaps' in x && x.swaps)) return all
-    return [...all, ...all.map((order) => order.toSpliced(i - 1, 2, order[i]!, order[i - 1]!))]
-  }, [elements])
+/**
+ * The first part of a call that comes too late, and the one said before it. Inside a part, any order is right.
+ * `places`: the place of the pilot behind another aircraft. It ends the call, or it is a part of the situation.
+ */
+function misplaced(s: Scenario, { elements }: PilotLine, parts: string[], places: string[]): Problems['misplaced'] {
+  const blockOf = new Map(elements.flatMap((x) => ('text' in x ? [x.text] : x.choices.map((c) => c.text)).map((label) => [s.interpolate(label), x.block] as const)))
+  let last = 'station' as Block
+  for (const part of parts) {
+    const block: Block = blockOf.get(part) ?? (places.includes(part) && last !== 'intentions' ? 'situation' : last)
+    if (blocks.indexOf(block) < blocks.indexOf(last)) return { first: block, then: last }
+    last = block
+  }
+  return undefined
+}
 
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
   const polite = politeWords(s, line)
   const said = parts.filter((x) => !polite.includes(x))
+  // « Kutaisi » is right in its place, though the app does not say it here.
+  const added = (line.extra ?? []).flatMap((x) => ('block' in x && parts.includes(s.interpolate(x.text)) ? [{ role: x.text, ...x }] : []))
+  if (added.length) return compose(s, { ...line, elements: [...added, ...line.elements], extra: line.extra!.filter((x) => !('block' in x)) }, parts)
   if (!polite.length) return composed(s, line, parts)
   // In their usual place, the sentence has its own sound.
   const usual = composed(s, line, parts)
-  if (!usual.problems) return usual
+  if (!usual.problems && !polite.includes(parts[0]!)) return usual
   const rest = composed(s, { ...line, elements: line.elements.filter((x) => !('anywhere' in x)), extra: line.extra?.filter((x) => 'why' in x) }, said)
   const text = asSentence(s, line, parts)
   // Whom the pilot calls, or who they are, comes first.
@@ -924,7 +939,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const announced = choicesOf(line).filter((x) => has(x.text))
   const intent = announced[0]?.intent ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
   const left = line.elements.flatMap((x) => ('text' in x && x.spare && !has(x.text) ? [s.interpolate(x.text)] : []))
-  const [usual, ...others] = ordersOf(line).map((elements) => [...wordsOf({ ...line, elements }, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns])
+  const usual = [...wordsOf(line, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns]
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
   whys.push(...line.elements.flatMap((x) => ('text' in x && x.or && has(x.text) && has(x.or.text) ? [s.interpolate(x.or.twice)] : [])))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
@@ -937,12 +952,14 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const missing = lacking.map((x) => x.role)
   // A message that may be left out is not the one to complete.
   if (line.optional && whys.length) missing.length = 0
-  const isUsual = parts.every((x, i) => x === usual![i])
-  const isWanted = (said: string[]) => [usual!, ...others].some((words) => said.every((x, i) => x === words[i]))
+  const isUsual = parts.every((x, i) => x === usual[i])
+  const isCall = line.elements.some((x) => x.block)
+  const wrongBlock = isCall ? misplaced(s, line, parts, turns) : undefined
+  const isWanted = (said: string[]) => (isCall ? !wrongBlock : said.every((x, i) => x === usual[i]))
   // An answer to the tower ends with the callsign. At the beginning, it is right too.
   const last = line.elements.at(-1)
   const endsWithName = s.exercise.controlled && last && 'text' in last && ['{callsign}', '{self}'].includes(last.text)
-  const nameFirst = endsWithName && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
+  const nameFirst = !isCall && endsWithName && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
   const otherOrder = endsWithName ? inOtherOrder(s, line, parts, s.interpolate(last.text)) : undefined
   const order = !whys.length && !missing.length && !nameFirst && !otherOrder && !isWanted(parts)
   if (!whys.length && !missing.length && !order) {
@@ -954,7 +971,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
     const text = withoutSpare(s, line, right.text)
     return left.length === 1 && text !== right.text ? { ...right, text } : { ...right, text: asSentence(s, line, parts), parts }
   }
-  return { text: asSentence(s, line, parts), parts, ...(turn && { turn }), problems: { whys, missing, order } }
+  return { text: asSentence(s, line, parts), parts, ...(turn && { turn }), problems: { whys, missing, order, ...(order && wrongBlock && { misplaced: wrongBlock }) } }
 }
 
 /** Only the words, without what a voice does not say. */

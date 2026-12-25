@@ -1,10 +1,10 @@
 {
   "id": "auto-information",
   "order": 1,
-  "aircraft": "a10c",
+  "aircraft": ["a10c"],
   "airfield": "kobuleti",
-  "callsign": { "value": { "short": "Archer 1", "spoken": "Archer unité" }, "ref": { "source": "veaf-radio", "where": "Indicatif des exemples", "match": "exact" } },
-  "spoken": { "A-10": "A dix", "airborne": "èrborne", "360": "trois cent soixante" },
+  "callsign": "chosen",
+  "spoken": { "airborne": "èrborne", "numéro 2": "numéro deux", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
@@ -16,14 +16,14 @@
     "ref": { "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kobuleti. La vitesse de roulage est estimée." }
   },
   "arrival": {
-    "value": { "step": "arrival", "startNm": 15, "nearNm": 8, "zoneNm": 5, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35 },
+    "value": { "step": "arrival", "startNm": 15, "nearNm": 9, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35 },
     "ref": {
-      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Les vraies limites de la zone de Kobuleti ne sont pas reprises."
+      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft au-dessus du sol est donnée par David, et l'arrivée commence à la même hauteur. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge."
     }
   },
   "traffic": {
-    "value": { "callsigns": [{ "short": "Colt 1", "spoken": "Colt unité" }, { "short": "Dodge 1", "spoken": "Dodge unité" }], "share": 0.5 },
-    "ref": { "toValidate": "Indicatifs de la liste de DCS World, choisis pour l'exercice. Les autres avions sont des A-10C, volent le même circuit et ne font que des touchers." }
+    "value": { "share": 0.5 },
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, avec le numéro 1. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers." }
   },
   "endsAt": "parked",
   "steps": [
@@ -242,9 +242,10 @@
     },
     {
       "id": "leave",
+      "chart": true,
       "decideAt": "crosswindTurn",
       "options": [
-        { "id": "straight", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "straight", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToTransit" }] },
         { "id": "crosswind", "orders": [{ "do": "leg", "leg": "crosswind" }], "showForS": 50 },
         { "id": "stay-low", "orders": [{ "do": "level" }], "showForS": 40 }
       ],
@@ -252,18 +253,31 @@
     },
     {
       "id": "zone-exit",
+      "chart": true,
       "decideAt": "zoneLimit",
       "options": [
-        { "id": "go-on", "correct": true, "orders": [{ "do": "climb", "abovePatternFt": 2000 }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
+        { "id": "go-on", "correct": true, "orders": [{ "do": "climbToTransit" }] },
         { "id": "turn-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 },
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "afterS": 40 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 40 secondes après la limite de la zone." } }],
+      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délais choisis pour l'exercice : de 10 secondes avant la limite de la zone à 30 secondes après." } }],
+      "comeBack": "come-back"
+    },
+    {
+      "id": "come-back",
+      "chart": true,
+      "decideAt": "now",
+      "options": [
+        { "id": "away", "correct": true, "orders": [{ "do": "climbToTransit" }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
+        { "id": "straight-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 },
+        { "id": "low", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
+      ],
       "next": "arrival"
     },
     {
       "id": "arrival",
+      "chart": true,
       "decideAt": "inbound",
       "options": [
         { "id": "listen", "correct": true, "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 2000 }] },
@@ -271,7 +285,7 @@
         { "id": "wait", "orders": [{ "do": "turn", "towards": "circuit", "byDeg": 180 }], "showForS": 60 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : jusqu'à 8 NM du terrain. L'arrêté dit seulement « avant de s'intégrer dans la circulation d'aérodrome »." } }],
+      "calls": [{ "opens": "now", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : jusqu'à 9 NM du terrain. L'arrêté dit seulement « avant de s'intégrer dans la circulation d'aérodrome »." } }],
       "next": {
         "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "overhead": "overhead" },
         "otherwise": "overhead"
@@ -279,15 +293,16 @@
     },
     {
       "id": "overhead",
+      "chart": true,
       "decideAt": "overField",
       "showsWind": true,
       "options": [
-        { "id": "look", "correct": true, "orders": [{ "do": "orbit", "place": "here" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "look", "correct": true, "orders": [{ "do": "straightOn" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 2000 }] },
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 2000 }], "showForS": 70 },
         { "id": "go-away", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 60 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour lire la manche à air et choisir la piste." } }],
+      "calls": [{ "opens": "now", "closes": { "afterS": 40 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 40 secondes pour lire la manche à air et choisir la piste." } }],
       "next": {
         "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial" },
         "otherwise": "downwind"
@@ -295,9 +310,10 @@
     },
     {
       "id": "join-downwind",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
-        { "id": "above", "correct": true, "orders": [{ "do": "orbit", "place": "entry" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "above", "correct": true, "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }, { "do": "climb", "abovePatternFt": 2000 }] },
         { "id": "to-base", "orders": [{ "do": "goTo", "place": "base" }, { "do": "configure", "phase": "downwind" }], "showForS": 60 },
         { "id": "to-runway", "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 }
       ],
@@ -305,10 +321,11 @@
     },
     {
       "id": "enter-downwind",
+      "chart": true,
       "decideAt": "entryJudge",
       "options": [
-        { "id": "look", "correct": true, "orders": [{ "do": "orbit", "place": "entry" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 2000 }] },
-        { "id": "descend-now", "orders": [{ "do": "orbit", "place": "entry" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 },
+        { "id": "look", "correct": true, "orders": [{ "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "descend-now", "orders": [{ "do": "climb", "abovePatternFt": 0 }], "showForS": 60 },
         { "id": "to-base", "orders": [{ "do": "goTo", "place": "base" }], "showForS": 60 }
       ],
       "radioAt": "now",
@@ -318,7 +335,7 @@
           "ahead": "entryAhead",
           "closes": { "at": "entryDescent" },
           "ref": {
-            "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. Limites choisies pour l'exercice : dès que l'avion est dans le virage large, jusqu'au début de la descente."
+            "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. Limites choisies pour l'exercice : pendant le virage large, jusqu'au début de la descente."
           }
         }
       ],
@@ -326,31 +343,42 @@
     },
     {
       "id": "delay",
-      "decideAt": "entryDescent",
+      "chart": true,
+      "decideAt": "now",
       "options": [
-        { "id": "turn", "correct": true, "orders": [{ "do": "orbit", "place": "entry" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 2000 }] },
-        { "id": "descend", "orders": [{ "do": "orbit", "place": "entry" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 },
+        { "id": "turn", "correct": true, "orders": [{ "do": "orbit", "place": "here" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "descend", "orders": [{ "do": "orbit", "place": "here" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 },
         { "id": "go-away", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 60 }
       ],
       "next": "enter-downwind"
     },
     {
       "id": "descend-downwind",
+      "chart": true,
       "decideAt": "entryDescent",
       "options": [
         {
           "id": "end-of-turn",
           "correct": true,
-          "orders": [{ "do": "orbit", "place": "entry" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 0 }],
+          "orders": [{ "do": "climb", "abovePatternFt": 0 }],
           "then": { "at": "downwindEntry", "orders": [{ "do": "leg", "leg": "downwind" }] }
         },
-        { "id": "high", "orders": [{ "do": "orbit", "place": "entry" }, { "do": "configure", "phase": "downwind" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 80 },
+        { "id": "high", "orders": [{ "do": "climb", "abovePatternFt": 2000 }], "showForS": 80 },
         { "id": "to-base", "orders": [{ "do": "goTo", "place": "base" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 }
+      ],
+      "radioAt": "downwindEntry",
+      "calls": [
+        {
+          "opens": "nearEntry",
+          "closes": { "at": "abeamThreshold" },
+          "ref": { "toValidate": "Limites choisies pour l'exercice : dès 10 secondes avant le début de vent arrière, jusqu'au travers du seuil." }
+        }
       ],
       "next": "abeam"
     },
     {
       "id": "join-base",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
         {
@@ -368,6 +396,7 @@
     },
     {
       "id": "join-final",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
         {
@@ -383,6 +412,7 @@
     },
     {
       "id": "direct-final",
+      "chart": true,
       "decideAt": "longFinal",
       "options": [
         {
@@ -400,6 +430,7 @@
     },
     {
       "id": "join-initial",
+      "chart": true,
       "decideAt": "nearField",
       "options": [
         { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 0 }] },
@@ -410,6 +441,7 @@
     },
     {
       "id": "initial",
+      "chart": true,
       "decideAt": "initial",
       "options": [
         { "id": "hold", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 0 }] },

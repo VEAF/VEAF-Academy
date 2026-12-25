@@ -19,13 +19,13 @@ const traffic = defineModel<Wishes['traffic']>('traffic', { required: true })
   <div class="mb-5 grid gap-3 sm:grid-cols-2">
     <label v-if="start === 'arrival'">
       <span class="mb-1 block font-bold">{{ ui.flight.from }}</span>
-      <select v-model="from" class="min-h-11 w-full rounded-md border border-ink bg-paper px-2">
+      <select v-model="from" class="field">
         <option v-for="(text, x) in ui.flight.directions" :key="x" :value="x">{{ text }}</option>
       </select>
     </label>
     <label>
       <span class="mb-1 block font-bold">{{ ui.flight.traffic }}</span>
-      <select v-model="traffic" class="min-h-11 w-full rounded-md border border-ink bg-paper px-2">
+      <select v-model="traffic" class="field">
         <option v-for="(text, x) in ui.flight.others" :key="x" :value="x">{{ text }}</option>
       </select>
     </label>

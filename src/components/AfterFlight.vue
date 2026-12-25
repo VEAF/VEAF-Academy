@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { ui } from '../ui'
+
+/** The end of a flight. Out of the zone, the pilot may also fly back to the airfield. */
+defineProps<{ canComeBack: boolean }>()
+const emit = defineEmits<{ again: []; home: []; back: [] }>()
+</script>
+
+<template>
+  <template v-if="canComeBack">
+    <p class="mb-3">{{ ui.left.text }}</p>
+    <div class="grid gap-2">
+      <button type="button" class="btn-main" @click="emit('back')">{{ ui.left.back }}</button>
+      <button type="button" class="btn-second" @click="emit('home')">{{ ui.left.end }}</button>
+    </div>
+  </template>
+  <button v-else type="button" class="btn-main w-full" @click="emit('again')">{{ ui.again }}</button>
+</template>

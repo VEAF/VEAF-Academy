@@ -28,6 +28,20 @@ export interface World {
   elevationFt: number
 }
 
+export interface Circle {
+  centre: Point
+  radius: number
+}
+
+export interface Orbit extends Circle {
+  mode: 'orbit'
+  turn: 'left' | 'right'
+  /** Around this one before, up to this second. */
+  first?: Circle & { untilT: number }
+  /** Second of flight when the aircraft gets where it was going. The aircraft itself does nothing with it. */
+  arriveT?: number
+}
+
 /** What the aircraft is told to do. It keeps doing it until it is told something else. */
 export interface Orders {
   lateral:
@@ -36,7 +50,7 @@ export interface Orders {
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
     | { mode: 'path'; points: Point[] }
     /** In the air: go there, then turn around that place. */
-    | { mode: 'orbit'; centre: Point; radius: number; turn: 'left' | 'right' }
+    | Orbit
   /** `rollout` brings the aircraft down to walking pace, `brake` does it faster; `takeoff` is full power until it flies. */
   power: 'speed' | 'takeoff' | 'rollout' | 'brake'
   speedKt: number
@@ -122,6 +136,12 @@ export function groundVelocity(state: FlightState, wind: Wind): Point {
   }
 }
 
+/** Where the aircraft goes over the ground. */
+export function trackOf(state: FlightState, wind: Wind): number {
+  const v = groundVelocity(state, wind)
+  return norm360((Math.atan2(v.x, v.y) * 180) / Math.PI)
+}
+
 function turnRate(state: FlightState, bankDeg: number): number {
   if (state.onGround) return GROUND_TURN_DEG_S
   const v = Math.max(state.speedKt * KT_TO_MS, 10)
@@ -161,13 +181,15 @@ function alongPath(state: Point, points: Point[], ahead = LOOK_AHEAD_M): { deg: 
   return { deg: norm360((Math.atan2(aim.x - state.x, aim.y - state.y) * 180) / Math.PI), maxKt }
 }
 
-/** Far away: straight to the place. On the circle: along it. */
-function aroundPlace(state: Point, { centre, radius, turn }: { centre: Point; radius: number; turn: 'left' | 'right' }): number {
+/** Outside the circle: straight to where it can be joined without another turn. On it: along it. */
+function aroundPlace(state: FlightState, { turn, first, ...last }: Orbit): number {
+  const { centre, radius } = first && state.t < first.untilT ? first : last
   const dx = centre.x - state.x
   const dy = centre.y - state.y
   const towards = (Math.atan2(dx, dy) * 180) / Math.PI
-  const inwards = clamp(((Math.hypot(dx, dy) - radius) / radius) * 90, -45, 90)
-  return norm360(towards + (90 - inwards) * (turn === 'right' ? -1 : 1))
+  const away = Math.hypot(dx, dy)
+  const aside = away > radius ? (Math.asin(radius / away) * 180) / Math.PI : 90 + Math.min((1 - away / radius) * 90, 45)
+  return norm360(towards + aside * (turn === 'right' ? -1 : 1))
 }
 
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
@@ -192,8 +214,8 @@ function turn(state: FlightState, orders: Orders, world: World): number {
     if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }
-  // Almost a half turn: on the same side as the wide turn itself.
-  if (orders.lateral.mode === 'orbit' && Math.abs(delta) > 120) {
+  // More than a small correction: on the same side as the wide turn itself, however long it takes.
+  if (orders.lateral.mode === 'orbit' && Math.abs(delta) > 30) {
     if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }

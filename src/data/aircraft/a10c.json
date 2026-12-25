@@ -1,6 +1,7 @@
 {
   "id": "a10c",
   "name": "A-10C",
+  "radioName": { "value": { "short": "A-10", "spoken": "A dix" }, "ref": { "source": "veaf-radio", "where": "Prise de contact au parking : « un A-10 au parking »", "match": "exact" } },
   "rotateKt": { "value": 135, "ref": { "source": "dcs-a10c", "where": "Normal Takeoff, étape 5", "match": "exact", "note": "Environ 135 kt avec un emport de combat." } },
   "climbFpm": { "value": 2000, "ref": { "toValidate": "Vitesse verticale dans le circuit, estimée. Le manuel DCS ne donne que le maximum, 6 000 ft/min (tableau des caractéristiques), trop fort pour un tour de piste." } },
   "stallCleanKt": { "value": 120, "ref": { "source": "dcs-a10c", "where": "Tableau des caractéristiques, Stall speed", "match": "exact", "note": "Le tableau ne précise ni la masse ni la configuration. Lue ici comme volets rentrés." } },

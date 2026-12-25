@@ -1,17 +1,14 @@
-import { ref, watch } from 'vue'
-import { soundFile, type SpokenLine } from './lines'
+import { ref, toRefs, watch } from 'vue'
+import { useSettings } from '../settings/useSettings'
+import { soundFile, type Sound, type SpokenLine } from './lines'
 import { playParts } from './parts'
-
-/** A sentence with its own sound, or one put together from labels. */
-export type Sound = SpokenLine | { parts: SpokenLine[] }
 
 /** A sound that stalls must not hold the exercise: no sentence lasts that long. */
 const LONGEST_MS = 20_000
 const tooLong = () => new Promise<void>((resolve) => setTimeout(resolve, LONGEST_MS))
 
-// Kept from one exercise to the next.
-const enabled = ref(true)
-const effect = ref(true)
+// The same ones as on the screen of the settings.
+const { sound: enabled, radioEffect: effect } = toRefs(useSettings())
 
 /** Plays one or more sentences in a row. Starting a new one stops the previous one. */
 export function usePlayer() {

@@ -282,7 +282,7 @@ describe('the messages', () => {
     expect(Object.values(s.texts.steps).flatMap((x) => x.radio ?? []).every((x) => x.who === 'pilot')).toBe(true)
   })
   it('accept both intentions, chosen or composed, but not at the same time', () => {
-    expect(sentences(s, plan).filter((x) => !x.problems)).toEqual(rightMessages(s, plan))
+    expect(sentences(s, plan).filter((x) => !x.problems && !x.turn)).toEqual(rightMessages(s, plan))
     const [station, callsign, position, stop, touch] = labels(s, plan) as [string, string, string, string, string]
     expect(compose(s, plan, [station, callsign, position, touch])).toEqual(rightMessages(s, plan)[1])
     expect(compose(s, plan, [station, callsign, position, stop])).toEqual(rightMessages(s, plan)[0])
@@ -463,6 +463,19 @@ describe('another try after a wrong message', () => {
       while (session.flight.t < t + seconds) to(session.onAir && session.flight.t - session.onAir.t >= 4 ? lineOver(s, session) : tickLive(s, session))
     } }
   }
+  it('comes back after the last message, for one that was forgotten right behind it', () => {
+    let film: Moment<LiveSession>[] = []
+    let x = startLive(s)
+    const to = (next: LiveSession) => { x = next; film = liveFilm.record(film, next) }
+    to(x)
+    while (x.openSinceT === undefined || x.flight.t < 1) to(tickLive(s, x))
+    to(speak(s, x, 0, rightMessage(s, pilotLine(s, 0, wholeRouteOf(s, x)))))
+    while (!x.faults.length) to(x.onAir && x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x))
+    expect(x.faults[0]).toMatchObject({ kind: 'late', line: 1 })
+    const back = film[retryIndex(film, x.faults[0]!.backToT)]!.session
+    usable(back, 1)
+    expect(back.log).toHaveLength(1)
+  })
   const usable = (x: LiveSession, index: number) => {
     expect(x.onAir).toBeUndefined()
     expect(x.lineIndex).toBe(index)

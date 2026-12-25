@@ -1,7 +1,10 @@
+import { callsigns } from '../data'
 import type { RadioLine } from '../data/schema'
 import { labels, rightMessages } from '../exercise/live'
+import { everywhere } from '../exercise/direction'
 import { sentence, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
+import { turnText, withTurn } from '../exercise/turn'
 
 export interface SpokenLine {
   /** `other`: the pilot of another aircraft. */
@@ -10,9 +13,12 @@ export interface SpokenLine {
   text: string
   /** The same words, written for the synthetic voice: spoken callsign, station, digits, pause inside the wind. */
   spoken: string
-  /** A label: a piece of a sentence, that the app puts together with others. See `PART`. */
+  /** A piece of a sentence, that the app puts together with others: a label, or what is around a callsign. See `PART`. */
   part?: true
 }
+
+/** A sentence with its own sound, or one put together from pieces. */
+export type Sound = SpokenLine | { parts: SpokenLine[] }
 
 /**
  * How the pieces of a composed sentence are put together, in seconds. Each sound has `margin` before and
@@ -36,37 +42,86 @@ const spell = (text: string, runways: string[]) =>
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** A sentence as it is on screen. */
-export function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
-  const { callsign, traffic } = s.exercise
-  const callsigns = Object.fromEntries([callsign.value, ...(traffic?.value.callsigns ?? [])].map((x) => [x.short, x.spoken]))
+/** The words of a role, written for the voice. */
+function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
+  const { callsign } = s.exercise
   const { station, stationSpoken = station } = s.airfield
+  const type = s.aircraft.radioName?.value
   // What the voice would read badly: names first, then the words of this exercise.
-  const said = Object.entries({ ...callsigns, [station]: stationSpoken, ...s.exercise.spoken })
-    .reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
+  const said = Object.entries({
+    ...(callsign !== 'chosen' && { [callsign.value.short]: callsign.value.spoken }),
+    ...(type && { [type.short]: type.spoken }),
+    [station]: stationSpoken,
+    ...s.exercise.spoken,
+  }).reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
   return { who, text, spoken: spell(said, [s.runway, s.otherRunway]) }
 }
 
-/** `intent`: what the pilot announces, for a message that lets them choose. `null`: nothing. */
-export const spokenLine = (s: Scenario, line: RadioLine, intent?: string | null): SpokenLine =>
-  spokenText(s, line.who, s.interpolate(line.who === 'tower' ? line.text : sentence(line, intent)))
-
-/** A label is said like a short sentence. The same words share one sound, capital letter or not. */
-export const spokenPart = (s: Scenario, text: string): SpokenLine => ({
-  ...spokenText(s, 'pilot', text.charAt(0).toUpperCase() + text.slice(1) + '.'), part: true,
+/** A piece is said like a short sentence. The same words share one sound, capital letter or not. */
+const spokenPart = (s: Scenario, who: SpokenLine['who'], text: string): SpokenLine => ({
+  ...spokenText(s, who, text.charAt(0).toUpperCase() + text.slice(1) + '.'), part: true,
 })
 
-/** Everything that is heard: right sentences, wrong ones, and labels. */
-export const allSpokenLines = (s: Scenario): SpokenLine[] => [
-  ...everyCall(s).map((text) => spokenText(s, 'other', text)),
-  ...Object.values(s.texts.steps).flatMap((step) =>
-    (step.radio ?? []).flatMap((line) => [
-      ...(line.who === 'tower' ? [spokenLine(s, line)] : rightMessages(s, line).map((x) => spokenLine(s, line, x.intent))),
-      ...(line.who === 'pilot' ? line.wrong.map((w) => spokenText(s, 'pilot', s.interpolate(w.text))) : []),
-      ...(line.who === 'pilot' ? labels(s, line).map((text) => spokenPart(s, text)) : []),
-    ]),
-  ),
-]
+const { names, numbers } = callsigns.value
+/** A name and its number are two sounds: every callsign is made of these few ones. */
+const namePart = (who: SpokenLine['who'], name: string): SpokenLine => ({ who, text: name, spoken: `${names.find((x) => x.short === name)!.spoken}.`, part: true })
+const numberPart = (who: SpokenLine['who'], number: number): SpokenLine => {
+  const spoken = numbers[number - 1]!
+  return { who, text: String(number), spoken: `${spoken.charAt(0).toUpperCase()}${spoken.slice(1)}.`, part: true }
+}
+const chosenCallsign = new RegExp(`\\b(${names.map((x) => x.short).join('|')}) ([1-9])\\b`)
+
+/** The place in the circuit is a piece of its own, and so is what follows a direction: each one goes with many others. */
+const CUTS = /, (?=numéro \d)|(?<=nord|sud|est|ouest), /
+
+/** The pieces of a text: the callsigns, and what is said around them. */
+function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
+  // The names and the numbers are captured, so they stay in the list: words, name, number, words...
+  return text.split(chosenCallsign).flatMap((piece, i) => {
+    if (i % 3 === 1) return [namePart(who, piece)]
+    if (i % 3 === 2) return [numberPart(who, Number(piece))]
+    const words = piece.split(CUTS).map((x) => x.replace(/^[\s,.]+|[\s,.]+$/g, ''))
+    return words.flatMap((x) => (x ? [spokenPart(s, who, x)] : []))
+  })
+}
+
+/** What is heard for a sentence on screen. With a callsign that the pilot chooses, it is put together from pieces. */
+export const soundOf = (s: Scenario, { who, text }: Pick<SpokenLine, 'who' | 'text'>): Sound =>
+  s.exercise.callsign === 'chosen' && chosenCallsign.test(text) ? { parts: cut(s, who, text) } : spokenText(s, who, text)
+
+/** The same, for a sentence made of labels. */
+export const soundOfLabels = (s: Scenario, labels: string[]): Sound => ({ parts: labels.flatMap((x) => cut(s, 'pilot', x)) })
+
+/** The words on screen. `intent`: what the pilot announces, for a message that lets them choose. `null`: nothing. `turn`: their place. */
+export const lineText = (s: Scenario, line: RadioLine, intent?: string | null, turn?: string): Pick<SpokenLine, 'who' | 'text'> =>
+  ({ who: line.who, text: withTurn(s.interpolate(line.who === 'tower' ? line.text : sentence(line, intent)), turn) })
+
+/** Everything that is heard: right sentences, wrong ones, and labels. Each callsign that may be chosen is there. */
+export function allSpokenLines(s: Scenario): SpokenLine[] {
+  const sounds: Sound[] = [
+    ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
+    ...Object.values(s.texts.steps).flatMap((step) =>
+      (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(x) : [x])).flatMap((line) =>
+        line.who === 'tower'
+          ? [soundOf(s, lineText(s, line))]
+          : [
+              ...rightMessages(s, line).map(({ text }) => soundOf(s, { who: 'pilot', text })),
+              ...line.wrong.map((w) => soundOf(s, { who: 'pilot', text: s.interpolate(w.text) })),
+              soundOfLabels(s, labels(s, line)),
+            ],
+      ),
+    ),
+  ]
+  const { callsign, traffic } = s.exercise
+  return [
+    ...sounds.flatMap((x) => ('parts' in x ? x.parts : [x])),
+    ...(callsign === 'chosen' ? [...names.map((x) => namePart('pilot', x.short)), ...numbers.map((_, i) => numberPart('pilot', i + 1))] : []),
+    // The others have the number 1, see `drawFlight`, but they also name the pilot.
+    ...(traffic ? [...names.map((x) => namePart('other', x.short)), ...numbers.map((_, i) => numberPart('other', i + 1))] : []),
+    // Only the number 2: there is one other aircraft.
+    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [cut(s, who, turnText(s, 2, names[0]!.short))[0]!, ...cut(s, who, turnText(s, 2))]) : []),
+  ]
+}
 
 /**
  * Name of the sound of a line. It depends on the words: change the words, and the test that looks

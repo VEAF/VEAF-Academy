@@ -1,0 +1,16 @@
+{
+  "value": {
+    "names": [
+      { "short": "Archer", "spoken": "Artcheur" },
+      { "short": "Arctic", "spoken": "Arctique" },
+      { "short": "Astro", "spoken": "Astro" },
+      { "short": "Nickel", "spoken": "Nickel" },
+      { "short": "Nitro", "spoken": "Nitro" },
+      { "short": "Ninja", "spoken": "Ninja" },
+      { "short": "Bengal", "spoken": "Bengale" },
+      { "short": "Blade", "spoken": "Blèïde" }
+    ],
+    "numbers": ["unité", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"]
+  },
+  "ref": { "source": "veaf-radio", "where": "Liste des patrouilles de la VEAF. « 1 » se dit « unité »", "match": "adapted", "note": "Liste réduite à huit patrouilles par la VEAF." }
+}

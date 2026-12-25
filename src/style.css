@@ -12,6 +12,10 @@
   --color-sea: #c4dfee;
   --color-land: #e5ecd8;
   --color-tarmac: #30373d;
+  --color-zone: #1f4fa8;
+  --color-exit: #b4490f;
+  --color-road: #b3aa9c;
+  --color-town: #f0dc8c;
   --color-magenta: #a3155c;
   --color-magenta-pale: #fae8f1;
   --color-good: #14693f;
@@ -52,6 +56,9 @@
   }
   .option {
     @apply mb-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-line px-3 py-2 hover:border-ink has-checked:border-ink has-checked:bg-desk;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-md border border-ink bg-paper px-2;
   }
   /* A piece of a sentence to compose. */
   .tag {

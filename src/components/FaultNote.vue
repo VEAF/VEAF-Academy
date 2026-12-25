@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { lineOf, rightMessages, type Fault } from '../exercise/live'
+import { lineAt } from '../exercise/direction'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
 /** Explains a mistake. In the final report, `answer` also gives what was said and the right sentence. */
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }>()
 
-const line = computed(() => lineOf(props.scenario, props.fault.id))
-const expected = computed(() => rightMessages(props.scenario, line.value).map((x) => x.text).join(` » ${ui.or} « `))
+const line = computed(() => lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight))
+const expected = computed(() => rightMessages(props.scenario, line.value, props.fault.turn).map((x) => x.text).join(` » ${ui.or} « `))
 const title = computed(() => {
   const { kind, saidLate } = props.fault
   return kind === 'late' && props.answer && !saidLate ? ui.faults.forgotten : ui.faults[kind]

@@ -1,7 +1,7 @@
 import type { EventName } from '../data/schema'
-import { flapLimit, headingForTrack, heightFt, linedUp, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
-import { FT_TO_M, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { descentIn, fromField } from './arrival'
+import { flapLimit, groundVelocity, headingForTrack, heightFt, linedUp, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
+import { atEntry, DESCENT_S, entryTime, fromField } from './arrival'
 import { inCircuit, phaseOf, places, type Scenario } from './scenario'
 
 /** Rolling out of the turn: a pilot already calls this leg. */
@@ -15,15 +15,16 @@ const TURNING_DEG = 15
 /** A pilot calls the base leg while reaching the turn. */
 const NEAR_BASE_S = 5
 
-/** The pilot judges the place this long before the descent: time to look, then to talk. */
-const JUDGE_S = [25, 45] as const
+/** The pilot judges the place this long before the descent, or as soon as the wide turn begins: time to look, then to talk. */
+const JUDGE_S = 45
 /** A message that comes sooner still speaks of this time around. */
 const AHEAD_S = 75
-/** The descent does not begin later than this: the aircraft would enter too high. */
-const DESCENT_LATE_S = 10
-/** How far from the wide turn an aircraft may be, on its way to it and then on it. */
-const NEAR_TURN_M = 3500
-const ON_TURN_M = 1500
+/** A pilot calls the downwind leg while rolling out onto it. */
+const NEAR_ENTRY_S = 10
+/** Almost above the airfield: from this height, the pilot already sees the windsock. */
+const OVER_FIELD_M = 2500
+/** A pilot who leaves calls while reaching the limit of the control zone. */
+const NEAR_ZONE_S = 10
 const LONG_FINAL_M = 5 * NM_TO_M
 /** Usual place of the initial point, from the threshold. */
 const INITIAL_M = 3 * NM_TO_M
@@ -40,6 +41,14 @@ function arrivalOf(s: Scenario) {
   return s.exercise.arrival.value
 }
 
+/** Out of the control zone in so many seconds, straight on: by its side or by the top, whichever comes first. */
+function outOfZone(s: Scenario, state: FlightState, inS = 0): boolean {
+  if (!s.zone) throw new Error(`${s.airfield.id} has no control zone`)
+  const v = groundVelocity(state, s.world.wind)
+  const there = { x: state.x + v.x * inS, y: state.y + v.y * inS }
+  return state.altitudeFt + (state.verticalFpm / 60) * inS > s.zone.ceilingFt || !inside(s.zone.corners, there)
+}
+
 /** Room needed to turn onto a line, matching how the flight model joins it. */
 const lead = (s: Scenario, state: FlightState) => 1.6 * turnRadius(state.speedKt, s.world.performance.bankDeg)
 
@@ -47,7 +56,9 @@ const stoppedAt = (state: FlightState, place: Point) =>
   state.onGround && state.speedKt < 0.5 && Math.hypot(state.x - place.x, state.y - place.y) < 5
 
 /** Has the aircraft reached this point of the circuit? */
-export function reached(s: Scenario, state: FlightState, event: EventName): boolean {
+export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
+  /** Seconds left before the aircraft joins the downwind leg from its wide turn. */
+  const toEntry = (entryTime(orders) ?? Infinity) - state.t
   const { along, out } = inCircuit(s, state)
   const height = heightFt(state, s.world)
   switch (event) {
@@ -120,7 +131,9 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
     case 'parked':
       return stoppedAt(state, places(s).parking)
     case 'zoneLimit':
-      return fromField(s, state).m >= arrivalOf(s).zoneNm * NM_TO_M
+      return outOfZone(s, state)
+    case 'nearZoneLimit':
+      return outOfZone(s, state, NEAR_ZONE_S)
     case 'farAway':
       return fromField(s, state).m >= arrivalOf(s).farNm * NM_TO_M
     case 'inbound':
@@ -128,25 +141,22 @@ export function reached(s: Scenario, state: FlightState, event: EventName): bool
     case 'nearField':
       return fromField(s, state).m <= arrivalOf(s).nearNm * NM_TO_M
     case 'overField':
-      return fromField(s, state).m <= 1000
-    case 'entryAhead': {
-      const left = descentIn(s, state, NEAR_TURN_M)
-      return left !== undefined && left >= JUDGE_S[0] && left <= AHEAD_S
-    }
-    case 'entryJudge': {
-      const left = descentIn(s, state, NEAR_TURN_M)
-      return left !== undefined && left >= JUDGE_S[0] && left <= JUDGE_S[1]
-    }
-    case 'entryDescent': {
-      const left = descentIn(s, state, ON_TURN_M)
-      return left !== undefined && left <= 0 && left >= -DESCENT_LATE_S
-    }
+      return fromField(s, state).m <= OVER_FIELD_M
+    case 'entryAhead':
+      return toEntry <= DESCENT_S + AHEAD_S
+    case 'entryJudge':
+      return toEntry <= DESCENT_S + JUDGE_S
+    case 'entryDescent':
+      return toEntry <= DESCENT_S
+    case 'nearEntry':
+      return toEntry <= NEAR_ENTRY_S || reached(s, state, orders, 'downwindEntry')
     case 'downwindEntry':
+      if (orders.lateral.mode === 'orbit') return atEntry(s, state, orders.lateral)
       return onLeg(s, state, 180, JOINING_DEG) && out > s.spacingM / 2
     case 'baseEntry':
       return onLeg(s, state, 270, JOINING_DEG) && along < -s.spacingM / 2 && out <= s.spacingM
     case 'longFinal':
-      return onLeg(s, state, 0, JOINING_DEG) && along < 0 && along >= -LONG_FINAL_M && Math.abs(out) < 600
+      return onLeg(s, state, 0, JOINING_DEG) && along < -LONG_FINAL_M / 2 && along >= -LONG_FINAL_M && Math.abs(out) < 600
     case 'initial':
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && along >= -INITIAL_M && Math.abs(out) < 300
     case 'breakPoint':

@@ -1,7 +1,7 @@
 {
   "id": "tour-de-piste",
   "order": 2,
-  "aircraft": "c172s",
+  "aircraft": ["c172s"],
   "airfield": "kutaisi",
   "runway": "07",
   "callsign": {

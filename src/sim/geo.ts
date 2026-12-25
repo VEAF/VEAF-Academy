@@ -25,6 +25,16 @@ export function turnTo(from: number, to: number): number {
   return delta > 180 ? delta - 360 : delta
 }
 
+/** Is this point inside the shape? Its corners go around it, in either direction. */
+export function inside(corners: Point[], p: Point): boolean {
+  let odd = false
+  corners.forEach((a, i) => {
+    const b = corners.at(i - 1)!
+    if (a.y > p.y !== b.y > p.y && p.x < a.x + ((p.y - a.y) / (b.y - a.y)) * (b.x - a.x)) odd = !odd
+  })
+  return odd
+}
+
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Flat-earth projection, accurate to a few metres over an aerodrome circuit. */

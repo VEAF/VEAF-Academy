@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { spokenPart, spokenText } from '../audio/lines'
-import { usePlayer, type Sound } from '../audio/player'
+import { soundOf, soundOfLabels } from '../audio/lines'
+import { usePlayer } from '../audio/player'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
-import { stepAfter } from '../exercise/route'
+import { offeredAt } from '../exercise/direction'
+import { stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
+import { keyOf, withKeys } from '../settings/keys'
+import type { FlightState } from '../sim/flight'
+import { useSettings } from '../settings/useSettings'
+import { useChart } from './useChart'
 import { format, ui } from '../ui'
+import AfterFlight from './AfterFlight.vue'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import FlownBar from './FlownBar.vue'
@@ -18,14 +24,16 @@ import { placesOf } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose' }>()
-const emit = defineEmits<{ again: [] }>()
+const emit = defineEmits<{ again: []; home: [] }>()
 const speed = defineModel<number>('speed', { required: true })
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
+const chart = useChart(s, () => view.value.route)
 
 const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
+const { keys } = useSettings()
 const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
 const talkButton = ref<HTMLButtonElement>()
@@ -46,9 +54,9 @@ watch(
 // --- The clock ---------------------------------------------------------------------------------
 /**
  * The message being prepared. `index` stays the same if the exchange moves on meanwhile: the pilot says
- * what they have prepared, on time or not. With `message`, the sentence is ready and waits to be sent.
+ * what they have prepared, on time or not. `at`: where the aircraft was, for a list that does not change. With `message`, the sentence is ready and waits to be sent.
  */
-const draft = shallowRef<{ index: number; chosen: string[]; message?: engine.Message }>()
+const draft = shallowRef<{ index: number; at: FlightState; chosen: string[]; message?: engine.Message }>()
 const composing = computed(() => draft.value !== undefined && !draft.value.message)
 /** Practice only: the button or the key is being held. */
 const fast = ref<engine.FastSpeed>()
@@ -95,8 +103,7 @@ onBeforeUnmount(() => {
 })
 
 // --- What is heard -----------------------------------------------------------------------------
-const soundOf = ({ who, text, parts }: engine.Transmission): Sound =>
-  parts ? { parts: parts.map((x) => spokenPart(s, x)) } : spokenText(s, who, text)
+const heardAs = (said: engine.Transmission) => (said.parts ? soundOfLabels(s, said.parts) : soundOf(s, said))
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Changes when the exercise jumps to another moment: what was on air there is heard again. */
@@ -106,14 +113,14 @@ watch([() => (shown.value === undefined ? session.value.onAir : undefined), jump
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
-  const heard = await player.autoPlay([soundOf(said)])
+  const heard = await player.autoPlay([heardAs(said)])
   // Not heard: leave the time to read it.
   if (!heard) await pause(Math.max(1500 + 60 * said.text.length - (performance.now() - began), 0))
   await pause(400)
   if (mine === hearing) session.value = engine.lineOver(s, session.value)
 })
 function listen(said: engine.Transmission) {
-  if (shown.value !== undefined || !session.value.onAir) void player.play([soundOf(said)])
+  if (shown.value !== undefined || !session.value.onAir) void player.play([heardAs(said)])
 }
 
 // --- The pilot talks ---------------------------------------------------------------------------
@@ -125,11 +132,12 @@ const flying = computed(() => shown.value === undefined && session.value.phase =
 function openTalk() {
   if (!flying.value) return
   const index = draft.value?.index ?? engine.nextMessage(s, session.value)
-  if (index !== undefined) draft.value = { index, chosen: draft.value?.chosen ?? [] }
+  if (index !== undefined) draft.value = { index, at: draft.value?.at ?? session.value.flight, chosen: draft.value?.chosen ?? [] }
 }
-const composedLine = computed(() =>
+const rawLine = computed(() =>
   draft.value && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
 )
+const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at))
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, chosen })
 /** The button at the bottom sends the sentence once it is ready: the focus goes there. */
 const toTheButton = () => talkButton.value?.focus({ preventScroll: true })
@@ -161,25 +169,28 @@ const canSpeedUp = computed(() => flying.value && !onAir.value && !composing.val
 function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
   if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = rate
 }
-/** Next to each other on a French keyboard. */
-const FAST_KEYS: Record<string, engine.FastSpeed> = { a: 5, z: 10 }
+const fastKeys: Record<string, engine.FastSpeed> = { [keys.fast5]: 5, [keys.fast10]: 10 }
+/** The key held down, by its place: what it writes may change before it is released, with the shift key. */
+let heldKey: string | undefined
 const RELEASES = ['pointerup', 'pointercancel', 'blur'] as const
 function onKey(event: KeyboardEvent) {
-  const key = event.key.toLowerCase()
+  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || document.querySelector('dialog[open]')) return
+  const key = keyOf(event)
   // On a button, Enter already presses it.
-  const free = !(event.target instanceof HTMLElement && event.target.closest('button, a, summary, input'))
-  if (key === 'enter' && free && draft.value?.message && !event.repeat && !document.querySelector('dialog[open]')) return send()
-  if (!(key === 'r' || (FAST_KEYS[key] && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
-  if (document.querySelector('dialog[open]')) return
+  if (key === 'enter' && event.target instanceof HTMLElement && event.target.closest('button, a, summary, input')) return
+  if (key === keys.talk) {
+    if (composing.value) closeTalk()
+    else openTalk()
+  } else if (key === keys.send && draft.value?.message) send()
+  else if (fastKeys[key] && !props.exam) {
+    heldKey = event.code
+    speedUp(fastKeys[key])
+  } else return
   event.preventDefault()
-  if (key === 'r' && composing.value) closeTalk()
-  else if (key === 'r') openTalk()
-  else speedUp(FAST_KEYS[key]!)
 }
 function onKeyUp(event: KeyboardEvent) {
-  const key = event.key.toLowerCase()
-  // The other key may still be held.
-  if ([' ', 'enter'].includes(key) || (fast.value && FAST_KEYS[key] === fast.value)) slowDown()
+  // Another key may still be held.
+  if ([' ', 'Enter'].includes(event.key) || event.code === heldKey) slowDown()
 }
 
 // --- Mistakes ----------------------------------------------------------------------------------
@@ -217,6 +228,12 @@ const look = (index: number) => (shown.value = index === film.value.length - 1 ?
 const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
 const backToPresent = () => (shown.value = undefined)
 const nothingLeft = computed(() => flying.value && engine.nothingLeft(s, session.value))
+const canComeBack = computed(() => session.value.phase === 'finished' && stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
+function comeBack() {
+  explained.value = undefined
+  draft.value = undefined
+  session.value = engine.comeBack(s, session.value)
+}
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
@@ -244,7 +261,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :circuit="circuit" :show-circuit="showReference && !exam">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam">
       <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -281,7 +298,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
           <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" />
-          <button type="button" class="btn-main w-full" @click="emit('again')">{{ ui.again }}</button>
+          <AfterFlight :can-come-back="canComeBack" @again="emit('again')" @home="emit('home')" @back="comeBack" />
         </template>
 
         <template v-else>
@@ -322,15 +339,15 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           <template v-if="composing">{{ ui.close }}</template>
-          <template v-else-if="draft">{{ held ? ui.talk.busy : ui.talk.send }} <span v-if="!held" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.sendKey }})</span></template>
-          <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span></template>
+          <template v-else-if="draft">{{ held ? ui.talk.busy : ui.talk.send }} <span v-if="!held" class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
+          <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.key, keys) }})</span></template>
         </button>
         <button
           v-for="x in exam ? [] : engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
           :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
           @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
         >
-          ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ ui.fast.keys[x] }}</span>
+          ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ withKeys(ui.fast.keys[x], keys) }}</span>
         </button>
       </div>
 
@@ -338,6 +355,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
         <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
         <label v-if="!exam" class="flex min-h-11 items-center gap-2"><input v-model="showReference" type="checkbox" class="size-4 accent-ink" />{{ ui.showCircuit }}</label>
+        <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>

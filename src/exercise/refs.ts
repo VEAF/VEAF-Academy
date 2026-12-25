@@ -1,4 +1,6 @@
+import { callsigns } from '../data'
 import type { Ref } from '../data/schema'
+import { anywhere } from './direction'
 import { intentsOf } from './route'
 import { flapsName, sentence, type Scenario } from './scenario'
 
@@ -35,7 +37,23 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
-    { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
+    ...(e.arrival && f.zone ? [{ about: `${f.name} : limite de la zone de contrôle`, ref: f.zone.ref }] : []),
+    ...(e.arrival && f.zoneCeilingFt ? [{ about: `${f.name} : plafond de la zone de contrôle, ${f.zoneCeilingFt.value} ft`, ref: f.zoneCeilingFt.ref }] : []),
+    ...(e.arrival && f.transitMaxFt ? [{ about: `${f.name} : arrivées et départs à ${f.transitMaxFt.value} ft au plus`, ref: f.transitMaxFt.ref }] : []),
+    ...(e.arrival && f.visualRoutes
+      ? [
+          { about: `${f.name} : points ${f.visualRoutes.initials.value.map((x) => x.name).join(' et ')}`, ref: f.visualRoutes.initials.ref },
+          { about: `${f.name} : trajets d'arrivée de la carte VAC`, ref: f.visualRoutes.entries.ref },
+          { about: `${f.name} : trajets de départ de la carte VAC`, ref: f.visualRoutes.exits.ref },
+        ]
+      : []),
+    ...(e.arrival && f.reportingPoints
+      ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => x.name).join(', ')}`, ref: f.reportingPoints.ref }]
+      : []),
+    e.callsign === 'chosen'
+      ? { about: `Indicatifs : ${callsigns.value.names.map((x) => x.short).join(', ')}`, ref: callsigns.ref }
+      : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
+    ...(a.radioName ? [{ about: `${a.name} : « ${a.radioName.value.short} » à la radio`, ref: a.radioName.ref }] : []),
   ]
   if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
   if (e.weather) {
@@ -43,10 +61,11 @@ export function allRefs(s: Scenario): NamedRef[] {
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
   }
   if (e.arrival) {
-    const { startNm, nearNm, zoneNm, cruiseFt, overheadFt } = e.arrival.value
-    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit. Sortie de zone à ${zoneNm} NM`, ref: e.arrival.ref })
+    const { startNm, nearNm, cruiseFt, overheadFt } = e.arrival.value
+    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit`, ref: e.arrival.ref })
   }
-  if (e.traffic) list.push({ about: `Trafic : ${e.traffic.value.callsigns.map((x) => x.short).join(' et ')}, qui font des touchers`, ref: e.traffic.ref })
+  if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers`, ref: e.traffic.ref })
+  if (s.texts.turn) list.push({ about: `« ${s.fill(s.texts.turn.text, { number: '2', ahead: '…' })} »`, ref: s.texts.turn.ref })
   if (e.ground) list.push({ about: `${f.name} : roulage, taxiway et parking`, ref: e.ground.ref })
   for (const [runway, circuit] of Object.entries(f.circuits)) {
     if (e.runway && e.runway !== runway) continue
@@ -61,7 +80,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     for (const line of texts.radio ?? []) {
       const intents = line.who === 'pilot' ? intentsOf(line) : []
       const said = line.who === 'tower' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
-      const words = said.map(s.interpolate).join(' » ou « ')
+      const words = said.map((x) => s.interpolate(anywhere(x))).join(' » ou « ')
       list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })

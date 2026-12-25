@@ -4,7 +4,7 @@
  * both runways, whatever the direction the aircraft comes from.
  */
 import type { Direction, OrderData } from '../data/schema'
-import { turnRadius, type FlightState } from '../sim/flight'
+import { headingForTrack, step as fly, turnRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
 import { fromAxis, KT_TO_MS, NM_TO_M, norm360, turnTo, type Point } from '../sim/geo'
 import { inCircuit, phaseOf, type Scenario } from './scenario'
 
@@ -20,48 +20,87 @@ export function fromField(s: Scenario, state: FlightState): { m: number; offDeg:
   return { m: Math.hypot(field.x - state.x, field.y - state.y), offDeg: Math.abs(turnTo(state.headingDeg, bearing)) }
 }
 
-/** The downwind leg begins here for an arrival, past the end of the runway. */
+/** Where the aircraft is, seen from the airfield: true degrees. */
+export function bearingFromField(s: Scenario, p: Point): number {
+  const field = fieldOf(s)
+  return norm360((Math.atan2(p.x - field.x, p.y - field.y) * 180) / Math.PI)
+}
+
+/** The downwind leg begins at least this far past the end of the runway, for an arrival. */
 const ENTRY_PAST_M = 2000
+/** The entry may move away by such steps, up to that many, to leave the pilot enough time. */
+const FURTHER_M = 250
+const FURTHER_MOST = 15
+/** The wide turn begins that far from the runway line, on the circuit side: the wind pushes an aircraft that follows the line. */
+const BESIDE_M = 600
+/** Losing more than that is a whole turn for nothing. */
+const EXTRA_TURN_S = 60
 /** Time to lose the height between the wide turn and the circuit, levelling off included. */
-const DESCENT_S = 75
+export const DESCENT_S = 75
+/** From the beginning of the wide turn to the downwind leg, at least: time to look, to talk, then to come down. */
+const WIDE_TURN_S = DESCENT_S + 25
+/** Around the place where the pilot waits: a little wider than the tightest turn, for the wind. */
+const WAITING_ROOM = 1.2
+/** Rolling out of the wide turn. */
+const ENTRY_DEG = 30
+/** Nobody takes longer to get there. Beyond that, the way is wrong. */
+const LONGEST_S = 900
 
-/** Nobody flies the wide turn slower. */
-const SLOWEST_KT = 100
+const side = (s: Scenario) => (s.circuitSign === 1 ? 'right' : 'left')
 
-/** The wide turn of an arrival, above the circuit. It crosses the runway line, then touches the beginning of the downwind leg. */
-export function wideTurn(s: Scenario): { centre: Point; radius: number; turn: 'left' | 'right' } {
-  const radius = s.spacingM / 2
-  return { centre: at(s, s.runwayLengthM + ENTRY_PAST_M, radius), radius, turn: s.circuitSign === 1 ? 'right' : 'left' }
+/** Has the aircraft reached the downwind leg, at the end of its wide turn? */
+export function atEntry(s: Scenario, state: FlightState, { centre, radius, first }: Orbit): boolean {
+  if (first && state.t < first.untilT) return false
+  const end = entryPlace(s, { centre, radius })
+  const downwind = headingForTrack(s.world.runway.deg + 180, state.speedKt, s.world.wind)
+  return Math.hypot(state.x - end.x, state.y - end.y) < radius * 0.6 && Math.abs(turnTo(state.headingDeg, downwind)) < ENTRY_DEG
 }
 
-/** Where the downwind leg begins. */
-export const entryPlace = (s: Scenario): Point => at(s, s.runwayLengthM + ENTRY_PAST_M, s.spacingM)
-
-/** Seconds along the wide turn, from here to the beginning of the downwind leg. */
-export function secondsToEntry(s: Scenario, state: FlightState): number {
-  const { radius } = wideTurn(s)
-  return ((360 - turned(s, state)) * Math.PI * radius) / 180 / (Math.max(state.speedKt, SLOWEST_KT) * KT_TO_MS)
+/** The second when the aircraft gets to the downwind leg this way: the flight itself says it, wind included. */
+function arrivalTime(s: Scenario, state: FlightState, orders: Orders, orbit: Orbit): number {
+  for (let now = state; now.t < state.t + LONGEST_S; now = fly(now, { ...orders, lateral: orbit }, s.world)) {
+    if (atEntry(s, now, orbit)) return now.t
+  }
+  throw new Error('The wide turn never gets to the downwind leg')
 }
 
-/** Degrees flown around the wide turn since the beginning of the downwind leg, from 0 to 360. */
-function turned(s: Scenario, state: Point): number {
-  const { along, out } = inCircuit(s, state)
-  return norm360((Math.atan2(s.runwayLengthM + ENTRY_PAST_M - along, out - s.spacingM / 2) * 180) / Math.PI)
+/**
+ * The way to the beginning of the downwind leg, above the circuit: it always turns towards the circuit
+ * side, and ends with a half circle from the runway line. Too short to look, talk and come down, or
+ * longer by a whole turn: the downwind leg begins further.
+ */
+export function wideTurn(s: Scenario, state: FlightState, orders: Orders): Orbit {
+  const radius = (s.spacingM - BESIDE_M) / 2
+  const ways = Array.from({ length: FURTHER_MOST + 1 }, (_, i) => {
+    const orbit: Orbit = { mode: 'orbit', centre: at(s, s.runwayLengthM + ENTRY_PAST_M + i * FURTHER_M, BESIDE_M + radius), radius, turn: side(s) }
+    return { ...orbit, arriveT: arrivalTime(s, state, orders, orbit) }
+  })
+  const longEnough = ways.filter((x) => x.arriveT - state.t >= WIDE_TURN_S)
+  const soonest = Math.min(...longEnough.map((x) => x.arriveT))
+  return longEnough.find((x) => x.arriveT < soonest + EXTRA_TURN_S) ?? ways.reduce((best, x) => (x.arriveT > best.arriveT ? x : best))
 }
 
-/** Seconds left before the descent has to begin. Nothing: the aircraft is not on the wide turn, or it is too late for this time around. */
-export function descentIn(s: Scenario, state: FlightState, offM: number): number | undefined {
-  const { centre, radius } = wideTurn(s)
-  if (Math.abs(Math.hypot(state.x - centre.x, state.y - centre.y) - radius) > offM) return undefined
-  const along = s.world.runway.deg + 180 + turned(s, state) * s.circuitSign
-  if (Math.abs(turnTo(state.headingDeg, along)) > 60) return undefined
-  return secondsToEntry(s, state) - DESCENT_S
+/** A whole turn from here, then the same way to the downwind leg. */
+export function waitingTurn(s: Scenario, state: FlightState, orders: Orders): Orbit {
+  const last = orders.lateral.mode === 'orbit' ? orders.lateral : wideTurn(s, state, orders)
+  const radius = WAITING_ROOM * turnRadius(state.speedKt, s.world.performance.bankDeg)
+  const centre = fromAxis({ x: state.x, y: state.y, deg: state.headingDeg }, 0, radius * s.circuitSign)
+  const orbit: Orbit = { ...last, first: { centre, radius, untilT: state.t + (2 * Math.PI * radius) / (state.speedKt * KT_TO_MS) } }
+  return { ...orbit, arriveT: arrivalTime(s, state, orders, orbit) }
 }
+
+/** Where a wide turn meets the downwind leg. */
+export const entryPlace = (s: Scenario, { centre, radius }: Circle): Point => fromAxis({ ...centre, deg: s.world.runway.deg }, 0, radius * s.circuitSign)
+
+/** The second when the aircraft joins the downwind leg. Nothing: it is not on its way there. */
+export const entryTime = ({ lateral }: Orders): number | undefined => (lateral.mode === 'orbit' ? lateral.arriveT : undefined)
 
 /** Clear of the circuit on every side. */
 const OUTSIDE_M = 4000
 /** Beyond any turn onto the final. */
 const LINE_UP_M = 12_000
+/** Before that, the pilot is on the final or at the initial point, and follows the runway line. */
+const LINE_END_M = 5000
 
 /** The way there from here. It goes around the circuit, never through it. */
 export function wayTo(s: Scenario, state: FlightState, place: Place): Point[] {
@@ -81,11 +120,12 @@ export function wayTo(s: Scenario, state: FlightState, place: Place): Point[] {
     }
     case 'final':
     case 'initial': {
-      const line = [at(s, -LINE_UP_M, 0), at(s, 0, 0)]
+      // It stops well before the runway: an aircraft above the airfield would take the end of it for the way.
+      const line = [at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)]
       if (along < -LINE_UP_M / 2 && Math.abs(out) < OUTSIDE_M) return [at(s, along, 0), at(s, 0, 0)]
-      const side = out < 0 ? -1 : 1
-      const corner = at(s, -LINE_UP_M + 3000, side * wide)
-      return along > 0 && Math.abs(out) < wide ? [here, at(s, 0, side * wide), corner, ...line] : [here, corner, ...line]
+      const towards = out < 0 ? -1 : 1
+      const corner = at(s, -LINE_UP_M + 3000, towards * wide)
+      return along > 0 && Math.abs(out) < wide ? [here, at(s, 0, towards * wide), corner, ...line] : [here, corner, ...line]
     }
   }
 }
@@ -108,5 +148,11 @@ export function arrivalState(s: Scenario): FlightState {
   }
 }
 
-/** Is the base leg on the side this flight comes from? From the other one, the aircraft would cut the final. */
-export const baseIsOnTheWay = (s: Scenario): boolean => inCircuit(s, arrivalState(s)).out > 0
+/**
+ * Is the base leg on the side the aircraft comes from? From the other one, it would cut the final. Beyond the
+ * other end of the runway, close to its line, both sides are as good.
+ */
+export function baseIsOnTheWay(s: Scenario, p: Point): boolean {
+  const { along, out } = inCircuit(s, p)
+  return out > -Math.max(along, 0) / 4
+}

@@ -1,0 +1,29 @@
+import { reactive, watch } from 'vue'
+import { readSettings, writeSettings, type Settings } from './settings'
+
+/** The only place that knows where the settings are kept. An account of the pilot would be read and saved here. */
+const KEY = 'veaf-academy.settings'
+
+function load(): Settings {
+  try {
+    return readSettings(localStorage.getItem(KEY))
+  } catch {
+    return readSettings(null) // Storage blocked by the browser: the settings last as long as the page.
+  }
+}
+
+let settings: Settings | undefined
+
+/** The settings of the pilot: one object for the whole app. A change is saved at once. */
+export function useSettings(): Settings {
+  if (settings) return settings
+  const mine = (settings = reactive(load()))
+  watch(mine, (now) => {
+    try {
+      localStorage.setItem(KEY, writeSettings(now))
+    } catch {
+      // Same as above.
+    }
+  })
+  return mine
+}

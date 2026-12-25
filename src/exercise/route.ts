@@ -43,15 +43,25 @@ export function knowsRunway(s: Scenario, route: Route): boolean {
   return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind)
 }
 
+/** Does the pilot read the approach chart now? Not in the circuit. */
+export const readsChart = (s: Scenario, route: Route): boolean => stepAt(s, route, route.length - 1).chart === true
+
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 
 /** The step that follows this one. Nothing: the exercise is over. */
 export function stepAfter(s: Scenario, step: number, intent?: string): number | undefined {
-  const { next } = s.exercise.steps[step]!
+  const { next, comeBack } = s.exercise.steps[step]!
+  if (comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   if (typeof next === 'string') return indexOf(s, next)
   return indexOf(s, next.byIntent[intent ?? next.otherwise] ?? next.byIntent[next.otherwise]!)
+}
+
+/** The exercise ends after this step, but the pilot may go on with this one. */
+export function stepBack(s: Scenario, step: number): number | undefined {
+  const { comeBack } = s.exercise.steps[step]!
+  return comeBack ? indexOf(s, comeBack) : undefined
 }
 
 /** The intention that still counts after this step. It has been used by a fork, unless that fork was only about waiting. */

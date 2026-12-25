@@ -1,0 +1,69 @@
+import type { Airfield } from '../data/schema'
+import { fromAxis, onAxis, sinDeg, type Axis, type Point } from '../sim/geo'
+
+export interface Named extends Point {
+  name: string
+}
+
+/** A way in or out, drawn from its courses: a picture, no aircraft follows it. */
+export interface ChartRoute {
+  points: Point[]
+  /** Magnetic course of the leg between the reporting point and the runway line. */
+  courseDeg: number
+  /** Where the course is written: the middle of that leg. */
+  at: Point
+}
+
+/** The approach chart of an airfield, seen from above. */
+export interface ApproachChart {
+  zone: Point[]
+  /** `runways`: those an aircraft may come to from there. */
+  points: (Named & { runways: string[] })[]
+  initials: Named[]
+  entries: ChartRoute[]
+  exits: ChartRoute[]
+}
+
+/** Where the line through `from`, on this true course, meets the line of the runway. */
+function meet(axis: Axis, from: Point, trueDeg: number): Point {
+  const { along, right } = onAxis(axis, from)
+  const angle = trueDeg - axis.deg
+  return fromAxis(axis, along - (right * sinDeg(angle + 90)) / sinDeg(angle), 0)
+}
+
+const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+
+/** `ends`: the thresholds, by name of runway. Nothing: the data have no chart of this airfield. */
+export function approachChart(field: Airfield, place: (x: { lat: number; lon: number }) => Point, ends: { name: string; axis: Axis }[]): ApproachChart | undefined {
+  const { zone, reportingPoints, visualRoutes } = field
+  if (!zone || !reportingPoints || !visualRoutes) return undefined
+  const { initials, entries, exits } = visualRoutes
+  const variation = field.magneticVariationDeg.value
+  const axis = ends[0]!.axis
+  const find = <T extends { name: string }>(items: T[], name: string): T => {
+    const found = items.find((x) => x.name === name)
+    if (!found) throw new Error(`${field.id}: no ${name} on the chart`)
+    return found
+  }
+  const points = reportingPoints.value.map((x) => ({ name: x.name, ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
+  const marks = initials.value.map((x) => ({ name: x.name, runway: x.runway, ...place(x) }))
+  return {
+    zone: zone.value.corners.map(place),
+    points,
+    initials: marks,
+    entries: entries.value.map(({ point, runway, courseDeg }) => {
+      const from = find(points, point)
+      const turn = meet(axis, from, courseDeg + variation)
+      const initial = marks.find((x) => x.runway === runway)
+      if (!initial) throw new Error(`${field.id}: no initial point for runway ${runway}`)
+      return { points: [from, turn, initial, find(ends, runway).axis], courseDeg, at: middle(from, turn) }
+    }),
+    exits: exits.value.map(({ point, runway, courseDeg }) => {
+      const to = find(points, point)
+      const turn = meet(axis, to, courseDeg + variation)
+      // From the far end of the runway used to take off.
+      const last = ends.find((x) => x.name !== runway)!.axis
+      return { points: [last, turn, to], courseDeg, at: middle(turn, to) }
+    }),
+  }
+}

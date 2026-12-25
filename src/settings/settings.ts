@@ -1,0 +1,75 @@
+import { callsigns, exercises } from '../data'
+import type { ChosenCallsign } from '../exercise/scenario'
+import { actions, defaultKeys, isUsable, type Keys } from './keys'
+
+/** What the pilot chooses once for all. Plain data: it can be saved anywhere, for instance with an account later. */
+export interface Settings {
+  callsign: ChosenCallsign
+  /** Name of an aircraft, by exercise. Absent: the default one. */
+  aircraft: Record<string, string>
+  keys: Keys
+  sound: boolean
+  radioEffect: boolean
+  /** The approach chart: when it is useful, always, or never. */
+  chart: ChartChoice
+}
+
+export const chartChoices = ['auto', 'shown', 'hidden'] as const
+export type ChartChoice = (typeof chartChoices)[number]
+
+/** Is the chart on screen? `useful`: the pilot reads it at this moment of the flight. */
+export const showsChart = (choice: ChartChoice, useful: boolean): boolean => (choice === 'auto' ? useful : choice === 'shown')
+
+/** What a click on the box of the chart means. Back to what the app does by itself: it goes on doing it. */
+export const chartChoice = (show: boolean, useful: boolean): ChartChoice => (show === useful ? 'auto' : show ? 'shown' : 'hidden')
+
+/** Changes when a saved value changes its meaning. A new setting does not need it: it starts with its default value. */
+export const VERSION = 1
+
+export const defaultSettings = (): Settings => ({
+  callsign: { name: callsigns.value.names[0]!.short, number: 1 },
+  aircraft: {},
+  keys: { ...defaultKeys },
+  sound: true,
+  radioEffect: true,
+  chart: 'auto',
+})
+
+const asObject = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+
+function readKeys(saved: unknown): Keys {
+  const from = asObject(saved)
+  const keys = { ...defaultKeys }
+  for (const action of actions) {
+    const key = from[action]
+    if (typeof key === 'string' && isUsable(key)) keys[action] = key
+  }
+  // A default key may have come back on one that is taken: one key for two actions would lose one of them.
+  return new Set(Object.values(keys)).size === actions.length ? keys : { ...defaultKeys }
+}
+
+/** The settings saved as text. Each value that is missing, unreadable or no longer offered becomes its default one. */
+export function readSettings(text: string | null | undefined): Settings {
+  const settings = defaultSettings()
+  let saved: Record<string, unknown>
+  try {
+    saved = asObject(JSON.parse(text ?? ''))
+  } catch {
+    return settings
+  }
+  const { name, number } = asObject(saved.callsign)
+  const { names, numbers } = callsigns.value
+  if (names.some((x) => x.short === name)) settings.callsign.name = name as string
+  if (Number.isInteger(number) && numbers[(number as number) - 1]) settings.callsign.number = number as number
+  for (const [id, plane] of Object.entries(asObject(saved.aircraft))) {
+    if (Object.hasOwn(exercises, id) && exercises[id]!.aircraft.includes(plane as string)) settings.aircraft[id] = plane as string
+  }
+  settings.keys = readKeys(saved.keys)
+  if (typeof saved.sound === 'boolean') settings.sound = saved.sound
+  if (typeof saved.radioEffect === 'boolean') settings.radioEffect = saved.radioEffect
+  settings.chart = chartChoices.find((x) => x === saved.chart) ?? settings.chart
+  return settings
+}
+
+export const writeSettings = (settings: Settings): string => JSON.stringify({ version: VERSION, ...settings })

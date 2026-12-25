@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { allSpokenLines, CLICKS, soundFile } from '../src/audio/lines'
-import { exercises } from '../src/data'
+import { allSpokenLines, CLICKS, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
+import { callsigns, exercises } from '../src/data'
 import { everyFlight, everyRunway, loadScenario, newFlight } from '../src/exercise/scenario'
 
 const wanted = Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
@@ -23,8 +23,9 @@ it('has the sentences of any flight, whatever is drawn', () => {
   const known = new Set(wanted.map((x) => x.file))
   let state = 1
   const random = () => (state = (state * 16807) % 2147483647) / 2147483647
+  const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)]!
   for (let i = 0; i < 60; i++) {
-    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any' })
+    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', callsign: { name: pick(callsigns.value.names).short, number: 1 + (i % 9) } })
     expect(allSpokenLines(flight).filter((line) => !known.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
   }
 })
@@ -40,11 +41,31 @@ it('says runways and directions digit by digit, also at the start of a sentence'
 it('has every announcement of both runways, written for the voice', () => {
   const spoken = everyRunway('auto-information').flatMap(allSpokenLines).map((line) => line.spoken)
   for (const runway of ['zéro sept', 'deux cinq']) {
-    expect(spoken).toContain(`Kobouléti, Archer unité, finale ${runway}, pour un toucher.`)
-    expect(spoken).toContain(`Kobouléti, Archer unité, finale ${runway}, pour un complet.`)
+    expect(spoken).toContain(`Finale ${runway}, pour un toucher.`)
+    expect(spoken).toContain(`Finale ${runway}, pour un complet.`)
     expect(spoken).toContain(`Finale ${runway}.`)
   }
-  expect(spoken).toContain('Kobouléti, Archer unité, un A dix au parking, bonjour.')
-  expect(spoken).toContain('Kobouléti, Colt unité, vent arrière deux cinq, pour un toucher.')
+  expect(spoken).toContain('Un A dix au parking, bonjour.')
+  expect(spoken).toContain('Vent arrière deux cinq, pour un toucher.')
   expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
+})
+
+describe('a callsign that the pilot chooses', () => {
+  const heard = (sound: Sound) => ('parts' in sound ? sound.parts.map((x) => x.spoken) : sound.spoken)
+  const as = (name: string, number: number) => loadScenario('auto-information', undefined, { start: 'parking', weatherKnown: true, others: [], callsign: { name, number } })
+  const s = as('Bengal', 3)
+
+  it('has its own sounds, and the words around it are said in one go', () => {
+    expect(heard(soundOf(s, { who: 'pilot', text: 'Kobuleti, Bengal 3, finale 07, pour un toucher.' }))).toEqual(['Kobouléti.', 'Bengale.', 'Trois.', 'Finale zéro sept, pour un toucher.'])
+    expect(heard(soundOf(s, { who: 'pilot', text: 'Bengal 3, je décolle.' }))).toEqual(['Bengale.', 'Trois.', 'Je décolle.'])
+    expect(heard(soundOfLabels(s, ['finale 07', 'Bengal 3']))).toEqual(['Finale zéro sept.', 'Bengale.', 'Trois.'])
+  })
+  it('leaves the other sentences whole', () => {
+    expect(heard(soundOf(s, { who: 'pilot', text: 'Kobuleti, un A-10 au parking, bonjour.' }))).toBe('Kobouléti, un A dix au parking, bonjour.')
+    expect(heard(soundOf(loadScenario('tour-de-piste'), { who: 'pilot', text: "Piste 07, j'atterris, F-BX." }))).toBe("Piste zéro sept, j'atterris, Foxtrot Bravo X-ray.")
+  })
+  it('adds no other sound: each one needs the same files', () => {
+    const files = (x: typeof s) => new Set(allSpokenLines(x).map((line) => soundFile(line, true)))
+    expect(files(s)).toEqual(files(as('Blade', 9)))
+  })
 })

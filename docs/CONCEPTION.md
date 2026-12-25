@@ -174,6 +174,8 @@ La manœuvre attend toujours son propre événement, et le délai se compte depu
 - Un message faux ou trop tôt ne reçoit pas de réponse. La tour ne le corrige pas : aucune phrase n'a été inventée pour elle. Dans la réalité, le contrôleur corrige un collationnement faux (SERA.8015 e) 3)).
 - Un message juste mais trop tard reçoit sa réponse, et l'erreur est comptée.
 - L'arrivée à l'échange suivant ne raccourcit pas une fenêtre encore ouverte : le pilote garde ses 12 secondes pour répondre.
+- **Une fenêtre ne se ferme pas tant que la fréquence est occupée**, avec ou sans tour (demande de la VEAF). Quand elle se libère, il reste au moins 5 secondes au pilote pour commencer à parler. Ces 5 secondes sont un choix de l'app, à valider.
+  Le vol, lui, continue : sans autorisation d'atterrir, l'avion s'arrête toujours à 200 ft.
 - Un message est oublié quand l'avion arrive à l'échange suivant. Si la tour n'a pas été appelée, elle ne demande rien : la réponse qui manque n'est pas une erreur.
 - En exercice, « Recommencer ce message » ramène l'avion au moment où le pilote a commencé à composer ce message (demande de la VEAF du 2026-12-25). L'erreur reste dans le bilan.
   - La fenêtre de composition est ouverte, avec les étiquettes déjà posées, dans le même ordre. Les étiquettes proposées gardent leur numéro. L'onglet est celui du message : « Mon annonce » ou « Répondre à un autre avion ».

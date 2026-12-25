@@ -144,6 +144,8 @@ export interface LiveSession extends OthersState, Announced {
   waitingSinceT?: number
   /** When the last message of the pilot ended. */
   quietSinceT?: number
+  /** When the frequency became free again: a window does not end right then. */
+  freeSinceT?: number
   /** Who is talking. Nobody else can. */
   onAir?: Transmission
   log: Transmission[]
@@ -440,7 +442,9 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   const lines = wholeScript(s, session)
   // The aircraft is already at the place of a later exchange: this one will never be finished.
   // Except when the pilot still has time to talk: the later window opens right after.
-  const stillTime = session.openSinceT !== undefined && !session.late
+  // Or when it was their turn while somebody else was talking.
+  const missed = session.window && lines[session.lineIndex] && sameLine(session.window.id, lines[session.lineIndex]!.id)
+  const stillTime = (session.openSinceT !== undefined || missed) && !session.late
   // A message that may be left out does not count, unless somebody has the place: then the pilot has to ask for more time.
   const counts = (x: ScriptLine) => !leftOut(session, x) && (x.who !== 'pilot' || !x.line.optional || (x.stepIndex === session.stepIndex && forcedIntent(s, stepAt(s, session.route, x.stepIndex), session.flight, session.orders, session.detours) !== undefined))
   const later = stillTime ? -1 : lines.findIndex((x, i) => i > session.lineIndex && x.opens && counts(x) && (opened(s, session, x, x.opens) || (session.late && nearly(s, session, x))))
@@ -460,6 +464,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
       // Unless they had to: somebody has the place, and the aircraft goes there.
       const step = stepAt(s, wholeRouteOf(s, session), now.stepIndex)
       const forced = !said && here && forcedIntent(s, step, session.flight, session.orders, session.detours) !== undefined
+      if (forced && justFree(session)) return session.openSinceT === undefined ? { ...session, openSinceT: session.flight.t } : session
       const fault: Fault = { kind: 'busy', line: session.lineIndex, id: now.id, blocker: blockerAhead(s, step, session.flight, session.orders, session.detours), flight: session.flight, backToT: session.openSinceT ?? Math.max(session.flight.t - STALE_S, 0) }
       return talk(s, goTo(forced ? { ...session, faults: [...session.faults, fault] } : session, session.lineIndex + 1), fast)
     }
@@ -490,7 +495,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if ('at' in closes && !session.past && (seen?.past || reached(s, session.flight, session.orders, closes.at))) session = { ...session, past: true }
   // A fast aircraft is soon past the place: the pilot has the time to talk all the same.
   const over = 'at' in closes ? session.past && t - (seen?.sinceT ?? session.openSinceT!) >= (closes.leastS ?? 0) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
-  if (!over) return session
+  if (!over || (justFree(session) && !now.line.flight)) return session
   session = { ...session, late: true }
   const again = session.asked && sameLine(session.asked, now.id)
   if (!session.tried && !again) {
@@ -507,6 +512,9 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
 }
 
 const BEFORE_S = 5
+/** Who waited for the end of somebody else's message has the time to begin their own, in seconds. */
+const AFTER_S = 5
+const justFree = ({ freeSinceT, flight }: LiveSession) => freeSinceT !== undefined && flight.t - freeSinceT < AFTER_S
 /** A pilot who could not say something in time does not say it. */
 const STALE_S = 8
 
@@ -614,7 +622,9 @@ export function lineOver(s: Scenario, session: LiveSession, fast = false): LiveS
   const { t } = session.flight
   // The time to answer begins at the end of what the other one says, and stops while the pilot talks.
   const openT = slip && (slip.openT === undefined ? t : slip.openT + t - said.t)
-  const quiet = { ...session, onAir: undefined, ...(slip && { slip: { ...slip, openT } }), ...(said.who === 'pilot' && { quietSinceT: t }) }
+  // A pilot who was wrong has only what is left of the window. A fast flight does not wait for anybody.
+  const waited = t > said.t && (said.who !== 'pilot' || said.passed)
+  const quiet = { ...session, onAir: undefined, ...(waited && { freeSinceT: t }), ...(slip && { slip: { ...slip, openT } }), ...(said.who === 'pilot' && { quietSinceT: t }) }
   return talk(s, said.passed ? goTo(quiet, said.line + 1) : quiet, fast)
 }
 

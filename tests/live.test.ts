@@ -120,6 +120,36 @@ describe('the windows', () => {
   })
 })
 
+describe('a window while somebody else talks', () => {
+  const somebody = (x: LiveSession): LiveSession => ({ ...x, onAir: { who: 'other', callsign: 'Ninja', text: 'Ninja, break.', line: -1, passed: false, t: x.flight.t } })
+  /** The last second of the time to talk, for this message. */
+  const lastSecond = (index: number) => {
+    const { t } = wait(due(index), (x) => x.faults.length > 0).flight
+    return wait(due(index), (x) => x.flight.t >= t - 1)
+  }
+  it.each([['a place', messageOf('base')], ['a time', messageOf('base', 1)]])('does not end, and leaves five seconds after them: %s', (_, index) => {
+    const free = wait(somebody(lastSecond(index)), (x) => !x.onAir)
+    expect(free.late).toBe(false)
+    const said = speak(s, wait(free, (x) => x.flight.t > free.flight.t + 4.5), index, right(index))
+    expect(said.onAir?.passed).toBe(true)
+    expect(said.faults).toEqual([])
+    const forgotten = wait(free, (x) => x.faults.length > 0)
+    expect(forgotten.flight.t - free.flight.t).toBeCloseTo(5, 0)
+    expect(forgotten.faults.map((x) => x.kind)).toEqual(['late'])
+  })
+  it('is not longer when they talked in the middle of it', () => {
+    const index = messageOf('base', 1)
+    const alone = wait(due(index), (x) => x.faults.length > 0).flight.t
+    expect(wait(somebody(due(index)), (x) => x.faults.length > 0).flight.t).toBeCloseTo(alone, 0)
+  })
+  it('still stops an aircraft without a clearance to land', () => {
+    const talking = wait(due(messageOf('final')), () => false).flight.t - 3
+    const stopped = wait(somebody(wait(due(messageOf('final')), (x) => x.flight.t >= talking)), () => false)
+    expect(stopped.phase).toBe('stopped')
+    expect(stopped.flight.onGround).toBe(false)
+  })
+})
+
 describe('wrong messages', () => {
   it('gets no answer, and may be said again', () => {
     const final = messageOf('final')

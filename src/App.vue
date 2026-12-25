@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { readArrival, type Arrival } from './account/arrival'
+import { startAccount, useAccount } from './account/useAccount'
+import AccountView from './components/AccountView.vue'
 import AircraftChoice from './components/AircraftChoice.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
@@ -93,6 +96,30 @@ async function closeSettings() {
   await nextTick()
   settingsButton.value?.focus()
 }
+const { account, offer } = useAccount()
+/** The page of the account, and the link that opened it, if any. */
+const accountOpen = ref(false)
+const arrival = shallowRef<Arrival>()
+const accountButton = ref<HTMLButtonElement>()
+void startAccount(started)
+function readAddress() {
+  const found = readArrival(location.hash)
+  if (!found) return
+  // The link holds a secret: it must stay neither in the address bar nor in the history.
+  history.replaceState(null, '', location.pathname + location.search)
+  settingsOpen.value = false
+  // Back from Discord, all is well: the name of the pilot in the header is enough.
+  accountOpen.value = !(found.kind === 'discord' && found.result === 'ok')
+  arrival.value = found
+}
+readAddress()
+window.addEventListener('hashchange', readAddress)
+async function closeAccount() {
+  accountOpen.value = false
+  arrival.value = undefined
+  await nextTick()
+  accountButton.value?.focus()
+}
 const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 
 function start() {
@@ -120,7 +147,8 @@ function leave() {
   <header class="flex h-14 items-center justify-between px-3 sm:px-4">
     <h1 class="font-bold">VEAF-Academy</h1>
     <div class="flex gap-4 text-sm">
-      <button v-if="!started && !settingsOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
+      <button v-if="offer && !started && !settingsOpen && !accountOpen" ref="accountButton" type="button" class="link max-w-32 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
+      <button v-if="!started && !settingsOpen && !accountOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
       <button v-if="started" type="button" class="link" @click="leave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
@@ -145,6 +173,7 @@ function leave() {
       :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
+    <AccountView v-else-if="accountOpen" :arrival="arrival" @close="closeAccount" />
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
       <!-- The order of reading is also the one of the keyboard: the mode, alone in the first column, then what it asks for. -->
       <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">

@@ -1,7 +1,7 @@
 import { reactive, watch } from 'vue'
 import { readSettings, savedSlips, writeSettings, type Settings } from './settings'
 
-/** The only place that knows where the settings are kept. An account of the pilot would be read and saved here. */
+/** The only place that knows where the settings are kept in the browser. `src/account` copies them to the account of the pilot, if any. */
 const KEY = 'veaf-academy.settings'
 
 function load(): Settings {
@@ -35,4 +35,9 @@ export function useSettings(): Settings {
     }
   })
   return mine
+}
+
+/** The settings of the account take the place of those of the device. */
+export function replaceSettings(saved: unknown): void {
+  Object.assign(useSettings(), readSettings(JSON.stringify(saved)))
 }

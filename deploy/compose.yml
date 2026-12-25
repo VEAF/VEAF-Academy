@@ -15,6 +15,29 @@ services:
       driver: json-file
       options: { max-size: 10m, max-file: '3' }
 
+  # Optional: the accounts. Started when `.env` contains COMPOSE_PROFILES=accounts.
+  accounts:
+    image: ghcr.io/veaf/veaf-academy-accounts:${ACADEMY_TAG:-latest}
+    profiles: [accounts]
+    restart: unless-stopped
+    env_file:
+      - path: accounts.env
+        required: false
+    volumes:
+      - accounts:/data
+    networks:
+      proxy:
+        aliases: [veaf-academy-accounts]
+    mem_limit: 256m
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+volumes:
+  accounts:
+
 networks:
   proxy:
     external: true

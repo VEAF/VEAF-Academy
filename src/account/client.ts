@@ -1,0 +1,81 @@
+/** The service that keeps the accounts. It is optional: see `server/`. */
+
+export interface Account {
+  name: string
+  admin: boolean
+  /** Comes in with Discord: no password. */
+  discord: boolean
+  /** The saved settings, to read with `readSettings`. `null`: none yet. */
+  settings: unknown
+}
+/** What the service offers to somebody who has no account. */
+export interface Offer {
+  discord: boolean
+  /** Is there a place left for a public sign-up? */
+  places: boolean
+}
+export interface Session extends Offer {
+  account: Account | null
+}
+
+export type Origin = 'public' | 'veaf' | 'link' | 'admin'
+export interface Overview {
+  places: number
+  taken: number
+  users: { id: number; name: string; origin: Origin; admin: boolean; password: boolean; created: string; lastLogin: string }[]
+  invites: { id: number; label: string; uses: number; maxUses: number; expires: string }[]
+}
+
+/** A refusal of the service, with its code. `unavailable`: no service, or not an answer from it. */
+export class Refusal extends Error {
+  constructor(readonly code: string) {
+    super(code)
+  }
+}
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null
+
+async function ask(method: string, path: string, body?: unknown): Promise<unknown> {
+  let answer: Response
+  let content: unknown
+  try {
+    answer = await fetch(`${import.meta.env.BASE_URL}api/${path}`, {
+      method,
+      signal: AbortSignal.timeout(10_000),
+      // The last change of a pilot who closes the page is still sent.
+      keepalive: method === 'PUT',
+      ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    })
+    content = answer.status === 204 ? undefined : await answer.json()
+  } catch {
+    throw new Refusal('unavailable')
+  }
+  if (answer.ok) return content
+  throw new Refusal(isObject(content) && typeof content.code === 'string' ? content.code : 'unavailable')
+}
+
+/** Without the service, any web server may answer here, with a page or with nothing. */
+export function isSession(x: unknown): x is Session {
+  return isObject(x) && typeof x.discord === 'boolean' && typeof x.places === 'boolean' && (x.account === null || (isObject(x.account) && typeof x.account.name === 'string'))
+}
+
+export async function readSession(): Promise<Session> {
+  const answer = await ask('GET', 'session')
+  if (!isSession(answer)) throw new Refusal('unavailable')
+  return answer
+}
+
+export const logIn = (name: string, password: string) => ask('POST', 'login', { name, password }) as Promise<Account>
+export const signUp = (name: string, password: string, invite?: string) => ask('POST', 'sign-up', { name, password, invite }) as Promise<Account>
+export const changePassword = (token: string, password: string) => ask('POST', 'password', { token, password }) as Promise<Account>
+export const logOut = () => ask('POST', 'logout')
+export const deleteAccount = () => ask('DELETE', 'account')
+export const saveSettings = (settings: object) => ask('PUT', 'account/settings', settings)
+export const discordUrl = `${import.meta.env.BASE_URL}api/discord/start`
+
+export const readOverview = () => ask('GET', 'admin') as Promise<Overview>
+export const setPlaces = (places: number) => ask('PUT', 'admin/places', { places })
+export const addInvite = (label: string, days: number, uses: number) => ask('POST', 'admin/invites', { label, days, uses }) as Promise<{ url: string }>
+export const cancelInvite = (id: number) => ask('DELETE', `admin/invites/${id}`)
+export const deleteUser = (id: number) => ask('DELETE', `admin/users/${id}`)
+export const passwordLink = (id: number) => ask('POST', `admin/users/${id}/password`) as Promise<{ url: string }>

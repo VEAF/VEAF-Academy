@@ -29,8 +29,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  accounts:
+    name: Accounts
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
   image:
-    name: Docker image
+    name: Docker images
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,11 +66,34 @@ jobs:
           cache / | grep 'no-cache'
           cache /index.html | grep 'no-cache'
           curl -fsI -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "http://localhost:8080$script" | grep -i 'content-encoding: gzip'
+      - name: Without accounts, the app gets an empty answer
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/session)" = 204
+      - run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy-accounts server
+      - name: The accounts start, and keep the data when the container is replaced
+        run: |
+          start() {
+            docker rm -f accounts 2> /dev/null || true
+            docker run -d --name accounts --cap-drop ALL -m 256m -p 8000:8000 -v accounts:/data -e ACADEMY_PUBLIC_URL=http://localhost:8000 \
+              -e ACADEMY_ADMIN_NAME=Chef -e "ACADEMY_ADMIN_PASSWORD=$password" veaf-academy-accounts
+            for i in $(seq 1 40); do curl -fs http://localhost:8000/api/health && return; sleep 0.5; done
+            docker logs accounts; return 1
+          }
+          login() {
+            curl -fs http://localhost:8000/api/login -H 'Origin: http://localhost:8000' -H 'Content-Type: application/json' \
+              -d "{\"name\": \"Chef\", \"password\": \"$first\"}" | grep '"admin":true'
+          }
+          first=$(openssl rand -hex 16); password=$first
+          start && login
+          password=$(openssl rand -hex 16)
+          start && login
       - name: The example of deployment is valid
-        run: docker compose -f deploy/compose.yml config --quiet
+        run: |
+          docker compose -f deploy/compose.yml config --quiet
+          docker compose -f deploy/compose.yml --profile accounts config --quiet
+          docker run --rm -v "$PWD/deploy/Caddyfile.example:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
       # What is published is the image tested here, not another build of it.
       - if: github.event_name == 'push'
-        run: docker save veaf-academy | gzip > image.tar.gz
+        run: docker save veaf-academy veaf-academy-accounts | gzip > image.tar.gz
       - if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
@@ -66,14 +103,12 @@ jobs:
           retention-days: 1
 
   publish:
-    name: Publish the image
+    name: Publish the images
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [app, image]
+    needs: [app, accounts, image]
     runs-on: ubuntu-latest
     permissions:
       packages: write
-    env:
-      IMAGE: ghcr.io/veaf/veaf-academy
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -86,6 +121,8 @@ jobs:
       - name: Push the tag of the commit, then latest
         run: |
           for tag in "sha-${GITHUB_SHA::7}" latest; do
-            docker tag veaf-academy "$IMAGE:$tag"
-            docker push "$IMAGE:$tag"
+            for image in veaf-academy veaf-academy-accounts; do
+              docker tag "$image" "ghcr.io/veaf/$image:$tag"
+              docker push "ghcr.io/veaf/$image:$tag"
+            done
           done

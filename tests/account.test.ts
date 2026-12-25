@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick, ref } from 'vue'
+import { readArrival } from '../src/account/arrival'
+import { isSession } from '../src/account/client'
+import { defaultSettings } from '../src/settings/settings'
+
+describe('the address', () => {
+  it('may bring a link, or the pilot back from Discord', () => {
+    expect(readArrival('#invitation=aB3_-x')).toEqual({ kind: 'invite', token: 'aB3_-x' })
+    expect(readArrival('#mot-de-passe=aB3')).toEqual({ kind: 'password', token: 'aB3' })
+    expect(readArrival('#compte=complet')).toEqual({ kind: 'discord', result: 'complet' })
+    for (const x of ['', '#', '#invitation=', '#invitation=<b>', '#compte=x', '#other=a', 'invitation=a']) expect(readArrival(x), x).toBeUndefined()
+  })
+})
+
+const ninja = { version: 1, ...defaultSettings(), callsign: { name: 'Ninja' }, voices: false }
+const pilot = (settings: unknown) => ({ name: 'Moi', admin: false, discord: false, settings })
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+describe('the account', () => {
+  const calls: { method: string; path: string; body: unknown }[] = []
+  /** What the service answers to each path. */
+  let service: Record<string, () => Response>
+  const puts = () => calls.filter((x) => x.method === 'PUT').map((x) => x.body)
+
+  beforeEach(() => {
+    vi.resetModules()
+    vi.useFakeTimers()
+    calls.length = 0
+    service = {}
+    vi.stubGlobal('fetch', async (path: string, { method, body }: RequestInit) => {
+      calls.push({ method: method!, path, body: body && JSON.parse(body as string) })
+      const answer = service[path]
+      if (!answer) throw new TypeError('Failed to fetch')
+      return answer()
+    })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  /** Opens the app. The modules are new each time, as on a new page. */
+  async function open(flying = ref(false)) {
+    const { startAccount, useAccount } = await import('../src/account/useAccount')
+    const { useSettings } = await import('../src/settings/useSettings')
+    const settings = useSettings()
+    await startAccount(flying)
+    await vi.advanceTimersByTimeAsync(0)
+    return { ...useAccount(), settings }
+  }
+  const session = (account: unknown) => () => json({ discord: true, places: true, account })
+
+  it.each<[string, (() => Response) | undefined]>([
+    ['there is no network', undefined],
+    ['another server gives a page', () => new Response('<!doctype html>')],
+    ['another server gives nothing', () => new Response(null, { status: 204 })],
+    ['the service is down', () => new Response('Bad gateway', { status: 502 })],
+    ['the service is broken', () => json({ code: 'x' }, 500)],
+    ['another service answers', () => json({ account: null })],
+  ])('is not offered when %s, and the settings work as usual', async (_, answer) => {
+    if (answer) service['/api/session'] = answer
+    const { offer, account, settings } = await open()
+    expect(offer.value).toBeUndefined()
+    expect(account.value).toBeUndefined()
+    settings.voices = false
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(calls).toHaveLength(1)
+  })
+  it('takes the settings of the device the first time', async () => {
+    service['/api/session'] = session(pilot(null))
+    service['/api/account/settings'] = () => new Response(null, { status: 204 })
+    const { settings } = await open()
+    expect(puts()).toEqual([{ version: 1, ...settings }])
+  })
+  it('gives its settings to the device after that, and gets the changes', async () => {
+    service['/api/session'] = session(pilot(ninja))
+    service['/api/account/settings'] = () => new Response(null, { status: 204 })
+    const { settings } = await open()
+    expect(settings).toMatchObject({ callsign: { name: 'Ninja' }, voices: false })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(puts()).toEqual([])
+    settings.beep = false
+    settings.keys.talk = 'n'
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(puts()).toEqual([{ ...ninja, beep: false, keys: { ...ninja.keys, talk: 'n' } }])
+  })
+  it('leaves the flight in progress alone', async () => {
+    service['/api/session'] = session(pilot(ninja))
+    const flying = ref(true)
+    const { settings } = await open(flying)
+    expect(settings.callsign.name).toBe('Archer')
+    settings.beep = false
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(puts()).toEqual([])
+    flying.value = false
+    await nextTick()
+    expect(settings).toMatchObject({ callsign: { name: 'Ninja' }, beep: true })
+  })
+  it('tries again at the next change when the service fails, and forgets a pilot who is logged out', async () => {
+    service['/api/session'] = session(pilot(ninja))
+    service['/api/account/settings'] = () => json({}, 500)
+    const { settings, account } = await open()
+    settings.beep = false
+    await vi.advanceTimersByTimeAsync(5000)
+    settings.radioEffect = false
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(puts()).toHaveLength(2)
+    expect(account.value?.name).toBe('Moi')
+    service['/api/account/settings'] = () => json({ code: 'logged-out' }, 401)
+    settings.beep = true
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(account.value).toBeUndefined()
+  })
+  it('sends the last change before the pilot logs out, and leaves the settings on the device', async () => {
+    service['/api/session'] = session(pilot(ninja))
+    service['/api/account/settings'] = service['/api/logout'] = () => new Response(null, { status: 204 })
+    const { settings, account, logOut } = await open()
+    settings.beep = false
+    await nextTick()
+    service['/api/session'] = session(null)
+    await logOut()
+    expect(calls.map((x) => x.path)).toEqual(['/api/session', '/api/account/settings', '/api/logout', '/api/session'])
+    expect(account.value).toBeUndefined()
+    expect(settings).toMatchObject({ callsign: { name: 'Ninja' }, beep: false })
+  })
+  it('is recognised by the shape of the answer', () => {
+    expect(isSession({ discord: false, places: true, account: null })).toBe(true)
+    for (const x of [null, 'x', [], {}, { discord: true, places: true }, { discord: true, places: true, account: {} }]) expect(isSession(x)).toBe(false)
+  })
+})

@@ -476,7 +476,7 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
 - Un pilote qui passe de « contrôlé » à « en arrivée » vole sur le terrain non contrôlé. Son choix revient quand il se remet au sol.
-- Un réglage ne s'affiche que s'il sert. Avec la tour, il n'y a ni trafic, ni ailiers, ni points de report.
+- Un réglage ne s'affiche que s'il sert. Avec la tour, il n'y a ni trafic, ni ailiers, ni points de report. Le choix du décollage à deux n'apparaît qu'au sol, avec un seul ailier.
 - **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. « Commencer » se voit sans défiler dans une fenêtre de 1 920 × 950 px.
 
 ### Le tour de piste avec la tour, en A-10C : ce qui est décidé
@@ -679,6 +679,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - Sans la météo, il s'ouvre vide : ces messages donneraient la piste en service, que le pilote doit trouver en écoutant.
 - Si le pilote remonte pour relire, un nouveau message ne le ramène pas en bas.
 - Un message du pilote qui était faux, trop tôt ou inutile est en rouge, avec le mot « Refusé ».
+- Un message sur la fréquence de la patrouille a un bord en pointillés et l'étiquette « Fréquence patrouille ».
 - Il suit la barre de temps et « Recommencer ce message ».
 - Il prend la place libre du panneau. Pendant le choix des mots, il se réduit aux derniers messages.
 - En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
@@ -799,7 +800,7 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 - **« Dernier virage et finale »** et le virage direct vers la piste sont réservés à l'après-break. Un ailier qui a remis les gaz est seul dans le circuit normal : il annonce son vent arrière, sa base et sa finale, comme un avion seul.
 - **« Un seul avion par branche »** vaut entre la patrouille et les autres, pas à l'intérieur de la patrouille. Personne ne passe entre deux de ses avions, et celui qui suit est « numéro 2 derrière » le dernier.
 - **Aucun avion de passage** ne vient quand le pilote a des ailiers.
-- **Le départ en patrouille n'est pas fait.** Le choix n'apparaît qu'en arrivée.
+- **Au départ du parking** aussi, le pilote peut mener une patrouille : voir « Le départ en patrouille ».
 
 **Les valeurs** sont dans le fichier de l'avion.
 Un avion qui ne les a pas ne propose pas le break : aujourd'hui, seul l'A-10C les a.
@@ -823,6 +824,64 @@ Un avion qui ne les a pas ne propose pas le break : aujourd'hui, seul l'A-10C le
 - Après un break, il remet les gaz si l'avion devant lui est encore trop près.
 - La patrouille est dans l'état du vol : la barre de temps et « Réessayer » la ramènent aussi.
 - Les phrases dont la forme vient de l'app sont à valider : `npm run to-validate` en donne la liste.
+
+### Le départ en patrouille
+
+À Kobuleti, sans contrôle, le pilote peut partir du parking avec un ou trois ailiers.
+C'est un départ seulement : la patrouille décolle, se rassemble et sort de la zone. Elle ne fait pas de tour de piste.
+
+**Ce que la VEAF a décidé.**
+
+- Tous s'alignent ensemble sur la piste avant le premier décollage.
+- Le leader choisit la façon de décoller : l'un après l'autre, avec 5 secondes d'écart, ou en même temps à deux.
+- Le dernier ailier dit « airborne » au leader, sur la fréquence de la patrouille. Le leader l'annonce ensuite pour tous, sur la fréquence commune.
+- « Piste dégagée » ne se dit pas au décollage : « airborne » suffit.
+
+**Les messages.** Toutes les phrases sont à valider.
+
+| Moment | Fréquence | Message |
+|---|---|---|
+| Au parking | commune | « Kobuleti, Archer, quatre A-10 au parking, bonjour. » |
+| Avant le roulage | commune | « Archer, je roule pour la 07. » |
+| Au point d'attente | commune | « Archer, point d'attente 07, je m'aligne. » |
+| Tous alignés | commune | « Archer, aligné 07, je décolle. » |
+| Le dernier a décollé | patrouille | « Leader, 4, airborne. » |
+| Juste après | commune | « Archer, airborne, je rappelle en sortie de zone par l'est. » |
+| À la limite de la zone | commune | « Archer, sortie de zone par l'est. » |
+
+- Par les points de report, les deux derniers messages deviennent « airborne, je rappelle au point de sortie Nord-Est » et « au point de sortie Nord-Est, sortie de zone ».
+- La patrouille garde l'axe de la piste : elle sort par l'est en 07, et par l'ouest en 25.
+- Dire « airborne » avant le signal du dernier ailier est une erreur expliquée : un ailier est peut-être encore sur la piste.
+
+**La façon de décoller** se choisit sur l'accueil, parce que le temps réel n'a pas de décision à cliquer. Aucune phrase radio ne l'annonce.
+
+**La fréquence de la patrouille** (`Said.flight`, `useFlightRadio.ts`).
+
+- Elle n'occupe jamais la fréquence commune : le pilote peut parler en même temps, et les autres avions ne l'entendent pas.
+- Un bip grave la précède, et la voix n'a pas l'effet radio. On la reconnaît sans regarder l'écran.
+- Pendant l'accéléré, seul le bip est joué.
+
+**Au sol.**
+
+- Les avions roulent l'un derrière l'autre, puis attendent à 45° avant le point d'attente, à 26 m l'un de l'autre.
+- Sur la piste, ils se placent de chaque côté de l'axe, à 45 m l'un derrière l'autre.
+- La patrouille ne s'aligne pas quand quelqu'un est en base ou en finale. Les autres attendent que le dernier ailier soit parti.
+- Les 5 secondes viennent de la VEAF. Les 26 m, les 45 m et les délais des messages sont des choix de l'app, à valider.
+
+**Ce que le simulateur mesure**, avec 5 et 15 kt de vent, sur les deux pistes.
+
+| | À deux, 5 s d'écart | À deux, en même temps | À quatre |
+|---|---|---|---|
+| Écart minimal au sol | 26 m | 26 m | 26 m |
+| Écart minimal en l'air | 106 m | 56 m | 105 m |
+| Du premier message au dernier décollage | 4 min 10 s | 4 min 5 s | 5 min 5 s |
+| Durée de l'exercice | 5 min 40 s à 6 min 20 s | 5 min 40 s à 6 min 20 s | 7 min 5 s à 7 min 35 s |
+| Le dernier, au rassemblement | à 160 m, 1 920 à 2 000 ft | à 90 à 160 m, 180 à 1 880 ft | à 285 m, 2 000 ft |
+
+- À quatre, sans les points, le rassemblement finit après la limite de la zone, à 8 ou 9 NM du terrain. L'exercice l'attend.
+- Avec un autre avion dans le circuit, sur 216 vols, personne n'est venu à moins de 2 100 m d'une patrouille encore sur la piste.
+
+**Dans les données**, le bloc `formationTakeoff` donne les 5 secondes, l'écart sur la piste et l'angle de l'attente. `flights.instead` remplace les étapes d'un avion seul après l'alignement.
 
 ### La leçon : ce qui est décidé
 

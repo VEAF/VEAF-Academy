@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
 import { labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
+import { cardNow, cardOfStep } from '../src/exercise/lesson'
 import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
 import { othersAt, turnNow } from '../src/exercise/traffic'
@@ -136,6 +137,18 @@ describe('a flight that takes off', () => {
       expect(tried).toContain('call')
       expect(isGathered(s, x.flight, x.wing)).toBe(true)
       expect(x.log.filter((l) => l.flight)).toHaveLength(1)
+    }
+  })
+})
+
+describe('the lessons, for a flight that takes off', () => {
+  it('have no card for it: a pause shows none, and only the messages of an aircraft alone have one', () => {
+    for (const points of [false, true]) {
+      const s = flight('07', { points })
+      const { route } = flyLive(s)
+      expect(route.map((_, i) => cardNow(s, route, i))).toEqual(route.map(() => undefined))
+      const explained = route.filter((x) => cardOfStep(s, route, x)).map((x) => s.exercise.steps[x]!.id)
+      expect(explained).toEqual(['contact', 'taxi', 'line-up'])
     }
   })
 })

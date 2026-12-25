@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch } from 'vue'
 import ExerciseView from './components/ExerciseView.vue'
+import FlightChoice from './components/FlightChoice.vue'
 import LiveView from './components/LiveView.vue'
 import ModeChoice from './components/ModeChoice.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
@@ -11,7 +12,11 @@ import { ui } from './ui'
 
 const exercise = useStored('exercise', exerciseIds as [string, ...string[]])
 /** The engine draws nothing by itself: the weather of each flight is drawn here. */
-const draw = () => newFlight(exercise.value, Math.random)
+const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value })
+/** What the pilot asks for, in an exercise with an arrival. */
+const from = useStored('start', ['parking', 'arrival'])
+const direction = useStored('from', ['any', 'north', 'east', 'south', 'west'])
+const traffic = useStored('traffic', ['any', 'some', 'none'])
 const scenario = shallowRef(draw())
 watch(exercise, () => (scenario.value = draw()))
 /** Changes with each flight: everything starts again with it. */
@@ -55,6 +60,7 @@ function start() {
         </label>
       </fieldset>
       <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
+      <FlightChoice v-if="scenario.exercise.arrival" v-model:start="from" v-model:from="direction" v-model:traffic="traffic" />
       <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
       <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>

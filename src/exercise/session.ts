@@ -6,8 +6,9 @@ import type { EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
+import { firstStep, intentAfter, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { startState, type Scenario } from './scenario'
+import { mustWait } from './traffic'
 
 export interface TrailPoint {
   x: number
@@ -74,12 +75,16 @@ const TRAIL_EVERY_S = 1
 
 const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, session.stepIndex)
 
-export const radioLines = (s: Scenario, session: Session): RadioLine[] => textsAt(s, session.route, session.stepIndex).radio ?? []
+/** The lines of a step. The pilot chooses in the first message: a later chance to do it is only for the real time. */
+export const spokenAt = (s: Scenario, route: Route, stepIndex: number): RadioLine[] =>
+  (textsAt(s, route, stepIndex).radio ?? []).filter((x) => x.who === 'tower' || !x.optional)
+
+export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex)
 
 export function startSession(s: Scenario): Session {
   const flight = startState(s)
   return settle(s, {
-    route: [0],
+    route: [firstStep(s)],
     stepIndex: 0,
     announced: {},
     phase: 'flying',
@@ -116,7 +121,8 @@ function settle(s: Scenario, session: Session): Session {
     return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
-    return reached(s, session.flight, step.decideAt) ? { ...session, phase: 'decision' } : session
+    // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
+    return reached(s, session.flight, step.decideAt) && !mustWait(s, step, session.flight) ? { ...session, phase: 'decision' } : session
   }
   if (step.radioAt) return reached(s, session.flight, step.radioAt) ? startRadio(s, session) : session
   return nextStep(s, session)
@@ -142,7 +148,7 @@ function nextStep(s: Scenario, session: Session): Session {
     ...session,
     route: [...session.route, after],
     stepIndex: session.stepIndex + 1,
-    intent: isFork(s, step) ? undefined : session.intent,
+    intent: intentAfter(s, step, session.intent),
     phase: 'flying',
     next: 'decision',
     lineIndex: 0,

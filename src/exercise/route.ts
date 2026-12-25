@@ -31,6 +31,18 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
   return texts
 }
 
+/** Where the exercise begins. */
+export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : 0)
+
+/** Has the pilot seen the windsock? */
+export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
+
+/** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. */
+export function knowsRunway(s: Scenario, route: Route): boolean {
+  const step = stepAt(s, route, route.length - 1)
+  return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind)
+}
+
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 
@@ -40,6 +52,13 @@ export function stepAfter(s: Scenario, step: number, intent?: string): number | 
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   if (typeof next === 'string') return indexOf(s, next)
   return indexOf(s, next.byIntent[intent ?? next.otherwise] ?? next.byIntent[next.otherwise]!)
+}
+
+/** The intention that still counts after this step. It has been used by a fork, unless that fork was only about waiting. */
+export function intentAfter(s: Scenario, step: number, intent: string | undefined): string | undefined {
+  const { next } = s.exercise.steps[step]!
+  if (typeof next !== 'object') return intent
+  return next.whenBusy && intent !== next.whenBusy ? intent : undefined
 }
 
 /** What the pilot announces when the app talks for them: what they have already announced, if they have. `null`: they chose to announce nothing. */
@@ -67,14 +86,14 @@ export function wholeRoute(s: Scenario, route: Route, intent?: string): Route {
   const whole = [...route]
   for (let step = route.at(-1)!; whole.length < LONGEST; whole.push(step)) {
     for (const line of s.texts.steps[s.exercise.steps[step]!.id]?.radio ?? []) {
-      if (line.who === 'pilot') intent = usualIntent(line, intent) ?? intent
+      if (line.who === 'pilot' && !line.optional) intent = usualIntent(line, intent) ?? intent
     }
     const next = stepAfter(s, step, intent)
     if (next === undefined) {
       routes.set(key, whole)
       return whole
     }
-    if (isFork(s, step)) intent = undefined
+    intent = intentAfter(s, step, intent)
     step = next
   }
   throw new Error('The exercise never ends')

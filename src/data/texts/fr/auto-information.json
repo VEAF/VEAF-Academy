@@ -1,11 +1,11 @@
 {
-  "title": "Tour de piste en auto-information",
-  "summary": "Kobuleti, en A-10C. Personne ne répond : vous annoncez ce que vous faites. Environ 12 minutes en temps réel pour un seul tour.",
+  "title": "Circuit et arrivée en auto-information",
+  "summary": "Kobuleti, en A-10C. Personne ne vous autorise : vous annoncez ce que vous faites. Du parking ou en arrivée, avec ou sans autres avions.",
   "intro": [
-    "Vous êtes au parking de {airfield}, en {aircraft}, indicatif {callsign}. Il n'y a personne d'autre.",
+    "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec le terrain et votre indicatif.",
-    "Le vent change à chaque exercice, et la piste avec lui. La météo donne la piste en service : reprenez-la dans vos annonces.",
-    "L'avion fait ce que vous annoncez : « pour un toucher », il redécolle pour un autre tour ; « pour un complet », il rentre au parking."
+    "Le vent change à chaque exercice, et la piste avec lui. Reprenez la piste en service dans vos annonces.",
+    "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Le fan break se vole à plusieurs avions : il viendra avec les ailiers."
   ],
   "steps": {
     "contact": {
@@ -45,18 +45,13 @@
             { "text": "prêt au départ", "why": "« Prêt au départ » se dit à une tour, au point d'attente." },
             { "text": "je m'aligne", "why": "Vous êtes encore au parking." }
           ],
-          "ref": {
-            "source": "veaf-radio",
-            "where": "Prise de contact",
-            "match": "exact",
-            "note": "L'arrêté du 12 juillet 2019 ne demande pas ce message : c'est un usage de la VEAF."
-          }
+          "ref": { "source": "veaf-radio", "where": "Prise de contact", "match": "exact", "note": "L'arrêté du 12 juillet 2019 ne demande pas ce message : c'est un usage de la VEAF." }
         }
       ]
     },
     "taxi": {
       "title": "Roulage",
-      "situation": "Vous vous êtes annoncé. Personne n'a répondu : vous êtes seul. La météo donne la piste en service.",
+      "situation": "Vous vous êtes annoncé. La météo donne la piste en service.",
       "question": "Quelle piste prenez-vous ?",
       "options": {
         "into-wind": { "text": "La {runway}.", "explain": "Exact. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent." },
@@ -66,22 +61,16 @@
         },
         "ask": {
           "text": "Je demande la piste en service.",
-          "explain": "Personne ne vous répondra : vous êtes seul, et il n'y a pas de tour. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
+          "explain": "Personne ne vous répondra : il n'y a pas de tour. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
         }
       },
-      "ref": {
-        "toValidate": "Piste face au vent : principe général. L'info sécurité de la DGAC dit seulement de prendre connaissance des paramètres avant de s'intégrer (annexe 1, § 7)."
-      },
+      "ref": { "toValidate": "Piste face au vent : principe général. L'info sécurité de la DGAC dit seulement de prendre connaissance des paramètres avant de s'intégrer (annexe 1, § 7)." },
       "radio": [
         {
           "who": "pilot",
           "cue": "Annoncez votre roulage, avec la piste.",
           "when": "Ce message se passe au parking, juste avant de rouler.",
-          "elements": [
-            { "role": "Terrain", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Intention et piste", "text": "je roule pour la {runway}" }
-          ],
+          "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Intention et piste", "text": "je roule pour la {runway}" }],
           "wrong": [
             {
               "text": "{station}, {callsign}, je roule pour la {otherRunway}.",
@@ -147,17 +136,15 @@
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
-      ]
+      ],
+      "busy": "Un autre avion a la piste : elle est à lui de son annonce en base jusqu'à son « airborne ». Attendez qu'il soit reparti."
     },
     "take-off": {
       "title": "Décollage",
       "situation": "Vous êtes aligné sur la piste {runway}, à l'arrêt.",
       "question": "Comment décollez-vous ?",
       "options": {
-        "normal": {
-          "text": "Je m'annonce, plein gaz, volets sur {takeoff.flaps}, et je tire à {rotate} kt.",
-          "explain": "Exact. {rotate} kt est la vitesse de rotation. On garde l'axe de la piste."
-        },
+        "normal": { "text": "Je m'annonce, plein gaz, volets sur {takeoff.flaps}, et je tire à {rotate} kt.", "explain": "Exact. {rotate} kt est la vitesse de rotation. On garde l'axe de la piste." },
         "pull-early": {
           "text": "Plein gaz, et je tire sur le manche dès que possible pour quitter le sol plus tôt.",
           "explain": "Nez haut trop tôt, l'avion traîne et n'accélère presque plus. Vous avez roulé bien plus loin que nécessaire. Attendez {rotate} kt pour tirer."
@@ -212,7 +199,12 @@
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "airborne" },
-            { "role": "Intention", "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }], "whyOne": "Annoncez une seule intention.", "optional": true }
+            {
+              "role": "Intention",
+              "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
+              "whyOne": "Annoncez une seule intention.",
+              "optional": true
+            }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, je reste dans le circuit.", "why": "Il manque « airborne ». Dites-le après chaque envol, même après un toucher." },
@@ -225,6 +217,30 @@
             { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." }
           ],
           "ref": { "toValidate": "« Airborne » est obligatoire après chaque envol, et l'intention est facultative : décision de la VEAF, sans document publié." }
+        },
+        {
+          "who": "pilot",
+          "cue": "Vous n'avez pas encore dit ce que vous allez faire. Vous pouvez l'annoncer avant le premier virage.",
+          "when": "Ce message se passe après « airborne », avant le premier virage. Il est facultatif.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Intention",
+              "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
+              "whyOne": "Annoncez une seule intention."
+            }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, sortie de zone.", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
+            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous montez encore dans l'axe de la piste." }
+          ],
+          "traps": [
+            { "text": "sortie de zone", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
+            { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." }
+          ],
+          "optional": true,
+          "ref": { "toValidate": "Décision de la VEAF : le départ peut encore s'annoncer après « airborne » seul, tant que le virage en vent traversier n'a pas commencé." }
         }
       ]
     },
@@ -297,10 +313,7 @@
               "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.",
               "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit."
             },
-            {
-              "text": "{station}, {callsign}, vent arrière {runway}.",
-              "why": "Il manque votre intention : toucher ou complet. Celui qui vous suit doit savoir si vous restez sur la piste."
-            },
+            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet. Celui qui vous suit doit savoir si vous restez sur la piste." },
             { "text": "{station}, {callsign}, base {runway}, pour un toucher.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." }
           ],
           "traps": [
@@ -321,35 +334,26 @@
           "text": "Je sors le train et je ralentis vers {approach.speed} kt. Sous {flaps.fullLimit} kt, je sors les volets sur {approach.flaps}. Je garde {pattern} ft.",
           "explain": "Exact. {approach.speed} kt une fois le train et les volets sortis. Les volets attendent {flaps.fullLimit} kt. La descente viendra en finale."
         },
-        "flaps-first": {
-          "text": "Je sors tout de suite les volets pour ralentir.",
-          "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord."
-        },
+        "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
         "turn-now": {
           "text": "Je réduis les gaz et je vire tout de suite vers la piste.",
           "explain": "Vous arrivez trop haut et trop près : il ne reste pas de distance pour la finale. Attendez que le seuil soit à 45° derrière vous."
         },
-        "unchanged": {
-          "text": "Je ne change rien jusqu'au virage en base.",
-          "explain": "Vous restez à {downwind.speed} kt, train rentré. Il faudra ralentir et tout sortir plus tard, en peu de temps."
-        }
+        "unchanged": { "text": "Je ne change rien jusqu'au virage en base.", "explain": "Vous restez à {downwind.speed} kt, train rentré. Il faudra ralentir et tout sortir plus tard, en peu de temps." }
       },
       "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 180 kt une fois le train et les volets sortis", "match": "adapted" },
       "silence": "Pas de message ici : le prochain se passe en base."
     },
     "base": {
       "title": "Base",
-      "situation": "Vous êtes en vent arrière à {pattern} ft, train sorti, volets sur {approach.flaps}. Le seuil est maintenant à 45° derrière vous, sur votre {side}.",
+      "situation": "Vous êtes en vent arrière à {pattern} ft, train sorti, volets sur {approach.flaps}. Le seuil est maintenant loin derrière vous, à 45° environ, sur votre {side}.",
       "question": "Que faites-vous ?",
       "options": {
         "turn": {
           "text": "Je vire à {side}, à 30° d'inclinaison et {base.speed} kt, et je garde {pattern} ft.",
           "explain": "Exact. La base est perpendiculaire à la piste. À {spacing} NM de la piste, on descend seulement en finale."
         },
-        "too-far": {
-          "text": "Je continue tout droit encore une minute pour avoir une longue finale.",
-          "explain": "Vous vous éloignez de la piste. Le circuit s'allonge pour tout le monde."
-        },
+        "too-far": { "text": "Je continue tout droit encore une minute pour avoir une longue finale.", "explain": "Vous vous éloignez de la piste. Le circuit s'allonge pour tout le monde." },
         "too-low": {
           "text": "Je vire à {side}, et je descends tout de suite.",
           "explain": "Vous êtes déjà bas, et encore loin de la piste. Gardez {pattern} ft : en finale, une pente d'environ 3° vous amène au début de la piste."
@@ -359,12 +363,7 @@
           "explain": "Vous tournez le dos à la piste. Le circuit est main {side} : tous les virages se font à {side}."
         }
       },
-      "ref": {
-        "source": "afh",
-        "where": "Virage en base quand le seuil est à environ 45°",
-        "match": "adapted",
-        "note": "Règle écrite pour l'aviation légère, reprise ici pour l'A-10."
-      },
+      "ref": { "source": "afh", "where": "Virage en base quand le seuil est à environ 45°", "match": "adapted", "note": "Règle écrite pour l'aviation légère, reprise ici pour l'A-10." },
       "radio": [
         {
           "who": "pilot",
@@ -421,18 +420,12 @@
             }
           ],
           "wrong": [
-            {
-              "text": "{station}, {callsign}, finale {runway}, demande atterrissage.",
-              "why": "Personne ne va vous autoriser. Dites ce que vous allez faire : un toucher ou un complet."
-            },
+            { "text": "{station}, {callsign}, finale {runway}, demande atterrissage.", "why": "Personne ne va vous autoriser. Dites ce que vous allez faire : un toucher ou un complet." },
             {
               "text": "{station}, {callsign}, finale {runway}, je remets les gaz.",
               "why": "« Je remets les gaz » se dit quand on interrompt une approche. Pour toucher et redécoller, dites « pour un toucher »."
             },
-            {
-              "text": "{station}, {callsign}, finale {otherRunway}, pour un complet.",
-              "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté."
-            }
+            { "text": "{station}, {callsign}, finale {otherRunway}, pour un complet.", "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté." }
           ],
           "traps": [
             { "text": "base {runway}", "why": "Vous avez quitté la base : vous êtes dans l'axe de la piste." },
@@ -450,10 +443,7 @@
       "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. La piste est libre.",
       "question": "Que faites-vous ?",
       "options": {
-        "flare": {
-          "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.",
-          "explain": "Exact. Une finale stable, puis un arrondi progressif."
-        },
+        "flare": { "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.", "explain": "Exact. Une finale stable, puis un arrondi progressif." },
         "pull-up": {
           "text": "Je tire sur le manche pour allonger la trajectoire, sans toucher aux gaz.",
           "explain": "La vitesse chute et l'avion décroche. Trop court, on ajoute des gaz. Si l'approche n'est plus stable, on remet les gaz."
@@ -475,14 +465,8 @@
           "text": "Je garde l'axe, volets sur {takeoff.flaps}, plein gaz, et je redécolle.",
           "explain": "Exact. Vous faites ce que vous avez annoncé. Une fois en l'air, rentrez le train et les volets."
         },
-        "brake": {
-          "text": "Je freine et je dégage la piste.",
-          "explain": "Vous avez annoncé un toucher. Celui qui vous suit s'attend à trouver la piste vite libre. Faites ce que vous avez dit."
-        },
-        "full-flaps": {
-          "text": "Plein gaz, sans toucher aux volets.",
-          "explain": "La vitesse dépasse la limite des volets, {flaps.fullLimit} kt. Ramenez-les sur {takeoff.flaps} avant de redécoller."
-        }
+        "brake": { "text": "Je freine et je dégage la piste.", "explain": "Vous avez annoncé un toucher. Celui qui vous suit s'attend à trouver la piste vite libre. Faites ce que vous avez dit." },
+        "full-flaps": { "text": "Plein gaz, sans toucher aux volets.", "explain": "La vitesse dépasse la limite des volets, {flaps.fullLimit} kt. Ramenez-les sur {takeoff.flaps} avant de redécoller." }
       },
       "ref": { "toValidate": "Déroulé d'un toucher en A-10, volets ramenés en position de décollage : à valider." },
       "radio": [
@@ -494,7 +478,12 @@
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "airborne" },
-            { "role": "Intention", "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }], "whyOne": "Annoncez une seule intention.", "optional": true }
+            {
+              "role": "Intention",
+              "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
+              "whyOne": "Annoncez une seule intention.",
+              "optional": true
+            }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, je remets les gaz.", "why": "« Je remets les gaz » se dit quand on interrompt une approche. Vous avez fait votre toucher." },
@@ -507,6 +496,555 @@
             { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." }
           ],
           "ref": { "toValidate": "« Airborne » est obligatoire après chaque envol, toucher compris, et l'intention est facultative : décision de la VEAF, sans document publié." }
+        },
+        {
+          "who": "pilot",
+          "cue": "Vous n'avez pas encore dit ce que vous allez faire. Vous pouvez l'annoncer avant le premier virage.",
+          "when": "Ce message se passe après « airborne », avant le premier virage. Il est facultatif.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Intention",
+              "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
+              "whyOne": "Annoncez une seule intention."
+            }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, sortie de zone.", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
+            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous montez encore dans l'axe de la piste." }
+          ],
+          "traps": [
+            { "text": "sortie de zone", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
+            { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." }
+          ],
+          "optional": true,
+          "ref": { "toValidate": "Décision de la VEAF : le départ peut encore s'annoncer après « airborne » seul, tant que le virage en vent traversier n'a pas commencé." }
+        }
+      ]
+    },
+    "leave": {
+      "title": "Départ",
+      "situation": "Vous avez annoncé que vous quittez le circuit. Vous montez dans l'axe à {climb.speed} kt.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "straight": { "text": "Je garde l'axe, j'accélère vers {arrival.speed} kt et je monte à {cruise} ft.", "explain": "Exact. Vous sortez du circuit tout droit, sans gêner ceux qui y restent." },
+        "crosswind": {
+          "text": "Je vire en vent traversier, puis je sortirai par le vent arrière.",
+          "explain": "Vous avez dit que vous partiez, et vous restez dans le circuit. Les autres ne vous attendent plus là."
+        },
+        "stay-low": { "text": "Je garde mon altitude et je sors au plus vite.", "explain": "Vous restez sous l'altitude du circuit, près du relief. Montez en vous éloignant." }
+      },
+      "ref": { "toValidate": "Départ dans l'axe de la piste, choisi pour l'exercice. La carte d'approche a ses propres points de sortie : ils viendront plus tard." },
+      "silence": "Pas de message ici : le prochain se passe à la sortie de la zone."
+    },
+    "zone-exit": {
+      "title": "Sortie de zone",
+      "situation": "Vous êtes à {zone} NM du terrain, et vous vous éloignez.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "go-on": { "text": "Je garde mon cap et j'annonce que je sors.", "explain": "Exact. Vous avez dit que vous rappelleriez ici : les autres savent maintenant que vous êtes parti." },
+        "turn-back": { "text": "Je fais demi-tour tout de suite, sans rien dire.", "explain": "Les autres vous croient sur le départ, et vous revenez vers eux. Annoncez d'abord votre sortie." },
+        "descend": { "text": "Je descends pour voler bas.", "explain": "Vous perdez l'altitude dont vous aurez besoin pour revoir le terrain. Annoncez d'abord votre sortie." }
+      },
+      "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 b) : au départ, lorsqu'il quitte la circulation d'aérodrome", "match": "adapted" },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez que vous sortez.",
+          "when": "Ce message se passe à {zone} NM du terrain, quand vous quittez la zone.",
+          "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position", "text": "sortie de zone" }],
+          "wrong": [
+            { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : annoncez votre position." },
+            { "text": "{station}, {callsign}, airborne.", "why": "Vous l'avez dit au décollage. Dites où vous êtes maintenant." },
+            { "text": "{station}, sortie de zone.", "why": "Il manque votre indicatif." }
+          ],
+          "traps": [
+            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : annoncez votre position." },
+            { "text": "airborne", "why": "Vous l'avez dit au décollage." },
+            { "text": "piste dégagée", "why": "« Piste dégagée » se dit au sol, une fois sorti de la piste." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice. « Je rappelle en sortie de zone » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
+        }
+      ]
+    },
+    "arrival": {
+      "title": "Arrivée",
+      "situation": "Vous arrivez {from} du terrain, à {arrival.speed} kt. Vous allez choisir comment rejoindre le circuit.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "listen": {
+          "text": "Je cherche la piste en service, j'écoute qui est là, puis j'annonce comment je m'intègre.",
+          "explain": "Exact. La piste se lit dans la météo, ou s'entend dans les messages des autres. Sans l'une ni les autres, on passe à la verticale, au-dessus du circuit."
+        },
+        "silent": {
+          "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",
+          "explain": "Personne ne sait que vous arrivez. On annonce où l'on est et ce que l'on va faire avant d'entrer dans le circuit."
+        },
+        "wait": {
+          "text": "Je tourne loin du terrain en attendant qu'un contrôleur m'autorise à entrer.",
+          "explain": "Personne ne vous répondra. En auto-information, vous choisissez vous-même, et vous l'annoncez."
+        }
+      },
+      "ref": {
+        "source": "dgac-is-2022-02",
+        "where": "Annexe 1, § 7 et 7.1 : prendre connaissance des paramètres, puis s'intégrer en début de vent arrière, à la hauteur du circuit, en laissant la priorité",
+        "match": "adapted",
+        "note": "L'arrêté est plus strict que l'usage de la VEAF : il prévoit le début de vent arrière, sauf cas particuliers. À la VEAF, une entrée directe en base ou en finale est acceptée quand le circuit est vide."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez d'où vous arrivez, et où vous rappellerez.",
+          "when": "Ce message se passe avant d'entrer dans la zone, à plus de 8 NM du terrain.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "un A-10 {from}" },
+            {
+              "role": "Intention",
+              "choices": [
+                {
+                  "intent": "downwind",
+                  "text": "je rappelle en début de vent arrière {runway}",
+                  "needs": { "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder." }
+                },
+                {
+                  "intent": "final",
+                  "text": "je rappelle en finale {runway}",
+                  "needs": {
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder.",
+                    "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
+                  }
+                },
+                {
+                  "intent": "base",
+                  "text": "je rappelle en base {runway}",
+                  "needs": {
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder.",
+                    "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont.",
+                    "baseSide": "Vous arrivez {from}, et le circuit est de l'autre côté de la piste. Pour rejoindre la base, vous couperiez l'axe."
+                  }
+                },
+                {
+                  "intent": "break",
+                  "text": "je rappelle à l'initial {runway} pour un break",
+                  "needs": {
+                    "runway": "Vous n'avez ni la météo ni les messages des autres : rien ne vous dit quelle piste est en service. Passez d'abord à la verticale pour regarder.",
+                    "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont."
+                  }
+                },
+                { "intent": "overhead", "text": "je rappelle à la verticale" }
+              ],
+              "whyOne": "Annoncez une seule façon de rejoindre le circuit."
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, un A-10 {from}, je rappelle en début de vent arrière {otherRunway}.",
+              "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres."
+            },
+            { "text": "{station}, {callsign}, un A-10 {from}, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites ce que vous allez faire, et où vous rappellerez." }
+          ],
+          "traps": [
+            { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." },
+            { "text": "demande l'intégration", "why": "Aucune tour ne répond ici. Dites ce que vous allez faire." }
+          ],
+          "ref": {
+            "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
+          }
+        }
+      ]
+    },
+    "overhead": {
+      "title": "Verticale du terrain",
+      "situation": "Vous passez au-dessus du terrain, à {overhead} ft. Le circuit est plus bas, à {pattern} ft. Vous voyez la manche à air.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "look": {
+          "text": "Je reste au-dessus du circuit, je regarde la manche à air et je choisis la piste face au vent.",
+          "explain": "Exact. La flèche de la carte montre d'où vient le vent. Il vient du {windDeg}° : la piste en service est la {runway}."
+        },
+        "descend": {
+          "text": "Je descends tout de suite vers la piste.",
+          "explain": "Vous traversez le circuit par le haut, là où personne ne vous attend. Restez au-dessus, puis entrez par le début de vent arrière."
+        },
+        "go-away": { "text": "Je continue tout droit, je verrai plus tard.", "explain": "Vous vous éloignez sans avoir regardé la manche à air. Vous étiez venu pour ça." }
+      },
+      "ref": {
+        "source": "dsac-integration",
+        "where": "Aérodromes en auto-information : reconnaissance à la verticale, au-dessus du circuit, puis intégration en début de vent arrière",
+        "match": "adapted"
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes à la verticale. Annoncez-le, et dites où vous rappellerez.",
+          "when": "Ce message se passe au-dessus du terrain, une fois la manche à air lue.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "à la verticale" },
+            {
+              "role": "Intention",
+              "choices": [
+                { "intent": "downwind", "text": "je rappelle en début de vent arrière {runway}" },
+                {
+                  "intent": "final",
+                  "text": "je rappelle en finale {runway}",
+                  "needs": { "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont." }
+                },
+                {
+                  "intent": "base",
+                  "text": "je rappelle en base {runway}",
+                  "needs": { "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont." }
+                },
+                {
+                  "intent": "break",
+                  "text": "je rappelle à l'initial {runway} pour un break",
+                  "needs": { "empty": "Il y a quelqu'un dans le circuit. Intégrez-vous en début de vent arrière, à la hauteur du circuit, et laissez passer ceux qui y sont." }
+                }
+              ],
+              "whyOne": "Annoncez une seule façon de rejoindre le circuit."
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, à la verticale, je rappelle en début de vent arrière {otherRunway}.",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
+            {
+              "text": "{station}, {callsign}, à la verticale, je rappelle en finale {otherRunway}.",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
+            {
+              "text": "{station}, {callsign}, à la verticale, je rappelle à l'initial {otherRunway} pour un break.",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
+            { "text": "{station}, {callsign}, à la verticale.", "why": "Il manque ce que vous allez faire. Les autres doivent savoir par où vous entrez." }
+          ],
+          "traps": [
+            {
+              "text": "je rappelle en début de vent arrière {otherRunway}",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
+            { "text": "je rappelle en finale {otherRunway}", "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres." },
+            {
+              "text": "je rappelle à l'initial {otherRunway} pour un break",
+              "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
+            },
+            { "text": "je m'aligne", "why": "Vous êtes en l'air, au-dessus du terrain." }
+          ],
+          "ref": {
+            "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
+          }
+        }
+      ]
+    },
+    "join-downwind": {
+      "title": "Vers le début de vent arrière",
+      "situation": "Vous avez annoncé le début de vent arrière {runway}. Vous êtes à {overhead} ft. Le circuit est au sud de la piste, à {pattern} ft.",
+      "question": "Par où passez-vous ?",
+      "options": {
+        "above": {
+          "text": "Je reste à {overhead} ft, et je prends un virage large au-dessus du circuit, du même côté que lui.",
+          "explain": "Exact. Le virage vous amène au début de vent arrière, et vous gardez tout le circuit en vue. Vous descendrez en fin de virage."
+        },
+        "to-base": { "text": "Je coupe au plus court, vers la base.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le début de vent arrière." },
+        "to-runway": { "text": "Je descends à {pattern} ft et je traverse la piste.", "explain": "Vous coupez l'axe à la hauteur du circuit, face à un avion qui décolle. Restez au-dessus." }
+      },
+      "ref": {
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+      },
+      "silence": "Pas de message ici : le prochain se passe dans le virage, avant de descendre."
+    },
+    "enter-downwind": {
+      "title": "Au-dessus du circuit",
+      "situation": "Vous êtes dans le virage large, à {overhead} ft. Vous voyez tout le circuit. La descente commence bientôt.",
+      "question": "Que faites-vous avant de descendre ?",
+      "options": {
+        "look": {
+          "text": "Je reste haut, je regarde qui approche du début de vent arrière, puis j'annonce ce que je fais.",
+          "explain": "Exact. S'il y a la place, vous vous intégrez. Sinon, vous annoncez un 360 de retardement, et vous restez au-dessus."
+        },
+        "descend-now": {
+          "text": "Je descends tout de suite, je regarderai en bas.",
+          "explain": "Vous arrivez à la hauteur du circuit sans savoir qui s'y trouve. Restez haut tant que vous n'avez pas jugé la place."
+        },
+        "to-base": { "text": "Je file droit vers la base.", "explain": "Vous doublez ceux qui sont en vent arrière et vous leur coupez la route." }
+      },
+      "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 7.1 : séparation visuelle avec ceux qui sont dans le circuit, en leur laissant la priorité", "match": "adapted" },
+      "busy": "L'autre avion est trop près du début de vent arrière au moment où vous y arrivez. Il a la priorité. Restez haut, et annoncez un 360 de retardement.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes au-dessus du circuit. Regardez où est l'autre avion, puis annoncez ce que vous faites.",
+          "when": "Ce message se passe dans le virage large, avant de descendre.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            {
+              "role": "Manœuvre et intention",
+              "choices": [
+                { "intent": "stop", "text": "je m'intègre en début de vent arrière {runway}, pour un complet" },
+                { "intent": "touch", "text": "je m'intègre en début de vent arrière {runway}, pour un toucher" },
+                { "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }
+              ],
+              "whyOne": "Vous descendez, ou vous refaites un tour : annoncez seulement ce que vous allez faire."
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, je m'intègre en début de vent arrière {otherRunway}, pour un complet.",
+              "why": "Vous entrez dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit."
+            },
+            { "text": "{station}, {callsign}, je m'intègre en début de vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet." },
+            { "text": "{station}, {callsign}, finale {runway}, pour un complet.", "why": "Vous êtes au-dessus du circuit, pas dans l'axe de la piste." }
+          ],
+          "traps": [
+            { "text": "je m'intègre en début de vent arrière {otherRunway}, pour un complet", "why": "Vous entrez dans le circuit de la {runway}." },
+            { "text": "360 de retardement en vent arrière {otherRunway}", "why": "Vous êtes au-dessus du circuit de la {runway}." },
+            { "text": "finale {runway}", "why": "Vous êtes au-dessus du circuit, pas dans l'axe de la piste." }
+          ],
+          "ref": {
+            "toValidate": "Phrases composées pour l'exercice. « 360 de retardement en vent arrière » est proposée et pas encore confirmée par la VEAF. « Je m'intègre » dit que l'avion n'est pas encore en vent arrière : il descend pour y arriver. La priorité vient de l'arrêté du 12 juillet 2019, § 7.1 et 8.2 a)."
+          }
+        }
+      ]
+    },
+    "delay": {
+      "title": "360 de retardement",
+      "situation": "Vous avez annoncé un 360 de retardement. Vous êtes à {overhead} ft, au-dessus du circuit.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "turn": {
+          "text": "Je continue le virage large à {overhead} ft, et je garde l'autre avion en vue.",
+          "explain": "Exact. Vous refaites un tour au-dessus de tout le monde. Vous jugerez à nouveau avant de descendre."
+        },
+        "descend": {
+          "text": "Je descends pendant le 360, pour gagner du temps.",
+          "explain": "Vous descendez sur l'avion que vous vouliez laisser passer. Le 360 se fait en palier, au-dessus du circuit."
+        },
+        "go-away": { "text": "Je m'éloigne tout droit, et je reviendrai.", "explain": "Vous perdez de vue le circuit et l'autre avion. Restez au-dessus." }
+      },
+      "ref": {
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+      },
+      "silence": "Pas de message ici : le prochain se passe avant de descendre."
+    },
+    "descend-downwind": {
+      "title": "Descente en fin de virage",
+      "situation": "Il y a la place, et vous l'avez annoncé. Vous êtes à {overhead} ft, dans le virage.",
+      "question": "Comment descendez-vous ?",
+      "options": {
+        "end-of-turn": {
+          "text": "Je descends dans la fin du virage, pour commencer le vent arrière à {pattern} ft.",
+          "explain": "Exact. Vous êtes à la bonne hauteur en entrant, derrière ceux qui sont déjà passés."
+        },
+        "high": {
+          "text": "Je reste haut, et je descendrai une fois en vent arrière.",
+          "explain": "Vous descendrez sur un avion que vous ne voyez pas, sous votre nez. On entre à la hauteur du circuit."
+        },
+        "to-base": { "text": "Je coupe vers la base en descendant.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le vent arrière." }
+      },
+      "ref": {
+        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+      },
+      "silence": "Pas de message ici : le prochain se passe en base."
+    },
+    "join-base": {
+      "title": "Entrée directe en base",
+      "situation": "Le circuit est vide. Vous avez annoncé la base {runway}, et vous volez à {arrival.speed} kt.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "slow-down": {
+          "text": "Je descends à {pattern} ft et je ralentis. Sous {flaps.fullLimit} kt, je sors le train et les volets sur {approach.flaps}.",
+          "explain": "Exact. Le circuit est vide : la VEAF accepte cette entrée. Les textes sont plus stricts : ils demandent le début de vent arrière, sauf cas particuliers."
+        },
+        "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
+        "fast": { "text": "Je garde {arrival.speed} kt jusqu'en base.", "explain": "Vous arrivez en base bien trop vite, train rentré. Il ne reste pas le temps de tout sortir avant la finale." }
+      },
+      "ref": { "toValidate": "Entrée directe en base acceptée par la VEAF quand le circuit est vide. L'arrêté du 12 juillet 2019, § 7.1, demande le début de vent arrière, sauf cas particuliers." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes en base. Annoncez votre position.",
+          "when": "Ce message se passe en base, avant le dernier virage.",
+          "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position et piste", "text": "base {runway}" }],
+          "wrong": [
+            { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
+            { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes en base de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
+            { "text": "{station}, base {runway}.", "why": "Il manque votre indicatif." }
+          ],
+          "traps": [
+            { "text": "base {otherRunway}", "why": "Vous êtes en base de la {runway}." },
+            { "text": "finale {runway}", "why": "Vous n'êtes pas encore dans l'axe de la piste." },
+            { "text": "je décolle", "why": "Vous êtes en l'air, en base. Donnez votre position." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
+        }
+      ]
+    },
+    "join-final": {
+      "title": "Entrée directe en finale",
+      "situation": "Le circuit est vide. Vous avez annoncé la finale {runway}, et vous volez à {arrival.speed} kt.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "slow-down": {
+          "text": "Je rejoins l'axe loin du seuil, à {pattern} ft, et je ralentis. Sous {flaps.fullLimit} kt, je sors le train et les volets sur {approach.flaps}.",
+          "explain": "Exact. Le circuit est vide : la VEAF accepte cette entrée. Les textes sont plus stricts : ils demandent le début de vent arrière, sauf cas particuliers."
+        },
+        "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
+        "dive": { "text": "Je descends tout de suite près du sol.", "explain": "Vous êtes encore loin de la piste, et déjà bas. Gardez {pattern} ft jusqu'à la pente de 3°." }
+      },
+      "ref": {
+        "toValidate": "Entrée directe en finale acceptée par la VEAF quand le circuit est vide. L'arrêté du 12 juillet 2019, § 7.1, demande le début de vent arrière, sauf cas particuliers."
+      },
+      "silence": "Pas de message ici : le prochain se passe en finale."
+    },
+    "direct-final": {
+      "title": "Longue finale",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à 5 NM du seuil et à {pattern} ft.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "stable": {
+          "text": "Je sors les volets sur {final.flaps}, je ralentis vers {final.speed} kt, et je descends sur une pente de 3°.",
+          "explain": "Exact. Une longue finale se vole comme les autres : même vitesse, même pente."
+        },
+        "too-fast": { "text": "Je reprends {downwind.speed} kt pour aller plus vite jusqu'à la piste.", "explain": "Vous dépassez la limite des volets, {flaps.fullLimit} kt. Tenez {final.speed} kt." },
+        "too-slow": { "text": "Je ralentis au maximum pour me poser court.", "explain": "L'avion décroche. Tenez {final.speed} kt en finale." }
+      },
+      "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 140 kt en finale", "match": "adapted" },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes en finale. Annoncez votre position, et ce que vous allez faire.",
+          "when": "Ce message se passe en finale, dans l'axe, avant la courte finale.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position et piste", "text": "finale {runway}" },
+            {
+              "role": "Intention",
+              "choices": [{ "intent": "stop", "text": "pour un complet" }, { "intent": "touch", "text": "pour un toucher" }],
+              "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
+            }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, finale {runway}, demande atterrissage.", "why": "Personne ne va vous autoriser. Dites ce que vous allez faire : un toucher ou un complet." },
+            {
+              "text": "{station}, {callsign}, finale {runway}, je remets les gaz.",
+              "why": "« Je remets les gaz » se dit quand on interrompt une approche. Pour toucher et redécoller, dites « pour un toucher »."
+            },
+            { "text": "{station}, {callsign}, finale {otherRunway}, pour un complet.", "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté." }
+          ],
+          "traps": [
+            { "text": "base {runway}", "why": "Vous avez quitté la base : vous êtes dans l'axe de la piste." },
+            { "text": "finale {otherRunway}", "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté." },
+            { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." }
+          ],
+          "ref": {
+            "toValidate": "Phrase composée pour l'exercice. « Pour un complet » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a), qui demande aussi d'annoncer un changement d'intention."
+          }
+        }
+      ]
+    },
+    "join-initial": {
+      "title": "Vers l'initial",
+      "situation": "Le circuit est vide. Vous avez annoncé l'initial {runway}, et vous volez à {arrival.speed} kt.",
+      "question": "Où allez-vous ?",
+      "options": {
+        "line-up": {
+          "text": "Je rejoins l'axe de la piste loin du seuil, à {pattern} ft et {arrival.speed} kt, train et volets rentrés.",
+          "explain": "Exact. L'initial est dans l'axe, avant la piste. On y arrive vite, l'avion lisse."
+        },
+        "flaps-first": { "text": "Je sors déjà les volets pour me préparer.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. On sort tout après le break." },
+        "to-downwind": { "text": "Je vais vers le début de vent arrière.", "explain": "C'est l'entrée normale du circuit, pas celle d'un break. Vous aviez annoncé l'initial." }
+      },
+      "ref": { "toValidate": "L'initial et le break : pratique militaire courante, sans document français public lu. À valider." },
+      "silence": "Pas de message ici : le prochain se passe à l'initial."
+    },
+    "initial": {
+      "title": "Initial",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à 3 NM du seuil, à {pattern} ft et {arrival.speed} kt.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "hold": { "text": "Je garde l'axe, {pattern} ft et {arrival.speed} kt jusqu'au-dessus de la piste.", "explain": "Exact. Le break se fait au-dessus de la piste, pas avant." },
+        "break-now": { "text": "Je pars en virage tout de suite.", "explain": "Trop tôt : le vent arrière commence loin avant la piste, et il ne reste pas de place pour la base." },
+        "descend": { "text": "Je commence à descendre vers la piste.", "explain": "Vous arrivez bas et vite au-dessus de la piste. Le break se fait en palier, à {pattern} ft." }
+      },
+      "ref": { "toValidate": "Initial à 3 NM du seuil, à la hauteur du circuit : valeurs choisies pour l'exercice." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes à l'initial. Annoncez-le, avec ce que vous allez faire.",
+          "when": "Ce message se passe dans l'axe, à 3 NM du seuil au plus, avant le break.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position et piste", "text": "initial {runway}" },
+            { "role": "Intention", "text": "pour un break" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, finale {runway}, pour un break.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
+            { "text": "{station}, {callsign}, initial {otherRunway}, pour un break.", "why": "Vous êtes dans l'axe de la {runway}." },
+            { "text": "{station}, {callsign}, initial {runway}.", "why": "Il manque ce que vous allez faire : les autres ne savent pas où vous virez." }
+          ],
+          "traps": [
+            { "text": "finale {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
+            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." },
+            { "text": "pour un complet", "why": "Vous l'annoncerez en vent arrière, après le break." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice. Aucune source publique en français n'a été trouvée pour l'annonce à l'initial." }
+        }
+      ]
+    },
+    "break": {
+      "title": "Break",
+      "situation": "Vous êtes au-dessus du seuil de la piste {runway}, à {pattern} ft et {arrival.speed} kt.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "break": {
+          "text": "Je vire serré à {side}, en palier, je réduis les gaz, et je me retrouve en vent arrière. Sous {flaps.fullLimit} kt, je sors le train et les volets.",
+          "explain": "Exact. Le virage serré fait perdre la vitesse. Le vent arrière passe à {breakSpacing} NM de la piste, plus près que celui du circuit."
+        },
+        "wrong-side": { "text": "Je vire serré à {otherSide}.", "explain": "Vous partez du mauvais côté : le circuit de la {runway} est main {side}." },
+        "straight-on": { "text": "Je continue tout droit jusqu'au bout de la piste.", "explain": "Vous dépassez la piste à {arrival.speed} kt. Le break s'allonge, et le vent arrière avec lui." },
+        "descend": {
+          "text": "Je vire serré à {side}, et je descends dans le virage.",
+          "explain": "Virage serré, gaz réduits et descente : vous perdez vite trop de hauteur. Le break se fait en palier."
+        }
+      },
+      "ref": { "toValidate": "Déroulé d'un break : pratique militaire courante, sans document français public lu. Le break commence ici au seuil." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes en vent arrière après le break. Annoncez votre position, et ce que vous ferez sur la piste.",
+          "when": "Ce message se passe à la sortie du break, avant le virage en base.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}" },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position et piste", "text": "vent arrière {runway}" },
+            {
+              "role": "Intention",
+              "choices": [{ "intent": "stop", "text": "pour un complet" }, { "intent": "touch", "text": "pour un toucher" }],
+              "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.",
+              "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit."
+            },
+            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet. Celui qui vous suit doit savoir si vous restez sur la piste." },
+            { "text": "{station}, {callsign}, base {runway}, pour un toucher.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." }
+          ],
+          "traps": [
+            { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "base {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
+            { "text": "{pattern} ft", "why": "Les autres attendent votre position et votre intention, pas votre altitude." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice. « Pour un complet » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
         }
       ]
     },
@@ -516,10 +1054,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "brake": { "text": "Je garde l'axe, je freine, puis je dégage la piste.", "explain": "Exact. Une fois ralenti, libérez la piste sans traîner." },
-        "go": {
-          "text": "Plein gaz, et je redécolle.",
-          "explain": "Vous avez annoncé un complet. Un avion au point d'attente s'attend à vous voir dégager la piste. Faites ce que vous avez dit."
-        },
+        "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet. Un avion au point d'attente s'attend à vous voir dégager la piste. Faites ce que vous avez dit." },
         "stop": { "text": "Je m'arrête sur la piste pour m'annoncer.", "explain": "Vous occupez la piste. Dégagez-la d'abord, puis annoncez qu'elle est libre." }
       },
       "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, lorsque la piste est dégagée", "match": "adapted" },
@@ -530,10 +1065,7 @@
           "when": "Ce message se passe une fois sorti de la piste, jamais avant.",
           "elements": [{ "role": "Terrain", "text": "{station}" }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position", "text": "piste dégagée" }],
           "wrong": [
-            {
-              "text": "{station}, {callsign}, atterrissage terminé, au revoir.",
-              "why": "Les autres doivent savoir si la piste est libre. C'est ce que dit « piste dégagée »."
-            },
+            { "text": "{station}, {callsign}, atterrissage terminé, au revoir.", "why": "Les autres doivent savoir si la piste est libre. C'est ce que dit « piste dégagée »." },
             { "text": "Piste dégagée.", "why": "Il manque le terrain et votre indicatif." },
             { "text": "{station}, {callsign}, finale {runway}, pour un complet.", "why": "Vous êtes déjà posé. Dites que la piste est libre." }
           ],

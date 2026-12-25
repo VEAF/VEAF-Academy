@@ -223,9 +223,10 @@ it('slows down while the pilot composes, and never speeds up', () => {
   expect([1, 0.5, 0.25].map((x) => timeRate(x, { composing: true }))).toEqual([0.5, 0.5, 0.25])
 })
 it('goes faster on demand, but not while somebody talks or composes', () => {
-  expect([1, 0.25].map((x) => timeRate(x, { fast: true }))).toEqual([5, 5])
-  expect(timeRate(1, { fast: true, talking: true })).toBe(1)
-  expect(timeRate(1, { fast: true, composing: true })).toBe(0.5)
+  expect([1, 0.25].map((x) => timeRate(x, { fast: 5 }))).toEqual([5, 5])
+  expect(timeRate(1, { fast: 10 })).toBe(10)
+  expect(timeRate(1, { fast: 10, talking: true })).toBe(1)
+  expect(timeRate(1, { fast: 10, composing: true })).toBe(0.5)
 })
 
 describe('the film', () => {

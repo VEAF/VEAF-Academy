@@ -11,6 +11,19 @@
     "live": "Temps réel",
     "liveHint": "L'avion fait le tour seul et ne s'arrête jamais. Vous ne vous occupez que de la radio : à vous de savoir quand parler et quoi dire."
   },
+  "flight": {
+    "start": "D'où partez-vous ?",
+    "starts": {
+      "parking": "Du parking",
+      "parkingHint": "Roulage, décollage, puis le circuit. Vous pouvez aussi quitter la zone et revenir.",
+      "arrival": "En arrivée",
+      "arrivalHint": "Vous êtes en l'air, à 15 NM. À vous de choisir comment rejoindre le circuit."
+    },
+    "from": "Vous arrivez",
+    "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
+    "traffic": "Autres avions",
+    "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" }
+  },
   "goals": {
     "legend": "Pour vous entraîner, ou pour vous tester ?",
     "practice": "Exercice",
@@ -44,8 +57,8 @@
   },
   "speed": "Vitesse du temps",
   "fast": {
-    "button": "Accélérer",
-    "key": "touche A",
+    "button": "Accélérer à ×{rate}",
+    "keys": { "5": "touche A", "10": "touche Z" },
     "hint": "Maintenez pour passer le temps à ×{rate}. Dès que quelqu'un parle, le temps reprend sa vitesse : appuyez de nouveau pour accélérer."
   },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
@@ -57,6 +70,9 @@
     "early": "Trop tôt",
     "late": "Trop tard",
     "forgotten": "Oublié",
+    "busy": "La place est prise",
+    "over": "Quelqu'un parlait déjà",
+    "overWhy": "Deux voix en même temps : personne ne comprend. Attendez la fin du message, puis passez le vôtre.",
     "earlyWhy": "Le message est bon, mais ce n'est pas le moment.",
     "lateWhy": "Vous n'avez pas passé ce message à temps.",
     "stillTime": "Vous pouvez encore le passer.",
@@ -85,6 +101,11 @@
   "or": "ou",
   "optional": "facultatif",
   "weather": "Météo",
+  "noWeather": "Le message météo est indisponible.",
+  "heard": "Entendu sur la fréquence",
+  "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
+  "waitingAbove": "Un autre avion est au début de vent arrière. Vous tournez au-dessus du circuit, sans descendre.",
+  "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",
   "selfAnnounce": "Auto-information sur {mhz} VHF",
   "wind": "Vent {deg}° / {kt} kt",
@@ -152,7 +173,7 @@
   "documents": "Documents",
   "credits": "Crédits",
   "creditsLines": [
-    "Voix du pilote et de la tour : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
+    "Voix : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
     "Effet radio : VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone.",
     "Côtes et rivières : © les contributeurs d'OpenStreetMap (ODbL).",
     "Police : B612, dessinée pour les cockpits d'Airbus (licence OFL)."

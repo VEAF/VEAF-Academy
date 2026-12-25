@@ -1,9 +1,11 @@
 import type { RadioLine } from '../data/schema'
 import { labels, rightMessages } from '../exercise/live'
 import { sentence, type Scenario } from '../exercise/scenario'
+import { everyCall } from '../exercise/traffic'
 
 export interface SpokenLine {
-  who: 'pilot' | 'tower'
+  /** `other`: the pilot of another aircraft. */
+  who: 'pilot' | 'tower' | 'other'
   /** The words on screen. */
   text: string
   /** The same words, written for the synthetic voice: spoken callsign, station, digits, pause inside the wind. */
@@ -36,10 +38,11 @@ const spell = (text: string, runways: string[]) =>
 
 /** A sentence as it is on screen. */
 export function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
-  const { short, spoken } = s.exercise.callsign.value
+  const { callsign, traffic } = s.exercise
+  const callsigns = Object.fromEntries([callsign.value, ...(traffic?.value.callsigns ?? [])].map((x) => [x.short, x.spoken]))
   const { station, stationSpoken = station } = s.airfield
   // What the voice would read badly: names first, then the words of this exercise.
-  const said = Object.entries({ [short]: spoken, [station]: stationSpoken, ...s.exercise.spoken })
+  const said = Object.entries({ ...callsigns, [station]: stationSpoken, ...s.exercise.spoken })
     .reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
   return { who, text, spoken: spell(said, [s.runway, s.otherRunway]) }
 }
@@ -54,14 +57,16 @@ export const spokenPart = (s: Scenario, text: string): SpokenLine => ({
 })
 
 /** Everything that is heard: right sentences, wrong ones, and labels. */
-export const allSpokenLines = (s: Scenario): SpokenLine[] =>
-  Object.values(s.texts.steps).flatMap((step) =>
+export const allSpokenLines = (s: Scenario): SpokenLine[] => [
+  ...everyCall(s).map((text) => spokenText(s, 'other', text)),
+  ...Object.values(s.texts.steps).flatMap((step) =>
     (step.radio ?? []).flatMap((line) => [
       ...(line.who === 'tower' ? [spokenLine(s, line)] : rightMessages(s, line).map((x) => spokenLine(s, line, x.intent))),
       ...(line.who === 'pilot' ? line.wrong.map((w) => spokenText(s, 'pilot', s.interpolate(w.text))) : []),
       ...(line.who === 'pilot' ? labels(s, line).map((text) => spokenPart(s, text)) : []),
     ]),
-  )
+  ),
+]
 
 /**
  * Name of the sound of a line. It depends on the words: change the words, and the test that looks

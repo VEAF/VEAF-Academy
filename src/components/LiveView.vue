@@ -7,7 +7,6 @@ import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { stepAfter } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
-import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
 import FlightDisplay from './FlightDisplay.vue'
@@ -52,8 +51,8 @@ watch(
 const draft = shallowRef<{ index: number; chosen: string[]; message?: engine.Message }>()
 const composing = computed(() => draft.value !== undefined && !draft.value.message)
 /** Practice only: the button or the key is being held. */
-const fast = ref(false)
-const slowDown = () => (fast.value = false)
+const fast = ref<engine.FastSpeed>()
+const slowDown = () => (fast.value = undefined)
 const rate = computed(() =>
   engine.timeRate(props.exam ? 1 : speed.value, {
     composing: composing.value, fast: fast.value, talking: Boolean(session.value.onAir),
@@ -67,11 +66,11 @@ function onFrame(now: number) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * rate.value
     let next = session.value
-    for (; owed >= STEP_S; owed -= STEP_S) {
-      next = engine.tickLive(s, next)
+    owed = engine.flyFor(s, next, owed, (now) => {
+      next = now
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
-    }
+    })
     if (next !== session.value) session.value = next
   }
   last = now
@@ -119,6 +118,8 @@ function listen(said: engine.Transmission) {
 
 // --- The pilot talks ---------------------------------------------------------------------------
 const onAir = computed(() => (shown.value === undefined ? session.value.onAir : undefined))
+/** The answer of the tower cannot be cut. Another pilot can: it is a mistake, and the message is kept. */
+const held = computed(() => onAir.value !== undefined && onAir.value.who !== 'other')
 const flying = computed(() => shown.value === undefined && session.value.phase === 'flying')
 /** Opens the choice of the words, at any time: even while somebody talks. Again: back to a sentence already prepared. */
 function openTalk() {
@@ -142,10 +143,12 @@ function closeTalk() {
 }
 /** Too early, on time or too late: only this instant counts. */
 function send(message = draft.value?.message) {
-  if (!draft.value || !message || !flying.value || onAir.value) return
+  if (!draft.value || !message || !flying.value || held.value) return
   explained.value = undefined
+  const over = onAir.value !== undefined
   session.value = engine.speak(s, session.value, draft.value.index, message)
-  closeTalk()
+  if (over) keep(message)
+  else closeTalk()
 }
 function pressTalk() {
   if (!draft.value) openTalk()
@@ -155,24 +158,28 @@ function pressTalk() {
 // A message ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
 watch([() => session.value.onAir, composing], slowDown)
 const canSpeedUp = computed(() => flying.value && !onAir.value && !composing.value)
-function speedUp(event?: KeyboardEvent | PointerEvent) {
-  if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = true
+function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
+  if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = rate
 }
+/** Next to each other on a French keyboard. */
+const FAST_KEYS: Record<string, engine.FastSpeed> = { a: 5, z: 10 }
 const RELEASES = ['pointerup', 'pointercancel', 'blur'] as const
 function onKey(event: KeyboardEvent) {
   const key = event.key.toLowerCase()
   // On a button, Enter already presses it.
   const free = !(event.target instanceof HTMLElement && event.target.closest('button, a, summary, input'))
   if (key === 'enter' && free && draft.value?.message && !event.repeat && !document.querySelector('dialog[open]')) return send()
-  if (!(key === 'r' || (key === 'a' && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
+  if (!(key === 'r' || (FAST_KEYS[key] && !props.exam)) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
   if (document.querySelector('dialog[open]')) return
   event.preventDefault()
   if (key === 'r' && composing.value) closeTalk()
   else if (key === 'r') openTalk()
-  else speedUp()
+  else speedUp(FAST_KEYS[key]!)
 }
 function onKeyUp(event: KeyboardEvent) {
-  if (['a', ' ', 'enter'].includes(event.key.toLowerCase())) slowDown()
+  const key = event.key.toLowerCase()
+  // The other key may still be held.
+  if ([' ', 'enter'].includes(key) || (fast.value && FAST_KEYS[key] === fast.value)) slowDown()
 }
 
 // --- Mistakes ----------------------------------------------------------------------------------
@@ -219,7 +226,9 @@ const exchange = computed(() => {
   if (over.value || (props.exam && player.enabled.value && !player.failed.value)) return []
   const { log } = view.value
   const at = log.at(-1)
-  return at ? log.filter((x) => at.t - x.t < 30 && Math.abs(x.line - at.line) <= 2).slice(-3) : []
+  // What the others say belongs to no exchange.
+  const near = (x: engine.Transmission) => x.who === 'other' || at?.who === 'other' || Math.abs(x.line - at!.line) <= 2
+  return at ? log.filter((x) => at.t - x.t < 30 && near(x)).slice(-3) : []
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : ui.finishedTitle
@@ -235,7 +244,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :circuit="circuit" :show-circuit="showReference && !exam">
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :circuit="circuit" :show-circuit="showReference && !exam">
       <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -286,7 +295,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           </section>
           <RadioExchange v-if="exchange.length && !composing" :lines="exchange" aria-live="polite" @listen="listen" />
           <MessageComposer
-            v-if="composedLine" :chosen="draft!.chosen" :scenario="s" :line="composedLine" :level="level" :seed="seed + draft!.index" :busy="Boolean(onAir)" :rate="rate"
+            v-if="composedLine" :chosen="draft!.chosen" :scenario="s" :line="composedLine" :level="level" :seed="seed + draft!.index" :busy="held" :rate="rate"
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">
@@ -309,18 +318,19 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <!-- Always there, and never says when to talk. -->
       <div v-if="!over || shown !== undefined" class="z-10 flex gap-2 border-t border-line bg-paper px-4 py-2 max-lg:sticky max-lg:bottom-0 sm:px-5">
         <button
-          ref="talkButton" type="button" class="btn-talk" :disabled="!flying || (Boolean(onAir) && Boolean(draft?.message))"
+          ref="talkButton" type="button" class="btn-talk" :disabled="!flying || (held && Boolean(draft?.message))"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           <template v-if="composing">{{ ui.close }}</template>
-          <template v-else-if="draft">{{ onAir ? ui.talk.busy : ui.talk.send }} <span v-if="!onAir" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.sendKey }})</span></template>
+          <template v-else-if="draft">{{ held ? ui.talk.busy : ui.talk.send }} <span v-if="!held" class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.sendKey }})</span></template>
           <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ ui.talk.key }})</span></template>
         </button>
         <button
-          v-if="!exam" type="button" class="btn-hold" :class="fast && 'bg-ink text-white'" :title="format(ui.fast.hint, { rate: engine.FAST_SPEED })"
-          :disabled="!canSpeedUp" @pointerdown.left="speedUp" @keydown.space.prevent="speedUp" @keydown.enter.prevent="speedUp" @contextmenu.prevent
+          v-for="x in exam ? [] : engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
+          :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
+          @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
         >
-          {{ ui.fast.button }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ ui.fast.key }}</span>
+          ×{{ x }}<span class="block text-xs font-normal opacity-80 max-lg:hidden">{{ ui.fast.keys[x] }}</span>
         </button>
       </div>
 

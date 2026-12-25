@@ -203,29 +203,11 @@ describe('what the pilot announces', () => {
     expect(session.faults).toMatchObject([{ kind: 'early' }])
     expect(session.intent).toBeUndefined()
   })
-  it('may lead anywhere the data say: a pilot who leaves the circuit, for instance', () => {
-    const other = structuredClone({ exercise: s.exercise, texts: s.texts })
-    const airborne = other.exercise.steps.find((x) => x.id === 'airborne')!
-    airborne.next = { byIntent: { stay: 'crosswind', leave: 'taxi-back' }, otherwise: 'stay' }
-    const line = other.texts.steps.airborne!.radio![0]!
-    if (line.who === 'pilot') line.elements.forEach((x) => 'choices' in x && x.choices.push({ intent: 'leave', text: 'je rappelle en sortie de zone' }))
-    const sc: Scenario = { ...s, ...other }
-    const index = script(sc).findIndex((x) => idsOf(sc, [x.id.step])[0] === 'airborne')
-    const said = rightMessages(sc, pilotLine(sc, index)).find((x) => x.intent === 'leave')!
-    expect(said).toEqual({ text: 'Kobuleti, Archer 1, airborne, je rappelle en sortie de zone.', intent: 'leave' })
-    let session = startLive(sc)
-    while (session.lineIndex < index || session.openSinceT === undefined) {
-      if (session.onAir) session = lineOver(sc, session)
-      else if (session.openSinceT !== undefined) session = speak(sc, session, session.lineIndex, rightMessage(sc, pilotLine(sc, session.lineIndex, wholeRouteOf(sc, session))))
-      else session = tickLive(sc, session)
-    }
-    session = speak(sc, session, index, said)
-    expect(idsOf(sc, wholeRouteOf(sc, session)).slice(-2)).toEqual(['airborne', 'taxi-back'])
-  })
-  it('does not offer to leave the circuit yet', () => {
-    expect(JSON.stringify(s.texts)).not.toMatch(/sortie de zone/)
-  })
 })
+
+const AIRBORNE = [
+  'Kobuleti, Archer 1, airborne, je reste dans le circuit.', 'Kobuleti, Archer 1, airborne, je rappelle en sortie de zone.', 'Kobuleti, Archer 1, airborne.',
+]
 
 describe('the messages', () => {
   const pilot = script(s).flatMap((x) => (x.who === 'pilot' ? [x.line] : []))
@@ -240,7 +222,9 @@ describe('the messages', () => {
         [`Kobuleti, Archer 1, je roule pour la ${r}.`],
         [`Kobuleti, Archer 1, point d'attente ${r}, je m'aligne.`],
         [`Kobuleti, Archer 1, aligné ${r}, je décolle.`],
-        ['Kobuleti, Archer 1, airborne, je reste dans le circuit.', 'Kobuleti, Archer 1, airborne.'],
+        AIRBORNE,
+        // For who said « airborne » alone.
+        ['Kobuleti, Archer 1, je reste dans le circuit.', 'Kobuleti, Archer 1, je rappelle en sortie de zone.'],
         [`Kobuleti, Archer 1, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer 1, vent arrière ${r}, pour un toucher.`],
         [`Kobuleti, Archer 1, base ${r}.`],
         [`Kobuleti, Archer 1, finale ${r}, pour un complet.`, `Kobuleti, Archer 1, finale ${r}, pour un toucher.`],
@@ -252,11 +236,12 @@ describe('the messages', () => {
   it.each(['airborne', 'touch-and-go'])('« airborne » is mandatory, and the intention is not: %s', (step) => {
     const line = s.texts.steps[step]!.radio![0]!
     if (line.who !== 'pilot') throw new Error('Not for the pilot')
-    const [station, callsign, airborne, stay] = labels(s, line) as [string, string, string, string]
+    const [station, callsign, airborne, stay, leave] = labels(s, line) as [string, string, string, string, string]
     expect(airborne).toBe('airborne')
-    expect(rightMessages(s, line).map((x) => x.text)).toEqual(['Kobuleti, Archer 1, airborne, je reste dans le circuit.', 'Kobuleti, Archer 1, airborne.'])
+    expect(rightMessages(s, line).map((x) => x.text)).toEqual(AIRBORNE)
+    expect(compose(s, line, [station, callsign, airborne, stay, leave]).problems?.whys).toHaveLength(1)
     expect(compose(s, line, [station, callsign, airborne, stay])).toEqual(rightMessages(s, line)[0])
-    expect(compose(s, line, [station, callsign, airborne])).toEqual(rightMessages(s, line)[1])
+    expect(compose(s, line, [station, callsign, airborne])).toEqual(rightMessages(s, line)[2])
     expect(compose(s, line, [station, callsign, stay]).problems?.missing).toEqual(['Position'])
     expect(compose(s, line, [callsign, airborne]).problems?.missing).toEqual(['Terrain'])
     expect(compose(s, line, [station, airborne, callsign]).problems?.order).toBe(true)
@@ -269,6 +254,10 @@ describe('the messages', () => {
       else if (session.openSinceT === undefined) session = tickLive(s, session)
       else {
         const line = pilotLine(s, session.lineIndex, wholeRouteOf(s, session))
+        if (line.optional) {
+          session = tickLive(s, session)
+          continue
+        }
         const alone = rightMessages(s, line).find((x) => x.intent === null)
         const lap = laps(session.route).at(-1)
         session = speak(s, session, session.lineIndex, alone ?? rightMessage(s, line, lap === 1 ? 'touch' : 'stop'))
@@ -547,7 +536,8 @@ describe('mistakes', () => {
   }
 
   it('are all explained, and lead back to the same place', () => {
-    for (const step of s.exercise.steps) {
+    // The ones of a departure and of an arrival: see arrival.test.ts.
+    for (const step of s.exercise.steps.filter((x) => at(x.id))) {
       for (const option of step.options.filter((o) => !o.correct)) {
         const { before, after } = mistake(step.id, option.id)
         expect(after.phase, `${step.id}/${option.id}`).toBe('correction')

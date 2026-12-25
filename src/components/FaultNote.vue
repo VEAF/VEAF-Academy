@@ -18,6 +18,11 @@ const reasons = computed(() => {
   const when = props.scenario.interpolate(line.value.when)
   if (kind === 'early') return [ui.faults.earlyWhy, when]
   if (kind === 'late') return [ui.faults.lateWhy, when]
+  if (kind === 'over') return [ui.faults.overWhy]
+  if (kind === 'busy') {
+    const { exercise, texts, interpolate } = props.scenario
+    return [interpolate(texts.steps[exercise.steps[props.fault.id.step]!.id]!.busy ?? '')]
+  }
   const { whys = [], missing = [], order } = message?.problems ?? {}
   return [
     ...whys,

@@ -9,12 +9,13 @@ import { format, ui } from '../ui'
  * message is part of the exercise.
  */
 const props = defineProps<{ scenario: Scenario; onGround: boolean }>()
-const { conditions, airfield, runway } = props.scenario
-const lines = conditions && [
-  format(ui.welcome, { airfield: airfield.name, runway }), ...weatherMessage(conditions), format(ui.selfAnnounce, { mhz: airfield.towerMhz.value.toFixed(3) }),
-]
-/** In the air, the pilot has read it: it folds, and stays within reach. */
-const open = ref(props.onGround)
+const { conditions, airfield, runway, weatherKnown } = props.scenario
+const onAir = format(ui.selfAnnounce, { mhz: airfield.towerMhz.value.toFixed(3) })
+const lines = conditions && (weatherKnown ? [
+  format(ui.welcome, { airfield: airfield.name, runway }), ...weatherMessage(conditions), onAir,
+] : [ui.noWeather, onAir])
+/** After the take-off, the pilot has read it: it folds, and stays within reach. */
+const open = ref(true)
 watch(() => props.onGround, (now) => now || (open.value = false))
 </script>
 

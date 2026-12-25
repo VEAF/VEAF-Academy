@@ -33,8 +33,10 @@ export interface Orders {
   lateral:
     | { mode: 'track'; deg: number; turn?: 'left' | 'right' }
     | { mode: 'line'; axis: Axis }
-    /** On the ground: along these points, at `speedKt` at most, then stop at the last one. */
+    /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
     | { mode: 'path'; points: Point[] }
+    /** In the air: go there, then turn around that place. */
+    | { mode: 'orbit'; centre: Point; radius: number; turn: 'left' | 'right' }
   /** `rollout` brings the aircraft down to walking pace, `brake` does it faster; `takeoff` is full power until it flies. */
   power: 'speed' | 'takeoff' | 'rollout' | 'brake'
   speedKt: number
@@ -46,6 +48,8 @@ export interface Orders {
   gearDown: boolean
   /** Speed at which the pilot pulls on the stick during take-off. */
   rotateKt: number
+  /** For a turn tighter than usual. Absent: the bank of the circuit. */
+  bankDeg?: number
 }
 
 export interface FlightState extends Point {
@@ -118,10 +122,10 @@ export function groundVelocity(state: FlightState, wind: Wind): Point {
   }
 }
 
-function turnRate(state: FlightState, p: Performance): number {
+function turnRate(state: FlightState, bankDeg: number): number {
   if (state.onGround) return GROUND_TURN_DEG_S
   const v = Math.max(state.speedKt * KT_TO_MS, 10)
-  return ((G * Math.tan((p.bankDeg * Math.PI) / 180)) / v) * (180 / Math.PI)
+  return ((G * Math.tan((bankDeg * Math.PI) / 180)) / v) * (180 / Math.PI)
 }
 
 /** Radius of a turn at this speed. */
@@ -130,8 +134,8 @@ export function turnRadius(speedKt: number, bankDeg: number): number {
   return (v * v) / (G * Math.tan((bankDeg * Math.PI) / 180))
 }
 
-/** Where to steer, and how fast at most, to follow a path on the ground. */
-function alongPath(state: Point, points: Point[]): { deg: number; maxKt: number } {
+/** Where to steer, and how fast at most on the ground, to follow a path. The pilot looks `ahead` metres further. */
+function alongPath(state: Point, points: Point[], ahead = LOOK_AHEAD_M): { deg: number; maxKt: number } {
   const legs = points.slice(1).flatMap((end, i) => {
     const from = points[i]!
     const length = Math.hypot(end.x - from.x, end.y - from.y)
@@ -150,16 +154,26 @@ function alongPath(state: Point, points: Point[]): { deg: number; maxKt: number 
   const leg = legs[index]!
   const next = legs[index + 1]
   const toGo = leg.length - leg.along
-  const beyond = LOOK_AHEAD_M - toGo
-  const aim = next && beyond > 0 ? fromAxis(next.axis, beyond, 0) : fromAxis(leg.axis, leg.along + LOOK_AHEAD_M, 0)
+  const beyond = ahead - toGo
+  const aim = next && beyond > 0 ? fromAxis(next.axis, beyond, 0) : fromAxis(leg.axis, leg.along + ahead, 0)
   const cornerKt = next ? TAXI_KT : 0
   const maxKt = !next && toGo < 1 ? 0 : Math.max(Math.sqrt(cornerKt ** 2 + (2 * TAXI_BRAKE * toGo) / KT_TO_MS ** 2), 1)
   return { deg: norm360((Math.atan2(aim.x - state.x, aim.y - state.y) * 180) / Math.PI), maxKt }
 }
 
+/** Far away: straight to the place. On the circle: along it. */
+function aroundPlace(state: Point, { centre, radius, turn }: { centre: Point; radius: number; turn: 'left' | 'right' }): number {
+  const dx = centre.x - state.x
+  const dy = centre.y - state.y
+  const towards = (Math.atan2(dx, dy) * 180) / Math.PI
+  const inwards = clamp(((Math.hypot(dx, dy) - radius) / radius) * 90, -45, 90)
+  return norm360(towards + (90 - inwards) * (turn === 'right' ? -1 : 1))
+}
+
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
   if (orders.lateral.mode === 'track') return orders.lateral.deg
-  if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points).deg
+  if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : radius).deg
+  if (orders.lateral.mode === 'orbit') return aroundPlace(state, orders.lateral)
   const { axis } = orders.lateral
   const { right } = onAxis(axis, state)
   // The closer to the line, the smaller the angle towards it. Perpendicular beyond 1.6 turn radii.
@@ -167,7 +181,7 @@ function wantedTrack(state: FlightState, orders: Orders, radius: number): number
 }
 
 function turn(state: FlightState, orders: Orders, world: World): number {
-  const rate = turnRate(state, world.performance)
+  const rate = turnRate(state, orders.bankDeg ?? world.performance.bankDeg)
   const v = Math.max(state.speedKt * KT_TO_MS, 1)
   const radius = v / ((rate * Math.PI) / 180)
   const track = wantedTrack(state, orders, radius)
@@ -175,6 +189,11 @@ function turn(state: FlightState, orders: Orders, world: World): number {
   let delta = turnTo(state.headingDeg, heading)
   // A forced side only matters for a real turn: near the target, take the short way.
   if (orders.lateral.mode === 'track' && Math.abs(delta) > 20) {
+    if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
+    if (orders.lateral.turn === 'right' && delta < 0) delta += 360
+  }
+  // Almost a half turn: on the same side as the wide turn itself.
+  if (orders.lateral.mode === 'orbit' && Math.abs(delta) > 120) {
     if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }

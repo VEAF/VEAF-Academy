@@ -246,12 +246,15 @@ export function timeRate(now: { paused?: boolean; composing?: boolean; fast?: Fa
  */
 export function cutShort(s: Scenario, session: LiveSession, visit?: (session: LiveSession) => void): LiveSession {
   session = lineOver(s, session, true)
-  while (session.onAir?.who === 'other') {
+  while (isOthers(session.onAir)) {
     visit?.(session)
     session = lineOver(s, session, true)
   }
   return session
 }
+
+/** Does this concern another aircraft, or a wingman, whom the tower also answers? The exercise of the pilot goes on. */
+export const isOthers = (said: Transmission | undefined): said is Transmission => said !== undefined && (said.who === 'other' || (said.who === 'tower' && said.line < 0))
 
 /** Seconds that a sentence lasts when nobody hears it: the time to read it. */
 export const silentS = ({ text }: Pick<Transmission, 'text'>): number => 1.9 + 0.06 * text.length
@@ -272,7 +275,7 @@ export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit
       if (onAir && flight.t - onAir.t >= silentS(onAir)) visit((session = lineOver(s, session, fast)))
       continue
     }
-    while (fast && quiet && session.onAir?.who === 'other') visit((session = lineOver(s, session, fast)))
+    while (fast && quiet && isOthers(session.onAir)) visit((session = lineOver(s, session, fast)))
     if (quiet && session.onAir) return 0
   }
   return seconds
@@ -324,7 +327,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     // whose time has not come yet does not hold the aircraft.
     const line = lines[session.lineIndex]
     const due = line && (session.openSinceT !== undefined || !line.opens || line.opens === 'now')
-    const talking = (session.onAir && session.onAir.who !== 'other') || (due && !session.late)
+    const talking = (session.onAir && !isOthers(session.onAir)) || (due && !session.late)
     // Somebody else is about to use the place: only a message that passed lets the aircraft go.
     const waiting = step.waitsFor && line?.stepIndex === session.stepIndex
     // Once they have said their break, it is theirs. While a message is on air: a moment later.
@@ -352,7 +355,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (next.needsClearance) {
     const { from, waitS, meanwhile, instead } = next.needsClearance
     const asked = from ? session.route.findLastIndex((x) => s.exercise.steps[x]!.id === from) : session.stepIndex
-    const talking = session.onAir && session.onAir.who !== 'other'
+    const talking = session.onAir && !isOthers(session.onAir)
     // The clearance is being said, or about to be. In the air, there is no time to hear the end of it: who has to wait turns at once.
     const cleared = answered(session, asked, lines)
     if (talking && (cleared ? !meanwhile || !waitsThere(next) : !meanwhile && !instead)) return session
@@ -402,7 +405,7 @@ function atTheEnd(s: Scenario, session: LiveSession): boolean {
 
 /** Every message is passed: the pilot has nothing left to do but look at the aircraft. */
 export const nothingLeft = (s: Scenario, session: LiveSession): boolean =>
-  session.phase === 'flying' && (!session.onAir || session.onAir.who === 'other') && session.lineIndex >= wholeScript(s, session).length
+  session.phase === 'flying' && (!session.onAir || isOthers(session.onAir)) && session.lineIndex >= wholeScript(s, session).length
 
 /** The exercise ended out of the zone, and the pilot flies back to the airfield. */
 export function comeBack(s: Scenario, session: LiveSession): LiveSession {
@@ -561,10 +564,12 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
   const { owed: [owed, ...later], flight } = session
   if (owed) {
     if (withTower(s, session)) return undefined
-    const { callsign, path, onceTurned } = owed
+    const { callsign, path, onceTurned, then } = owed
     const by = onceTurned && session.wing.find((x) => x.n === onceTurned.n)
     const text = by && isOutOfLastTurn(s, by.flight) ? onceTurned.text : owed.text
-    return otherSays({ ...session, owed: later, ...(path && { detours: [...session.detours, { callsign, t: flight.t, path }] }) }, callsign, text)
+    if (owed.who === 'tower') return transmit({ ...session, owed: later }, { who: 'tower', text, line: -1, passed: false, t: flight.t })
+    const next = [...(then ?? []).map((x): Owed => ({ callsign, ...x })), ...later]
+    return otherSays({ ...session, owed: next, ...(path && { detours: [...session.detours, { callsign, t: flight.t, path }] }) }, callsign, text)
   }
   // The pilot has to answer: whoever has a call to make waits.
   if (session.slip) return undefined
@@ -610,7 +615,7 @@ export function reply(s: Scenario, session: LiveSession, message: Reply, byApp?:
   if (session.phase !== 'flying' || !s.slips) return session
   const { flight, onAir } = session
   const { t } = flight
-  if (onAir?.who === 'other') {
+  if (isOthers(onAir)) {
     const fault: Fault = { kind: 'over', line: -1, slip: session.slip, message, flight, backToT: Math.max(onAir.t - 1, 0) }
     return { ...session, faults: [...session.faults, fault] }
   }
@@ -720,11 +725,11 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   const { t } = flight
   const between = message.flight
   // Two voices at the same time: nobody understands the message, and it may be sent again. Not on another frequency.
-  if (session.onAir?.who === 'other' && !between) {
+  if (isOthers(session.onAir) && !between) {
     const fault: Fault = { kind: 'over', line: index, id, message, flight: session.flight, backToT: Math.max(session.onAir.t - 1, 0) }
     return { ...session, faults: [...session.faults, fault] }
   }
-  if (session.onAir && session.onAir.who !== 'other') return session
+  if (session.onAir && !isOthers(session.onAir)) return session
   const step = stepAt(s, wholeRouteOf(s, session), wholeScript(s, session)[index]!.stepIndex)
   const wait = mustWait(s, step, session.flight, session.orders, message.intent, session.detours)
   const open = index === session.lineIndex && session.openSinceT !== undefined

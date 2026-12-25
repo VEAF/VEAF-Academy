@@ -99,7 +99,7 @@ const advance = guard((now: number) => {
     let next = session.value
     owed = engine.flyFor(s, next, owed, (now) => {
       // Straight to the radio log: no voice, and the time goes on.
-      if (speeding.value && now.onAir?.who === 'other' && now.onAir !== next.onAir) void player.beep()
+      if (speeding.value && engine.isOthers(now.onAir) && now.onAir !== next.onAir) void player.beep()
       next = now
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
@@ -156,7 +156,7 @@ function listen(said: engine.Transmission) {
 // --- The pilot talks ---------------------------------------------------------------------------
 const onAir = computed(() => (shown.value === undefined ? session.value.onAir : undefined))
 /** The answer of the tower cannot be cut. Another pilot can: it is a mistake, and the message is kept. */
-const held = computed(() => onAir.value !== undefined && onAir.value.who !== 'other')
+const held = computed(() => onAir.value !== undefined && !engine.isOthers(onAir.value))
 const flying = computed(() => shown.value === undefined && session.value.phase === 'flying')
 /** Opens the choice of the words, at any time: even while somebody talks. Again: back to a sentence already prepared. */
 function openTalk() {

@@ -3,6 +3,7 @@ import { lineNow, lineOver, rightMessage, script, SENTENCE_S, speak, startLive, 
 import { inCircuit, type Flight, type Scenario } from '../src/exercise/scenario'
 import { inside } from '../src/sim/geo'
 import { warnings } from '../src/sim/flight'
+import { flyWing } from '../src/exercise/wingmen'
 import { flyCase, scenarioOf } from './fly'
 
 const flight = (runway: '07' | '25', x: Partial<Flight>, plane = 'a10c') => scenarioOf({ name: '', exercise: 'tour-de-piste', runway, flight: { start: 'arrival', ...x } }, plane)
@@ -73,6 +74,48 @@ describe('a flight comes for a break with the tower', () => {
     let along: number | undefined
     flyCase(s, {}, (x) => { if (stepsOf(s, x).at(-1) === 'tower-initial-call') along ??= inCircuit(s, x.flight).along })
     expect(along! / 1852).toBeCloseTo(-4, 1)
+  })
+})
+
+describe('a wingman that goes around', () => {
+  it('says it itself, then gets its own clearance, and nobody asks the leader for anything', () => {
+    const s = flight('07', { from: 'north', wingmen: 1 })
+    let x = startLive(s)
+    let blocked = false
+    while (x.phase === 'flying' && x.flight.t < 3000) {
+      const w = x.wing[0]!
+      // Somebody still stands where it lands: that never happens by itself.
+      if (!blocked && w.phase === 'final' && x.flight.onGround) {
+        blocked = true
+        const { y, x: east } = s.world.runway
+        const rad = (s.world.runway.deg * Math.PI) / 180
+        const stands = { ...x.flight, x: east + 500 * Math.sin(rad), y: y + 500 * Math.cos(rad), speedKt: 0 }
+        let wing = x.wing
+        const said = []
+        for (let i = 0; i < 1200 && wing[0]!.phase === 'final'; i++) {
+          const next = flyWing(s, wing, { flight: stands, orders: x.orders })
+          wing = next.wing
+          said.push(...next.says)
+        }
+        x = { ...x, wing, owed: [...x.owed, ...said] }
+      }
+      if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
+      else if (x.openSinceT !== undefined) x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), x.intent))
+      else x = tickLive(s, x)
+    }
+    const texts = said(x)
+    const from = texts.indexOf('Archer 2, remise de gaz.')
+    expect(from).toBeGreaterThan(0)
+    expect(texts.slice(from).filter((t) => t.includes('Archer 2'))).toEqual([
+      'Archer 2, remise de gaz.',
+      'Kutaisi Tour, Archer 2, vent arrière main gauche piste 07.', 'Archer 2, rappelez base main gauche piste 07.', 'Je rappelle base main gauche piste 07, Archer 2.',
+      'Kutaisi Tour, Archer 2, base main gauche piste 07.', 'Archer 2, rappelez finale piste 07.', 'Je rappelle finale piste 07, Archer 2.',
+      'Kutaisi Tour, Archer 2, finale piste 07.', 'Archer 2, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.', "Piste 07, j'atterris, Archer 2.",
+      'Archer 2, sorti.',
+    ])
+    expect(x.phase).toBe('finished')
+    expect(x.faults).toEqual([])
+    expect(texts.at(-3)).toBe('Kutaisi Tour, Archer, piste dégagée.')
   })
 })
 

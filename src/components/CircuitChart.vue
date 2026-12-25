@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { FlightState } from '../sim/flight'
 import { clamp, fromAxis, onAxis, type Point } from '../sim/geo'
+import { neutralCorners } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
@@ -26,6 +27,8 @@ const props = defineProps<{
   /** The corners around the circuit: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
+  /** The pilot has to find the runway in use: nothing on the chart tells it. */
+  hidesRunway?: boolean
   /** The pilot may see the weather. When they read it in a message, the chart does not write it. */
   weather: boolean
   /** `label`: written instead of the callsign. */
@@ -52,13 +55,18 @@ const { element, size } = useSize()
 const s = props.scenario
 const runway = s.world.runway
 
+/** Instead of the circuit, while its length and the names of its legs would tell the runway in use. */
+const neutralOne = neutralCorners(s)
+const neutral = computed(() => (props.hidesRunway ? neutralOne : undefined))
+
 /**
- * The circuit to show. On the ground, where each runway has it on its own side, both of them: with only one in the middle of
+ * What the first view shows. On the ground, where each runway has it on its own side, both of them: with only one in the middle of
  * the chart, its place would tell the runway in use before the tower does.
  */
 function circuits(): Point[] {
   const { circuits: sides } = s.airfield
-  if (!props.flight.onGround || sides[s.runway]!.value.side !== sides[s.otherRunway]!.value.side) return props.circuit
+  if (neutral.value) return neutral.value
+  if (!(props.flight.onGround || props.hidesRunway) || sides[s.runway]!.value.side !== sides[s.otherRunway]!.value.side) return props.circuit
   // The circuit of the other end is the same one, turned around the middle of the runway.
   return [...props.circuit, ...props.circuit.map((p) => onAxis(runway, p)).map(({ along, right }) => fromAxis(runway, s.runwayLengthM - along, -right))]
 }
@@ -97,7 +105,7 @@ const strip = computed(() => {
 
 /** On a smaller circuit, seen from far away, the names would cover each other. */
 const LABELS_PX = 100
-const showsLegs = computed(() => props.showCircuit && s.spacingM * view.value.scale > LABELS_PX)
+const showsLegs = computed(() => props.showCircuit && !neutral.value && s.spacingM * view.value.scale > LABELS_PX)
 const labels = computed(() => {
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
   const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
@@ -197,7 +205,7 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
   <div ref="element" class="relative h-full w-full overflow-hidden">
     <template v-if="size.width">
       <ChartBackground
-        :scenario="s" :view="view" :size="size" :circuit="showCircuit ? circuit : undefined" :approach="approach" :taken="taken" :strip="strip"
+        :scenario="s" :view="view" :size="size" :circuit="showCircuit ? (neutral ?? circuit) : undefined" :approach="approach" :taken="taken" :strip="strip"
       />
       <svg
         :width="size.width" :height="size.height" role="img" :aria-label="ui.chart"

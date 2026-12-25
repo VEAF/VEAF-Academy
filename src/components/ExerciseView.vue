@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
-import { circuitCorners } from '../exercise/reference'
+import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
@@ -36,7 +36,8 @@ const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
 const chart = useChart(s, () => viewRoute.value)
-const { shown: circuitShown, hidden: circuitHidden } = useCircuit(showReference, () => circuitGivesRunway(s, view.value))
+const hidesRunway = computed(() => circuitGivesRunway(s, view.value))
+const { shown: circuitShown, note: circuitNote } = useCircuit(showReference, () => hidesRunway.value, { neutral: Boolean(neutralCorners(s)) })
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
@@ -267,7 +268,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
@@ -382,7 +383,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="isDeparting(s)" />
-        <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
+        <CircuitBox v-model="circuitShown" :note="circuitNote" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>

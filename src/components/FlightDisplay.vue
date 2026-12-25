@@ -22,6 +22,8 @@ const props = defineProps<{
   route: Route
   circuit: Point[]
   showCircuit: boolean
+  /** The pilot has to find the runway in use. */
+  hidesRunway?: boolean
   /** The pilot may see the weather. */
   weather: boolean
   /** The approach chart is shown. */
@@ -80,7 +82,7 @@ const watchesExit = computed(() => props.wing?.some((x) => x.pair && x.phase !==
         <div class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
             :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-            :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :windsock-marked="windsockMarked" :exam="exam" :owed="owed"
+            :show-circuit="showCircuit" :hides-runway="hidesRunway" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :windsock-marked="windsockMarked" :exam="exam" :owed="owed"
           />
           <ExitPicture v-if="watchesExit" :scenario="scenario" :flight="flight" :wing="wing!" class="pointer-events-none absolute bottom-6 right-3 aspect-[3/2] h-[45%] max-h-52 rounded border border-ink" />
         </div>

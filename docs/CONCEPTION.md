@@ -254,12 +254,18 @@ Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
-- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, le circuit est masqué : il donnerait la piste en service.
+- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain.
+  - Tant que le pilote cherche la piste, au parking et au roulage aussi, la carte montre un circuit neutre (demande de la VEAF).
+    À Kobuleti, le circuit est du même côté pour les deux pistes : seuls les noms des branches et la longueur du tracé donneraient la piste.
+    Le circuit neutre est donc aussi long des deux côtés de la piste, et sans nom de branche.
+    Le cadrage de la carte suit ce circuit neutre.
+  - Avec une tour, le circuit reste masqué : le côté dépend de la piste ou du point d'entrée, et c'est la tour qui les donne.
 - **La coche « Circuit affiché »** fait toujours ce qu'elle dit (demande de la VEAF du 2026-12-24, `useCircuit.ts`).
-  - Pendant un exercice, elle se décoche seule quand le circuit donnerait la piste, et une phrase dit pourquoi.
+  - Avec le circuit neutre, elle reste au choix du pilote, en examen blanc aussi. Une phrase dit quand les noms des branches apparaîtront.
+  - Quand le circuit est masqué, elle se décoche seule, et une phrase dit pourquoi.
     Le pilote peut la recocher : le circuit s'affiche alors.
     Elle se recoche quand la piste est connue, sauf si le pilote l'avait décochée.
-  - En examen blanc, elle est grisée tant que la piste n'est pas trouvée.
+  - En examen blanc, elle est décochée au début. Elle est grisée tant que le circuit est masqué.
     Ensuite, le pilote peut la cocher ; elle est décochée au départ.
   - En leçon, l'app ne la change jamais.
 - **Circuit sur la carte** : un rectangle aux coins légèrement arrondis, comme sur une carte VAC (demande de la VEAF).
@@ -457,7 +463,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
-- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms sont masqués. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
+- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit est neutre et sans nom de branche. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
   - Elle est dessinée à côté du milieu de la piste, rouge et blanche, avec son nom.
     Elle a la même taille à l'écran à tous les zooms, et ne passe jamais sur la piste.
     La grande ouverture est face au vent, la pointe va du côté où va le vent.

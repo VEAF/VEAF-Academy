@@ -150,7 +150,7 @@ describe('the circuit on the map', () => {
     for (const [kt, offDeg] of [[0, 0], [15, 85], [15, -85], [15, 0]] as const) {
       const alone = flight(runway, kt, id === ID ? parked : undefined, id, offDeg)
       const s: Scenario = { ...alone, others: id === ID ? [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 30 } }] : [] }
-      const line = circuitOutline(s)
+      const line = circuitOutline(circuitCorners(s))
       const corners = circuitCorners(s)
       const mine = flyPerfectly(alone).trail
       const theirs = s.others.length ? Array.from({ length: 700 }, (_, t) => othersAt(s, t)[0]!.flight) : []
@@ -165,7 +165,7 @@ describe('the circuit on the map', () => {
   it('is a rectangle with corners a little round', () => {
     for (const [id, runway] of [[ID, '07'], [ID, '25'], ['tour-de-piste', '07']] as const) {
       const s = flight(runway, 5, id === ID ? parked : undefined, id)
-      const line = circuitOutline(s).map((p) => inCircuit(s, p))
+      const line = circuitOutline(circuitCorners(s)).map((p) => inCircuit(s, p))
       const corners = circuitCorners(s).map((p) => inCircuit(s, p))
       // An arc of 500 m passes 207 m from the corner.
       for (const c of corners) expect(Math.min(...line.map((p) => Math.hypot(p.along - c.along, p.out - c.out)))).toBeCloseTo(500 * (Math.SQRT2 - 1), -1)

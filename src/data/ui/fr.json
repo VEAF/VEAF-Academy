@@ -228,7 +228,8 @@
   "beep": "Bip",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
-  "circuitHidden": "Circuit masqué pour ne pas donner la piste en service.",
+  "circuitHidden": "Circuit masqué : c'est la tour qui donne la piste et le côté.",
+  "circuitNeutral": "Les noms des branches apparaîtront quand vous aurez trouvé la piste en service, ou au décollage.",
   "left": { "text": "Vous avez quitté la zone. Vous pouvez en rester là, ou revenir vous poser.", "end": "Terminer", "back": "Revenir au terrain" },
   "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },
   "vac": {

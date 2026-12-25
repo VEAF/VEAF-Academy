@@ -54,8 +54,8 @@
       "runUp": "Il manque encore des réponses au run-up : {numbers}."
     },
     "wrongFrequency": {
-      "common": "Vous avez parlé sur la fréquence du terrain. Ce message est pour vos ailiers : dites-le à votre patrouille.",
-      "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : dites-le sur la fréquence du terrain."
+      "common": "Vous avez parlé sur la fréquence du terrain. Ce message est pour vos ailiers : choisissez « Ma patrouille », puis dites-le.",
+      "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : choisissez « Mon annonce », puis dites-le."
     },
     "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
     "clear": { "value": "{callsign}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact", "note": "« Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }

@@ -781,6 +781,10 @@ export function rightMessage(s: Scenario, line: PilotLine, intent?: string | nul
   return { text: withTurn(s.interpolate(sentence(line, said)), turn), ...(said !== undefined && { intent: said }), ...(turn && { turn }), ...(line.flight && { flight: line.flight }) }
 }
 
+/** Some message of this flight goes to the wingmen on their own frequency. Known from the start, whatever the pilot announces later. */
+export const talksToFlight = (s: Scenario): boolean =>
+  s.wingmen > 0 && script(s, wholeRouteOf(s, startLive(s))).some((x) => x.who === 'pilot' && x.line.flight)
+
 /** Every right way to pass this message: one for each thing the pilot may announce. */
 export function rightMessages(s: Scenario, line: PilotLine, turn?: string): Message[] {
   const intents = intentsOf(line)

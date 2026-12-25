@@ -126,6 +126,7 @@
     "toOther": "Répondre à un autre avion",
     "toFlight": "Ma patrouille",
     "onCommon": "Sur la fréquence du terrain",
+    "onTower": "Sur la fréquence de la tour",
     "onFlight": "Sur la fréquence de la patrouille",
     "toKey": "Touche {other} pour changer.",
     "otherKey": "touche {other}",

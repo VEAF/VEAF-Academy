@@ -40,7 +40,8 @@ const spokenSchema = z.strictObject({ short: text, spoken: text })
 /** The callsigns a pilot chooses from: a name, and a number. */
 export const callsignsSchema = sourced(
   z.strictObject({
-    names: z.array(spokenSchema).min(2),
+    /** `helicopter`: no pilot of an aeroplane has this name. */
+    names: z.array(spokenSchema.extend({ kind: z.enum(['plane', 'helicopter']).optional() })).min(2),
     /** How each number is said, from 1. */
     numbers: z.array(text).length(9),
   }),
@@ -154,6 +155,8 @@ export const eventNames = [
   'liftOff',
   /** Off the ground, 50 ft above it. */
   'airborne',
+  /** Half of a 360 is flown. */
+  'fullTurnHalf',
   'crosswindTurn',
   'crosswindEstablished',
   'downwindTurn',
@@ -228,6 +231,8 @@ export const orderSchema = z.discriminatedUnion('do', [
    * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.
    */
   z.strictObject({ do: z.literal('orbit'), place: z.enum(['entry', 'here']) }),
+  /** A whole turn from here, then the same track again. */
+  z.strictObject({ do: z.literal('fullTurn'), towards: z.enum(['circuit', 'outside']) }),
   /** Along the same track. */
   z.strictObject({ do: z.literal('straightOn') }),
   /** The half turn from the runway line to the downwind leg. */
@@ -267,10 +272,11 @@ const callSchema = z.strictObject({
   ref: refSchema,
 })
 
-/** The places a pilot does not enter while another aircraft is about to use them: see `busy` in `traffic.ts`. */
-export const zones = ['runway', 'entry'] as const
+/** The places a pilot does not enter while another aircraft is there, or about to be: see `spacing.ts`. */
+export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base'] as const
 
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
+const share = z.number().min(0).max(1)
 const range = z.tuple([z.number(), z.number()])
 
 /**
@@ -285,10 +291,10 @@ const nextSchema = z.union([
     /** The intention that counts when the pilot has announced none. */
     otherwise: text,
     /**
-     * The only right intention while another aircraft is at the entry of the circuit. In the real-time mode, who
-     * announces nothing goes on, and it is a mistake.
+     * `intent`: the only right intention while another aircraft has the place where this way leads. In the real-time
+     * mode, who announces nothing goes on, and it is a mistake.
      */
-    whenBusy: text.optional(),
+    whenBusy: z.strictObject({ intent: text, zone: z.enum(zones) }).optional(),
   }),
 ])
 
@@ -346,6 +352,25 @@ export const exerciseSchema = z.strictObject({
     z.strictObject({
       /** How often somebody is there, from 0 to 1. */
       share: z.number().min(0).max(1),
+      /**
+       * How often they make a mistake, from 0 to 1: `runway` and `turn` for each call where it is possible, `visitor`
+       * for each flight. See `slips.ts`.
+       */
+      slips: z.strictObject({ runway: share, turn: share, visitor: share }),
+    }),
+  ).optional(),
+  /** A helicopter that sometimes comes straight to the parking, on the side of the apron: see `helicopter.ts`. */
+  helicopter: sourced(
+    z.strictObject({
+      share,
+      speedKt: positive,
+      heightFt: positive,
+      /** Where it appears, from the parking. */
+      fromNm: positive,
+      /** At most this far from the perpendicular of the runway. */
+      offDeg: z.number().int().min(0).max(45),
+      /** Latest second when it appears. */
+      withinS: positive,
     }),
   ).optional(),
   /** The exercise goes on until the aircraft gets there. Absent: it ends with the last message. */
@@ -383,7 +408,7 @@ export const exerciseSchema = z.strictObject({
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
-        waitsFor: z.literal('runway').optional(),
+        waitsFor: z.enum(['runway', 'climbOut']).optional(),
         next: nextSchema.optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
@@ -391,6 +416,9 @@ export const exerciseSchema = z.strictObject({
     )
     .min(1),
 }).refine((x) => (x.weather ? !x.runway && !x.wind : x.runway && x.wind), 'Needs a runway and a wind, or a weather to draw')
+
+/** The mistakes of the others: see `slips.ts`. */
+export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 
 /** What must be true of a flight for a choice to be right: the runway is known, nobody else is there, the base leg is on this side. */
 export const needs = ['runway', 'empty', 'baseSide'] as const
@@ -425,8 +453,8 @@ const lineSchema = z.discriminatedUnion('who', [
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.
-    /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why. */
-    turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text })]).optional(),
+    /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why; `short` then offers the number alone too. */
+    turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text, short: z.literal(true).optional() })]).optional(),
     /** One of the elements says where the aircraft is, with {from} or {by}: see `direction.ts`. `offered`: how many directions the list has. */
     direction: z.strictObject({ offered: z.union([z.literal(2), z.literal(4)]), why: text }).optional(),
     /** Real-time mode: labels that do not belong in this message. */
@@ -444,6 +472,33 @@ export const exerciseTextsSchema = z.strictObject({
   intro: z.array(text).min(1),
   /** The place in the circuit, at the end of a call on the downwind leg, and what is wrong with it. */
   turn: z.strictObject({ role: text, text, short: text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
+  /** Where another aircraft is, when the pilot had to wait for it: {where} in the explanation of a step. */
+  where: z.strictObject({ upwind: text, crosswind: text, downwind: text, base: text, final: text, runway: text }).optional(),
+  /** What a helicopter says. {from}: where it comes from. */
+  helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
+  /** What the pilot answers to the mistake of another one. {other}: the one who made it. {leg}: where the pilot is, one of `legs`. */
+  replies: z.strictObject({
+    legs: z.strictObject({ downwind: text, base: text, final: text }),
+    /** By mistake. `text`: the sentence. `labels`: its pieces, for who composes it. `why`: what the other one did wrong. */
+    right: z.record(z.enum(slipKinds), z.strictObject({ text, labels: z.array(text).min(1), why: text, ref: refSchema })),
+    wrong: z.array(z.strictObject({ text, why: text })).min(1),
+    needless: text,
+    /** The labels do not make the right sentence. {labels}: a list of them. {label} comes too early, {before} is due there. */
+    missing: text,
+    extra: text,
+    misplaced: text,
+    /** « Négatif » came too late in a right answer. */
+    noFirst: text,
+    /** The sentence is right for another mistake. */
+    otherwise: text,
+    /** {leg}: where the pilot is not. */
+    wrongLeg: text,
+    wrongName: text,
+    /** What the other one says afterwards. {said}: their call, right this time. */
+    goAround: sourced(text),
+    hold: sourced(text),
+    correction: sourced(text),
+  }).optional(),
   steps: z.record(
     text,
     z.strictObject({
@@ -458,7 +513,7 @@ export const exerciseTextsSchema = z.strictObject({
       silence: text.optional(),
       /** Why the exercise stops here without a clearance, for a step that needs one. */
       noClearance: text.optional(),
-      /** Why the pilot must wait, for a step that waits for the other aircraft. */
+      /** Why the pilot must wait, for a step that waits for the other aircraft. {other}: who it is. {where}: where it is. */
       busy: text.optional(),
     }),
   ),
@@ -476,6 +531,7 @@ export type Weather = NonNullable<Exercise['weather']>['value']
 export type Call = z.infer<typeof callSchema>
 export type EventName = (typeof eventNames)[number]
 export type Zone = (typeof zones)[number]
+export type SlipKind = (typeof slipKinds)[number]
 export type Need = (typeof needs)[number]
 export type Direction = 'north' | 'east' | 'south' | 'west'
 export type OrderData = z.infer<typeof orderSchema>

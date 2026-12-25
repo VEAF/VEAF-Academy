@@ -19,6 +19,27 @@ export interface Flight {
   /** What the pilot chose. Absent, or not accepted by the exercise: the default one. */
   callsign?: ChosenCallsign
   aircraft?: string
+  /** The mistakes of the others. Absent: they make none, and the pilot has nobody to answer. */
+  slips?: Slips
+  helicopter?: Helicopter
+}
+
+/** A helicopter that comes to the parking. `t`: second when it appears. `offDeg`: from the perpendicular of the runway. */
+export interface Helicopter {
+  callsign: Callsign
+  t: number
+  offDeg: number
+}
+
+/** What was drawn about the mistakes of the others: see `slips.ts`. */
+export interface Slips {
+  /** For each call of the aircraft that flies laps, in turn. The mistake is only made when it can be. */
+  calls: { runway: boolean; turn: boolean }[]
+  /**
+   * Somebody who comes only to make a mistake, once. `takeoff` and `landing`: on the final while the pilot is on the
+   * runway. `holding`: lines up while the pilot is on the final.
+   */
+  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding' }
 }
 
 /** A name of `callsigns.json`, and a number from 1 to 9. */
@@ -62,6 +83,8 @@ export interface Scenario {
   from: Direction
   weatherKnown: boolean
   others: Other[]
+  slips?: Slips
+  helicopter?: Helicopter
   runwayLengthM: number
   /** Absent from the data of some airfields. */
   zone?: { corners: Point[]; ceilingFt: number }
@@ -86,9 +109,14 @@ function must<T>(value: T | undefined, what: string): T {
   return value
 }
 
-/** The callsign as it is written and said. An unknown one gives the first of the list. */
-export function callsignOf(chosen?: ChosenCallsign): Callsign {
-  const { names, numbers } = callsigns.value
+/** The flights of aeroplanes, and the ones of helicopters, which do not fly the circuit. */
+const namesOf = (kind: 'plane' | 'helicopter') => callsigns.value.names.filter((x) => (x.kind ?? 'plane') === kind)
+export const planeNames = namesOf('plane')
+export const helicopterNames = namesOf('helicopter')
+
+/** The callsign of an aeroplane as it is written and said. An unknown one gives the first of the list. */
+export function callsignOf(chosen?: ChosenCallsign, names = planeNames): Callsign {
+  const { numbers } = callsigns.value
   const name = names.find((x) => x.short === chosen?.name) ?? names[0]!
   const number = numbers[(chosen?.number ?? 1) - 1] ? (chosen?.number ?? 1) : 1
   return { short: `${name.short} ${number}`, spoken: `${name.spoken} ${numbers[number - 1]}` }
@@ -248,6 +276,8 @@ export function buildScenario(
     from,
     weatherKnown: flight.weatherKnown,
     others: flight.others,
+    slips: texts.replies && flight.slips,
+    helicopter: exercise.helicopter && flight.helicopter,
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
@@ -300,12 +330,17 @@ export interface Wishes {
   start: Flight['start']
   from: Direction | 'any'
   traffic: 'any' | 'none' | 'some'
+  /** The others may make mistakes. */
+  slips?: boolean
   callsign?: ChosenCallsign
   aircraft?: string
 }
 
+/** About the longest time between two calls that name the runway. */
+const ANYWHERE_S = 180
+
 /** Who else is there, and what the pilot knows. `random`: see `drawConditions`. */
-function drawFlight({ arrival, traffic }: Exercise, wishes: Wishes, random: () => number): Flight {
+function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, random: () => number): Flight {
   const start = arrival ? wishes.start : 'parking'
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
   const drawn = pick(directions)
@@ -315,14 +350,39 @@ function drawFlight({ arrival, traffic }: Exercise, wishes: Wishes, random: () =
   const others: Other[] = []
   if (traffic && (wishes.traffic === 'some' || (wishes.traffic === 'any' && somebody))) {
     // Early enough for the pilot to hear which runway they use.
-    const before = { call: Math.floor(random() * 3), s: 8 + Math.floor(random() * 20) }
+    // Who takes off has the weather. Anywhere in its lap, the other one is also behind the pilot at times: see `turn` in `slips.ts`.
+    const within = wishes.slips && start === 'parking' ? ANYWHERE_S : 20
+    const before = { call: Math.floor(random() * 3), s: 8 + Math.floor(random() * within) }
     // Only one: they never see the pilot, and a second one would leave no room to land between them.
     // Never the flight of the pilot, whatever its number.
     const mine = callsignOf(wishes.callsign).short
-    const free = callsigns.value.names.filter((x) => !mine.startsWith(`${x.short} `))
+    const free = planeNames.filter((x) => !mine.startsWith(`${x.short} `))
     others.push({ callsign: callsignOf({ name: pick(free).short, number: 1 }), before })
   }
-  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft }
+  const slips = traffic && wishes.slips ? drawSlips(traffic.value.slips, wishes, start, others, random) : undefined
+  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft, slips, helicopter: helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined }
+}
+
+function drawHelicopter({ share, offDeg, withinS }: NonNullable<Exercise['helicopter']>['value'], random: () => number): Helicopter | undefined {
+  const comes = random() < share
+  const name = helicopterNames[Math.floor(random() * helicopterNames.length)]
+  if (!comes || !name) return undefined
+  return { callsign: callsignOf({ name: name.short, number: 1 }, helicopterNames), t: Math.floor(random() * withinS), offDeg: Math.round((2 * random() - 1) * offDeg) }
+}
+
+/** More calls than in most flights. After that, they start again. */
+const DRAWN_CALLS = 40
+
+function drawSlips(shares: NonNullable<Exercise['traffic']>['value']['slips'], wishes: Wishes, start: Flight['start'], others: Other[], random: () => number): Slips {
+  const calls = Array.from({ length: DRAWN_CALLS }, () => ({ runway: random() < shares.runway, turn: random() < shares.turn }))
+  const comes = random() < shares.visitor
+  if (!comes || wishes.traffic === 'none') return { calls }
+  const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
+  const taken = [callsignOf(wishes.callsign).short, ...others.map((x) => x.callsign.short)]
+  const free = planeNames.filter((x) => !taken.some((y) => y.startsWith(`${x.short} `)))
+  // After going around it flies the circuit: two aircraft there would leave the pilot no room.
+  const when = others.length ? 'holding' : pick(start === 'parking' ? (['takeoff', 'landing'] as const) : (['landing'] as const))
+  return { calls, visitor: { callsign: callsignOf({ name: pick(free).short, number: 1 }), when } }
 }
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */

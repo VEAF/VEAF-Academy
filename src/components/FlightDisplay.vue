@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { knowsRunway, readsChart, seesWind, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
-import { othersAt } from '../exercise/traffic'
+import { othersAt, type Detour } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import type { Point } from '../sim/geo'
 import { ui } from '../ui'
@@ -22,8 +22,10 @@ const props = defineProps<{
   /** The approach chart is shown. */
   approach: boolean
   mistakeFrom?: number
+  /** Where the others left their laps: real-time mode only. */
+  detours?: readonly Detour[]
 }>()
-const others = computed(() => othersAt(props.scenario, props.flight.t))
+const others = computed(() => othersAt(props.scenario, props.flight.t, props.detours))
 </script>
 
 <template>

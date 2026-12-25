@@ -1,4 +1,5 @@
 import { callsigns, exercises } from '../data'
+import { planeNames } from '../exercise/scenario'
 import type { ChosenCallsign } from '../exercise/scenario'
 import { actions, defaultKeys, isUsable, type Keys } from './keys'
 
@@ -12,6 +13,8 @@ export interface Settings {
   radioEffect: boolean
   /** The approach chart: when it is useful, always, or never. */
   chart: ChartChoice
+  /** Real-time mode: the other aircraft may make mistakes, and the pilot answers. */
+  slips: boolean
 }
 
 export const chartChoices = ['auto', 'shown', 'hidden'] as const
@@ -27,16 +30,19 @@ export const chartChoice = (show: boolean, useful: boolean): ChartChoice => (sho
 export const VERSION = 1
 
 export const defaultSettings = (): Settings => ({
-  callsign: { name: callsigns.value.names[0]!.short, number: 1 },
+  callsign: { name: planeNames[0]!.short, number: 1 },
   aircraft: {},
   keys: { ...defaultKeys },
   sound: true,
   radioEffect: true,
   chart: 'auto',
+  slips: true,
 })
 
 const asObject = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+
+const SPARE_KEYS = [...'tyuiopqsdfghjklm']
 
 function readKeys(saved: unknown): Keys {
   const from = asObject(saved)
@@ -44,6 +50,11 @@ function readKeys(saved: unknown): Keys {
   for (const action of actions) {
     const key = from[action]
     if (typeof key === 'string' && isUsable(key)) keys[action] = key
+  }
+  // An action that did not exist when these were saved must not cost the pilot the keys they chose.
+  for (const action of actions.filter((x) => Object.keys(from).length && !(x in from))) {
+    const others = actions.filter((x) => x !== action).map((x) => keys[x])
+    if (others.includes(keys[action])) keys[action] = SPARE_KEYS.find((x) => !others.includes(x)) ?? keys[action]
   }
   // A default key may have come back on one that is taken: one key for two actions would lose one of them.
   return new Set(Object.values(keys)).size === actions.length ? keys : { ...defaultKeys }
@@ -59,8 +70,8 @@ export function readSettings(text: string | null | undefined): Settings {
     return settings
   }
   const { name, number } = asObject(saved.callsign)
-  const { names, numbers } = callsigns.value
-  if (names.some((x) => x.short === name)) settings.callsign.name = name as string
+  const { numbers } = callsigns.value
+  if (planeNames.some((x) => x.short === name)) settings.callsign.name = name as string
   if (Number.isInteger(number) && numbers[(number as number) - 1]) settings.callsign.number = number as number
   for (const [id, plane] of Object.entries(asObject(saved.aircraft))) {
     if (Object.hasOwn(exercises, id) && exercises[id]!.aircraft.includes(plane as string)) settings.aircraft[id] = plane as string
@@ -68,6 +79,7 @@ export function readSettings(text: string | null | undefined): Settings {
   settings.keys = readKeys(saved.keys)
   if (typeof saved.sound === 'boolean') settings.sound = saved.sound
   if (typeof saved.radioEffect === 'boolean') settings.radioEffect = saved.radioEffect
+  if (typeof saved.slips === 'boolean') settings.slips = saved.slips
   settings.chart = chartChoices.find((x) => x === saved.chart) ?? settings.chart
   return settings
 }

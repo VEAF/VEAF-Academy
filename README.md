@@ -7,14 +7,14 @@ Il y a deux façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis passe le message radio qui va avec.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio, et doit savoir quand parler et quoi dire. Il choisit une phrase (niveau 1) ou la compose avec des étiquettes (niveau 2).
 
-Dans les **réglages**, le pilote choisit son indicatif, son avion, ses touches et l'affichage de la carte VAC.
+Dans les **réglages**, le pilote choisit son indicatif, son avion, ses touches et l'affichage de la carte VAC. Il peut aussi supprimer les erreurs des autres avions.
 Ils restent dans son navigateur.
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
 
 **État : essai jouable.** Il y a deux exercices :
 
-- **Circuit et arrivée en auto-information**, à Kobuleti, en A-10C. Personne n'autorise le pilote : il annonce ce qu'il fait, et l'avion le fait. Il part du parking ou arrive de l'extérieur, de la direction de son choix. Il trouve la piste en service, puis choisit comment rejoindre le circuit : vent arrière, base, finale, verticale ou break. Un autre avion est parfois là : on le voit, on l'entend, et il faut attendre son tour.
+- **Circuit et arrivée en auto-information**, à Kobuleti, en A-10C. Personne n'autorise le pilote : il annonce ce qu'il fait, et l'avion le fait. Il part du parking ou arrive de l'extérieur, de la direction de son choix. Il trouve la piste en service, puis choisit comment rejoindre le circuit : vent arrière, base, finale, verticale terrain ou break. Un autre avion est parfois là : on le voit, on l'entend, et il faut attendre son tour. En temps réel, un autre avion se trompe de temps en temps à la radio : le pilote doit l'entendre et lui répondre. Un hélicoptère vient parfois se poser au parking. Le journal radio garde tous les messages du vol.
 - **Tour de piste avec une tour**, à Kutaisi, en Cessna 172S, seul. La tour répond au pilote et l'autorise.
 
 ![Une erreur en vent traversier : l'avion a viré du mauvais côté, et l'app explique ce qui ne va pas](docs/images/essai-grand-ecran.jpg)

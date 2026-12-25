@@ -2,8 +2,10 @@ import { callsigns } from '../data'
 import type { RadioLine } from '../data/schema'
 import { labels, rightMessages } from '../exercise/live'
 import { everywhere } from '../exercise/direction'
-import { sentence, type Scenario } from '../exercise/scenario'
+import { callsignOf, planeNames, sentence, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
+import { everyHelicopterCall } from '../exercise/helicopter'
+import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
 import { turnText, withTurn } from '../exercise/turn'
 
 export interface SpokenLine {
@@ -71,8 +73,8 @@ const numberPart = (who: SpokenLine['who'], number: number): SpokenLine => {
 }
 const chosenCallsign = new RegExp(`\\b(${names.map((x) => x.short).join('|')}) ([1-9])\\b`)
 
-/** The place in the circuit is a piece of its own, and so is what follows a direction: each one goes with many others. */
-const CUTS = /, (?=numéro \d)|(?<=nord|sud|est|ouest), /
+/** The place in the circuit is a piece of its own, and so is what follows a direction or « négatif »: each one goes with many others. */
+const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest), /
 
 /** The pieces of a text: the callsigns, and what is said around them. */
 function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
@@ -96,9 +98,23 @@ export const soundOfLabels = (s: Scenario, labels: string[]): Sound => ({ parts:
 export const lineText = (s: Scenario, line: RadioLine, intent?: string | null, turn?: string): Pick<SpokenLine, 'who' | 'text'> =>
   ({ who: line.who, text: withTurn(s.interpolate(line.who === 'tower' ? line.text : sentence(line, intent)), turn) })
 
+/** What the pilot answers to the others, and what they say about their mistakes. */
+function slipSounds(s: Scenario): Sound[] {
+  if (!s.texts.replies || !s.exercise.traffic) return []
+  const other = callsignOf().short
+  const said = [
+    ...Object.values(visitorCalls).map((call) => call(s, other)), afterwards.goAround(s, other), afterwards.hold(s, other),
+    // The rest of the sentence is a call like the others.
+    afterwards.correct(s, `${other}.`),
+  ]
+  return [...replySentences(s).map(({ text }) => soundOf(s, { who: 'pilot', text })), soundOfLabels(s, replyLabels(s)), ...said.map((text) => soundOf(s, { who: 'other', text }))]
+}
+
 /** Everything that is heard: right sentences, wrong ones, and labels. Each callsign that may be chosen is there. */
 export function allSpokenLines(s: Scenario): SpokenLine[] {
   const sounds: Sound[] = [
+    ...slipSounds(s),
+    ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...Object.values(s.texts.steps).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(x) : [x])).flatMap((line) =>
@@ -115,11 +131,11 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
   const { callsign, traffic } = s.exercise
   return [
     ...sounds.flatMap((x) => ('parts' in x ? x.parts : [x])),
-    ...(callsign === 'chosen' ? [...names.map((x) => namePart('pilot', x.short)), ...numbers.map((_, i) => numberPart('pilot', i + 1))] : []),
+    ...(callsign === 'chosen' ? [...planeNames.map((x) => namePart('pilot', x.short)), ...numbers.map((_, i) => numberPart('pilot', i + 1))] : []),
     // The others have the number 1, see `drawFlight`, but they also name the pilot.
     ...(traffic ? [...names.map((x) => namePart('other', x.short)), ...numbers.map((_, i) => numberPart('other', i + 1))] : []),
     // Only the number 2: there is one other aircraft.
-    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [cut(s, who, turnText(s, 2, names[0]!.short))[0]!, ...cut(s, who, turnText(s, 2))]) : []),
+    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [...cut(s, who, turnText(s, 2, callsignOf().short)), ...cut(s, who, turnText(s, 2))]) : []),
   ]
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Moment } from '../exercise/history'
-import { format, ui } from '../ui'
+import { clock, format, ui } from '../ui'
 
 /** The bar of the real-time mode: only what has been flown, so it never tells what comes next. */
 const props = defineProps<{
@@ -15,7 +15,6 @@ const end = computed(() => props.film.at(-1)?.at ?? 0)
 const index = computed(() => props.shown ?? props.film.length - 1)
 const place = computed(() => props.film[index.value]?.at ?? 0)
 const errors = computed(() => props.film.flatMap(({ error, at }, i) => (error ? [{ i, at }] : [])))
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 const percent = (at: number) => `${(100 * at) / Math.max(end.value, 1)}%`
 
 const look = (at: number) => emit('look', Math.max(props.film.findLastIndex((x) => x.at <= at), 0))

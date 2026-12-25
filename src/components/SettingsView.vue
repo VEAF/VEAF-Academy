@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { aircraft, callsigns } from '../data'
-import { aircraftFor, exerciseIds, loadScenario } from '../exercise/scenario'
+import { aircraftFor, exerciseIds, loadScenario, planeNames } from '../exercise/scenario'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
 import { chartChoices } from '../settings/settings'
 import { useSettings } from '../settings/useSettings'
@@ -16,7 +16,7 @@ onMounted(() => {
   heading.value?.focus({ preventScroll: true })
 })
 
-const { names, numbers } = callsigns.value
+const { numbers } = callsigns.value
 /** The name as it is written: the data have another spelling, only for the synthetic voice. */
 const spoken = computed(() => `${settings.callsign.name} ${numbers[settings.callsign.number - 1]}`)
 
@@ -75,7 +75,7 @@ async function resetKeys() {
         <label>
           <span class="mb-1 block text-sm">{{ texts.name }}</span>
           <select v-model="settings.callsign.name" class="field">
-            <option v-for="x in names" :key="x.short">{{ x.short }}</option>
+            <option v-for="x in planeNames" :key="x.short">{{ x.short }}</option>
           </select>
         </label>
         <label>
@@ -132,6 +132,12 @@ async function resetKeys() {
       <p class="mb-1 text-sm text-ink-soft">{{ texts.soundHint }}</p>
       <label class="flex min-h-11 items-center gap-2"><input v-model="settings.sound" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
       <label class="flex min-h-11 items-center gap-2"><input v-model="settings.radioEffect" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
+    </fieldset>
+
+    <fieldset class="mb-7">
+      <legend class="mb-1 font-bold">{{ texts.slips }}</legend>
+      <p class="mb-1 text-sm text-ink-soft">{{ texts.slipsHint }}</p>
+      <label class="flex min-h-11 items-center gap-2"><input v-model="settings.slips" type="checkbox" class="size-4 accent-ink" />{{ texts.slipsBox }}</label>
     </fieldset>
 
     <label class="mb-7 block">

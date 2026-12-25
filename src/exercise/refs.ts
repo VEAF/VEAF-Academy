@@ -64,8 +64,16 @@ export function allRefs(s: Scenario): NamedRef[] {
     const { startNm, nearNm, cruiseFt, overheadFt } = e.arrival.value
     list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit`, ref: e.arrival.ref })
   }
-  if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers`, ref: e.traffic.ref })
+  if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
+  if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })
+  if (s.texts.helicopter) for (const { value, ref } of Object.values(s.texts.helicopter)) list.push({ about: `Hélicoptère : « ${s.fill(value, { callsign: '…', from: 'au sud' })} »`, ref })
   if (s.texts.turn) list.push({ about: `« ${s.fill(s.texts.turn.text, { number: '2', ahead: '…' })} »`, ref: s.texts.turn.ref })
+  const { replies } = s.texts
+  if (replies) {
+    const other = { other: '…', leg: 'base', said: '…' }
+    for (const { text, ref } of Object.values(replies.right)) list.push({ about: `Réponse à l'erreur d'un autre avion : « ${s.fill(text, other)} »`, ref })
+    for (const { value, ref } of [replies.goAround, replies.hold, replies.correction]) list.push({ about: `Autre avion, après son erreur : « ${s.fill(value, other)} »`, ref })
+  }
   if (e.ground) list.push({ about: `${f.name} : roulage, taxiway et parking`, ref: e.ground.ref })
   for (const [runway, circuit] of Object.entries(f.circuits)) {
     if (e.runway && e.runway !== runway) continue

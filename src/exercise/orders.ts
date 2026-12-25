@@ -1,5 +1,5 @@
 import type { OrderData } from '../data/schema'
-import { stallSpeed, trackOf, type FlightState, type Orders } from '../sim/flight'
+import { stallSpeed, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, norm360, onAxis, type Point } from '../sim/geo'
 import { waitingTurn, wayTo, wideTurn } from './arrival'
 import { phaseOf, places, startState, type Scenario } from './scenario'
@@ -56,6 +56,20 @@ const CLEAR_M = 90
 /** Speed gained on the ground between the two parts of a touch-and-go. */
 const TOUCH_KT = 12
 
+/**
+ * Around a 360 in the circuit: hardly wider than the tightest turn. A longer one would bring the aircraft too close
+ * to who comes behind, and each one would make the other wait at every lap.
+ */
+export const TURN_ROOM = 1.05
+
+function fullTurn(s: Scenario, state: FlightState, before: Orders, towards: 'circuit' | 'outside'): FullTurn {
+  const side = towards === 'circuit' ? s.circuitSign : -s.circuitSign
+  // At the speed the aircraft will have: it may still be slowing down.
+  const radius = TURN_ROOM * turnRadius(before.speedKt, s.world.performance.bankDeg)
+  const deg = trackOf(state, s.world.wind)
+  return { mode: 'fullTurn', centre: fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side), radius, turn: side === 1 ? 'right' : 'left', deg, sinceT: state.t }
+}
+
 /** Applies one order from the data files on top of the orders already given. */
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData): Orders {
   const p = s.world.performance
@@ -81,6 +95,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, lateral: { mode: 'path', points: wayTo(s, state, order.place) } }
     case 'orbit':
       return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
+    case 'fullTurn':
+      return { ...before, lateral: fullTurn(s, state, before, order.towards) }
     case 'straightOn':
       return { ...before, lateral: { mode: 'track', deg: trackOf(state, s.world.wind) } }
     case 'break': {

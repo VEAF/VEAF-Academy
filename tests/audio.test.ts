@@ -2,33 +2,75 @@ import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { allSpokenLines, CLICKS, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
 import { callsigns, exercises } from '../src/data'
+import { dueIntent, lineNow, lineOver, readyToTalk, reply, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
+import { replyName, replySentences, rightReply } from '../src/exercise/slips'
+import { turnNow } from '../src/exercise/traffic'
 import { everyFlight, everyRunway, loadScenario, newFlight } from '../src/exercise/scenario'
 
-const wanted = Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
-  allSpokenLines(s).flatMap((line) => [true, false].map((effect) => ({ text: line.text, file: soundFile(line, effect) }))),
-)
+/** The text of each file. Most of them serve in many flights: once is enough. */
+const wanted = new Map(Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
+  allSpokenLines(s).flatMap((line) => [true, false].map((effect) => [soundFile(line, effect), line.text] as const)),
+))
 
 describe('sounds', () => {
   // Fails after a change of text? Run `uv run tools/audio/make_audio.py`.
-  it.each(wanted)('$file: $text', ({ file }) => {
-    expect(existsSync(`public/audio/${file}`)).toBe(true)
+  it('has a file for everything that may be heard', () => {
+    expect(wanted.size).toBeGreaterThan(400)
+    expect([...wanted].filter(([file]) => !existsSync(`public/audio/${file}`))).toEqual([])
   })
   it('has no file left over', () => {
     const files = readdirSync('public/audio').filter((f) => f.endsWith('.mp3'))
-    expect(files.sort()).toEqual([...new Set([...wanted.map((w) => w.file), ...Object.values(CLICKS)])].sort())
+    expect(files.sort()).toEqual([...wanted.keys(), ...Object.values(CLICKS)].sort())
   })
 })
 
 it('has the sentences of any flight, whatever is drawn', () => {
-  const known = new Set(wanted.map((x) => x.file))
+  const known = new Set(wanted.keys())
   let state = 1
   const random = () => (state = (state * 16807) % 2147483647) / 2147483647
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)]!
   for (let i = 0; i < 60; i++) {
-    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', callsign: { name: pick(callsigns.value.names).short, number: 1 + (i % 9) } })
+    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, callsign: { name: pick(callsigns.value.names).short, number: 1 + (i % 9) } })
     expect(allSpokenLines(flight).filter((line) => !known.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
   }
 })
+
+/** What the interface plays, in flights where the others make mistakes, and where the pilot answers them well or badly. */
+it('has the sound of every sentence really said in flight', () => {
+  const callsign = (name: string) => ({ short: `${name} 1`, spoken: name })
+  const said = new Map<string, string[]>()
+  for (const weather of everyRunway('auto-information')) for (const start of ['parking', 'arrival'] as const) {
+    for (const when of ['takeoff', 'landing', 'holding', 'laps'] as const) for (const answers of ['right', 'wrong', 'none'] as const) {
+      if (when === 'takeoff' && start === 'arrival') continue
+      const s = loadScenario('auto-information', weather.conditions, {
+        start, from: 'south', weatherKnown: true, others: when === 'laps' || when === 'holding' ? [{ callsign: callsign('Bengal'), before: { call: 2, s: { right: 15, wrong: 60, none: 100 }[answers] } }] : [],
+        slips: { calls: [{ runway: false, turn: true }, { runway: true, turn: false }, { runway: false, turn: false }], ...(when !== 'laps' && { visitor: { callsign: callsign('Nitro'), when } }) },
+        helicopter: { callsign: callsign('Blade'), t: 30, offDeg: 0 }, callsign: { name: 'Archer', number: 2 },
+      })
+      let touches = 0
+      let x = startLive(s)
+      while (x.phase === 'flying' && x.flight.t < 1500) {
+        if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
+        else if (x.slip && !x.slip.tried && answers !== 'none') x = reply(s, x, answers === 'right' ? rightReply(s, x.slip, x.flight) : replySentences(s, replyName(s, x.log)).at(-1)!)
+        else if (readyToTalk(s, x)) {
+          const line = lineNow(s, x)
+          x = speak(s, x, x.lineIndex, rightMessage(s, line, dueIntent(s, x) ?? (touches++ < 3 ? 'touch' : 'stop'), turnNow(s, line, x.flight, x.detours)))
+        } else x = tickLive(s, x)
+      }
+      for (const { who, text, parts } of x.log) {
+        const sound = parts ? soundOfLabels(s, parts) : soundOf(s, { who, text })
+        const missing = ('parts' in sound ? sound.parts : [sound]).filter((line) => !wanted.has(soundFile(line, true)))
+        said.set(`${who}: ${text}`, missing.map((line) => line.text))
+      }
+    }
+  }
+  const all = [...said.keys()]
+  // The kinds of sentences that this test is for.
+  for (const kind of [/^other: .*numéro 2 derrière Archer 2/, /^pilot: .*numéro 2 derrière Bengal 1/, /^other: Correction/, /^other: .*je remets les gaz/, /^pilot: Négatif \w+ 1, Archer 2/, /^other: .*un Huey au/, /^other: .*360 de retardement/, /^pilot: .*360 de retardement/]) {
+    expect(all.some((x) => kind.test(x)), String(kind)).toBe(true)
+  }
+  expect([...said].filter(([, missing]) => missing.length)).toEqual([])
+}, 60_000)
 
 it('says runways and directions digit by digit, also at the start of a sentence', () => {
   const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)
@@ -66,6 +108,6 @@ describe('a callsign that the pilot chooses', () => {
   })
   it('adds no other sound: each one needs the same files', () => {
     const files = (x: typeof s) => new Set(allSpokenLines(x).map((line) => soundFile(line, true)))
-    expect(files(s)).toEqual(files(as('Blade', 9)))
+    expect(files(s)).toEqual(files(as('Ninja', 9)))
   })
 })

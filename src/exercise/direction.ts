@@ -5,7 +5,7 @@
  */
 import type { PilotLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
-import { turnTo } from '../sim/geo'
+import { turnTo, type Point } from '../sim/geo'
 import { baseIsOnTheWay, bearingFromField } from './arrival'
 import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, sentence, type Scenario } from './scenario'
@@ -37,13 +37,16 @@ const saysPlace = (text: string) => /\{(?:from|by)\}/.test(text)
 const opposite = (x: Words) => directions[(directions.indexOf(x) + directions.length / 2) % directions.length]!
 
 /** From the closest direction to the farthest. */
-function closest(s: Scenario, flight: FlightState): { words: Words; right: boolean }[] {
+function closest(s: Scenario, flight: Point): { words: Words; right: boolean }[] {
   const bearing = magnetic(s, bearingFromField(s, flight))
   return directions
     .map((words, i) => ({ words, off: Math.abs(turnTo(i * SECTOR_DEG, bearing)) }))
     .toSorted((a, b) => a.off - b.off)
     .map(({ words, off }) => ({ words, right: off <= SECTOR_DEG / 2 + TOLERANCE_DEG }))
 }
+
+/** The direction of this place, in words: « au sud ». */
+export const placeFrom = (s: Scenario, place: Point): string => closest(s, place)[0]!.words.from
 
 /** This message, for an aircraft in that direction. `every`: with all the wrong sentences, not only the ones of the list. */
 function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, every: boolean): PilotLine {

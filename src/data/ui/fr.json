@@ -45,6 +45,13 @@
     "drop": "Effacer",
     "keep": "Garder prête",
     "sendKey": "touche {send}",
+    "to": "À qui parlez-vous ?",
+    "toAll": "Mon annonce",
+    "toOther": "Répondre à un autre avion",
+    "toKey": "Touche {other} pour changer.",
+    "otherKey": "touche {other}",
+    "noRunway": "trouvez d'abord la piste en service",
+    "repliesOff": "erreurs des autres avions désactivées dans les réglages",
     "chooseHint": "Quelle phrase dites-vous ?",
     "composeHint": "Posez les étiquettes dans l'ordre. Certaines sont des pièges.",
     "empty": "Votre phrase",
@@ -59,7 +66,7 @@
   "fast": {
     "button": "Accélérer à ×{rate}",
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
-    "hint": "Maintenez pour passer le temps à ×{rate}. Dès que quelqu'un parle, le temps reprend sa vitesse : appuyez de nouveau pour accélérer."
+    "hint": "Maintenez pour passer le temps à ×{rate}. Quand un autre avion parle, vous entendez un bip, et son message est dans le journal radio."
   },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",
@@ -72,6 +79,9 @@
     "forgotten": "Oublié",
     "busy": "La place est prise",
     "over": "Quelqu'un parlait déjà",
+    "silent": "Vous n'avez pas répondu",
+    "needless": "Message inutile",
+    "heard": "Vous avez entendu : « {text} »",
     "overWhy": "Deux voix en même temps : personne ne comprend. Attendez la fin du message, puis passez le vôtre.",
     "earlyWhy": "Le message est bon, mais ce n'est pas le moment.",
     "lateWhy": "Vous n'avez pas passé ce message à temps.",
@@ -80,6 +90,8 @@
     "order": "Tout y est, mais pas dans le bon ordre.",
     "said": "Vous avez dit : « {text} »",
     "expected": "Il fallait dire : « {text} »",
+    "expectedThen": "Au bon moment, dites : « {text} »",
+    "expectedLater": "Attendez que la place soit libre, puis dites : « {text} »",
     "retry": "Recommencer ce message",
     "goOn": "Continuer le vol"
   },
@@ -89,7 +101,10 @@
     "right": "Juste",
     "skipped": "Sauté",
     "unsaid": "Pas passé",
-    "unsaidWhy": "L'échange n'est pas allé jusque-là."
+    "unsaidWhy": "L'échange n'est pas allé jusque-là.",
+    "replies": "Réponses aux autres avions",
+    "reply": "Réponse à {callsign}",
+    "needless": "Message à un autre avion"
   },
   "settings": {
     "title": "Réglages",
@@ -105,11 +120,15 @@
     "chart": "Carte VAC",
     "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",
     "chartChoices": { "auto": "Pendant un départ ou une arrivée", "shown": "Toujours", "hidden": "Jamais" },
+    "slips": "Erreurs des autres avions",
+    "slipsHint": "En temps réel, avec d'autres avions. De temps en temps, l'un d'eux se trompe à la radio ou vous gêne. À vous de l'entendre et de lui répondre.",
+    "slipsBox": "Les autres avions peuvent se tromper",
     "keys": "Touches",
     "keysHint": "Elles servent en temps réel. Choisissez « Changer », puis appuyez sur la nouvelle touche.",
     "fixed": "Les chiffres posent les étiquettes et choisissent les phrases : ils ne changent pas.",
     "actions": {
       "talk": "Parler à la radio",
+      "other": "Répondre à un autre avion",
       "send": "Envoyer le message",
       "fast5": "Accélérer à ×5",
       "fast10": "Accélérer à ×10",
@@ -148,7 +167,7 @@
   "optional": "facultatif",
   "weather": "Météo",
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
-  "heard": "Entendu sur la fréquence",
+  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
   "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",

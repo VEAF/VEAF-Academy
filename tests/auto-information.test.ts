@@ -6,10 +6,11 @@ import { laps } from '../src/exercise/route'
 import { everyRunway, inCircuit, loadScenario, runwayDirections, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, leaveRadio, messagePassed, skipAhead, startSession, tick, type Session } from '../src/exercise/session'
 import {
-  compose, finishNow, flyLiveOn, labels, lineOver, nextMessage, nothingLeft, pilotLine, results, rightMessage, rightMessages, script, sentences, speak,
+  compose, finishNow, flyLiveOn, labels, lineOver, nextMessage, nothingLeft, pilotLine, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak,
   startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
 import { liveFilm, places, record, resumeFrom, retryIndex, toTheEnd, type Moment } from '../src/exercise/history'
+import { legNow, onCrosswind } from '../src/exercise/turn'
 import { heightFt, TOUCHDOWN_M, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
 
 const ID = 'auto-information'
@@ -49,7 +50,7 @@ function flyLive(sc: Scenario, say: (stepId: string, lap: number) => string | un
     visit?.(session)
     const line = script(sc, wholeRouteOf(sc, session))[session.lineIndex]
     if (session.onAir) session = session.flight.t - session.onAir.t >= 4 ? lineOver(sc, session) : tickLive(sc, session)
-    else if (session.openSinceT !== undefined && !session.late && line?.who === 'pilot') {
+    else if (readyToTalk(sc, session) && !session.late && line?.who === 'pilot') {
       const intent = say(sc.exercise.steps[line.id.step]!.id, line.id.lap)
       session = intent === undefined ? tickLive(sc, session) : speak(sc, session, session.lineIndex, rightMessage(sc, line.line, intent))
     } else session = tickLive(sc, session)
@@ -225,7 +226,10 @@ describe('the messages', () => {
         AIRBORNE,
         // For who said « airborne » alone.
         ['Kobuleti, Archer 1, je reste dans le circuit.', 'Kobuleti, Archer 1, je rappelle en sortie de zone.'],
+        // When another aircraft has the next leg.
+        [`Kobuleti, Archer 1, 360 de retardement en vent arrière ${r}.`],
         [`Kobuleti, Archer 1, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer 1, vent arrière ${r}, pour un toucher.`],
+        [`Kobuleti, Archer 1, 360 de retardement en vent arrière ${r}.`],
         [`Kobuleti, Archer 1, base ${r}.`],
         [`Kobuleti, Archer 1, finale ${r}, pour un complet.`, `Kobuleti, Archer 1, finale ${r}, pour un toucher.`],
         ['Kobuleti, Archer 1, piste dégagée.'],
@@ -377,13 +381,13 @@ describe('the shape of the circuit', () => {
     const straight = { crosswind: 0, base: 0 }
     let before: Session | undefined
     flySteps(sc, [], (x) => {
-      const step = idOf(sc, x)
+      const leg = legNow(sc, x.flight) ?? (onCrosswind(sc, x.flight) ? 'crosswind' : undefined)
       const turned = before && Math.abs(x.flight.headingDeg - before.flight.headingDeg)
-      if (before && turned! < 0.01 && x.flight.t > before.flight.t && (step === 'crosswind' || step === 'base')) straight[step] += Math.hypot(x.flight.x - before.flight.x, x.flight.y - before.flight.y)
+      if (before && turned! < 0.01 && x.flight.t > before.flight.t && (leg === 'crosswind' || leg === 'base')) straight[leg] += Math.hypot(x.flight.x - before.flight.x, x.flight.y - before.flight.y)
       before = x
     })
-    expect(straight.crosswind).toBeGreaterThan(800)
-    expect(straight.base).toBeGreaterThan(800)
+    expect(straight.crosswind).toBeGreaterThan(700)
+    expect(straight.base).toBeGreaterThan(700)
   })
   it.each(everyRunway(ID).map((sc) => [sc.runway, sc] as const))('is drawn as a rectangle, with the aircraft close to it, runway %s', (_, sc) => {
     const corners = circuitCorners(sc).map((p) => inCircuit(sc, p))

@@ -53,7 +53,7 @@ const stepByStep: Mode<Session> = {
 
 export const sameLiveEvent = (a: LiveSession, b: LiveSession) =>
   a.stepIndex === b.stepIndex && a.phase === b.phase && a.onAir === b.onAir && a.lineIndex === b.lineIndex &&
-  a.faults === b.faults && a.openSinceT === b.openSinceT
+  a.faults === b.faults && a.openSinceT === b.openSinceT && a.slip === b.slip && a.slips === b.slips && a.detours === b.detours
 
 /** In real time, everything takes flying time: an event needs no more room than its place. */
 const live: Mode<LiveSession> = {

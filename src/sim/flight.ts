@@ -42,6 +42,16 @@ export interface Orbit extends Circle {
   arriveT?: number
 }
 
+/** A whole turn around a place, then straight on along the track it had. */
+export interface FullTurn extends Circle {
+  mode: 'fullTurn'
+  turn: 'left' | 'right'
+  /** The track to take again. */
+  deg: number
+  /** Second of flight when it begins. It tells one turn from the next one. */
+  sinceT: number
+}
+
 /** What the aircraft is told to do. It keeps doing it until it is told something else. */
 export interface Orders {
   lateral:
@@ -51,6 +61,7 @@ export interface Orders {
     | { mode: 'path'; points: Point[] }
     /** In the air: go there, then turn around that place. */
     | Orbit
+    | FullTurn
   /** `rollout` brings the aircraft down to walking pace, `brake` does it faster; `takeoff` is full power until it flies. */
   power: 'speed' | 'takeoff' | 'rollout' | 'brake'
   speedKt: number
@@ -76,7 +87,14 @@ export interface FlightState extends Point {
   flapsDeg: number
   gearDown: boolean
   onGround: boolean
+  /** During a `FullTurn`, and after it as long as the orders stay the same: where it began, and how far it has turned. */
+  turning?: Point & { sinceT: number; headingDeg: number; turnedDeg: number }
 }
+
+/** The last degrees are flown while taking the track again. */
+const TURN_OVER_DEG = 355
+/** Is the aircraft in the middle of a whole turn? */
+export const isTurning = ({ turning }: FlightState): boolean => turning !== undefined && turning.turnedDeg < TURN_OVER_DEG
 
 /** Integration step. Every run uses the same one, so a run always gives the same result. */
 export const STEP_S = 0.1
@@ -182,7 +200,7 @@ function alongPath(state: Point, points: Point[], ahead = LOOK_AHEAD_M): { deg: 
 }
 
 /** Outside the circle: straight to where it can be joined without another turn. On it: along it. */
-function aroundPlace(state: FlightState, { turn, first, ...last }: Orbit): number {
+function aroundPlace(state: FlightState, { turn, first, ...last }: Omit<Orbit, 'mode'>): number {
   const { centre, radius } = first && state.t < first.untilT ? first : last
   const dx = centre.x - state.x
   const dy = centre.y - state.y
@@ -196,6 +214,10 @@ function wantedTrack(state: FlightState, orders: Orders, radius: number): number
   if (orders.lateral.mode === 'track') return orders.lateral.deg
   if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : radius).deg
   if (orders.lateral.mode === 'orbit') return aroundPlace(state, orders.lateral)
+  if (orders.lateral.mode === 'fullTurn') {
+    const over = state.turning?.sinceT === orders.lateral.sinceT && !isTurning(state)
+    return over ? orders.lateral.deg : aroundPlace(state, orders.lateral)
+  }
   const { axis } = orders.lateral
   const { right } = onAxis(axis, state)
   // The closer to the line, the smaller the angle towards it. Perpendicular beyond 1.6 turn radii.
@@ -215,7 +237,7 @@ function turn(state: FlightState, orders: Orders, world: World): number {
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }
   // More than a small correction: on the same side as the wide turn itself, however long it takes.
-  if (orders.lateral.mode === 'orbit' && Math.abs(delta) > 30) {
+  if ((orders.lateral.mode === 'orbit' || orders.lateral.mode === 'fullTurn') && Math.abs(delta) > 30) {
     if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }
@@ -269,6 +291,12 @@ export function step(state: FlightState, orders: Orders, world: World): FlightSt
   const speedKt = nextSpeed(state, orders, world)
   const flapsDeg = approach(state.flapsDeg, orders.flapsDeg, FLAPS_DEG_S * STEP_S)
   const next: FlightState = { ...state, t: state.t + STEP_S, headingDeg, speedKt, flapsDeg, gearDown: orders.gearDown }
+  if (orders.lateral.mode === 'fullTurn') {
+    const { sinceT } = orders.lateral
+    const { x, y } = state
+    const { turnedDeg, ...began } = state.turning?.sinceT === sinceT ? state.turning : { x, y, sinceT, headingDeg: state.headingDeg, turnedDeg: 0 }
+    next.turning = { ...began, turnedDeg: turnedDeg + Math.abs(turnTo(state.headingDeg, headingDeg)) }
+  } else delete next.turning
 
   if (state.onGround) {
     next.verticalFpm = 0

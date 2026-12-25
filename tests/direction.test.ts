@@ -11,7 +11,7 @@ import * as steps from '../src/exercise/session'
 import { turnNow } from '../src/exercise/traffic'
 
 const nobody: Flight['others'] = []
-const blade = [{ callsign: { short: 'Blade 1', spoken: 'Bléde unité' }, before: { call: 0, s: 15 } }]
+const ninja = [{ callsign: { short: 'Ninja 1', spoken: 'Ninja unité' }, before: { call: 0, s: 15 } }]
 function flight(runway: string, other: Partial<Flight> = {}): Scenario {
   const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === runway)!
   const conditions = { wind: { fromDeg: Math.round(deg), kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
@@ -79,7 +79,7 @@ describe('the direction of an arrival', () => {
     const calls = end.log.filter((l) => l.text.includes('un A-10')).map((l) => l.text)
     expect(calls).toEqual([
       'Kobuleti, Archer 1, un A-10 au nord, je rappelle en début de vent arrière 07.',
-      expect.stringMatching(/un A-10 (au nord-est|à l'est), je rappelle à la verticale/),
+      expect.stringMatching(/un A-10 (au nord-est|à l'est), je rappelle verticale terrain/),
     ])
   })
   it('is refused when it is wrong, and offered in the lists', () => {
@@ -161,7 +161,7 @@ describe('the lists', () => {
   it('never have more choices than the digits, for every message, runway, start and traffic', () => {
     const flights = [
       ...exerciseIds.flatMap(everyFlight),
-      ...['07', '25'].flatMap((runway) => [nobody, blade].flatMap((others) => [true, false].flatMap((weatherKnown) =>
+      ...['07', '25'].flatMap((runway) => [nobody, ninja].flatMap((others) => [true, false].flatMap((weatherKnown) =>
         FROM.map((from) => flight(runway, { start: 'arrival', from, others, weatherKnown }))))),
     ]
     for (const s of flights) for (const raw of pilotLines(s)) {
@@ -173,8 +173,8 @@ describe('the lists', () => {
     }
   })
   it('always have every way to arrive, wrong today or not, and explain the wrong ones', () => {
-    const ways = ['en début de vent arrière', 'en finale', 'en base', "à l'initial", 'à la verticale']
-    for (const runway of ['07', '25']) for (const others of [nobody, blade]) for (const weatherKnown of [true, false]) for (const from of FROM) {
+    const ways = ['en début de vent arrière', 'en finale', 'en base', "à l'initial", 'verticale terrain']
+    for (const runway of ['07', '25']) for (const others of [nobody, ninja]) for (const weatherKnown of [true, false]) for (const from of FROM) {
       const s = flight(runway, { start: 'arrival', from, others, weatherKnown })
       for (const step of ['arrival', 'overhead']) {
         const line = offeredAt(s, s.texts.steps[step]!.radio![0] as PilotLine, startState(s))
@@ -195,7 +195,7 @@ describe('the lists', () => {
       return compose(s, line, ['Kobuleti', 'Archer 1', 'un A-10 au sud', label]).problems?.whys.join()
     }
     expect(why({}, 'initial')).toBeUndefined()
-    expect(why({ others: blade }, 'initial')).toContain("Il y a quelqu'un dans le circuit")
+    expect(why({ others: ninja }, 'initial')).toContain("Il y a quelqu'un dans le circuit")
     expect(why({ weatherKnown: false }, 'en finale')).toContain('rien ne vous dit quelle piste')
     expect(why({ from: 'north' }, 'en base')).toContain("de l'autre côté de la piste")
   })

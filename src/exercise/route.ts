@@ -3,7 +3,7 @@
  * back: a session keeps the list of the steps it went through. Everywhere else, `stepIndex` is a place
  * in that list, not in the file.
  */
-import type { ExerciseTexts, PilotLine } from '../data/schema'
+import type { ExerciseTexts, PilotLine, RadioLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
 import type { Scenario } from './scenario'
 
@@ -15,7 +15,7 @@ const LONGEST = 1000
 
 const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
-  const id = (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
+  const id = (s.waits && s.exercise.arrival?.value.points?.tower?.wait.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
   const index = s.exercise.steps.findIndex((x) => x.id === id)
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
@@ -47,6 +47,8 @@ const textsFor = (s: Scenario, before: Route): ExerciseTexts => (s.textsOnceSeen
 /** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. Once seen, it stays known. */
 export function knowsRunway(s: Scenario, route: Route): boolean {
   const step = stepAt(s, route, route.length - 1)
+  // The tower gives it, on an airfield that has one.
+  if (s.exercise.controlled && step.beforeRunway) return false
   return s.weatherKnown || seesWind(s, route.slice(0, -1)) || (step.id !== s.exercise.arrival?.value.step && !step.showsWind && !step.beforeRunway)
 }
 
@@ -96,6 +98,30 @@ function otherwise(s: Scenario, step: number, before: Route): string | undefined
   const intents = (texts: ExerciseTexts) => (texts.steps[id]?.radio ?? []).flatMap((x) => (x.who === 'pilot' ? choicesOf(x).map((c) => c.intent) : []))
   const today = intents(textsFor(s, before))
   return usual && intents(s.rawTexts).includes(usual) && !today.includes(usual) ? today[0] : usual
+}
+
+/** Does the exercise end there, wherever the aircraft is? */
+export const endsHere = (s: Scenario, step: number): boolean => s.exercise.steps[step]!.ends === 'here'
+
+/** Is this line left out, because of what the pilot has announced? */
+export const isLeftOut = ({ unless = [] }: Pick<RadioLine, 'unless'>, intent?: string | null): boolean =>
+  Boolean(intent) && [unless].flat().some((x) => x === intent || intent!.split(':').includes(x))
+
+/** The steps that a pilot may go through in this exercise, whatever they announce. */
+export function reachable({ exercise: { steps, arrival, only } }: Scenario): string[] {
+  if (!only) return steps.map((x) => x.id)
+  const { step: first, points } = arrival!.value
+  const seen = new Set<string>()
+  const visit = (id: string | undefined) => {
+    if (!id || seen.has(id)) return
+    seen.add(id)
+    const index = steps.findIndex((x) => x.id === id)
+    const { next = steps[index + 1]?.id, ends, comeBack } = steps[index]!
+    visit(points?.tower?.wait.instead[id])
+    if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach(visit)
+  }
+  visit(first)
+  return steps.map((x) => x.id).filter((id) => seen.has(id))
 }
 
 /** The exercise ends after this step, but the pilot may go on with this one. */
@@ -162,7 +188,7 @@ export function wholeRoute(s: Scenario, route: Route, { intent, kept }: Announce
   const whole = [...route]
   for (let step = route.at(-1)!; whole.length < LONGEST; whole.push(step)) {
     for (const line of textsFor(s, whole.slice(0, -1)).steps[s.exercise.steps[step]!.id]?.radio ?? []) {
-      if (line.who === 'pilot' && !line.optional) intent = usualIntent(line, intent) ?? intent
+      if (line.who === 'pilot' && !line.optional && !isLeftOut(line, intent)) intent = usualIntent(line, intent) ?? intent
     }
     const next = stepAfter(s, step, intent, whole)
     if (next === undefined) {

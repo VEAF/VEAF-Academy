@@ -6,14 +6,16 @@ import { useStored } from '../src/components/useStored'
 import { readSettings, savedSlips, writeSettings } from '../src/settings/settings'
 import { ui } from '../src/ui'
 
-const home = (props: { live?: boolean; traffic?: string }) =>
-  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, ...props }))
+const home = (props: { live?: boolean; traffic?: string; hasTraffic?: boolean }) =>
+  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, hasTraffic: true, manned: 'off', mayBeManned: false, ...props }))
 
 it('offers the mistakes of the others only where they change something', async () => {
   expect(await home({})).toContain(ui.flight.slips)
   expect(await home({ traffic: 'some' })).toContain(ui.flight.slips)
   expect(await home({ traffic: 'none' })).not.toContain(ui.flight.slips)
   expect(await home({ live: false })).not.toContain(ui.flight.slips)
+  // With a tower, the pilot is alone.
+  expect(await home({ hasTraffic: false })).not.toContain(ui.flight.slips)
 })
 
 afterEach(() => vi.unstubAllGlobals())

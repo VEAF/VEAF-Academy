@@ -165,6 +165,21 @@ describe('a break', () => {
     const texts = x.log.map((l) => l.text)
     expect(texts.indexOf('Kobuleti, Archer, piste dégagée.')).toBeGreaterThan(texts.indexOf('Archer 4, sorti.'))
   })
+  it.each([['07', 1], ['07', 3], ['25', 1], ['25', 3]] as const)('runway %s, %i wingmen: goes on while a mistake of the leader is shown in the last turn', (runway, wingmen) => {
+    const s = flight(runway, { wingmen })
+    let x = steps.startSession(s)
+    while (x.phase !== 'decision' || idOf(s, x) !== 'last-turn') {
+      if (x.phase === 'decision') x = steps.chooseAction(s, x, s.exercise.steps[x.route[x.stepIndex]!]!.options.find((o) => o.correct)!.id)
+      else if (x.phase === 'radio') x = steps.messagePassed(s, x, idOf(s, x) === 'arrival' ? 'break' : undefined)
+      else if (x.phase === 'radioDone') x = steps.leaveRadio(s, x)
+      else x = steps.tick(s, x)
+    }
+    for (const { id } of s.exercise.steps[x.route[x.stepIndex]!]!.options.filter((o) => !o.correct)) {
+      const wrong = steps.skipAhead(s, steps.chooseAction(s, x, id))
+      expect(wrong.phase).toBe('correction')
+      expect(steps.backToDecision(wrong).wing).toEqual(x.wing)
+    }
+  })
   it('also comes after a reporting point, or from above the airfield', () => {
     const byPoint = flight('07', { points: true })
     expect(ids(byPoint, flyLive(byPoint, 'break'))).toEqual(['entry-point', 'to-point', ...BREAK])

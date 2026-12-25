@@ -17,6 +17,8 @@ const first: [string, Scenario, string][] = [
     [`arrival by the points, ${wingmen} wingmen`, flight({ wingmen, start: 'arrival', from: 'south', points: true }), 'entry-point'],
   ]),
   ['tower', loadScenario('tour-de-piste'), 'contact'],
+  ['tower, arrival', loadScenario('tour-de-piste', undefined, { start: 'arrival', from: 'north', weatherKnown: true, others: [] }), 'arrival'],
+  ['a controller on duty at Kobuleti', loadScenario('tour-kobuleti', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [] }), 'arrival'],
 ]
 const raw = (s: Scenario, step: string) => s.texts.steps[step]!.radio![0] as PilotLine
 

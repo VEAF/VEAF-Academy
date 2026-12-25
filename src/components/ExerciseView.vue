@@ -12,6 +12,8 @@ import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
+import { useGuard } from './useGuard'
+import FlightBroken from './FlightBroken.vue'
 import { useFlightRadio } from './useFlightRadio'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
@@ -65,6 +67,7 @@ watch(
 )
 const seed = ref(Math.floor(Math.random() * 1e6))
 const player = usePlayer()
+const { broken, guard } = useGuard()
 const heading = ref<HTMLElement>()
 
 const wide = useWideScreen()
@@ -79,7 +82,7 @@ let last = 0
 let owed = 0
 /** For the aircraft to move between two steps. */
 const sinceStep = () => owed
-function onFrame(now: number) {
+const advance = guard((now: number) => {
   const phase = session.value.phase
   if (shown.value === undefined && !reading.value && engine.isMoving(s, session.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
@@ -92,6 +95,9 @@ function onFrame(now: number) {
     // What is left when the aircraft has to stop: the picture stays where it is.
     owed = Math.min(owed, STEP_S)
   }
+})
+function onFrame(now: number) {
+  advance(now)
   last = now
   frame = requestAnimationFrame(onFrame)
 }
@@ -231,8 +237,8 @@ function closeCard() {
   player.stop()
   reading.value = false
 }
-const choose = (id: string) => (session.value = engine.chooseAction(s, session.value, id))
-const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
+const choose = guard((id: string) => void (session.value = engine.chooseAction(s, session.value, id)))
+const skip = guard(() => void (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now)))))
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight))
 function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
@@ -243,6 +249,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
+    <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
@@ -358,7 +365,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="isDeparting(s)" />
         <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
-        <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
+        <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>

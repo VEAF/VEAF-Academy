@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
-import { fromAxis, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, at, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
+import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
+import { aboveCircuitFt, at, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, TIGHT_DEG, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnFt } from './arrival'
 import { reached } from './events'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
 
@@ -148,6 +148,22 @@ function fullTurn(s: Scenario, state: FlightState, before: Orders, towards: 'cir
   return { mode: 'fullTurn', centre: fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side), radius, turn: side === 1 ? 'right' : 'left', deg, sinceT: state.t }
 }
 
+/** Places looked at on a circle. */
+const CIRCLE_POINTS = 36
+/** A tight circle from here. On the side of the circuit, unless it goes further into the control zone. */
+function circleOutside(s: Scenario, state: FlightState): FullTurn {
+  const radius = TURN_ROOM * turnRadius(state.speedKt, TIGHT_DEG)
+  const deg = trackOf(state, s.world.wind)
+  const [best] = ([1, -1] as const)
+    .map((side) => {
+      const centre = fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side)
+      const points = Array.from({ length: CIRCLE_POINTS }, (_, i) => fromAxis({ ...centre, deg: (i * 360) / CIRCLE_POINTS }, radius, 0))
+      return { side, centre, within: points.filter((p) => s.zone && inside(s.zone.corners, p)).length, away: s.zone ? Math.hypot(centre.x, centre.y) : 0 }
+    })
+    .toSorted((a, b) => a.within - b.within || b.away - a.away)
+  return { mode: 'fullTurn', centre: best!.centre, radius, turn: best!.side === 1 ? 'right' : 'left', deg, sinceT: state.t }
+}
+
 /** On the runway line at the end of the last turn: that close to it, and to its direction. */
 const ON_LINE = { m: 60, deg: 5 }
 /** Nobody takes longer to turn. */
@@ -244,9 +260,20 @@ function settles(s: Scenario, state: FlightState, orders: Orders, most = Infinit
 /** Nobody takes longer to get to the base leg or to the final. */
 const JOIN_S = 900
 /** The second when this way brings the aircraft there. */
-function joinTime(s: Scenario, state: FlightState, orders: Orders, event: 'baseEntry' | 'longFinal'): number {
-  for (let now = state; now.t < state.t + JOIN_S; now = fly(now, orders, s.world)) if (reached(s, now, orders, event)) return now.t
-  throw new Error(`This way never gets there: ${event}`)
+function joinTime(s: Scenario, state: FlightState, orders: Orders, event: 'baseEntry' | 'longFinal', most = state.t + JOIN_S): number | undefined {
+  for (let now = state; now.t < most; now = fly(now, orders, s.world)) if (reached(s, now, orders, event)) return now.t
+  return undefined
+}
+
+/** The way that gets there first, with its time. The flight itself says it: some of them would make the aircraft turn around. */
+function soonest(s: Scenario, state: FlightState, orders: Orders, ways: Way[], event: 'baseEntry' | 'longFinal'): Way {
+  let best: Way | undefined
+  for (const way of ways) {
+    const arriveT = joinTime(s, state, { ...orders, lateral: way }, event, best?.arriveT)
+    if (arriveT !== undefined) best = { ...way, arriveT }
+  }
+  if (!best) throw new Error(`No way gets there: ${event}`)
+  return best
 }
 
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
@@ -297,9 +324,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       // Already on the way of the chart.
       const onFinal = order.place === 'final' && before.lateral.mode === 'path' && before.lateral.toFinal ? before.lateral : undefined
       const points = onFinal?.points ?? wayTo(s, state, order.place, intent)
+      // It may come from a tight circle, out of the zone.
+      if (s.gate) return { ...before, bankDeg: undefined, lateral: { mode: 'path', points } }
       if (order.timed && (order.place === 'base' || order.place === 'final')) {
-        const orders: Orders = { ...before, lateral: { ...onFinal, mode: 'path', points } }
-        return { ...before, lateral: { ...onFinal, mode: 'path', points, arriveT: joinTime(s, state, orders, order.place === 'base' ? 'baseEntry' : 'longFinal') } }
+        const ways = order.place === 'final' && !onFinal ? waysToFinal(s, state) : [points]
+        return { ...before, lateral: soonest(s, state, before, ways.map((x): Way => ({ ...onFinal, mode: 'path', points: x })), order.place === 'base' ? 'baseEntry' : 'longFinal') }
       }
       return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: order.descentFpm ? initialTimeByZone(s, state, points, order.descentFpm) : initialTime(s, state, points), descentFpm: order.descentFpm }) } }
     }
@@ -307,6 +336,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
     case 'fullTurn':
       return { ...before, bankDeg: undefined, lateral: fullTurn(s, state, before, order.towards) }
+    case 'waitOutside':
+      return { ...before, bankDeg: TIGHT_DEG, lateral: circleOutside(s, state) }
     case 'straightOn':
       return { ...before, lateral: { mode: 'track', deg: trackOf(state, s.world.wind) } }
     case 'break': {

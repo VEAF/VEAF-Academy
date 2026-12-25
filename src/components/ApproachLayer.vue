@@ -63,7 +63,7 @@ const labels = computed(() => {
       ...(zoom.value >= DETAIL.courses
         ? [
             ...courses.map((x) => ({ text: `${String(x.courseDeg).padStart(3, '0')}°`, ...at(x.at), px: 11, kind: x.kind })),
-            ...chart.points.map((p) => ({ text: format(ui.vac.entry, { runways: p.runways.join(', ') }), ...at(p, 33), px: 11, kind: 'zone' })),
+            ...chart.points.filter((p) => p.runways.length).map((p) => ({ text: format(ui.vac.entry, { runways: p.runways.join(', ') }), ...at(p, 33), px: 11, kind: 'zone' })),
           ]
         : []),
       ...names(true),

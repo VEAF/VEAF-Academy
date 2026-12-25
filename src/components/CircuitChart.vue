@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { FlightState } from '../sim/flight'
-import { clamp, fromAxis, type Point } from '../sim/geo'
+import { clamp, fromAxis, onAxis, type Point } from '../sim/geo'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
@@ -48,11 +48,22 @@ const { element, size } = useSize()
 const s = props.scenario
 const runway = s.world.runway
 
+/**
+ * The circuit to show. On the ground, where each runway has it on its own side, both of them: with only one in the middle of
+ * the chart, its place would tell the runway in use before the tower does.
+ */
+function circuits(): Point[] {
+  const { circuits: sides } = s.airfield
+  if (!props.flight.onGround || sides[s.runway]!.value.side !== sides[s.otherRunway]!.value.side) return props.circuit
+  // The circuit of the other end is the same one, turned around the middle of the runway.
+  return [...props.circuit, ...props.circuit.map((p) => onAxis(runway, p)).map(({ along, right }) => fromAxis(runway, s.runwayLengthM - along, -right))]
+}
+
 /** What serves the flight at one moment: the circuit, or all the approach chart, with the aircraft. */
 function framed(plane: Point, wide: boolean): View {
   const chart = wide && s.chart
   // More room around the reporting points, for their names. On a narrow chart, the wind label would cover the circuit.
-  return framing([...(chart ? [...chart.zone, ...chart.points] : props.circuit), plane], size, chart ? 1800 : 500, size.width < 480 ? 40 : 0)
+  return framing([...(chart ? [...chart.zone, ...chart.points] : circuits()), plane], size, chart ? 1800 : 500, size.width < 480 ? 40 : 0)
 }
 /** The first view depends on the beginning of the flight. After that, only the pilot moves the chart. */
 const begins = { plane: props.flight, wide: props.wide }
@@ -75,7 +86,8 @@ const strip = computed(() => {
   const names = [
     { name: s.runway, x: start.x - away.x, y: start.y - away.y },
     { name: s.otherRunway, x: end.x + away.x, y: end.y + away.y },
-  ]
+    // Always in the same order: the one in use must not come first in the page.
+  ].toSorted((a, b) => a.name.localeCompare(b.name))
   return { start, end, width, names }
 })
 

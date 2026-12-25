@@ -1,7 +1,7 @@
 import { callsigns } from '../data'
 import type { Ref } from '../data/schema'
 import { anywhere } from './direction'
-import { intentsOf } from './route'
+import { intentsOf, reachable } from './route'
 import { breakBankDeg, flapsName, sentence, type Scenario } from './scenario'
 
 export interface NamedRef {
@@ -66,18 +66,24 @@ export function allRefs(s: Scenario): NamedRef[] {
       : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
     ...(a.radioName ? [{ about: `${a.name} : « ${a.radioName.value.short} » à la radio`, ref: a.radioName.ref }] : []),
   ]
-  if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
+  if (e.station) list.push({ about: `« ${e.station.value} » : un contrôleur en service`, ref: e.station.ref })
+  if (e.wind && 'stepDeg' in e.wind.value) {
+    const { windKt, offRunwayDeg } = e.wind.value
+    list.push({ about: `Vent tiré au hasard : ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.wind.ref })
+  } else if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
   if (e.qnhHpa) list.push({ about: `QNH de l'exercice, ${e.qnhHpa.value}, et moment où la météo s'affiche`, ref: e.qnhHpa.ref })
   if (e.weather) {
     const { windKt, offRunwayDeg } = e.weather.value
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
   }
-  if (e.arrival) {
+  if (e.arrival?.value.points?.tower) {
+    list.push({ about: `Arrivée : premier appel à ${e.arrival.value.points.startNm} NM, par ${e.arrival.value.points.tower.gates.map((x) => `${x.point} (${x.by})`).join(', ')}`, ref: e.arrival.ref })
+  } else if (e.arrival) {
     const { startNm, nearNm, cruiseFt, overheadFt, descentFpm, besideM } = e.arrival.value
     list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit, à ${besideM} m à droite du milieu de la piste. Descente vers l'initial à ${descentFpm} ft/min`, ref: e.arrival.ref })
   }
   const byPoints = e.arrival?.value.points
-  if (e.arrival && byPoints && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })
+  if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })
   if (e.flights) list.push({ about: `Patrouille : la taille au choix, et les règles du vol avec des ailiers`, ref: e.flights.ref })
   if (e.formationTakeoff) list.push({ about: `Patrouille : ${e.formationTakeoff.value.everyS} secondes entre deux décollages, ${e.formationTakeoff.value.gapM} m entre deux avions alignés, ${e.formationTakeoff.value.queueDeg}° au point d'attente, ${e.formationTakeoff.value.answerS} secondes entre deux réponses au run-up`, ref: e.formationTakeoff.ref })
   if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })
@@ -104,7 +110,8 @@ export function allRefs(s: Scenario): NamedRef[] {
     if (e.runway && e.runway !== runway) continue
     list.push({ about: `${f.name} : circuit de la piste ${runway}, main ${circuit.value.side === 'right' ? 'droite' : 'gauche'}`, ref: circuit.ref })
   }
-  for (const step of e.steps) {
+  const flown = reachable(s)
+  for (const step of e.steps.filter((x) => flown.includes(x.id))) {
     const texts = s.texts.steps[step.id]
     if (!texts) continue
     list.push({ about: `Étape « ${texts.title} » : quoi faire`, ref: texts.ref })

@@ -20,6 +20,8 @@ import { useStored } from './useStored'
 import RadioLog from './RadioLog.vue'
 import TimeBar from './TimeBar.vue'
 import { useChart } from './useChart'
+import { useGuard } from './useGuard'
+import FlightBroken from './FlightBroken.vue'
 import WeatherMessage from './WeatherMessage.vue'
 
 /** A lesson: the app flies and talks, and explains what it does. The pilot looks, or somebody tells the lesson to a room. */
@@ -37,6 +39,7 @@ const { lesson, scenario: s } = props
 const circuit = circuitCorners(s)
 const chart = useChart(s, () => session.value.route)
 const player = usePlayer()
+const { broken, guard } = useGuard()
 const { keys } = useSettings()
 const heading = ref<HTMLElement>()
 const log = useStored('lesson-log', ['open', 'closed'])
@@ -63,13 +66,16 @@ let last = 0
 let owed = 0
 /** For the aircraft to move between two steps. */
 const sinceStep = () => owed
-function onFrame(now: number) {
+const advance = guard((now: number) => {
   if (moves.value) {
     const voices = player.voices.value
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * engine.lessonRate(session.value, { fast: speed.value === 1 ? undefined : speed.value, voices })
     ;({ session: session.value, owed } = engine.flyLessonFor(lesson, s, session.value, owed, voices))
   }
+})
+function onFrame(now: number) {
+  advance(now)
   last = now
   frame = requestAnimationFrame(onFrame)
 }
@@ -162,6 +168,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)]">
+    <FlightBroken :broken="broken" @again="emit('again')" />
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
       :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
@@ -219,7 +226,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
         <SoundBoxes />
         <template v-if="flying">
           <CircuitBox v-model="showReference" />
-          <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
+          <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         </template>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>

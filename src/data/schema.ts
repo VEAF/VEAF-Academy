@@ -268,6 +268,10 @@ export const eventNames = [
   'flightAirborne',
   /** About to be above the reporting point on the way of the aircraft, or past it. */
   'nearPoint',
+  /** With a tower, on the way to the reporting point: from here, there is still room to wait out of the zone. */
+  'pointAhead',
+  /** The last place to turn before that point, or already waiting there. */
+  'atPoint',
 ] as const
 
 const phase = z.enum(phaseNames)
@@ -284,7 +288,7 @@ export const orderSchema = z.discriminatedUnion('do', [
    * The way to this place, clear of the circuit. `entryPoint`, `exitPoint`: the reporting point that the pilot has just
    * announced, then on towards the airfield, or away from it.
    */
-  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain']), /** To the initial point, the base leg or the final: when it gets there matters. */ timed: z.literal(true).optional(), /** Then: the rate of the descent on the way. Absent: the one from above the airfield. */ descentFpm: positive.optional() }),
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain', /** The beginning of the downwind leg, from its own side. */ 'downwind']), /** To the initial point, the base leg or the final: when it gets there matters. */ timed: z.literal(true).optional(), /** Then: the rate of the descent on the way. Absent: the one from above the airfield. */ descentFpm: positive.optional() }),
   /**
    * A wide turn, always towards the circuit side, above the circuit. `entry`: up to the beginning of the downwind
    * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.
@@ -292,6 +296,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('orbit'), place: z.enum(['entry', 'here']) }),
   /** A whole turn from here, then the same track again. */
   z.strictObject({ do: z.literal('fullTurn'), towards: z.enum(['circuit', 'outside']) }),
+  /** A tight circle from here, on the side that stays out of the control zone. */
+  z.strictObject({ do: z.literal('waitOutside') }),
   /** Along the same track. */
   z.strictObject({ do: z.literal('straightOn') }),
   /** The half turn from the runway line to the downwind leg. */
@@ -355,6 +361,8 @@ const callSchema = z.strictObject({
   opens: z.enum(eventNames).optional(),
   ahead: z.enum(eventNames).optional(),
   closes: z.union([z.strictObject({ at: z.enum(eventNames) }), z.strictObject({ afterS: positive })]),
+  /** The answer to an instruction. Without it, the tower gives the instruction once more, and the pilot has the same time again. */
+  repeats: z.literal(true).optional(),
   ref: refSchema,
 })
 
@@ -373,6 +381,15 @@ export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base', 'break'
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
 const share = z.number().min(0).max(1)
 const range = z.tuple([z.number(), z.number()])
+/** A wind drawn for each flight. It gives the runway in use. */
+const drawnWindSchema = z.strictObject({
+  /** Largest angle between the wind and the runway in use: beyond that, the choice would be unclear. */
+  offRunwayDeg: z.number().min(0).max(80),
+  windKt: range,
+  /** Only the multiples of this: the tower says the wind, and each one needs its sound. */
+  stepDeg: positive,
+})
+export type DrawnWind = z.infer<typeof drawnWindSchema>
 
 /**
  * What follows a step. A name: that step. Several names: the last intention announced on the radio
@@ -404,14 +421,18 @@ export const exerciseSchema = z.strictObject({
   /** The aircraft the pilot may choose. The first one is the default. */
   aircraft: z.array(text).min(1),
   airfield: text,
-  /** Absent when the wind decides: see `weather`. */
+  /** Who answers there, when it is not the usual station of the airfield. */
+  station: sourced(text).optional(),
+  /** It only begins in flight. The steps before are there for the circuit on the map. */
+  only: z.literal('arrival').optional(),
+  /** Absent when the wind decides: see `weather`, and a `wind` that is drawn. */
   runway: text.optional(),
   /** `chosen`: the pilot takes one of `callsigns.json`. */
   callsign: z.union([z.literal('chosen'), sourced(spokenSchema)]),
   /** How the synthetic voice must read some words of the messages. */
   spoken: z.record(text, text).optional(),
-  /** Magnetic direction, as a pilot hears it. Absent when it is drawn: see `weather`. */
-  wind: sourced(windSchema).optional(),
+  /** Magnetic direction, as a pilot hears it. Always the same, or drawn for the tower to say. Absent when the pilot reads it: see `weather`. */
+  wind: sourced(z.union([windSchema, drawnWindSchema])).optional(),
   /**
    * The weather is drawn for each flight, inside these limits, and shown as a message. The runway in use
    * follows from the wind.
@@ -450,6 +471,17 @@ export const exerciseSchema = z.strictObject({
         /** To look at the airfield, above the ceiling of the control zone: instead of `overheadFt`. */
         overZoneFt: positive,
         instead: z.record(text, text),
+        /**
+         * On an airfield with a tower: every flight goes by a point. The pilot names it, or the direction it is in (`by`: « le
+         * nord »), and the tower answers in the same words. `from`: the arrivals that go by it. `runway`, `wind`: in use then,
+         * when they are not the ones of the exercise. A point on the other side of the runway: the tower gives the circuit of
+         * that side.
+         */
+        tower: z.strictObject({
+          gates: z.array(z.strictObject({ point: text, by: text, from: z.array(z.enum(['north', 'east', 'south', 'west'])), runway: text.optional(), wind: windSchema.optional() })).min(1),
+          /** How often the pilot has to wait above the point, from 0 to 1, and the steps that take the place of others then. */
+          wait: z.strictObject({ share, instead: z.record(text, text) }),
+        }).optional(),
       }).optional(),
       /** From above the airfield down to the initial point. */
       descentFpm: positive,
@@ -505,7 +537,7 @@ export const exerciseSchema = z.strictObject({
         id: text,
         /** The pilot reads the approach chart here. */
         chart: z.literal(true).optional(),
-        /** The pilot has not said which runway they take. */
+        /** The pilot has not said which runway they take, or the tower has not given it yet. */
         beforeRunway: z.literal(true).optional(),
         decideAt: z.enum(eventNames),
         /** Orders given as soon as the pilot has nothing left to say before this step, without waiting for `decideAt`. */
@@ -532,7 +564,7 @@ export const exerciseSchema = z.strictObject({
          * Real-time mode: this step needs the answer of the tower at the step `from`. Without it, the
          * exercise stops once the aircraft has been at the place of the decision for `waitS` seconds.
          */
-        needsClearance: z.strictObject({ from: text, waitS: z.number().min(0), ref: refSchema }).optional(),
+        needsClearance: z.strictObject({ /** Absent: the step before, whichever it is. */ from: text.optional(), waitS: z.number().min(0), /** What the aircraft does while it waits in the air. */ meanwhile: z.array(orderSchema).min(1).optional(), ref: refSchema }).optional(),
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
@@ -543,13 +575,14 @@ export const exerciseSchema = z.strictObject({
         /** Only for an aircraft with a run-up. For another one, the step named in `next` takes its place. */
         runUpOnly: z.literal(true).optional(),
         /** The exercise ends after this step, wherever it is in the file. */
-        ends: z.literal(true).optional(),
+        /** `here`: without going to `endsAt`, once everything is said. */
+        ends: z.union([z.literal(true), z.literal('here')]).optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
       }),
     )
     .min(1),
-}).refine((x) => (x.weather ? !x.runway && !x.wind : x.runway && x.wind), 'Needs a runway and a wind, or a weather to draw')
+}).refine((x) => (x.weather || (x.wind && 'stepDeg' in x.wind.value) ? !x.runway && !(x.weather && x.wind) : x.runway && x.wind), 'Needs a runway and a wind, or a wind or a weather to draw')
 
 /** The mistakes of the others: see `slips.ts`. */
 export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
@@ -566,7 +599,8 @@ const elementSchema = z.union([
   /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
   /** `or`: other words that are right in its place. `twice`: why the message does not have both. */
   /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional() }),
+  /** `swaps`: right just before the element that comes before it, too. */
+  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional(), swaps: z.literal(true).optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */
@@ -589,15 +623,18 @@ const elementSchema = z.union([
   }),
 ])
 
+/** What the pilot has announced when a line is left out. `taxi` is also there in `taxi:point`. */
+const unless = z.union([text, z.array(text).min(1)]).optional()
+
 const lineSchema = z.discriminatedUnion('who', [
   /**
    * `unless`: the line is left out when the pilot has announced this. `givesWeather`: the tower gives the runway in use,
    * the wind and the QNH. The app does not show them before.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless: text.optional(), givesWeather: z.literal(true).optional(), ref: refSchema }),
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
-    unless: text.optional(),
+    unless,
     /** On the frequency of the pilot's flight, that the others do not hear. */
     flight: z.literal(true).optional(),
     cue: text,

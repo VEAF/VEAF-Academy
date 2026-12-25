@@ -83,7 +83,7 @@ const watchesExit = computed(() => props.wing?.some((x) => x.pair && x.phase !==
         </div>
         <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
         <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
-          {{ scenario.interpolate(ui.vac.from) }}
+          {{ scenario.interpolate(scenario.airfield.visualRoutes ? ui.vac.from : ui.vac.pointsFrom) }}
         </p>
         <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="lesson" />
       </slot>

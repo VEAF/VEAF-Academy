@@ -53,10 +53,10 @@
     "start": "Position initiale",
     "starts": {
       "parking": "Au sol",
-      "parkingHint": "Décollage, puis tour de piste.",
+      "parkingHint": "Décollage, puis tour de piste ou départ.",
       "departureHint": "Départ de la patrouille : décollage, rassemblement et sortie de zone. Pas de tour de piste.",
       "arrival": "En arrivée",
-      "arrivalHint": "Vous êtes en l'air, loin du terrain. À vous de choisir comment rejoindre le circuit."
+      "arrivalHint": "Vous êtes en l'air, loin du terrain. Sans tour, vous choisissez comment rejoindre le circuit. Avec une tour, elle vous le dit."
     },
     "field": "Terrain",
     "fields": { "free": "Non contrôlé", "controlled": "Contrôlé" },
@@ -68,6 +68,8 @@
     "wingmen": "Vos ailiers",
     "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
+    "manned": "Un contrôleur est en service",
+    "mannedHint": "Kobuleti n'est pas toujours contrôlé. Ici, un contrôleur vous répond, et vous attendez ses autorisations. Vous volez seul.",
     "departureHint": "Vous êtes le leader, et vous parlez pour la patrouille. Avec des ailiers, l'exercice est un départ : il finit hors de la zone, une fois tout le monde rassemblé.",
     "slips": "Erreurs des autres avions",
     "slipsHint": "De temps en temps, l'un d'eux se trompe à la radio ou vous gêne. À vous de l'entendre et de lui répondre.",
@@ -214,6 +216,8 @@
   "vac": {
     "show": "Carte VAC",
     "from": "Carte VAC de {airfield} (DCS) : zone jusqu'à {ceiling} ft MSL, arrivées et départs {transit} ft MSL au plus.",
+    "showPoints": "Zone et points",
+    "pointsFrom": "Zone et points de l'AIP, {airfield} : zone jusqu'à {ceiling} ft MSL, arrivées et départs {transit} ft MSL au plus.",
     "entry": "entrée piste {runways}",
     "summit": "{ft} ft"
   },
@@ -221,6 +225,7 @@
   "exit": "La sortie de la piste : votre avion et votre ailier",
   "or": "ou",
   "optional": "facultatif",
+  "swaps": "ou juste avant la ligne du dessus",
   "weather": "Météo",
   "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
@@ -292,6 +297,11 @@
   "radioErrors": "Messages à revoir",
   "stepColumn": "Étape",
   "again": "Refaire l'exercice",
+  "broken": {
+    "title": "Le vol s'est arrêté",
+    "text": "C'est une erreur de l'application, pas la vôtre. Vous pouvez recommencer le vol.",
+    "again": "Recommencer le vol"
+  },
   "toValidate": "À valider",
   "toValidateIntro": "Ces éléments n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
   "sourced": "D'où vient le reste",

@@ -4,19 +4,36 @@
   "controlled": true,
   "aircraft": ["a10c"],
   "airfield": "kutaisi",
-  "runway": "07",
   "callsign": "chosen",
-  "spoken": { "1\\s150": "mille cent cinquante", "QNH": "cu enne hache", "1013": "mille treize" },
-  "wind": { "value": { "fromDeg": 70, "kt": 8 }, "ref": { "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 07." } },
+  "spoken": { "1\\s150": "mille cent cinquante", "1\\s500": "mille cinq cents", "airborne": "èrborne", "OQIZO": "Okizo", "UMZEL": "Oumzel", "ZINDE": "Zinndé", "1013": "mille treize" },
+  "wind": { "value": { "offRunwayDeg": 40, "windKt": [5, 15], "stepDeg": 10 }, "ref": { "toValidate": "Limites choisies pour l'exercice, les mêmes qu'à Kobuleti. Le vent reste assez proche de l'axe pour que la piste en service soit claire. La tour le donne par dizaines de degrés : un choix fait pour l'exercice." } },
   "qnhHpa": { "value": 1013, "ref": { "toValidate": "QNH choisi pour l'exercice. La tour donne la météo : l'app l'affiche après ce message seulement, et jamais en examen." } },
   "ground": {
     "value": { "taxiwayM": 150, "parkingM": 250, "taxiKt": 25 },
     "ref": { "toValidate": "Tracé simplifié, le même qu'à Kobuleti : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kutaisi. La vitesse de roulage est estimée." }
   },
+  "arrival": {
+    "value": {
+      "step": "arrival", "startNm": 13, "nearNm": 8, "farNm": 13, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0, "descentFpm": 2500, "besideM": 500,
+      "points": {
+        "startNm": 13, "overZoneFt": 500, "instead": {},
+        "tower": {
+          "gates": [
+            { "point": "OQIZO", "by": "le nord", "from": ["north", "east"] },
+            { "point": "UMZEL", "by": "le nord-ouest", "from": ["west"] },
+            { "point": "ZINDE", "by": "le sud", "from": ["south"] }
+          ],
+          "wait": { "share": 0.3, "instead": { "to-point": "to-point-wait" } }
+        }
+      }
+    },
+    "ref": { "toValidate": "L'arrivée commence à 13 NM du terrain, environ 1 minute 30 avant la zone : demande de la VEAF. L'AIP (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée. Le point dépend du côté d'où l'avion arrive. La tour fait attendre environ 3 arrivées sur 10, un choix fait pour l'exercice. La tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe de la piste : en 07, main gauche par OQIZO et UMZEL, main droite par ZINDE. En 25, c'est l'inverse. L'entrée en vent arrière se fait par le début de la branche, à 1 500 ft, puis l'avion descend dans le virage. Sans autorisation, l'avion tourne hors de la zone." }
+  },
   "endsAt": "parked",
   "steps": [
     {
       "id": "contact",
+      "beforeRunway": true,
       "decideAt": "now",
       "options": [
         { "id": "call", "correct": true, "orders": [{ "do": "hold" }] },
@@ -27,7 +44,7 @@
       "calls": [
         { "opens": "now", "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour appeler la tour." } },
         { "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour demander le roulage, après la réponse de la tour." } },
-        { "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour. Ce message est plus long que les autres." } }
+        { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } }
       ]
     },
     {
@@ -50,7 +67,9 @@
       ],
       "radioAt": "now",
       "calls": [
-        { "opens": "now", "ahead": "nearHoldingPoint", "closes": { "afterS": 30 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente." } }
+        { "opens": "now", "ahead": "nearHoldingPoint", "closes": { "afterS": 30 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
     {
@@ -64,7 +83,7 @@
       ],
       "radioAt": "now",
       "calls": [
-        { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "needsClearance": { "from": "holding-point", "waitS": 90, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de décoller, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler." } }
     },
@@ -75,7 +94,14 @@
         { "id": "clean", "correct": true, "orders": [{ "do": "configure", "phase": "climb" }] },
         { "id": "early-turn", "orders": [{ "do": "leg", "leg": "crosswind" }], "showForS": 15 },
         { "id": "stay-low", "orders": [{ "do": "level" }], "showForS": 25 }
-      ]
+      ],
+      "radioAt": "now",
+      "calls": [
+        { "opens": "now", "ahead": "liftOff", "closes": { "at": "crosswindTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès que l'avion quitte le sol, jusqu'au premier virage. Cette annonce est un usage de la VEAF, comme à Kobuleti." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "next": { "byIntent": { "circuit": "crosswind", "taxi:circuit": "crosswind", "leave": "to-exit" }, "otherwise": "leave", "keeps": true }
     },
     {
       "id": "crosswind",
@@ -88,7 +114,7 @@
       ],
       "radioAt": "crosswindEstablished",
       "calls": [
-        { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
     {
@@ -106,7 +132,7 @@
       "radioAt": "midDownwind",
       "calls": [
         { "opens": "downwindLevel", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
-        { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
     {
@@ -146,7 +172,7 @@
       "radioAt": "baseEstablished",
       "calls": [
         { "opens": "baseLevel", "closes": { "at": "finalTurn" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au dernier virage." } },
-        { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
     {
@@ -167,7 +193,7 @@
       "radioAt": "finalEstablished",
       "calls": [
         { "opens": "finalLevel", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, à 200 ft du sol." } },
-        { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
     {
@@ -181,7 +207,7 @@
       "radioAt": "vacated",
       "calls": [
         { "opens": "offRunway", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste." } },
-        { "closes": { "afterS": 12 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Le manuel de la DGAC ne donne pas de durée." } }
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "needsClearance": { "from": "final", "waitS": 0, "ref": { "toValidate": "Hauteur choisie pour l'exercice : sans autorisation d'atterrir, il s'arrête à 200 ft du sol." } }
     },
@@ -193,7 +219,121 @@
         { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 },
         { "id": "runway", "orders": [{ "do": "lineUp" }], "showForS": 35 }
       ],
-      "needsClearance": { "from": "landing", "waitS": 60, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de rouler au parking, il s'arrête 1 minute après que l'avion a dégagé la piste." } }
+      "needsClearance": { "from": "landing", "waitS": 60, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de rouler au parking, il s'arrête 1 minute après que l'avion a dégagé la piste." } },
+      "ends": true
+    },
+    {
+      "id": "to-exit",
+      "chart": true,
+      "decideAt": "crosswindTurn",
+      "options": [
+        { "id": "to-the-point", "correct": true, "orders": [{ "do": "goTo", "place": "exitPoint" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToTransit" }] },
+        { "id": "crosswind", "orders": [{ "do": "leg", "leg": "crosswind" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 50 },
+        { "id": "too-high", "orders": [{ "do": "goTo", "place": "exitPoint" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 50 }
+      ],
+      "radioAt": "atPoint",
+      "calls": [
+        { "opens": "atPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 0,8 NM avant le point, pendant 60 secondes. Avant, l'avion est encore loin dans la zone." } },
+        { "opens": "atPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 0,8 NM avant le point, pendant 60 secondes. Avant, l'avion est encore loin dans la zone." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "ends": "here"
+    },
+    {
+      "id": "arrival",
+      "chart": true,
+      "beforeRunway": true,
+      "decideAt": "inbound",
+      "options": [
+        { "id": "call", "correct": true, "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToTransit" }] },
+        { "id": "later", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 90 },
+        { "id": "announce", "orders": [{ "do": "goTo", "place": "entryPoint" }], "showForS": 20 }
+      ],
+      "radioAt": "now",
+      "calls": [
+        { "opens": "now", "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes pour appeler la tour. L'AIP (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée dans la zone. La VEAF préfère un vol plus court." } },
+        { "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes pour dire d'où vous arrivez, après la réponse de la tour." } },
+        { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } },
+        { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } }
+      ],
+      "next": "to-point"
+    },
+    {
+      "id": "to-point",
+      "chart": true,
+      "decideAt": "pointAhead",
+      "options": [
+        { "id": "slow-down", "correct": true, "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "configure", "phase": "downwind" }, { "do": "climbToTransit" }] },
+        { "id": "direct", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 80 },
+        { "id": "high", "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 40 }
+      ],
+      "radioAt": "nearPoint",
+      "calls": [
+        { "opens": "nearPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 2,2 NM avant le point, pendant 60 secondes. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
+        { "opens": "nearPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 2,2 NM avant le point, pendant 60 secondes. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "needsClearance": { "from": "arrival", "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } },
+      "next": "join-downwind"
+    },
+    {
+      "id": "to-point-wait",
+      "chart": true,
+      "decideAt": "pointAhead",
+      "options": [
+        { "id": "slow-down", "correct": true, "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "configure", "phase": "downwind" }, { "do": "climbToTransit" }] },
+        { "id": "direct", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 80 },
+        { "id": "high", "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 40 }
+      ],
+      "radioAt": "nearPoint",
+      "calls": [
+        { "opens": "nearPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 2,2 NM avant le point, pendant 60 secondes. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
+        { "opens": "nearPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 2,2 NM avant le point, pendant 60 secondes. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "needsClearance": { "from": "arrival", "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } }
+    },
+    {
+      "id": "wait-over-point",
+      "chart": true,
+      "decideAt": "atPoint",
+      "options": [
+        { "id": "circle", "correct": true, "orders": [{ "do": "waitOutside" }] },
+        { "id": "go-in", "orders": [{ "do": "goTo", "place": "downwind" }], "showForS": 60 },
+        { "id": "go-away", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 40 }
+      ],
+      "radioAt": "fullTurnHalf",
+      "calls": [
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "needsClearance": { "from": "to-point-wait", "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } }
+    },
+    {
+      "id": "join-downwind",
+      "chart": true,
+      "decideAt": "atPoint",
+      "options": [
+        { "id": "beginning", "correct": true, "orders": [{ "do": "goTo", "place": "downwind" }, { "do": "configure", "phase": "downwind" }] },
+        { "id": "to-base", "orders": [{ "do": "goTo", "place": "base" }], "showForS": 60 },
+        { "id": "to-runway", "orders": [{ "do": "goTo", "place": "field" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 }
+      ],
+      "needsClearance": { "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } }
+    },
+    {
+      "id": "enter-downwind",
+      "decideAt": "downwindEntry",
+      "options": [
+        { "id": "level", "correct": true, "orders": [{ "do": "leg", "leg": "downwind" }, { "do": "climb", "abovePatternFt": 0 }, { "do": "configure", "phase": "downwind" }] },
+        { "id": "stay-high", "orders": [{ "do": "leg", "leg": "downwind" }], "showForS": 50 },
+        { "id": "to-runway", "orders": [{ "do": "goTo", "place": "field" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 50 }
+      ],
+      "radioAt": "downwindLevel",
+      "calls": [
+        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Même règle que dans le tour de piste : on annonce une branche une fois établi, pas en virage, et avant le travers du seuil." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "next": "abeam"
     }
   ]
 }

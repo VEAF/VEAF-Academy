@@ -1,10 +1,10 @@
-import { backToDecision, chooseAction, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
-import { stepAt } from './route'
+import { backToDecision, chooseAction, currentLine, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
+import { choicesOf, stepAt } from './route'
 import { inCircuit, type Scenario } from './scenario'
 import { fromAxis, type Point } from '../sim/geo'
 
-/** Flies the rest of the exercise without a mistake. `visit` sees everything that happens. */
-export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void): Session {
+/** Flies the rest of the exercise without a mistake. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. */
+export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void, says?: string): Session {
   const now = (next: Session) => {
     session = next
     visit?.(next)
@@ -15,7 +15,11 @@ export function flyOn(s: Scenario, session: Session, visit?: (session: Session) 
       if (!right) throw new Error(`Step ${session.stepIndex} has no right answer`)
       now(chooseAction(s, session, right.id))
     } else if (session.phase === 'correction') now(backToDecision(session))
-    else if (session.phase === 'radio') now(messagePassed(s, session))
+    else if (session.phase === 'radio') {
+      const line = currentLine(s, session)
+      const intent = line?.who === 'pilot' ? choicesOf(line).find((x) => x.intent === says)?.intent : undefined
+      now(messagePassed(s, session, intent))
+    }
     else if (session.phase === 'radioDone') now(leaveRadio(s, session))
     else session = skipAhead(s, session, visit)
   }
@@ -23,10 +27,10 @@ export function flyOn(s: Scenario, session: Session, visit?: (session: Session) 
 }
 
 /** Flies the whole exercise without a mistake. `atDecision` sees the session before each choice. */
-export function flyPerfectly(s: Scenario, atDecision?: (session: Session) => void): Session {
+export function flyPerfectly(s: Scenario, atDecision?: (session: Session) => void, says?: string): Session {
   const start = startSession(s)
   if (start.phase === 'decision') atDecision?.(start)
-  return flyOn(s, start, (session) => session.phase === 'decision' && atDecision?.(session))
+  return flyOn(s, start, (session) => session.phase === 'decision' && atDecision?.(session), says)
 }
 
 const flights = new WeakMap<Scenario, Point[]>()

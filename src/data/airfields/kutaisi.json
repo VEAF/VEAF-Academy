@@ -23,5 +23,32 @@
   },
   "patternHeightFt": { "value": 1000, "ref": { "source": "dgac-is-2022-02", "where": "Vent arrière à 1 000 ft, sauf mention particulière", "match": "exact" } },
   "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "3 NM, comme à Kobuleti : valeur proposée pour l'A-10C. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, avec 10 % de marge." } },
+  "zone": {
+    "value": {
+      "corners": [
+        { "lat": 42.24694, "lon": 42.36833 },
+        { "lat": 42.25889, "lon": 42.46417 },
+        { "lat": 42.27083, "lon": 42.55972 },
+        { "lat": 42.26056, "lon": 42.68 },
+        { "lat": 42.14528, "lon": 42.70556 },
+        { "lat": 42.10639, "lon": 42.59667 },
+        { "lat": 42.0825, "lon": 42.40556 },
+        { "lat": 42.09917, "lon": 42.33472 },
+        { "lat": 42.09278, "lon": 42.28611 },
+        { "lat": 42.20778, "lon": 42.25972 }
+      ]
+    },
+    "ref": { "source": "aip-ugko", "where": "AD 2.17, KUTAISI CTR", "match": "exact", "note": "Coordonnées converties en degrés décimaux." }
+  },
+  "zoneCeilingFt": { "value": 1500, "ref": { "source": "aip-ugko", "where": "AD 2.17 : de la surface à 1 500 ft MSL, classe C", "match": "exact" } },
+  "reportingPoints": {
+    "value": [
+      { "name": "OQIZO", "lat": 42.27083, "lon": 42.55972 },
+      { "name": "UMZEL", "lat": 42.24694, "lon": 42.36833 },
+      { "name": "ZINDE", "lat": 42.09472, "lon": 42.50111 }
+    ],
+    "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : points de report de la CTR", "match": "exact", "note": "Coordonnées converties en degrés décimaux. GOLTI et KRESA ne sont pas là : au départ comme à l'arrivée, l'AIP les relie au terrain par des points intermédiaires." }
+  },
+  "transitMaxFt": { "value": 1500, "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : en vol à vue, 1 500 ft MSL au plus dans la CTR, sauf autorisation de la tour", "match": "exact" } },
   "map": "kutaisi"
 }

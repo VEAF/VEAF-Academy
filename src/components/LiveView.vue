@@ -17,6 +17,8 @@ import { useSettings } from '../settings/useSettings'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import { useChart } from './useChart'
+import { useGuard } from './useGuard'
+import FlightBroken from './FlightBroken.vue'
 import { useFlightRadio } from './useFlightRadio'
 import { format, ui } from '../ui'
 import AfterFlight from './AfterFlight.vue'
@@ -45,6 +47,7 @@ const { shown: circuitShown, hidden: circuitHidden, locked: circuitLocked } = us
 
 const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
+const { broken, guard } = useGuard()
 const { keys } = useSettings()
 const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
@@ -88,7 +91,7 @@ let last = 0
 let owed = 0
 /** For the aircraft to move between two steps. */
 const sinceStep = () => owed
-function onFrame(now: number) {
+const advance = guard((now: number) => {
   if (shown.value === undefined && session.value.phase === 'flying') {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * rate.value
@@ -102,6 +105,9 @@ function onFrame(now: number) {
     }, speeding.value, !silent.value)
     if (next !== session.value) session.value = next
   }
+})
+function onFrame(now: number) {
+  advance(now)
   last = now
   frame = requestAnimationFrame(onFrame)
 }
@@ -419,6 +425,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
+    <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
@@ -534,7 +541,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="!exam || isDeparting(s)" />
         <CircuitBox v-model="circuitShown" :hidden="circuitHidden" :locked="circuitLocked" />
-        <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
+        <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>

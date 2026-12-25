@@ -119,7 +119,7 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous avez quitté le sol, et vous le dites à la tour.",
-      "doing": "Vous rentrez le train et les volets. Vous montez dans l'axe à {climb.speed} kt.",
+      "doing": "Vous rentrez le train[flaps: et les volets]. Vous montez dans l'axe à {climb.speed} kt.",
       "why": "La tour vous demande alors de la rappeler à la sortie. Vous répétez.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. « Airborne » après chaque envol : décision de la VEAF. « Rappelez » : manuel de phraséologie de la DGAC, p. 149."

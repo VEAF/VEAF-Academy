@@ -25,7 +25,7 @@ const mode = useStored('mode', ['lesson', 'steps', 'live'])
 const slips = useStored('slips', ['on', 'off'], slipsBefore)
 const lessonId = useStored('lesson', everyLesson.map((x) => x.id) as [string, ...string[]])
 const lesson = computed(() => lessons[lessonId.value]!)
-const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, slips: slips.value === 'on' })
+const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, aircraft: settings.aircraft, slips: slips.value === 'on' })
 const chosen = () => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft })
 /** What the pilot asks for. */
 const from = useStored('start', ['parking', 'arrival'])
@@ -150,7 +150,7 @@ function leave() {
       <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
         <div class="md:row-span-3 xl:row-span-2">
           <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
-          <AircraftChoice v-if="mode !== 'lesson'" :exercise="scenario.exercise" />
+          <AircraftChoice :exercise="scenario.exercise" />
         </div>
         <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
         <template v-else>

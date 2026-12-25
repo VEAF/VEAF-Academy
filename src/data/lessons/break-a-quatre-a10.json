@@ -69,7 +69,7 @@
       "at": "nearInitial",
       "mark": "initial",
       "gist": "Vous rejoignez l'axe de la piste, loin du seuil.",
-      "doing": "Vous finissez de descendre à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train et les volets rentrés.",
+      "doing": "Vous finissez de descendre à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train[flaps: et les volets] rentré[flaps:s].",
       "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Il est plus haut que le circuit : vous descendrez encore après le break.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Valeurs du break données par la VEAF. Les 3 NM sont un choix de l'exercice."
@@ -119,7 +119,7 @@
       "at": "now",
       "mark": "aircraft",
       "gist": "Vous ralentissez, et vous ne dites rien.",
-      "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train, puis les volets sur {approach.flaps}.",
+      "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train[flaps:, puis les volets sur {approach.flaps}].",
       "why": "Entre son break et son dernier virage, chacun se tait. La fréquence reste libre pour les autres.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Silence et valeurs donnés par la VEAF. La raison du silence est proposée pour la leçon."

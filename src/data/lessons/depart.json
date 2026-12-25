@@ -110,7 +110,7 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous avez quitté le sol, et vous dites que vous sortez.",
-      "doing": "Vous rentrez le train et les volets, et vous montez dans l'axe à {climb.speed} kt. Après « airborne », vous ajoutez « je rappelle en sortie de zone ».",
+      "doing": "Vous rentrez le train[flaps: et les volets], et vous montez dans l'axe à {climb.speed} kt. Après « airborne », vous ajoutez « je rappelle en sortie de zone ».",
       "why": "Les autres savent que vous ne restez pas dans le circuit. Ils ne vous attendent pas en vent arrière.",
       "note": "Si vous suivez les points de report de la carte, vous annoncez ensuite votre point de sortie.",
       "ref": {

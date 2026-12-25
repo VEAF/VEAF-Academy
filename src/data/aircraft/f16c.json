@@ -20,6 +20,7 @@
     "rollOut": { "value": 1, "ref": {"source": "dcs-f16c", "where": "Landing, p. 153 : aérofreins ouverts en grand une fois la roulette de nez posée", "match": "exact"} }
   },
   "landingGapFt": { "value": 3000, "ref": {"toValidate": "3 000 ft entre deux avions au toucher, comme pour l'A-10C : aucune règle publiée trouvée pour cet avion."} },
+  "afterburner": { "value": true, "ref": {"toValidate": "Cet avion a une postcombustion : page du manuel à relever."} },
   "runUp": { "value": true, "ref": {"toValidate": "Règle donnée par la VEAF, sans document publié : en patrouille, les jets font un run-up sur la piste avant de décoller."} },
   "phases": {
     "takeoff": { "value": {"speedKt": 146, "flapsDeg": 20, "gearDown": true}, "ref": {"source": "dcs-f16c", "where": "Takeoff, p. 146", "match": "exact", "note": "À 28 000 lb."} },

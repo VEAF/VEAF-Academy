@@ -47,7 +47,7 @@
       "gist": "Avant de rouler, chacun sait ce qu'il fera sur la piste.",
       "doing": "Vous parlez sur la fréquence de la patrouille. Vous donnez les places sur la piste, le run-up, le rythme des décollages, la vitesse de rotation et le dernier message.",
       "why": "Sur la piste, chacun agit ensuite sans poser de question.",
-      "note": "Avec un avion à postcombustion, vous dites aussi si vous l'utilisez.",
+      "note": "[afterburner:Votre avion a une postcombustion : dites aussi si vous l'utilisez.][!afterburner:Avec un avion à postcombustion, vous dites aussi si vous l'utilisez.]",
       "close": true,
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Contenu du briefing donné par la VEAF, sans document publié."
@@ -145,13 +145,13 @@
       "step": "lead-run-up",
       "at": "call",
       "mark": "runway",
-      "gist": "Chacun essaie ses moteurs, puis répond à son tour.",
+      "gist": "Chacun fait son essai moteur, puis répond à son tour.",
       "doing": "Vous demandez le run-up sur la fréquence de la patrouille. Vos ailiers répondent dans l'ordre : « 2, run up, green », « 3 », puis « 4 ».",
       "why": "« Green » veut dire que tout va bien. S'il manque une réponse, vous ne décollez pas.",
       "close": true,
       "withWingmen": {
         "1": {
-          "gist": "Chacun essaie ses moteurs, puis votre ailier répond.",
+          "gist": "Chacun fait son essai moteur, puis votre ailier répond.",
           "doing": "Vous demandez le run-up sur la fréquence de la patrouille. Votre ailier répond : « 2, run up, green ».",
           "why": "« Green » veut dire que tout va bien. Sans cette réponse, vous ne décollez pas."
         }

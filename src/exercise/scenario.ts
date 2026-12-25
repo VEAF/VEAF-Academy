@@ -202,7 +202,7 @@ const noBreak = (text: string) =>
   text.replace(/(\d) (?=\d{3}\b|ft\b|kt\b)/g, '$1\u00a0').replace(/ (?=[»:;?!])/g, '\u00a0').replace(/« /g, '«\u00a0')
 
 /** What the texts and the options may depend on: see `traits` in `schema.ts`. */
-export function traitsOf({ flapLimits, automaticFlaps, phases: { takeoff, climb, downwind, approach, final }, speedBrakes }: Aircraft): Record<Trait, boolean> {
+export function traitsOf({ flapLimits, automaticFlaps, phases: { takeoff, climb, downwind, approach, final }, speedBrakes, afterburner }: Aircraft): Record<Trait, boolean> {
   const flaps = flapLimits !== undefined && !automaticFlaps
   const fullKt = flapLimits?.value.at(-1)!.maxKt ?? Infinity
   const takeoffFlaps = flaps && takeoff.value.flapsDeg !== final.value.flapsDeg
@@ -212,6 +212,7 @@ export function traitsOf({ flapLimits, automaticFlaps, phases: { takeoff, climb,
     fullFlapsLimit: takeoffFlaps && climb.value.speedKt > fullKt,
     downwindFlapsLimit: flaps && downwind.value.speedKt > fullKt,
     brakes: (speedBrakes?.final.value ?? 0) > 0,
+    afterburner: afterburner !== undefined,
   }
 }
 const has = (all: Record<Trait, boolean>, name: string) => (name.startsWith('!') ? !all[name.slice(1) as Trait] : all[name as Trait])

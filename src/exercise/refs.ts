@@ -54,6 +54,7 @@ function refsOf(s: Scenario): NamedRef[] {
         ]
       : []),
     ...(a.runUp ? [{ about: `${a.name} : run-up sur la piste, en patrouille, avant de décoller`, ref: a.runUp.ref }] : []),
+    ...(a.afterburner ? [{ about: `${a.name} : moteur avec postcombustion`, ref: a.afterburner.ref }] : []),
     ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     { about: `${f.name} : piste`, ref: f.runway.ref },

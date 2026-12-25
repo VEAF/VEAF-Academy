@@ -81,6 +81,8 @@ export const aircraftSchema = z.strictObject({
   initialHeightFt: sourced(positive).optional(),
   /** How far the speed brakes are open, from 0 to 1. Everywhere else, they are closed. */
   speedBrakes: z.strictObject({ final: sourced(z.number().min(0).max(1)), rollOut: sourced(z.number().min(0).max(1)) }).optional(),
+  /** Its pilot may take off with it, and tells the flight. */
+  afterburner: sourced(z.literal(true)).optional(),
   /** Between two aircraft of a flight, when the second one touches the runway. */
   landingGapFt: sourced(positive).optional(),
   /** In a flight, everybody tries the engines on the runway, and tells the leader, before the take-off. For the jets. */
@@ -390,8 +392,9 @@ const laterSchema = z.strictObject({
  * rentrés]`, or `[!flaps:…]` for the others. `flaps`: the pilot moves them. `takeoffFlaps`: not the same ones at the take-off and
  * at the landing. `finalFlaps`: more of them on the final. `fullFlapsLimit`: the climb is too fast for those of the landing.
  * `downwindFlapsLimit`: so is the downwind leg. `brakes`: they are open on the final.
+ * `afterburner`: its engine has one.
  */
-export const traits = ['flaps', 'takeoffFlaps', 'finalFlaps', 'fullFlapsLimit', 'downwindFlapsLimit', 'brakes'] as const
+export const traits = ['flaps', 'takeoffFlaps', 'finalFlaps', 'fullFlapsLimit', 'downwindFlapsLimit', 'brakes', 'afterburner'] as const
 export type Trait = (typeof traits)[number]
 const traitNames = traits.flatMap((x) => [x, `!${x}`] as const)
 

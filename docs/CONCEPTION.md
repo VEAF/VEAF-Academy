@@ -745,6 +745,7 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 - L'ailier reste en formation du premier appel jusqu'au toucher. Il ne dit rien jusqu'au sol.
 - Au sol, personne ne dit « sorti » (demande de la VEAF) : les deux avions se posent ensemble. Le leader regarde son ailier, puis dit « piste dégagée » une fois que l'ailier a quitté la piste lui aussi.
 - « Piste dégagée » avant ce moment est trop tôt : l'app explique que l'ailier est encore sur la piste, et qu'il faut le regarder.
+- La carte ne bouge que par la main du pilote, et de loin on ne distingue pas le bord de la piste. Une petite vue de la dernière bretelle s'affiche donc dans un coin, du toucher de l'ailier jusqu'à son roulage. Elle montre les deux avions et les bords de la piste. Elle apparaît aussi en examen blanc : le pilote regarderait par la verrière.
 - « Archer leader, sorti » n'est pas une faute, une fois le leader sorti : c'est un message inutile, et l'app le dit. Il ne remplace pas « piste dégagée », qui reste à dire. Dans les données, c'est `aside`.
 - Après un break, à deux ou à quatre, rien ne change : chacun dit « sorti ».
 - Pour les autres, la patrouille compte pour un seul avion. Les règles du circuit et « numéro 2 » sont celles d'un avion seul.

@@ -9,6 +9,7 @@ import type { FlightState, Orders } from '../sim/flight'
 import type { Point } from '../sim/geo'
 import { ui } from '../ui'
 import CircuitChart from './CircuitChart.vue'
+import ExitPicture from './ExitPicture.vue'
 import FlightInstruments from './FlightInstruments.vue'
 
 /** The chart, and the instruments, the same in every mode. The slot is for the time bar. `instead`: what takes the place of the chart and the instruments, while the time bar stays. */
@@ -63,6 +64,9 @@ const others = computed((): (OtherNow & { label?: string })[] => [
   // Close to each other: only the number, and nothing at all beside the leader.
   ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, label: x.phase === 'formation' ? '' : String(x.n) })),
 ])
+
+/** Landed in formation, nobody says « sorti »: the leader has to see the wingman leave the runway, on a chart that only the pilot moves. */
+const watchesExit = computed(() => props.wing?.some((x) => x.pair && x.phase !== 'taxi'))
 </script>
 
 <template>
@@ -70,11 +74,12 @@ const others = computed((): (OtherNow & { label?: string })[] => [
     <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
     <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="[!(lesson || leaves) && 'max-lg:portrait:sticky max-lg:portrait:top-0', $slots.instead && 'max-lg:order-last']">
       <slot name="instead">
-        <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
+        <div class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
             :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
             :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
           />
+          <ExitPicture v-if="watchesExit" :scenario="scenario" :flight="flight" :wing="wing!" class="pointer-events-none absolute bottom-6 right-3 aspect-[3/2] h-[45%] max-h-52 rounded border border-ink" />
         </div>
         <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
         <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">

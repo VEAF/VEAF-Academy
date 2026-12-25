@@ -276,6 +276,8 @@ export const eventNames = [
   'nearLastTurn',
   /** All the wingmen of the pilot are out of the runway. */
   'flightClear',
+  /** Stopped on the apron. In a flight: everybody is. */
+  'flightParked',
   /** Lined up, and all the wingmen of the pilot have said that their engines are good, for an aircraft with a run-up. */
   'flightReady',
   /** The last wingman of the pilot has just said, on the frequency of the flight, that it is off the ground. */
@@ -677,6 +679,8 @@ const lineSchema = z.discriminatedUnion('who', [
     elements: z.array(elementSchema).min(1),
     /** An answer to the tower: the other ways to say it that are good French, without the callsign, which comes first or last. They have the same words, in another order. Any other order is refused. */
     orders: z.array(text).min(1).optional(),
+    /** The same message with other words, as right as the usual ones: only in the list of the sentences. */
+    also: z.array(text).min(1).optional(),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.

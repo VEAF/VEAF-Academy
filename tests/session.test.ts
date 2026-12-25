@@ -154,7 +154,7 @@ describe('radio', () => {
   it('takes the first contact and the request to taxi in one message, or in two', () => {
     const calling = chooseAction(s, skipAhead(s, startSession(s)), 'call')
     const two = messagePassed(s, calling, null)
-    expect(two.log.map((x) => x.text)).toEqual(['Kutaisi Tour, Archer, bonjour.', 'Archer, Kutaisi Tour, bonjour.'])
+    expect(two.log.map((x) => x.text)).toEqual(['Kutaisi, Archer, bonjour.', 'Archer, Kutaisi, bonjour.'])
     const weather = 'Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, roulez point d\'attente piste 07, rappelez prêt.'
     for (const told of [messagePassed(s, two), messagePassed(s, calling, 'taxi:circuit')]) {
       expect(told.log.at(-1)!.text).toBe(weather)

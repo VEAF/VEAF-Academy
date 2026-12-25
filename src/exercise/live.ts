@@ -407,6 +407,12 @@ function atTheEnd(s: Scenario, session: LiveSession): boolean {
 export const nothingLeft = (s: Scenario, session: LiveSession): boolean =>
   session.phase === 'flying' && (!session.onAir || isOthers(session.onAir)) && session.lineIndex >= wholeScript(s, session).length
 
+/** Back to the parking with a tower, until it is time to call it: a long taxi, where nothing happens. */
+export function taxiesHome(s: Scenario, session: LiveSession): boolean {
+  const step = stepAt(s, session.route, session.stepIndex)
+  return step.radioAt === 'flightParked' && session.ordered && session.phase === 'flying' && !session.onAir && session.openSinceT === undefined && !happened(s, session, 'flightParked')
+}
+
 /** The exercise ended out of the zone, and the pilot flies back to the airfield. */
 export function comeBack(s: Scenario, session: LiveSession): LiveSession {
   const back = stepBack(s, session.route[session.stepIndex]!)
@@ -494,7 +500,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   else if (due && session.dueSinceT === undefined) session = { ...session, dueSinceT: t }
   const last = session.lineIndex === lines.length - 1 && atTheEnd(s, session)
   // A pilot who never asked: the tower has nothing to answer, and the exercise ends there.
-  const overHere = last || (Boolean(now.opens) && now.stepIndex === session.stepIndex && endsHere(s, session.route[session.stepIndex]!) && atTheEnd(s, session))
+  const overHere = last || (Boolean(now.opens) && now.stepIndex === session.stepIndex && stepBack(s, session.route[session.stepIndex]!) === undefined && atTheEnd(s, session))
   if (session.late && overHere) return { ...session, phase: 'finished' }
   if (now.who !== 'pilot' || session.late) return session
   const { closes } = now.call
@@ -813,8 +819,11 @@ export function sentences(s: Scenario, line: PilotLine): Message[] {
   const withPlace = turns.flatMap((turn, i) =>
     (i < turns.length - 1 ? placed : placed.slice(0, 1)).map((x): Message => ({ ...x, text: withTurn(x.text, turn), turn })),
   )
-  return [...rights, ...withPlace, ...wrong.map((x) => x.message), ...(line.aside ? [compose(s, line, line.aside.elements.map((x) => s.interpolate(x)))] : [])]
+  return [...rights, ...alsoRight(s, line), ...withPlace, ...wrong.map((x) => x.message), ...(line.aside ? [compose(s, line, line.aside.elements.map((x) => s.interpolate(x)))] : [])]
 }
+
+/** Other words for the same message. */
+export const alsoRight = (s: Scenario, { also = [] }: PilotLine): Message[] => also.map((x) => ({ text: s.interpolate(x) }))
 
 /** Level 2: the labels, the right ones first and in order, then the traps, then what is only useless. */
 export const labels = (s: Scenario, line: PilotLine): string[] =>

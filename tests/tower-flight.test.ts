@@ -90,7 +90,7 @@ describe('a flight takes off with the tower', () => {
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     const last = wingmen + 1
     const words = said(x)
-    const order = ["Archer, alignez-vous et attendez piste 07.", "On s'aligne et on attend piste 07, Archer.", `${last}, aligné.`, 'Kutaisi Tour, Archer, prêt au départ.', 'Archer, piste 07, autorisé décollage, vent 090 degrés 10 nœuds.', 'Piste 07, on décolle, Archer.', `${last}, airborne.`, 'Kutaisi Tour, Archer, airborne.', 'Archer, rappelez OQIZO.']
+    const order = ["Archer, alignez-vous et attendez piste 07.", "On s'aligne et on attend piste 07, Archer.", `${last}, aligné.`, 'Kutaisi, Archer, prêt au départ.', 'Archer, piste 07, autorisé décollage, vent 090 degrés 10 nœuds.', 'Piste 07, on décolle, Archer.', `${last}, airborne.`, 'Kutaisi, Archer, airborne.', 'Archer, rappelez OQIZO.']
     expect(words.filter((t) => order.includes(t))).toEqual(order)
   })
   it.each([['lead-holding-point:1', 'lead-line-up'], ['lead-ready:1', 'lead-take-off']])('stops without a clearance: %s is never said', (id, step) => {
@@ -112,11 +112,11 @@ describe('two aircraft may land without a break', () => {
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     expect(stepsOf(s, x)).toEqual(['lead-arrival', 'to-point', 'join-downwind', 'enter-downwind', 'abeam', 'base', 'final', 'pair-landing', 'pair-out', 'tower-runway-clear', 'taxi-back'])
     const words = said(x)
-    expect(words).toContain('Kutaisi Tour, Archer, OQIZO.')
+    expect(words).toContain('Kutaisi, Archer, OQIZO.')
     expect(words).toContain('Piste 07, on atterrit, Archer.')
     // The leader talks for both.
     expect(words.filter((t) => t.includes('Archer 2') || t.includes('sorti'))).toEqual([])
-    expect(words.at(-3)).toBe('Kutaisi Tour, Archer, piste dégagée.')
+    expect(words.at(-6)).toBe('Kutaisi, Archer, piste dégagée.')
   })
   it('is wrong for four', () => {
     const s = flight('07', { from: 'north', wingmen: 3 })
@@ -133,7 +133,7 @@ describe('at Kobuleti with a controller', () => {
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     // The controller answers in the middle of the auto-information.
     expect(said(x)[0]).toMatch(/^Kobuleti, Archer, (deux|quatre) .* en arrivée, on rappelle au point d'entrée /)
-    expect(said(x)[1]).toBe("Archer, Kobuleti Tour, bonjour, j'écoute.")
+    expect(said(x)[1]).toBe("Archer, Kobuleti, bonjour, j'écoute.")
     expect(stepsOf(s, x)).toContain('tower-break')
     expect(stepsOf(s, x)).not.toContain('tower-circuit-again')
   })
@@ -172,7 +172,7 @@ describe('the tower makes the flight wait', () => {
     const from = said(x).indexOf('Archer, circuit blanc, rappelez initial piste 07.')
     expect(said(x).slice(from, from + 4)).toEqual([
       'Archer, circuit blanc, rappelez initial piste 07.', 'Circuit blanc, on rappelle initial piste 07, Archer.',
-      'Kutaisi Tour, Archer, initial piste 07.', 'Archer, autorisé break main gauche, rappelez dernier virage.',
+      'Kutaisi, Archer, initial piste 07.', 'Archer, autorisé break main gauche, rappelez dernier virage.',
     ])
   })
   it('never does both, and never sends a pilot alone around', () => {
@@ -212,14 +212,14 @@ describe('a wingman that goes around', () => {
     expect(from).toBeGreaterThan(0)
     expect(texts.slice(from).filter((t) => t.includes('Archer 2'))).toEqual([
       'Archer 2, remise de gaz.',
-      'Kutaisi Tour, Archer 2, vent arrière main gauche piste 07.', 'Archer 2, rappelez base main gauche piste 07.', 'Je rappelle base main gauche piste 07, Archer 2.',
-      'Kutaisi Tour, Archer 2, base main gauche piste 07.', 'Archer 2, rappelez finale piste 07.', 'Je rappelle finale piste 07, Archer 2.',
-      'Kutaisi Tour, Archer 2, finale piste 07.', 'Archer 2, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.', "Piste 07, j'atterris, Archer 2.",
+      'Kutaisi, Archer 2, vent arrière main gauche piste 07.', 'Archer 2, rappelez base main gauche piste 07.', 'Je rappelle base main gauche piste 07, Archer 2.',
+      'Kutaisi, Archer 2, base main gauche piste 07.', 'Archer 2, rappelez finale piste 07.', 'Je rappelle finale piste 07, Archer 2.',
+      'Kutaisi, Archer 2, finale piste 07.', 'Archer 2, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.', "Piste 07, j'atterris, Archer 2.",
     ])
     expect(texts).toContain('2, sorti.')
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
-    expect(texts.at(-3)).toBe('Kutaisi Tour, Archer, piste dégagée.')
+    expect(texts.at(-6)).toBe('Kutaisi, Archer, piste dégagée.')
   })
 })
 

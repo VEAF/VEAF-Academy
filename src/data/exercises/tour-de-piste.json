@@ -5,7 +5,7 @@
   "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"],
   "airfield": "kutaisi",
   "callsign": "chosen",
-  "spoken": { "1\\s150": "mille cent cinquante", "1\\s500": "mille cinq cents", "airborne": "èrborne", "Kutaisi": "Koutaïssi", "OQIZO": "Okizo", "UMZEL": "Oumzel", "ZINDE": "Zinndé", "1013": "mille treize" },
+  "spoken": { "1\\s150": "mille cent cinquante", "1\\s500": "mille cinq cents", "airborne": "èrborne",  "OQIZO": "Okizo", "UMZEL": "Oumzel", "ZINDE": "Zinndé", "1013": "mille treize" },
   "wind": { "value": { "offRunwayDeg": 40, "windKt": [5, 15], "stepDeg": 10 }, "ref": { "toValidate": "Limites choisies pour l'exercice, les mêmes qu'à Kobuleti. Le vent reste assez proche de l'axe pour que la piste en service soit claire. La tour le donne par dizaines de degrés : un choix fait pour l'exercice." } },
   "qnhHpa": { "value": 1013, "ref": { "toValidate": "QNH choisi pour l'exercice. La tour donne la météo : l'app l'affiche après ce message seulement, et jamais en examen." } },
   "ground": {
@@ -228,6 +228,27 @@
         { "id": "runway", "orders": [{ "do": "lineUp" }], "showForS": 35 }
       ],
       "needsClearance": { "waitS": 60, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de rouler au parking, il s'arrête 1 minute après que l'avion a dégagé la piste." } },
+      "radioAt": "flightParked",
+      "calls": [
+        {
+          "opens": "flightParked",
+          "closes": {
+            "afterS": 45
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 45 secondes dès que toute la patrouille est arrêtée au parking."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
       "ends": true
     },
     {

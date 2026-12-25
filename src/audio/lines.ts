@@ -1,7 +1,7 @@
 import { callsigns } from '../data'
 import { reachable } from '../exercise/route'
 import type { RadioLine } from '../data/schema'
-import { labels, rightMessages } from '../exercise/live'
+import { alsoRight, labels, rightMessages } from '../exercise/live'
 import { everywhere } from '../exercise/direction'
 import { everyBriefing } from '../exercise/lesson'
 import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
@@ -135,7 +135,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
         line.who === 'tower'
           ? [soundOf(s, lineText(s, line))]
           : [
-              ...rightMessages(s, line).map(({ text }) => soundOf(s, { who: 'pilot', text })),
+              ...[...rightMessages(s, line), ...alsoRight(s, line)].map(({ text }) => soundOf(s, { who: 'pilot', text })),
               ...line.wrong.map((w) => soundOf(s, { who: 'pilot', text: s.interpolate(w.text) })),
               soundOfLabels(s, labels(s, line)),
             ],

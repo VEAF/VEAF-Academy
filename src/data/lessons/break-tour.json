@@ -48,7 +48,8 @@
         "tower-short-downwind": "tower-short-downwind",
         "tower-last-turn": "tower-last-turn",
         "tower-out": "tower-out",
-        "tower-runway-clear": "tower-runway-clear"
+        "tower-runway-clear": "tower-runway-clear",
+        "taxi-back": "taxi-back"
       }
     }
   },
@@ -213,8 +214,21 @@
       "gist": "Toute la patrouille est sortie : vous le dites à la tour.",
       "doing": "Le dernier ailier a dit « sorti ». Vous parlez de nouveau pour tous, sur la fréquence de la tour.",
       "why": "La tour peut maintenant donner la piste à un autre avion. Elle vous autorise à rouler, et vous le répétez.",
+      "note": "À la radio, on supprime les petits mots : « roulez parking », et non « roulez au parking ». « On roule au parking » reste juste.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44 et 160. Le leader parle pour tous : règle de la VEAF."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "taxi-back",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Toute la patrouille est arrêtée : vous demandez à couper.",
+      "doing": "Vous attendez que toute la patrouille soit au parking, puis vous dites « au parking, pour couper et quitter », une fois pour tous. Vous attendez la réponse de la tour, puis vous la répétez.",
+      "why": "La tour sait alors que vous n'écoutez plus. Si vous partez sans rien dire, elle continue de vous appeler.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange donné par la VEAF, sans document publié."
       }
     }
   ]

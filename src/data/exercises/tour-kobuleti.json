@@ -6,9 +6,9 @@
   "airfield": "kobuleti",
   "runway": "07",
   "station": {
-    "value": "Kobuleti Tour",
+    "value": "Kobuleti",
     "ref": {
-      "toValidate": "Un contrôleur est parfois en service à Kobuleti. Il répond « Kobuleti Tour » : phrase demandée par la VEAF, sans document publié."
+      "toValidate": "Un contrôleur est parfois en service à Kobuleti. On l'appelle « Kobuleti », sans « Tour » : règle donnée par la VEAF, sans document publié."
     }
   },
   "spoken": {

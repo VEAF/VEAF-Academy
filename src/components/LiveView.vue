@@ -82,9 +82,11 @@ const still = computed(() => paused.value || reading.value)
 const speeding = computed(() => fast.value !== undefined && !session.value.slip)
 /** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */
 const silent = computed(() => !props.exam && !player.voices.value)
+/** Nothing happens on the way back to the parking, and the pilot has one more call to make there. */
+const TAXI_SPEED = 10
 const rate = computed(() =>
   engine.timeRate({
-    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: !silent.value && Boolean(session.value.onAir),
+    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : engine.taxiesHome(s, session.value) ? TAXI_SPEED : undefined, talking: !silent.value && Boolean(session.value.onAir),
   }),
 )
 let frame = 0

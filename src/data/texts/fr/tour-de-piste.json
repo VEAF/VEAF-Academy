@@ -126,6 +126,7 @@
             "QNH {qnh}, je roule point d'attente piste {runway}, je rappelle prêt",
             "QNH {qnh}, je roule point d'attente piste {runway}"
           ],
+          "also": ["Je roule au point d'attente piste {runway}, QNH {qnh}, je rappelle prêt, {callsign}."],
           "wrong": [
             { "text": "Je roule point d'attente piste {runway}, je rappelle prêt, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, je rappelle prêt, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -670,6 +671,7 @@
             { "role": "Clairance", "text": "Je roule parking" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "also": ["Je roule au parking, {callsign}."],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez où vous allez : « je roule parking ». « Reçu » ne prouve pas que vous avez bien compris." },
             { "text": "Je roule parking.", "why": "Il manque votre indicatif." },
@@ -694,7 +696,113 @@
         "runway": { "text": "Je reprends la piste pour rejoindre le parking.", "explain": "Vous venez de dire que la piste est dégagée, et vous y retournez sans autorisation. Prenez le taxiway." }
       },
       "ref": { "source": "dgac", "where": "p. 160, Après atterrissage", "match": "adapted" },
-      "silence": "Vous avez déjà collationné. Il n'y a plus rien à dire.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes arrêté au parking. Demandez à couper les moteurs et à quitter la fréquence.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant. En patrouille, attendez que tout le monde y soit.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "text": "{station}",
+              "spare": true
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position",
+              "text": "au parking"
+            },
+            {
+              "role": "Demande",
+              "text": "pour couper et quitter"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, au parking, je quitte la fréquence.",
+              "why": "Quitter la fréquence est une demande : attendez l'accord de la tour."
+            },
+            {
+              "text": "{station}, {callsign}, au parking.",
+              "why": "Il manque votre demande : la tour ne sait pas que vous voulez couper et quitter."
+            },
+            {
+              "text": "{station}, au parking, pour couper et quitter.",
+              "why": "Il manque votre indicatif. La tour ne sait pas qui veut quitter."
+            }
+          ],
+          "traps": [
+            {
+              "text": "je quitte la fréquence",
+              "why": "Quitter la fréquence est une demande : attendez l'accord de la tour."
+            },
+            {
+              "text": "piste dégagée",
+              "why": "Vous l'avez déjà dit en sortant de la piste. Dites où vous êtes maintenant."
+            }
+          ],
+          "ref": {
+            "toValidate": "Règle donnée par la VEAF, sans document publié : une fois au parking, on demande à couper et à quitter, et on attend la réponse de la tour. En patrouille, le leader le dit une fois pour tous."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, vous pouvez couper et quitter la fréquence, au revoir.",
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié."
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, avant de quitter la fréquence.",
+          "elements": [
+            {
+              "role": "Ce que vous allez faire",
+              "text": "Je quitte la fréquence"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Politesse",
+              "text": "au revoir",
+              "anywhere": true
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Dites ce que vous faites : « je quitte la fréquence »."
+            },
+            {
+              "text": "Je quitte la fréquence.",
+              "why": "Il manque votre indicatif."
+            },
+            {
+              "text": "Je roule parking, {callsign}.",
+              "why": "Vous y êtes déjà. La tour vous laisse couper et quitter la fréquence."
+            }
+          ],
+          "traps": [
+            {
+              "text": "Demande à quitter la fréquence",
+              "why": "La tour vient de vous donner son accord."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié. « Au revoir » est facultatif."
+          }
+        }
+      ],
       "noClearance": "La tour ne vous a pas autorisé à rouler au parking. Dites-lui d'abord que la piste est dégagée : elle attend ce message."
     },
     "to-exit": {
@@ -849,6 +957,7 @@
           "orders": [
             "QNH {qnh}, je roule point d'attente piste {runway}"
           ],
+          "also": ["Je roule au point d'attente piste {runway}, QNH {qnh}, {callsign}."],
           "wrong": [
             { "text": "Je roule point d'attente piste {runway}, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -2177,14 +2286,14 @@
           "cue": "Vous finissez la vent arrière. La tour attend votre appel. Vous parlez pour votre avion seul.",
           "when": "Ce message se passe à la fin de la vent arrière, au moment du dernier virage. N'attendez pas : la tour doit encore vous autoriser à atterrir.",
           "elements": [
-            { "role": "Station appelée", "text": "{airfield}", "or": { "text": "{station}", "twice": "Appelez la tour une seule fois." } },
+            { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{self}" },
             { "role": "Position", "text": "dernier virage" }
           ],
           "wrong": [
-            { "text": "{airfield}, {self}, vent arrière main {side} piste {runway}.", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
-            { "text": "{airfield}, {self}, base main {side} piste {runway}.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
-            { "text": "{airfield}, dernier virage.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
+            { "text": "{station}, {self}, vent arrière main {side} piste {runway}.", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
+            { "text": "{station}, {self}, base main {side} piste {runway}.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
+            { "text": "{station}, dernier virage.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
           ],
           "traps": [
             { "text": "vent arrière main {side} piste {runway}", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
@@ -2359,6 +2468,7 @@
             { "role": "Clairance", "text": "On roule parking" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "also": ["On roule au parking, {callsign}."],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez où vous allez : « on roule parking ». « Reçu » ne prouve pas que vous avez bien compris." },
             { "text": "On roule parking.", "why": "Il manque votre indicatif." },

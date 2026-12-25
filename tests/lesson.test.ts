@@ -154,7 +154,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
       const { opens } = script(s, wholeRouteOf(s, x))[x.onAir!.line]!
       if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
       expect(opens ?? '').not.toMatch(/^near(?!Point)/)
-      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi( Tour)?, )?Archer|, Archer\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
+      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi, )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
     }
   })
 
@@ -212,7 +212,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     }
   })
   it('tells that one message is enough for the runway and the way to the parking', () => {
-    if (!lesson.pauses.some((x) => x.step === 'taxi-back')) return
+    if (s.exercise.controlled || !lesson.pauses.some((x) => x.step === 'taxi-back')) return
     const texts = lesson.pauses.filter((x) => x.note && ['roll-out', 'runway-clear', 'taxi-back'].includes(x.step)).map((x) => [x.step, s.interpolate(x.note!).replaceAll('\u00a0', ' ')])
     expect(texts).toHaveLength(2)
     expect(texts[0]![1]).toContain(`« Kobuleti, Archer, piste dégagée, ${s.wingmen ? 'on' : 'je'} roule pour le parking. »`)

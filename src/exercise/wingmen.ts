@@ -524,9 +524,11 @@ const STOPPED_M = 5
 
 /** Has this happened for the pilot, or for the whole flight? */
 export const happened = (s: Scenario, now: Leader & { wing: readonly Wingman[] }, event: EventName): boolean => takesOff(s, now, event) ?? landed(s, now, event)
+const ofLeader: Partial<Record<EventName, EventName>> = { flightClear: 'vacated', flightParked: 'parked' }
 const landed = (s: Scenario, { flight, orders, wing }: Leader & { wing: readonly Wingman[] }, event: EventName): boolean =>
-  reached(s, flight, orders, event === 'flightClear' ? 'vacated' : event) &&
+  reached(s, flight, orders, ofLeader[event] ?? event) &&
   (event !== 'flightClear' || wing.every(isOut)) &&
+  (event !== 'flightParked' || wingDone(wing)) &&
   (event !== 'readyToTaxi' || !wing.length || (waits({ flight, orders }) && wing.every((x) => isOut(x) && waits(x))))
 /** Stopped, and turned aside from the one before it. */
 const waits = ({ flight, orders: { lateral } }: Leader) =>

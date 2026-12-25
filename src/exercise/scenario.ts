@@ -384,6 +384,7 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
     ...line,
     elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: words(x.or) }) })),
     ...(line.orders && { orders: line.orders.map(say) }),
+    ...(line.also && { also: line.also.map(say) }),
     wrong: line.wrong.map(words),
     traps: line.traps.map(words),
     ...(line.extra && { extra: line.extra.map(words) }),

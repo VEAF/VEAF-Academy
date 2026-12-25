@@ -543,14 +543,17 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 
 | Moment | Qui | Phrase | Source : manuel de la DGAC |
 |---|---|---|---|
-| Parking | pilote | « Kutaisi Tour, Archer, bonjour. » | p. 45 |
-| | tour | « Archer, Kutaisi Tour, bonjour. » | p. 45 |
-| | pilote | « (Kutaisi Tour,) Archer, un A-10 au parking, pour un tour de piste, demande roulage. » | p. 44 et 45, adapté |
+| Parking | pilote | « Kutaisi, Archer, bonjour. » | p. 45 |
+| | tour | « Archer, Kutaisi, bonjour. » | p. 45 |
+| | pilote | « (Kutaisi,) Archer, un A-10 au parking, pour un tour de piste, demande roulage. » | p. 44 et 45, adapté |
 | | tour | « Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, roulez point d'attente piste 07, rappelez prêt. » | p. 44, 45 et 148, adapté |
 | | pilote | « Je roule point d'attente piste 07, QNH 1013, je rappelle prêt, Archer. » | p. 34, 44 et 45, adapté |
 | Piste dégagée | pilote | « Piste dégagée, Archer. » | p. 160 et 169 |
 | | tour | « Archer, roulez parking. » | p. 44 et 160 |
 | | pilote | « Je roule parking, Archer. » | p. 160, adapté |
+| Au parking | pilote | « Kutaisi, Archer, au parking, pour couper et quitter. » | VEAF |
+| | tour | « Archer, vous pouvez couper et quitter la fréquence, au revoir. » | VEAF |
+| | pilote | « Je quitte la fréquence, Archer, au revoir. » | VEAF |
 
 - **Un ou deux messages** : le pilote peut demander à rouler dès son premier appel. La tour répond alors aux deux à la fois. Le manuel ne montre que la version en deux messages : à valider.
 - **Collationnement** : la piste et le QNH sont obligatoires (p. 34). Les oublier, ou se tromper de piste, est une faute expliquée. « Je rappelle prêt » est facultatif.
@@ -563,6 +566,12 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 ### Le départ et l'arrivée avec la tour : ce qui est décidé
 
 Demande de la VEAF, qui a validé les phrases le 2026-12-25.
+
+**Trois règles de la VEAF pour les terrains contrôlés**
+- **On appelle « Kutaisi », jamais « Kutaisi Tour ».** De même pour Kobuleti et son contrôleur. « La tour » reste le mot des explications.
+- **Le vol finit au parking** : le pilote demande à couper et à quitter, attend la réponse, puis la répète. « Au revoir » est facultatif. En patrouille, le leader le dit une fois, quand tout le monde est arrêté. L'événement est `flightParked`. Le roulage jusque-là passe dix fois plus vite, tout seul.
+- **La tour dit « roulez parking » et « roulez point d'attente »**, sans petit mot : c'est la phrase du manuel de la DGAC (p. 44 et 160). Le pilote peut répondre « je roule au parking » ou « je roule au point d'attente », sans remarque. Ces phrases sont dans la liste des phrases (`also`). Les étiquettes gardent la forme officielle.
+
 Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 
 | Moment | Qui | Phrase | Source : manuel de la DGAC |
@@ -572,14 +581,14 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 | | pilote | « Sortie par OQIZO, 1 500 pieds maximum, Archer. » | p. 34 |
 | Envol | pilote | « Archer, airborne. » | usage de la VEAF |
 | | tour | « Archer, rappelez OQIZO. » | p. 149 et 179, adapté |
-| Sortie | pilote | « Kutaisi Tour, Archer, OQIZO, pour quitter la fréquence. » | p. 179, adapté |
+| Sortie | pilote | « Kutaisi, Archer, OQIZO, pour quitter la fréquence. » | p. 179, adapté |
 | | tour | « Archer, vous pouvez quitter la fréquence. » | p. 225 |
 | | pilote | « Je quitte la fréquence, Archer. » | p. 228, adapté |
-| Avant la zone | pilote | « Kutaisi Tour, Archer, bonjour. » | p. 149 |
+| Avant la zone | pilote | « Kutaisi, Archer, bonjour. » | p. 149 |
 | | tour | « Archer, bonjour, j'écoute. » | p. 149 |
 | | pilote | « Archer, un A-10 au nord-est, à 3 minutes de vos installations, 1 500 pieds, pour un atterrissage par OQIZO. » | p. 149, adapté |
 | | tour | « Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, rappelez OQIZO. » | p. 148 et 149, adapté |
-| Au point | pilote | « Kutaisi Tour, Archer, OQIZO. » | p. 149 |
+| Au point | pilote | « Kutaisi, Archer, OQIZO. » | p. 149 |
 | | tour | « Archer, entrez vent arrière main gauche piste 07, rappelez vent arrière. » | p. 149 |
 | Parfois | tour | « Archer, attendez à vue verticale OQIZO, je vous rappelle. » | p. 148 et 226 |
 
@@ -591,7 +600,7 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 - **Un pilote lent** : l'avion commence son tour d'attente avant le point, même si le pilote ou la tour parle encore. Il ne finit pas la phrase dans la zone.
 - **Le point ou la direction** : « par OQIZO » et « par le nord » sont acceptés. La tour reprend les mots du pilote. Les phrases avec la direction sont à valider.
 - **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
-- **Un contrôleur en service à Kobuleti** : ce terrain n'est pas toujours contrôlé. Le pilote fait sa première annonce en auto-information, et « Kobuleti Tour » lui répond. Continuer en auto-information est alors une faute expliquée.
+- **Un contrôleur en service à Kobuleti** : ce terrain n'est pas toujours contrôlé. Le pilote fait sa première annonce en auto-information, et le contrôleur lui répond. Continuer en auto-information est alors une faute expliquée.
 
 ### Le départ et l'arrivée avec la tour : comment c'est fait
 
@@ -639,12 +648,12 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 | Quand | Fréquence | Ce qui se dit |
 |---|---|---|
 | Au parking | tour | « Archer, quatre A-10 au parking, pour une sortie par OQIZO, demande roulage. » |
-| Au point d'attente | tour | « Kutaisi Tour, Archer, point d'attente piste 07. » La tour donne la sortie et l'altitude maximale |
+| Au point d'attente | tour | « Kutaisi, Archer, point d'attente piste 07. » La tour donne la sortie et l'altitude maximale |
 | Ensuite | tour | « Archer, alignez-vous et attendez piste 07. » |
 | Sur la piste | patrouille | le dernier : « 4, aligné. », puis le run-up des jets |
-| Tout le monde est prêt | tour | « Kutaisi Tour, Archer, prêt au départ. » |
+| Tout le monde est prêt | tour | « Kutaisi, Archer, prêt au départ. » |
 | Décollage | tour | « Archer, piste 07, autorisé décollage, vent… » / « Piste 07, on décolle, Archer. » |
-| Le dernier a décollé | patrouille, puis tour | « 4, airborne. », puis « Kutaisi Tour, Archer, airborne. » |
+| Le dernier a décollé | patrouille, puis tour | « 4, airborne. », puis « Kutaisi, Archer, airborne. » |
 | Au point de sortie | tour | comme un avion seul, en « on » |
 
 - **L'alignement vient avant l'autorisation de décoller** : une patrouille de quatre reste 85 à 89 secondes sur la piste, entre les deux.
@@ -664,6 +673,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 | Dernier virage des ailiers | tour | chacun : « Archer 2, dernier virage. » La tour ne répond pas |
 | Sortie de piste | patrouille | « Leader, sorti. », puis « 2, sorti. », « 3, sorti. » et « 4, sorti. » |
 | Tout le monde est sorti | tour | le leader : « Kutaisi, Archer, piste dégagée. » |
+| Tout le monde est au parking | tour | le leader : « Kutaisi, Archer, au parking, pour couper et quitter. » |
 
 - **Après le break, chacun parle pour lui**, le leader aussi (règle de la VEAF) : « Archer leader ». « Archer » seul y est une erreur. Ce qui vaut pour toute la patrouille garde « Archer » : l'autorisation d'atterrir, son collationnement et « piste dégagée ». Un « Archer leader » dans ce collationnement n'est qu'une remarque.
 - La même règle vaut pour une réponse à un autre avion : « Négatif Bengal, Archer leader sur la piste. »

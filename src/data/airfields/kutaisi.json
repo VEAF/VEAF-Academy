@@ -1,8 +1,8 @@
 {
   "id": "kutaisi",
   "name": "Kutaisi",
-  "station": "Kutaisi Tour",
-  "stationSpoken": "Koutaïssi Tour",
+  "station": "Kutaisi",
+  "stationSpoken": "Koutaïssi",
   "elevationFt": { "value": 148, "ref": { "source": "vmct", "where": "elevation : 45 m", "match": "adapted", "note": "Converti en pieds. L'AIP donne 160 ft." } },
   "magneticVariationDeg": { "value": 7, "ref": { "source": "aip-ugko", "where": "AD 2.2, ligne 5 (7° Est en 2021)", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
   "towerMhz": { "value": 134.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 125,500 (AIP, AD 2.18)." } },

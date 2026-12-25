@@ -163,8 +163,7 @@ export function callsignOf(chosen?: ChosenCallsign, names = planeNames): Callsig
 
 /** How many wingmen the pilot may take. */
 export const wingmenOf = (exercise: Exercise, plane: Aircraft): Wingmen[] =>
-  // To come: a flight at Kobuleti with a controller.
-  exercise.breakEveryS && !exercise.station && canBreak(plane) ? (exercise.flights?.value.wingmen ?? []) : []
+  exercise.breakEveryS && canBreak(plane) ? (exercise.flights?.value.wingmen ?? []) : []
 
 /** A break needs all of this. */
 const canBreak = (x: Aircraft) => Boolean(x.breakTurn && x.initialHeightFt && x.landingGapFt)

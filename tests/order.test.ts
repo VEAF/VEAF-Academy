@@ -12,7 +12,7 @@ const placeOf = (line: PilotLine) => line.elements.findIndex((x) => 'swaps' in x
 /** Every message with two parts that may change places, alone and with wingmen, with and without a tower. */
 const messages = ['auto-information', 'tour-de-piste', 'tour-kobuleti'].flatMap((id) =>
   everyFlight(id).flatMap((s) => Object.entries(s.texts.steps).flatMap(([step, { radio = [] }]) =>
-    radio.flatMap((x) => (x.who === 'pilot' && placeOf(x) > 0 && !(id === 'tour-kobuleti' && step.startsWith('lead-')) ? [{ id, s, step, line: offeredAt(s, x, startState(s)) }] : [])),
+    radio.flatMap((x) => (x.who === 'pilot' && placeOf(x) > 0 ? [{ id, s, step, line: offeredAt(s, x, startState(s)) }] : [])),
   )),
 )
 
@@ -21,7 +21,7 @@ describe('two parts of a message that may change places', () => {
     const steps = (id: string) => [...new Set(messages.filter((x) => x.id === id).map((x) => x.step))].toSorted()
     expect(steps('auto-information')).toEqual(['arrival', 'entry-point', 'lead-to-exit', 'lead-zone-exit', 'to-exit', 'zone-exit'])
     expect(steps('tour-de-piste')).toEqual(['arrival', 'lead-arrival'])
-    expect(steps('tour-kobuleti')).toEqual(['arrival'])
+    expect(steps('tour-kobuleti')).toEqual(['arrival', 'lead-arrival'])
   })
   it('are right both ways, in the words of the pilot, with their sounds', () => {
     for (const { s, line } of messages) for (const intent of intentsOf(line).length ? intentsOf(line) : [undefined]) {

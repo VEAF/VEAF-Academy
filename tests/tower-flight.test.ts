@@ -125,6 +125,31 @@ describe('two aircraft may land without a break', () => {
   })
 })
 
+describe('at Kobuleti with a controller', () => {
+  const kobuleti = (runway: '07' | '25', x: Partial<Flight>, plane = 'a10c') => scenarioOf({ name: '', exercise: 'tour-kobuleti', runway, flight: { start: 'arrival', ...x } }, plane)
+  it.each([['a10c', '07', 'south', 3], ['f14', '25', 'north', 3], ['f16c', '07', 'west', 1], ['fa18c', '25', 'east', 3], ['m2000c', '07', 'west', 3]] as const)('%s, runway %s from the %s, %i wingmen: a break', (plane, runway, from, wingmen) => {
+    const s = kobuleti(runway, { from, wingmen }, plane)
+    const x = flyCase(s, {}, (now) => expect(warnings(now.flight, s.world.performance)).toEqual([]))
+    expect(x).toMatchObject({ phase: 'finished', faults: [] })
+    // The controller answers in the middle of the auto-information.
+    expect(said(x)[0]).toMatch(/^Kobuleti, Archer, (deux|quatre) .* en arrivée, on rappelle au point d'entrée /)
+    expect(said(x)[1]).toBe("Archer, Kobuleti Tour, bonjour, j'écoute.")
+    expect(stepsOf(s, x)).toContain('tower-break')
+    expect(stepsOf(s, x)).not.toContain('tower-circuit-again')
+  })
+  it.each(['a10c', 'fa18c'])('%s: a circuit above the runway when the exchange is not over at the break', (plane) => {
+    const s = kobuleti('07', { from: 'south', wingmen: 3 }, plane)
+    const x = fly(s, { 'tower-initial-call:1': 90 })
+    expect(x.phase).toBe('finished')
+    expect(stepsOf(s, x).filter((i) => i === 'tower-circuit-again')).toHaveLength(1)
+  })
+  it('two aircraft may land without a break', () => {
+    const x = flyCase(kobuleti('07', { from: 'west', wingmen: 1 }), { 'lead-arrival': 'point:land' })
+    expect(x).toMatchObject({ phase: 'finished', faults: [] })
+    expect(said(x)).toContain('Piste 07, on atterrit, Archer.')
+  })
+})
+
 describe('the tower makes the flight wait', () => {
   it.each([['07', 'south'], ['25', 'west'], ['25', 'east']] as const)('runway %s, from the %s: turns out of the zone, then goes in for good', (runway, from) => {
     const s = flight(runway, { from, wingmen: 3, waits: true })

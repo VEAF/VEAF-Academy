@@ -655,6 +655,11 @@ describe('during a pause, the cards open at the one of now', () => {
     it('a departure', () => expect(read(loadScenario('tour-de-piste'), 'point')).toEqual(titlesOf('depart-tour', ['Vers le point de sortie'])))
     it('an arrival that waits', () => expect(read(arrival('tour-de-piste', true))).toEqual(titlesOf('arrivee-tour')))
     it('an arrival that goes in', () => expect(read(arrival('tour-de-piste', false))).toEqual(titlesOf('arrivee-tour', ['Attendre au point'])))
+    // The cards that go with no message are only read in the exercise of their lesson.
+    it('at Kobuleti, a flight for a break', () => {
+      const s = loadScenario('tour-kobuleti', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [], wingmen: 3 })
+      expect(read(s)).toEqual(["Choisir son point d'entrée", ...titlesOf("break-tour", ["Appeler avant la zone", "Rejoindre l'axe", "Vent arrière, en silence"])])
+    })
     it('at Kobuleti', () => expect(read(arrival('tour-kobuleti', false))).toEqual(["Choisir son point d'entrée", ...titlesOf('arrivee-tour', ['Appeler avant la zone', 'Attendre au point'])]))
   })
   it('for a departure, and with the tower', () => {

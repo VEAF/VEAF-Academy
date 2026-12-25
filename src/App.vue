@@ -155,7 +155,7 @@ function leave() {
         <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
         <template v-else>
           <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />
-          <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic)">
+          <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">
             <FlightChoice
               v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips" v-model:manned="manned"
               :live="mode === 'live'" :start="from" :has-traffic="Boolean(scenario.exercise.traffic)" :may-be-manned="Boolean(mannedId)" :has-wingmen="hasWingmen"

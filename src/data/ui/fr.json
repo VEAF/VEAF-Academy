@@ -89,7 +89,7 @@
     "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
     "manned": "Un contrôleur est en service",
-    "mannedHint": "Kobuleti n'est pas toujours contrôlé. Ici, un contrôleur vous répond, et vous attendez ses autorisations. Vous volez seul.",
+    "mannedHint": "Kobuleti n'est pas toujours contrôlé. Ici, un contrôleur vous répond, et vous attendez ses autorisations, seul ou en patrouille.",
     "departureHint": "Vous êtes le leader, et vous parlez pour la patrouille. Avec des ailiers, l'exercice est un départ : il finit hors de la zone, une fois tout le monde rassemblé.",
     "slips": "Erreurs des autres avions",
     "slipsHint": "De temps en temps, l'un d'eux se trompe à la radio ou vous gêne. À vous de l'entendre et de lui répondre.",

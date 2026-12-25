@@ -673,6 +673,13 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 - **Un ailier qui remet les gaz** l'annonce lui-même, puis il est seul avec la tour : il dit les messages d'un avion seul, et la tour lui répond, jusqu'à sa propre autorisation d'atterrir. Le leader ne dit rien pour lui.
 - **Un ailier ne coupe pas l'échange du leader avec la tour.** Il attend la fin du collationnement, ou la fin de son délai. Il attend aussi quand le leader n'a pas encore appelé, mais peut encore le faire.
 - **Un ailier qui a déjà fini son virage** quand la fréquence se libère dit « Archer 2, finale. » (`lateTurn`).
+- **À Kobuleti avec un contrôleur**, l'arrivée est la même, à deux et à quatre. Trois choses changent :
+  - Le premier appel se fait en auto-information : « Kobuleti, Archer, quatre A-10 en arrivée, on rappelle au point d'entrée Sud. » Le contrôleur répond ensuite.
+  - L'initial est celui de la carte VAC, plus près du seuil qu'à Kutaisi. Il reste 24 à 36 secondes jusqu'au break, selon l'avion.
+  - L'appel à l'initial est donc accepté 15 secondes plus tôt, comme à Kutaisi. Si l'échange n'est pas fini au break, la tour envoie la patrouille faire un circuit blanc.
+- **Mesuré** avec les cinq avions, à deux et à quatre, à Kutaisi et à Kobuleti : tous les vols finissent, sans faute et sans dépasser une limite de l'avion.
+  - Après le break, deux avions à moins de 400 ft d'écart restent à plus de 1 400 m l'un de l'autre.
+  - Un avion qui arrête sa montée dépasse l'altitude demandée de 50 ft, et un ailier qui se rassemble de 100 ft. C'était déjà le cas en auto-information.
 - **Les étapes** du leader ont leurs propres textes, en « on ». `flights.instead` les met à la place de celles d'un avion seul. `reachable` sépare les deux : seules les phrases qu'on peut entendre ont un son.
 
 ### Les autres appareils : ce qui est décidé
@@ -1191,14 +1198,14 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   - À Kobuleti avec un contrôleur, les fiches de la tour gardent leur exemple de Kutaisi, et l'écrivent.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a neuf leçons, dans l'ordre où un débutant les suit.
+- Il y a onze leçons, dans l'ordre où un débutant les suit.
   L'accueil les numérote, les range en trois groupes, et marque la première « Commencez par ici ».
 
 | Groupe | Leçons |
 |---|---|
 | D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
 | Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. L'arrivée |
-| Enfin en patrouille (Kobuleti) | 8. Le départ, à quatre. 9. Le break à quatre |
+| Enfin en patrouille | Sans contrôleur, à Kobuleti : 8. Le départ, à quatre. 9. Le break à quatre. Avec la tour, à Kutaisi : 10. Le break à quatre. 11. Le départ, à quatre |
 
 - **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
   Un test échoue si un message n'en a pas.

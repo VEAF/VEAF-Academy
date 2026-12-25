@@ -29,6 +29,27 @@
         "lead-wait-over-point": "lead-to-point",
         "tower-taken-call": "tower-initial-call"
       }
+    },
+    "tour-kobuleti": {
+      "through": [
+        "lead-arrival"
+      ],
+      "cards": {
+        "lead-arrival:2": "lead-arrival:2",
+        "lead-arrival:3": "lead-arrival:3",
+        "tower-circuit-again": "tower-break",
+        "lead-to-point-wait": "lead-to-point",
+        "lead-wait-over-point": "lead-to-point",
+        "tower-taken-call": "tower-initial-call",
+        "lead-to-point": "lead-to-point",
+        "tower-initial": "tower-initial",
+        "tower-initial-call": "tower-initial-call",
+        "tower-break": "tower-break",
+        "tower-short-downwind": "tower-short-downwind",
+        "tower-last-turn": "tower-last-turn",
+        "tower-out": "tower-out",
+        "tower-runway-clear": "tower-runway-clear"
+      }
     }
   },
   "pauses": [

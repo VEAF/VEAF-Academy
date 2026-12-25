@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { boxOf, fitting } from '../src/components/labels'
+import { airfields } from '../src/data'
+import { approachChart } from '../src/exercise/chart'
 import { loadScenario } from '../src/exercise/scenario'
 import { chartChoice, showsChart } from '../src/settings/settings'
 import { norm360, onAxis, type Point } from '../src/sim/geo'
@@ -29,7 +31,12 @@ describe('the approach chart', () => {
     for (const { points: [, turn, to], courseDeg } of chart.exits) expect(course(turn!, to!)).toBeCloseTo(courseDeg, 0)
   })
   it('is absent where the data have none', () => {
-    expect(loadScenario('tour-de-piste').chart).toBeUndefined()
+    expect(approachChart({ ...airfields.kobuleti!, reportingPoints: undefined }, () => ({ x: 0, y: 0 }), [])).toBeUndefined()
+  })
+  it('shows the points alone where the data have no way in', () => {
+    const { chart } = loadScenario('tour-de-piste')
+    expect(chart!.points.map((x) => x.name)).toEqual(['OQIZO', 'UMZEL', 'ZINDE'])
+    expect([chart!.initials, chart!.entries, chart!.exits]).toEqual([[], [], []])
   })
   it('follows the flight until the pilot chooses, and follows it again when they agree with it', () => {
     expect([showsChart('auto', true), showsChart('auto', false), showsChart('shown', false), showsChart('hidden', true)]).toEqual([true, false, true, false])

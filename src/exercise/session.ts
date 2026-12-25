@@ -6,7 +6,7 @@ import type { Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, firstStep, insteadOf, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
 import { sentence, startState, type Scenario } from './scenario'
 import { busy, forcedIntent, giveWay, givesUp } from './spacing'
@@ -110,7 +110,7 @@ const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, 
  */
 export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: string | null): RadioLine[] {
   const waits = intent !== undefined && waitingIntent(s, route[stepIndex]!) === intent
-  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => (!x.unless || x.unless !== intent) && (x.who === 'tower' || !x.optional || waits))
+  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => !isLeftOut(x, intent) && (x.who === 'tower' || !x.optional || waits))
 }
 
 export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
@@ -157,7 +157,7 @@ function settle(s: Scenario, session: Session): Session {
   }
   const step = currentStep(s, session)
   if (session.next === 'end') {
-    const over = !s.exercise.endsAt || stepBack(s, session.route[session.stepIndex]!) !== undefined || reached(s, session.flight, session.orders, s.exercise.endsAt)
+    const over = !s.exercise.endsAt || endsHere(s, session.route[session.stepIndex]!) || stepBack(s, session.route[session.stepIndex]!) !== undefined || reached(s, session.flight, session.orders, s.exercise.endsAt)
     return over && wingDone(session.wing) ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {

@@ -36,8 +36,10 @@ const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b
 /** `ends`: the thresholds, by name of runway. Nothing: the data have no chart of this airfield. */
 export function approachChart(field: Airfield, place: (x: { lat: number; lon: number }) => Point, ends: { name: string; axis: Axis }[]): ApproachChart | undefined {
   const { zone, reportingPoints, visualRoutes } = field
-  if (!zone || !reportingPoints || !visualRoutes) return undefined
-  const { initials, entries, exits } = visualRoutes
+  if (!zone || !reportingPoints) return undefined
+  // The points alone, where the data have no way in or out.
+  const none = { value: [] }
+  const { initials, entries, exits } = visualRoutes ?? { initials: none, entries: none, exits: none }
   const variation = field.magneticVariationDeg.value
   const axis = ends[0]!.axis
   const find = <T extends { name: string }>(items: T[], name: string): T => {

@@ -8,9 +8,9 @@ it('never breaks a line inside a number, before a unit or next to a French punct
   )
 })
 
-it('has an exercise for each beginning and each kind of airfield, but the arrival with a tower', () => {
+it('has an exercise for each beginning and each kind of airfield', () => {
   expect(exerciseFor('parking', false)).toBe('auto-information')
   expect(exerciseFor('arrival', false)).toBe('auto-information')
   expect(exerciseFor('parking', true)).toBe('tour-de-piste')
-  expect(exerciseFor('arrival', true)).toBeUndefined()
+  expect(exerciseFor('arrival', true)).toBe('tour-de-piste')
 })

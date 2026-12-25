@@ -32,6 +32,14 @@ const OVER_FIELD_M = 2500
 const NEAR_ZONE_S = SOON_S
 /** A pilot calls a reporting point from that far, and has as much again to say it. */
 const AROUND_POINT_M = 1.5 * NM_TO_M
+/** The tower has to answer before the point, which is on the limit of the zone: the pilot calls a little sooner. */
+const CALLS_TOWER_M = 2.2 * NM_TO_M
+/** Without an answer, a tight circle from there stays out of the zone. */
+const TURNS_BACK_M = 0.8 * NM_TO_M
+/** The same at the speed of an arrival, before the pilot slows down. */
+const WAITS_M = 3 * NM_TO_M
+/** From there, the aircraft is on the downwind leg, or about to be. */
+const NEAR_LEG_M = 0.6 * NM_TO_M
 const LONG_FINAL_M = 5 * NM_TO_M
 
 /** Is the aircraft flying this leg, give or take a few degrees? Angle seen from the runway heading. */
@@ -252,7 +260,12 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'inbound':
       return !state.onGround && fromField(s, state).offDeg < JOINING_DEG
     case 'nearPoint':
-      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= -AROUND_POINT_M
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (s.gate ? -CALLS_TOWER_M : -AROUND_POINT_M)
+    case 'pointAhead':
+    case 'atPoint':
+      // A circle is the way to wait there. Once it is over, the aircraft comes to that place as it did the first time.
+      if (orders.lateral.mode === 'fullTurn') return state.turning?.sinceT === orders.lateral.sinceT && !isTurning(state)
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (event === 'atPoint' ? -TURNS_BACK_M : -WAITS_M)
     case 'nearField': {
       // The reporting points are closer than that: the aircraft first passes the one it goes to.
       const ahead = pointAhead(s, state, orders)
@@ -273,7 +286,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return toDescent <= 0
     case 'downwindEntry':
       if (orders.lateral.mode === 'orbit') return atEntry(s, state, orders.lateral)
-      return onLeg(s, state, 180, JOINING_DEG) && out > s.spacingM / 2
+      // From a reporting point, the aircraft may fly that way well before it is there.
+      return onLeg(s, state, 180, JOINING_DEG) && out > s.spacingM / 2 && (!s.gate || out < s.spacingM + NEAR_LEG_M)
     case 'nearBaseEntry':
     case 'baseEntry':
       return onLeg(s, state, 270, JOINING_DEG) && along < -s.spacingM / 2 && out <= s.spacingM + (event === 'baseEntry' ? 0 : soonM(state))

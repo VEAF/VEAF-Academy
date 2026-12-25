@@ -17,7 +17,7 @@ const messageOf = (stepId: string, nth = 0) => {
   return lines.flatMap((x, i) => (x.stepIndex === step && x.who === 'pilot' ? [i] : []))[nth]!
 }
 const right = (index: number) => rightMessage(s, pilotLine(s, index))
-const wrong = (index: number) => sentences(s, pilotLine(s, index))[1]!
+const wrong = (index: number) => sentences(s, pilotLine(s, index)).find((x) => x.problems)!
 
 /** Lets time go by, each sentence lasting four seconds, until something is true or the exercise ends. */
 function wait(session: LiveSession, until: (x: LiveSession) => boolean): LiveSession {
@@ -43,8 +43,10 @@ describe('a circuit without a mistake', () => {
   it('ends at the parking, every message passed', () => {
     expect(end.phase).toBe('finished')
     expect(end.faults).toEqual([])
-    expect(results(s, end)).toHaveLength(14)
-    expect(end.log.map((x) => x.line)).toEqual(lines.map((_, i) => i))
+    expect(results(s, end)).toHaveLength(15)
+    // Every message of a circuit, in order: nothing about the way out of the zone.
+    expect(end.log.map((x) => x.line)).toEqual(end.log.map((x) => x.line).toSorted((a, b) => a - b))
+    expect(end.log.map((x) => x.text).join()).not.toMatch(/OQIZO|sortie/)
   })
   it('flies the same path as the step-by-step mode', () => {
     const track = (trail: LiveSession['trail']) => trail.at(-1)!.distance
@@ -60,10 +62,9 @@ describe('a circuit without a mistake', () => {
     })
   })
   it('leaves room to answer: each exchange can end before the next one, even at the last moment', () => {
-    for (const [index, x] of lines.entries()) {
-      if (x.who !== 'pilot') continue
+    for (const index of results(s, end).map((x) => x.line!)) {
       // This message at the very end of its window, the others on time.
-      let session = wait(due(index), (y) => y.late)
+      let session = wait(due(index), (y) => y.faults.length > 0)
       expect(session.faults).toHaveLength(1)
       const lastT = session.flight.t - 0.5
       session = wait(due(index), (y) => y.flight.t >= lastT)
@@ -106,7 +107,7 @@ describe('the windows', () => {
   it('gives twelve seconds to answer the tower', () => {
     const answer = messageOf('crosswind')
     const session = due(answer)
-    const late = wait(session, (x) => x.late)
+    const late = wait(session, (x) => x.faults.length > 0)
     expect(late.flight.t - session.flight.t).toBeCloseTo(12, 0)
     expect(late.log.find((x) => x.t === late.faults[0]!.backToT)!.who).toBe('tower')
   })
@@ -208,7 +209,7 @@ describe('at the parking', () => {
     const end = flyLiveOn(s, session)
     expect(end.faults).toEqual([])
     expect(results(s, end).map((x) => x.line)).not.toContain(request)
-    expect(results(s, end)).toHaveLength(13)
+    expect(results(s, end)).toHaveLength(14)
   })
   it('hides the weather until the tower gives it', () => {
     const before = due(request)
@@ -411,7 +412,7 @@ describe('the film', () => {
     expect(whole.at(-1)!.session.phase).toBe('finished')
     const where = places(whole)
     where.slice(1).forEach((place, i) => expect(place).toBeGreaterThan(where[i]!))
-    expect(where.at(-1)).toBe(s.exercise.steps.length)
+    expect(where.at(-1)).toBe(whole.at(-1)!.session.route.length)
     const jumped = liveFilm.resumeFrom(whole, whole.findIndex((m) => m.session.lineIndex === base))
     const outcomes = results(s, jumped.at(-1)!.session).map((x) => x.outcome)
     expect(outcomes).toContain('skipped')

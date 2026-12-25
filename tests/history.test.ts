@@ -46,7 +46,7 @@ describe('the film of an exercise', () => {
 
   it('never goes back on the bar, and ends at its end', () => {
     expect(where[0]).toBe(0)
-    expect(where.at(-1)).toBe(s.exercise.steps.length)
+    expect(where.at(-1)).toBe(film.at(-1)!.session.route.length)
     where.slice(1).forEach((place, i) => expect(place).toBeGreaterThan(where[i]!))
   })
 
@@ -57,14 +57,14 @@ describe('the film of an exercise', () => {
 
   it('finds a moment from its place, and the decision of each step', () => {
     where.forEach((place, i) => expect(momentAt(where, place)).toBe(i))
-    s.exercise.steps.forEach((_, i) => {
+    film.at(-1)!.session.route.forEach((_, i) => {
       const { session } = film[decisionOf(film, i)!]!
       expect([session.stepIndex, session.phase]).toEqual([i, 'decision'])
     })
   })
 
   it('begins each step at its decision: the take-off is not yet the crosswind leg', () => {
-    s.exercise.steps.forEach((_, i) => expect(where[decisionOf(film, i)!]).toBe(i))
+    film.at(-1)!.session.route.forEach((_, i) => expect(where[decisionOf(film, i)!]).toBe(i))
   })
 })
 

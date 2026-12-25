@@ -5,7 +5,7 @@
  */
 import type { Direction, OrderData } from '../data/schema'
 import { headingForTrack, step as fly, turnRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
-import { fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
+import { clamp, fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
 import type { Named } from './chart'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
 
@@ -54,6 +54,8 @@ const EARLY_S = 5
 const THERE_FT = 50
 /** Wings almost level: on the leg. */
 const LEVEL_DEG = 10
+/** To meet the downwind leg from its side: this much along the leg for each metre towards it. */
+const STEEPEST_ENTRY = 0.4
 /** Around the place where the pilot waits: a little wider than the tightest turn, for the wind. */
 const WAITING_ROOM = 1.2
 /** Rolling out of the wide turn. */
@@ -172,10 +174,10 @@ export const usualPoint = ({ chart, airfield, runway }: Scenario, ways: 'entries
 /** The way through this reporting point. `named`: the one the pilot announced. Another one, or nothing: the first one that serves the runway. */
 function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'exitPoint', named?: string): Point[] {
   const { chart, zone, airfield } = s
-  const routes = airfield.visualRoutes?.[place === 'entryPoint' ? 'entries' : 'exits'].value
-  if (!chart || !zone || !routes) throw new Error(`${airfield.id} has no reporting points`)
+  const routes = airfield.visualRoutes?.[place === 'entryPoint' ? 'entries' : 'exits'].value ?? []
+  if (!chart || !zone) throw new Error(`${airfield.id} has no reporting points`)
   const here = { x: state.x, y: state.y }
-  const point = chart.points.find((x) => x.name === named) ?? usualPoint(s, place === 'entryPoint' ? 'entries' : 'exits')!
+  const point = s.gate ?? chart.points.find((x) => x.name === named) ?? usualPoint(s, place === 'entryPoint' ? 'entries' : 'exits')!
   if (place === 'entryPoint') return [...aroundZone(zone.corners, here, point), besideField(s, point)]
   // As on the chart: along the runway line, then the course to the point. The aircraft may already be past that corner.
   const turn = chart.exits[routes.findIndex((r) => r.point === point.name && r.runway === s.runway)]?.points[1]
@@ -346,6 +348,13 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
   const here = { x: state.x, y: state.y }
   const wide = s.spacingM + OUTSIDE_M
   switch (place) {
+    case 'downwind': {
+      const start = s.runwayLengthM + ENTRY_PAST_M
+      const leg = [at(s, start, s.spacingM), at(s, -OUTSIDE_M, s.spacingM)]
+      // From behind the beginning of the leg: along it first, far enough to turn back.
+      const beside = s.spacingM + 2 * WAITING_ROOM * turnRadius(phaseOf(s, 'downwind').speedKt, s.world.performance.bankDeg)
+      return along - start > (out - s.spacingM) * STEEPEST_ENTRY ? [here, ...leg] : [here, at(s, start, beside), ...leg]
+    }
     case 'entryPoint':
     case 'exitPoint':
       return wayThrough(s, state, place, named)
@@ -396,14 +405,20 @@ export function wideTurnFt(s: Scenario, state: FlightState): number {
 export const aboveCircuitFt = (s: Scenario, ft: number): number =>
   s.points ? Math.min(s.patternAltitudeFt + ft, s.transitMaxFt ?? Infinity) : s.patternAltitudeFt + ft
 
+/** Further than that, « au nord » would not be true any more. */
+const MOST_LEAN_DEG = 40
+
 /** On the way to the airfield, coming from there. */
 export function arrivalState(s: Scenario): FlightState {
   const { cruiseFt, points, ...arrival } = s.exercise.arrival!.value
   const startNm = s.points ? points!.startNm : arrival.startNm
   const { speedKt, flapsDeg, gearDown, speedBrake } = phaseOf(s, 'arrival')
-  const deg = bearings[s.from]
+  // With a tower: from the side of the reporting point, so that the way there does not follow the limit of the zone.
+  const field = fieldOf(s)
+  const lean = s.gate ? turnTo(bearings[s.from], (Math.atan2(s.gate.x - field.x, s.gate.y - field.y) * 180) / Math.PI) : 0
+  const deg = bearings[s.from] + clamp(lean, -MOST_LEAN_DEG, MOST_LEAN_DEG)
   return {
-    ...fromAxis({ ...fieldOf(s), deg }, startNm * NM_TO_M, 0),
+    ...fromAxis({ ...field, deg }, startNm * NM_TO_M, 0),
     t: 0, altitudeFt: aboveCircuitFt(s, cruiseFt), headingDeg: norm360(deg + 180), speedKt, verticalFpm: 0, flapsDeg, gearDown, speedBrake, onGround: false,
   }
 }

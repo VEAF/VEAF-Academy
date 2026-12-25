@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { aircraft, airfields, exercises, exerciseTexts, maps } from '../src/data'
 import type { Aircraft, Airfield, Exercise } from '../src/data/schema'
 import { flyPerfectly } from '../src/exercise/reference'
+import { stepAt } from '../src/exercise/route'
 import { buildScenario, inCircuit, loadScenario, type Scenario } from '../src/exercise/scenario'
 import {
   backToDecision, chooseAction, currentLine, leaveRadio, messageMissed, messagePassed, shuffled, skipAhead, startSession, tick, type Session,
@@ -16,24 +17,24 @@ function correctId(sc: Scenario, session: Session) {
 }
 
 /** The session at the decision of this step. */
-function at(stepId: string, sc = s): Session {
+function at(stepId: string, sc = s, says?: string): Session {
   let found: Session | undefined
   flyPerfectly(sc, (session) => {
-    if (sc.exercise.steps[session.stepIndex]!.id === stepId) found = session
-  })
+    if (stepAt(sc, session.route, session.stepIndex).id === stepId) found = session
+  }, says)
   return found!
 }
 
 /** Flies a wrong option. Returns the session, and every warning seen on the way. */
-function mistake(stepId: string, optionId: string) {
-  const before = at(stepId)
-  let session = chooseAction(s, before, optionId)
+function mistake(stepId: string, optionId: string, sc = s, says?: string) {
+  const before = at(stepId, sc, says)
+  let session = chooseAction(sc, before, optionId)
   const seen = new Set<Warning>()
   while (session.phase === 'consequence') {
-    session = tick(s, session)
-    warnings(session.flight, s.world.performance).forEach((w) => seen.add(w))
+    session = tick(sc, session)
+    warnings(session.flight, sc.world.performance).forEach((w) => seen.add(w))
   }
-  return { before, after: session, seen, where: inCircuit(s, session.flight) }
+  return { before, after: session, seen, where: inCircuit(sc, session.flight) }
 }
 
 describe('a perfect circuit', () => {
@@ -80,9 +81,17 @@ describe('a perfect circuit', () => {
 
 describe('mistakes', () => {
   it('flies every wrong option, explains it, and comes back to the same place', () => {
+    const arrival = (waits: boolean) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', waits })
+    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point']] as const
+    const flown = flights.map(([sc, says]) => {
+      const steps = new Set<string>()
+      flyPerfectly(sc, (x) => steps.add(stepAt(sc, x.route, x.stepIndex).id), says)
+      return steps
+    })
     for (const step of s.exercise.steps) {
+      const [sc, says] = flights[flown.findIndex((x) => x.has(step.id))]!
       for (const option of step.options.filter((o) => !o.correct)) {
-        const { before, after } = mistake(step.id, option.id)
+        const { before, after } = mistake(step.id, option.id, sc, says)
         expect(after.phase, `${step.id}/${option.id}`).toBe('correction')
         expect(after.flight, `${step.id}/${option.id}`).not.toEqual(before.flight)
         const back = backToDecision(after)
@@ -90,7 +99,7 @@ describe('mistakes', () => {
         expect(back.orders).toEqual(before.orders)
         expect(back.trail).toEqual(before.trail)
         expect(back.phase).toBe('decision')
-        expect(back.scores).toEqual([{ step: back.stepIndex, lap: 1, actionErrors: 1, radioErrors: 0 }])
+        expect(back.scores).toEqual([{ step: back.route[back.stepIndex], lap: 1, actionErrors: 1, radioErrors: 0 }])
       }
     }
   })
@@ -130,7 +139,7 @@ describe('radio', () => {
     const two = messagePassed(s, calling, null)
     expect(two.log.map((x) => x.text)).toEqual(['Kutaisi Tour, Archer, bonjour.', 'Archer, Kutaisi Tour, bonjour.'])
     const weather = 'Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, roulez point d\'attente piste 07, rappelez prêt.'
-    for (const told of [messagePassed(s, two), messagePassed(s, calling, 'taxi')]) {
+    for (const told of [messagePassed(s, two), messagePassed(s, calling, 'taxi:circuit')]) {
       expect(told.log.at(-1)!.text).toBe(weather)
       const end = messagePassed(s, told)
       expect(end.phase).toBe('radioDone')
@@ -173,7 +182,7 @@ describe('other data, same code', () => {
 
   it('flies another airfield: Batumi, runway 13, circuit on the right', () => {
     const wind = { ...exercises[ID]!.wind!, value: { fromDeg: 130, kt: 8 } }
-    const other = build({ ...exercises[ID]!, runway: '13', airfield: 'batumi', wind }, aircraft.a10c!, airfields.batumi!)
+    const other = build({ ...exercises[ID]!, runway: '13', airfield: 'batumi', wind, arrival: undefined }, aircraft.a10c!, airfields.batumi!)
     expect(other.circuitSign).toBe(1)
     expect(other.interpolate('{side}')).toBe('droite')
     expect(flyPerfectly(other).phase).toBe('finished')

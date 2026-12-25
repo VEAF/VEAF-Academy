@@ -1,6 +1,6 @@
 import type { OrderData } from '../data/schema'
 import { stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
-import { fromAxis, norm360, onAxis, turnTo, type Point } from '../sim/geo'
+import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { aboveCircuitFt, downwindLine, entryRoute, initialFpm, initialTime, initialTimeByZone, lateDescentT, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
 import { reached, slopeHeightFt } from './events'
 import { breakBankDeg, inCircuit, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
@@ -114,6 +114,22 @@ function fullTurn(s: Scenario, state: FlightState, before: Orders, towards: 'cir
   return { mode: 'fullTurn', centre: fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side), radius, turn: side === 1 ? 'right' : 'left', deg, sinceT: state.t }
 }
 
+/** Places looked at on a circle. */
+const CIRCLE_POINTS = 36
+/** A tight circle from here. On the side of the circuit, unless it goes further into the control zone. */
+function circleOutside(s: Scenario, state: FlightState): FullTurn {
+  const radius = TURN_ROOM * turnRadius(state.speedKt, TIGHT_DEG)
+  const deg = trackOf(state, s.world.wind)
+  const [best] = ([1, -1] as const)
+    .map((side) => {
+      const centre = fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side)
+      const points = Array.from({ length: CIRCLE_POINTS }, (_, i) => fromAxis({ ...centre, deg: (i * 360) / CIRCLE_POINTS }, radius, 0))
+      return { side, centre, within: points.filter((p) => s.zone && inside(s.zone.corners, p)).length, away: s.zone ? Math.hypot(centre.x, centre.y) : 0 }
+    })
+    .toSorted((a, b) => a.within - b.within || b.away - a.away)
+  return { mode: 'fullTurn', centre: best!.centre, radius, turn: best!.side === 1 ? 'right' : 'left', deg, sinceT: state.t }
+}
+
 /** On the runway line at the end of the last turn: that close to it, and to its direction. */
 const ON_LINE = { m: 60, deg: 5 }
 /** Nobody takes longer to turn. */
@@ -184,6 +200,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         return { ...before, bankDeg: TIGHT_DEG, toInitial: 'away', lateral: { mode: 'path', points: away, arriveT: initialTime(s, state, away, TIGHT_DEG) } }
       }
       const points = wayTo(s, state, order.place, intent)
+      // It may come from a tight circle, out of the zone.
+      if (s.gate) return { ...before, bankDeg: undefined, lateral: { mode: 'path', points } }
       if (order.timed && (order.place === 'base' || order.place === 'final')) {
         const orders: Orders = { ...before, lateral: { mode: 'path', points } }
         return { ...before, lateral: { mode: 'path', points, arriveT: joinTime(s, state, orders, order.place === 'base' ? 'baseEntry' : 'longFinal') } }
@@ -194,6 +212,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
     case 'fullTurn':
       return { ...before, bankDeg: undefined, lateral: fullTurn(s, state, before, order.towards) }
+    case 'waitOutside':
+      return { ...before, bankDeg: TIGHT_DEG, lateral: circleOutside(s, state) }
     case 'straightOn':
       return { ...before, lateral: { mode: 'track', deg: trackOf(state, s.world.wind) } }
     case 'break': {

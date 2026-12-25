@@ -15,15 +15,22 @@ const JUST_NOW_S = 2
 export function useFlightRadio(s: Scenario, now: () => { log: readonly Said[]; t: number } | undefined, fast: () => boolean = () => false) {
   const player = usePlayer({ clean: true })
   const play = (said: Said) => player.play([soundOf(s, said)])
+  /** Changes when the pilot moves in the film, or leaves: a voice must not start after its tone then. */
+  let hearing = 0
+  const stop = () => {
+    hearing++
+    player.stop()
+  }
   watch(
     () => now()?.log.findLast((x) => x.flight),
     async (said, before) => {
-      if (!said) return player.stop()
+      if (!said) return stop()
       if (said === before || now()!.t - said.t > JUST_NOW_S) return
+      const mine = ++hearing
       await player.beep('flight')
-      if (player.voices.value && !fast()) void play(said)
+      if (mine === hearing && player.voices.value && !fast()) void play(said)
     },
   )
-  onBeforeUnmount(player.stop)
+  onBeforeUnmount(stop)
   return { play }
 }

@@ -1,9 +1,9 @@
 import type { OrderData } from '../data/schema'
-import { stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
+import { headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, downwindLine, entryRoute, initialFpm, initialTime, initialTimeByZone, lateDescentT, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
-import { reached, slopeHeightFt } from './events'
-import { breakBankDeg, inCircuit, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
+import { aboveCircuitFt, at, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
+import { reached } from './events'
+import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
   const parked: Orders = {
@@ -91,6 +91,40 @@ export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData,
   return { mode: 'path', points: to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd] }
 }
 
+// --- A flight that takes off -----------------------------------------------------------------------
+
+type Path = Extract<Orders['lateral'], { mode: 'path' }>
+const departure = (s: Scenario) => s.exercise.formationTakeoff!.value
+
+/** To the holding point, one behind the other, the leader first. Each one then turns away from who is behind it: the blast goes away from the runway. */
+export function queuePath(s: Scenario, state: FlightState, n: number): Path {
+  const { at, holdingTurn } = places(s)
+  const { taxiwayM } = s.exercise.ground!.value
+  const { along } = onAxis(s.world.runway, state)
+  const back = (n - 1) * QUEUE_M
+  const left = taxiwayM - HOLDING_POINT_M - back
+  // Four aircraft: the last one is still on the taxiway, as far from the one before as the others.
+  const end = left < 0 ? [at(HOLDING_ALONG_M + Math.sqrt(QUEUE_M ** 2 - (left + QUEUE_M) ** 2), taxiwayM)] : [holdingTurn, at(HOLDING_ALONG_M, HOLDING_POINT_M + back)]
+  return { mode: 'path', points: [{ x: state.x, y: state.y }, at(along, taxiwayM), ...end], standDeg: norm360(s.world.runway.deg - s.apronSign * (90 - departure(s).queueDeg)) }
+}
+
+/** On the runway, the last one stops this far from the threshold. */
+const LAST_LINES_UP_M = 110
+export const LINE_UP_KT = 15
+/** One on the left, one on the right: nobody is right behind the one before. */
+export const takeoffLine = (s: Scenario, n: number) => halfOfRunway(s, n % 2 ? 'leader' : 'wingman')
+
+/** From the holding point to its place on the runway, the leader in front. */
+export function lineUpPath(s: Scenario, state: FlightState, n: number): Path {
+  const { axis } = takeoffLine(s, n)
+  const { along } = onAxis(s.world.runway, state)
+  const stop = LAST_LINES_UP_M + (s.wingmen + 1 - n) * departure(s).gapM
+  const here = { x: state.x, y: state.y }
+  // The last one of four joins the exit first.
+  const turn = Math.abs(along - HOLDING_ALONG_M) > 5 ? [places(s).holdingTurn] : []
+  return { mode: 'path', points: [here, ...turn, fromAxis(axis, HOLDING_ALONG_M, 0), fromAxis(axis, stop, 0)] }
+}
+
 /** On its way back to the initial point, above the circuit: nobody follows this aircraft to the runway. */
 export const isComingBack = ({ toInitial }: Orders): boolean => toInitial === 'back'
 /** The aircraft needs this much room to turn into an exit. */
@@ -137,6 +171,76 @@ function lastTurn(s: Scenario, state: FlightState, before: Orders): Orders {
   return { ...turned, vertical: { mode: 'altitude', ft, fpm: Math.max((60 * (state.altitudeFt - ft)) / (now.t - state.t - EASE_S), 0) } }
 }
 
+type Way = Extract<Orders['lateral'], { mode: 'path' }>
+/** Where the way of the chart is too short for a stable final, it meets the runway line further, by such steps. */
+const LONGER_M = 500
+const LONGEST_FINAL_M = 12_000
+/** How far ahead the pilot looks on this way, in radii of a turn: far, the turns are wide and cut the corners. */
+const LOOKS_AHEAD = [1, 1.5, 2, 3, 4]
+/** More than that, from the point to the final, is a detour: another way may be shorter. */
+const FEW_DEG = 180
+/** On the final: that close to the runway line, and to its direction. */
+const ON_FINAL = { m: 60, deg: 4 }
+
+/**
+ * From a reporting point to the final, along the way of the chart, or a little wider if the final would not be stable, or if
+ * the aircraft would turn too much. Nothing: it does not come from a point that serves this runway.
+ */
+function finalRoute(s: Scenario, state: FlightState, orders: Orders): Way | undefined {
+  const ahead = pointAhead(s, state, orders)
+  const turn = entryTurn(s, state, orders)
+  if (!ahead || !turn) return undefined
+  const { x, y } = ahead.point
+  const from = [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }]
+  const radius = turnRadius(phaseOf(s, 'downwind').speedKt, s.world.performance.bankDeg)
+  let best: { way: Way; turnedDeg: number } | undefined
+  const course = ahead.pastM < 0 ? (Math.atan2(x - state.x, y - state.y) * 180) / Math.PI : state.headingDeg
+  // An aircraft that has to turn back at the point does it at once, on one side: it would cross the way of the chart otherwise.
+  const sides = [[], ...[2, -2].map((n) => [fromAxis({ x, y, deg: course }, 0, n * radius)])]
+  for (const aside of sides) for (let { along } = inCircuit(s, turn); along >= -LONGEST_FINAL_M; along -= aside.length ? 2 * LONGER_M : LONGER_M) {
+    for (const far of LOOKS_AHEAD) {
+      const way: Way = { mode: 'path', toFinal: true, points: [...from, ...aside, at(s, along, 0), at(s, 0, 0)], aheadM: far * radius }
+      const turnedDeg = settles(s, state, { ...orders, lateral: way }, best?.turnedDeg)
+      if (turnedDeg === undefined) continue
+      best = { way, turnedDeg }
+      if (turnedDeg < FEW_DEG) return way
+    }
+  }
+  return best?.way ?? { mode: 'path', toFinal: true, points: [...from, at(s, -LONGEST_FINAL_M, 0), at(s, 0, 0)] }
+}
+
+/**
+ * On this way, is the aircraft stable on the final, slow enough and at the height of the circuit, before it meets the slope? The
+ * degrees it turns until then. Nothing: it is not, or it turns at least `most`.
+ */
+function settles(s: Scenario, state: FlightState, orders: Orders, most = Infinity): number | undefined {
+  const { speedKt } = phaseOf(s, 'approach')
+  let leavesT: number | undefined
+  let joined = false
+  let turnedDeg = 0
+  for (let now = state, last = state; now.t < state.t + LONGEST_S; last = now, now = fly(now, orders, s.world)) {
+    turnedDeg += Math.abs(turnTo(last.headingDeg, now.headingDeg))
+    if (turnedDeg >= most) return undefined
+    if (leavesT === undefined && reached(s, now, orders, 'nearField')) {
+      leavesT = now.t
+      orders = { ...orders, speedKt }
+    }
+    if (leavesT === undefined) continue
+    if (!joined && reached(s, now, orders, 'longFinal')) {
+      // The flaps wait for this speed.
+      if (now.speedKt > speedKt + 1) return undefined
+      joined = true
+      orders = { ...orders, lateral: legOrder(s, 'final') }
+    }
+    const { along, out } = inCircuit(s, now)
+    // Still before the place where the slope is as high as the circuit, or on the way to the runway line.
+    if (slopeHeightFt(along) > s.patternAltitudeFt - s.world.elevationFt || (!joined && Math.abs(out) > ON_FINAL.m)) continue
+    const off = Math.abs(turnTo(now.headingDeg, headingForTrack(s.world.runway.deg, now.speedKt, s.world.wind)))
+    return joined && Math.abs(out) < ON_FINAL.m && off < ON_FINAL.deg && lateDescentT(s, now, now.altitudeFt, now.t) >= leavesT ? turnedDeg : undefined
+  }
+  return undefined
+}
+
 /** Nobody takes longer to get to the base leg or to the final. */
 const JOIN_S = 900
 /** The second when this way brings the aircraft there. */
@@ -152,15 +256,18 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'hold':
       return { ...before, power: 'speed', speedKt: 0 }
     case 'taxi':
-      return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: taxiPath(s, state, order.to) }
+      return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: isDeparting(s) && order.to === 'holdingPoint' ? queuePath(s, state, 1) : taxiPath(s, state, order.to) }
+    case 'runUp':
+      return { ...before, power: 'speed', speedKt: 0, runUp: true }
     case 'lineUp':
+      if (isDeparting(s)) return { ...before, power: 'speed', speedKt: LINE_UP_KT, lateral: lineUpPath(s, state, 1) }
       return { ...before, power: 'speed', speedKt: 6, lateral: legOrder(s, 'upwind') }
     case 'takeoff':
       return {
         ...before,
         power: 'takeoff',
         speedBrake: 0,
-        lateral: legOrder(s, 'upwind'),
+        lateral: isDeparting(s) ? takeoffLine(s, 1) : legOrder(s, 'upwind'),
         rotateKt: p.rotateKt * (order.rotateFactor ?? 1),
         speedKt: phaseOf(s, 'climb').speedKt,
         vertical: { mode: 'altitude', ft: s.patternAltitudeFt, fpm: p.climbFpm },
@@ -170,6 +277,10 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'leg':
       return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
     case 'followEntry': {
+      if (order.to === 'final') {
+        if (before.lateral.mode === 'path' && before.lateral.toFinal) return before
+        return { ...before, lateral: finalRoute(s, state, before) ?? before.lateral }
+      }
       if (before.toInitial === 'entry') return before
       const lateral = entryRoute(s, state, before)
       if (!lateral) return before
@@ -183,10 +294,12 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         const away = wayAway(s, state)
         return { ...before, bankDeg: TIGHT_DEG, toInitial: 'away', lateral: { mode: 'path', points: away, arriveT: initialTime(s, state, away, TIGHT_DEG) } }
       }
-      const points = wayTo(s, state, order.place, intent)
+      // Already on the way of the chart.
+      const onFinal = order.place === 'final' && before.lateral.mode === 'path' && before.lateral.toFinal ? before.lateral : undefined
+      const points = onFinal?.points ?? wayTo(s, state, order.place, intent)
       if (order.timed && (order.place === 'base' || order.place === 'final')) {
-        const orders: Orders = { ...before, lateral: { mode: 'path', points } }
-        return { ...before, lateral: { mode: 'path', points, arriveT: joinTime(s, state, orders, order.place === 'base' ? 'baseEntry' : 'longFinal') } }
+        const orders: Orders = { ...before, lateral: { ...onFinal, mode: 'path', points } }
+        return { ...before, lateral: { ...onFinal, mode: 'path', points, arriveT: joinTime(s, state, orders, order.place === 'base' ? 'baseEntry' : 'longFinal') } }
       }
       return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: order.descentFpm ? initialTimeByZone(s, state, points, order.descentFpm) : initialTime(s, state, points), descentFpm: order.descentFpm }) } }
     }

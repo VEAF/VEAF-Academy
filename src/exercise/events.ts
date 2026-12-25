@@ -1,7 +1,7 @@
 import type { EventName, ExerciseStep } from '../data/schema'
-import { AIR_KT_S, BRAKE_KT_S, flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
-import { onAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
-import { atInitial, atInitialDescent, atEntry, fromField, INITIAL_ASIDE_M, pointAhead } from './arrival'
+import { AIR_KT_S, BRAKE_KT_S, flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { onAxis, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
+import { AROUND_POINT_M, atInitial, atInitialDescent, atEntry, fromField, INITIAL_ASIDE_M, pointAhead, slopeHeightFt } from './arrival'
 import { crosswindM, TURNS_BELOW_FT } from './crosswind'
 import { inCircuit, phaseOf, places, turnsAtM, type Scenario } from './scenario'
 
@@ -11,10 +11,6 @@ const JOINING_DEG = 30
 const CALLING_DEG = 10
 /** On the final, the aircraft comes down only once it is closer to its heading. */
 const LANDING_DEG = 15
-/** The usual slope of a final. */
-const SLOPE_DEG = 3
-/** Height of that slope at this place, `along` the runway from its threshold. */
-export const slopeHeightFt = (along: number) => ((TOUCHDOWN_M - along) * Math.tan((SLOPE_DEG * Math.PI) / 180)) / FT_TO_M
 /** Out of the downwind leg by that much: the turn to the base leg has begun. */
 const TURNING_DEG = 15
 /** A break or a last turn is called while reaching it. */
@@ -30,8 +26,6 @@ const SOON_S = 15
 const OVER_FIELD_M = 2500
 /** A pilot who leaves calls while reaching the limit of the control zone. */
 const NEAR_ZONE_S = SOON_S
-/** A pilot calls a reporting point from that far, and has as much again to say it. */
-const AROUND_POINT_M = 1.5 * NM_TO_M
 const LONG_FINAL_M = 5 * NM_TO_M
 
 /** Is the aircraft flying this leg, give or take a few degrees? Angle seen from the runway heading. */
@@ -297,6 +291,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'nearLastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'flightClear':
+    case 'flightReady':
+    case 'flightAirborne':
       throw new Error('One aircraft does not tell for a whole flight: see `happened`')
   }
 }

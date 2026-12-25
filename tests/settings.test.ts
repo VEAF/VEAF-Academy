@@ -7,7 +7,7 @@ describe('saved settings', () => {
   const mine = {
     ...defaultSettings(),
     callsign: { name: 'Ninja' }, aircraft: { 'auto-information': 'a10c' }, voices: false, beep: true, radioEffect: false,
-    slips: false, keys: { ...defaultKeys, talk: 'n', undo: 'delete' },
+    keys: { ...defaultKeys, talk: 'n', undo: 'delete' },
   }
 
   it('are read back as they were', () => {

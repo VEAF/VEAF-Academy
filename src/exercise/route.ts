@@ -13,12 +13,13 @@ export type Route = readonly number[]
 /** Nobody flies that many steps. Beyond that, the data go round in circles. */
 const LONGEST = 1000
 
-const indexOf = (s: Scenario, named: string) => {
+const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
   const id = (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
   const index = s.exercise.steps.findIndex((x) => x.id === id)
   if (index < 0) throw new Error(`No step ${id}`)
-  return index
+  const { runUpOnly, next } = s.exercise.steps[index]!
+  return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index
 }
 
 export function stepAt(s: Scenario, route: Route, stepIndex: number) {
@@ -81,11 +82,11 @@ export const insteadOf = (s: Scenario, route: Route, named: string): Route => [.
 
 /** The step that follows this one. Nothing: the exercise is over. `before`: the steps already gone through. */
 export function stepAfter(s: Scenario, step: number, intent?: string, before: Route = []): number | undefined {
-  const { next, ends, comeBack } = s.exercise.steps[step]!
+  const { id, next, ends, comeBack } = s.exercise.steps[step]!
   if (ends || comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
-  if (typeof next === 'string') return indexOf(s, next)
-  return indexOf(s, next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
+  const named = typeof next === 'string' ? next : (next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
+  return indexOf(s, (s.wingmen && s.exercise.flights?.value.insteadAfter?.[id]?.[named]) || named)
 }
 
 /** What happens when the pilot announces nothing. If that would be wrong today: the first thing that is right. */

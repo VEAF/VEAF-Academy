@@ -2,7 +2,7 @@
 import { useSettings } from '../settings/useSettings'
 import { ui } from '../ui'
 
-/** `beep`: where it can be heard, in place of the voice of another aircraft in a fast flight. */
+/** `beep`: where it can be heard, in place of the voice of another aircraft in a fast flight, or before a message on the frequency of the flight. */
 defineProps<{ beep?: boolean }>()
 const settings = useSettings()
 </script>

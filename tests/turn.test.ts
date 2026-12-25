@@ -47,9 +47,9 @@ const ALL = ['07', '25'].flatMap((runway) => [0, 1, 2].flatMap((call) => [15, 35
 const STARTS: Partial<Flight>[] = [{}, { start: 'arrival', from: 'south' }]
 
 describe('the place in the circuit', () => {
-  it('says who really lands first, when they are on the same leg or on the next one, for the pilot and for the other one', () => {
+  it.each(['07', '25'])('runway %s: says who really lands first, when they are on the same leg or on the next one, for the pilot and for the other one', (inUse) => {
     const seen = { pilotBehind: 0, pilotAhead: 0, otherBehind: 0, otherAhead: 0 }
-    for (const [runway, call, before] of ALL) for (const start of STARTS) {
+    for (const [runway, call, before] of ALL.filter(([x]) => x === inUse)) for (const start of STARTS) {
       const s = flight(runway, call, start, before)
       const mine: { t: number; onGround: boolean }[] = []
       const theirs: { t: number; onGround: boolean }[] = []

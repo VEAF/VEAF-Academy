@@ -10,6 +10,8 @@ import { format, ui } from '../ui'
 export interface Offer {
   sentences: Message[]
   labels: string[]
+  /** Labels for the end of the list: always right, so nothing to look for. */
+  last?: string[]
   compose: (parts: string[]) => Message
 }
 const props = defineProps<{
@@ -29,7 +31,10 @@ const emit = defineEmits<{ ready: [message: Message]; send: [message: Message]; 
 const chosen = defineModel<string[]>('chosen', { required: true })
 
 const phrases = computed(() => shuffled(props.offer.sentences, props.seed))
-const pool = computed(() => shuffled(props.offer.labels, props.seed))
+const pool = computed(() => {
+  const { labels, last = [] } = props.offer
+  return [...shuffled(labels.filter((x) => !last.includes(x)), props.seed), ...last]
+})
 
 const { keys } = useSettings()
 const root = ref<HTMLElement>()
@@ -100,7 +105,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           v-for="(label, i) in pool" :key="label" type="button" class="tag border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
           :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
         >
-          <kbd class="digit mr-2">{{ (i + 1) % 10 }}</kbd>{{ label }}
+          <kbd v-if="i < 10" class="digit mr-2">{{ (i + 1) % 10 }}</kbd>{{ label }}
         </button>
       </div>
       <!-- On a phone, just above the radio button: no need to scroll to send. -->

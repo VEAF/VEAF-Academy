@@ -151,7 +151,7 @@ describe('a break with somebody in the circuit', () => {
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
     const texts = x.log.map((l) => l.text)
-    const blank = texts.filter((t) => t === `Kobuleti, Archer, circuit blanc, je rappelle à l'initial ${of[0]}.`).length
+    const blank = texts.filter((t) => t === `Kobuleti, Archer, circuit blanc, on rappelle à l'initial ${of[0]}.`).length
     expect(blank).toBeLessThan(2)
     expect(texts.filter((t) => t.includes(`Archer, initial ${of[0]}, pour un break`))).toHaveLength(1 + blank)
     around += blank

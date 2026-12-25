@@ -15,14 +15,16 @@ import { lessons } from './data'
 import type { Lesson } from './data/schema'
 import { lessonScenario, lessonSeen, lessonsOf, type LessonPlace } from './exercise/lesson'
 import { exerciseFor, exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
-import { useSettings } from './settings/useSettings'
+import { slipsBefore, useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
 const settings = useSettings()
 const mode = useStored('mode', ['lesson', 'steps', 'live'])
+/** The others may make mistakes at the radio, in real time. */
+const slips = useStored('slips', ['on', 'off'], slipsBefore)
 const lessonId = useStored('lesson', exerciseIds.flatMap(lessonsOf).map((x) => x.id) as [string, ...string[]])
 const lesson = computed(() => lessons[lessonId.value]!)
-const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, slips: settings.slips })
+const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, slips: slips.value === 'on' })
 const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
 /** What the pilot asks for. */
 const from = useStored('start', ['parking', 'arrival'])
@@ -36,14 +38,16 @@ const exercise = computed(() => {
   return id
 })
 /** The engine draws nothing by itself: the weather of each flight is drawn here. */
-const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: settings.slips && mode.value === 'live', points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), ...chosen(exercise.value) })
+const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: slips.value === 'on' && mode.value === 'live', points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), together: takeoff.value === 'together', ...chosen(exercise.value) })
 const direction = useStored('from', ['any', 'north', 'east', 'south', 'west'])
 const traffic = useStored('traffic', ['any', 'some', 'none'])
 const points = useStored('points', ['off', 'on'])
 const wingmen = useStored('wingmen', ['0', '1', '3'])
+const takeoff = useStored('takeoff', ['apart', 'together'])
 const scenario = shallowRef(draw())
 // The mode too: after a lesson, the scenario is the one of the lesson.
 watch([exercise, mode, () => settings.callsign, () => settings.aircraft], () => (scenario.value = draw()), { deep: true })
+const hasWingmen = computed(() => wingmenOf(scenario.value.exercise, scenario.value.aircraft).length > 0)
 const summaryOf = (id: string | undefined) => {
   if (!id) return undefined
   const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen(id) })
@@ -59,7 +63,7 @@ const reviews = ref(0)
 let openedFrom: { button: Element | null; y: number } | undefined
 function seeAgain(place: LessonPlace) {
   // The flight is over: the pilot may know everything about it.
-  const seen = lessonSeen(place.lesson, scenario.value, true, settings.slips)
+  const seen = lessonSeen(place.lesson, scenario.value, true, slips.value === 'on')
   review.value = { ...place, scenario: seen.scenario, example: exampleText(seen) }
   reviews.value++
 }
@@ -144,9 +148,9 @@ function leave() {
         <div class="md:row-span-3 xl:row-span-2"><ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" /></div>
         <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
         <template v-else>
-          <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" />
+          <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />
           <div v-if="scenario.exercise.arrival">
-            <FlightChoice v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :start="from" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
+            <FlightChoice v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips" :live="mode === 'live'" :start="from" :has-wingmen="hasWingmen" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
           </div>
           <div class="mb-5" :class="scenario.exercise.arrival && 'xl:col-span-2'">
             <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>

@@ -5,7 +5,7 @@
  * What may happen is drawn by the interface, in `Slips`. Everything here is a pure function of it and of the
  * flight, so the same past always gives the same mistake.
  */
-import { slipKinds, type OrderData, type SlipKind } from '../data/schema'
+import { slipKinds, type ExerciseStep, type OrderData, type SlipKind } from '../data/schema'
 import type { FlightState, Orders } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
@@ -283,9 +283,9 @@ function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
 }
 const LONG_CLIMB_M = 4 * NM_TO_M
 
-/** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
-export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
-  const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route)
+/** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. `announced`: see `giveWay`. */
+export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }>(s: Scenario, state: T, flight: FlightState, knows: boolean, announced?: ExerciseStep): T {
+  const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route, announced)
   if (way) {
     const { detour, says } = way
     return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }

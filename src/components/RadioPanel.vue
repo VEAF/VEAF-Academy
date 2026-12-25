@@ -29,11 +29,14 @@ const emit = defineEmits<{ missed: [text?: string]; passed: [heard: boolean, int
 
 const revealed = ref(false)
 const tried = ref<{ text: string; why: string; expected: string }[]>([])
+/** A sentence that is not wrong, but useless: why. */
+const advice = ref<{ text: string; why: string }>()
 watch(
   () => [props.line, props.mode],
   () => {
     revealed.value = false
     tried.value = []
+    advice.value = undefined
   },
 )
 
@@ -62,7 +65,9 @@ function sayAgain() {
   emit('missed')
 }
 function choose(message: Message) {
-  const { text, intent, turn, problems } = judged(props.scenario, props.line, props.flight, message)
+  const { text, intent, turn, problems, aside, advice: useless = '' } = judged(props.scenario, props.line, props.flight, message)
+  if (aside) return void (advice.value = { text, why: useless })
+  advice.value = undefined
   // Its own mistake first, then the place: the others have moved since the list appeared.
   const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return emit('passed', false, intent, text)
@@ -73,6 +78,7 @@ function choose(message: Message) {
 
 <template>
   <section>
+    <p v-if="line.flight" class="mb-2 inline-block rounded-sm border border-zone px-1 text-sm font-bold text-zone">{{ ui.talk.onFlight }}</p>
     <p class="mb-3">{{ scenario.interpolate(line.cue) }}</p>
     <div role="group" :aria-label="ui.mode" class="mb-4 grid grid-cols-2 rounded-md border border-ink p-0.5">
       <button
@@ -98,7 +104,7 @@ function choose(message: Message) {
         <p class="mb-1 font-bold">{{ ui.checkList }}</p>
         <ul class="mb-4 text-sm">
           <li v-for="e in here.elements" :key="e.role" class="flex flex-wrap gap-x-2 border-b border-line py-1.5">
-            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ ('spare' in e && e.spare) || ('optional' in e && e.optional) ? ` (${ui.optional})` : '' }}</span>
+            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional) ? ` (${ui.optional})` : '' }}</span>
           </li>
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>
@@ -117,12 +123,13 @@ function choose(message: Message) {
         <button
           v-for="p in phrases" :key="p.text" type="button" class="choice"
           :class="wasTried(p) && 'border-bad! bg-bad-pale! text-ink-soft line-through'"
-          :disabled="wasTried(p)" @click="choose(p)"
+          :disabled="wasTried(p) || advice?.text === p.text" @click="choose(p)"
         >
           {{ p.text }}
         </button>
       </div>
-      <p v-if="lastWrong" role="status" class="mt-3 border-l-4 border-bad bg-bad-pale px-3 py-2">
+      <p v-if="advice" role="status" class="mt-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice.why }}</p>
+      <p v-else-if="lastWrong" role="status" class="mt-3 border-l-4 border-bad bg-bad-pale px-3 py-2">
         <strong>{{ ui.notThatOne }}</strong> {{ lastWrong.why }}
         <span class="mt-1 block font-bold">{{ format(ui.faults.expected, { text: lastWrong.expected }) }}</span>
         <slot></slot>

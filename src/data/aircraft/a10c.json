@@ -38,6 +38,10 @@
     "value": 3000,
     "ref": { "source": "afman-a10c", "where": "§ 3.22.1 : 3 000 ft au minimum entre deux A-10C au toucher", "match": "exact" }
   },
+  "runUp": {
+    "value": true,
+    "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en patrouille, les jets font un run-up sur la piste avant de décoller. Un avion à hélice ne le fait pas." }
+  },
   "phases": {
     "takeoff": {
       "value": { "speedKt": 135, "flapsDeg": 7, "gearDown": true },

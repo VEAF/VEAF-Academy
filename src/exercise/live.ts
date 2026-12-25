@@ -4,7 +4,7 @@
  * The interface calls `tickLive` as time goes by, `speak` when the pilot sends a message, and `lineOver`
  * when a sentence has been heard.
  */
-import type { Call, EventName, Later, PilotLine, RadioLine } from '../data/schema'
+import type { Call, EventName, ExerciseStep, Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
@@ -16,7 +16,7 @@ import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
-import { flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, startWing, whyWait, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -39,6 +39,10 @@ export interface Message {
   problems?: Problems
   /** Right, but with something useless in it: why. */
   advice?: string
+  /** Useless, and not the message that is due: see `aside` in the data. */
+  aside?: true
+  /** Said on the frequency of the pilot's flight. Absent: on the common one. */
+  flight?: true
 }
 
 export interface Transmission {
@@ -56,6 +60,8 @@ export interface Transmission {
   t: number
   /** Said by the app, in a part of the exercise that the pilot skipped. */
   byApp?: true
+  /** On the frequency of the pilot's flight. It is never on air: nobody else hears it, and the pilot may talk over it. */
+  flight?: true
 }
 
 /**
@@ -88,6 +94,8 @@ export interface Fault {
   /** The mistake of the other aircraft that the pilot had to answer. */
   slip?: Slip
   message?: Message
+  /** Too early: who the leader of a flight still waits for. */
+  waits?: string
   /** Who had the place. */
   blocker?: Blocker
   /** The place that the message had to give then. */
@@ -179,6 +187,11 @@ export function script(s: Scenario, route: Route = wholeRoute(s, [firstStep(s)])
 export const wholeRouteOf = (s: Scenario, session: LiveSession): Route => wholeRoute(s, session.route, session)
 /** The same for its lines. The first ones are those of the steps gone through. */
 const wholeScript = (s: Scenario, session: LiveSession) => script(s, wholeRouteOf(s, session))
+/** The place of this message in the script of this flight. Nothing: it is over, or the pilot goes another way. */
+export function stillToSay(s: Scenario, session: LiveSession, id: LineId): number | undefined {
+  const index = wholeScript(s, session).findIndex((x) => sameLine(x.id, id))
+  return index >= session.lineIndex ? index : undefined
+}
 
 export function startLive(s: Scenario): LiveSession {
   const flight = startState(s)
@@ -259,14 +272,25 @@ export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit
   return seconds
 }
 
+/** The step of the last right message of the pilot. They may have passed it a little ahead of the step. */
+function lastSaid(s: Scenario, session: LiveSession): ExerciseStep | undefined {
+  const said = session.log.findLast((x) => x.who === 'pilot' && x.passed)
+  if (!said) return undefined
+  const line = script(s, session.route)[said.line] ?? wholeScript(s, session)[said.line]
+  return line && s.exercise.steps[line.id.step]
+}
+
 /** One step of the simulation. `fast`: the pilot is not listening, so no other aircraft begins a mistake. */
 export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
   const flight = fly(session.flight, session.orders, s.world)
   const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders })
-  const owed = says.length ? [...session.owed, ...says] : session.owed
-  const flown = { ...session, flight, wing, owed, trail: extendTrail(session.trail, session.flight, flight) }
-  return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route)), fast))
+  const common = says.filter((x) => !x.flight)
+  const owed = common.length ? [...session.owed, ...common] : session.owed
+  const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))
+  const log = between.length ? [...session.log, ...between] : session.log
+  const flown = { ...session, flight, wing, owed, log, trail: extendTrail(session.trail, session.flight, flight) }
+  return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route), lastSaid(s, session)), fast))
 }
 
 // --- The aircraft ----------------------------------------------------------------------------------
@@ -308,8 +332,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   const open = script(s, session.route)[session.lineIndex]
   const undecided = open?.who === 'pilot' && !open.line.optional && open.stepIndex === session.stepIndex && session.openSinceT !== undefined
   if (isFork(s, present) && undecided && !session.late && !session.onAir?.passed) return session
-  // The leader waits for the wingmen, then says that the runway is free.
-  if (step.radioAt === 'flightClear' && open?.stepIndex === session.stepIndex && !session.late) return session
+  // The leader waits for the wingmen, then says that the runway is free, or that everybody is off the ground.
+  if ((step.radioAt === 'flightClear' || step.radioAt === 'flightAirborne') && open?.stepIndex === session.stepIndex && !session.late) return session
   const after = stepAfter(s, present, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
@@ -344,7 +368,7 @@ const opened = (s: Scenario, session: LiveSession, x: ScriptLine, event: EventNa
 
 /** Is the aircraft arriving where this message is due, in the step before or in the same one? */
 const nearly = (s: Scenario, session: LiveSession, x: ScriptLine) =>
-  x.ahead !== undefined && (x.stepIndex === session.stepIndex + 1 || (x.stepIndex === session.stepIndex && session.ordered)) && reached(s, session.flight, session.orders, x.ahead)
+  x.ahead !== undefined && (x.stepIndex === session.stepIndex + 1 || (x.stepIndex === session.stepIndex && session.ordered)) && happened(s, session, x.ahead)
 
 /** Is this line left out, because of what the pilot has announced? */
 const leftOut = ({ intent }: Announced, { line }: ScriptLine) => line.unless !== undefined && line.unless === intent
@@ -358,7 +382,7 @@ function atTheEnd(s: Scenario, session: LiveSession): boolean {
   const step = session.route[session.stepIndex]!
   if (stepAfter(s, step, session.intent, session.route) !== undefined) return false
   if (stepBack(s, step) !== undefined) return true
-  return !s.exercise.endsAt || (wingDone(session.wing) && session.ordered && reached(s, session.flight, session.orders, s.exercise.endsAt))
+  return !s.exercise.endsAt || (session.ordered && flightDone(s, session))
 }
 
 /** Every message is passed: the pilot has nothing left to do but look at the aircraft. */
@@ -646,24 +670,33 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   if (session.phase !== 'flying' || !id) return session
   const { flight } = session
   const { t } = flight
-  // Two voices at the same time: nobody understands the message, and it may be sent again.
-  if (session.onAir?.who === 'other') {
+  const between = message.flight
+  // Two voices at the same time: nobody understands the message, and it may be sent again. Not on another frequency.
+  if (session.onAir?.who === 'other' && !between) {
     const fault: Fault = { kind: 'over', line: index, id, message, flight: session.flight, backToT: Math.max(session.onAir.t - 1, 0) }
     return { ...session, faults: [...session.faults, fault] }
   }
-  if (session.onAir) return session
+  if (session.onAir && session.onAir.who !== 'other') return session
   const step = stepAt(s, wholeRouteOf(s, session), wholeScript(s, session)[index]!.stepIndex)
   const wait = mustWait(s, step, session.flight, session.orders, message.intent, session.detours)
   const open = index === session.lineIndex && session.openSinceT !== undefined
   const line = pilotLine(s, index, wholeRouteOf(s, session))
   message = judged(s, line, flight, message)
+  // Not wrong, but the message that is due is still to be said.
+  if (message.aside && line.aside && reached(s, flight, session.orders, line.aside.opens)) {
+    return transmit(session, { who: 'pilot', text: message.text, line: index, passed: false, t, ...(message.parts && { parts: message.parts }) })
+  }
   // Too early, the aircraft is not in its place yet: only the moment is wrong.
   const why = open || index < session.lineIndex ? turnProblem(s, line, flight, message.turn, session.detours) : undefined
   if (why) message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [...(message.problems?.whys ?? []), why] } }
+  if (between !== line.flight && s.texts.wingmen) {
+    const wrongOne = s.texts.wingmen.wrongFrequency[between ? 'flight' : 'common']
+    message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [wrongOne, ...(message.problems?.whys ?? [])] } }
+  }
   const turn = turnNow(s, line, flight, session.detours)
   const said: Transmission = {
     who: 'pilot', text: message.text, line: index, passed: open && !message.problems && !wait, t,
-    ...(message.parts && { parts: message.parts }), ...(byApp && { byApp }),
+    ...(message.parts && { parts: message.parts }), ...(byApp && { byApp }), ...(between && { flight: between }),
   }
   let { faults } = session
   // A message in its window is tried again in its window: before, it would be too early.
@@ -671,7 +704,7 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, turn, flight, backToT }]
   else if (open && wait) faults = [...faults, { kind: 'busy', line: index, id, message, blocker: blockerAhead(s, step, flight, session.orders, session.detours), flight, backToT }]
   // An exchange that is over was already counted as late.
-  else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, turn, flight, backToT }]
+  else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, turn, waits: whyWait(s, session, step.decideAt), flight, backToT }]
   else if (session.late || index < session.lineIndex) {
     // By identity: the same index was another message, in a lap that the pilot flew again otherwise.
     const last = faults.findLastIndex((x) => x.id && sameLine(x.id, id) && x.kind === 'late')
@@ -680,7 +713,11 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   const tried = session.tried || (open && (Boolean(message.problems) || wait))
   // The aircraft does what is announced. A message that did not pass announces nothing.
   const announced = said.passed && message.intent ? announce(session, message.intent, waitingIntent(s, id.step)) : {}
-  return transmit({ ...session, faults, tried, ...announced }, said)
+  const next = { ...session, faults, tried, ...announced }
+  if (!between) return transmit(next, said)
+  // The common frequency stays free.
+  const heard = { ...next, log: [...session.log, said], quietSinceT: t }
+  return said.passed ? goTo(heard, index + 1) : heard
 }
 
 // --- What the pilot can say ------------------------------------------------------------------------
@@ -688,7 +725,7 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
 /** With this intention, when the message announces one. `turn`: the place it gives, see `turnNow`. */
 export function rightMessage(s: Scenario, line: PilotLine, intent?: string | null, turn?: string): Message {
   const said = usualIntent(line, intent)
-  return { text: withTurn(s.interpolate(sentence(line, said)), turn), ...(said !== undefined && { intent: said }), ...(turn && { turn }) }
+  return { text: withTurn(s.interpolate(sentence(line, said)), turn), ...(said !== undefined && { intent: said }), ...(turn && { turn }), ...(line.flight && { flight: line.flight }) }
 }
 
 /** Every right way to pass this message: one for each thing the pilot may announce. */
@@ -711,24 +748,52 @@ export function sentences(s: Scenario, line: PilotLine): Message[] {
   const withPlace = turns.flatMap((turn, i) =>
     (i < turns.length - 1 ? placed : placed.slice(0, 1)).map((x): Message => ({ ...x, text: withTurn(x.text, turn), turn })),
   )
-  return [...rights, ...withPlace, ...wrong.map((x) => x.message)]
+  return [...rights, ...withPlace, ...wrong.map((x) => x.message), ...(line.aside ? [compose(s, line, line.aside.elements.map((x) => s.interpolate(x)))] : [])]
 }
 
 /** Level 2: the labels, the right ones first and in order, then the traps, then what is only useless. */
 export const labels = (s: Scenario, line: PilotLine): string[] =>
   [...[...elementTexts(line), ...line.traps.map((x) => x.text), ...(line.extra ?? []).map((x) => x.text)].map((x) => s.interpolate(x)), ...offeredTurns(s, line)]
 
-const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text] : x.choices.map((c) => c.text)))
+const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text, ...(x.or ? [x.or.text] : [])] : x.choices.map((c) => c.text)))
+
+/** Polite words: at any place but the first one, or not at all. */
+const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[] =>
+  [...elements, ...extra].flatMap((x) => ('anywhere' in x && x.anywhere ? [s.interpolate(x.text)] : []))
 
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
-  const useless = (line.extra ?? []).map((x) => ({ ...x, label: s.interpolate(x.text) })).filter((x) => parts.includes(x.label))
+  const polite = politeWords(s, line)
+  const said = parts.filter((x) => !polite.includes(x))
+  if (!polite.length) return composed(s, line, parts)
+  // In their usual place, the sentence has its own sound.
+  const usual = composed(s, line, parts)
+  if (!usual.problems) return usual
+  const rest = composed(s, { ...line, elements: line.elements.filter((x) => !('anywhere' in x)), extra: line.extra?.filter((x) => 'why' in x) }, said)
+  const text = asSentence(s, line, parts)
+  // Whom the pilot calls, or who they are, comes first.
+  if (!rest.problems && polite.includes(parts[0]!)) return { text, parts, ...(rest.turn && { turn: rest.turn }), problems: { whys: [], missing: [], order: true } }
+  return { ...rest, text, parts }
+}
+
+function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
+  const said = parts.filter((x) => x !== s.interpolate('{station}'))
+  if (line.aside && said.length === line.aside.elements.length && line.aside.elements.every((x) => said.includes(s.interpolate(x)))) {
+    return { text: asSentence(s, line, parts), parts, advice: s.interpolate(line.aside.why), aside: true }
+  }
+  const useless = (line.extra ?? []).flatMap((x) => ('why' in x ? [x] : [])).map((x) => ({ ...x, label: s.interpolate(x.text) })).filter((x) => parts.includes(x.label))
   if (useless.length) {
     // Judged without it. The sentence is still the one of the pilot.
-    const rest = compose(s, line, parts.filter((x) => useless.every((u) => u.label !== x)))
+    const rest = composed(s, line, parts.filter((x) => useless.every((u) => u.label !== x)))
     return { ...rest, text: asSentence(s, line, parts), parts, ...(!rest.problems && { advice: useless.map((x) => s.interpolate(x.why)).join(' ') }) }
   }
   const has = (text: string) => parts.includes(s.interpolate(text))
+  const other = line.elements.find((x) => 'text' in x && x.or && has(x.or.text) && !has(x.text))
+  if (other) {
+    // The other words are as right as the usual ones. Each label is a sound: the whole sentence has none.
+    const elements = line.elements.map((x) => (x === other && 'text' in x ? { ...x, text: x.or!.text, or: undefined } : x))
+    return { ...composed(s, { ...line, elements }, parts), parts }
+  }
   // Whether the place itself is right depends on where the others are: see `turnProblem`.
   const offered = offeredTurns(s, line)
   const turns = parts.filter((x) => offered.includes(x))
@@ -738,6 +803,7 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   const left = line.elements.flatMap((x) => ('text' in x && x.spare && !has(x.text) ? [s.interpolate(x.text)] : []))
   const wanted = [...wordsOf(line, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns]
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
+  whys.push(...line.elements.flatMap((x) => ('text' in x && x.or && has(x.text) && has(x.or.text) ? [s.interpolate(x.or.twice)] : [])))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
   if (turn && typeof line.turn === 'object') whys.push(s.interpolate(line.turn.trap))
   if (turns.length > 1 && s.texts.turn) whys.push(s.texts.turn.twice)

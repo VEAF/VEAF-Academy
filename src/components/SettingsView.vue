@@ -121,11 +121,6 @@ async function resetKeys() {
       <SoundBoxes beep />
     </fieldset>
 
-    <fieldset class="mb-7">
-      <legend class="mb-1 font-bold">{{ texts.slips }}</legend>
-      <p class="mb-1 text-sm text-ink-soft">{{ texts.slipsHint }}</p>
-      <label class="flex min-h-11 items-center gap-2"><input v-model="settings.slips" type="checkbox" class="size-4 accent-ink" />{{ texts.slipsBox }}</label>
-    </fieldset>
 
     <label class="mb-7 block">
       <span class="mb-1 block font-bold">{{ texts.chart }}</span>

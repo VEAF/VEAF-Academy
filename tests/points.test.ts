@@ -3,16 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { soundFile, soundOf } from '../src/audio/lines'
 import { directions, fromField } from '../src/exercise/arrival'
 import { rightWords } from '../src/components/titles'
-import { closestIsBest, MOST_CHOICES, offeredAt } from '../src/exercise/direction'
-import { comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { closestIsBest, lineAt, minutesAway, MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
+import { comeBack, compose, dueIntent, judged, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { reached } from '../src/exercise/events'
 import { knowsRunway } from '../src/exercise/route'
-import { callsignOf, inCircuit, initialFt, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { callsignOf, inCircuit, initialFt, loadScenario, newFlight, phaseOf, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
 import type { PilotLine } from '../src/data/schema'
+import { slopeHeightFt } from '../src/exercise/arrival'
 import { turnNow } from '../src/exercise/traffic'
 import { warnings } from '../src/sim/flight'
-import { inside } from '../src/sim/geo'
+import { inside, turnTo } from '../src/sim/geo'
 
 const ID = 'auto-information'
 const NM = 1852
@@ -149,7 +150,7 @@ describe('an arrival by the reporting points', () => {
   it('explains a point of the other runway, when the pilot can know which one is in use', () => {
     for (const runway of RUNWAYS) for (const other of [{}, { weatherKnown: false, others: ninja }]) {
       const s = flight(runway, other)
-      const line = raw(s, 'entry-point')
+      const line = lineAt(s, raw(s, 'entry-point'), startState(s))
       const all = sentences(s, line)
       for (const { name: point, said } of s.chart!.points) {
         const message = all.find((x) => x.text.endsWith(`je rappelle au point d'entrée ${said}.`))!
@@ -161,9 +162,38 @@ describe('an arrival by the reporting points', () => {
       }
     }
   })
+  it('says where the aircraft is and how far, in the first message', () => {
+    for (const wingmen of [0, 1, 3] as const) for (const weatherKnown of [true, false]) {
+      const s = flight('07', { from: 'west', wingmen, weatherKnown })
+      const planes = ['un A-10', 'deux A-10', '', 'quatre A-10'][wingmen]!
+      const here = lineAt(s, raw(s, 'entry-point'), startState(s))
+      const n = minutesAway(s, startState(s))
+      const last = `${wingmen ? 'on' : 'je'} rappelle au point d'entrée Black Sea`
+      const why = (...middle: string[]) => compose(s, here, ['Kobuleti', 'Archer', ...middle, last]).problems
+      expect(rightMessage(s, here).text).toBe(`Kobuleti, Archer, ${planes} à l'ouest, à ${n} minutes de vos installations, ${last}.`)
+      expect(why(`${planes} à l'ouest`, `à ${n} minutes de vos installations`)).toBeUndefined()
+      // Neither the minutes nor the place has to be there.
+      expect(why(`${planes} à l'ouest`)).toBeUndefined()
+      expect(why(`${planes} en arrivée`)).toBeUndefined()
+      expect(why(`${planes} en arrivée`, `à ${n} minutes de vos installations`)).toBeUndefined()
+      expect(compose(s, here, ['Kobuleti', 'Archer', `${planes} en arrivée`, last]).text).toBe(`Kobuleti, Archer, ${planes} en arrivée, ${last}.`)
+      expect(why(`${planes} à l'est`)?.whys[0]).toContain("vous êtes à l'ouest")
+      expect(why(`${planes} à l'ouest`, `à ${n + 3} minutes de vos installations`)?.whys[0]).toContain(`${n} minutes environ`)
+      expect(why(`${planes} à l'ouest`, `${planes} en arrivée`)?.whys[0]).toContain('pas les deux')
+      expect(why()?.missing).toEqual(['Position'])
+      // One minute more is accepted when it is sent.
+      const parts = ['Kobuleti', 'Archer', `${planes} à l'ouest`, `à ${n + 1} minutes de vos installations`, last]
+      expect(judged(s, raw(s, 'entry-point'), startState(s), { text: `${parts.join(', ')}.`, parts }).problems).toBeUndefined()
+      const offered = labels(s, offeredAt(s, raw(s, 'entry-point'), startState(s)))
+      expect(offered).toEqual(expect.arrayContaining([`${planes} à l'ouest`, `${planes} en arrivée`, `à ${n} minutes de vos installations`]))
+      expect(offered.some((x) => x === `${planes} à l'est` || x === `à ${n + 3} minutes de vos installations`)).toBe(true)
+    }
+    // At the point, its name is enough.
+    expect(labels(flight('07'), offeredAt(flight('07'), raw(flight('07'), 'to-point'), startState(flight('07')))).join()).not.toMatch(/minutes|en arrivée/)
+  })
   it('accepts every point when nothing tells the runway, and the chart does not give it away', () => {
     const s = flight('07', { weatherKnown: false })
-    const line = raw(s, 'entry-point')
+    const line = offeredAt(s, raw(s, 'entry-point'), startState(s))
     expect(sentences(s, line).filter((x) => !x.problems)).toHaveLength(4)
     const end = flyLive(s, { 'entry-point': 'East', 'to-point': 'overhead', overhead: 'downwind' }, (x) => {
       if (['entry-point', 'to-point'].includes(idOf(s, x))) expect(knowsRunway(s, x.route)).toBe(false)
@@ -296,11 +326,45 @@ describe('the option', () => {
       const s = flight(runway, { others, weatherKnown })
       for (const step of ['entry-point', 'to-point', 'exit-point', 'to-exit']) for (const place of s.chart!.points) {
         const line = offeredAt(s, raw(s, step), { ...startState(s), ...place })
-        for (const list of [labels(s, line), sentences(s, line).map((x) => x.text)]) {
-          expect(list.length, list.join(' | ')).toBeLessThanOrEqual(MOST_CHOICES)
+        for (const [most, list] of [[mostLabels(line), labels(s, line)], [MOST_CHOICES, sentences(s, line).map((x) => x.text)]] as const) {
+          expect(list.length, list.join(' | ')).toBeLessThanOrEqual(most)
           expect(new Set(list).size).toBe(list.length)
         }
       }
+    }
+  })
+})
+
+describe('a direct final from a reporting point', () => {
+  /** An aircraft that comes from there has to turn back at this point, on any way to the final. */
+  const TURNS_BACK: Record<string, string[]> = { 'Black Sea': ['south', 'west'], South: ['north', 'west'], 'North-East': ['south'], East: ['north'] }
+  const cases = RUNWAYS.flatMap((runway) => ENTRIES[runway].flatMap((point) => [0, 15].map((kt) => [runway, point, kt] as const)))
+  it.each(cases)('runway %s, %s, %i kt: no loop, and a stable final', (runway, point, kt) => {
+    for (const from of directions) {
+      const { deg } = runwayDirections(field).find((x) => x.name === runway)!
+      const s = loadScenario(ID, { wind: { fromDeg: Math.round(deg), kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { start: 'arrival', weatherKnown: true, others: nobody, points: true, from })
+      let turned = 0
+      let last: LiveSession['flight'] | undefined
+      let checked = 0
+      const about = `${point} from the ${from}`
+      const end = flyLive(s, { 'entry-point': point, 'to-point': 'final' }, (x) => {
+        const f = x.flight
+        expect(warnings(f, s.world.performance), about).toEqual([])
+        const said = x.log.some((l) => l.who === 'pilot' && l.passed && l.text.includes('je rappelle en finale'))
+        if (said && !ids(s, x).slice(0, x.stepIndex + 1).includes('direct-final')) turned += Math.abs(turnTo((last ?? f).headingDeg, f.headingDeg))
+        last = said ? f : undefined
+        const { along, out } = inCircuit(s, f)
+        if (f.onGround || along < -2 * NM || along > -NM || Math.abs(out) > 300) return
+        // The last two miles: on the runway line, on the slope, at the speed of the final.
+        checked++
+        expect(Math.abs(out), about).toBeLessThan(30)
+        expect(Math.abs(f.altitudeFt - s.world.elevationFt - slopeHeightFt(along)), about).toBeLessThan(40)
+        expect(Math.abs(f.speedKt - phaseOf(s, 'final').speedKt), about).toBeLessThan(3)
+      })
+      expect(end.faults).toEqual([])
+      expect(checked, about).toBeGreaterThan(100)
+      expect(turned, about).toBeGreaterThan(30)
+      expect(turned, about).toBeLessThan(TURNS_BACK[point]!.includes(from) ? 330 : 200)
     }
   })
 })

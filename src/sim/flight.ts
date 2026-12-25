@@ -36,6 +36,8 @@ export interface Circle {
 export interface Orbit extends Circle {
   mode: 'orbit'
   turn: 'left' | 'right'
+  /** The side of the turn towards this circle. Absent: the same. */
+  join?: 'left' | 'right'
   /** Around this one before, up to this second. */
   first?: Circle & { untilT: number }
   /** Second of flight when the aircraft gets where it was going. The aircraft itself does nothing with it. */
@@ -62,7 +64,7 @@ export interface Orders {
     | { mode: 'heading'; deg: number }
     | { mode: 'line'; axis: Axis }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
-    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** The rate of the descent on the way there. */ descentFpm?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number; /** On the ground, once stopped at the last point, the aircraft turns there to this heading. */ standDeg?: number }
+    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** The rate of the descent on the way there. */ descentFpm?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number; /** To the final, by the way of the chart. The aircraft itself does nothing with it. */ toFinal?: true; /** On the ground, once stopped at the last point, the aircraft turns there to this heading. */ standDeg?: number }
     /** In the air: go there, then turn around that place. */
     | Orbit
     | FullTurn
@@ -89,6 +91,8 @@ export interface Orders {
    * the circuit; `away`, from above the airfield. The aircraft itself does nothing with it.
    */
   toInitial?: 'entry' | 'back' | 'away'
+  /** A leader has asked the wingmen to try their engines. The aircraft itself does nothing with it. */
+  runUp?: true
 }
 
 export interface FlightState extends Point {
@@ -258,10 +262,13 @@ function turn(state: FlightState, orders: Orders, world: World): number {
     if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }
-  // More than a small correction: on the same side as the wide turn itself, however long it takes.
-  if ((orders.lateral.mode === 'orbit' || orders.lateral.mode === 'fullTurn') && Math.abs(delta) > 30) {
-    if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
-    if (orders.lateral.turn === 'right' && delta < 0) delta += 360
+  // More than a small correction: on the side of the turn itself, however long it takes, or on the side chosen to get there.
+  const { lateral } = orders
+  if ((lateral.mode === 'orbit' || lateral.mode === 'fullTurn') && Math.abs(delta) > 30) {
+    const joins = lateral.mode === 'orbit' && !(lateral.first && state.t < lateral.first.untilT) ? lateral.join : undefined
+    const towards = joins ?? lateral.turn
+    if (towards === 'left' && delta > 0) delta -= 360
+    if (towards === 'right' && delta < 0) delta += 360
   }
   const moving = state.speedKt > 0.5
   if (!moving && state.onGround && orders.lateral.mode === 'path' && orders.lateral.standDeg !== undefined && alongPath(state, orders.lateral.points).maxKt <= 0.5) {
@@ -281,7 +288,8 @@ function nextSpeed(state: FlightState, orders: Orders, world: World): number {
       return approach(state.speedKt, Math.min(orders.speedKt, alongPath(state, orders.lateral.points).maxKt), dv(2))
     }
     if (orders.power === 'takeoff') {
-      if (!linedUp(state, world.runway) && state.speedKt <= TAXI_KT) return approach(state.speedKt, TAXI_KT, dv(2))
+      const line = orders.lateral.mode === 'line' ? orders.lateral.axis : world.runway
+      if (!linedUp(state, line) && state.speedKt <= TAXI_KT) return approach(state.speedKt, TAXI_KT, dv(2))
       // Nose high too early: the drag eats most of the acceleration.
       const early = state.speedKt >= orders.rotateKt && state.speedKt < world.performance.rotateKt
       return state.speedKt + dv(early ? 0.4 : 3)

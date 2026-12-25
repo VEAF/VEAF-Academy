@@ -1,7 +1,7 @@
 import { ref, toRefs, watch } from 'vue'
 import { useSettings } from '../settings/useSettings'
 import { soundFile, type Sound, type SpokenLine } from './lines'
-import { playBeep, playParts } from './parts'
+import { playBeep, playParts, type Beep } from './parts'
 
 /** A sound that stalls must not hold the exercise: no sentence lasts that long. */
 const LONGEST_MS = 20_000
@@ -10,8 +10,9 @@ const tooLong = () => new Promise<void>((resolve) => setTimeout(resolve, LONGEST
 // The same ones as on the screen of the settings.
 const { voices, beep: beeps, radioEffect: effect } = toRefs(useSettings())
 
-/** Plays one or more sentences in a row. Starting a new one stops the previous one. */
-export function usePlayer() {
+/** Plays one or more sentences in a row. Starting a new one stops the previous one. `clean`: never with the radio effect. */
+export function usePlayer({ clean = false } = {}) {
+  const radio = () => effect.value && !clean
   const failed = ref(false)
   let stopCurrent: (() => void) | undefined
   let run = 0
@@ -23,7 +24,7 @@ export function usePlayer() {
   }
 
   async function playWhole(line: SpokenLine) {
-    const audio = new Audio(`${import.meta.env.BASE_URL}audio/${soundFile(line, effect.value)}`)
+    const audio = new Audio(`${import.meta.env.BASE_URL}audio/${soundFile(line, radio())}`)
     stopCurrent = () => audio.pause()
     await audio.play()
     await new Promise<void>((resolve, reject) => {
@@ -41,8 +42,8 @@ export function usePlayer() {
     for (const sound of sounds) {
       try {
         if ('parts' in sound) {
-          const files = sound.parts.map((x) => soundFile(x, effect.value))
-          const played = playParts(files, effect.value, (stopParts) => {
+          const files = sound.parts.map((x) => soundFile(x, radio()))
+          const played = playParts(files, radio(), (stopParts) => {
             // Stopped while the labels were loading.
             if (mine === run) stopCurrent = stopParts
             else stopParts()
@@ -74,9 +75,9 @@ export function usePlayer() {
     return false
   }
 
-  /** In place of a sentence that is not played. */
-  function beep() {
-    if (beeps.value) playBeep().catch((error: unknown) => console.warn('Beep not played', error))
+  /** In place of a sentence that is not played, or before one on the frequency of the flight. Resolves at its end. */
+  async function beep(kind: Beep = 'common') {
+    if (beeps.value) await playBeep(kind).catch((error: unknown) => console.warn('Beep not played', error))
   }
 
   return { voices, failed, play, autoPlay, beep, stop }

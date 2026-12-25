@@ -257,8 +257,8 @@ describe('an arrival', () => {
       expect(touchdown, about).toBeLessThan(900)
     }
   })
-  /** Seconds from above the airfield to the downwind leg, when the pilot talks there. The quarter turns that this takes, always on the same side, decide of it. */
-  const LASTS: Record<string, [number, number]> = { '07 west': [85, 125], '25 east': [85, 125], '07 south': [85, 185], '25 south': [85, 185], '07 east': [130, 235], '25 west': [130, 235], '07 north': [190, 245], '25 north': [190, 245] }
+  /** Seconds from above the airfield to the downwind leg, when the pilot talks there. The half turns that this takes decide of it. */
+  const LASTS: Record<string, [number, number]> = { '07 west': [85, 125], '25 east': [85, 125], '07 south': [85, 185], '25 south': [85, 185], '07 east': [130, 235], '25 west': [130, 235], '07 north': [140, 205], '25 north': [110, 170] }
 
   it.each(cases)('turns wide on the circuit side, and comes down at the end of the turn, runway $name, from the $from, wind $off° off', ({ name, from, off }) => {
     // Straight to the downwind leg, or from above the airfield: talking at once, or as late as possible.
@@ -269,6 +269,7 @@ describe('an arrival', () => {
       let closest = Infinity
       let began: number | undefined
       let entry: number | undefined
+      // Every degree, left and right.
       let turned = 0
       while (entry === undefined) {
         const step = idOf(s, x)
@@ -287,13 +288,11 @@ describe('an arrival', () => {
           if (arrival === 'overhead') expect(height).toBeCloseTo(3000, -1)
           else if (inside(s.zone!.corners, f)) expect(Math.abs(height - 2000)).toBeLessThan(15)
         }
-        if (arrival === 'overhead' && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) expect(away).toBeLessThan(5.4 * NM)
+        if (arrival === 'overhead' && ['overhead', 'join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) expect(away).toBeLessThan(6.2 * NM)
         if (['join-downwind', 'enter-downwind', 'descend-downwind'].includes(step)) {
           began ??= f.t
           const degrees = turnTo(before.headingDeg, f.headingDeg) * s.circuitSign
-          turned += degrees
-          // Never to the other side, but for a small correction.
-          if (arrival === 'overhead') expect(turned).toBeGreaterThan(-30)
+          turned += Math.abs(degrees)
           if (f.t > before.t) expect(bankFor(degrees / STEP_S, f.speedKt)).toBeLessThan(30.1)
         }
         // At the height of the circuit, and at the beginning of the downwind leg.
@@ -308,9 +307,9 @@ describe('an arrival', () => {
         expect(f.t).toBeLessThan(900)
       }
       // Time to look and to ask for a 360, then to come down.
-      expect(entry - began!).toBeGreaterThan(85)
-      // No turn more than the direction asks for.
-      expect(turned).toBeLessThan({ west: name === '07' ? 200 : 380, east: name === '25' ? 200 : 380, south: 290, north: 470 }[from])
+      expect(entry - began!).toBeGreaterThan(65)
+      // Nobody asked for a whole turn. Coming in the direction of the downwind leg, two half turns are needed.
+      expect(turned).toBeLessThan(360)
       if (arrival === 'overhead') {
         const [least, most] = LASTS[`${name} ${from}`]!
         expect(entry - above).toBeGreaterThan(least)
@@ -318,6 +317,37 @@ describe('an arrival', () => {
       }
       expect(x.faults).toEqual([])
     }
+  })
+  it.each(ends.flatMap(({ name }) => ([['Black Sea', 'west'], ['South', 'south'], ['North-East', 'north'], ['East', 'east']] as const).map(([point, from]) => ({ name, point, from }))))(
+    'never makes a whole turn that nobody asked for, by $point, runway $name',
+    ({ name, point, from }) => {
+      for (const [wingmen, off] of [[undefined, 0], [1, 70], [1, -70]] as const) {
+        const s = flight(name, { from, points: true, weatherKnown: false, wingmen }, off)
+        let turned = 0
+        let before: LiveSession | undefined
+        flyLive(s, { 'entry-point': point, 'to-point': 'overhead', overhead: 'downwind' }, (x) => {
+          if (['join-downwind', 'enter-downwind', 'descend-downwind'].includes(idOf(s, x)) && x.orders.lateral.mode === 'orbit') turned += Math.abs(turnTo(before!.flight.headingDeg, x.flight.headingDeg))
+          before = x
+        })
+        expect(turned).toBeGreaterThan(90)
+        expect(turned).toBeLessThan(360)
+      }
+    },
+  )
+  it('goes from Black Sea to the downwind leg of the runway 07 by a small turn to the left, then a wide one to the right', () => {
+    const s = flight('07', { from: 'west', points: true, weatherKnown: false })
+    let least = 0
+    let turned = 0
+    let before: LiveSession | undefined
+    flyLive(s, { 'entry-point': 'Black Sea', 'to-point': 'overhead', overhead: 'downwind' }, (x) => {
+      if (before && x.orders.lateral.mode === 'orbit') turned += turnTo(before.flight.headingDeg, x.flight.headingDeg)
+      least = Math.min(least, turned)
+      before = x
+    })
+    expect(least).toBeLessThan(-20)
+    expect(least).toBeGreaterThan(-90)
+    // Not the whole turn that the other side would take.
+    expect(turned).toBeLessThan(180)
   })
   it('calls the beginning of the downwind leg there, not before', () => {
     const s = flight('25', { from: 'east' })

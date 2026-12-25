@@ -1,4 +1,4 @@
-import { callsigns } from '../data'
+import { aircraft, callsigns, sources } from '../data'
 import type { Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
@@ -14,20 +14,35 @@ const phaseLabels = {
   takeoff: 'décollage', climb: 'montée', arrival: 'arrivée', downwind: 'vent arrière', approach: 'travers du seuil', base: 'base', final: 'finale',
 } as const
 
+const decimal = (x: number) => String(x).replace('.', ',')
+
 /** Every value and every sentence of the exercise, with where it comes from. */
-export function allRefs(s: Scenario): NamedRef[] {
+export const allRefs = (s: Scenario): NamedRef[] => refsOf(s).map((x) => ({ ...x, ref: forAircraft(s, x.ref) }))
+
+/** What a source says of one aircraft proves nothing for another one. */
+function forAircraft({ aircraft: { id, name } }: Scenario, ref: Ref): Ref {
+  if (!('source' in ref)) return ref
+  const about = sources[ref.source]?.aircraft
+  return !about || about === id ? ref : { toValidate: `Écrit pour un autre avion, ${aircraft[about]?.name ?? about}, et repris pour cet avion (${name}). Source : ${sources[ref.source]!.title}, ${ref.where}.` }
+}
+
+function refsOf(s: Scenario): NamedRef[] {
   const { aircraft: a, airfield: f, exercise: e } = s
   const list: NamedRef[] = [
     { about: `${a.name} : vitesse de rotation, ${a.rotateKt.value} kt`, ref: a.rotateKt.ref },
     { about: `${a.name} : montée, ${a.climbFpm.value} ft/min`, ref: a.climbFpm.ref },
     { about: `${a.name} : décrochage volets rentrés, ${a.stallCleanKt.value} kt`, ref: a.stallCleanKt.ref },
     { about: `${a.name} : décrochage volets sortis, ${a.stallLandingKt.value} kt`, ref: a.stallLandingKt.ref },
-    { about: `${a.name} : vitesses maximales des volets`, ref: a.flapLimits.ref },
+    ...(a.flapLimits ? [{ about: `${a.name} : vitesses maximales des volets`, ref: a.flapLimits.ref }] : []),
+    ...(a.automaticFlaps ? [{ about: `${a.name} : volets automatiques`, ref: a.automaticFlaps.ref }] : []),
+    ...(a.wingSweep ? [{ about: `${a.name} : flèche des ailes, selon la vitesse`, ref: a.wingSweep.ref }] : []),
+    { about: `${a.name} : variation de vitesse en vol, ${decimal(a.airKtS.value)} kt par seconde`, ref: a.airKtS.ref },
+    { about: `${a.name} : accélération au décollage, ${decimal(a.takeoffKtS.value)} kt par seconde`, ref: a.takeoffKtS.ref },
     { about: `${a.name} : train d'atterrissage`, ref: a.gear.ref },
     { about: `${a.name} : inclinaison en virage de base et de finale, ${a.bankDeg.value}°`, ref: a.bankDeg.ref },
     { about: `${a.name} : inclinaison dans les virages rapides du circuit, ${a.circuitBankDeg.value}°`, ref: a.circuitBankDeg.ref },
     ...Object.entries(a.phases).map(([name, phase]) => ({
-      about: `${a.name} : ${phaseLabels[name as keyof typeof phaseLabels]}, ${phase.value.speedKt} kt, volets ${flapsName(a, phase.value.flapsDeg) ?? `${phase.value.flapsDeg}°`}`,
+      about: `${a.name} : ${phaseLabels[name as keyof typeof phaseLabels]}, ${phase.value.speedKt} kt${a.flapLimits ? `, volets ${flapsName(a, phase.value.flapsDeg) ?? `${phase.value.flapsDeg}°`}` : ''}`,
       ref: phase.ref,
     })),
     ...(a.breakTurn ? [{ about: `${a.name} : break, ${Math.round(breakBankDeg(a))}° d'inclinaison (calculée), vent arrière à ${(a.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',')} NM`, ref: a.breakTurn.ref }] : []),
@@ -39,6 +54,7 @@ export function allRefs(s: Scenario): NamedRef[] {
         ]
       : []),
     ...(a.runUp ? [{ about: `${a.name} : run-up sur la piste, en patrouille, avant de décoller`, ref: a.runUp.ref }] : []),
+    ...(a.afterburner ? [{ about: `${a.name} : moteur avec postcombustion`, ref: a.afterburner.ref }] : []),
     ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     { about: `${f.name} : piste`, ref: f.runway.ref },
@@ -46,6 +62,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : déclinaison magnétique, ${f.magneticVariationDeg.value}°`, ref: f.magneticVariationDeg.ref },
     { about: `${f.name} : fréquence de la tour, ${f.towerMhz.value.toFixed(3).replace('.', ',')}`, ref: f.towerMhz.ref },
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },
+    { about: `${f.name} : place de la manche à air`, ref: f.windsock.ref },
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
     ...(e.arrival && f.zone ? [{ about: `${f.name} : limite de la zone de contrôle`, ref: f.zone.ref }] : []),
@@ -89,6 +106,7 @@ export function allRefs(s: Scenario): NamedRef[] {
   if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })
   if (s.texts.stationRule) list.push({ about: s.texts.stationRule.value, ref: s.texts.stationRule.ref })
   if (s.texts.noRunway) list.push({ about: s.texts.noRunway.value, ref: s.texts.noRunway.ref })
+  if (s.texts.closerPoint) list.push({ about: s.fill(s.texts.closerPoint.value, { point: '…' }), ref: s.texts.closerPoint.ref })
   if (s.texts.wingmen) {
     const { names, ...calls } = s.texts.wingmen
     const said = ['break', 'lastTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const

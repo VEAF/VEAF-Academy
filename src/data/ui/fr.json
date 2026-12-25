@@ -14,11 +14,24 @@
   },
   "lesson": {
     "legend": "Quelle leçon ?",
+    "listHint": "Vous débutez ? Suivez l'ordre de la liste : chaque leçon s'appuie sur les précédentes.",
+    "groups": {
+      "alone": "D'abord seul, sans contrôleur",
+      "tower": "Ensuite avec la tour",
+      "flight": "Enfin en patrouille"
+    },
+    "first": "Commencez par ici",
     "doing": "Ce qu'on fait",
     "saying": "Ce qu'on dit",
+    "sayingToFlight": "Ce qu'on dit à la patrouille",
     "why": "Pourquoi",
     "note": "À savoir",
     "landmark": "Repère",
+    "windsock": "Exemple de manche à air vue de dessus : le vent entre par la grande ouverture. L'avion se pose face au vent, de la pointe vers l'ouverture.",
+    "windsockWind": "Vent",
+    "windsockMouth": "Grande ouverture",
+    "windsockTip": "Pointe",
+    "windsockLanding": "On se pose face au vent",
     "holdingPoint": "Exemple de point d'attente vu de dessus : l'avion est arrêté avant la ligne jaune, entre deux panneaux.",
     "runway": "Piste",
     "goOn": "Continuer",
@@ -41,8 +54,13 @@
     "seeCard": "Revoir la fiche",
     "seeCardOf": "Revoir la fiche « {title} »",
     "seeWhole": "Voir toute la leçon",
-    "exampleRunway": "Exemple de la leçon, piste {runway}",
-    "exampleField": "Exemple de la leçon, sans contrôle, à {airfield}",
+    "example": "Exemple de la leçon, {what}",
+    "examples": {
+      "runway": "piste {runway}",
+      "field": "sans contrôle, à {airfield}",
+      "tower": "avec la tour, à {airfield}"
+    },
+    "examplePlanes": { "0": "avec un seul avion", "1": "à deux avions", "3": "à quatre avions" },
     "backToReport": "Revenir au bilan",
     "backToReportShort": "Bilan",
     "speed": "Vitesse du vol",
@@ -50,6 +68,8 @@
   },
   "flight": {
     "title": "Votre vol",
+    "aircraft": "Votre avion",
+    "aircraftHint": "Il change les vitesses, les volets et ce que vous dites au parking. Il vaut aussi pour les leçons.",
     "start": "Position initiale",
     "starts": {
       "parking": "Au sol",
@@ -172,8 +192,6 @@
     "callsign": "Indicatif",
     "callsignHint": "Seul ou en patrouille, vous dites ce nom, sans numéro.",
     "name": "Patrouille",
-    "aircraft": "Avion",
-    "onlyOne": "{aircraft}, le seul avion de cet exercice pour l'instant.",
     "chart": "Carte VAC",
     "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",
     "chartChoices": { "auto": "Pendant un départ ou une arrivée", "shown": "Toujours", "hidden": "Jamais" },
@@ -210,7 +228,8 @@
   "beep": "Bip",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
-  "circuitHidden": "Circuit masqué pour ne pas donner la piste en service.",
+  "circuitHidden": "Circuit masqué : c'est la tour qui donne la piste et le côté.",
+  "circuitNeutral": "Les noms des branches apparaîtront quand vous aurez trouvé la piste en service, ou au décollage.",
   "left": { "text": "Vous avez quitté la zone. Vous pouvez en rester là, ou revenir vous poser.", "end": "Terminer", "back": "Revenir au terrain" },
   "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },
   "vac": {
@@ -242,7 +261,7 @@
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",
     "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés",
-    "brakes": "Aérofreins", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
+    "brakes": "Aérofreins", "wings": "Flèche", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
     "up": "augmente", "down": "diminue", "target": "visé : {value}"
   },
   "warnings": {

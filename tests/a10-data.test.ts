@@ -24,7 +24,7 @@ describe('Kobuleti and A-10C data', () => {
   })
   it('uses its two flap settings: manoeuvre on the downwind leg, full on final', () => {
     const setting = (phase: PhaseName) => flapsName(plane, plane.phases[phase]!.value.flapsDeg)
-    expect(plane.flapLimits.value.map((x) => x.name)).toEqual(['Manœuvre', 'Plein'])
+    expect(plane.flapLimits!.value.map((x) => x.name)).toEqual(['Manœuvre', 'Plein'])
     expect([setting('downwind'), setting('approach'), setting('base'), setting('final')]).toEqual([undefined, 'Manœuvre', 'Manœuvre', 'Plein'])
   })
   it('flies the circuit 1 000 ft above the ground', () => {
@@ -34,7 +34,7 @@ describe('Kobuleti and A-10C data', () => {
   it('keeps each phase within the speed limits of its flaps and gear', () => {
     const gear = plane.gear.value
     for (const [name, { value }] of Object.entries(plane.phases)) {
-      const flaps = plane.flapLimits.value.find((l) => value.flapsDeg <= l.deg)!
+      const flaps = plane.flapLimits!.value.find((l) => value.flapsDeg <= l.deg)!
       if (value.flapsDeg > 0) expect(value.speedKt, name).toBeLessThanOrEqual(flaps.maxKt)
       if (value.gearDown && gear.type === 'retractable') expect(value.speedKt, name).toBeLessThanOrEqual(gear.maxKt)
     }

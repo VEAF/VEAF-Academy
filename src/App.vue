@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import AircraftChoice from './components/AircraftChoice.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
 import LessonChoice from './components/LessonChoice.vue'
@@ -13,8 +14,8 @@ import { exampleText } from './components/lessonCards'
 import { useStored } from './components/useStored'
 import { lessons } from './data'
 import type { Lesson } from './data/schema'
-import { lessonScenario, lessonSeen, lessonsOf, type LessonPlace } from './exercise/lesson'
-import { exerciseFor, exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
+import { everyLesson, lessonScenario, lessonSeen, type LessonPlace } from './exercise/lesson'
+import { exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
 import { slipsBefore, useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
@@ -22,10 +23,10 @@ const settings = useSettings()
 const mode = useStored('mode', ['lesson', 'steps', 'live'])
 /** The others may make mistakes at the radio, in real time. */
 const slips = useStored('slips', ['on', 'off'], slipsBefore)
-const lessonId = useStored('lesson', exerciseIds.flatMap(lessonsOf).map((x) => x.id) as [string, ...string[]])
+const lessonId = useStored('lesson', everyLesson.map((x) => x.id) as [string, ...string[]])
 const lesson = computed(() => lessons[lessonId.value]!)
-const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, slips: slips.value === 'on' })
-const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
+const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, aircraft: settings.aircraft, slips: slips.value === 'on' })
+const chosen = () => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft })
 /** What the pilot asks for. */
 const from = useStored('start', ['parking', 'arrival'])
 const wantedField = useStored('field', ['free', 'controlled'])
@@ -40,7 +41,7 @@ const exercise = computed(() => {
   return id
 })
 /** The engine draws nothing by itself: the weather of each flight is drawn here. */
-const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: slips.value === 'on' && mode.value === 'live', points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), together: takeoff.value === 'together', ...chosen(exercise.value) })
+const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: slips.value === 'on' && mode.value === 'live', points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), together: takeoff.value === 'together', ...chosen() })
 const direction = useStored('from', ['any', 'north', 'east', 'south', 'west'])
 const traffic = useStored('traffic', ['any', 'some', 'none'])
 const points = useStored('points', ['off', 'on'])
@@ -52,7 +53,7 @@ watch([exercise, mode, () => settings.callsign, () => settings.aircraft], () => 
 const hasWingmen = computed(() => wingmenOf(scenario.value.exercise, scenario.value.aircraft).length > 0)
 const summaryOf = (id: string | undefined) => {
   if (!id) return undefined
-  const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen(id) })
+  const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen() })
   return s.interpolate(s.texts.summary)
 }
 const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), controlled: summaryOf(exerciseOn('controlled')) }))
@@ -147,7 +148,10 @@ function leave() {
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
       <!-- The order of reading is also the one of the keyboard: the mode, alone in the first column, then what it asks for. -->
       <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
-        <div class="md:row-span-3 xl:row-span-2"><ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" /></div>
+        <div class="md:row-span-3 xl:row-span-2">
+          <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
+          <AircraftChoice :exercise="scenario.exercise" />
+        </div>
         <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
         <template v-else>
           <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />

@@ -7,11 +7,15 @@ export interface Performance {
   /** Stall speeds, flaps up and flaps fully down. */
   stallCleanKt: number
   stallLandingKt: number
-  /** Highest speed for each flap setting, smallest setting first. */
+  /** Highest speed for each flap setting, smallest setting first. Empty without flaps. */
   flapLimits: { deg: number; maxKt: number }[]
   /** Absent when the landing gear is fixed. */
   gearMaxKt?: number
+  /** In the usual turns. Faster than `WIDEST_M` allows, the aircraft banks more: see `usualBank`. */
   bankDeg: number
+  /** Knots per second: how fast the speed changes in the air, and during the take-off. */
+  airKtS: number
+  takeoffKtS: number
 }
 
 export interface Wind {
@@ -80,6 +84,8 @@ export interface Orders {
     | { mode: 'land' }
   flapsDeg: number
   gearDown: boolean
+  /** The flaps and the gear come out only once the aircraft is slow enough for them. */
+  whenSlow?: true
   /** From 0 to 1. Absent: closed. */
   speedBrake?: number
   /** Speed at which the pilot pulls on the stick during take-off. */
@@ -127,8 +133,7 @@ const GROUND_TURN_DEG_S = 15
 const LOOK_AHEAD_M = 15
 const TAXI_BRAKE = 0.5
 const FLAPS_DEG_S = 3
-/** How fast an aircraft changes its speed in the air, and slows down on the runway with its brakes, in knots per second. */
-export const AIR_KT_S = 1.5
+/** How fast an aircraft slows down on the runway with its brakes, in knots per second. */
 export const BRAKE_KT_S = 5
 /** The aircraft aims this far past the threshold. */
 export const TOUCHDOWN_M = 300
@@ -198,6 +203,12 @@ export function turnRadius(speedKt: number, bankDeg: number): number {
 /** Bank of a turn of this radius at this speed. */
 export const bankFor = (speedKt: number, radiusM: number): number => (Math.atan((speedKt * KT_TO_MS) ** 2 / (G * radiusM)) * 180) / Math.PI
 
+/** Nobody turns wider than that, in metres: the ways around an airfield are made for it. It is an aircraft at 250 kt, with a bank of 30°. */
+const WIDEST_M = 2925
+/** The bank of a usual turn. What counts is the radius: a faster aircraft banks more, and flies the same way. */
+export const usualBank = (speedKt: number, { bankDeg }: Pick<Performance, 'bankDeg'>): number => Math.max(bankDeg, bankFor(speedKt, WIDEST_M))
+export const usualRadius = (speedKt: number, p: Pick<Performance, 'bankDeg'>): number => turnRadius(speedKt, usualBank(speedKt, p))
+
 /** Where to steer, and how fast at most on the ground, to follow a path. The pilot looks `ahead` metres further. */
 function alongPath(state: Point, points: Point[], ahead = LOOK_AHEAD_M): { deg: number; maxKt: number } {
   const legs = points.slice(1).flatMap((end, i) => {
@@ -251,7 +262,7 @@ function wantedTrack(state: FlightState, orders: Orders, radius: number): number
 }
 
 function turn(state: FlightState, orders: Orders, world: World): number {
-  const rate = turnRate(state, orders.bankDeg ?? world.performance.bankDeg)
+  const rate = turnRate(state, orders.bankDeg ?? usualBank(state.speedKt, world.performance))
   const v = Math.max(state.speedKt * KT_TO_MS, 1)
   const radius = v / ((rate * Math.PI) / 180)
   const track = wantedTrack(state, orders, radius)
@@ -292,13 +303,13 @@ function nextSpeed(state: FlightState, orders: Orders, world: World): number {
       if (!linedUp(state, line) && state.speedKt <= TAXI_KT) return approach(state.speedKt, TAXI_KT, dv(2))
       // Nose high too early: the drag eats most of the acceleration.
       const early = state.speedKt >= orders.rotateKt && state.speedKt < world.performance.rotateKt
-      return state.speedKt + dv(early ? 0.4 : 3)
+      return state.speedKt + dv(early ? 0.4 : world.performance.takeoffKtS)
     }
     if (orders.power === 'rollout') return approach(state.speedKt, orders.rollKt ?? TAXI_KT, dv(3))
     if (orders.power === 'brake') return approach(state.speedKt, orders.rollKt ?? TAXI_KT, dv(BRAKE_KT_S))
     return approach(state.speedKt, orders.speedKt, dv(2))
   }
-  return approach(state.speedKt, orders.speedKt, dv(AIR_KT_S))
+  return approach(state.speedKt, orders.speedKt, dv(world.performance.airKtS))
 }
 
 function wantedVertical(state: FlightState, orders: Orders, world: World): number {
@@ -323,8 +334,10 @@ export function step(state: FlightState, orders: Orders, world: World): FlightSt
   const p = world.performance
   const headingDeg = turn(state, orders, world)
   const speedKt = nextSpeed(state, orders, world)
-  const flapsDeg = approach(state.flapsDeg, orders.flapsDeg, FLAPS_DEG_S * STEP_S)
-  const next: FlightState = { ...state, t: state.t + STEP_S, headingDeg, speedKt, flapsDeg, gearDown: orders.gearDown, speedBrake: orders.speedBrake ?? 0 }
+  const wantedDeg = orders.whenSlow && state.speedKt > flapLimit(p, orders.flapsDeg) ? Math.min(state.flapsDeg, orders.flapsDeg) : orders.flapsDeg
+  const flapsDeg = approach(state.flapsDeg, wantedDeg, FLAPS_DEG_S * STEP_S)
+  const gearDown = orders.gearDown && (state.gearDown || !orders.whenSlow || state.speedKt <= (p.gearMaxKt ?? Infinity))
+  const next: FlightState = { ...state, t: state.t + STEP_S, headingDeg, speedKt, flapsDeg, gearDown, speedBrake: orders.speedBrake ?? 0 }
   if (orders.lateral.mode === 'fullTurn') {
     const { sinceT } = orders.lateral
     const { x, y } = state

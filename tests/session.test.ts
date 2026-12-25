@@ -4,8 +4,9 @@ import type { Aircraft, Airfield, Exercise } from '../src/data/schema'
 import { flyPerfectly } from '../src/exercise/reference'
 import { stepAt } from '../src/exercise/route'
 import { buildScenario, inCircuit, loadScenario, type Scenario } from '../src/exercise/scenario'
+import { cardOfStep } from '../src/exercise/lesson'
 import {
-  backToDecision, chooseAction, currentLine, leaveRadio, messageMissed, messagePassed, shuffled, skipAhead, startSession, tick, type Session,
+  backToDecision, chooseAction, currentLine, leaveRadio, lineOfStep, messageMissed, messagePassed, shuffled, skipAhead, startSession, tick, type Session,
 } from '../src/exercise/session'
 import { heightFt, warnings, type Warning } from '../src/sim/flight'
 
@@ -99,7 +100,7 @@ describe('mistakes', () => {
         expect(back.orders).toEqual(before.orders)
         expect(back.trail).toEqual(before.trail)
         expect(back.phase).toBe('decision')
-        expect(back.scores).toEqual([{ step: back.route[back.stepIndex], lap: 1, actionErrors: 1, radioErrors: 0 }])
+        expect(back.scores).toEqual([{ step: back.route[back.stepIndex], lap: 1, actionErrors: 1, radioErrors: 0, missed: [] }])
       }
     }
   })
@@ -133,6 +134,20 @@ describe('radio', () => {
     expect(currentLine(s, session)).toBe(line)
     expect(session.scores[0]!.radioErrors).toBe(1)
     expect(messagePassed(s, session).phase).toBe('radioDone')
+  })
+  it('remembers which messages of a step were wrong, for the card of each one in the report', () => {
+    const calling = chooseAction(s, skipAhead(s, startSession(s)), 'call')
+    const miss = (x: Session) => messageMissed(x, undefined, undefined, lineOfStep(s, x))
+    const asking = messagePassed(s, miss(miss(calling)), null)
+    const reading = messagePassed(s, asking)
+    const titles = (x: Session) => x.scores[0]!.missed.map((nth) => {
+      const { lesson, card } = cardOfStep(s, x.route, x.scores[0]!.step, nth)!
+      return lesson.pauses[card!]!.title
+    })
+    expect(titles(asking)).toEqual(['Appeler la tour'])
+    expect(titles(miss(asking))).toEqual(['Appeler la tour', 'Demander à rouler'])
+    expect(titles(miss(reading))).toEqual(['Appeler la tour', 'Collationner'])
+    expect(miss(reading).scores[0]!.radioErrors).toBe(3)
   })
   it('takes the first contact and the request to taxi in one message, or in two', () => {
     const calling = chooseAction(s, skipAhead(s, startSession(s)), 'call')

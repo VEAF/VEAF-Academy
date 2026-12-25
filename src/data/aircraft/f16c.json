@@ -1,0 +1,34 @@
+{
+  "id": "f16c",
+  "name": "F-16C",
+  "radioName": { "value": {"short": "F-16", "spoken": "F seize"}, "ref": {"toValidate": "« un F-16 au parking », dit « F seize » : prononciation proposée, sans document publié. À confirmer par les pilotes."} },
+  "rotateKt": { "value": 146, "ref": {"source": "dcs-f16c", "where": "Takeoff, p. 146 : tirer sur le manche 10 kt avant la vitesse de décollage", "match": "exact", "note": "Le tableau donne une vitesse de décollage de 156 kt à 28 000 lb. À une autre masse, la vitesse change : 142 kt à 24 000 lb, 168 kt à 32 000 lb."} },
+  "climbFpm": { "value": 3000, "ref": {"toValidate": "Vitesse verticale dans le circuit, estimée : bien moins que ce que l'avion sait faire, pour ne pas dépasser l'altitude du circuit."} },
+  "stallCleanKt": { "value": 135, "ref": {"toValidate": "Décrochage volets rentrés : absent des manuels lus. Valeur estimée à partir de la vitesse de finale, 150 kt. Elle dépend de la masse."} },
+  "stallLandingKt": { "value": 115, "ref": {"toValidate": "Décrochage volets et train sortis : absent des manuels lus. Valeur estimée : la vitesse de finale, 150 kt, divisée par 1,3."} },
+  "flapLimits": { "value": [{"deg": 20, "maxKt": 300}], "ref": {"source": "dcs-f16c", "where": "Takeoff, p. 146 : le train est rentré avant 300 KCAS", "match": "adapted", "note": "Les volets suivent le train : la limite retenue est donc celle du train."} },
+  "automaticFlaps": { "value": true, "ref": {"source": "dcs-f16c", "where": "Flight controls, p. 71 : les volets de bord de fuite sortent et rentrent avec la poignée de train", "match": "adapted", "note": "Le pilote n'y touche pas : les textes n'en parlent donc pas."} },
+  "gear": { "value": {"type": "retractable", "maxKt": 300}, "ref": {"source": "dcs-f16c", "where": "Takeoff, p. 146 : train rentré avant 300 KCAS", "match": "adapted", "note": "La même limite est retenue pour le sortir. Dans l'exercice, il sort en vent arrière, à 220 kt au plus, comme p. 151."} },
+  "airKtS": { "value": 4, "ref": {"toValidate": "4 kt par seconde en vol, moteurs au ralenti : estimation. Les manuels ne donnent pas cette valeur."} },
+  "takeoffKtS": { "value": 5, "ref": {"toValidate": "5 kt par seconde au décollage : estimation. Les manuels ne donnent pas cette valeur."} },
+  "bankDeg": { "value": 30, "ref": {"source": "dcs-f16c", "where": "Landing, p. 151 : 30 à 45° d'inclinaison en virage de base", "match": "exact", "note": "La plus petite valeur est retenue."} },
+  "circuitBankDeg": { "value": 45, "ref": {"toValidate": "Même inclinaison que pour l'A-10C, choisie pour les virages rapides du circuit. Aucune valeur publiée pour cet avion."} },
+  "breakTurn": { "value": {"spacingM": 3150}, "ref": {"toValidate": "1,7 NM, comme pour l'A-10C : ainsi, tous les avions volent le même circuit. Le manuel DCS (p. 151) décrit un break à 70° d'inclinaison et 3 G, donc plus serré, sans donner d'écart."} },
+  "initialHeightFt": { "value": 1500, "ref": {"toValidate": "1 500 ft au-dessus du sol, comme pour l'A-10C : c'est la hauteur de la VEAF."} },
+  "speedBrakes": {
+    "final": { "value": 0.7, "ref": {"toValidate": "Aérofreins ouverts en finale : le manuel DCS (p. 87) les limite à 43° sur 60° train sorti, soit 70 % environ. Il les ouvre au break (p. 151), et n'écrit pas de position pour la finale."} },
+    "rollOut": { "value": 1, "ref": {"source": "dcs-f16c", "where": "Landing, p. 153 : aérofreins ouverts en grand une fois la roulette de nez posée", "match": "exact"} }
+  },
+  "landingGapFt": { "value": 3000, "ref": {"toValidate": "3 000 ft entre deux avions au toucher, comme pour l'A-10C : aucune règle publiée trouvée pour cet avion."} },
+  "afterburner": { "value": true, "ref": {"toValidate": "Cet avion a une postcombustion : page du manuel à relever."} },
+  "runUp": { "value": true, "ref": {"toValidate": "Règle donnée par la VEAF, sans document publié : en patrouille, les jets font un run-up sur la piste avant de décoller."} },
+  "phases": {
+    "takeoff": { "value": {"speedKt": 146, "flapsDeg": 20, "gearDown": true}, "ref": {"source": "dcs-f16c", "where": "Takeoff, p. 146", "match": "exact", "note": "À 28 000 lb."} },
+    "climb": { "value": {"speedKt": 250, "flapsDeg": 0, "gearDown": false}, "ref": {"toValidate": "250 kt dans le circuit : estimation. Le manuel DCS demande seulement de rentrer le train avant 300 kt."} },
+    "arrival": { "value": {"speedKt": 300, "flapsDeg": 0, "gearDown": false}, "ref": {"source": "dcs-f16c", "where": "Landing, p. 150 : initial à 300 KCAS et 1 500 ft au-dessus du sol", "match": "exact"} },
+    "downwind": { "value": {"speedKt": 220, "flapsDeg": 0, "gearDown": false}, "ref": {"source": "dcs-f16c", "where": "Landing, p. 151 : 200 à 220 KCAS en vent arrière", "match": "exact", "note": "Le manuel vole le circuit à 1 500 ft, la VEAF à 1 000 ft. Le haut de la plage, pour ne pas ralentir ceux qui suivent."} },
+    "approach": { "value": {"speedKt": 180, "flapsDeg": 20, "gearDown": true}, "ref": {"toValidate": "180 kt train sorti, avant la base : estimation. Le manuel DCS (p. 151) demande une incidence de 11°, sans donner de vitesse."} },
+    "base": { "value": {"speedKt": 180, "flapsDeg": 20, "gearDown": true}, "ref": {"toValidate": "180 kt en base : estimation. Le manuel DCS (p. 151) demande une incidence de 11°, sans donner de vitesse."} },
+    "final": { "value": {"speedKt": 150, "flapsDeg": 20, "gearDown": true}, "ref": {"toValidate": "150 kt en finale, pour 24 000 à 26 000 lb : estimation. Le manuel DCS (p. 152) demande une incidence de 11 à 13°, sans donner de vitesse. La vitesse exacte dépend de la masse."} }
+  }
+}

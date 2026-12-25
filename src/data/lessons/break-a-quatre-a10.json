@@ -1,6 +1,7 @@
 {
   "id": "break-a-quatre-a10",
-  "order": 3,
+  "order": 9,
+  "group": "flight",
   "exercise": "auto-information",
   "title": "Le break à quatre",
   "summary": "Vous menez quatre {aircraft}. Chacun vire à son tour au-dessus de la piste, puis se pose.",
@@ -29,7 +30,9 @@
       ],
       "cards": {
         "leave-to-initial": "join-initial",
-        "initial": "lead-initial"
+        "initial": "lead-initial",
+        "back-to-initial": "break",
+        "pair-clear": "runway-clear"
       }
     }
   },
@@ -54,7 +57,8 @@
       "mark": "aircraft",
       "gist": "Vous descendez en approchant de la zone, pas avant.",
       "doing": "Vous quittez {overhead} ft MSL maintenant. Vous entrez dans la zone à {transit} ft MSL au plus.",
-      "why": "La carte limite les arrivées à {transit} ft MSL. Avant la zone, rien ne presse : vous restez haut.",
+      "why": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Avant la zone, rien ne presse : vous restez haut.",
+      "note": "Ailleurs, la limite peut être différente.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Descente aux abords de la zone : demande de la VEAF. Maximum de 2 000 ft MSL : carte VAC de Kobuleti dans DCS."
       }
@@ -65,7 +69,7 @@
       "at": "nearInitial",
       "mark": "initial",
       "gist": "Vous rejoignez l'axe de la piste, loin du seuil.",
-      "doing": "Vous finissez de descendre à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train et les volets rentrés.",
+      "doing": "Vous finissez de descendre à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train[flaps: et les volets] rentré[flaps:s].",
       "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Il est plus haut que le circuit : vous descendrez encore après le break.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Valeurs du break données par la VEAF. Les 3 NM sont un choix de l'exercice."
@@ -92,8 +96,9 @@
       "gist": "Au-dessus du seuil, vous virez serré.",
       "doing": "Au-dessus du seuil, vous virez serré à {side}, en palier, et vous réduisez les gaz.",
       "why": "À partir d'ici, chacun parle pour lui. « {self} » désigne votre avion seul.",
+      "note": "Si la place n'est pas libre, vous ne virez pas. Vous annoncez « circuit blanc », et vous revenez à l'initial.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF. « Circuit blanc » : règle de l'exercice, à valider."
       }
     },
     {
@@ -114,7 +119,7 @@
       "at": "now",
       "mark": "aircraft",
       "gist": "Vous ralentissez, et vous ne dites rien.",
-      "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train, puis les volets sur {approach.flaps}.",
+      "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train[flaps:, puis les volets sur {approach.flaps}].",
       "why": "Entre son break et son dernier virage, chacun se tait. La fréquence reste libre pour les autres.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Silence et valeurs donnés par la VEAF. La raison du silence est proposée pour la leçon."

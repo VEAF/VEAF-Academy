@@ -2,7 +2,7 @@
   "id": "auto-information",
   "order": 1,
   "controlled": false,
-  "aircraft": ["a10c"],
+  "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
   "spoken": { "break main": "brèque main", "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
@@ -42,8 +42,8 @@
     "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : 10 secondes entre deux avions", "match": "exact", "note": "Décision de la VEAF. L'AFMAN 11-2A-10C, volume 3, § 3.23.4, demande 5 secondes au minimum." }
   },
   "traffic": {
-    "value": { "share": 0.5, "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
-    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
+    "value": { "share": 0.5, "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"], "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Leur type est tiré au hasard à chaque vol, parmi les avions de l'app, quel que soit celui du pilote. Ils volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
   },
   "helicopter": {
     "value": { "share": 0.3, "speedKt": 90, "heightFt": 300, "fromNm": 5, "offDeg": 40, "withinS": 360 },
@@ -107,7 +107,8 @@
       "options": [
         { "id": "normal", "correct": true, "orders": [{ "do": "takeoff" }] },
         { "id": "pull-early", "orders": [{ "do": "takeoff", "rotateFactor": 0.7 }], "showForS": 55 },
-        { "id": "full-flaps", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }], "showForS": 95 }
+        { "id": "pull-late", "for": "!fullFlapsLimit", "orders": [{ "do": "takeoff", "rotateFactor": 1.2 }], "showForS": 60 },
+        { "id": "full-flaps", "for": "fullFlapsLimit", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }], "showForS": 95 }
       ],
       "radioAt": "now",
       "calls": [
@@ -178,8 +179,8 @@
       "calls": [
         {
           "opens": "downwindLevel",
-          "closes": { "at": "abeamThreshold" },
-          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil." }
+          "closes": { "at": "abeamThreshold", "leastS": 18 },
+          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions." }
         }
       ]
     },
@@ -203,7 +204,7 @@
           "then": { "at": "gearSpeed", "orders": [{ "do": "gear", "phase": "approach" }], "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] } },
           "showForS": 40
         },
-        { "id": "flaps-first", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "flaps-first", "for": "downwindFlapsLimit", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "turn-now", "orders": [{ "do": "leg", "leg": "base" }, { "do": "descend", "fpm": 500 }], "showForS": 40 },
         { "id": "unchanged", "orders": [{ "do": "level" }], "showForS": 40 }
       ],
@@ -251,7 +252,7 @@
         { "id": "late", "orders": [{ "do": "leg", "leg": "base" }], "showForS": 35 },
         { "id": "too-fast", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 25 },
         { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 },
-        { "id": "no-brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
+        { "id": "no-brakes", "for": "brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
       ],
       "radioAt": "finalEstablished",
       "calls": [
@@ -278,7 +279,8 @@
       "options": [
         { "id": "go", "correct": true, "orders": [{ "do": "touchAndGo" }], "then": { "at": "airborne", "orders": [{ "do": "configure", "phase": "climb" }] } },
         { "id": "brake", "orders": [{ "do": "brake" }], "showForS": 20 },
-        { "id": "full-flaps", "orders": [{ "do": "touchAndGo" }, { "do": "flaps", "phase": "final" }], "showForS": 45 }
+        { "id": "pull-late", "for": "!fullFlapsLimit", "orders": [{ "do": "touchAndGo" }, { "do": "takeoff", "rotateFactor": 1.25 }], "showForS": 30 },
+        { "id": "full-flaps", "for": "fullFlapsLimit", "orders": [{ "do": "touchAndGo" }, { "do": "flaps", "phase": "final" }], "showForS": 45 }
       ],
       "radioAt": "airborne",
       "calls": [
@@ -531,8 +533,8 @@
       "calls": [
         {
           "opens": "downwindLevel",
-          "closes": { "at": "abeamThreshold" },
-          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil." }
+          "closes": { "at": "abeamThreshold", "leastS": 18 },
+          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions." }
         }
       ],
       "next": "abeam"
@@ -548,7 +550,8 @@
           "orders": [{ "do": "speed", "phase": "approach" }, { "do": "goTo", "place": "base", "timed": true }, { "do": "descendLate" }],
           "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] }
         },
-        { "id": "flaps-first", "orders": [{ "do": "goTo", "place": "base" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "gear-first", "for": "!flaps", "orders": [{ "do": "goTo", "place": "base" }, { "do": "gear", "phase": "approach" }], "showForS": 15 },
+        { "id": "flaps-first", "for": "flaps", "orders": [{ "do": "goTo", "place": "base" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "fast", "orders": [{ "do": "goTo", "place": "base" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 60 }
       ],
       "radioAt": "baseEntry",
@@ -567,7 +570,8 @@
           "orders": [{ "do": "speed", "phase": "approach" }, { "do": "goTo", "place": "final", "timed": true }, { "do": "descendLate" }],
           "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] }
         },
-        { "id": "flaps-first", "orders": [{ "do": "goTo", "place": "final" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "gear-first", "for": "!flaps", "orders": [{ "do": "goTo", "place": "final" }, { "do": "gear", "phase": "approach" }], "showForS": 15 },
+        { "id": "flaps-first", "for": "flaps", "orders": [{ "do": "goTo", "place": "final" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "dive", "orders": [{ "do": "goTo", "place": "final" }, { "do": "descend", "fpm": 2000 }], "showForS": 40 }
       ],
       "next": "direct-final"
@@ -585,7 +589,7 @@
         },
         { "id": "too-fast", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 25 },
         { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 },
-        { "id": "no-brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
+        { "id": "no-brakes", "for": "brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
       ],
       "radioAt": "now",
       "calls": [{ "opens": "now", "ahead": "nearLongFinal", "closes": { "at": "shortFinal" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 5 NM du seuil, dans l'axe, jusqu'à 200 ft du sol. Le message est accepté 15 secondes plus tôt." } }],
@@ -598,7 +602,8 @@
       "decideAt": "nearField",
       "options": [
         { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial", "timed": true, "descentFpm": 2000 }, { "do": "configure", "phase": "arrival" }, { "do": "keepAltitude" }], "then": { "at": "initialDescent", "orders": [{ "do": "descendToInitial" }] } },
-        { "id": "flaps-first", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "gear-first", "for": "!flaps", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "gear", "phase": "approach" }], "showForS": 15 },
+        { "id": "flaps-first", "for": "flaps", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
       ],
       "next": "initial"
@@ -703,7 +708,7 @@
         { "id": "stable", "correct": true, "orders": [{ "do": "configure", "phase": "final" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] } },
         { "id": "too-fast", "orders": [{ "do": "speed", "phase": "downwind" }], "showForS": 20 },
         { "id": "force", "orders": [{ "do": "descend", "fpm": 1800 }], "showForS": 15 },
-        { "id": "no-brakes", "orders": [{ "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 30 }
+        { "id": "no-brakes", "for": "brakes", "orders": [{ "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 30 }
       ],
       "next": "roll-out"
     },

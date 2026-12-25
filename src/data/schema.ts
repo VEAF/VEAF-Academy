@@ -24,7 +24,7 @@ const positive = z.number().positive()
 
 export const sourcesSchema = z.record(
   text,
-  z.strictObject({ title: text, edition: text, url: z.url().optional() }),
+  z.strictObject({ title: text, edition: text, url: z.url().optional(), /** It is only about this aircraft. */ aircraft: text.optional() }),
 )
 
 const phaseSchema = z.strictObject({
@@ -56,13 +56,21 @@ export const aircraftSchema = z.strictObject({
   climbFpm: sourced(positive),
   stallCleanKt: sourced(positive),
   stallLandingKt: sourced(positive),
-  flapLimits: sourced(z.array(z.strictObject({ name: z.string().optional(), deg: positive, maxKt: positive })).min(1)),
+  /** Absent for an aircraft without flaps. */
+  flapLimits: sourced(z.array(z.strictObject({ name: z.string().optional(), deg: positive, maxKt: positive })).min(1)).optional(),
+  /** They follow the landing gear: the pilot does nothing with them, and no text speaks of them. */
+  automaticFlaps: sourced(z.literal(true)).optional(),
+  /** Wings that move by themselves: how far back they are, in degrees, from this Mach number on. In between, in proportion. */
+  wingSweep: sourced(z.array(z.strictObject({ mach: positive, deg: positive })).min(2)).optional(),
   gear: sourced(
     z.discriminatedUnion('type', [
       z.strictObject({ type: z.literal('fixed') }),
       z.strictObject({ type: z.literal('retractable'), maxKt: positive }),
     ]),
   ),
+  /** How fast the speed changes, in knots per second: in the air, with the engines at idle, and during the take-off. */
+  airKtS: sourced(positive),
+  takeoffKtS: sourced(positive),
   /** The most in the slow turns: to the base leg, and to the final. */
   bankDeg: sourced(positive),
   /** In the fast turns of the circuit: to the crosswind leg, and to the downwind leg. */
@@ -73,6 +81,8 @@ export const aircraftSchema = z.strictObject({
   initialHeightFt: sourced(positive).optional(),
   /** How far the speed brakes are open, from 0 to 1. Everywhere else, they are closed. */
   speedBrakes: z.strictObject({ final: sourced(z.number().min(0).max(1)), rollOut: sourced(z.number().min(0).max(1)) }).optional(),
+  /** Its pilot may take off with it, and tells the flight. */
+  afterburner: sourced(z.literal(true)).optional(),
   /** Between two aircraft of a flight, when the second one touches the runway. */
   landingGapFt: sourced(positive).optional(),
   /** In a flight, everybody tries the engines on the runway, and tells the leader, before the take-off. For the jets. */
@@ -106,6 +116,8 @@ export const airfieldSchema = z.strictObject({
   towerMhz: sourced(positive),
   /** Side of the runway the apron is on, seen along the first runway listed. */
   apron: sourced(z.strictObject({ runway: text, side })),
+  /** Side of the runway the windsock is on, seen along this runway. It is drawn beside the middle of the runway. */
+  windsock: sourced(z.strictObject({ runway: text, side })),
   runway: sourced(
     z.strictObject({
       widthM: positive,
@@ -356,11 +368,12 @@ export const orderSchema = z.discriminatedUnion('do', [
  * `ahead`: a pilot calls while arriving, not at the exact second. The message is accepted from there, also in
  * the step before. Nothing else depends on it: the aircraft waits for its own event, and `afterS` is
  * counted from `opens`.
+ * `leastS`: the window that ends at a place lasts at least that long, for an aircraft that is soon there.
  */
 const callSchema = z.strictObject({
   opens: z.enum(eventNames).optional(),
   ahead: z.enum(eventNames).optional(),
-  closes: z.union([z.strictObject({ at: z.enum(eventNames) }), z.strictObject({ afterS: positive })]),
+  closes: z.union([z.strictObject({ at: z.enum(eventNames), leastS: positive.optional() }), z.strictObject({ afterS: positive })]),
   /** The answer to an instruction. Without it, the tower gives the instruction once more, and the pilot has the same time again. */
   repeats: z.literal(true).optional(),
   ref: refSchema,
@@ -374,6 +387,17 @@ const laterSchema = z.strictObject({
     return laterSchema.optional()
   },
 })
+
+/**
+ * What an aircraft has, or not. An option of an exercise may be only for some of them. So may a part of a text: `[flaps:volets
+ * rentrés]`, or `[!flaps:…]` for the others. `flaps`: the pilot moves them. `takeoffFlaps`: not the same ones at the take-off and
+ * at the landing. `finalFlaps`: more of them on the final. `fullFlapsLimit`: the climb is too fast for those of the landing.
+ * `downwindFlapsLimit`: so is the downwind leg. `brakes`: they are open on the final.
+ * `afterburner`: its engine has one.
+ */
+export const traits = ['flaps', 'takeoffFlaps', 'finalFlaps', 'fullFlapsLimit', 'downwindFlapsLimit', 'brakes', 'afterburner'] as const
+export type Trait = (typeof traits)[number]
+const traitNames = traits.flatMap((x) => [x, `!${x}`] as const)
 
 /** The places a pilot does not enter while another aircraft is there, or about to be: see `spacing.ts`. */
 export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base', 'break'] as const
@@ -506,6 +530,8 @@ export const exerciseSchema = z.strictObject({
     z.strictObject({
       /** How often somebody is there, from 0 to 1. */
       share: z.number().min(0).max(1),
+      /** What they may fly, whatever the pilot flies: one type for each flight. The first one, when nothing is drawn. */
+      aircraft: z.array(text).min(1),
       /**
        * How often they make a mistake, from 0 to 1: `runway` and `turn` for each call where it is possible, `visitor`
        * for each flight. See `slips.ts`.
@@ -547,6 +573,8 @@ export const exerciseSchema = z.strictObject({
             z.strictObject({
               id: text,
               correct: z.literal(true).optional(),
+              /** Only for the aircraft it makes sense for: see `traits` in `scenario.ts`. */
+              for: z.enum(traitNames).optional(),
               orders: z.array(orderSchema).min(1),
               /** Orders added later, when the aircraft gets there. */
               then: laterSchema.optional(),
@@ -674,6 +702,8 @@ export const exerciseTextsSchema = z.strictObject({
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
   noRunway: sourced(text).optional(),
+  /** After a way in that is right, when {point} was closer. */
+  closerPoint: sourced(text).optional(),
   /** Where another aircraft is, when the pilot had to wait for it: {where} in the explanation of a step. */
   where: z.strictObject({ upwind: text, crosswind: text, downwind: text, base: text, final: text, runway: text }).optional(),
   /** What a helicopter says. {from}: where it comes from. */
@@ -735,8 +765,15 @@ export const exerciseTextsSchema = z.strictObject({
   ),
 })
 
-/** What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. `behind`: the angle at which the pilot sees the threshold. */
-export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind'] as const
+/**
+ * What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. `behind`: the angle at
+ * which the pilot sees the threshold. `point`: the reporting point of this flight. `windsock`: the windsock, and the aircraft.
+ */
+export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind', 'point', 'windsock'] as const
+/** What the lessons are about, in the order of the list. */
+export const lessonGroups = ['alone', 'tower', 'flight'] as const
+
+const otherWords = z.strictObject({ gist: text, doing: text, why: text, note: text }).partial()
 
 /**
  * A flight that the app flies and explains: the pilot only looks. The texts are for the pilot, with the placeholders of
@@ -744,8 +781,9 @@ export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'th
  */
 export const lessonSchema = z.strictObject({
   id: text,
-  /** Place in the list of the lessons of its exercise. */
+  /** Place in the list of all the lessons: from the first one that a beginner should see, to the last one. */
   order: z.number(),
+  group: z.enum(lessonGroups),
   exercise: text,
   title: text,
   /** One line, for the list. */
@@ -759,9 +797,18 @@ export const lessonSchema = z.strictObject({
     points: z.literal(true).optional(),
     /** The pilot has to find the runway in use from above the airfield. */
     weatherKnown: z.literal(false).optional(),
+    /** With a tower: the reporting point of a departure, and an arrival that has to wait above its own. */
+    gate: text.optional(),
+    waits: z.literal(true).optional(),
     /** The wind is magnetic, and gives the runway in use. */
-    conditions: z.strictObject({ wind: windSchema, temperatureC: z.number(), dewPointC: z.number(), qnhHpa: positive }),
-  }),
+    conditions: z.strictObject({ wind: windSchema, temperatureC: z.number(), dewPointC: z.number(), qnhHpa: positive }).optional(),
+    /** The same, where the tower gives the weather. */
+    wind: windSchema.optional(),
+  }).refine((x) => (x.conditions === undefined) !== (x.wind === undefined), 'A lesson has either its conditions, or the wind that the tower gives'),
+  /** The lesson suits a flight of any size: from an exercise, it takes the wingmen of the pilot. Its texts for them are in `withWingmen`. */
+  anySize: z.literal(true).optional(),
+  /** What comes next is in another lesson: this one stops once its last message is said. */
+  stopsEarly: z.literal(true).optional(),
   /** What the app announces, by step. Elsewhere: what is usual. */
   announces: z.record(text, text),
   /** The flights of the pilot that this lesson explains, by exercise: the report offers to see it. */
@@ -770,7 +817,12 @@ export const lessonSchema = z.strictObject({
     z.strictObject({
       /** A flight that went through one of these steps. If it suits several lessons, the last one of the list is the closest. */
       through: z.array(text).min(1),
-      /** The step of the pause that explains a step. In the exercise of the lesson, a step with its own pause is not here. */
+      /** This lesson explains a step only when the flight went on with one of these, right after it. */
+      onlyBefore: z.record(text, z.array(text).min(1)).optional(),
+      /**
+       * The step of the pause that explains a step. In the exercise of the lesson, a step with its own pause is not here.
+       * « step:2 » is about the second message of the pilot in a step, on both sides: see `message` below.
+       */
       cards: z.record(text, text),
     }),
   ),
@@ -785,11 +837,15 @@ export const lessonSchema = z.strictObject({
          * aircraft gets there: `now` is the beginning of the step.
          */
         at: z.union([z.enum(['call', 'said']), z.enum(eventNames)]),
+        /** With `call` or `said`, where the pilot talks several times in the step: which time, from 1. The card is about what they say from there to the next card. */
+        message: positive.int().optional(),
+        /** What the leader tells the flight before the exercise begins, to read and to hear: see `briefingText`. */
+        briefing: sourced(text).optional(),
         mark: z.enum(lessonMarks),
         /** The picture of the card shows the aircraft from close by, for their places beside each other. */
         close: z.literal(true).optional(),
         /** A general drawing on the card, in place of the flight: what the pilot has to recognise. */
-        drawing: z.literal('holdingPoint').optional(),
+        drawing: z.enum(['holdingPoint', 'windsock']).optional(),
         /** One short sentence, for the front of the card. The rest is on its back. */
         gist: text,
         /** What the pilot does. */
@@ -797,6 +853,8 @@ export const lessonSchema = z.strictObject({
         why: text,
         /** Another way to do it, also right. */
         note: text.optional(),
+        /** What the card says instead, for a leader with one wingman, or with three. */
+        withWingmen: z.strictObject({ 1: otherWords.optional(), 3: otherWords.optional() }).optional(),
         /** What to look for outside. */
         landmark: sourced(text).optional(),
         /** After the message of this pause, seconds of silence before the next one: somebody may answer. */

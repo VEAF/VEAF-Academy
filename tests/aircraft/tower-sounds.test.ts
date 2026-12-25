@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest'
+import { aircraft } from '../../src/data'
+import { lineNow, lineOver, rightMessage, SENTENCE_S, speak, startLive, tickLive } from '../../src/exercise/live'
+import { choicesOf } from '../../src/exercise/route'
+import { everyFlight } from '../../src/exercise/scenario'
+import { silentWords } from './checks'
+
+/** What the tower and the pilot say, by every way in and out: early or late, with a tower that makes them wait or not. */
+it.each(['tour-de-piste', 'tour-kobuleti'].flatMap((id) => Object.keys(aircraft).map((plane) => [id, plane] as const)))('has the sound of every sentence really said with a tower: %s, %s', (id, plane) => {
+  for (const flight of everyFlight(id).filter((x) => x.aircraft.id === plane)) for (const says of ['circuit', 'point', 'by']) for (const waits of [false, true]) {
+    const s = { ...flight, waits }
+    let x = startLive(s)
+    while (x.phase === 'flying') {
+      if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
+      else if (x.openSinceT !== undefined && !x.late) {
+        const line = lineNow(s, x)
+        x = speak(s, x, x.lineIndex, rightMessage(s, line, choicesOf(line).find((c) => c.intent === says)?.intent ?? x.intent))
+      } else x = tickLive(s, x)
+    }
+    expect(silentWords(s, x)).toEqual([])
+  }
+})

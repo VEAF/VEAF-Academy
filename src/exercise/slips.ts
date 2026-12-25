@@ -11,7 +11,7 @@ import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { startOrders } from './orders'
-import { inCircuit, planeNames, type Scenario } from './scenario'
+import { inCircuit, planeNames, theirsOf, type Scenario } from './scenario'
 import { busy, giveWay } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
@@ -274,7 +274,7 @@ export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): {
  * them, or in front of them.
  */
 function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
-  if (!reached(s, it, startOrders(s), 'crosswindTurn')) return false
+  if (!reached(theirsOf(s), it, startOrders(s), 'crosswindTurn')) return false
   const mine = inCircuit(s, it)
   const theirs = inCircuit(s, pilot)
   // At the latest, however the pilot flies.

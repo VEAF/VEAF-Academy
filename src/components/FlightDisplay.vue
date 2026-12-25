@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { readsChart, seesWind, type Route } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { theirsOf, type Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { othersAt, type Detour, type OtherNow } from '../exercise/traffic'
 import { wingCallsign, type Wingman } from '../exercise/wingmen'
@@ -22,6 +22,8 @@ const props = defineProps<{
   route: Route
   circuit: Point[]
   showCircuit: boolean
+  /** The pilot has to find the runway in use. */
+  hidesRunway?: boolean
   /** The pilot may see the weather. */
   weather: boolean
   /** The approach chart is shown. */
@@ -32,6 +34,9 @@ const props = defineProps<{
   wing?: readonly Wingman[]
   /** What a lesson points at: one point for a place, two for a leg. */
   marked?: Point[]
+  windsockMarked?: boolean
+  /** Nothing on the chart catches the eye. */
+  exam?: boolean
   /** The dials show what the pilot aims for. On a phone, the cards need the whole screen. */
   lesson?: boolean
   /** On a phone, the panel below needs the whole screen: the chart goes up with the page. */
@@ -60,7 +65,7 @@ watch(() => props.flight, () => {
 onBeforeUnmount(() => clearTimeout(later))
 
 const others = computed((): (OtherNow & { label?: string })[] => [
-  ...othersAt(props.scenario, props.flight.t, props.detours),
+  ...othersAt(props.scenario, props.flight.t, props.detours).map((x) => (x.helicopter ? x : { ...x, label: `${x.callsign} (${theirsOf(props.scenario).aircraft.name})` })),
   // Close to each other: only the number, and nothing at all beside the leader.
   ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, label: x.phase === 'formation' ? '' : String(x.n) })),
 ])
@@ -77,7 +82,7 @@ const watchesExit = computed(() => props.wing?.some((x) => x.pair && x.phase !==
         <div class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
             :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-            :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
+            :show-circuit="showCircuit" :hides-runway="hidesRunway" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :windsock-marked="windsockMarked" :exam="exam" :owed="owed"
           />
           <ExitPicture v-if="watchesExit" :scenario="scenario" :flight="flight" :wing="wing!" class="pointer-events-none absolute bottom-6 right-3 aspect-[3/2] h-[45%] max-h-52 rounded border border-ink" />
         </div>

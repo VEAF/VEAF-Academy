@@ -7,7 +7,7 @@ const world: World = {
   elevationFt: 100,
   wind: { fromDeg: 0, kt: 0 },
   performance: {
-    rotateKt: 55, climbFpm: 700, stallCleanKt: 48, stallLandingKt: 40, bankDeg: 25,
+    rotateKt: 55, climbFpm: 700, stallCleanKt: 48, stallLandingKt: 40, bankDeg: 25, airKtS: 1.5, takeoffKtS: 3,
     flapLimits: [{ deg: 10, maxKt: 110 }, { deg: 30, maxKt: 85 }],
   },
 }

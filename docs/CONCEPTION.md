@@ -152,7 +152,7 @@ Elle est comptée en secondes de vol : ralentir le temps laisse donc plus de tem
 | Message | Début | Fin |
 |---|---|---|
 | Prêt au départ | dès le début | 30 s plus tard |
-| Vent arrière | sortie du virage, à 10° près | travers du seuil |
+| Vent arrière | sortie du virage, à 10° près | travers du seuil, et 18 s au moins après le début |
 | Base | sortie du virage, à 10° près | dernier virage |
 | Finale | sortie du dernier virage, à 10° près | 200 ft du sol |
 | Piste dégagée | bord de la piste passé | 20 s plus tard |
@@ -301,7 +301,9 @@ Ils restent à valider.
 
 - **On annonce une branche une fois établi, pas en virage** (règle de la VEAF). La fenêtre s'ouvre quand il reste 10° à tourner : cette tolérance est à valider. Avant, l'app répond : « Vous virez encore. Annoncez-vous une fois en base. » Les autres avions et les ailiers font pareil.
 - **La branche est prise dès le virage**, même si l'annonce vient après. La piste aussi, dès le virage en base.
-- **Le temps pour parler**, avec 5 à 15 kt de vent : 18 à 22 secondes en vent arrière, 17 à 24 en base, une minute en finale. Avec la tour, l'autorisation d'atterrir arrive à plus de 2 NM du seuil, même si le pilote attend 8 secondes avant chaque appel.
+- **Le temps pour parler**, avec 5 à 15 kt de vent : 18 à 22 secondes en vent arrière, 17 à 24 en base (jusqu'à 44 pour un avion plus rapide), une minute en finale. Avec la tour, l'autorisation d'atterrir arrive à plus de 2 NM du seuil, même si le pilote attend 8 secondes avant chaque appel.
+- **Le temps pour parler ne dépend pas de l'avion.** À 250 kt, le travers du seuil arrive 7 à 11 secondes après la sortie du virage. La fenêtre du vent arrière dure donc 18 secondes au moins (`leastS`, dans les données). Elle finit alors après le travers. Ces 18 secondes sont à valider.
+- **Les autres fenêtres** durent 12 secondes au moins avec chaque avion, sans correction. `tests/aircraft/windows.test.ts` compare les cinq avions. Il vérifie aussi qu'un message de vent arrière dit au dernier moment laisse le temps du suivant.
 - **La marge de 15 secondes** vaut pour les autres annonces liées à un endroit. Elle est à valider. Pour l'initial, l'app vole le virage d'avance pour connaître sa fin, vent compris.
 - **Un fait accompli** garde sa limite : « airborne », « sorti », « piste dégagée ».
 - Une annonce en avance ne change pas la place de l'avion : les autres regardent où il est, pas ce qu'il a dit.

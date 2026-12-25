@@ -368,11 +368,12 @@ export const orderSchema = z.discriminatedUnion('do', [
  * `ahead`: a pilot calls while arriving, not at the exact second. The message is accepted from there, also in
  * the step before. Nothing else depends on it: the aircraft waits for its own event, and `afterS` is
  * counted from `opens`.
+ * `leastS`: the window that ends at a place lasts at least that long, for an aircraft that is soon there.
  */
 const callSchema = z.strictObject({
   opens: z.enum(eventNames).optional(),
   ahead: z.enum(eventNames).optional(),
-  closes: z.union([z.strictObject({ at: z.enum(eventNames) }), z.strictObject({ afterS: positive })]),
+  closes: z.union([z.strictObject({ at: z.enum(eventNames), leastS: positive.optional() }), z.strictObject({ afterS: positive })]),
   /** The answer to an instruction. Without it, the tower gives the instruction once more, and the pilot has the same time again. */
   repeats: z.literal(true).optional(),
   ref: refSchema,

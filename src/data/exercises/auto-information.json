@@ -179,8 +179,8 @@
       "calls": [
         {
           "opens": "downwindLevel",
-          "closes": { "at": "abeamThreshold" },
-          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil." }
+          "closes": { "at": "abeamThreshold", "leastS": 18 },
+          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions." }
         }
       ]
     },
@@ -533,8 +533,8 @@
       "calls": [
         {
           "opens": "downwindLevel",
-          "closes": { "at": "abeamThreshold" },
-          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil." }
+          "closes": { "at": "abeamThreshold", "leastS": 18 },
+          "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions." }
         }
       ],
       "next": "abeam"

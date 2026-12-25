@@ -410,7 +410,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes par le travers du milieu de la piste. La tour attend votre appel.",
-          "when": "Cet appel se fait une fois établi en vent arrière, à la sortie du virage, avant le travers du seuil.",
+          "when": "Cet appel se fait dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
@@ -1147,7 +1147,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes établi en vent arrière. La tour attend votre appel.",
-          "when": "Cet appel se fait une fois établi en vent arrière, à la sortie du virage, avant le travers du seuil.",
+          "when": "Cet appel se fait dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },

@@ -28,7 +28,7 @@ const LONGEST_S = 4500
 
 /**
  * Flies in real time, and says each thing as soon as it is right, or `lateS` seconds after it, by the name of the step (`all`: the
- * others). A pilot who has left comes back once.
+ * others). An answer to the tower is not one of them. A pilot who has left comes back once.
  */
 export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: (x: LiveSession) => void, lateS: Record<string, number> = {}): LiveSession {
   let x = startLive(s)
@@ -45,12 +45,13 @@ export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: 
     if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
     else if (readyToTalk(s, x)) {
       const route = wholeRouteOf(s, x)
-      const step = s.exercise.steps[route[script(s, route)[x.lineIndex]!.stepIndex]!]!.id
+      const { stepIndex, opens } = script(s, route)[x.lineIndex]!
+      const step = s.exercise.steps[route[stepIndex]!]!.id
       const line = lineNow(s, x)
       const wanted = says.firstLap && !touched() && (step === 'downwind' || step === 'final') ? says.firstLap : said[step]
       const due = dueIntent(s, x)
       readyT ??= x.flight.t
-      if (due !== 'delay' && x.flight.t - readyT < (lateS[step] ?? lateS.all ?? 0)) {
+      if (due !== 'delay' && x.flight.t - readyT < ((opens && lateS[step]) ?? lateS.all ?? 0)) {
         x = tickLive(s, x)
         continue
       }

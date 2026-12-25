@@ -495,7 +495,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes en vent arrière. Annoncez votre position, et ce que vous ferez sur la piste.",
-          "when": "Ce message se passe une fois établi en vent arrière, à la sortie du virage, avant le travers du seuil.",
+          "when": "Ce message se passe dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
             { "role": "Terrain", "text": "{station}", "spare": true },

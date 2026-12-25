@@ -132,7 +132,7 @@
       ],
       "radioAt": "midDownwind",
       "calls": [
-        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
+        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold", "leastS": 18 }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
@@ -331,7 +331,7 @@
       ],
       "radioAt": "downwindLevel",
       "calls": [
-        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Même règle que dans le tour de piste : on annonce une branche une fois établi, pas en virage, et avant le travers du seuil." } },
+        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold", "leastS": 18 }, "ref": { "toValidate": "Même règle que dans le tour de piste : on annonce une branche une fois établi, pas en virage, et avant le travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "next": "abeam"

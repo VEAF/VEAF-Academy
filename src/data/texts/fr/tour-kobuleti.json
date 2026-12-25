@@ -14,7 +14,7 @@
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": {
-          "text": "J'annonce mon arrivée en auto-information, et j'écoute si quelqu'un répond.",
+          "text": "J'annonce mon arrivée en auto-information, et j'écoute si un contrôleur répond.",
           "explain": "Exact. Sans réponse, vous continueriez en auto-information. Si un contrôleur répond, c'est lui qui donne les autorisations."
         },
         "later": {
@@ -55,7 +55,7 @@
           "wrong": [
             {
               "text": "{airfield}, {callsign}, un {type} en arrivée, demande l'intégration.",
-              "why": "Pour l'instant, vous ne savez pas si quelqu'un est à la tour. Dites par quel point vous entrez."
+              "why": "Pour l'instant, vous ne savez pas si un contrôleur est en service. Dites par quel point vous entrez."
             },
             {
               "text": "{airfield}, un {type} en arrivée, je rappelle au point d'entrée {gate}.",
@@ -65,7 +65,7 @@
           "traps": [
             {
               "text": "demande l'intégration",
-              "why": "Pour l'instant, vous ne savez pas si quelqu'un est à la tour. Dites par quel point vous entrez."
+              "why": "Pour l'instant, vous ne savez pas si un contrôleur est en service. Dites par quel point vous entrez."
             },
             {
               "text": "je rappelle en sortie de zone",
@@ -85,7 +85,7 @@
         },
         {
           "who": "pilot",
-          "cue": "Quelqu'un vous répond depuis la tour. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
+          "cue": "Un contrôleur vous répond. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
           "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
           "elements": [
             {
@@ -128,7 +128,7 @@
           "wrong": [
             {
               "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {transit} pieds, je rappelle en début de vent arrière.",
-              "why": "Quelqu'un vous a répondu depuis la tour : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
+              "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
             },
             {
               "text": "{callsign}, un {type} {from}, {transit} pieds, j'entre dans la zone.",
@@ -142,7 +142,7 @@
             },
             {
               "text": "je rappelle en début de vent arrière",
-              "why": "Quelqu'un vous a répondu depuis la tour : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
+              "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
             }
           ],
           "ref": {

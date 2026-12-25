@@ -222,11 +222,14 @@ const turnNow = (s: Scenario, w: Wingman): Wingman => ({ ...w, phase: 'base', or
 interface Leader {
   flight: FlightState
   orders: Orders
+  /** The consequence of a mistake is shown: this way may never lead to the runway. */
+  astray?: boolean
 }
 
 /** The same for the leader. Nothing: it has not turned to the runway yet. */
-function leaderLands(s: Scenario, { flight, orders }: Leader): Landing | undefined {
+function leaderLands(s: Scenario, { flight, orders, astray }: Leader): Landing | undefined {
   if (flight.onGround) return { t: -Infinity, along: 0 }
+  if (astray) return undefined
   const turned = Math.abs(turnTo(s.world.runway.deg + 180, flight.headingDeg)) > 30
   if (!orders.gearDown || !turned) return undefined
   const line = giveOrders(s, flight, orders, [{ do: 'leg', leg: 'final' }])

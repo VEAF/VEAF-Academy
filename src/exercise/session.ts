@@ -237,7 +237,7 @@ export function isMoving(s: Scenario, session: Session): boolean {
 export function tick(s: Scenario, session: Session): Session {
   if (!isMoving(s, session)) return session
   const flight = fly(session.flight, session.orders, s.world)
-  const flown = flyWing(s, session.wing, { flight, orders: session.orders })
+  const flown = flyWing(s, session.wing, { flight, orders: session.orders, astray: session.phase === 'consequence' })
   const { wing } = flown
   const way = giveWay(s, session.detours, flight, session.orders, wing, session.route)
   const detours = way ? [...session.detours, way.detour] : session.detours

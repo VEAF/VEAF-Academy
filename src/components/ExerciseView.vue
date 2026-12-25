@@ -250,7 +250,15 @@ const choose = guard((id: string) => void (session.value = engine.chooseAction(s
 const skip = guard(() => void (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now)))))
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight, nth.value))
-function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
+/** After a message that is right: another choice was better. It stays until the pilot decides again. */
+const remark = ref<{ text: string; stepIndex: number }>()
+const remarkNow = computed(() => {
+  const { stepIndex: now, phase } = session.value
+  const after = now - (remark.value?.stepIndex ?? Infinity)
+  return shown.value === undefined && (after === 0 || (after === 1 && phase === 'decision')) ? remark.value?.text : undefined
+})
+function passed(alreadyHeard: boolean, intent?: string | null, text?: string, better?: string) {
+  remark.value = better ? { text: better, stepIndex: session.value.stepIndex } : undefined
   sayAloudFirst = !alreadyHeard
   session.value = engine.messagePassed(s, session.value, intent, text)
 }
@@ -282,6 +290,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
+        <p v-if="remarkNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ remarkNow }}</p>
         <template v-if="shown !== undefined">
           <p v-if="view.phase === 'decision'" class="mb-4">{{ s.interpolate(texts.situation) }}</p>
           <template v-if="mistake">

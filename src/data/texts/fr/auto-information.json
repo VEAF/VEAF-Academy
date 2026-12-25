@@ -25,6 +25,10 @@
     "value": "Rien ne donne la piste en service. Prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air.",
     "ref": { "toValidate": "Conseil donné par la VEAF pour une arrivée sans météo ni autre avion, sans document publié." }
   },
+  "closerPoint": {
+    "value": "C'est juste : ce point mène à la piste en service. Le point d'entrée {point} était plus près de votre route.",
+    "ref": { "toValidate": "Demande de la VEAF : prendre le point le plus proche de sa route. L'app le dit seulement à partir de 1 NM d'écart, une limite choisie pour l'exercice." }
+  },
   "wingmen": {
     "we": {
       "je m'aligne": "on s'aligne",
@@ -991,7 +995,7 @@
       "options": {
         "listen": {
           "text": "Je cherche la piste en service, je lis la carte, puis j'annonce mon point d'entrée.",
-          "explain": "Exact. Chaque point mène à une piste. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air."
+          "explain": "Exact. Deux points mènent à chaque piste : prenez le plus proche de votre route. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air."
         },
         "silent": {
           "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",

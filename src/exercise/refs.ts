@@ -90,6 +90,7 @@ export function allRefs(s: Scenario): NamedRef[] {
   if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })
   if (s.texts.stationRule) list.push({ about: s.texts.stationRule.value, ref: s.texts.stationRule.ref })
   if (s.texts.noRunway) list.push({ about: s.texts.noRunway.value, ref: s.texts.noRunway.ref })
+  if (s.texts.closerPoint) list.push({ about: s.fill(s.texts.closerPoint.value, { point: '…' }), ref: s.texts.closerPoint.ref })
   if (s.texts.wingmen) {
     const { names, ...calls } = s.texts.wingmen
     const said = ['break', 'lastTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const

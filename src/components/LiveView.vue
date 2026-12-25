@@ -7,7 +7,7 @@ import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners } from '../exercise/reference'
-import { offeredAt, politeExtras } from '../exercise/direction'
+import { closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import { isDeparting, type Scenario } from '../exercise/scenario'
@@ -236,14 +236,14 @@ function send(message = draft.value?.message) {
   const { index, toOther, toFlight } = draft.value
   // Another frequency is never taken.
   const over = onAir.value !== undefined && (toOther || !toFlight)
-  const before = session.value.faults.length
+  const { faults: { length: before }, flight } = session.value
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
     if (!props.exam) advice.value = session.value.slip?.advice
   }
   else if (index !== undefined) {
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight })
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice ?? closerEntry(s, engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value)), flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   if (over) return keep(message)

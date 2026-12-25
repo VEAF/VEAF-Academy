@@ -676,6 +676,8 @@ export const exerciseTextsSchema = z.strictObject({
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
   noRunway: sourced(text).optional(),
+  /** After a way in that is right, when {point} was closer. */
+  closerPoint: sourced(text).optional(),
   /** Where another aircraft is, when the pilot had to wait for it: {where} in the explanation of a step. */
   where: z.strictObject({ upwind: text, crosswind: text, downwind: text, base: text, final: text, runway: text }).optional(),
   /** What a helicopter says. {from}: where it comes from. */

@@ -7,7 +7,7 @@ import { lessons } from '../data'
 import type { Lesson, LessonPause, RadioLine } from '../data/schema'
 import { STEP_S, type Orders } from '../sim/flight'
 import { fromAxis, onAxis, type Point } from '../sim/geo'
-import { entryPlace, pointAhead, usualPoint } from './arrival'
+import { entryPlace, pointAhead, usualEntry, usualExit } from './arrival'
 import { filmOf, sameLiveEvent, type Moment } from './history'
 import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import { wingSide } from './orders'
@@ -375,7 +375,7 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
     case 'final':
       return [baseEnd, runway]
     case 'point':
-      return [s.gate ?? pointAhead(s, flight, orders)?.point ?? usualPoint(s, s.start === 'arrival' ? 'entries' : 'exits') ?? flight]
+      return [s.gate ?? pointAhead(s, flight, orders)?.point ?? (s.start === 'arrival' ? usualEntry(s, flight) : usualExit(s)) ?? flight]
   }
 }
 

@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { closestIsBest, lineAt, offeredAt } from '../exercise/direction'
+import { closerEntry, closestIsBest, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, sentences, shownText, type Message } from '../exercise/live'
 import { choicesOf, usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -25,7 +25,7 @@ const props = defineProps<{
   mode: 'say' | 'choose'
   player: ReturnType<typeof usePlayer>
 }>()
-const emit = defineEmits<{ missed: [text?: string]; passed: [heard: boolean, intent?: string | null, text?: string]; 'update:mode': [mode: 'say' | 'choose'] }>()
+const emit = defineEmits<{ missed: [text?: string]; passed: [heard: boolean, intent?: string | null, text?: string, remark?: string]; 'update:mode': [mode: 'say' | 'choose'] }>()
 
 const revealed = ref(false)
 const tried = ref<{ text: string; why: string; expected: string }[]>([])
@@ -71,13 +71,15 @@ function sayAgain() {
   props.player.stop()
   emit('missed')
 }
+/** `remark`: a better choice, after one that is right. */
+const pass = (heard: boolean, intent?: string | null, text?: string) => emit('passed', heard, intent, text, closerEntry(props.scenario, props.line, asked.value.flight, intent))
 function choose(message: Message) {
   const { text, intent, turn, problems, aside, advice: useless = '' } = judged(props.scenario, props.line, props.flight, message)
   if (aside) return void (advice.value = { text, why: useless })
   advice.value = undefined
   // Its own mistake first, then the place: the others have moved since the list appeared.
   const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
-  if (!why) return emit('passed', false, intent, text)
+  if (!why) return pass(false, intent, text)
   tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, intent, closestIsBest(props.scenario, here.value)) }]
   emit('missed', text)
 }
@@ -116,7 +118,7 @@ function choose(message: Message) {
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>
         <div class="grid gap-2">
-          <button v-for="r in rights" :key="r.text" type="button" class="btn-main" @click="emit('passed', true, r.intent, r.text)">
+          <button v-for="r in rights" :key="r.text" type="button" class="btn-main" @click="pass(true, r.intent, r.text)">
             {{ rights.length > 1 && intentText(r.intent) ? format(ui.sayGoodIntent, { intent: intentText(r.intent)! }) : ui.sayGood }}
           </button>
           <button type="button" class="btn-second" @click="sayAgain">{{ ui.sayMissed }}</button>

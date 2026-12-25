@@ -50,7 +50,7 @@ watch(turned, async () => {
           <div class="mt-2 min-h-16 flex-1 overflow-hidden border-y border-line bg-land">
             <HoldingPointPicture v-if="card.pause.drawing === 'holdingPoint'" :runways="interpolate('{runways}')" />
             <WindsockPicture v-else-if="card.pause.drawing === 'windsock'" />
-            <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" />
+            <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" :entries="card.pause.mark === 'point'" />
           </div>
           <p class="px-3 pt-2">{{ interpolate(card.pause.gist) }}</p>
         </template>

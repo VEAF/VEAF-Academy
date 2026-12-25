@@ -768,6 +768,14 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **« Point de sortie »**, au départ, suit le même modèle : à valider.
 - **Les quatre points** sont toujours dans la liste. Un point qui sert l'autre piste est une erreur expliquée.
 - **Sans la météo ni les autres avions**, rien ne donne la piste : les quatre points conviennent. L'app conseille le plus proche, dans le bloc météo et après une erreur, mais pas en examen blanc. Le pilote passe ensuite verticale terrain, pour voir la manche à air.
+- **Le point d'entrée habituel** est le plus proche de la route du pilote (demande de la VEAF), parmi les deux qui mènent à la piste en service.
+  L'app compte la longueur du trajet qui contourne la zone.
+  C'est le point que l'app montre, nomme et rejoint, en leçon et quand le pilote ne dit rien.
+  - L'autre point qui mène à la même piste reste juste.
+    À partir de 1 NM d'écart, l'app dit seulement quel point était plus près.
+    Ce n'est pas une faute, et le bilan ne le compte pas.
+    En examen blanc, elle ne dit rien.
+  - Au départ, les deux points de sortie se valent : le pilote va où il veut.
 - **L'altitude** : 2 000 ft MSL au plus, comme sur la carte. Seule la verticale terrain se fait à 3 000 ft MSL, au-dessus du plafond de la zone (décision de la VEAF). L'avion y reste s'il fait ensuite un break, et descend vers l'initial.
 - **Le trajet d'arrivée** commence à 13 NM, et non à 10 : le point East est à 6,6 NM du terrain. À 13 NM, le pilote a encore 70 secondes au moins entre le départ et le message au point. À 12 NM, il n'aurait plus la minute prévue pour le premier message. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 220 kt dès le point : de là, il ne reste que 7 NM.
 - **Après le point**, il vole comme les autres arrivées, sauf pour un break.
@@ -1145,6 +1153,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
   Les arrivées viennent du sud à Kobuleti, et du nord à Kutaisi, par OQIZO.
 - **Les points de report** ont une leçon courte (`stopsEarly`) : deux fiches, « Choisir son point d'entrée » et « Au point d'entrée ».
   Elle s'arrête après le deuxième message, car la suite est celle de l'arrivée par la verticale terrain.
+  L'image montre les deux points qui mènent à la piste, avec un cercle sur le plus proche de la route.
 - **Avec la tour**, une étape contient plusieurs messages.
   Une pause dit lequel elle explique (`message`), et la fiche montre l'échange entier, avec la phrase de la tour.
   Le collationnement d'une autorisation se dit avant d'entrer dans l'étape suivante : la pause aussi tombe avant.

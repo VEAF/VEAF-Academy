@@ -7,7 +7,7 @@
 import type { EventName, ExerciseStep, Later, OrderData, PilotLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, NM_TO_M, turnTo } from '../sim/geo'
-import { fromField, usualPoint } from './arrival'
+import { fromField, usualExit } from './arrival'
 import { reached } from './events'
 import { helicopterAt, helicopterCalls } from './helicopter'
 import { giveOrders, isComingBack, startOrders } from './orders'
@@ -94,7 +94,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
           if (line && !line.direction && !line.optional) {
             const text = sentence(line, choicesOf(line).some((x) => x.intent === intent) ? intent : null)
             // By the reporting points: the one it flies to.
-            film.calls.push({ t: film.states.length - 1 + (i + 1) * STEP_S, step: id, text: text.replaceAll('{point}', () => usualPoint(s, 'exits')?.said ?? '{point}') })
+            film.calls.push({ t: film.states.length - 1 + (i + 1) * STEP_S, step: id, text: text.replaceAll('{point}', () => usualExit(s)?.said ?? '{point}') })
           }
           toSay = undefined
         }

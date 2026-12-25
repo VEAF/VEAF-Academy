@@ -175,7 +175,11 @@ La manœuvre attend toujours son propre événement, et le délai se compte depu
 - Un message juste mais trop tard reçoit sa réponse, et l'erreur est comptée.
 - L'arrivée à l'échange suivant ne raccourcit pas une fenêtre encore ouverte : le pilote garde ses 12 secondes pour répondre.
 - Un message est oublié quand l'avion arrive à l'échange suivant. Si la tour n'a pas été appelée, elle ne demande rien : la réponse qui manque n'est pas une erreur.
-- En exercice, « Recommencer ce message » ramène l'avion un peu avant, sans jamais faire redire le message précédent. L'erreur reste dans le bilan.
+- En exercice, « Recommencer ce message » ramène l'avion au moment où le pilote a commencé à composer ce message (demande de la VEAF du 2026-12-25). L'erreur reste dans le bilan.
+  - La fenêtre de composition est ouverte, avec les étiquettes déjà posées, dans le même ordre. Les étiquettes proposées gardent leur numéro. L'onglet est celui du message : « Mon annonce » ou « Répondre à un autre avion ».
+  - C'est vrai aussi pour un message envoyé depuis « Garder prête », et pour un message pas encore envoyé quand son temps finit.
+  - Un message que le pilote n'a jamais composé n'a rien à reprendre : l'avion revient un peu avant le moment prévu, sans faire redire le message précédent.
+  - En pas à pas, rien n'est à garder : le pilote choisit une phrase entière, et ses essais restent barrés dans la liste.
 
 **Les autorisations.**
 L'avion ne décolle pas sans autorisation : il reste au point d'attente, puis l'exercice s'arrête.

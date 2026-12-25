@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
+import { isAbout, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { cardNow, lessonOfFlight, type LessonCard, type LessonPlace } from '../exercise/lesson'
@@ -63,23 +64,6 @@ watch(
 )
 
 // --- The clock ---------------------------------------------------------------------------------
-/**
- * The message being prepared. `index` stays the same if the exchange moves on meanwhile: the pilot says
- * what they have prepared, on time or not. `at`: where the aircraft was, for a list that does not change. With `message`, the sentence is ready and waits to be sent.
- */
-interface Draft {
-  /** Nothing: the pilot has passed every message, and can only answer somebody. */
-  index?: number
-  at: FlightState
-  /** An answer to another aircraft, not the pilot's own message. */
-  toOther: boolean
-  /** The labels placed, for each of the two. */
-  chosen: string[]
-  reply: string[]
-  /** Their own sentence, ready before they answered somebody else. */
-  own?: engine.Message
-  message?: engine.Message
-}
 const draft = shallowRef<Draft>()
 const composing = computed(() => draft.value !== undefined && !draft.value.message)
 /** Practice only: the button or the key is being held. */
@@ -176,7 +160,7 @@ function openTalk() {
     return
   }
   const index = engine.nextMessage(s, session.value)
-  if (index !== undefined || canAnswer.value) draft.value = { index, at: session.value.flight, toOther: index === undefined, chosen: [], reply: [] }
+  if (index !== undefined || canAnswer.value) draft.value = { index, at: session.value.flight, toOther: index === undefined, replyT: session.value.flight.t, chosen: [], reply: [] }
 }
 /** Why the pilot cannot answer anybody. These answers name the runway. It never tells whether somebody is wrong. */
 const noAnswer = computed(() => {
@@ -188,10 +172,10 @@ const canAnswer = computed(() => !noAnswer.value)
 function openReply() {
   if (!flying.value || !canAnswer.value) return
   const { index, at, chosen, reply, own, message, toOther } = draft.value ?? { index: engine.nextMessage(s, session.value), at: session.value.flight, chosen: [], reply: [] }
-  draft.value = { index, at, chosen, reply, toOther: true, own: (toOther ? undefined : message) ?? own }
+  draft.value = { index, at, chosen, reply, toOther: true, replyT: session.value.flight.t, own: (toOther ? undefined : message) ?? own }
 }
 function talkTo(toOther: boolean) {
-  if (draft.value && canAnswer.value && (toOther || draft.value.index !== undefined)) draft.value = { ...draft.value, toOther }
+  if (draft.value && canAnswer.value && (toOther || draft.value.index !== undefined)) draft.value = { ...draft.value, toOther, ...(toOther && !draft.value.reply.length && { replyT: session.value.flight.t }) }
 }
 const rawLine = computed(() =>
   draft.value?.index !== undefined && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
@@ -231,6 +215,7 @@ function send(message = draft.value?.message) {
   paused.value = false
   const over = onAir.value !== undefined
   const { index, toOther } = draft.value
+  const before = session.value.faults.length
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
     if (!props.exam) advice.value = session.value.slip?.advice
@@ -239,6 +224,7 @@ function send(message = draft.value?.message) {
     session.value = engine.speak(s, session.value, index, message)
     if (!props.exam && session.value.onAir?.passed) advice.value = message.advice
   }
+  if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   if (over) return keep(message)
   closeTalk()
 }
@@ -301,9 +287,16 @@ const advice = ref<string>()
 watch(
   () => session.value.faults.length,
   (now, before) => {
-    if (!props.exam && now > before) explained.value = session.value.faults.at(-1)
+    const fault = session.value.faults.at(-1)
+    if (props.exam || !fault || now <= before) return
+    explained.value = fault
+    // Too late, while the pilot was still preparing it.
+    if (!fault.message && draft.value && isAbout(draft.value, fault)) remember(fault, draft.value)
   },
 )
+/** What the pilot had prepared for the message of a mistake. By the flight: a mistake is copied when the message comes after all. */
+const prepared = new WeakMap<FlightState, Draft>()
+const remember = (fault: engine.Fault, now: Draft) => prepared.set(fault.flight, now)
 const lastFault = computed(() => session.value.faults.at(-1))
 /** What stopped the exercise, in words. */
 const stopReason = computed(() => {
@@ -314,16 +307,17 @@ const stopReason = computed(() => {
 })
 
 // --- Going to another moment -------------------------------------------------------------------
-function jumpTo(from: history.Moment<engine.LiveSession>[], index: number) {
+/** `again`: the message to go on preparing there. Any other one was for a flight that no longer exists. */
+function jumpTo(from: history.Moment<engine.LiveSession>[], index: number, again?: Draft) {
   film.value = history.liveFilm.resumeFrom(from, index)
   session.value = film.value.at(-1)!.session
   shown.value = undefined
   explained.value = advice.value = undefined
-  // Prepared for a flight that no longer exists.
-  draft.value = undefined
+  draft.value = again
   paused.value = false
   jumps.value++
-  void toTheTitle()
+  // The labels take the focus by themselves.
+  if (!again) void toTheTitle()
 }
 /** The button just pressed goes away: the focus goes to the title. */
 async function toTheTitle() {
@@ -334,7 +328,10 @@ function goOn() {
   explained.value = undefined
   void toTheTitle()
 }
-const retry = (fault: engine.Fault) => jumpTo(film.value, history.retryIndex(film.value, fault.backToT))
+function retry(fault: engine.Fault) {
+  const { index, draft: again } = tryAgain(film.value, fault, prepared.get(fault.flight))
+  jumpTo(film.value, index, again)
+}
 /** While looking at the past, the sentence being prepared waits: it is still there in the present. */
 /** The mistakes of now count for the whole film: a message may be refused after it was said. */
 const everyFault = computed(() => session.value.faults)

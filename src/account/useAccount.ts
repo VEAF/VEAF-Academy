@@ -1,13 +1,19 @@
-import { shallowRef, watch, type Ref } from 'vue'
+import { ref, shallowRef, watch, type Ref } from 'vue'
 import { writeSettings } from '../settings/settings'
 import { replaceSettings, useSettings } from '../settings/useSettings'
 import { deleteAccount, logOut, readSession, Refusal, saveSettings, type Account, type Offer } from './client'
 
-/** `undefined` while the service has not answered: the app then shows nothing about accounts. */
+/** `undefined` until the service has answered: the app then shows nothing about accounts. */
 const offer = shallowRef<Offer>()
 const account = shallowRef<Account>()
-/** The settings as the account has them. */
+/** The first answer has not come yet. */
+const pending = ref(true)
+/** The settings as the account has them. `undefined`: it has none, or not known. */
 let saved: string | undefined
+/** The settings of the account wait for the end of the flight: those of the device must not replace them. */
+let adopting = false
+/** One save after the other: an older one must not arrive last. */
+let saves: Promise<void> = Promise.resolve()
 let timer: ReturnType<typeof setTimeout> | undefined
 /** A flight is in progress: its settings must not change under the pilot. */
 let isFlying = () => false
@@ -15,15 +21,20 @@ let isFlying = () => false
 const forget = () => {
   account.value = undefined
   saved = undefined
+  adopting = false
   clearTimeout(timer)
   timer = undefined
 }
 
-async function push() {
+function push(): Promise<void> {
   clearTimeout(timer)
   timer = undefined
+  return (saves = saves.then(save))
+}
+
+async function save() {
   const text = writeSettings(useSettings())
-  if (!account.value || text === saved) return
+  if (!account.value || adopting || text === saved) return
   const before = saved
   saved = text
   try {
@@ -42,10 +53,12 @@ function welcome(pilot: Account) {
   if (pilot.settings === null) return void push()
   const adopt = () => {
     if (account.value !== pilot) return
+    adopting = false
     replaceSettings(pilot.settings)
     saved = writeSettings(useSettings())
   }
   if (!isFlying()) return adopt()
+  adopting = true
   const stop = watch(isFlying, (now) => {
     if (now) return
     stop()
@@ -63,6 +76,8 @@ async function connect() {
   } catch {
     offer.value = undefined
     forget()
+  } finally {
+    pending.value = false
   }
 }
 
@@ -79,8 +94,7 @@ export function startAccount(flying: Ref<boolean>): Promise<void> {
   if (!started) {
     started = true
     watch(useSettings(), () => {
-      // `saved` is not known until the settings of the account have replaced those of the device.
-      if (!account.value || saved === undefined) return
+      if (!account.value || adopting) return
       clearTimeout(timer)
       timer = setTimeout(push, 800)
     })
@@ -90,7 +104,7 @@ export function startAccount(flying: Ref<boolean>): Promise<void> {
 }
 
 export const useAccount = () => ({
-  offer, account, welcome, connect,
+  offer, account, pending, welcome, connect,
   logOut: () => leave(async () => {
     // A change of the last second.
     if (timer) await push()

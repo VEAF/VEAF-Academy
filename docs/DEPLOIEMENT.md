@@ -82,7 +82,7 @@ docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revis
 ## Retour en arrière
 
 1. Trouvez le tag de la version à remettre, dans la liste des versions de l'image sur GitHub.
-2. À côté de `compose.yml`, créez un fichier `.env` avec ce tag :
+2. Ajoutez ce tag au fichier `.env`, à côté de `compose.yml`. Si ce fichier n'existe pas, créez-le :
 
    ```sh
    ACADEMY_TAG=sha-1a2b3c4
@@ -119,7 +119,7 @@ Si ce service est arrêté ou en panne, l'app marche comme avant : le bouton « 
 ### Installer les comptes
 
 1. Copiez [`deploy/accounts.env.example`](../deploy/accounts.env.example) à côté de `compose.yml`, sous le nom `accounts.env`.
-2. Remplissez l'adresse de l'app, puis le pseudo et le mot de passe de l'administrateur.
+2. Remplissez l'adresse de l'app, puis le pseudo et le mot de passe de l'administrateur. Laissez le mot de passe entre apostrophes.
 3. Remplissez les valeurs de Discord, ou laissez-les vides : voir plus bas.
 4. Protégez ce fichier, qui contient des secrets :
 
@@ -152,6 +152,9 @@ docker compose logs accounts
 
 Seul le reverse proxy doit pouvoir joindre ce conteneur.
 Le service croit l'adresse IP que le proxy lui donne, et s'en sert pour limiter les essais de mot de passe.
+Le proxy doit donc remplacer l'en-tête `X-Forwarded-For` envoyé par le visiteur, et non le compléter.
+Caddy le fait de lui-même.
+Avec nginx, écrivez `proxy_set_header X-Forwarded-For $remote_addr;`.
 
 ### Les trois façons de créer un compte
 
@@ -205,4 +208,9 @@ docker compose up -d
 
 Dans **Administration**, faites un **Lien de mot de passe** pour ce pilote, et donnez-le-lui.
 Il marche une seule fois, pendant 48 heures.
-Pour votre propre mot de passe, faites le lien tant que vous êtes connecté.
+
+Si vous avez perdu le mot de passe de l'administrateur, faites le lien depuis le serveur, avec votre pseudo :
+
+```sh
+docker compose exec accounts python -m accounts.password_link "votre pseudo"
+```

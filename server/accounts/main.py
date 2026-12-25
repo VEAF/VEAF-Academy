@@ -1,5 +1,6 @@
 """The accounts of VEAF-Academy. The app works without this service: it only offers to keep the settings."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -9,15 +10,25 @@ from fastapi.responses import JSONResponse
 
 from . import admin, api
 from .config import config
+from .security import limiters
 from .service import Refused, create_first_admin
 from .web import Guard
+
+
+async def _forget_addresses() -> None:
+    while True:
+        await asyncio.sleep(5 * 60)
+        for limiter in limiters:
+            limiter.purge()
 
 
 @asynccontextmanager
 async def _start(_app: FastAPI) -> AsyncIterator[None]:
     config()
     create_first_admin()
+    purge = asyncio.create_task(_forget_addresses())
     yield
+    purge.cancel()
 
 
 app = FastAPI(title="VEAF-Academy accounts", lifespan=_start, docs_url=None, redoc_url=None, openapi_url=None)

@@ -1,3 +1,4 @@
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
@@ -6,8 +7,9 @@ import pytest
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
-from accounts import service
+from accounts import password_link, service
 from accounts.db import Base, Invite, Login, PasswordLink, User, engine, now
+from accounts.security import Limiter
 from accounts.web import COOKIE
 from tests.conftest import ADMIN, GOOD, SITE
 
@@ -304,6 +306,25 @@ def test_a_link_changes_the_password_once_and_logs_out_the_devices(browser, admi
     }
     assert browser().post("/api/login", json={"name": "Archer", "password": GOOD}).status_code == 401
     assert browser().post("/api/login", json={"name": "Archer", "password": new}).status_code == 200
+
+
+def test_the_owner_of_the_server_makes_a_link_for_a_lost_password(browser, admin, capsys):
+    password_link.main("chef")
+    token = capsys.readouterr().out.strip().partition("/#mot-de-passe=")[2]
+    new = "un autre mot de passe"
+    assert browser().post("/api/password", json={"token": token, "password": new}).json()["admin"]
+    with pytest.raises(SystemExit):
+        password_link.main("nobody")
+
+
+def test_the_addresses_are_forgotten_when_they_no_longer_count():
+    limiter = Limiter(1, 0.05)
+    assert limiter.wait("1.2.3.4") == 0
+    limiter.purge()
+    assert limiter.wait("1.2.3.4") == 1
+    time.sleep(0.06)
+    limiter.purge()
+    assert not limiter._hits
 
 
 def test_the_links_lead_to_the_app(admin):

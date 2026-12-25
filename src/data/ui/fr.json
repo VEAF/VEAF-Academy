@@ -257,7 +257,7 @@
       "Votre pseudo, vos réglages, et la façon dont vous avez créé le compte.",
       "Votre mot de passe, sous une forme qui ne permet pas de le relire. Avec Discord : votre identifiant Discord, et pas de mot de passe.",
       "La date de création du compte et celle de la dernière connexion.",
-      "Un cookie, qui sert seulement à rester connecté pendant 90 jours.",
+      "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
       "Pas d'adresse mail, pas d'historique de vos vols, pas de publicité ni de mesure d'audience.",
       "Votre adresse IP sert à limiter les essais de mot de passe. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",
       "Avec Discord, l'app lit vos rôles sur le serveur de la VEAF au moment de la connexion, et ne les garde pas.",

@@ -68,8 +68,6 @@ class Limiter:
         """Counts this attempt and gives 0, or gives the seconds to wait."""
         with self._lock:
             time_now = time.monotonic()
-            for old in [k for k, hits in self._hits.items() if hits[-1] <= time_now - self.window]:
-                del self._hits[old]
             hits = self._hits[key]
             while hits and hits[0] <= time_now - self.window:
                 hits.popleft()
@@ -77,6 +75,13 @@ class Limiter:
                 return int(hits[0] + self.window - time_now) + 1
             hits.append(time_now)
             return 0
+
+    def purge(self) -> None:
+        """Forgets the addresses whose attempts no longer count."""
+        with self._lock:
+            oldest = time.monotonic() - self.window
+            for old in [k for k, hits in self._hits.items() if hits[-1] <= oldest]:
+                del self._hits[old]
 
     def forget(self, key: str) -> None:
         with self._lock:

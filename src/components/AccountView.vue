@@ -8,7 +8,7 @@ import AdminView from './AdminView.vue'
 
 const props = defineProps<{ arrival?: Arrival }>()
 const emit = defineEmits<{ close: [] }>()
-const { account, offer, welcome, logOut, deleteAccount } = useAccount()
+const { account, offer, pending, welcome, logOut, deleteAccount } = useAccount()
 const texts = ui.account
 
 const heading = ref<HTMLElement>()
@@ -84,7 +84,7 @@ function show(create: boolean) {
     <h2 ref="heading" tabindex="-1" class="mb-1 text-2xl font-bold">{{ texts.title }}</h2>
     <p v-if="answer" role="status" class="my-3 rounded-md px-3 py-2" :class="answer.bad ? 'bg-bad-pale text-bad' : 'bg-good-pale text-good'">{{ answer.text }}</p>
 
-    <p v-if="!offer" class="mb-6">{{ texts.unavailable }}</p>
+    <p v-if="!offer" class="mb-6">{{ pending ? texts.sending : texts.unavailable }}</p>
 
     <template v-else-if="account && !link">
       <p class="mb-1">{{ format(texts.hello, { name: account.name }) }}</p>

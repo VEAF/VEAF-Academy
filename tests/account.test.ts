@@ -112,6 +112,36 @@ describe('the account', () => {
     await vi.advanceTimersByTimeAsync(5000)
     expect(account.value).toBeUndefined()
   })
+  it('tries again at the next change when the very first save fails', async () => {
+    service['/api/session'] = session(pilot(null))
+    service['/api/account/settings'] = () => json({}, 502)
+    const { settings } = await open()
+    service['/api/account/settings'] = () => new Response(null, { status: 204 })
+    settings.beep = false
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(puts()).toHaveLength(2)
+    expect(puts()[1]).toMatchObject({ beep: false })
+  })
+  it('sends one save after the other, so that the last one wins', async () => {
+    service['/api/session'] = session(pilot(ninja))
+    let answerFirst = () => {}
+    const { settings } = await open()
+    vi.stubGlobal('fetch', async (path: string, { method, body }: RequestInit) => {
+      calls.push({ method: method!, path, body: JSON.parse(body as string) })
+      if (puts().length === 1) await new Promise<void>((done) => (answerFirst = done))
+      return new Response(null, { status: 204 })
+    })
+    settings.beep = false
+    await vi.advanceTimersByTimeAsync(1000)
+    settings.beep = true
+    settings.radioEffect = false
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(puts()).toHaveLength(1)
+    answerFirst()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(puts()).toHaveLength(2)
+    expect(puts()[1]).toMatchObject({ beep: true, radioEffect: false })
+  })
   it('sends the last change before the pilot logs out, and leaves the settings on the device', async () => {
     service['/api/session'] = session(pilot(ninja))
     service['/api/account/settings'] = service['/api/logout'] = () => new Response(null, { status: 204 })

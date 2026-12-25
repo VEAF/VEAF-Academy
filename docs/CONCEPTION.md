@@ -64,7 +64,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **Écran** : le circuit vu de dessus, et des instruments à aiguilles (badin, altimètre, compas) avec le train, les volets et les aérofreins. Demande de la VEAF du 2026-12-23 : ils remplacent le profil d'altitude et le bandeau de chiffres. Chaque valeur existe aussi en texte pour les lecteurs d'écran.
 - **Barre de temps** (demande de la VEAF, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas. En temps réel, elle n'a pas les étapes : voir plus bas.
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
-- **Avion** : le module du pilote, en commençant par l'A-10C. Une fiche de valeurs par avion. Le premier essai avait aussi un avion léger, un Cessna : il est retiré (demande de la VEAF du 2026-12-24).
+- **Avion** : le module du pilote, en commençant par l'A-10C. Une fiche de valeurs par avion : voir « Les autres appareils ». Le premier essai avait aussi un avion léger, un Cessna : il est retiré (demande de la VEAF du 2026-12-24).
 - **Terrain** : Kutaisi pour commencer, d'abord en piste 07, puis dans les deux sens depuis le 2026-12-25. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de la VEAF après un essai, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
 - **Validation du contenu** : par la VEAF. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
@@ -94,12 +94,12 @@ Donc :
 La feuille de route de la VEAF, du 2026-12-24 :
 
 1. **MVP**, à déployer dès que possible :
-   - le choix de l'avion, A-10 seulement au début, et de l'indicatif ;
+   - le choix de l'avion et de l'indicatif ;
    - le décollage, le tour de piste, le départ et l'arrivée, avec et sans contrôle ;
    - les leçons qui vont avec.
 2. **Juste après** : une approche ILS, et le fan break avec sa leçon.
 3. **Puis**, dans cet ordre :
-   - le F-16, le F/A-18, le F-14 et le M-2000C ;
+   - le F-16, le F/A-18, le F-14 et le M-2000C : faits, sans leçon à eux ;
    - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
    - la reconnaissance vocale pour la radio.
 
@@ -591,12 +591,62 @@ Ces choix restent à valider.
 | Réponse à la piste, au vent et au QNH | 20 s |
 | Autres réponses à la tour | 12 s, puis 12 s de plus après la répétition |
 
+### Les autres appareils : ce qui est décidé
+
+Demande de la VEAF : le F-16C, le F/A-18C, le F-14 et le M-2000C.
+
+- **Le choix** se fait à l'accueil. L'A-10C est l'avion par défaut.
+- **Tous les exercices** acceptent tous les avions, seul ou en patrouille, dans tous les modes.
+- **Le même circuit pour tous** : 1 000 ft, 3 NM d'écart, 45° d'inclinaison dans les virages rapides. L'initial est à 1 500 ft et l'écart du break à 1,7 NM.
+- **Ce qui change** : les vitesses, les volets, les aérofreins, l'inclinaison au break, et le nom dit à la radio.
+- **Les autres avions du circuit** restent des A-10C, quel que soit l'avion du pilote. Les ailiers volent le même avion que lui.
+- **Les leçons** restent en A-10C. Dans un vol avec un autre avion, leurs fiches écrivent « Exemple de la leçon, en A-10C ».
+
+| | A-10C | F-16C | F/A-18C | F-14 | M-2000C |
+|---|---|---|---|---|---|
+| Rotation | 135 kt | 146 kt | 140 kt | 135 kt | 140 kt |
+| Initial | 250 kt | 300 kt | 350 kt | 300 kt | 300 kt |
+| Vent arrière | 220 kt | 220 kt | 250 kt | 250 kt | 250 kt |
+| Avant la base | 180 kt | 180 kt | 150 kt | 150 kt | 180 kt |
+| Base | 180 kt | 180 kt | 150 kt | 150 kt | 170 kt |
+| Finale | 140 kt | 150 kt | 140 kt | 135 kt | 145 kt |
+| Volets en finale | Plein, 20° | automatiques | FULL, 45° | DOWN, 35° | aucun |
+| Aérofreins en finale | 40 % | 70 % | rentrés | 100 % | rentrés |
+| Dit à la radio | « A dix » | « F seize » | « F dix-huit » | « F quatorze » | « Mirage deux mille » |
+
+La fiche de chaque avion dit d'où vient chaque valeur.
+Les sources sont les manuels livrés avec les modules : ceux d'Eagle Dynamics pour le F-16C et le F/A-18C, celui de Heatblur pour le F-14.
+Aucun manuel officiel n'a été trouvé pour le M-2000C : toutes ses valeurs sont à valider.
+Les prononciations sont à valider aussi.
+
+Ces quatre avions volent la finale à une incidence, et la vitesse dépend de la masse.
+L'app garde une vitesse, pour une masse écrite dans la fiche.
+Le pilote lit l'incidence dans les sources de l'exercice.
+
+### Les autres appareils : comment c'est fait
+
+- Un avion est un fichier dans `src/data/aircraft`, et son nom dans la liste `aircraft` des exercices. Aucun code ne connaît un avion par son nom.
+- Ce qui manque à un avion ne s'écrit pas. Sans `flapLimits`, il n'a pas de volets. Avec `automaticFlaps`, ils bougent seuls. Avec `wingSweep`, l'app montre la flèche des ailes : elle n'agit pas sur le vol.
+- **Les virages** suivent la vitesse. L'app garde l'inclinaison prévue, et l'augmente seulement si le rayon ne tient plus dans la place disponible. Le break du F/A-18C, à 350 kt, demande environ 65°.
+- **Les temps** entre deux avions (base, break, dernier virage, courte finale) étaient écrits pour l'A-10C. L'app les mesure maintenant dans un vol sans vent, pour chaque avion : voir `src/exercise/timing.ts`. L'A-10C retrouve exactement les siens.
+- **Les textes** sont communs. Un morceau entre crochets ne s'écrit que si l'avion a de quoi le faire : `[flaps:, volets sur {takeoff.flaps}]`, ou `[!flaps:…]` pour le contraire.
+- **Les mauvaises réponses** changent aussi. « Je sors les volets trop tôt » n'a pas de sens sans volets : l'option porte `for: "flaps"`, et une autre la remplace.
+- **Les sources** : un texte appuyé sur le manuel d'un autre avion devient « à valider » pour celui-ci. `aircraft`, dans `sources.json`, dit de quel avion parle une source.
+- **Les sons** : les phrases qui disent le type de l'avion sont enregistrées pour chaque avion. Il y en a 69 par avion.
+- **Les tests** : `tests/aircraft` vole 166 exercices sans faute avec chaque avion, seul, à deux et à quatre. Ils vérifient les limites, le toucher, les virages et la distance entre les avions. Les 166 vols de l'A-10C sont restés identiques, au chiffre près.
+
+Pour que les leçons suivent l'avion choisi, il faudrait :
+
+1. mettre entre crochets ce que tous les avions n'ont pas : les volets et les aérofreins. Les vitesses viennent déjà de la fiche de l'avion ;
+2. rendre à `lessonScenario` l'avion du pilote ;
+3. faire voler chaque leçon avec chaque avion dans les tests.
+
 ### Les réglages du pilote : ce qui est décidé
 
-Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif, l'avion et les touches, et d'autres réglages plus tard.
+Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif et les touches, et d'autres réglages plus tard.
 
 - **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
-- **Avion** : parmi ceux que l'exercice accepte. Pour l'instant, il n'y a que l'A-10C.
+- **Avion** : il se choisit à l'accueil depuis qu'il y en a plusieurs. Le choix vaut pour tous les exercices, et reste d'une visite à l'autre.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
 - **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip sert en temps réel, et avant un message sur la fréquence de la patrouille, dans tous les modes. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
 
@@ -905,7 +955,7 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 - **Au départ du parking** aussi, le pilote peut mener une patrouille : voir « Le départ en patrouille ».
 
 **Les valeurs** sont dans le fichier de l'avion.
-Un avion qui ne les a pas ne propose pas le break : aujourd'hui, seul l'A-10C les a.
+Un avion qui ne les a pas ne propose pas le break.
 
 - **L'écart du vent arrière** est la seule valeur donnée : 1,7 NM. L'app en déduit l'inclinaison, avec la vitesse. En A-10C à 250 kt, elle obtient 47° et 1,5 G. La limite est de 60°.
 - **Les sources** : le manuel de l'US Air Force [AFMAN 11-2A-10C, volume 3](https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2a-10cv3/afman11-2a-10cv3.pdf) donne les 3 000 ft au moins entre deux avions au toucher (§ 3.22.1). Le manuel de l'A-10C de DCS donne 250 à 300 kt, mais 2 000 ft.

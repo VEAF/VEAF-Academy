@@ -79,7 +79,7 @@
         { "id": "normal", "correct": true, "orders": [{ "do": "takeoff" }] },
         { "id": "line-up-and-wait", "orders": [{ "do": "lineUp" }], "showForS": 30 },
         { "id": "pull-early", "orders": [{ "do": "takeoff", "rotateFactor": 0.7 }], "showForS": 55 },
-        { "id": "pull-late", "for": "!fullFlapsLimit", "orders": [{ "do": "takeoff", "rotateFactor": 1.2 }], "showForS": 45 },
+        { "id": "pull-late", "for": "!fullFlapsLimit", "orders": [{ "do": "takeoff", "rotateFactor": 1.2 }], "showForS": 60 },
         { "id": "full-flaps", "for": "fullFlapsLimit", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }], "showForS": 95 }
       ],
       "radioAt": "now",

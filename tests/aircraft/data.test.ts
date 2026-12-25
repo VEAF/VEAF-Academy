@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { aircraft, exercises, sources } from '../../src/data'
+import { allRefs } from '../../src/exercise/refs'
+import { everyFlight, loadScenario, outKt, sweepDeg, traitsOf } from '../../src/exercise/scenario'
+import { timingOf } from '../../src/exercise/timing'
+
+const flight = (plane: string, more = {}) => loadScenario('auto-information', undefined, { start: 'parking', weatherKnown: true, others: [], aircraft: plane, ...more })
+
+describe.each(Object.entries(aircraft))('%s', (id, plane) => {
+  it('is in every exercise', () => {
+    for (const exercise of Object.values(exercises)) expect(exercise.aircraft).toContain(id)
+  })
+  it('keeps each phase within the limits of its flaps and gear', () => {
+    const gear = plane.gear.value
+    for (const [name, { value }] of Object.entries(plane.phases)) {
+      const limit = plane.flapLimits?.value.find((x) => value.flapsDeg <= x.deg)
+      if (value.flapsDeg > 0) expect(value.speedKt, name).toBeLessThanOrEqual(limit!.maxKt)
+      if (value.gearDown && gear.type === 'retractable') expect(value.speedKt, name).toBeLessThanOrEqual(gear.maxKt)
+    }
+  })
+  it('flies the same circuit as the others: 1 000 ft, 45° in the fast turns, and it can hold its turns', () => {
+    const s = flight(id)
+    expect([s.patternAltitudeFt, s.aircraft.circuitBankDeg?.value]).toEqual([1000, 45])
+    expect(s.spacingM).toBeLessThan(6000)
+    for (const x of Object.values(timingOf(s))) expect(x).toBeGreaterThan(20)
+  })
+  it('never quotes the manual of another aircraft as a proof', () => {
+    for (const { ref } of allRefs(flight(id))) if ('source' in ref) expect([undefined, id]).toContain(sources[ref.source]!.aircraft)
+  })
+  it('names the flaps, the brakes and its own type only if there is something to do', () => {
+    const { flaps, brakes } = traitsOf(plane)
+    for (const exercise of Object.keys(exercises)) for (const s of everyFlight(exercise).filter((x) => x.aircraft.id === id)) {
+      const { steps, summary, intro } = s.texts
+      const texts = s.interpolate([summary, ...intro, ...Object.values(steps).flatMap((x) => [x.title, x.situation, x.question, ...Object.values(x.options).flatMap((o) => [o.text, o.explain ?? ''])])].join('\n')
+        .replace(/\{(other|ahead|where|point|from|by|minutes|last|number|turn|before|gate|numbers)\}/g, 'x'))
+      if (!flaps) expect(texts).not.toMatch(/volets/i)
+      if (!brakes) expect(texts).not.toMatch(/j'ouvre les aérofreins/i)
+      if (id !== 'a10c') expect(texts).not.toMatch(/A-10/)
+      expect(texts).not.toMatch(/\[|\]|undefined| ,|, ,|,\./)
+    }
+  })
+})
+
+it('sorts the gear and the flaps out at the lowest of their limits', () => {
+  expect(Object.values(aircraft).map((x) => [x.id, outKt(x)]).sort()).toEqual([['a10c', 185], ['f14', 225], ['f16c', 220], ['fa18c', 250], ['m2000c', 230]])
+})
+it('moves the wings of the F-14 only when it flies fast', () => {
+  expect([100, 250, 463, 1000].map((kt) => Math.round(sweepDeg(aircraft.f14!, kt)!))).toEqual([20, 20, 25, 68])
+  expect(sweepDeg(aircraft.a10c!, 250)).toBeUndefined()
+})
+it('leaves the other aircraft of the circuit in their own type', () => {
+  const s = flight('fa18c')
+  expect(s.theirs?.aircraft.id).toBe('a10c')
+  expect(flight('a10c').theirs).toBeUndefined()
+})

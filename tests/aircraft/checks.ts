@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import { inCircuit, loadScenario, traitsOf, type Scenario } from '../../src/exercise/scenario'
+import { flyPerfectly } from '../../src/exercise/reference'
+import { backToDecision, chooseAction, tick, type Session } from '../../src/exercise/session'
+import { heightFt, warnings, type FlightState } from '../../src/sim/flight'
+import { cases, flyCase, scenarioOf, type Case } from '../fly'
+
+/** An aircraft of the flight, on its way: what it did wrong. */
+function watch(s: Scenario) {
+  const found = { limits: new Set<string>(), touches: [] as number[], offLineM: 0, offRunwayM: 0, furthestM: 0, wideM: 0, closestM: Infinity }
+  const inAir = new Map<number, boolean>()
+  const see = (flights: FlightState[], step: string) => flights.forEach((f, i) => {
+    warnings(f, s.world.performance).forEach((w) => found.limits.add(`${w} at ${step}`))
+    const { along, out } = inCircuit(s, f)
+    if (!f.onGround) {
+      inAir.set(i, true)
+      for (const other of flights.slice(i + 1)) if (!other.onGround) found.closestM = Math.min(found.closestM, Math.hypot(f.x - other.x, f.y - other.y))
+      const height = heightFt(f, s.world)
+      if (f.verticalFpm < -200 && height < 200 && height > 150 && along < 0) found.offLineM = Math.max(found.offLineM, Math.abs(out))
+    } else {
+      if (inAir.get(i)) found.touches.push(along)
+      inAir.set(i, false)
+      if (f.speedKt > 40) {
+        found.offRunwayM = Math.max(found.offRunwayM, Math.abs(out))
+        found.furthestM = Math.max(found.furthestM, along)
+      }
+    }
+    if (i === 0 && step === 'abeam') found.wideM = Math.max(found.wideM, out - s.spacingM)
+  })
+  return { found, see }
+}
+
+/** Flies these cases without a mistake: alone, with one wingman and with three. */
+export function fliesRight(plane: string, groups: (keyof typeof cases)[]) {
+  describe.each(groups)(`${plane}, %s`, (group) => {
+    it.each(cases[group].map((x): [string, Case] => [x.name, x]))('%s', (_, x) => {
+      const s = scenarioOf(x, plane)
+      const { found, see } = watch(s)
+      const end = flyCase(s, x.says, ({ flight, wing, route }) => see([flight, ...wing.map((w) => w.flight)], s.exercise.steps[route.at(-1)!]!.id))
+      expect(end.phase).toBe('finished')
+      expect(end.faults).toEqual([])
+      expect([...found.limits]).toEqual([])
+      // On the runway: at the right place, near its middle, and slow before its end.
+      for (const along of found.touches) {
+        expect(along).toBeGreaterThan(150)
+        expect(along).toBeLessThan(700)
+      }
+      expect(found.offRunwayM).toBeLessThan(20)
+      expect(found.furthestM).toBeLessThan(s.runwayLengthM - 100)
+      // The turns end where they must: on the downwind leg, then on the line of the runway.
+      expect(found.wideM).toBeLessThan(100)
+      expect(found.offLineM).toBeLessThan(40)
+      expect(found.closestM).toBeGreaterThan(50)
+    })
+  })
+}
+
+/** Every wrong option, in the step-by-step mode: it does what its explanation says, and leads back to the decision. */
+export function flownWrong(plane: string) {
+  const at = (exercise: string, flight: object) => loadScenario(exercise, undefined, { start: 'parking', weatherKnown: true, others: [], aircraft: plane, ...flight })
+  const flights: [string, Scenario, string][] = [
+    ...['touch', 'stop', 'leave'].map((says): [string, Scenario, string] => ['auto-information', at('auto-information', {}), says]),
+    ...['downwind', 'base', 'final', 'break', 'overhead'].map((says): [string, Scenario, string] => ['auto-information', at('auto-information', { start: 'arrival', from: 'south' }), says]),
+    ...['circuit', 'point'].map((says): [string, Scenario, string] => ['tour-de-piste', at('tour-de-piste', {}), says]),
+    ...[true, false].map((waits): [string, Scenario, string] => ['tour-de-piste', at('tour-de-piste', { start: 'arrival', from: 'north', waits }), 'point']),
+  ]
+  it(`${plane}: explains each mistake as it happens`, () => {
+    const seen = new Set<string>()
+    for (const [exercise, s, says] of flights) {
+      try {
+        flyPerfectly(s, (x) => {
+          // Somebody who always announces a touch-and-go never stops.
+          if (says === 'touch' && x.route.filter((i) => s.exercise.steps[i]!.id === 'touch-and-go').length > 1) throw ENOUGH
+          wrongOnes(exercise, s, x, seen)
+        }, says)
+      } catch (e) {
+        if (e !== ENOUGH) throw e
+      }
+    }
+    const { fullFlapsLimit, flaps, brakes, downwindFlapsLimit } = traitsOf(flights[0]![1].aircraft)
+    const flown = (option: string) => [...seen].some((x) => x.endsWith(`/${option}`))
+    expect(flown('full-flaps')).toBe(fullFlapsLimit)
+    expect(flown('pull-late')).toBe(!fullFlapsLimit)
+    expect(flown('gear-first')).toBe(!flaps)
+    expect(flown('no-brakes')).toBe(brakes)
+    expect(seen.has('tour-de-piste/abeam/flaps-first')).toBe(downwindFlapsLimit)
+  }, 60_000)
+}
+
+const ENOUGH = new Error('enough')
+
+function wrongOnes(exercise: string, s: Scenario, before: Session, seen: Set<string>) {
+  const step = s.exercise.steps[before.route[before.stepIndex]!]!
+  for (const option of step.options.filter((x) => !x.correct)) {
+    const name = `${exercise}/${step.id}/${option.id}`
+    if (seen.has(name)) continue
+    seen.add(name)
+    let x = chooseAction(s, before, option.id)
+    const found = new Set<string>()
+    let tookOffAt: number | undefined
+    while (x.phase === 'consequence') {
+      x = tick(s, x)
+      warnings(x.flight, s.world.performance).forEach((w) => found.add(w))
+      if (!x.flight.onGround) tookOffAt ??= x.flight.speedKt
+    }
+    expect(x.phase, name).toBe('correction')
+    expect(backToDecision(x).flight, name).toEqual(before.flight)
+    const said = s.texts.steps[step.id]!.options[option.id]!.explain ?? ''
+    // The words of the explanation: the flight must show it.
+    if (/[Vv]ous dépassez la (limite|vitesse maximale) des volets|dépasse (leur|la) limite/.test(s.interpolate(said))) expect([...found], name).toContain('flaps')
+    if (option.id === 'gear-first' && s.aircraft.phases.arrival!.value.speedKt > (s.aircraft.gear.value as { maxKt: number }).maxKt) expect([...found], name).toContain('gear')
+    if (option.id === 'too-slow') expect([...found], name).toContain('stall')
+    if (option.id === 'pull-late' && tookOffAt) expect(tookOffAt, name).toBeGreaterThan(s.aircraft.rotateKt.value + 15)
+    if (option.id === 'pull-late' && step.id === 'take-off') expect(tookOffAt, name).toBeDefined()
+  }
+}

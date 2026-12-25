@@ -103,7 +103,7 @@ La feuille de route de la VEAF, du 2026-12-24 :
    - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
    - la reconnaissance vocale pour la radio.
 
-Le départ et l'arrivée avec contrôle sont faits, sans leçon : voir « Le départ et l'arrivée avec la tour ».
+Le départ et l'arrivée avec contrôle sont faits, avec leurs leçons : voir « Le départ et l'arrivée avec la tour ».
 
 Prévu aussi, sans place dans cette feuille de route :
 
@@ -1040,16 +1040,28 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   Sa forme ne change pas : le break reste à quatre, l'arrivée passe par la verticale, et il n'y a pas d'autre avion.
   - Tant que le pilote ne connaît pas la piste en service, la leçon adaptée la donnerait.
     Les fiches gardent alors l'exemple de la leçon, et l'écrivent : « Exemple de la leçon, piste 07 ».
-  - Un vol avec la tour garde toujours l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
+  - Une leçon sans tour, lue depuis un vol avec la tour, garde l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
+  - À Kobuleti avec un contrôleur, les fiches de la tour gardent leur exemple de Kutaisi, et l'écrivent.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée par la verticale terrain et le break à quatre.
+- Il y a neuf leçons, dans l'ordre où un débutant les suit.
+  L'accueil les numérote, les range en trois groupes, et marque la première « Commencez par ici ».
+
+| Groupe | Leçons |
+|---|---|
+| D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
+| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. L'arrivée |
+| Enfin en patrouille (Kobuleti) | 8. Le départ à quatre. 9. Le break à quatre |
+
+- **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
+  Un test échoue si un message n'en a pas.
+  Seule exception : la réponse à l'erreur d'un autre avion n'est pas un message d'une étape, et n'a pas de fiche.
+- **Une fiche n'écrit ni le nom ni la vitesse d'un appareil** : ils viennent de la fiche de l'avion.
 - Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
 - On s'annonce une fois établi sur la branche.
   Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage, et la fiche dit de finir le virage avant de parler.
-- Les leçons avec la tour font partie du MVP (voir « Ensuite »).
-  Le fan break aura sa propre leçon, juste après.
+- Le fan break aura sa propre leçon, juste après le MVP.
 
 ### La leçon : comment c'est fait
 
@@ -1094,8 +1106,20 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **La vitesse** se règle à ×1, ×5 ou ×10.
   Avec les voix, une phrase passe toujours en entier, à ×1.
   Sans les voix, le message va tout de suite dans le journal, et le vol garde sa vitesse (demande de la VEAF du 2026-12-24).
-- **Les trois vols** se font en piste 07, avec un vent du 080° à 8 kt, sans autre avion.
-  Les deux arrivées viennent du sud, à 3 000 ft MSL.
+- **Les vols** se font en piste 07, sans autre avion.
+  Le vent vient du 080° à 8 kt à Kobuleti, et du 070° à 8 kt à Kutaisi.
+  Pour le départ à quatre, il vient du 100° à 12 kt : les impairs sont alors à gauche.
+  Les arrivées viennent du sud à Kobuleti, et du nord à Kutaisi, par OQIZO.
+- **Les points de report** ont une leçon courte (`stopsEarly`) : deux fiches, « Choisir son point d'entrée » et « Au point d'entrée ».
+  Elle s'arrête après le deuxième message, car la suite est celle de l'arrivée par la verticale terrain.
+- **Avec la tour**, une étape contient plusieurs messages.
+  Une pause dit lequel elle explique (`message`), et la fiche montre l'échange entier, avec la phrase de la tour.
+  Le collationnement d'une autorisation se dit avant d'entrer dans l'étape suivante : la pause aussi tombe avant.
+- **L'attente au point** : dans la leçon 7, la tour fait toujours attendre, pour montrer ce cas.
+  La fiche « Entrer dans la zone » dit que la tour laisse souvent entrer tout de suite.
+- **Le briefing décollage** n'est pas un message de l'exercice : la fiche le donne à lire et à écouter (`briefing`), et rien n'est noté.
+  La vitesse de rotation vient de la fiche de l'avion, le nombre d'avions vient de la patrouille.
+  Le côté des impairs vient du vent, comme sur la piste.
 - **L'arrivée par la verticale terrain** cache la météo, sauf la manche à air : le pilote vient choisir la piste.
   La fiche dit aussi qu'on peut rejoindre directement le début de vent arrière si on connaît la piste.
   « À vous » garde la météo cachée.
@@ -1103,12 +1127,11 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **L'indicatif** est celui des réglages.
 - **La météo** se replie après la première pause, pour laisser la place aux explications.
 - **Du bilan à la leçon** : chaque leçon dit dans son fichier quels vols elle explique (`reviews`).
-  - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée ou la vent arrière.
+  - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée, la sortie ou la vent arrière.
     S'il convient à plusieurs leçons, la dernière de la liste l'emporte.
   - Une étape sans fiche dans cette leçon prend celle d'une autre leçon, si elle existe.
-  - Avec la tour, seules les étapes du vent arrière à l'atterrissage ont un lien.
-    Avant, les fiches disent autre chose que ce que la tour attend.
-  - Un départ n'a pas encore de leçon.
+  - Quand une étape contient plusieurs messages, chacun a sa fiche : `étape:2` désigne le deuxième.
+  - « Circuit blanc » et le 360 de retardement ont une phrase dans la fiche du break et dans celle de fin de vent arrière.
 - **À côté d'un exercice** : l'app vole la leçon d'avance pour dessiner les fiches, une seule fois par vol.
   Mesuré sur un PC de bureau : 0,1 seconde, et 0,2 pour le break à quatre.
   - Les textes ont été vérifiés avec le simulateur : les deux pistes, les quatre directions, un vent de 5 et de 15 kt.

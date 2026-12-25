@@ -102,8 +102,7 @@ La feuille de route de la VEAF, du 2026-12-24 :
    - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
    - la reconnaissance vocale pour la radio.
 
-**Dans une approche avec contrôle**, une idée validée : un pilote monte parfois à la tour d'un terrain non contrôlé.
-Il faut alors passer aux échanges contrôlés.
+Le départ et l'arrivée avec contrôle sont faits, sans leçon : voir « Le départ et l'arrivée avec la tour ».
 
 Prévu aussi, sans place dans cette feuille de route :
 
@@ -472,10 +471,10 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 | | Au sol | En arrivée |
 |---|---|---|
 | **Non contrôlé** | Kobuleti, en auto-information | Kobuleti, en auto-information |
-| **Contrôlé** | Kutaisi, tour de piste avec la tour | grisé, « Bientôt. » |
+| **Contrôlé** | Kutaisi, tour de piste ou départ avec la tour | Kutaisi, avec la tour |
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
-- Un pilote qui passe de « contrôlé » à « en arrivée » vole sur le terrain non contrôlé. Son choix revient quand il se remet au sol.
+- Case « Un pilote monte à la tour » : pour les arrivées à Kobuleti, décochée au départ. L'exercice est alors `tour-kobuleti`.
 - Un réglage ne s'affiche que s'il sert. Avec la tour, il n'y a ni trafic, ni ailiers, ni points de report.
 - **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. « Commencer » se voit sans défiler dans une fenêtre de 1 920 × 950 px.
 
@@ -506,6 +505,68 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 - **La météo vient de la tour** : l'app ne l'affiche pas avant, ni dans la présentation, ni sur la carte. Une fois la phrase de la tour finie, la piste, le vent et le QNH restent affichés.
 - **En examen**, la météo de la tour ne s'affiche jamais : à valider.
 - **Sans autorisation**, l'avion ne quitte pas sa place : au bout d'un moment, l'exercice s'arrête, au parking comme à la sortie de la piste.
+- **« Airborne »** se dit aussi avec la tour, après chaque envol, comme à Kobuleti.
+
+### Le départ et l'arrivée avec la tour : ce qui est décidé
+
+Demande de la VEAF, qui a validé les phrases le 2026-12-25.
+L'avion est seul : ni break, ni patrouille avec la tour pour l'instant.
+
+| Moment | Qui | Phrase | Source : manuel de la DGAC |
+|---|---|---|---|
+| Parking | pilote | « Archer, un A-10 au parking, pour une sortie par OQIZO, demande roulage. » | p. 45, adapté |
+| Point d'attente | tour | « Archer, après décollage, sortie par OQIZO, 1 500 pieds maximum. » | à valider |
+| | pilote | « Sortie par OQIZO, 1 500 pieds maximum, Archer. » | p. 34 |
+| Envol | pilote | « Archer, airborne. » | usage de la VEAF |
+| | tour | « Archer, rappelez OQIZO. » | p. 149 et 179, adapté |
+| Sortie | pilote | « Kutaisi Tour, Archer, OQIZO, pour quitter la fréquence. » | p. 179, adapté |
+| | tour | « Archer, vous pouvez quitter la fréquence. » | p. 225 |
+| | pilote | « Je quitte la fréquence, Archer. » | p. 228, adapté |
+| Avant la zone | pilote | « Kutaisi Tour, Archer, bonjour. » | p. 149 |
+| | tour | « Archer, bonjour, j'écoute. » | p. 149 |
+| | pilote | « Archer, un A-10 au nord-est, à 3 minutes de vos installations, 1 500 pieds, pour un atterrissage par OQIZO. » | p. 149, adapté |
+| | tour | « Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, rappelez OQIZO. » | p. 148 et 149, adapté |
+| Au point | pilote | « Kutaisi Tour, Archer, OQIZO. » | p. 149 |
+| | tour | « Archer, entrez vent arrière main gauche piste 07, rappelez vent arrière. » | p. 149 |
+| Parfois | tour | « Archer, attendez à vue verticale OQIZO, je vous rappelle. » | p. 148 et 226 |
+
+- **Tout se confirme** : chaque instruction attend la réponse du pilote, avec son indicatif. « Je rappelle OQIZO, Archer » et « Archer, je rappelle OQIZO » passent toutes les deux.
+- **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Un second silence ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
+- **Quitter la fréquence est une demande** : le pilote attend l'accord de la tour.
+- **Le premier appel** se fait à 13 NM du terrain, environ 1 minute 30 avant la zone. L'AIP demande 5 minutes au moins : la VEAF préfère un vol plus court.
+- **Sans autorisation**, l'avion n'entre pas dans la zone. Il tourne dehors, puis l'exercice s'arrête.
+- **Le point ou la direction** : « par OQIZO » et « par le nord » sont acceptés. La tour reprend les mots du pilote. Les phrases avec la direction sont à valider.
+- **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
+- **Un pilote à la tour de Kobuleti** : le pilote fait sa première annonce en auto-information, et « Kobuleti Tour » lui répond. Continuer en auto-information est alors une faute expliquée.
+
+### Le départ et l'arrivée avec la tour : comment c'est fait
+
+Ces choix restent à valider.
+
+- **Un seul exercice** : `tour-de-piste` contient le tour de piste, le départ et l'arrivée. Le pilote choisit entre le tour de piste et la sortie dans sa demande de roulage.
+- **Le point du vol** (`gate`) : tiré au hasard au départ. En arrivée, il dépend de la direction : OQIZO au nord et à l'est, UMZEL à l'ouest, ZINDE au sud. L'avion part du côté de son point, à 40° au plus de la direction choisie.
+- **Le côté du circuit** : la tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe. Par ZINDE, c'est donc « main droite » en 07.
+- **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, puis il descend. Par UMZEL, il longe d'abord la zone par l'extérieur.
+- **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle au milieu du tour.
+- **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Chaque point mène à la piste de la carte VAC : l'avion longe donc la zone avant d'entrer en vent arrière.
+- **Mesuré** sur 578 vols simulés, avec un message oublié à chaque endroit possible : tous finissent.
+
+| Vol sans faute | Durée |
+|---|---|
+| Départ de Kutaisi | 5 min 55 s à 6 min 40 s |
+| Arrivée à Kutaisi, sans attente | 8 min 55 s à 10 min 30 s |
+| Arrivée à Kutaisi, avec attente | 10 min 10 s à 11 min 50 s |
+| Arrivée à Kobuleti, pilote à la tour | 10 min 5 s à 12 min 30 s |
+
+| Message | Temps laissé |
+|---|---|
+| « Airborne » | 26 s |
+| Au point de sortie | 60 s |
+| Premier appel, puis demande d'arrivée | 45 s chacun |
+| Au point d'entrée | 60 s |
+| Vent arrière, après l'entrée | 24 à 39 s |
+| Réponse à la piste, au vent et au QNH | 20 s |
+| Autres réponses à la tour | 12 s, puis 12 s de plus après la répétition |
 
 ### Les réglages du pilote : ce qui est décidé
 

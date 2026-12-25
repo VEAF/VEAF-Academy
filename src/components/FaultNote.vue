@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { pilotLine, rightMessage, type Fault } from '../exercise/live'
+import { lineOf, rightMessages, type Fault } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
 /** Explains a mistake. In the final report, `answer` also gives what was said and the right sentence. */
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }>()
 
-const line = computed(() => pilotLine(props.scenario, props.fault.line))
+const line = computed(() => lineOf(props.scenario, props.fault.id))
+const expected = computed(() => rightMessages(props.scenario, line.value).map((x) => x.text).join(` » ${ui.or} « `))
 const title = computed(() => {
   const { kind, saidLate } = props.fault
   return kind === 'late' && props.answer && !saidLate ? ui.faults.forgotten : ui.faults[kind]
@@ -31,7 +32,7 @@ const reasons = computed(() => {
     <p class="mb-1 font-bold">{{ title }}</p>
     <p v-if="answer && fault.message" class="mb-1">{{ scenario.interpolate(format(ui.faults.said, { text: fault.message.text })) }}</p>
     <p v-for="reason in reasons" :key="reason">{{ reason }}</p>
-    <p v-if="answer" class="mt-1 font-bold">{{ scenario.interpolate(format(ui.faults.expected, { text: rightMessage(scenario, line).text })) }}</p>
+    <p v-if="answer" class="mt-1 font-bold">{{ scenario.interpolate(format(ui.faults.expected, { text: expected })) }}</p>
     <slot></slot>
   </div>
 </template>

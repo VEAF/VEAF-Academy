@@ -1,5 +1,5 @@
 import type { RadioLine } from '../data/schema'
-import { labels } from '../exercise/live'
+import { labels, rightMessages } from '../exercise/live'
 import { sentence, type Scenario } from '../exercise/scenario'
 
 export interface SpokenLine {
@@ -25,9 +25,9 @@ const digits = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept',
 const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)]).join(' ')
 
 /** Runways and directions are said digit by digit. A comma keeps the two numbers of the wind apart. */
-const spell = (text: string) =>
+const spell = (text: string, runways: string[]) =>
   text
-    .replace(/(?<=piste )\d\d/gi, digitByDigit)
+    .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), digitByDigit)
     .replace(/\d{3}(?= degrés)/g, digitByDigit)
     .replace(/degrés (?=\d)/, 'degrés, ')
     // « 1 100 ft »
@@ -38,11 +38,15 @@ const spell = (text: string) =>
 export function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
   const { short, spoken } = s.exercise.callsign.value
   const { station, stationSpoken = station } = s.airfield
-  return { who, text, spoken: spell(text.replaceAll(short, spoken).replaceAll(station, stationSpoken)) }
+  // What the voice would read badly: names first, then the words of this exercise.
+  const said = Object.entries({ [short]: spoken, [station]: stationSpoken, ...s.exercise.spoken })
+    .reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
+  return { who, text, spoken: spell(said, [s.runway, s.otherRunway]) }
 }
 
-export const spokenLine = (s: Scenario, line: RadioLine): SpokenLine =>
-  spokenText(s, line.who, s.interpolate(line.who === 'tower' ? line.text : sentence(line)))
+/** `intent`: what the pilot announces, for a message that lets them choose. `null`: nothing. */
+export const spokenLine = (s: Scenario, line: RadioLine, intent?: string | null): SpokenLine =>
+  spokenText(s, line.who, s.interpolate(line.who === 'tower' ? line.text : sentence(line, intent)))
 
 /** A label is said like a short sentence. The same words share one sound, capital letter or not. */
 export const spokenPart = (s: Scenario, text: string): SpokenLine => ({
@@ -53,7 +57,7 @@ export const spokenPart = (s: Scenario, text: string): SpokenLine => ({
 export const allSpokenLines = (s: Scenario): SpokenLine[] =>
   Object.values(s.texts.steps).flatMap((step) =>
     (step.radio ?? []).flatMap((line) => [
-      spokenLine(s, line),
+      ...(line.who === 'tower' ? [spokenLine(s, line)] : rightMessages(s, line).map((x) => spokenLine(s, line, x.intent))),
       ...(line.who === 'pilot' ? line.wrong.map((w) => spokenText(s, 'pilot', s.interpolate(w.text))) : []),
       ...(line.who === 'pilot' ? labels(s, line).map((text) => spokenPart(s, text)) : []),
     ]),

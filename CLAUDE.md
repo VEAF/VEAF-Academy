@@ -15,6 +15,8 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 
 - `src/sim`: flight model. `step(state, orders, world)` moves the aircraft by 0.1 s.
 - `src/exercise`: exercise engine. A state machine turns the pilot's choices into orders, and rewinds after a mistake. `history.ts` keeps the film of the exercise for the time bar.
+- `src/exercise/route.ts`: the steps gone through. What the pilot announces decides the next one, so a step may come back: `stepIndex` is a place in the route, not in the file.
+- `src/exercise/conditions.ts`: the weather of a flight, drawn with numbers given by the interface.
 - `src/exercise/live.ts`: real-time mode. The aircraft flies alone; the pilot's messages have windows, described by `calls` in the exercise data.
 - `src/audio/lines.ts`: which sentence goes with which sound file. `player.ts` plays them, `parts.ts` joins the labels of a composed sentence.
 - `src/components`: Vue interface, SVG charts.
@@ -24,7 +26,7 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 ## Rules
 
 - `src/sim` and `src/exercise` stay pure TypeScript: no Vue, no clock, no `Math.random`. Same input, same flight.
-- The aircraft only follows orders. Never draw a path in advance: the reference circuit is itself flown by the model.
+- The aircraft only follows orders. The circuit on the map is a picture: no aircraft follows it.
 - A new aircraft, airfield or exercise is a new data file. If it needs code, the model is missing something general.
 - Never invent a radio call or a value. Each one has a `ref`: a source, or `toValidate` with the reason.
 - Instruction documents of the VEAF are not public: never commit them, nor their paths, nor a person's name.

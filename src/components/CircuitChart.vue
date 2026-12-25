@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { FlightState } from '../sim/flight'
 import { clamp, fromAxis, project, type Point } from '../sim/geo'
-import type { Scenario } from '../exercise/scenario'
+import { places, type Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { format, ui } from '../ui'
 import { useSize } from './useSize'
@@ -13,9 +13,9 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
-  /** A circuit flown without a mistake. */
-  reference: TrailPoint[]
-  showReference: boolean
+  /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
+  circuit: Point[]
+  showCircuit: boolean
 }>()
 
 const { element, size } = useSize()
@@ -28,12 +28,26 @@ const bounds = (points: Point[]) => ({
   minY: Math.min(...points.map((p) => p.y)),
   maxY: Math.max(...points.map((p) => p.y)),
 })
-const usual = bounds(props.reference)
+const usualCircuit = bounds(props.circuit)
+
+/** The airfield, for an exercise that taxis: its taxiway, with the way to the runway and to the parking. */
+const field = (() => {
+  if (!s.exercise.ground) return undefined
+  const { at, exits, holdingPoint, holdingTurn, otherTurn, otherEnd, parking, parkingTurn } = places(s)
+  const { taxiwayM } = s.exercise.ground.value
+  const lines = [[holdingPoint, holdingTurn, otherTurn, otherEnd], [parkingTurn, parking], ...exits.map((x) => [at(x, 0), at(x, taxiwayM)])]
+  return { lines, parking, bounds: bounds([runway, fromAxis(runway, s.runwayLengthM, 0), parking]) }
+})()
+/** Faster than that, the aircraft is taking off or landing: the whole circuit is worth more. */
+const TAXIING_KT = 40
+/** The circuit is not drawn on the ground: it does not fit on the airfield. */
+const onField = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
 /** Metres to pixels. Zooms out when a mistake takes the aircraft off the chart. */
 const view = computed(() => {
   const plane = props.flight
-  const room = 500
+  const room = onField.value ? 100 : 500
+  const usual = onField.value ? field!.bounds : usualCircuit
   // On a narrow chart, the wind label would cover the circuit.
   const top = size.width < 480 ? 40 : 0
   const b = {
@@ -42,7 +56,9 @@ const view = computed(() => {
     minY: Math.min(usual.minY, plane.y) - room,
     maxY: Math.max(usual.maxY, plane.y) + room,
   }
-  const scale = Math.min(size.width / (b.maxX - b.minX), (size.height - top) / (b.maxY - b.minY))
+  // On the airfield, both ends are close to the edges: leave room for their numbers.
+  const width = size.width - (onField.value ? 60 : 0)
+  const scale = Math.min(width / (b.maxX - b.minX), (size.height - top) / (b.maxY - b.minY))
   const x0 = size.width / 2 - ((b.minX + b.maxX) / 2) * scale
   const y0 = (size.height + top) / 2 + ((b.minY + b.maxY) / 2) * scale
   return { scale, px: (p: Point) => ({ x: x0 + p.x * scale, y: y0 - p.y * scale }) }
@@ -82,40 +98,40 @@ const strip = computed(() => {
   const start = view.value.px(runway)
   const end = view.value.px(fromAxis(runway, s.runwayLengthM, 0))
   const width = Math.max(s.airfield.runway.value.widthM * view.value.scale, 9)
-  return { start, end, width, name: view.value.px(fromAxis(runway, -260, 0)) }
+  // Each number is written before its threshold, at the same distance whatever the scale.
+  const length = Math.hypot(end.x - start.x, end.y - start.y)
+  const away = { x: ((end.x - start.x) / length) * 22, y: ((end.y - start.y) / length) * 22 }
+  const names = [
+    { name: s.runway, x: start.x - away.x, y: start.y - away.y },
+    { name: s.otherRunway, x: end.x + away.x, y: end.y + away.y },
+  ]
+  return { start, end, width, names }
 })
 
 const labels = computed(() => {
-  const along = props.reference.map((p) => inRunway(p))
-  const farthest = Math.max(...along)
-  const nearest = Math.min(...along)
-  const spacing = s.airfield.downwindSpacingM.value
-  const at = (name: keyof typeof ui.legs, a: number, out: number) => {
+  const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
+  const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
     const text = ui.legs[name]
-    const { x, y } = view.value.px(fromAxis(runway, a, out * s.circuitSign))
+    const { x, y } = view.value.px({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
     // Kept inside the chart: about 7 px per letter, centred on x.
     const half = text.length * 3.5 + 6
     return { name, text, x: clamp(x, half, size.width - half), y }
   }
   return [
-    at('crosswind', farthest, spacing * 0.5),
-    at('downwind', s.runwayLengthM / 2, spacing),
-    at('base', nearest, spacing * 0.5),
-    at('final', nearest * 0.5, 0),
+    at('crosswind', climbEnd, crosswindEnd),
+    at('downwind', crosswindEnd, downwindEnd),
+    at('base', downwindEnd, baseEnd),
+    at('final', baseEnd, runway),
   ]
 })
-function inRunway(p: Point): number {
-  const far = fromAxis(runway, 1, 0)
-  return (p.x - runway.x) * (far.x - runway.x) + (p.y - runway.y) * (far.y - runway.y)
-}
 
 const plane = computed(() => view.value.px(props.flight))
 const flown = computed(() => (props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)))
 const mistaken = computed(() =>
   props.mistakeFrom === undefined ? [] : [...props.trail.slice(Math.max(props.mistakeFrom - 1, 0)), props.flight],
 )
-const wind = s.exercise.wind.value
-const mile = computed(() => 1852 * view.value.scale)
+/** The scale: a mile would not fit on the airfield. */
+const ruler = computed(() => (onField.value ? { m: 500, text: '500 m' } : { m: 1852, text: '1 NM' }))
 </script>
 
 <template>
@@ -125,10 +141,17 @@ const mile = computed(() => 1852 * view.value.scale)
       <path v-for="(river, i) in rivers" :key="i" :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
 
       <path
-        v-if="showReference" :d="path(reference)" class="fill-none stroke-ink-soft"
+        v-if="showCircuit && !onField" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft"
         stroke-width="1.5" stroke-dasharray="7 6"
       />
 
+      <template v-if="field && onField">
+        <path
+          v-for="(line, i) in field.lines" :key="i" :d="path(line)" class="fill-none stroke-[#9aa19d]"
+          :stroke-width="Math.max(25 * view.scale, 4)" stroke-linejoin="round"
+        />
+        <text :x="view.px(field.parking).x" :y="view.px(field.parking).y + 30" class="chart-text">{{ ui.parking }}</text>
+      </template>
       <line
         :x1="strip.start.x" :y1="strip.start.y" :x2="strip.end.x" :y2="strip.end.y"
         class="stroke-tarmac" :stroke-width="strip.width"
@@ -137,12 +160,12 @@ const mile = computed(() => 1852 * view.value.scale)
         :x1="strip.start.x" :y1="strip.start.y" :x2="strip.end.x" :y2="strip.end.y"
         class="stroke-white" stroke-width="1.2" stroke-dasharray="8 6"
       />
-      <text :x="strip.name.x" :y="strip.name.y" class="chart-text font-bold" dy="0.35em">{{ s.exercise.runway }}</text>
 
       <path :d="path([...flown, ...(mistakeFrom === undefined ? [flight] : [])])" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
       <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
 
-      <template v-if="showReference">
+      <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
+      <template v-if="showCircuit && !onField">
         <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
       </template>
 
@@ -154,18 +177,19 @@ const mile = computed(() => 1852 * view.value.scale)
       </g>
     </svg>
 
-    <div class="absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
+    <!-- When the pilot has to read the weather, the chart does not do it for them. -->
+    <div v-if="!s.conditions" class="absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
       <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">
         <path
           d="M0 -9 V9 M-4 4 L0 9 L4 4" class="fill-none stroke-ink" stroke-width="2"
           :transform="`rotate(${s.world.wind.fromDeg})`"
         />
       </svg>
-      {{ format(ui.wind, { deg: String(wind.fromDeg).padStart(3, '0'), kt: wind.kt }) }}
+      {{ format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) }}
     </div>
     <div class="absolute bottom-3 left-3 rounded bg-white/85 px-2 py-1 text-xs">
-      <div class="mb-0.5 border-x-2 border-b-2 border-ink" :style="{ width: `${mile}px`, height: '5px' }"></div>
-      1 NM
+      <div class="mb-0.5 border-x-2 border-b-2 border-ink" :style="{ width: `${ruler.m * view.scale}px`, height: '5px' }"></div>
+      {{ ruler.text }}
     </div>
     <div class="absolute right-3 top-3 grid place-items-center rounded bg-white/85 px-2 py-1 text-xs" :title="ui.north">
       <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true"><path d="M7 1 L12 18 L7 14 L2 18 Z" class="fill-ink" /></svg>

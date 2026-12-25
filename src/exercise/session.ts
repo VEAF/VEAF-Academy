@@ -6,6 +6,7 @@ import type { EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
+import { isFork, laps, stepAfter, stepAt, textsAt, usualIntent, wholeRoute, type Route } from './route'
 import { startState, type Scenario } from './scenario'
 
 export interface TrailPoint {
@@ -16,7 +17,11 @@ export interface TrailPoint {
   distance: number
 }
 
+/** The mistakes made in one step. A step without a mistake has no score. */
 export interface Score {
+  /** Index of the step in the exercise. */
+  step: number
+  lap: number
   actionErrors: number
   radioErrors: number
 }
@@ -42,10 +47,17 @@ export type Phase =
   | 'finished'
 
 export interface Session {
+  /** The steps gone through, the present one included. */
+  route: Route
+  /** Place of the present step in the route: always the last one. */
   stepIndex: number
+  /** What the pilot last announced, until the aircraft does it. */
+  intent?: string
+  /** The intention announced in each step, by place in the route. `null`: the pilot announced none. */
+  announced: Record<number, string | null>
   phase: Phase
   /** While flying: what comes next. */
-  next: 'decision' | 'radio'
+  next: 'decision' | 'radio' | 'end'
   flight: FlightState
   orders: Orders
   trail: TrailPoint[]
@@ -60,26 +72,23 @@ export interface Session {
 
 const TRAIL_EVERY_S = 1
 
-const currentStep = (s: Scenario, session: Session) => {
-  const step = s.exercise.steps[session.stepIndex]
-  if (!step) throw new Error(`No step ${session.stepIndex}`)
-  return step
-}
+const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, session.stepIndex)
 
-export const radioLines = (s: Scenario, session: Session): RadioLine[] =>
-  s.texts.steps[currentStep(s, session).id]?.radio ?? []
+export const radioLines = (s: Scenario, session: Session): RadioLine[] => textsAt(s, session.route, session.stepIndex).radio ?? []
 
 export function startSession(s: Scenario): Session {
   const flight = startState(s)
   return settle(s, {
+    route: [0],
     stepIndex: 0,
+    announced: {},
     phase: 'flying',
     next: 'decision',
     flight,
     orders: startOrders(s),
     trail: [{ x: flight.x, y: flight.y, altitudeFt: flight.altitudeFt, distance: 0 }],
     lineIndex: 0,
-    scores: s.exercise.steps.map(() => ({ actionErrors: 0, radioErrors: 0 })),
+    scores: [],
   })
 }
 
@@ -102,6 +111,10 @@ function settle(s: Scenario, session: Session): Session {
     session = { ...session, orders, pending: undefined }
   }
   const step = currentStep(s, session)
+  if (session.next === 'end') {
+    const over = !s.exercise.endsAt || reached(s, session.flight, s.exercise.endsAt)
+    return over ? { ...session, phase: 'finished' } : session
+  }
   if (session.next === 'decision') {
     return reached(s, session.flight, step.decideAt) ? { ...session, phase: 'decision' } : session
   }
@@ -122,9 +135,22 @@ function waitForPilot(s: Scenario, session: Session): Session {
 }
 
 function nextStep(s: Scenario, session: Session): Session {
-  if (session.stepIndex + 1 >= s.exercise.steps.length) return { ...session, phase: 'finished' }
-  return settle(s, { ...session, stepIndex: session.stepIndex + 1, phase: 'flying', next: 'decision', lineIndex: 0 })
+  const step = session.route[session.stepIndex]!
+  const after = stepAfter(s, step, session.intent)
+  if (after === undefined) return settle(s, { ...session, phase: 'flying', next: 'end' })
+  return settle(s, {
+    ...session,
+    route: [...session.route, after],
+    stepIndex: session.stepIndex + 1,
+    intent: isFork(s, step) ? undefined : session.intent,
+    phase: 'flying',
+    next: 'decision',
+    lineIndex: 0,
+  })
 }
+
+/** The steps of the exercise from its beginning to its end, as far as the pilot has announced it. */
+export const wholeRouteOf = (s: Scenario, session: Session): Route => wholeRoute(s, session.route, session.intent)
 
 /**
  * The step to show. The engine is on the next step as soon as a message is over, but for the pilot
@@ -143,7 +169,8 @@ const onItsWay = (session: Session) => session.phase === 'flying' || session.pha
 export function isMoving(s: Scenario, session: Session): boolean {
   if (onItsWay(session)) return true
   if (session.phase !== 'radio' && session.phase !== 'radioDone') return false
-  const next = s.exercise.steps[session.stepIndex + 1]
+  const after = stepAfter(s, session.route[session.stepIndex]!, session.intent)
+  const next = after === undefined ? undefined : s.exercise.steps[after]
   return !session.flight.onGround && !(next && reached(s, session.flight, next.decideAt))
 }
 
@@ -167,8 +194,12 @@ export function skipAhead(s: Scenario, session: Session, visit?: (session: Sessi
   return session
 }
 
-function countError(session: Session, kind: keyof Score): Score[] {
-  return session.scores.map((score, i) => (i === session.stepIndex ? { ...score, [kind]: score[kind] + 1 } : score))
+function countError(session: Session, kind: 'actionErrors' | 'radioErrors'): Score[] {
+  const step = session.route[session.stepIndex]!
+  const lap = laps(session.route)[session.stepIndex]!
+  const here = session.scores.find((x) => x.step === step && x.lap === lap) ?? { step, lap, actionErrors: 0, radioErrors: 0 }
+  const others = session.scores.filter((x) => x.step !== step || x.lap !== lap)
+  return [...others, { ...here, [kind]: here[kind] + 1 }].toSorted((a, b) => a.lap - b.lap || a.step - b.step)
 }
 
 export function chooseAction(s: Scenario, session: Session, optionId: string): Session {
@@ -209,9 +240,17 @@ export function messageMissed(session: Session): Session {
   return session.phase === 'radio' ? { ...session, scores: countError(session, 'radioErrors') } : session
 }
 
-export function messagePassed(s: Scenario, session: Session): Session {
-  if (session.phase !== 'radio') return session
-  return waitForPilot(s, { ...session, lineIndex: session.lineIndex + 1 })
+/** `intent`: what the pilot announced, for a message that decides what the aircraft does. */
+export function messagePassed(s: Scenario, session: Session, intent?: string | null): Session {
+  const line = currentLine(s, session)
+  if (!line) return session
+  const said = usualIntent(line, intent === undefined ? session.intent : intent)
+  return waitForPilot(s, {
+    ...session,
+    lineIndex: session.lineIndex + 1,
+    ...(said && { intent: said }),
+    ...(said !== undefined && { announced: { ...session.announced, [session.stepIndex]: said } }),
+  })
 }
 
 export function leaveRadio(s: Scenario, session: Session): Session {

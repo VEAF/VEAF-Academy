@@ -147,6 +147,14 @@ export function indexAtTime(film: Moment<Flown>[], t: number): number {
 }
 
 /**
+ * Index of the moment to try a message again. A failed message may be on air at this second, or have
+ * begun as soon as it could: the pilot must not hear it again, so this is before it.
+ */
+export function retryIndex(film: Moment<LiveSession>[], backToT: number): number {
+  return Math.max(film.findLastIndex(({ session: { flight, onAir } }) => flight.t <= backToT && !(onAir?.who === 'pilot' && !onAir.passed)), 0)
+}
+
+/**
  * The steps where the app decided or spoke in place of the pilot: what follows a decision or a message
  * was flown by the app.
  */

@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { sources } from '../data'
+import { ref } from 'vue'
+import { exerciseTexts, sources } from '../data'
 import { allRefs } from '../exercise/refs'
-import type { Scenario } from '../exercise/scenario'
+import { exerciseIds, loadScenario } from '../exercise/scenario'
 import { ui } from '../ui'
 
-const props = defineProps<{ scenario: Scenario }>()
 const dialog = ref<HTMLDialogElement>()
 defineExpose({ open: () => dialog.value?.showModal() })
 
-const refs = computed(() => allRefs(props.scenario))
-const toValidate = computed(() => refs.value.flatMap(({ about, ref: r }) => ('toValidate' in r ? [{ about, why: r.toValidate }] : [])))
-const sourced = computed(() => refs.value.flatMap(({ about, ref: r }) => ('source' in r ? [{ about, ...r }] : [])))
-const used = computed(() => Object.entries(sources).filter(([id]) => sourced.value.some((r) => r.source === id)))
+/** Never the weather of the flight in progress: the sentences are those of the first runway. */
+const parts = exerciseIds.map((id) => {
+  const refs = allRefs(loadScenario(id))
+  return {
+    id,
+    title: exerciseTexts[id]!.title,
+    toValidate: refs.flatMap(({ about, ref: r }) => ('toValidate' in r ? [{ about, why: r.toValidate }] : [])),
+    sourced: refs.flatMap(({ about, ref: r }) => ('source' in r ? [{ about, ...r }] : [])),
+  }
+})
+const used = Object.entries(sources).filter(([id]) => parts.some((x) => x.sourced.some((r) => r.source === id)))
 </script>
 
 <template>
@@ -28,13 +34,16 @@ const used = computed(() => Object.entries(sources).filter(([id]) => sourced.val
 
     <h3 class="mb-1 font-bold text-magenta">{{ ui.toValidate }}</h3>
     <p class="mb-2">{{ ui.toValidateIntro }}</p>
-    <ul class="mb-6 grid gap-2 text-sm">
-      <li v-for="r in toValidate" :key="r.about" class="border-l-4 border-magenta pl-3">
-        <strong>{{ r.about }}</strong><br />{{ r.why }}
-      </li>
-    </ul>
+    <details v-for="(x, i) in parts" :key="x.id" class="mb-3 text-sm" :open="!i">
+      <summary class="min-h-11 cursor-pointer py-2 text-base font-bold">{{ x.title }}</summary>
+      <ul class="grid gap-2">
+        <li v-for="(r, n) in x.toValidate" :key="n" class="border-l-4 border-magenta pl-3">
+          <strong>{{ r.about }}</strong><br />{{ r.why }}
+        </li>
+      </ul>
+    </details>
 
-    <h3 class="mb-2 font-bold">{{ ui.documents }}</h3>
+    <h3 class="mb-2 mt-6 font-bold">{{ ui.documents }}</h3>
     <ul class="mb-6 list-disc pl-5 text-sm">
       <li v-for="[id, doc] in used" :key="id">
         <a v-if="doc.url" :href="doc.url" target="_blank" rel="noopener" class="underline">{{ doc.title }}</a>
@@ -47,10 +56,11 @@ const used = computed(() => Object.entries(sources).filter(([id]) => sourced.val
       <li v-for="line in ui.creditsLines" :key="line">{{ line }}</li>
     </ul>
 
-    <details class="text-sm">
-      <summary class="min-h-11 cursor-pointer text-base font-bold">{{ ui.sourced }}</summary>
-      <ul class="grid gap-2">
-        <li v-for="r in sourced" :key="r.about + r.where">
+    <h3 class="mb-1 font-bold">{{ ui.sourced }}</h3>
+    <details v-for="x in parts" :key="x.id" class="text-sm">
+      <summary class="min-h-11 cursor-pointer py-2 text-base font-bold">{{ x.title }}</summary>
+      <ul class="mb-3 grid gap-2">
+        <li v-for="(r, n) in x.sourced" :key="n">
           {{ r.about }}<br />
           <span class="text-ink-soft">{{ sources[r.source]?.title }}, {{ r.where }}<template v-if="r.note">. {{ r.note }}</template></span>
         </li>

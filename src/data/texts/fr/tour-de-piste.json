@@ -1,5 +1,6 @@
 {
-  "title": "Le tour de piste",
+  "title": "Tour de piste avec une tour",
+  "summary": "Kutaisi, en Cessna 172S. La tour vous répond et vous autorise. Environ 6 minutes en temps réel.",
   "intro": [
     "Vous êtes seul dans le circuit de {airfield}, en {aircraft}, piste {runway}, {wind}.",
     "Vous avez déjà contacté la tour sur {tower} et roulé jusqu'au point d'attente. Les essais moteur sont faits."

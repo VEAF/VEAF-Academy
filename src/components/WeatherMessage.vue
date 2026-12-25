@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { weatherMessage } from '../exercise/conditions'
+import type { Scenario } from '../exercise/scenario'
+import { format, ui } from '../ui'
+
+/**
+ * The weather, as the pilot reads it in DCS: the runway in use comes first. Saying it right in each
+ * message is part of the exercise.
+ */
+const props = defineProps<{ scenario: Scenario; onGround: boolean }>()
+const { conditions, airfield, runway } = props.scenario
+const lines = conditions && [
+  format(ui.welcome, { airfield: airfield.name, runway }), ...weatherMessage(conditions), format(ui.selfAnnounce, { mhz: airfield.towerMhz.value.toFixed(3) }),
+]
+/** In the air, the pilot has read it: it folds, and stays within reach. */
+const open = ref(props.onGround)
+watch(() => props.onGround, (now) => now || (open.value = false))
+</script>
+
+<template>
+  <details v-if="lines" class="group border-b border-line" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
+    <summary class="flex min-h-11 cursor-pointer items-center justify-between px-4 text-sm font-bold sm:px-5">
+      {{ ui.weather }}
+      <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" class="group-open:rotate-180"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
+    </summary>
+    <p class="mx-4 mb-3 rounded bg-ink px-3 py-2 font-mono text-sm text-white sm:mx-5">
+      <span v-for="line in lines" :key="line" class="block">{{ line }}</span>
+    </p>
+  </details>
+</template>

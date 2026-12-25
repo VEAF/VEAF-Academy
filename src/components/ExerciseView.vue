@@ -2,8 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { spokenLine, type SpokenLine } from '../audio/lines'
 import { usePlayer } from '../audio/player'
-import { flyPerfectly } from '../exercise/reference'
+import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
+import { stepAt, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { STEP_S } from '../sim/flight'
@@ -12,12 +13,16 @@ import FlightDisplay from './FlightDisplay.vue'
 import RadioExchange from './RadioExchange.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
+import { placesOf, titleOf } from './titles'
 import { useWideScreen } from './useSize'
 import { useStored } from './useStored'
+import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario }>()
+const emit = defineEmits<{ again: [] }>()
+const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
-const reference = flyPerfectly(s).trail
+const circuit = circuitCorners(s)
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
@@ -46,7 +51,6 @@ watch(
   { flush: 'sync' },
 )
 const seed = ref(Math.floor(Math.random() * 1e6))
-const showReference = ref(true)
 const player = usePlayer()
 const heading = ref<HTMLElement>()
 
@@ -73,6 +77,7 @@ function onFrame(now: number) {
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(onFrame)
+  heading.value?.focus({ preventScroll: true })
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
@@ -82,9 +87,12 @@ onBeforeUnmount(() => {
 
 // --- What is on screen -------------------------------------------------------------------------
 const stepIndex = computed(() => engine.shownStep(view.value))
-const step = computed(() => s.exercise.steps[stepIndex.value]!)
-const texts = computed(() => s.texts.steps[step.value.id]!)
-const titles = s.exercise.steps.map((x) => s.texts.steps[x.id]?.title ?? x.id)
+const viewRoute = computed(() => view.value.route)
+const step = computed(() => stepAt(s, viewRoute.value, stepIndex.value))
+const texts = computed(() => textsAt(s, viewRoute.value, stepIndex.value))
+/** All the steps, up to the end of the exercise if the pilot announces nothing new. */
+const wholeRoute = computed(() => whole.value.at(-1)!.session.route)
+const steps = computed(() => placesOf(s, wholeRoute.value))
 const options = computed(() => engine.shuffled(step.value.options, seed.value + stepIndex.value))
 const mistake = computed(() => {
   const id = view.value.mistake?.optionId
@@ -101,27 +109,27 @@ const praise = computed(() => {
   return { explain: texts.value.options[right.id]!.explain, silence: texts.value.silence }
 })
 const line = computed(() => engine.currentLine(s, session.value))
-const linesOf = (index: number, count?: number): SpokenLine[] =>
-  (s.texts.steps[s.exercise.steps[index]!.id]!.radio ?? []).slice(0, count).map((l) => spokenLine(s, l))
+const linesOf = ({ route, announced }: Pick<engine.Session, 'route' | 'announced'>, index: number, count?: number): SpokenLine[] =>
+  (textsAt(s, route, index).radio ?? []).slice(0, count).map((l) => spokenLine(s, l, announced[index]))
 const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
 // The session changes at every frame. These numbers do not, nor do the lists made from them.
 const liveStep = computed(() => session.value.stepIndex)
 const liveCount = computed(() => (onRadio(session.value) ? session.value.lineIndex : 0))
+const liveRoute = computed(() => session.value.route)
+const liveAnnounced = computed(() => session.value.announced)
 /** The lines said in the present step. */
-const said = computed(() => linesOf(liveStep.value, liveCount.value))
+const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value }, liveStep.value, liveCount.value))
+const viewAnnounced = computed(() => view.value.announced)
 const viewPhase = computed(() => view.value.phase)
 const viewLine = computed(() => view.value.lineIndex)
 /** The lines on screen. The last exchange stays readable until the next decision. */
 const exchange = computed(() => {
-  if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(stepIndex.value, viewLine.value)
-  return viewPhase.value === 'flying' && !decided.value && step.value.radioAt ? linesOf(stepIndex.value) : []
+  const now = { route: viewRoute.value, announced: viewAnnounced.value }
+  if (viewPhase.value === 'radio' || viewPhase.value === 'radioDone') return linesOf(now, stepIndex.value, viewLine.value)
+  return viewPhase.value === 'flying' && !decided.value && step.value.radioAt ? linesOf(now, stepIndex.value) : []
 })
-const skipped = computed(() => history.skippedSteps(film.value).map((i) => titles[i]).join(', '))
-const errors = computed(() =>
-  session.value.scores
-    .map((score, i) => ({ ...score, title: titles[i] }))
-    .filter((x) => x.actionErrors + x.radioErrors > 0),
-)
+const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
+const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))
 
 // The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
 // After the last line, the exercise goes on by itself.
@@ -186,38 +194,34 @@ const choose = (id: string) => (session.value = engine.chooseAction(s, session.v
 const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = () => (session.value = engine.messageMissed(session.value))
-function passed(alreadyHeard: boolean) {
+function passed(alreadyHeard: boolean, intent?: string | null) {
   sayAloudFirst = !alreadyHeard
-  session.value = engine.messagePassed(s, session.value)
-}
-function restart() {
-  seed.value++
-  film.value = []
-  session.value = engine.startSession(s)
+  session.value = engine.messagePassed(s, session.value, intent)
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :reference="reference" :show-reference="showReference" :mistake-from="view.mistake?.resume.trail.length">
-      <TimeBar :film="whole" :titles="titles" :present="present" :shown="shown" @look="look" />
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :circuit="circuit" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
+      <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
     </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
       <div class="border-b border-line px-4 pb-3 pt-3 sm:px-5">
         <p class="mb-1.5 text-sm text-ink-soft">
-          {{ format(ui.step, { n: stepIndex + 1, total: titles.length }) }}
+          {{ format(ui.step, { n: stepIndex + 1, total: steps.length }) }}
         </p>
-        <ol class="flex gap-1" aria-hidden="true">
+        <ol class="flex" :class="steps.length > 30 ? 'gap-px' : 'gap-1'" aria-hidden="true">
           <li
-            v-for="(title, i) in titles" :key="title" class="h-1.5 flex-1 rounded-full" :title="title"
+            v-for="({ title }, i) in steps" :key="i" class="h-1.5 flex-1 rounded-full" :title="title"
             :class="i < stepIndex || view.phase === 'finished' ? 'bg-ink' : i === stepIndex ? 'bg-magenta' : 'bg-line'"
           ></li>
         </ol>
       </div>
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
 
       <div class="min-h-0 flex-1 px-4 py-4 sm:px-5 lg:overflow-y-auto">
-        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(34dvh+12rem)]">
+        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
@@ -279,7 +283,7 @@ function restart() {
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
           <RadioExchange v-if="exchange.length" :lines="exchange" aria-live="polite" @listen="(l) => player.play([l])" />
           <RadioPanel
-            v-if="line" v-model:mode="mode" :scenario="s" :line="line" :seed="seed + session.stepIndex * 10 + session.lineIndex"
+            v-if="line" v-model:mode="mode" :scenario="s" :line="line" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
           />
         </template>
@@ -303,7 +307,7 @@ function restart() {
               </tr>
             </tbody>
           </table>
-          <button type="button" class="btn-main w-full" @click="restart">{{ ui.again }}</button>
+          <button type="button" class="btn-main w-full" @click="emit('again')">{{ ui.again }}</button>
         </template>
       </div>
 

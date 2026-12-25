@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { places, type Moment } from '../exercise/history'
 import { format, ui } from '../ui'
+import { useSize } from './useSize'
 
 const props = defineProps<{
   /** The whole film, up to the end of the exercise. */
   film: Moment<unknown>[]
-  titles: string[]
+  steps: { title: string; lap: number }[]
   /** Index of the present in the film. */
   present: number
   /** Index of the moment being looked at, past or to come. Nothing: the present. */
@@ -14,6 +15,24 @@ const props = defineProps<{
 }>()
 /** The place to look at, on the bar. */
 const emit = defineEmits<{ look: [place: number] }>()
+
+const { element, size } = useSize()
+/** Pixels for a step to show its title, or at least its number. */
+const TITLE_PX = 70
+const NUMBER_PX = 24
+const cell = computed(() => size.width / props.steps.length)
+/** The buttons above the bar: one for each step, or one for each lap when the steps are too narrow. */
+const buttons = computed(() => {
+  if (cell.value >= NUMBER_PX) {
+    return props.steps.map(({ title }, i) => ({
+      first: i, count: 1, title, text: cell.value >= TITLE_PX ? title : String(i + 1), label: format(ui.goToStep, { n: i + 1, title }),
+    }))
+  }
+  return [...new Set(props.steps.map((x) => x.lap))].map((n) => {
+    const text = format(ui.lap, { n })
+    return { first: props.steps.findIndex((x) => x.lap === n), count: props.steps.filter((x) => x.lap === n).length, title: text, text, label: format(ui.goToLap, { n }) }
+  })
+})
 
 const stepOf = (index: number) => props.film[index]?.step ?? 0
 const where = computed(() => places(props.film))
@@ -28,20 +47,20 @@ function onKey(event: KeyboardEvent) {
   if (move) event.preventDefault()
   if (next !== undefined) emit('look', next)
 }
-const percent = (value: number) => `${(100 * value) / props.titles.length}%`
+const percent = (value: number) => `${(100 * value) / props.steps.length}%`
 </script>
 
 <template>
   <div role="group" :aria-label="ui.timeBar" class="border-t border-line bg-paper px-1 pb-1">
     <!-- The middle of the handle, 1 rem wide, travels between two points half a rem away from the edges. -->
-    <div class="flex px-2">
+    <div ref="element" class="mx-2 flex">
       <button
-        v-for="(title, i) in titles" :key="title" type="button"
-        class="min-h-7 min-w-0 flex-1 truncate border-l border-line px-1 text-left text-xs hover:bg-desk"
-        :class="i === current ? 'font-bold text-magenta' : i > reached ? 'text-ink-soft' : ''"
-        :title="title" :aria-label="format(ui.goToStep, { n: i + 1, title })" @click="emit('look', i)"
+        v-for="b in buttons" :key="b.first" type="button" :style="{ flexGrow: b.count }"
+        class="min-h-7 min-w-0 basis-0 truncate border-l border-line px-1 text-left text-xs hover:bg-desk"
+        :class="current >= b.first && current < b.first + b.count ? 'font-bold text-magenta' : b.first > reached ? 'text-ink-soft' : ''"
+        :title="b.title" :aria-label="b.label" @click="emit('look', b.first)"
       >
-        <span class="lg:hidden">{{ i + 1 }}</span><span class="max-lg:hidden">{{ title }}</span>
+        {{ b.text }}
       </button>
     </div>
     <div class="relative h-6">
@@ -50,8 +69,8 @@ const percent = (value: number) => `${(100 * value) / props.titles.length}%`
         <span v-for="x in errors" :key="x" class="absolute -top-1 h-3.5 w-1 -translate-x-1/2 rounded-sm bg-bad" :style="{ left: percent(x) }"></span>
       </div>
       <input
-        type="range" min="0" :max="titles.length" step="0.01" :value="place" class="time-handle"
-        :aria-label="ui.timeBar" :aria-valuetext="titles[current]" @keydown="onKey" @input="emit('look', Number(($event.target as HTMLInputElement).value))"
+        type="range" min="0" :max="steps.length" step="0.01" :value="place" class="time-handle"
+        :aria-label="ui.timeBar" :aria-valuetext="steps[current]?.title" @keydown="onKey" @input="emit('look', Number(($event.target as HTMLInputElement).value))"
       />
     </div>
   </div>

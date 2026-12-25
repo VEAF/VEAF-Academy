@@ -1,0 +1,92 @@
+/**
+ * The way through the steps of an exercise. The messages of the pilot decide of it, and a step may come
+ * back: a session keeps the list of the steps it went through. Everywhere else, `stepIndex` is a place
+ * in that list, not in the file.
+ */
+import type { ExerciseTexts, PilotLine } from '../data/schema'
+import type { Scenario } from './scenario'
+
+/** Indexes, in the exercise, of the steps gone through, in order. */
+export type Route = readonly number[]
+
+/** Nobody flies that many steps. Beyond that, the data go round in circles. */
+const LONGEST = 1000
+
+const indexOf = (s: Scenario, id: string) => {
+  const index = s.exercise.steps.findIndex((x) => x.id === id)
+  if (index < 0) throw new Error(`No step ${id}`)
+  return index
+}
+
+export function stepAt(s: Scenario, route: Route, stepIndex: number) {
+  const step = s.exercise.steps[route[stepIndex]!]
+  if (!step) throw new Error(`No step ${stepIndex}`)
+  return step
+}
+
+export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseTexts['steps'][string] {
+  const { id } = stepAt(s, route, stepIndex)
+  const texts = s.texts.steps[id]
+  if (!texts) throw new Error(`No text for the step ${id}`)
+  return texts
+}
+
+/** Does the intention of the pilot decide what follows this step? */
+export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
+
+/** The step that follows this one. Nothing: the exercise is over. */
+export function stepAfter(s: Scenario, step: number, intent?: string): number | undefined {
+  const { next } = s.exercise.steps[step]!
+  if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
+  if (typeof next === 'string') return indexOf(s, next)
+  return indexOf(s, next.byIntent[intent ?? next.otherwise] ?? next.byIntent[next.otherwise]!)
+}
+
+/** What the pilot announces when the app talks for them: what they have already announced, if they have. `null`: they chose to announce nothing. */
+export function usualIntent(line: PilotLine, intent?: string | null): string | null | undefined {
+  if (intent === null) return null
+  const choices = choicesOf(line)
+  return (choices.find((x) => x.intent === intent) ?? choices[0])?.intent
+}
+
+export const choicesOf = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
+
+/** Each thing this message may announce. `null`: nothing. Empty: the pilot has no choice here. */
+export const intentsOf = (line: PilotLine): (string | null)[] =>
+  line.elements.flatMap((x) => ('choices' in x ? [...x.choices.map((c) => c.intent), ...(x.optional ? [null] : [])] : []))
+
+const known = new WeakMap<Scenario, Map<string, Route>>()
+
+/** This route, up to the end of the exercise, if the pilot announces nothing new. */
+export function wholeRoute(s: Scenario, route: Route, intent?: string): Route {
+  const routes = known.get(s) ?? new Map<string, Route>()
+  known.set(s, routes)
+  const key = `${route.join()} ${intent}`
+  const found = routes.get(key)
+  if (found) return found
+  const whole = [...route]
+  for (let step = route.at(-1)!; whole.length < LONGEST; whole.push(step)) {
+    for (const line of s.texts.steps[s.exercise.steps[step]!.id]?.radio ?? []) {
+      if (line.who === 'pilot') intent = usualIntent(line, intent) ?? intent
+    }
+    const next = stepAfter(s, step, intent)
+    if (next === undefined) {
+      routes.set(key, whole)
+      return whole
+    }
+    if (isFork(s, step)) intent = undefined
+    step = next
+  }
+  throw new Error('The exercise never ends')
+}
+
+/** Number of the lap at each place of the route. A lap begins when a step comes back. */
+export function laps(route: Route): number[] {
+  const times = new Map<number, number>()
+  let lap = 1
+  return route.map((step) => {
+    times.set(step, (times.get(step) ?? 0) + 1)
+    lap = Math.max(lap, times.get(step)!)
+    return lap
+  })
+}

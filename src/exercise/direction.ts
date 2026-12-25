@@ -34,8 +34,10 @@ const SECTOR_DEG = 360 / directions.length
 const TOLERANCE_DEG = 10
 /** The digits 1 to 9 choose a label or a sentence. */
 export const MOST_CHOICES = 9
-/** A message with the time to the airfield has one more label: the digit 0 chooses it. */
-export const mostLabels = (line: PilotLine) => MOST_CHOICES + (line.direction?.minutesWhy ? 1 : 0)
+/** A message with the time to the airfield has one more label: the digit 0 chooses it. A polite word comes after all the others, with no digit if there is none left. */
+export const mostLabels = (line: PilotLine) => MOST_CHOICES + (line.direction?.minutesWhy ? 1 : 0) + politeExtras(line).length
+/** The polite words that the message does not have by itself. */
+export const politeExtras = ({ extra = [] }: PilotLine): string[] => extra.flatMap((x) => ('anywhere' in x ? [x.text] : []))
 
 /** No aircraft calls from farther away. The sounds stop there. */
 const MOST_MINUTES = 10
@@ -194,7 +196,7 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
 function shortened(s: Scenario, line: PilotLine): PilotLine {
   const count = line.elements.length + line.elements.filter((x) => 'text' in x && x.or).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length
   const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1)
-  return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(mostLabels(line) - count, 0) || undefined) }
+  return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(mostLabels(line) - politeExtras(line).length - count, 0) || undefined) }
 }
 
 /** This message from everywhere, for the sounds. */

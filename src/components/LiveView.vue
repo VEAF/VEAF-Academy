@@ -7,7 +7,7 @@ import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { cardNow, lessonOfFlight, type LessonCard, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners } from '../exercise/reference'
-import { offeredAt } from '../exercise/direction'
+import { offeredAt, politeExtras } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import { isDeparting, type Scenario } from '../exercise/scenario'
@@ -195,7 +195,7 @@ const offer = computed((): Offer | undefined => {
   if (!composing.value) return undefined
   if (draft.value!.toOther) return answers.value
   const line = composedLine.value
-  return line && { sentences: engine.sentences(s, line), labels: engine.labels(s, line), compose: (parts) => engine.compose(s, line, parts) }
+  return line && { sentences: engine.sentences(s, line), labels: engine.labels(s, line), last: politeExtras(line).map(s.interpolate), compose: (parts) => engine.compose(s, line, parts) }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
 /** The button at the bottom sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */

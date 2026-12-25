@@ -556,7 +556,8 @@ const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
   /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
   /** `or`: other words that are right in its place. `twice`: why the message does not have both. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional() }),
+  /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
+  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */
@@ -604,8 +605,8 @@ const lineSchema = z.discriminatedUnion('who', [
     /** Real-time mode: labels that do not belong in this message. */
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
-    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. */
-    extra: z.array(z.strictObject({ text, why: text })).min(1).optional(),
+    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. */
+    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) })])).min(1).optional(),
     /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */

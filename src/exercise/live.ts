@@ -736,16 +736,34 @@ export const labels = (s: Scenario, line: PilotLine): string[] =>
 
 const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text, ...(x.or ? [x.or.text] : [])] : x.choices.map((c) => c.text)))
 
+/** Polite words: at any place but the first one, or not at all. */
+const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[] =>
+  [...elements, ...extra].flatMap((x) => ('anywhere' in x && x.anywhere ? [s.interpolate(x.text)] : []))
+
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
+  const polite = politeWords(s, line)
+  const said = parts.filter((x) => !polite.includes(x))
+  if (!polite.length) return composed(s, line, parts)
+  // In their usual place, the sentence has its own sound.
+  const usual = composed(s, line, parts)
+  if (!usual.problems) return usual
+  const rest = composed(s, { ...line, elements: line.elements.filter((x) => !('anywhere' in x)), extra: line.extra?.filter((x) => 'why' in x) }, said)
+  const text = asSentence(s, line, parts)
+  // Whom the pilot calls, or who they are, comes first.
+  if (!rest.problems && polite.includes(parts[0]!)) return { text, parts, ...(rest.turn && { turn: rest.turn }), problems: { whys: [], missing: [], order: true } }
+  return { ...rest, text, parts }
+}
+
+function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const said = parts.filter((x) => x !== s.interpolate('{station}'))
   if (line.aside && said.length === line.aside.elements.length && line.aside.elements.every((x) => said.includes(s.interpolate(x)))) {
     return { text: asSentence(s, line, parts), parts, advice: s.interpolate(line.aside.why), aside: true }
   }
-  const useless = (line.extra ?? []).map((x) => ({ ...x, label: s.interpolate(x.text) })).filter((x) => parts.includes(x.label))
+  const useless = (line.extra ?? []).flatMap((x) => ('why' in x ? [x] : [])).map((x) => ({ ...x, label: s.interpolate(x.text) })).filter((x) => parts.includes(x.label))
   if (useless.length) {
     // Judged without it. The sentence is still the one of the pilot.
-    const rest = compose(s, line, parts.filter((x) => useless.every((u) => u.label !== x)))
+    const rest = composed(s, line, parts.filter((x) => useless.every((u) => u.label !== x)))
     return { ...rest, text: asSentence(s, line, parts), parts, ...(!rest.problems && { advice: useless.map((x) => s.interpolate(x.why)).join(' ') }) }
   }
   const has = (text: string) => parts.includes(s.interpolate(text))
@@ -753,7 +771,7 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   if (other) {
     // The other words are as right as the usual ones. Each label is a sound: the whole sentence has none.
     const elements = line.elements.map((x) => (x === other && 'text' in x ? { ...x, text: x.or!.text, or: undefined } : x))
-    return { ...compose(s, { ...line, elements }, parts), parts }
+    return { ...composed(s, { ...line, elements }, parts), parts }
   }
   // Whether the place itself is right depends on where the others are: see `turnProblem`.
   const offered = offeredTurns(s, line)

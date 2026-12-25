@@ -398,9 +398,17 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **La limite d'altitude des arrivées et des départs** change avec le terrain.
   À Kobuleti, elle vient de la carte VAC : 2 000 ft MSL.
   À Kutaisi, elle vient de l'AIP, et la tour la donne au départ : 1 500 ft MSL.
-  Sans carte ou sans précision, c'est 3 000 ft MSL : règle donnée par la VEAF, sans document publié.
-  Un texte qui donne cette limite nomme le terrain, et une fiche par leçon rappelle la règle générale.
+  Un texte qui donne cette limite nomme le terrain.
+- **Au départ, sans carte ou sans précision**, on monte à 2 000 ft au-dessus du circuit : règle de la VEAF, aucun texte trouvé pour le départ.
+  Le circuit standard est à 1 000 ft au-dessus du sol.
+  Cela donne 3 000 ft MSL sur un terrain au niveau de la mer, et plus sur un terrain haut.
+  Une fiche par leçon de départ rappelle cette règle.
+  Deux règles voisines concernent la verticale à l'arrivée.
+  En France, elle se fait « au-dessus du plus haut des circuits », avec 500 ft au moins en pratique ([aeroVFR](https://aerovfr.com/2019/09/circulation-aerienne-autour-des-aerodromes), sur l'arrêté du 12 juillet 2019).
+  Au Royaume-Uni, elle se fait à 2 000 ft au-dessus du terrain (CAA, CAP 413).
 - **À l'arrivée**, le passage verticale terrain reste à 3 000 ft MSL, décision de la VEAF. Il passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
+  Les données l'écrivent déjà par rapport au circuit : `overheadFt`, 2 000 ft au-dessus. Un terrain haut aura donc une verticale plus haute, sans changer le code.
+  Par les points de report, elle se calcule depuis le plafond de la zone : 500 ft au-dessus.
 - **Un break après la verticale terrain** : l'avion garde son altitude pendant le détour, puis descend vers l'initial (demande de la VEAF). L'altitude à l'initial est l'objectif : 1 500 ft MSL. La descente se fait à 2 500 ft/min, une valeur à valider. Partir de l'entrée de la zone demanderait environ 4 100 ft/min. Elle commence donc 49 secondes avant l'initial, soit 1,5 NM avant la zone en 07. Le simulateur mesure 1 500 à 1 506 ft à l'initial.
 - **Un break en arrivée directe** (demande de la VEAF) : 3 000 ft MSL jusqu'aux abords de la zone, 2 000 ft à l'entrée, puis 1 500 ft à l'initial. L'avion descend à 2 000 ft/min, une valeur à valider. L'app calcule le début de la descente pour chaque direction et chaque piste. Le simulateur mesure un départ entre 6,7 et 7,6 NM du terrain, 1 862 à 1 965 ft à l'entrée, et 1 500 à 1 506 ft à l'initial. De l'est vers la 07, et de l'ouest vers la 25, l'avion survole d'abord un coin de la zone, au-dessus de son plafond.
 - **Les autres arrivées directes**, en finale, en base et en début de vent arrière, entrent dans la zone à 2 000 ft au plus, à 20 ft près.

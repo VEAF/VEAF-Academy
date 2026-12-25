@@ -133,9 +133,9 @@
       "gist": "Vous quittez l'axe pour rejoindre votre point de sortie.",
       "doing": "Vous allez vers {gate}, à {transit} ft MSL au plus.",
       "why": "La tour vous a donné ce maximum. Un autre avion peut passer au-dessus.",
-      "note": "À {airfield}, cette limite vient de {transitBy}. Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft MSL.",
+      "note": "À {airfield}, cette limite vient de {transitBy}. Ailleurs, la limite peut être différente. Sans carte ou sans précision, montez à 2 000 ft au-dessus du circuit : 3 000 ft MSL sur un terrain au niveau de la mer.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Altitude : AIP de Géorgie, AD 2.22, § 3. Les 3 000 ft MSL par défaut : règle donnée par la VEAF, sans document publié."
+        "toValidate": "Texte à relire par la VEAF. Altitude : AIP de Géorgie, AD 2.22, § 3. Sans carte, 2 000 ft au-dessus du circuit : règle de la VEAF, aucun texte trouvé pour le départ. Règles voisines, pour la verticale à l'arrivée : « au-dessus du plus haut des circuits », avec 500 ft au moins en pratique (aeroVFR, sur l'arrêté du 12 juillet 2019), et 2 000 ft au-dessus du terrain au Royaume-Uni (CAA, CAP 413)."
       }
     },
     {

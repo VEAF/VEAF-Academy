@@ -125,9 +125,9 @@
       "gist": "Vous gardez l'axe, et vous quittez le circuit tout droit.",
       "doing": "Vous accélérez vers {arrival.speed} kt, et vous montez à {transit} ft MSL au plus.",
       "why": "À {airfield}, {transitBy} limite les départs à {transit} ft MSL. Tout droit, vous ne gênez pas ceux qui restent dans le circuit.",
-      "note": "Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft MSL.",
+      "note": "Ailleurs, la limite peut être différente. Sans carte ou sans précision, montez à 2 000 ft au-dessus du circuit : 3 000 ft MSL sur un terrain au niveau de la mer.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Altitude : carte VAC de Kobuleti dans DCS. Vitesse : VEAF. Les 3 000 ft MSL par défaut : règle donnée par la VEAF, sans document publié."
+        "toValidate": "Texte à relire par la VEAF. Altitude : carte VAC de Kobuleti dans DCS. Vitesse : VEAF. Sans carte, 2 000 ft au-dessus du circuit : règle de la VEAF, aucun texte trouvé pour le départ. Règles voisines, pour la verticale à l'arrivée : « au-dessus du plus haut des circuits », avec 500 ft au moins en pratique (aeroVFR, sur l'arrêté du 12 juillet 2019), et 2 000 ft au-dessus du terrain au Royaume-Uni (CAA, CAP 413)."
       }
     },
     {

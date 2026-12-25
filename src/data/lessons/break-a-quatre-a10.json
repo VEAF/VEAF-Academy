@@ -58,9 +58,9 @@
       "gist": "Vous descendez en approchant de la zone, pas avant.",
       "doing": "Vous quittez {overhead} ft MSL maintenant. Vous entrez dans la zone à {transit} ft MSL au plus.",
       "why": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Avant la zone, rien ne presse : vous restez haut.",
-      "note": "Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft MSL.",
+      "note": "Ailleurs, la limite peut être différente.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Descente aux abords de la zone : demande de la VEAF. Maximum de 2 000 ft MSL : carte VAC de Kobuleti dans DCS. Les 3 000 ft MSL par défaut : règle donnée par la VEAF, sans document publié."
+        "toValidate": "Texte à relire par la VEAF. Descente aux abords de la zone : demande de la VEAF. Maximum de 2 000 ft MSL : carte VAC de Kobuleti dans DCS."
       }
     },
     {

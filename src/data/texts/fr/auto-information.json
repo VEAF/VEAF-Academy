@@ -1953,7 +1953,7 @@
       "silence": "Vous avez annoncé votre roulage avec « piste dégagée ». Il n'y a rien à redire."
     },
     "lead-run-up": {
-      "title": "Run-up de la patrouille",
+      "title": "Patrouille alignée",
       "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt.",
       "question": "Que faites-vous avant de décoller ?",
       "options": {

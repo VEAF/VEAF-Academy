@@ -4,6 +4,7 @@ import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
+import { aircraftInCircuit } from '../exercise/holding'
 import * as engine from '../exercise/live'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
@@ -82,11 +83,9 @@ const still = computed(() => paused.value || reading.value)
 const speeding = computed(() => fast.value !== undefined && !session.value.slip)
 /** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */
 const silent = computed(() => !props.exam && !player.voices.value)
-/** Nothing happens on the way back to the parking, and the pilot has one more call to make there. */
-const TAXI_SPEED = 10
 const rate = computed(() =>
   engine.timeRate({
-    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : engine.taxiesHome(s, session.value) ? TAXI_SPEED : undefined, talking: !silent.value && Boolean(session.value.onAir),
+    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : engine.taxiesHome(s, session.value) ? engine.TAXI_SPEED : undefined, talking: !silent.value && Boolean(session.value.onAir),
   }),
 )
 let frame = 0
@@ -398,6 +397,12 @@ const pile = computed(() => {
   const place = cardAt(s, session.value)
   return place && { ...cardsBeside(s, place.lesson, knows.value), now: place.card! }
 })
+/** On a low screen, the card may be under the edge of the panel: the pilot sees it at once. */
+const pileBox = ref<HTMLElement>()
+watch(() => pile.value !== undefined, async (now) => {
+  await nextTick()
+  if (now) pileBox.value?.scrollIntoView({ block: 'nearest' })
+})
 const hear = (scenario: Scenario, said: engine.Transmission) => void player.play([soundOf(scenario, said)])
 /** The lesson that shows such a flight. The report stays there, for the pilot to come back to it. */
 const lesson = computed(() => (over.value ? lessonOfFlight(s, session.value.route) : undefined))
@@ -408,6 +413,9 @@ function see(place: LessonPlace) {
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
+const ahead = computed(() => aircraftInCircuit(s, view.value))
+/** Why the aircraft turns out of the zone. */
+const outside = computed(() => (props.exam ? undefined : engine.whyOutside(s, view.value)?.why))
 const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
@@ -434,7 +442,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
+    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :ahead="ahead" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -492,6 +500,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             </div>
             <p v-if="hasFlightRadio" role="status" class="mt-1 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
           </fieldset>
+          <p v-if="outside" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ ui.outside[outside] }}</p>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <MessageComposer
             v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :paused="paused" :rate="rate"
@@ -513,10 +522,13 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           </template>
           <p v-else-if="!pile" class="text-ink-soft">{{ exam ? ui.examFlying : ui.liveFlying }}</p>
           <!-- The flight does not move: the pilot reads the lesson again. -->
-          <LessonCards
-            v-if="pile" :scenario="pile.scenario" :cards="pile.cards" :circuit="pile.circuit" :marks="pile.marks" :now="pile.now" :example="pile.example" apart
-            class="-mx-3 -mt-3 h-96" @listen="hear(pile.scenario, $event)"
-          />
+          <!-- Its margins are the two bars of the panel, which cover its edges. -->
+          <div v-if="pile" ref="pileBox" class="-mx-3 -mt-3 scroll-mt-20 scroll-mb-24">
+            <LessonCards
+              :scenario="pile.scenario" :cards="pile.cards" :circuit="pile.circuit" :marks="pile.marks" :now="pile.now" :example="pile.example" apart
+              class="h-96" @listen="hear(pile.scenario, $event)"
+            />
+          </div>
         </template>
       </div>
 

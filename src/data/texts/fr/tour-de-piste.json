@@ -1437,7 +1437,7 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
@@ -1448,7 +1448,7 @@
           "who": "pilot",
           "unless": "by",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1470,7 +1470,7 @@
           "who": "pilot",
           "unless": "point",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1520,7 +1520,7 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
@@ -1531,7 +1531,7 @@
           "who": "pilot",
           "unless": "by",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1553,7 +1553,7 @@
           "who": "pilot",
           "unless": "point",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1629,7 +1629,7 @@
     },
     "wait-over-point": {
       "title": "Attente",
-      "situation": "La tour vous fait attendre à {gate}. Elle vous rappellera.",
+      "situation": "La tour vous fait attendre à {gate} : un autre avion est dans le circuit. Elle vous rappellera.",
       "question": "Que faites-vous ?",
       "options": {
         "circle": { "text": "Je tourne à {gate}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },
@@ -1869,7 +1869,7 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
@@ -1880,7 +1880,7 @@
           "who": "pilot",
           "unless": "by",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1902,7 +1902,7 @@
           "who": "pilot",
           "unless": "point",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1949,7 +1949,7 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
@@ -1960,7 +1960,7 @@
           "who": "pilot",
           "unless": "by",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -1982,7 +1982,7 @@
           "who": "pilot",
           "unless": "point",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -2048,7 +2048,7 @@
     },
     "lead-wait-over-point": {
       "title": "Attente",
-      "situation": "La tour vous fait attendre à {gate}. Elle vous rappellera.",
+      "situation": "La tour vous fait attendre à {gate} : un autre avion est dans le circuit. Elle vous rappellera.",
       "question": "Que faites-vous ?",
       "options": {
         "circle": { "text": "Je tourne avec mes ailiers à {gate}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },

@@ -9,7 +9,7 @@ import { clamp, fromAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, norm360, offSegmen
 import type { Named } from './chart'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
 
-type Place = Extract<OrderData, { do: 'goTo' }>['place']
+type Place = Exclude<Extract<OrderData, { do: 'goTo' }>['place'], 'downwind'>
 
 /** The usual slope of a final. */
 const SLOPE_DEG = 3
@@ -44,6 +44,8 @@ export function bearingFromField(s: Scenario, p: Point): number {
 
 /** The downwind leg begins at least this far past the end of the runway, for an arrival. */
 const ENTRY_PAST_M = 2600
+/** Where it begins, along the runway from its threshold. */
+export const downwindStart = (s: Scenario): number => s.runwayLengthM + ENTRY_PAST_M
 /** The entry may move away by such steps, up to that many, to leave the pilot enough time. */
 const FURTHER_M = 250
 const FURTHER_MOST = 18
@@ -59,8 +61,6 @@ const EARLY_S = 5
 const THERE_FT = 50
 /** Wings almost level: on the leg. */
 const LEVEL_DEG = 10
-/** To meet the downwind leg from its side: this much along the leg for each metre towards it. */
-const STEEPEST_ENTRY = 0.4
 /** That close to the beginning of the leg, in radii of the wide turn, the aircraft is there. */
 const NEAR_ENTRY = 0.6
 /** Around the place where the pilot waits: a little wider than the tightest turn, for the wind. */
@@ -434,13 +434,6 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
   const here = { x: state.x, y: state.y }
   const wide = s.spacingM + OUTSIDE_M
   switch (place) {
-    case 'downwind': {
-      const start = s.runwayLengthM + ENTRY_PAST_M
-      const leg = [at(s, start, s.spacingM), at(s, -OUTSIDE_M, s.spacingM)]
-      // From behind the beginning of the leg: along it first, far enough to turn back.
-      const beside = s.spacingM + 2 * WAITING_ROOM * usualRadius(phaseOf(s, 'downwind').speedKt, s.world.performance)
-      return along - start > (out - s.spacingM) * STEEPEST_ENTRY ? [here, ...leg] : [here, at(s, start, beside), ...leg]
-    }
     case 'entryPoint':
     case 'exitPoint':
       return wayThrough(s, state, place, named)

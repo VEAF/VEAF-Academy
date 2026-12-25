@@ -92,9 +92,9 @@
       "step": "to-point-wait",
       "at": "call",
       "mark": "point",
-      "gist": "Vous rappelez la tour un peu avant le point.",
+      "gist": "Vous rappelez la tour environ une minute avant le point.",
       "doing": "Vous ralentissez vers {downwind.speed} kt, puis vous dites le nom du point.",
-      "why": "La tour doit vous répondre avant la limite de la zone. En appelant un peu avant, vous lui en laissez le temps.",
+      "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le moment de l'appel est un choix de l'exercice."
       }
@@ -107,7 +107,7 @@
       "mark": "point",
       "gist": "La tour vous fait attendre : vous tournez au-dessus du point.",
       "doing": "Vous répétez, puis vous tournez à vue au-dessus de {gate}, hors de la zone.",
-      "why": "La tour vous rappellera quand vous pourrez entrer. N'entrez pas avant.",
+      "why": "Un autre avion est dans le circuit. La tour vous rappellera quand vous pourrez entrer.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148 et 226."
       }

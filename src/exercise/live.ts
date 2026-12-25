@@ -232,6 +232,8 @@ const COMPOSING_SPEED = 0.5
 /** While the pilot holds the button to get to the next call sooner. */
 export const FAST_SPEEDS = [5, 10] as const
 export type FastSpeed = (typeof FAST_SPEEDS)[number]
+/** Back to the parking with a tower: nothing happens on the way, and the pilot has one more call to make there. */
+export const TAXI_SPEED = 10
 
 /** Seconds of flight in one real second. A sentence that is heard lasts its own time: to go faster, the pilot cuts it. */
 export function timeRate(now: { paused?: boolean; composing?: boolean; fast?: FastSpeed; talking?: boolean }): number {
@@ -310,8 +312,46 @@ function answered(session: LiveSession, stepIndex: number, lines: ScriptLine[]):
   return session.log.some((x) => x.who === 'tower' && x.line === last)
 }
 
+/** Is the pilot saying the last thing before the clearance? It comes before the aircraft is in the zone. */
+function aboutToClear(session: LiveSession, stepIndex: number, lines: ScriptLine[]): boolean {
+  const { onAir } = session
+  if (onAir?.who !== 'pilot' || !onAir.passed) return false
+  const next = lines.findIndex((x, i) => i > onAir.line && !leftOut(session, x))
+  return next >= 0 && next === lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === stepIndex && !leftOut(session, x))
+}
+
 /** Is this step the one of a pilot who waits out of the zone? */
 const waitsThere = ({ options }: ExerciseStep) => options.some((x) => x.correct && x.orders.some((y) => y.do === 'waitOutside'))
+
+/** Where the clearance for this step comes from: the step before, or an older one. */
+const askedIn = (s: Scenario, { route, stepIndex }: LiveSession, from?: string): number =>
+  from ? route.findLastIndex((x) => s.exercise.steps[x]!.id === from) : stepIndex
+
+/** An aircraft that turns out of the zone goes to the downwind leg as soon as the tower lets it in: the way there begins anywhere. */
+function leavesCircle(s: Scenario, session: LiveSession, { needsClearance, options }: ExerciseStep, lines: ScriptLine[]): boolean {
+  const toDownwind = options.some((x) => x.correct && x.orders.some((y) => y.do === 'goTo' && y.place === 'downwind'))
+  return toDownwind && needsClearance !== undefined && session.orders.lateral.mode === 'fullTurn' && answered(session, askedIn(s, session, needsClearance.from), lines)
+}
+
+/** The second when the tower told the pilot to wait out of the zone. Nothing: it has not, or it has called back since. */
+function toldToWaitT(s: Scenario, session: LiveSession): number | undefined {
+  const { route, stepIndex } = session
+  const after = stepAfter(s, route[stepIndex]!, session.intent, route)
+  const place = waitsThere(stepAt(s, route, stepIndex)) ? stepIndex : after !== undefined && waitsThere(s.exercise.steps[after]!) ? stepIndex + 1 : undefined
+  if (place === undefined) return undefined
+  const lines = script(s, route)
+  if (place === stepIndex && answered(session, stepIndex, lines)) return undefined
+  const told = lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === place - 1 && !leftOut(session, x))
+  return session.log.find((x) => x.who === 'tower' && x.line === told)?.t
+}
+
+/** Why the aircraft stays out of the zone. `tower`: since when it has been told to. `clearance`: nobody has let it in yet. */
+export function whyOutside(s: Scenario, session: LiveSession): { why: 'tower'; sinceT: number } | { why: 'clearance' } | undefined {
+  if (session.phase !== 'flying') return undefined
+  const sinceT = toldToWaitT(s, session)
+  if (sinceT !== undefined) return { why: 'tower', sinceT }
+  return session.waitingSinceT !== undefined && session.orders.lateral.mode === 'fullTurn' ? { why: 'clearance' } : undefined
+}
 
 /** Gives the right orders at each step. */
 function steer(s: Scenario, session: LiveSession): LiveSession {
@@ -351,19 +391,19 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
     session = { ...session, orders: giveOrders(s, flight, session.orders, next.onTheWay, session.intent) }
   }
-  if (after === undefined || !next || !happened(s, session, next.decideAt)) return session
+  if (after === undefined || !next || !(happened(s, session, next.decideAt) || leavesCircle(s, session, next, lines))) return session
   if (next.needsClearance) {
     const { from, waitS, meanwhile, instead } = next.needsClearance
-    const asked = from ? session.route.findLastIndex((x) => s.exercise.steps[x]!.id === from) : session.stepIndex
+    const asked = askedIn(s, session, from)
     const talking = session.onAir && !isOthers(session.onAir)
     // The clearance is being said, or about to be. In the air, there is no time to hear the end of it: who has to wait turns at once.
     const cleared = answered(session, asked, lines)
-    if (talking && (cleared ? !meanwhile || !waitsThere(next) : !meanwhile && !instead)) return session
+    if (talking && (cleared ? !meanwhile || !waitsThere(next) : (!meanwhile && !instead) || (!waitsThere(next) && aboutToClear(session, asked, lines)))) return session
     if (!cleared) {
       // Once: a pilot who never calls does not turn there forever.
       if (instead && !session.route.some((i) => s.exercise.steps[i]!.id === instead)) return { ...session, route: thenGoTo(s, session.route, instead), stepIndex: session.stepIndex + 1, ordered: false }
-      if (talking) return { ...session, orders: giveOrders(s, flight, session.orders, meanwhile!, session.intent) }
       const since = session.waitingSinceT ?? flight.t
+      if (talking) return { ...session, orders: giveOrders(s, flight, session.orders, meanwhile!, session.intent), waitingSinceT: since }
       if (meanwhile) session = { ...session, orders: giveOrders(s, flight, session.orders, meanwhile, session.intent) }
       return { ...session, waitingSinceT: since, phase: flight.t - since >= waitS ? 'stopped' : 'flying' }
     }

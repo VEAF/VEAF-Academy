@@ -586,7 +586,7 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 | | pilote | « Je quitte la fréquence, Archer. » | p. 228, adapté |
 | Avant la zone | pilote | « Kutaisi, Archer, bonjour. » | p. 149 |
 | | tour | « Archer, bonjour, j'écoute. » | p. 149 |
-| | pilote | « Archer, un A-10 au nord-est, à 3 minutes de vos installations, 1 500 pieds, pour un atterrissage par OQIZO. » | p. 149, adapté |
+| | pilote | « Archer, un A-10 au nord-est, à 4 minutes de vos installations, 1 500 pieds, pour un atterrissage par OQIZO. » | p. 149, adapté |
 | | tour | « Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, rappelez OQIZO. » | p. 148 et 149, adapté |
 | Au point | pilote | « Kutaisi, Archer, OQIZO. » | p. 149 |
 | | tour | « Archer, entrez vent arrière main gauche piste 07, rappelez vent arrière. » | p. 149 |
@@ -595,9 +595,14 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 - **Tout se confirme** : chaque instruction attend la réponse du pilote, avec son indicatif. « Je rappelle OQIZO, Archer » et « Archer, je rappelle OQIZO » passent toutes les deux.
 - **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Un second silence ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
 - **Quitter la fréquence est une demande** : le pilote attend l'accord de la tour.
-- **Le premier appel** se fait à 13 NM du terrain, 1 minute 30 au moins avant la zone. La durée dépend de la direction : les textes ne la donnent pas. L'AIP demande 5 minutes au moins : la VEAF préfère un vol plus court.
+- **Le premier appel** se fait à 16 NM du terrain. La durée dépend de la direction : les textes ne la donnent pas. L'AIP demande 5 minutes au moins : la VEAF préfère un vol plus court. À 13 NM, le premier échange et l'appel au point ne tenaient pas tous les deux.
+- **L'appel au point se fait environ une minute avant** (demande de la VEAF). Tout l'échange tient alors avant la limite de la zone, même si la tour répète une fois. Le message est accepté un peu plus tôt, dès que l'avion ralentit. Les fiches et l'explication de « trop tard » disent la même chose.
 - **Sans autorisation**, l'avion n'entre pas dans la zone. Il tourne dehors, puis l'exercice s'arrête.
-- **Un pilote lent** : l'avion commence son tour d'attente avant le point, même si le pilote ou la tour parle encore. Il ne finit pas la phrase dans la zone.
+- **Le 360 devant la zone** a toujours une raison, que l'écran donne en une ligne, sauf en examen : le pilote n'est pas encore autorisé à entrer, ou la tour le fait attendre.
+  - Sans appel, il commence environ 10 secondes avant le point, 46 à 48 secondes après le moment prévu pour l'appel : c'est le dernier moment pour tourner sans entrer dans la zone.
+  - Si le pilote est en train de dire l'appel qui lui donne l'autorisation, l'avion continue tout droit : la tour répond avant la limite.
+  - Dès que la tour l'autorise, l'avion quitte son tour et part vers le vent arrière.
+- **Quand la tour fait attendre**, un autre avion finit son circuit sur la carte. Il ne fait que montrer la raison : il ne parle pas, et rien ne dépend de lui (`holding.ts`).
 - **Le point ou la direction** : « par OQIZO » et « par le nord » sont acceptés. La tour reprend les mots du pilote. Les phrases avec la direction sont à valider.
 - **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
 - **Un contrôleur en service à Kobuleti** : ce terrain n'est pas toujours contrôlé. Le pilote fait sa première annonce en auto-information, et le contrôleur lui répond. Continuer en auto-information est alors une faute expliquée.
@@ -613,9 +618,12 @@ Ces choix restent à valider.
   - La tour le donne par dizaines de degrés. Chaque direction et chaque force a son propre son, et l'app les met bout à bout.
   - Le QNH reste fixe, à 1013. À Kobuleti avec un contrôleur, c'est le point d'entrée qui donne la piste, et le vent reste fixe.
   - Avant le message de la tour, rien ne donne la piste : ni le vent, ni le circuit, ni le cadrage de la carte. Au sol, la carte laisse la même place des deux côtés de la piste.
-- **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, puis il descend. Par UMZEL en 07, et par OQIZO en 25, il longe d'abord la zone par l'extérieur.
+- **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, au coin du vent traversier, puis il descend. Il prend le chemin le plus court dans la zone, toujours à l'extérieur du circuit.
+  - L'app vole d'avance plusieurs chemins, vent compris (`toDownwind`). Elle garde le plus court qui finit le virage à 300 m au plus du bon endroit.
+  - Par UMZEL en 07, et par OQIZO en 25, il longe le vent arrière dans la zone, puis fait demi-tour, à 45° d'inclinaison si la place manque.
+  - À Kobuleti, le vent arrière passe à 300 m du bord de la zone : le chemin par l'extérieur du circuit sort donc de la zone.
 - **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle au milieu du tour. Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
-- **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Chaque point mène à la piste de la carte VAC : l'avion longe donc la zone avant d'entrer en vent arrière.
+- **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Chaque point mène à la piste de la carte VAC : l'avion longe donc le circuit par l'extérieur avant d'entrer en vent arrière.
 - **Mesuré** sur 546 vols simulés en 07 et à Kobuleti, avec un message oublié à chaque endroit possible : tous finissent. À Kutaisi, 160 vols tirés au hasard dans les deux sens finissent aussi, avec un pilote lent ou qui se tait.
 
 | Vol sans faute | Durée |
@@ -630,7 +638,7 @@ Ces choix restent à valider.
 | « Airborne » | 26 s |
 | Au point de sortie | 60 s |
 | Premier appel, puis demande d'arrivée | 45 s chacun |
-| Au point d'entrée | 60 s |
+| Au point d'entrée | 60 s, une minute avant le point |
 | Vent arrière, après l'entrée | 24 à 39 s |
 | Réponse à la piste, au vent et au QNH | 20 s |
 | Autres réponses à la tour | 12 s, puis 12 s de plus après la répétition |

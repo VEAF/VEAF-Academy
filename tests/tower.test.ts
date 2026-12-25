@@ -128,7 +128,8 @@ describe('the wind that the tower gives', () => {
 })
 
 describe('a pilot who takes their time', () => {
-  const delays = Array.from({ length: 41 }, (_, i) => i)
+  // The window opens more than a minute before the point.
+  const delays = Array.from({ length: 41 }, (_, i) => 2 * i)
   const asked = (['north', 'south', 'west'] as const).flatMap((from) => [false, true].map((waits) => [from, waits] as const))
   // The strongest wind too, from both sides of each runway: with it behind, the turn needs more room.
   const blown = [...Object.values(winds), ...[40, 110, 220, 290].map((fromDeg) => ({ fromDeg, kt: 15 }))]

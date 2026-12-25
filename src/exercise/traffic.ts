@@ -279,7 +279,7 @@ export interface OtherNow {
 }
 
 /** Between two states, one second apart. */
-function between(states: FlightState[], at: number): FlightState {
+export function between(states: FlightState[], at: number): FlightState {
   const before = states[Math.floor(at)]!
   const after = states[Math.floor(at) + 1]!
   const part = at - Math.floor(at)

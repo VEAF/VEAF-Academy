@@ -66,7 +66,7 @@ describe.each(FLIGHTS)('the last exchange, at %s with %s wingmen', (id, wingmen)
 
 it.each([[undefined, 'je roule'], [3, 'on roule']] as const)('« au parking » and « au point d\'attente » are right too, without another label (%s)', (wingmen, roll) => {
   const s = scenarioOf({ name: '', exercise: 'tour-de-piste', runway: '07', flight: { start: 'parking', ...(wingmen && { wingmen }) } }, 'a10c')
-  const right = Object.values(s.texts.steps).flatMap((x) => x.radio ?? []).flatMap((x) => (x.who === 'pilot' ? sentences(s, x).filter((m) => !m.problems).map((m) => m.text.toLowerCase()) : []))
+  const right = Object.values(s.texts.steps).flatMap((x) => x.radio ?? []).flatMap((x) => (x.who === 'pilot' && !x.direction ? sentences(s, x).filter((m) => !m.problems).map((m) => m.text.toLowerCase()) : []))
   for (const there of ['parking', "point d'attente piste 07"]) {
     expect(right.some((x) => x.startsWith(`${roll} ${there}`))).toBe(true)
     expect(right.some((x) => x.startsWith(`${roll} au ${there}`))).toBe(true)

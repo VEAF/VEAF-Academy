@@ -38,7 +38,7 @@
   "arrival": {
     "value": {
       "step": "arrival",
-      "startNm": 13,
+      "startNm": 16,
       "nearNm": 8,
       "farNm": 13,
       "cruiseFt": 2000,
@@ -47,7 +47,7 @@
       "descentFpm": 2500,
       "besideM": 500,
       "points": {
-        "startNm": 13,
+        "startNm": 16,
         "overZoneFt": 500,
         "instead": {},
         "tower": {

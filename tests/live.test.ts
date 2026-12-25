@@ -305,7 +305,7 @@ describe('composing', () => {
     const problems = (...parts: string[]) => compose(s, line, parts).problems
     expect(problems(runway, landing, trap, callsign)).toEqual({ whys: [s.interpolate(line.traps[0]!.why)], missing: [], order: false })
     expect(problems(runway, landing)).toEqual({ whys: [], missing: ['Indicatif'], order: false })
-    expect(problems(landing, runway, callsign)).toEqual({ whys: [], missing: [], order: true })
+    expect(problems(landing, callsign, runway)).toEqual({ whys: [], missing: [], order: true })
     expect(problems()?.missing).toHaveLength(3)
   })
   it('keeps the capital letters of the names only', () => {

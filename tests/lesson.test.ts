@@ -16,7 +16,7 @@ import { heightFt, isTurning, warnings } from '../src/sim/flight'
 
 const all = everyLesson
 /** These ones stop in the air. The others go back to the parking. */
-const endsInFlight = ['depart', 'arrivee-points', 'depart-tour', 'depart-a-quatre']
+const endsInFlight = ['depart', 'arrivee-points', 'depart-tour', 'depart-a-quatre', 'depart-patrouille-tour']
 const stepOf = (s: ReturnType<typeof lessonScenario>, x: LessonSession) => stepAt(s, x.route, x.stepIndex).id
 
 /** Flies to the end, going on after each pause. `sentenceS`: how long the sentences last. */
@@ -154,7 +154,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
       const { opens } = script(s, wholeRouteOf(s, x))[x.onAir!.line]!
       if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
       expect(opens ?? '').not.toMatch(/^near(?!Point)/)
-      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi Tour, )?Archer|, Archer\.$/ : /^(Kobuleti, )?Archer/)
+      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi( Tour)?, )?Archer|, Archer\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
     }
   })
 

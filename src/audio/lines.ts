@@ -10,6 +10,7 @@ import { everyHelicopterCall } from '../exercise/helicopter'
 import { everyWingCall } from '../exercise/wingmen'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
 import { turnText, withTurn } from '../exercise/turn'
+import takeGroups from './takes.json'
 
 export interface SpokenLine {
   /** `other`: the pilot of another aircraft. */
@@ -51,8 +52,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. With « enne », or « QNH » as it is, the voice often says « ande » or « éne ». */
-const SAID_EVERYWHERE = { QNH: 'cu èn hache' }
+/** For every exercise and every voice. With « enne », or « QNH » as it is, the voice often says « ande » or « éne ». After « break », it says « main » in English. */
+const SAID_EVERYWHERE = { QNH: 'cu èn hache', 'break main': 'brèque main' }
 
 /** The words of a role, written for the voice. */
 function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
@@ -117,7 +118,8 @@ function slipSounds(s: Scenario): Sound[] {
     // The rest of the sentence is a call like the others.
     afterwards.correct(s, `${other}.`),
   ]
-  return [...replySentences(s).map(({ text }) => soundOf(s, { who: 'pilot', text })), soundOfLabels(s, replyLabels(s)), ...said.map((text) => soundOf(s, { who: 'other', text }))]
+  const answers = [false, ...(s.wingmen ? [true] : [])]
+  return [...answers.flatMap((alone) => replySentences(s, undefined, alone)).map(({ text }) => soundOf(s, { who: 'pilot', text })), ...answers.map((alone) => soundOfLabels(s, replyLabels(s, undefined, alone))), ...said.map((text) => soundOf(s, { who: 'other', text }))]
 }
 
 /** Everything that is heard: right sentences, wrong ones, and labels. Each callsign that may be chosen is there. */
@@ -172,3 +174,11 @@ export function soundName(line: SpokenLine): string {
 }
 
 export const soundFile = (line: SpokenLine, effect: boolean) => `${soundName(line)}-${effect ? 'radio' : 'clean'}.mp3`
+
+/** Which take of the voice each file is, when it is not the first one. */
+const takes: Record<string, number> = Object.assign({}, ...takeGroups.map((x) => x.takes))
+/** Where the browser finds it. Another take has another address: a browser that keeps the old one asks for the new one. */
+export function soundAddress(line: SpokenLine, effect: boolean): string {
+  const take = takes[soundName(line)]
+  return `${soundFile(line, effect)}${take ? `?take=${take}` : ''}`
+}

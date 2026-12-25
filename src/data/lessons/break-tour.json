@@ -174,7 +174,7 @@
       "at": "call",
       "mark": "behind",
       "gist": "Vous rappelez la tour au début du dernier virage.",
-      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side} jusqu'à l'axe, en descendant. Vous appelez en même temps.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side} jusqu'à l'axe, en descendant. Vous appelez en même temps, pour votre avion seul : « {self} ».",
       "why": "Vous n'êtes pas encore autorisé à atterrir. La tour doit avoir le temps de vous répondre.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8, étendu par la VEAF au dernier virage après un break."
@@ -187,7 +187,7 @@
       "message": 2,
       "mark": "threshold",
       "gist": "Une seule autorisation vaut pour toute la patrouille.",
-      "doing": "Vous répétez la piste, vous dites « on atterrit », puis votre indicatif.",
+      "doing": "Vous répétez la piste, vous dites « on atterrit », puis « {callsign} », le nom de la patrouille.",
       "why": "Vos ailiers attendent la fin de cet échange. Puis chacun annonce son dernier virage, et la tour ne leur répond pas.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Une seule autorisation pour tous : décision de la VEAF."
@@ -199,7 +199,7 @@
       "at": "call",
       "mark": "lastExit",
       "gist": "Vous le dites à vos ailiers, pas à la tour.",
-      "doing": "Vous sortez à la dernière bretelle, et vous dites « sorti » sur la fréquence de la patrouille. Chaque ailier fera pareil.",
+      "doing": "Vous sortez à la dernière bretelle. Sur la fréquence de la patrouille, vous dites « Leader, sorti ». Chaque ailier dira son numéro, puis « sorti ».",
       "why": "La piste n'est pas libre : vos ailiers y sont encore. La tour ne doit pas le croire.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Fréquence et phrase : décisions de la VEAF."

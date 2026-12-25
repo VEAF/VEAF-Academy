@@ -92,6 +92,9 @@ La première fois, la commande télécharge les voix (plusieurs Go) et [VEAF-SRS
 uv run tools/audio/make_audio.py
 ```
 
+Une phrase est mal dite ? Donnez-lui un autre numéro d'essai dans `src/audio/takes.json`, puis refaites les sons.
+L'adresse du son change aussi : aucun navigateur ne garde l'ancien.
+
 ## Conception et licences
 
 La conception est dans [docs/CONCEPTION.md](docs/CONCEPTION.md).

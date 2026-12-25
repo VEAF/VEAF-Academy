@@ -40,7 +40,7 @@
       "je quitte": "on quitte"
     },
     "names": {
-      "self": { "value": "« {callsign} » désigne toute la patrouille. Ici, chacun parle pour lui : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
+      "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
       "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } }
     },
     "break": { "value": "{callsign}, break.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },

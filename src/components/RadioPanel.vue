@@ -117,6 +117,7 @@ function choose(message: Message) {
           </li>
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>
+        <p v-if="here.orders" class="mb-4 text-sm">{{ ui.orders }} <template v-for="(x, i) in here.orders" :key="x">{{ i ? ' ; ' : '' }}« {{ scenario.interpolate(x) }} »</template>.</p>
         <div class="grid gap-2">
           <button v-for="r in rights" :key="r.text" type="button" class="btn-main" @click="pass(true, r.intent, r.text)">
             {{ rights.length > 1 && intentText(r.intent) ? format(ui.sayGoodIntent, { intent: intentText(r.intent)! }) : ui.sayGood }}

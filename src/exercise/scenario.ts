@@ -363,7 +363,8 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
 /** For a leader: the name of the flight where their own is due, or the other way round, is one more mistake. */
 function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingmen']>['names']): PilotLine {
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
-  if (!role || !('text' in role)) return line
+  // These data already say what the other name means there.
+  if (!role || !('text' in role) || role.or) return line
   const [text, why] = role.text === '{self}' ? ['{callsign}', names.self.value] : ['{self}', names.flight.value]
   return {
     ...line,
@@ -382,6 +383,7 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
   return {
     ...line,
     elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: words(x.or) }) })),
+    ...(line.orders && { orders: line.orders.map(say) }),
     wrong: line.wrong.map(words),
     traps: line.traps.map(words),
     ...(line.extra && { extra: line.extra.map(words) }),
@@ -395,7 +397,11 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
   const say = forAll(holds.alone ? {} : (texts.wingmen?.we ?? {}))
   const mine = (line: PilotLine): PilotLine => ({
     ...line,
-    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => (!c.breaks || breaks) && !(c.alone && names)) } : x)),
+    elements: line.elements.map((x) => {
+      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => (!c.breaks || breaks) && !(c.alone && names)) }
+      // A pilot alone has only one name.
+      return !names && x.or?.text === '{self}' ? { ...x, or: undefined } : x
+    }),
   })
   const steps = Object.entries(texts.steps).map(([id, step]) => {
     const radio = step.radio?.map((line) => {

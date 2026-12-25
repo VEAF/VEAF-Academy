@@ -1,0 +1,120 @@
+import { existsSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { soundFile, soundOfLabels } from '../src/audio/lines'
+import { exercises } from '../src/data'
+import type { PilotLine } from '../src/data/schema'
+import { compose, labels, sentences, talksAlone } from '../src/exercise/live'
+import { reachable } from '../src/exercise/route'
+import { composeReply, replyLabels, replySentences } from '../src/exercise/slips'
+import { everyFlight, loadScenario, wordsOf, type Scenario } from '../src/exercise/scenario'
+import { everyWingCall } from '../src/exercise/wingmen'
+import { flyCase, scenarioOf } from './fly'
+
+const TOWERS = ['tour-de-piste', 'tour-kobuleti']
+const orders = <T>(all: T[]): T[][] => (all.length < 2 ? [all] : all.flatMap((x, i) => orders(all.toSpliced(i, 1)).map((rest) => [x, ...rest])))
+const words = (text: string) => text.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean).join(' ')
+/** Every answer to the tower with several parts, for one flight of each kind. */
+const answers = TOWERS.flatMap((id) => everyFlight(id).flatMap((s) => reachable(s).flatMap((step) => {
+  const { radio = [] } = s.texts.steps[step] ?? {}
+  return radio.flatMap((x, i) => (x.who === 'pilot' && radio[i - 1]?.who === 'tower' && x.elements.length > 2 && x.elements.at(-1)!.role === 'Indicatif' ? [{ s, step, line: x }] : []))
+})))
+
+describe('an answer to the tower', () => {
+  it('is right in every order of the data, with the callsign first or last, and says nothing more', () => {
+    let count = 0
+    for (const { s, step, line } of answers) for (const order of line.orders ?? []) {
+      const all = wordsOf(line).map(s.interpolate)
+      const parts = orders(all.slice(0, -1)).flatMap((x) => [x, ...line.elements.flatMap((e) => ('spare' in e && e.spare ? [x.filter((w) => w !== s.interpolate(e.text))] : []))])
+        .find((x) => words(x.join(' ')) === words(s.interpolate(order)))
+      expect(parts, `${step}: ${order}`).toBeDefined()
+      const name = all.at(-1)!
+      for (const said of [[...parts!, name], [name, ...parts!]]) {
+        const message = compose(s, line, said)
+        expect(message.problems, said.join(', ')).toBeUndefined()
+        expect(message.advice).toBeUndefined()
+        expect(words(message.text)).toBe(words(said.join(' ')))
+        const sound = soundOfLabels(s, message.parts!)
+        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+        count++
+      }
+    }
+    expect(count).toBeGreaterThan(100)
+  })
+  it('is refused in any other order, and with the callsign inside', () => {
+    for (const { s, line } of answers) {
+      const all = wordsOf(line).map(s.interpolate)
+      const good = [all.slice(0, -1).join(' '), ...(line.orders ?? []).map(s.interpolate)].map(words)
+      for (const x of orders(all)) {
+        const name = all.at(-1)!
+        const outside = x[0] === name || x.at(-1) === name
+        const right = outside && good.includes(words(x.filter((w) => w !== name).join(' ')))
+        expect(!compose(s, line, x).problems, x.join(', ')).toBe(right)
+      }
+    }
+  })
+  it('« on atterrit piste 25 » is as good as « piste 25, on atterrit »', () => {
+    for (const id of TOWERS) {
+      const s = scenarioOf({ name: '', exercise: id, runway: '25', flight: { start: 'arrival', from: 'south', wingmen: 3, callsign: { name: 'Ninja' } } }, 'a10c')
+      const line = s.texts.steps['tower-last-turn']!.radio!.at(-1) as PilotLine
+      expect(compose(s, line, ['on atterrit', `Piste ${s.runway}`, 'Ninja'])).toMatchObject({ text: `On atterrit piste ${s.runway}, Ninja.` })
+      expect(compose(s, line, ['on atterrit', 'Ninja', `Piste ${s.runway}`]).problems).toMatchObject({ order: true })
+    }
+  })
+})
+
+describe.each(TOWERS)('after the break, at %s', (id) => {
+  const s = scenarioOf({ name: '', exercise: id, runway: '07', flight: { start: 'arrival', from: 'south', wingmen: 3, callsign: { name: 'Ninja' } } }, 'a10c')
+  const [call, , answer] = s.texts.steps['tower-last-turn']!.radio as [PilotLine, unknown, PilotLine]
+  const field = s.airfield.name
+  it('the leader calls for their own aircraft', () => {
+    expect(flyCase(s).log.map((x) => x.text)).toContain(`${field}, Ninja leader, dernier virage.`)
+    const flight = sentences(s, call).find((x) => x.text === `${field}, Ninja, dernier virage.`)!
+    expect(flight.problems!.whys[0]).toContain('vous parlez pour votre avion seul')
+    expect(compose(s, call, [field, 'Ninja', 'dernier virage']).problems!.whys[0]).toContain('vous parlez pour votre avion seul')
+    expect(compose(s, call, [s.airfield.station, 'Ninja leader', 'dernier virage']).problems).toBeUndefined()
+  })
+  it('the clearance is for the whole flight, and « leader » there is only a remark', () => {
+    expect(flyCase(s).log.map((x) => x.text)).toContain('Piste ' + s.runway + ', on atterrit, Ninja.')
+    const said = compose(s, answer, [`Piste ${s.runway}`, 'on atterrit', 'Ninja leader'])
+    expect(said.problems).toBeUndefined()
+    expect(said.advice).toContain('toute la patrouille')
+    expect(compose(s, answer, ['Ninja leader', 'on atterrit', `Piste ${s.runway}`]).problems).toBeUndefined()
+  })
+  it('on the frequency of the flight, the name of the flight is only a remark', () => {
+    const out = s.texts.steps['tower-out']!.radio![0] as PilotLine
+    expect(compose(s, out, ['Leader', 'sorti'])).toMatchObject({ text: 'Leader, sorti.' })
+    const said = compose(s, out, ['Ninja leader', 'sorti'])
+    expect(said.problems).toBeUndefined()
+    expect(said.advice).toMatch(/«\sLeader\s» suffit/)
+    expect(compose(s, out, ['Ninja', 'sorti']).problems!.whys[0]).toContain('désigne toute la patrouille')
+  })
+})
+
+it('nobody says the name of the flight on its own frequency', () => {
+  const hasName = (s: Scenario, text: string) => text.includes(s.callsign.short)
+  // One flight of each kind.
+  const kinds = new Map(Object.keys(exercises).flatMap(everyFlight).filter((x) => x.wingmen).map((x) => [[x.exercise.id, x.start, x.wingmen, x.together].join(), x]))
+  for (const s of kinds.values()) {
+    const said = flyCase(s).log.filter((x) => x.flight).map((x) => x.text)
+    expect(said.filter((x) => hasName(s, x))).toEqual([])
+    if (s.exercise.controlled && s.start === 'arrival' && said.length > 1) expect(said).toEqual(['Leader, sorti.', ...[2, 3, 4].slice(0, s.wingmen).map((n) => `${n}, sorti.`)])
+    for (const { radio = [] } of Object.values(s.texts.steps)) for (const line of radio) if (line.who === 'pilot' && line.flight) expect(hasName(s, s.interpolate(wordsOf(line).join(', ')))).toBe(false)
+    if (s.exercise.controlled) expect(everyWingCall(s).some((x) => x.text === `${s.callsign.short} 2, sorti.`)).toBe(false)
+  }
+})
+
+it('a leader who has broken answers another aircraft for themselves', () => {
+  const s = loadScenario('auto-information', undefined, { start: 'arrival', from: 'west', weatherKnown: true, others: [], wingmen: 3, slips: { calls: [] } })
+  const seen: Record<string, boolean> = {}
+  flyCase(s, { arrival: 'break', overhead: 'break' }, (x) => { seen[s.exercise.steps[x.route[x.stepIndex]!]!.id] = talksAlone(s, x) })
+  expect(seen).toMatchObject({ 'lead-initial': false, 'last-turn': true, 'lead-out': true })
+  expect(replySentences(s, 'Bengal', true)[0]!.text).toBe('Négatif Bengal, Archer leader sur la piste.')
+  expect(replySentences(s, 'Bengal')[0]!.text).toBe('Négatif Bengal, Archer sur la piste.')
+  const parts = ['négatif', 'Bengal', 'Archer leader', 'sur la piste']
+  expect(replyLabels(s, 'Bengal', true)).toEqual(expect.arrayContaining(parts))
+  expect(composeReply(s, parts, 'Bengal', true)).toMatchObject({ text: 'Négatif Bengal, Archer leader sur la piste.', says: { kind: 'runway' } })
+})
+
+it('a pilot alone is never offered the same label twice', () => {
+  for (const { s, line } of answers.filter((x) => !x.s.wingmen)) expect(new Set(labels(s, line)).size).toBe(labels(s, line).length)
+})

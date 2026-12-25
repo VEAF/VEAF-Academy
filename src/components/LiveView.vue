@@ -206,11 +206,14 @@ const rawLine = computed(() =>
 const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at))
 /** Who the answers name: the last one that talked. */
 const answered = computed(() => replyName(s, session.value.log))
-watch(answered, (now, before) => {
-  if (draft.value) draft.value = { ...draft.value, reply: draft.value.reply.map((x) => (x === before ? now : x)) }
+/** The callsign of the pilot in the answers: their own aircraft once they have left their flight for a break. */
+const alone = computed(() => session.value.slip?.alone ?? (!session.value.slip && engine.talksAlone(s, session.value)))
+const myName = computed(() => s.interpolate(alone.value ? '{self}' : '{callsign}'))
+watch([answered, myName], (now, before) => {
+  if (draft.value) draft.value = { ...draft.value, reply: draft.value.reply.map((x) => now[before.indexOf(x)] ?? x) }
 })
 const answers = computed((): Offer | undefined =>
-  s.slips && { sentences: replySentences(s, answered.value), labels: replyLabels(s, answered.value), compose: (parts) => composeReply(s, parts, answered.value) },
+  s.slips && { sentences: replySentences(s, answered.value, alone.value), labels: replyLabels(s, answered.value, alone.value), compose: (parts) => composeReply(s, parts, answered.value, alone.value) },
 )
 const offer = computed((): Offer | undefined => {
   if (!composing.value) return undefined

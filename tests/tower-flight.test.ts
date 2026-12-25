@@ -215,8 +215,8 @@ describe('a wingman that goes around', () => {
       'Kutaisi Tour, Archer 2, vent arrière main gauche piste 07.', 'Archer 2, rappelez base main gauche piste 07.', 'Je rappelle base main gauche piste 07, Archer 2.',
       'Kutaisi Tour, Archer 2, base main gauche piste 07.', 'Archer 2, rappelez finale piste 07.', 'Je rappelle finale piste 07, Archer 2.',
       'Kutaisi Tour, Archer 2, finale piste 07.', 'Archer 2, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.', "Piste 07, j'atterris, Archer 2.",
-      'Archer 2, sorti.',
     ])
+    expect(texts).toContain('2, sorti.')
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
     expect(texts.at(-3)).toBe('Kutaisi Tour, Archer, piste dégagée.')

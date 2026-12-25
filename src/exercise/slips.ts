@@ -29,6 +29,8 @@ export interface Slip {
   flight: FlightState
   /** The same call without the mistake, when saying it again is enough. */
   corrected?: string
+  /** The pilot had left their flight for a break: they answer for one aircraft. */
+  alone?: true
   /** An answer is right, but nobody is blamed without it: the pilot is about to leave the runway. */
   lenient?: true
   /** When they had finished talking: the time to answer begins. */
@@ -119,37 +121,38 @@ export function replyName(s: Scenario, log: readonly Transmission[] = []): strin
   return last ?? planeNames.find((x) => x.short !== s.callsign.short)!.short
 }
 
-const fillReply = (s: Scenario, text: string, leg: Leg | undefined, other: string) =>
-  s.fill(text, { other, ...(leg && { leg: textsOf(s).legs[leg] }) })
+/** `alone`: the leader has left the flight for a break, and talks for one aircraft. */
+const fillReply = (s: Scenario, text: string, leg: Leg | undefined, other: string, alone?: boolean) =>
+  s.fill(alone ? text.replaceAll('{callsign}', '{self}') : text, { other, ...(leg && { leg: textsOf(s).legs[leg] }) })
 
 /** Each right answer to some mistake. The place of the pilot makes three of them. */
 const everyRight: { kind: SlipKind; leg?: Leg }[] =
   slipKinds.flatMap((kind): { kind: SlipKind; leg?: Leg }[] => (kind === 'turn' ? legs.map((leg) => ({ kind, leg })) : [{ kind }]))
 
 /** Level 1. `other`: see `replyName`. The list is the same with and without a mistake. */
-export function replySentences(s: Scenario, other = replyName(s)): Reply[] {
+export function replySentences(s: Scenario, other = replyName(s), alone?: boolean): Reply[] {
   const { right, wrong } = textsOf(s)
-  const fill = (text: string, leg?: Leg) => fillReply(s, text, leg, other)
+  const fill = (text: string, leg?: Leg) => fillReply(s, text, leg, other, alone)
   return [
     ...everyRight.map((says): Reply => ({ text: fill(right[says.kind].text, says.leg), says: { ...says, name: other } })),
     ...wrong.map((x): Reply => ({ text: fill(x.text), problems: { whys: [fill(x.why)], missing: [], order: false } })),
   ]
 }
 
-const labelsFor = (s: Scenario, { kind, leg }: { kind: SlipKind; leg?: Leg }, other: string) =>
-  textsOf(s).right[kind].labels.map((x) => fillReply(s, x, leg, other))
+const labelsFor = (s: Scenario, { kind, leg }: { kind: SlipKind; leg?: Leg }, other: string, alone?: boolean) =>
+  textsOf(s).right[kind].labels.map((x) => fillReply(s, x, leg, other, alone))
 
 /** Level 2: every piece of every right answer. */
-export const replyLabels = (s: Scenario, other = replyName(s)): string[] => [...new Set(everyRight.flatMap((x) => labelsFor(s, x, other)))]
+export const replyLabels = (s: Scenario, other = replyName(s), alone?: boolean): string[] => [...new Set(everyRight.flatMap((x) => labelsFor(s, x, other, alone)))]
 
 const noOf = (s: Scenario) => textsOf(s).right.runway.labels[0]!
 
 /** The answer made of these labels. « Négatif » is right anywhere, but it stops the other one sooner in the first words. */
-export function composeReply(s: Scenario, parts: string[], other = replyName(s)): Reply {
+export function composeReply(s: Scenario, parts: string[], other = replyName(s), alone?: boolean): Reply {
   const no = noOf(s)
-  const says = everyRight.find((x) => !partsProblems(s, parts, labelsFor(s, x, other)).length)
+  const says = everyRight.find((x) => !partsProblems(s, parts, labelsFor(s, x, other, alone)).length)
   // No comma in « Négatif Bengal », nor in « Archer sur la piste ».
-  const text = parts.reduce((all, x, i) => all + (i === 0 ? '' : (parts[i - 1] === no && x === other) || parts[i - 1] === s.callsign.short ? ' ' : ', ') + x, '') + '.'
+  const text = parts.reduce((all, x, i) => all + (i === 0 ? '' : (parts[i - 1] === no && x === other) || [s.callsign.short, s.interpolate('{self}')].includes(parts[i - 1]!) ? ' ' : ', ') + x, '') + '.'
   const said = { text: text.charAt(0).toUpperCase() + text.slice(1), parts }
   // What exactly is wrong depends on the mistake of the other one: see `replyProblems`.
   if (!says) return { ...said, problems: { whys: [], missing: [], order: false } }
@@ -175,7 +178,7 @@ function partsProblems(s: Scenario, parts: string[], words: string[]): string[] 
 /** What the pilot has to say. Their place is the one they have now, or had when the other one talked. */
 export function rightReply(s: Scenario, slip: Slip, flight = slip.flight): Reply {
   const leg = slip.kind === 'turn' ? legNow(s, flight) ?? legNow(s, slip.flight) : undefined
-  return { text: fillReply(s, textsOf(s).right[slip.kind].text, leg, slip.callsign), says: { kind: slip.kind, leg, name: slip.callsign } }
+  return { text: fillReply(s, textsOf(s).right[slip.kind].text, leg, slip.callsign, slip.alone), says: { kind: slip.kind, leg, name: slip.callsign } }
 }
 
 /** Why the other one is wrong. */
@@ -186,7 +189,7 @@ export const needlessWhy = (s: Scenario): string => textsOf(s).needless
 /** What is wrong with this answer to this mistake. Empty: it is right. */
 export function replyProblems(s: Scenario, slip: Slip, flight: FlightState, { says, problems, parts }: Reply): string[] {
   const { otherwise, wrongName, wrongLeg } = textsOf(s)
-  if (problems) return parts ? partsProblems(s, parts, labelsFor(s, rightReply(s, slip, flight).says!, slip.callsign)) : problems.whys
+  if (problems) return parts ? partsProblems(s, parts, labelsFor(s, rightReply(s, slip, flight).says!, slip.callsign, slip.alone)) : problems.whys
   if (says?.kind !== slip.kind) return [otherwise]
   if (says.name && says.name !== slip.callsign) return [wrongName]
   if (says.leg && ![legNow(s, slip.flight), legNow(s, flight)].includes(says.leg)) return [fillReply(s, wrongLeg, says.leg, slip.callsign)]
@@ -202,6 +205,8 @@ export interface PilotNow {
   does: (order: OrderData['do']) => boolean
   /** Nothing to say, or not yet: the answer takes no time away from the pilot's own message. */
   free: boolean
+  /** See `Slip`. */
+  alone: boolean
   /** Has the pilot told everybody that they are on the final? */
   saidFinal: boolean
 }
@@ -213,7 +218,7 @@ const staysOnRunway = ({ flight, does }: PilotNow) => does('lineUp') || does('br
 export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: PutOff): Slip | undefined {
   if (!s.slips) return undefined
   const { flight } = pilot
-  const base = { callsign: call.callsign, t: flight.t, flight }
+  const base = { callsign: call.callsign, t: flight.t, flight, ...(pilot.alone && { alone: true as const }) }
   const step = s.exercise.steps.find((x) => x.id === call.step)
   if (!step) return undefined
   if (step.calls![0]!.opens === 'finalLevel' && onRunway(s, flight)) {
@@ -263,7 +268,7 @@ export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): {
   const { flight } = pilot
   const callsign = visitor?.callsign.short
   if (!visitor || !callsign || state.slip || state.slips.some((x) => x.callsign === callsign)) return undefined
-  const base = { callsign, t: flight.t, flight }
+  const base = { callsign, t: flight.t, flight, ...(pilot.alone && { alone: true as const }) }
   if (visitor.when === 'holding') {
     const m = toGo(s, flight)
     const ready = lastDetour(state, callsign)?.path === 'taxi' && othersAt(s, flight.t, state.detours).some((x) => x.callsign === callsign && reached(s, x.flight, startOrders(s), 'holdingPoint'))

@@ -5,7 +5,7 @@
   "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
-  "spoken": { "break main": "brèque main", "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
+  "spoken": { "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {

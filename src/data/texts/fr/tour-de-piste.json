@@ -8,7 +8,7 @@
   ],
   "wingmen": {
     "we": { "je m'aligne": "on s'aligne", "je roule": "on roule", "je décolle": "on décolle", "je rappelle": "on rappelle", "je reste": "on reste", "je remets": "on remet", "je quitte": "on quitte", "j'atterris": "on atterrit", "j'attends": "on attend", "j'entre": "on entre" },
-    "names": { "self": { "value": "« {callsign} » désigne toute la patrouille. Ici, chacun parle pour lui : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } }, "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } } },
+    "names": { "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } }, "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } } },
     "break": { "value": "{callsign}, break.", "ref": { "toValidate": "« Break » vient de la VEAF, pour une patrouille en auto-information. Le dire sur la fréquence de la tour, sans réponse de sa part, est une décision de la VEAF." } },
     "lastTurn": { "value": "{callsign}, dernier virage.", "ref": { "toValidate": "Décision de la VEAF : chaque ailier annonce son dernier virage à la tour, qui ne répond pas. L'autorisation d'atterrir a été donnée au leader pour tous." } },
     "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
@@ -18,7 +18,7 @@
     "waits": { "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.", "runUp": "Il manque encore des réponses au run-up : {numbers}." },
     "wrongFrequency": { "common": "Vous avez parlé sur la fréquence de la tour. Ce message est pour vos ailiers : choisissez « Ma patrouille », puis dites-le.", "flight": "Vous avez parlé sur la fréquence de la patrouille. La tour ne vous a pas entendu : choisissez « Mon annonce », puis dites-le." },
     "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
-    "clear": { "value": "{callsign}, sorti.", "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille : décision de la VEAF." } },
+    "clear": { "value": "{number}, sorti.", "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille, avec le numéro seul : décisions de la VEAF." } },
     "lateTurn": { "value": "{callsign}, finale.", "ref": { "toValidate": "Proposée pour l'exercice et acceptée par la VEAF : la fréquence était occupée pendant tout le dernier virage de l'ailier." } }
   },
   "steps": {
@@ -121,6 +121,11 @@
             { "role": "Rappel", "text": "je rappelle prêt", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "Je roule point d'attente piste {runway}, je rappelle prêt, QNH {qnh}",
+            "QNH {qnh}, je roule point d'attente piste {runway}, je rappelle prêt",
+            "QNH {qnh}, je roule point d'attente piste {runway}"
+          ],
           "wrong": [
             { "text": "Je roule point d'attente piste {runway}, je rappelle prêt, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, je rappelle prêt, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -206,6 +211,9 @@
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gate}"
+          ],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
             { "text": "Sortie par {gate}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
@@ -227,6 +235,9 @@
             { "role": "Sortie", "text": "Sortie par {gateBy}" },
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gateBy}"
           ],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
@@ -595,6 +606,9 @@
             { "role": "Clairance", "text": "j'atterris" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "J'atterris piste {runway}"
+          ],
           "wrong": [
             { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023." },
             { "text": "J'atterris, {callsign}.", "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir." },
@@ -832,6 +846,9 @@
             { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "QNH {qnh}, je roule point d'attente piste {runway}"
+          ],
           "wrong": [
             { "text": "Je roule point d'attente piste {runway}, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -896,6 +913,9 @@
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gate}"
+          ],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
             { "text": "Sortie par {gate}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
@@ -917,6 +937,9 @@
             { "role": "Sortie", "text": "Sortie par {gateBy}" },
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gateBy}"
           ],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
@@ -1055,6 +1078,9 @@
             { "role": "Piste", "text": "Piste {runway}" },
             { "role": "Clairance", "text": "on décolle" },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "On décolle piste {runway}"
           ],
           "wrong": [
             { "text": "Autorisé décollage piste {runway}, {callsign}.", "why": "« Autorisé décollage » est réservé au contrôleur. Le pilote dit « on décolle »." },
@@ -1240,6 +1266,13 @@
             { "role": "Rappel", "text": "je rappelle {gate}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, je rappelle {gate}",
+            "Piste {runway}, je rappelle {gate}, QNH {qnh}",
+            "QNH {qnh}, je rappelle {gate}, piste {runway}",
+            "Je rappelle {gate}, piste {runway}, QNH {qnh}",
+            "Je rappelle {gate}, QNH {qnh}, piste {runway}"
+          ],
           "wrong": [
             { "text": "Je rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, je rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -1265,6 +1298,13 @@
             { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "role": "Rappel", "text": "je rappelle en entrée de zone par {gateBy}" },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, je rappelle en entrée de zone par {gateBy}",
+            "Piste {runway}, je rappelle en entrée de zone par {gateBy}, QNH {qnh}",
+            "QNH {qnh}, je rappelle en entrée de zone par {gateBy}, piste {runway}",
+            "Je rappelle en entrée de zone par {gateBy}, piste {runway}, QNH {qnh}",
+            "Je rappelle en entrée de zone par {gateBy}, QNH {qnh}, piste {runway}"
           ],
           "wrong": [
             { "text": "Je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
@@ -1658,6 +1698,13 @@
             { "role": "Rappel", "text": "on rappelle {gate}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, on rappelle {gate}",
+            "Piste {runway}, on rappelle {gate}, QNH {qnh}",
+            "QNH {qnh}, on rappelle {gate}, piste {runway}",
+            "On rappelle {gate}, piste {runway}, QNH {qnh}",
+            "On rappelle {gate}, QNH {qnh}, piste {runway}"
+          ],
           "wrong": [
             { "text": "On rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -1683,6 +1730,13 @@
             { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "role": "Rappel", "text": "on rappelle en entrée de zone par {gateBy}" },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, on rappelle en entrée de zone par {gateBy}",
+            "Piste {runway}, on rappelle en entrée de zone par {gateBy}, QNH {qnh}",
+            "QNH {qnh}, on rappelle en entrée de zone par {gateBy}, piste {runway}",
+            "On rappelle en entrée de zone par {gateBy}, piste {runway}, QNH {qnh}",
+            "On rappelle en entrée de zone par {gateBy}, QNH {qnh}, piste {runway}"
           ],
           "wrong": [
             { "text": "On rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
@@ -2043,6 +2097,9 @@
             { "role": "Rappel", "text": "on rappelle initial piste {runway}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "On rappelle initial piste {runway}, circuit blanc"
+          ],
           "wrong": [
             { "text": "{callsign}, break.", "why": "La tour ne vous a pas autorisé à faire le break. Passez la piste sans virer : c'est un circuit blanc." },
             { "text": "Remise de gaz, on rappelle initial piste {runway}, {callsign}.", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
@@ -2117,24 +2174,24 @@
       "radio": [
         {
           "who": "pilot",
-          "cue": "Vous finissez la vent arrière. La tour attend votre appel.",
+          "cue": "Vous finissez la vent arrière. La tour attend votre appel. Vous parlez pour votre avion seul.",
           "when": "Ce message se passe à la fin de la vent arrière, au moment du dernier virage. N'attendez pas : la tour doit encore vous autoriser à atterrir.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Station appelée", "text": "{airfield}", "or": { "text": "{station}", "twice": "Appelez la tour une seule fois." } },
+            { "role": "Indicatif", "text": "{self}" },
             { "role": "Position", "text": "dernier virage" }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
-            { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
-            { "text": "{station}, dernier virage.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
+            { "text": "{airfield}, {self}, vent arrière main {side} piste {runway}.", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
+            { "text": "{airfield}, {self}, base main {side} piste {runway}.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
+            { "text": "{airfield}, dernier virage.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
           ],
           "traps": [
             { "text": "vent arrière main {side} piste {runway}", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
             { "text": "base main {side} piste {runway}", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
             { "text": "on atterrit", "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir." }
           ],
-          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après un break, chacun parle pour lui, le leader aussi : règle de la VEAF." }
         },
         { "who": "tower", "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.", "ref": { "toValidate": "Phrase du manuel de la DGAC (p. 154). Une seule autorisation pour toute la patrouille est une décision de la VEAF : après un break, le CAP 413 (§ 10.54) autorise chaque avion." } },
         {
@@ -2144,7 +2201,15 @@
           "elements": [
             { "role": "Piste", "text": "Piste {runway}" },
             { "role": "Clairance", "text": "on atterrit" },
-            { "role": "Indicatif", "text": "{callsign}" }
+            { "role": "Indicatif", "text": "{callsign}",
+                "or": {
+                  "text": "{self}",
+                  "twice": "Dites un seul indicatif.",
+                  "why": "C'est accepté. Mais l'autorisation vaut pour toute la patrouille : dites plutôt « {callsign} »."
+                } }
+          ],
+          "orders": [
+            "On atterrit piste {runway}"
           ],
           "wrong": [
             { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », ou « on atterrit » pour une patrouille, avec la piste. C'est la règle du manuel de la DGAC de 2023." },
@@ -2230,21 +2295,27 @@
           "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers, sur la fréquence de la patrouille.",
           "when": "Ce message se passe une fois sorti de la piste, jamais avant. Il est pour vos ailiers : la tour attend « piste dégagée », quand tout le monde est sorti.",
           "elements": [
-            { "role": "Indicatif", "text": "{self}" },
+            { "role": "Qui parle", "text": "Leader",
+                "or": {
+                  "text": "{self}",
+                  "twice": "Dites « Leader » une seule fois, sans « {callsign} ».",
+                  "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « Leader » suffit."
+                } },
             { "role": "Position", "text": "sorti" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
-            { "text": "{station}, {callsign}, piste dégagée, je roule pour le parking.", "why": "Vos ailiers sont encore en finale ou sur la piste. Dites seulement « sorti », puis attendez-les sur le taxiway." },
-            { "text": "Sorti.", "why": "Il manque votre indicatif : chacun annonce sa sortie." },
-            { "text": "{self}, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
+            { "text": "{callsign}, sorti.", "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader »." },
+            { "text": "Sorti.", "why": "Il manque qui parle. Dites « Leader », et vos ailiers disent leur numéro." },
+            { "text": "Leader, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
           ],
           "traps": [
+              { "text": "{callsign}", "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader ».", "instead": "Qui parle" },
             { "text": "piste dégagée", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
             { "text": "atterrissage terminé", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." },
             { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
           ],
-          "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille : décision de la VEAF." }
+          "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille : décision de la VEAF. Sur cette fréquence, chacun dit « Leader » ou son numéro, sans le nom de la patrouille : règle de la VEAF." }
         }
       ]
     },
@@ -2322,6 +2393,9 @@
             { "role": "Manœuvre", "text": "Circuit blanc" },
             { "role": "Rappel", "text": "on rappelle initial piste {runway}" },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "On rappelle initial piste {runway}, circuit blanc"
           ],
           "wrong": [
             { "text": "{callsign}, break.", "why": "La tour ne vous a pas autorisé à faire le break. Passez la piste sans virer : c'est un circuit blanc." },

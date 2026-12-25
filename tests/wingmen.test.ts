@@ -497,7 +497,7 @@ describe('what the pilot may say', () => {
       const words = labels(s, line)
       expect(words, step).toEqual(expect.arrayContaining([good, bad]))
       expect(rightMessages(s, line).every((x) => x.text.includes(`${good}, `)), step).toBe(true)
-      const why = own.includes(step) ? 'chacun parle pour lui' : 'vous parlez pour toute la patrouille'
+      const why = own.includes(step) ? 'vous parlez pour votre avion seul' : 'vous parlez pour toute la patrouille'
       expect(sentences(s, line).some((x) => x.text.includes(`${bad}, `) && x.problems?.whys[0]!.includes(why)), step).toBe(true)
       // Composed: only the name is wrong, and nothing is missing.
       const parts = wordsOf(line, intentsOf(line)[0]).map((x) => s.interpolate(x)).map((x) => (x === good ? bad : x))

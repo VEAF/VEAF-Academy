@@ -540,6 +540,13 @@ function withTower(s: Scenario, session: LiveSession): boolean {
   return !now.opens || session.openSinceT !== undefined
 }
 
+/** The leader has broken: from there, they talk for their own aircraft, except to say that the whole flight has landed. */
+export function talksAlone(s: Scenario, { route, stepIndex, ordered }: Pick<LiveSession, 'route' | 'stepIndex' | 'ordered'>): boolean {
+  if (!s.wingmen) return false
+  const breaks = (i: number) => stepAt(s, route, i).options.some((x) => x.correct && x.orders.some((order) => order.do === 'break'))
+  return route.some((_, i) => (i < stepIndex || (i === stepIndex && ordered)) && breaks(i))
+}
+
 /** What the others see of the pilot. */
 function pilotNow(s: Scenario, session: LiveSession): PilotNow {
   const right = stepAt(s, session.route, session.stepIndex).options.find((x) => x.correct)!
@@ -549,6 +556,7 @@ function pilotNow(s: Scenario, session: LiveSession): PilotNow {
     flight: session.flight,
     does: (order) => session.ordered && right.orders.some((x) => x.do === order),
     free: (session.openSinceT === undefined || session.late) && nextMessage(s, session) !== undefined && knowsRunway(s, session.route),
+    alone: talksAlone(s, session),
     saidFinal: line?.who === 'pilot' && 'at' in line.call.closes && line.call.closes.at === 'shortFinal',
   }
 }
@@ -856,7 +864,9 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   if (other) {
     // The other words are as right as the usual ones. Each label is a sound: the whole sentence has none.
     const elements = line.elements.map((x) => (x === other && 'text' in x ? { ...x, text: x.or!.text, or: undefined } : x))
-    return { ...composed(s, { ...line, elements }, parts), parts }
+    const said = composed(s, { ...line, elements }, parts)
+    const why = 'text' in other && other.or?.why
+    return { ...said, parts, ...(why && !said.problems && { advice: s.interpolate(why) }) }
   }
   // Whether the place itself is right depends on where the others are: see `turnProblem`.
   const offered = offeredTurns(s, line)
@@ -882,18 +892,33 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const isWanted = (said: string[]) => [usual!, ...others].some((words) => said.every((x, i) => x === words[i]))
   // An answer to the tower ends with the callsign. At the beginning, it is right too.
   const last = line.elements.at(-1)
-  const nameFirst = s.exercise.controlled && last && 'text' in last && last.text === '{callsign}' && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
-  const order = !whys.length && !missing.length && !nameFirst && !isWanted(parts)
+  const endsWithName = s.exercise.controlled && last && 'text' in last && ['{callsign}', '{self}'].includes(last.text)
+  const nameFirst = endsWithName && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
+  const otherOrder = endsWithName ? inOtherOrder(s, line, parts, s.interpolate(last.text)) : undefined
+  const order = !whys.length && !missing.length && !nameFirst && !otherOrder && !isWanted(parts)
   if (!whys.length && !missing.length && !order) {
     const right = rightMessage(s, line, intent, turn)
     // In another order, the sentence is the one of the pilot, to read and to hear.
-    if (!isUsual) return { ...right, text: asSentence(s, line, parts), parts }
+    if (!isUsual) return { ...right, text: otherOrder ?? asSentence(s, line, parts), parts }
     if (!left.length) return right
     // Without the first words, the sentence is cut like the whole one. Without others, each label is a sound.
     const text = withoutSpare(s, line, right.text)
     return left.length === 1 && text !== right.text ? { ...right, text } : { ...right, text: asSentence(s, line, parts), parts }
   }
   return { text: asSentence(s, line, parts), parts, ...(turn && { turn }), problems: { whys, missing, order } }
+}
+
+/** Only the words, without what a voice does not say. */
+const spokenWords = (text: string) => text.toLowerCase().replace(/[,.]/g, ' ').split(/\s+/).filter(Boolean).join(' ')
+
+/** The sentence, when these labels make one of the other `orders` of this line, with the callsign first or last. */
+function inOtherOrder(s: Scenario, { orders = [] }: PilotLine, parts: string[], name: string): string | undefined {
+  const first = parts[0] === name
+  if (!first && parts.at(-1) !== name) return undefined
+  const rest = spokenWords((first ? parts.slice(1) : parts.slice(0, -1)).join(' '))
+  const order = orders.map(s.interpolate).find((x) => spokenWords(x) === rest)
+  if (!order) return undefined
+  return first ? `${name}, ${/^[A-Z]{2}/.test(order) ? order : order.charAt(0).toLowerCase() + order.slice(1)}.` : `${order}, ${name}.`
 }
 
 function asSentence(s: Scenario, line: PilotLine, parts: string[]): string {

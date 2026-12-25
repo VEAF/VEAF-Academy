@@ -629,10 +629,10 @@ export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', '
 const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
   /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
-  /** `or`: other words that are right in its place. `twice`: why the message does not have both. */
+  /** `or`: other words that are right in its place. `twice`: why the message does not have both. `why`: right, but the usual ones are better. */
   /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
   /** `swaps`: right just before the element that comes before it, too. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional(), swaps: z.literal(true).optional() }),
+  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text, why: text.optional() }).optional(), swaps: z.literal(true).optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */
@@ -675,6 +675,8 @@ const lineSchema = z.discriminatedUnion('who', [
     /** For a leg, called once out of the turn: where, after « une fois ». */
     once: text.optional(),
     elements: z.array(elementSchema).min(1),
+    /** An answer to the tower: the other ways to say it that are good French, without the callsign, which comes first or last. They have the same words, in another order. Any other order is refused. */
+    orders: z.array(text).min(1).optional(),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.

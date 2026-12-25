@@ -460,7 +460,11 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - La position et les minutes : « un A-10 au sud, à 2 minutes de vos installations », ou « à 2 minutes de vos installations, un A-10 au sud ».
   - La sortie de la zone et la fréquence : « je quitte la zone, je quitte la fréquence », ou l'inverse. En patrouille : « sortie de zone » et « on quitte la fréquence ».
   - Dans les données, `swaps` marque l'élément qui peut aussi venir juste avant celui qui le précède.
-  - L'app dit toujours l'ordre habituel. Le journal et la voix gardent celui du pilote. L'ordre des autres étiquettes reste imposé.
+  - L'app dit toujours l'ordre habituel. Le journal et la voix gardent celui du pilote. L'ordre des autres étiquettes d'un appel reste imposé.
+- **Un collationnement est juste dans tout ordre qui se dit en bon français** (décision de la VEAF). « Piste 25, on atterrit, Archer. » et « On atterrit piste 25, Archer. » sont justes toutes les deux, sans remarque.
+  - Les ordres acceptés sont écrits dans les données, en phrases (`orders`). L'indicatif vient au début ou à la fin, jamais au milieu.
+  - Un autre ordre est refusé : « Tout y est, mais ça ne se dit pas dans cet ordre. »
+  - Un ordre qui change le sens est refusé aussi : « break main gauche, on rappelle initial » annoncerait le break avant l'initial.
 - **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. « Bonjour » s'y ajoute, en dernier, donc parfois sans chiffre. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
 - **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de la VEAF) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
   - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
@@ -656,11 +660,13 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 | Au point | tour | la tour : « Archer, rappelez initial piste 07, break main gauche. » |
 | À l'initial | tour | la tour : « Archer, autorisé break main gauche, rappelez dernier virage. » |
 | Au break | tour | chacun : « Archer leader, break. », « Archer 2, break. » La tour ne répond pas |
-| Dernier virage du leader | tour | la tour : « Archer, piste 07, autorisé atterrissage, vent… », pour toute la patrouille |
+| Dernier virage du leader | tour | le leader, pour son avion seul : « Kutaisi, Archer leader, dernier virage. » La tour, pour toute la patrouille : « Archer, piste 07, autorisé atterrissage, vent… » |
 | Dernier virage des ailiers | tour | chacun : « Archer 2, dernier virage. » La tour ne répond pas |
-| Sortie de piste | patrouille | chacun : « Archer 2, sorti. » |
+| Sortie de piste | patrouille | « Leader, sorti. », puis « 2, sorti. », « 3, sorti. » et « 4, sorti. » |
 | Tout le monde est sorti | tour | le leader : « Kutaisi, Archer, piste dégagée. » |
 
+- **Après le break, chacun parle pour lui**, le leader aussi (règle de la VEAF) : « Archer leader ». « Archer » seul y est une erreur. Ce qui vaut pour toute la patrouille garde « Archer » : l'autorisation d'atterrir, son collationnement et « piste dégagée ». Un « Archer leader » dans ce collationnement n'est qu'une remarque.
+- La même règle vaut pour une réponse à un autre avion : « Négatif Bengal, Archer leader sur la piste. »
 - **Le côté du break** est celui du circuit que la tour donne.
 - **L'initial est à 4 NM du seuil** (`initialNm`), pas à 3 : à 350 kt, l'échange avec la tour ne tient pas dans 3 NM.
 - **L'altitude de l'initial** ne dépasse pas celle des arrivées du terrain (`transitMaxFt`) : 1 500 ft MSL à Kutaisi.
@@ -757,6 +763,13 @@ La place dans le circuit et ce qui suit une direction sont aussi des morceaux à
 « Kobuleti », « Archer », « finale 07, pour un toucher ».
 
 Couper aussi le reste de la phrase à chaque virgule donnerait moins de fichiers, mais une phrase plus hachée.
+
+**Un mot français après un mot anglais.**
+Après « break », la voix de synthèse disait « main » à l'anglaise.
+L'app écrit « brèque main » pour la voix, dans tous les exercices. Le texte affiché ne change pas.
+
+**Un son refait** garde le nom de son fichier, qui dépend de sa phrase.
+Son adresse porte le numéro de l'essai (`?take=3`) : le navigateur demande donc le nouveau son, même s'il garde les anciens 30 jours.
 
 **Les touches.**
 
@@ -1084,7 +1097,7 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 - Le leader choisit la façon de décoller : l'un après l'autre, avec 5 secondes d'écart, ou en même temps à deux.
 - Le dernier ailier dit « 4, aligné. » quand il est arrêté à sa place sur la piste, et « 4, airborne. » quand il a décollé. À deux, c'est le 2.
 - Le leader annonce ensuite « airborne » pour tous, sur la fréquence commune.
-- **Sur la fréquence de la patrouille**, chacun dit seulement son numéro, puis l'information. Il ne nomme pas celui à qui il parle.
+- **Sur la fréquence de la patrouille**, chacun dit « Leader » ou son numéro, puis l'information. Le nom de la patrouille ne s'y dit pas (règle de la VEAF). « Archer leader, sorti » n'y est pas une faute : l'app fait une remarque. Il ne nomme pas celui à qui il parle.
 - **Le run-up** se fait une fois tous alignés, pour les jets seulement : le leader le demande, et chaque ailier répond à son tour.
 - En sortant de la zone, la patrouille quitte la fréquence et le dit, comme un avion seul. L'oublier est une erreur.
 - « Piste dégagée » ne se dit pas au décollage : « airborne » suffit.
@@ -1111,7 +1124,8 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 **Le run-up.**
 
 - « Run up » avant « 4, aligné. » est trop tôt. « On décolle » avant la dernière réponse aussi. L'explication dit alors qui manque.
-- Le pilote choisit à qui il parle, avec le même bouton que pour répondre à un autre avion : la fréquence du terrain, ou celle de la patrouille. Le nom de la fréquence est affiché avant l'envoi.
+- Le pilote choisit à qui il parle, avec le même bouton que pour répondre à un autre avion : la fréquence du terrain ou de la tour, ou celle de la patrouille. Le nom de la fréquence est affiché avant l'envoi.
+- Ce choix existe dans tout vol où un message du pilote va à ses ailiers : au départ, et à l'arrivée avec une tour. Il est là du début à la fin, donc il ne dit jamais quand s'en servir (`talksToFlight`).
 - Parler sur la mauvaise fréquence est une erreur expliquée, dans les deux sens. Le message reste à dire.
 - Si le pilote se tait, la patrouille continue sans lui et l'exercice finit.
 - Un avion seul n'a personne à qui l'annoncer : il n'a pas cette étape.
@@ -1325,7 +1339,7 @@ Les procédures et leurs schémas animés sont décrits plus haut.
 Avec la voix, l'app devra accepter plusieurs constructions d'un même message.
 « Kobuleti, Archer, bonjour » vaut « Kobuleti, bonjour de Archer ».
 Elle vérifiera les informations présentes, pas l'ordre des mots.
-Au niveau 2, l'ordre des étiquettes reste imposé pour l'instant, sauf pour les formules de politesse et pour deux paires (`swaps`).
+Au niveau 2, l'ordre des étiquettes reste imposé pour l'instant, sauf pour les formules de politesse, pour deux paires (`swaps`) et pour les collationnements (`orders`).
 
 Premières mesures de la session qui a préparé le prototype, avec le glossaire donné en aide.
 Le seuil visé est de 90 % d'éléments justes.

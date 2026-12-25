@@ -20,14 +20,14 @@ export const lessonsOf = (exercise: string): Lesson[] =>
 
 /**
  * The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make
- * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
- * the callsign and the direction from it.
+ * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway,
+ * the callsign and the direction from it. Not the aircraft: its words and its values are those of its own.
  */
 export function lessonScenario({ exercise, flight }: Lesson, own: { callsign?: ChosenCallsign; slips?: boolean } = {}, like?: Scenario): Scenario {
   const { conditions, ...rest } = flight
   const shape: Flight = { weatherKnown: true, ...rest, others: [], callsign: own.callsign, ...(own.slips && { slips: { calls: [] } }) }
   if (!like) return loadScenario(exercise, conditions, shape)
-  return loadScenario(exercise, like.conditions, { ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, from: like.start === 'arrival' ? like.from : rest.from })
+  return loadScenario(exercise, like.conditions, { ...shape, callsign: { name: like.callsign.short }, from: like.start === 'arrival' ? like.from : rest.from })
 }
 
 export interface LessonSession extends LiveSession {
@@ -193,8 +193,8 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
 /** A lesson as the pilot sees it from an exercise. */
 export interface LessonSeen {
   scenario: Scenario
-  /** It is not their flight, but the example of the lesson: it differs by its runway, or by its airfield without a tower. */
-  example?: 'runway' | 'field'
+  /** It is not their flight, but the example of the lesson: it differs by its runway, by its airfield without a tower, or by its aircraft. */
+  example?: 'runway' | 'field' | 'aircraft'
 }
 
 /**
@@ -204,7 +204,9 @@ export interface LessonSeen {
 export function lessonSeen(lesson: Lesson, s: Scenario, knows: boolean, slips = false): LessonSeen {
   const own = { callsign: { name: s.callsign.short }, slips }
   if (lesson.exercise !== s.exercise.id) return { scenario: lessonScenario(lesson, own), example: 'field' }
-  return knows ? { scenario: lessonScenario(lesson, own, s) } : { scenario: lessonScenario(lesson, own), example: 'runway' }
+  if (!knows) return { scenario: lessonScenario(lesson, own), example: 'runway' }
+  const scenario = lessonScenario(lesson, own, s)
+  return { scenario, ...(scenario.aircraft.id !== s.aircraft.id && { example: 'aircraft' }) }
 }
 
 /** A lesson to see again, from its beginning or from one of its cards. */

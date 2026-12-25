@@ -122,8 +122,9 @@ function placeOf(s: Scenario, n: number, leader: FlightState, now?: { flight: Fl
 const AIM_S = 8
 const KT_PER_M = 0.25
 const MOST_KT = 30
-/** More than the leader: it also has to get back to its place. */
+/** More than the leader, by that much at least: it also has to get back to its place. */
 const FORMATION_BANK_DEG = 60
+const MORE_BANK_DEG = 8
 const LEVEL_FPM = 4000
 
 /** Before the break. Never after a take-off: along the runway, on the way of the chart to the initial point, which leaves no time after it, and all around when the flight has to come back. Nobody then turns towards somebody else. */
@@ -155,7 +156,7 @@ function keepPlace(s: Scenario, { n, flight }: Wingman, leader: Leader, wing: re
   return {
     ...leader.orders,
     lateral: { mode: 'heading', deg: heading },
-    bankDeg: FORMATION_BANK_DEG,
+    bankDeg: Math.max(FORMATION_BANK_DEG, (leader.orders.bankDeg ?? 0) + MORE_BANK_DEG),
     power: 'speed',
     speedKt: Math.min(Math.max(leader.flight.speedKt + faster, 1.1 * stallSpeed(p, flight.flapsDeg)), mostKt),
     // Catching up, it may still be too fast for what the leader has already lowered.

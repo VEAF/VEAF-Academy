@@ -43,6 +43,7 @@
     "seeWhole": "Voir toute la leçon",
     "exampleRunway": "Exemple de la leçon, piste {runway}",
     "exampleField": "Exemple de la leçon, sans contrôle, à {airfield}",
+    "exampleAircraft": "Exemple de la leçon, en {aircraft}",
     "backToReport": "Revenir au bilan",
     "backToReportShort": "Bilan",
     "speed": "Vitesse du vol",
@@ -50,6 +51,8 @@
   },
   "flight": {
     "title": "Votre vol",
+    "aircraft": "Votre avion",
+    "aircraftHint": "Il change les vitesses, les volets et ce que vous dites au parking. Les leçons restent en A-10C.",
     "start": "Position initiale",
     "starts": {
       "parking": "Au sol",
@@ -172,8 +175,6 @@
     "callsign": "Indicatif",
     "callsignHint": "Seul ou en patrouille, vous dites ce nom, sans numéro.",
     "name": "Patrouille",
-    "aircraft": "Avion",
-    "onlyOne": "{aircraft}, le seul avion de cet exercice pour l'instant.",
     "chart": "Carte VAC",
     "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",
     "chartChoices": { "auto": "Pendant un départ ou une arrivée", "shown": "Toujours", "hidden": "Jamais" },
@@ -242,7 +243,7 @@
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",
     "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés",
-    "brakes": "Aérofreins", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
+    "brakes": "Aérofreins", "wings": "Flèche", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
     "up": "augmente", "down": "diminue", "target": "visé : {value}"
   },
   "warnings": {

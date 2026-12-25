@@ -2,7 +2,7 @@
   "id": "tour-de-piste",
   "order": 2,
   "controlled": true,
-  "aircraft": ["a10c"],
+  "aircraft": ["a10c", "f16c"],
   "airfield": "kutaisi",
   "callsign": "chosen",
   "spoken": { "1\\s150": "mille cent cinquante", "1\\s500": "mille cinq cents", "airborne": "èrborne", "OQIZO": "Okizo", "UMZEL": "Oumzel", "ZINDE": "Zinndé", "1013": "mille treize" },
@@ -79,7 +79,8 @@
         { "id": "normal", "correct": true, "orders": [{ "do": "takeoff" }] },
         { "id": "line-up-and-wait", "orders": [{ "do": "lineUp" }], "showForS": 30 },
         { "id": "pull-early", "orders": [{ "do": "takeoff", "rotateFactor": 0.7 }], "showForS": 55 },
-        { "id": "full-flaps", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }], "showForS": 95 }
+        { "id": "pull-late", "for": "!fullFlapsLimit", "orders": [{ "do": "takeoff", "rotateFactor": 1.2 }], "showForS": 45 },
+        { "id": "full-flaps", "for": "fullFlapsLimit", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }], "showForS": 95 }
       ],
       "radioAt": "now",
       "calls": [
@@ -155,7 +156,7 @@
           "then": { "at": "gearSpeed", "orders": [{ "do": "gear", "phase": "approach" }], "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] } },
           "showForS": 40
         },
-        { "id": "flaps-first", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "flaps-first", "for": "downwindFlapsLimit", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "turn-now", "orders": [{ "do": "leg", "leg": "base" }, { "do": "descend", "fpm": 500 }], "showForS": 40 },
         { "id": "unchanged", "orders": [{ "do": "level" }], "showForS": 40 }
       ]
@@ -188,7 +189,7 @@
         { "id": "late", "orders": [{ "do": "leg", "leg": "base" }], "showForS": 35 },
         { "id": "too-fast", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 25 },
         { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 },
-        { "id": "no-brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
+        { "id": "no-brakes", "for": "brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
       ],
       "radioAt": "finalEstablished",
       "calls": [

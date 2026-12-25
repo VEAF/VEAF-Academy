@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
-import { flapsName, magnetic, type Scenario } from '../exercise/scenario'
+import { flapsName, magnetic, sweepDeg, type Scenario } from '../exercise/scenario'
 import { warnings, type FlightState, type Orders } from '../sim/flight'
 import { targetsOf, trendsOf, type Trend } from '../sim/trend'
 import { format, ui } from '../ui'
@@ -29,7 +29,7 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i)
 
 // The scale of the airspeed indicator covers the circuit of this aircraft, with some room above.
 const TOP_DEG = 315
-const fastest = Math.max(...Object.values(aircraft.phases).map((x) => x.value.speedKt), ...aircraft.flapLimits.value.map((x) => x.maxKt))
+const fastest = Math.max(...Object.values(aircraft.phases).map((x) => x.value.speedKt), ...(aircraft.flapLimits?.value ?? []).map((x) => x.maxKt))
 const maxKt = Math.ceil((fastest * 1.25) / 10) * 10
 const labelKt = maxKt > 160 ? 50 : 20
 const speedDeg = (kt: number) => (Math.min(kt, maxKt) / maxKt) * TOP_DEG
@@ -48,7 +48,9 @@ const heading = computed(() => String(Math.round(headingDeg.value) % 360 || 360)
 const fixedGear = aircraft.gear.value.type === 'fixed'
 const gearDown = computed(() => fixedGear || props.flight.gearDown)
 const gear = computed(() => (fixedGear ? ui.band.gearFixed : gearDown.value ? ui.band.gearDown : ui.band.gearUp))
-const fullFlaps = aircraft.flapLimits.value.at(-1)!.deg
+const flapStops = aircraft.flapLimits?.value ?? []
+const fullFlaps = flapStops.at(-1)?.deg ?? 1
+const sweep = computed(() => sweepDeg(aircraft, props.flight.speedKt))
 const flaps = computed(() => {
   const { flapsDeg } = props.flight
   return flapsDeg < 0.5 ? ui.band.flapsUp : (flapsName(aircraft, flapsDeg) ?? `${Math.round(flapsDeg)}°`)
@@ -148,12 +150,12 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
             {{ gear }}
           </dd>
         </div>
-        <div class="lamp" :class="alerts.includes('flaps') ? 'bg-bad' : lit.flaps && 'lamp-moving'">
+        <div v-if="flapStops.length" class="lamp" :class="alerts.includes('flaps') ? 'bg-bad' : lit.flaps && 'lamp-moving'">
           <dt class="text-[#b9cbdb]">{{ ui.band.flaps }}</dt>
           <dd>
             <span aria-hidden="true" class="relative mx-auto my-1 block h-1.5 w-16 max-w-full rounded-full bg-white/25">
               <i class="absolute inset-y-0 left-0 rounded-full bg-white" :style="{ width: `${(100 * flight.flapsDeg) / fullFlaps}%` }"></i>
-              <i v-for="x in aircraft.flapLimits.value" :key="x.deg" class="absolute -top-0.5 h-2.5 w-px bg-white" :style="{ left: `${(100 * x.deg) / fullFlaps}%` }"></i>
+              <i v-for="x in flapStops" :key="x.deg" class="absolute -top-0.5 h-2.5 w-px bg-white" :style="{ left: `${(100 * x.deg) / fullFlaps}%` }"></i>
             </span>
             {{ flaps }}
           </dd>
@@ -161,6 +163,10 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
         <div v-if="aircraft.speedBrakes" class="lamp" :class="lit.brakes && 'lamp-moving'">
           <dt class="text-[#b9cbdb]">{{ ui.band.brakes }}</dt>
           <dd>{{ brakes }}</dd>
+        </div>
+        <div v-if="sweep !== undefined" class="lamp">
+          <dt class="text-[#b9cbdb]">{{ ui.band.wings }}</dt>
+          <dd>{{ Math.round(sweep) }}°</dd>
         </div>
       </dl>
     </div>

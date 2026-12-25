@@ -422,6 +422,10 @@ describe('a lesson in the flight of the pilot', () => {
       expect(seen.scenario.callsign).toEqual(s.callsign)
     }
   })
+  it('stays in its own aircraft, and says so to a pilot who flies another one', () => {
+    const s = loadScenario('auto-information', undefined, { start: 'arrival', from: 'north', weatherKnown: true, others: [], aircraft: 'f16c' })
+    expect(lessonSeen(lessons['arrivee-circuit-a10']!, s, true)).toMatchObject({ example: 'aircraft', scenario: { aircraft: { id: 'a10c' }, runway: s.runway } })
+  })
   it('with a tower, elsewhere, it is always the example', () => {
     const s = loadScenario('tour-de-piste')
     const { scenario, example } = lessonSeen(lessons['tour-de-piste-a10']!, s, true)

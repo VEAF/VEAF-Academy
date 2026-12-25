@@ -4,13 +4,14 @@
  * Helicopters do not count, nor does an aircraft that waits on the ground.
  */
 import type { ExerciseStep, Zone } from '../data/schema'
-import { groundVelocity, isTurning, step as fly, STEP_S, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { groundVelocity, isTurning, step as fly, STEP_S, TOUCHDOWN_M, usualRadius, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, inside, KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
 import { lastTurnM, lead, reached, TIGHT_ROOM_M } from './events'
 import { giveOrders, isComingBack, TURN_ROOM } from './orders'
-import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, type Scenario } from './scenario'
+import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf, type Scenario } from './scenario'
+import { timingOf } from './timing'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
 import type { Route } from './route'
@@ -35,8 +36,6 @@ const LEAVING_S = 10
 const ENTRY_S = 5
 /** An arrival this close to the downwind leg is on its way down: it does not wait any more. */
 const COMMITTED_S = 60
-/** From the turn to the base leg to the last turn, measured in flight. */
-const BASE_S = 43
 /** The others look at who is on the leg this long before they turn to it. */
 const LOOK_S = 1
 /** They see an arrival from further: its wide turn ends where they are about to turn. */
@@ -52,7 +51,7 @@ const speedOf = ({ speedKt }: FlightState) => speedKt * KT_TO_MS
 /** Seconds before the end of a 360. */
 function turnLeft(s: Scenario, flight: FlightState): number {
   if (!flight.turning || !isTurning(flight)) return 0
-  return ((2 * Math.PI * TURN_ROOM * turnRadius(flight.speedKt, s.world.performance.bankDeg)) / speedOf(flight)) * (1 - flight.turning.turnedDeg / 360)
+  return ((2 * Math.PI * TURN_ROOM * usualRadius(flight.speedKt, s.world.performance)) / speedOf(flight)) * (1 - flight.turning.turnedDeg / 360)
 }
 
 /** Seconds before an aircraft turns to this leg, from the one before. */
@@ -74,19 +73,10 @@ function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: 
     const place = (t: number) => whereIs(s, x.detour === 'delay' ? x.flight : later(x, t))
     if (leg === 'downwind') return whereIs(s, x.flight) !== 'crosswind' && place(at + LEAVING_S) === 'downwind'
     if (whereIs(s, x.flight) !== 'runway' && (toGo(s, x.flight) ?? Infinity) >= (toGo(s, pilot) ?? 0)) return false
-    return place(at + LEAVING_S) === 'base' || place(at + BASE_S + LEAVING_S) === 'final'
+    return place(at + LEAVING_S) === 'base' || place(at + timingOf(s).baseS + LEAVING_S) === 'final'
   })
 }
 
-/**
- * From the break of the pilot, measured in flight, wind included: to the downwind leg, then the last turn, and the
- * final. With the metres flown along the downwind leg in between, this tells where they will be, and when.
- */
-const BREAK_S = 36
-/** From there to the runway line. */
-const LAST_TURN_S = 37
-/** Then to the touchdown: 66 seconds in a light wind, 79 seconds in 15 kt. */
-const SHORT_FINAL_S = 70
 /** The turn of another aircraft is known to that many seconds. */
 const LOOKED_S = 2
 
@@ -96,11 +86,13 @@ const LOOKED_S = 2
  */
 function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Detour[]): OtherNow | undefined {
   const { along } = inCircuit(s, pilot)
+  // With the metres flown along the downwind leg in between, this tells where they will be, and when.
+  const { breakS, lastTurnS, shortFinalS } = timingOf(s)
   /** The pilot may call a little before the threshold: nobody must turn in front of them meanwhile. */
   const toBreak = Math.max(-along, 0) / speedOf(pilot)
-  const join = pilot.t + toBreak + BREAK_S
+  const join = pilot.t + toBreak + breakS
   const turn = join + (Math.max(along, 0) + lastTurnM(s)) / ((phaseOf(s, 'approach').speedKt + s.world.wind.kt) * KT_TO_MS)
-  const final = turn + LAST_TURN_S
+  const final = turn + lastTurnS
   return lappingAt(s, pilot.t, detours).find((x) => {
     // Who flies a 360 for the pilot is out of the way, outside the circuit, and looks again before it goes on.
     if (x.detour === 'delay') return false
@@ -109,11 +101,11 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
     const place = (t: number) => whereIs(s, lappingAt(s, t, detours).find((y) => y.callsign === x.callsign)?.flight ?? x.flight)
     const now = whereIs(s, x.flight)
     // Not on the downwind leg yet: it looks at the pilot before it turns there. Unless it has just looked. A flight has gone first for longer than that.
-    const turns = !s.wingmen && now === 'crosswind' && beforeTurn(s, 'downwind', x.flight) <= LOOK_S + LOOKED_S + toBreak
+    const turns = !s.wingmen && now === 'crosswind' && beforeTurn(theirsOf(s), 'downwind', x.flight) <= LOOK_S + LOOKED_S + toBreak
     if (now === 'upwind' || (now === 'crosswind' && !turns)) return false
     // It lets a flight pass before it turns to its base leg: see `goesFirst`.
     if (s.wingmen && now === 'downwind') return place(joins) === 'downwind'
-    return ((turns || now === 'downwind') && place(joins) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + SHORT_FINAL_S) === 'runway'
+    return ((turns || now === 'downwind') && place(joins) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + shortFinalS) === 'runway'
   })
 }
 
@@ -211,7 +203,7 @@ function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState, orders: Order
   if (leg === 'downwind') return where === 'downwind' && beforeTurn(s, 'base', pilot) > LOOK_S
   if (where !== 'final') return where === 'base'
   const slow = (phaseOf(s, 'final').speedKt - s.world.wind.kt) * KT_TO_MS
-  return (toGo(s, pilot)! + TOUCHDOWN_M) / slow > BASE_S + LEAVING_S
+  return (toGo(s, pilot)! + TOUCHDOWN_M) / slow > timingOf(theirsOf(s)).baseS + LEAVING_S
 }
 
 /**
@@ -225,7 +217,7 @@ function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boole
   if (phase === 'crosswind' || phase === 'downwind') return leg === 'downwind' || beforeTurn(s, 'base', flight) <= LOOK_S
   if (leg === 'downwind') return false
   if (phase !== 'final') return phase === 'base'
-  return (toGo(s, flight) ?? 0) / speedOf(flight) > BASE_S + LEAVING_S
+  return (toGo(s, flight) ?? 0) / speedOf(flight) > timingOf(theirsOf(s)).baseS + LEAVING_S
 }
 
 /** What a flight that takes off has just said, before it rolls. */
@@ -234,7 +226,7 @@ const SAYS_S = 5
 /** A flight has said that it takes off: is its last aircraft off the ground before another one, about to turn to its base leg, is on the final? */
 function goneInTime(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[]): boolean {
   const rolls = leader.t + (orders.power === 'takeoff' ? 0 : SAYS_S)
-  for (const until = leader.t + BASE_S + LEAVING_S; leader.t <= until; ) {
+  for (const until = leader.t + timingOf(theirsOf(s)).baseS + LEAVING_S; leader.t <= until; ) {
     if (!leader.onGround && wing.every((x) => !x.flight.onGround)) return true
     if (orders.power !== 'takeoff' && leader.t >= rolls) orders = giveOrders(s, leader, orders, [{ do: 'takeoff' }])
     leader = fly(leader, orders, s.world)
@@ -277,7 +269,7 @@ const saidClear = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => 
 
 /** An arrival that has not passed yet the place where the others turn to the downwind leg. */
 const isComing = (s: Scenario, pilot: FlightState, orders: Orders): boolean =>
-  entryTime(orders) !== undefined || (legNow(s, pilot) === 'downwind' && inCircuit(s, pilot).along > crosswindM(s) + BEYOND_M)
+  entryTime(orders) !== undefined || (legNow(s, pilot) === 'downwind' && inCircuit(s, pilot).along > crosswindM(theirsOf(s)) + BEYOND_M)
 
 /**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the

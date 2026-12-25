@@ -14,7 +14,7 @@ import { giveOrders, isComingBack, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
 import { givesTurn, toGo, turnsBehind, withTurn, type Seen } from './turn'
 import type { Wingman } from './wingmen'
-import { callsignOf, phaseOf, sentence, startState, type Other, type Scenario } from './scenario'
+import { callsignOf, phaseOf, sentence, startState, theirsOf, type Other, type Scenario } from './scenario'
 
 /** What another pilot says. */
 export interface OtherCall {
@@ -116,7 +116,8 @@ function takeoffFilm(s: Scenario, intents: Intents): Film {
   return flySteps(s, { index, flight, orders: giveOrders(s, flight, startOrders(parked), orders) }, intents)
 }
 
-function filmOf(s: Scenario): Film {
+function filmOf(mine: Scenario): Film {
+  const s = theirsOf(mine)
   const film = films.get(s) ?? takeoffFilm(s, always)
   films.set(s, film)
   return film
@@ -125,7 +126,8 @@ function filmOf(s: Scenario): Film {
 const starts = new WeakMap<Other, WeakMap<Scenario, number>>()
 
 /** Second of the film when the exercise begins, for this aircraft. */
-function startOf(s: Scenario, other: Other): number {
+function startOf(mine: Scenario, other: Other): number {
+  const s = theirsOf(mine)
   const known = starts.get(other)?.get(s)
   if (known !== undefined) return known
   const film = filmOf(s)
@@ -201,7 +203,8 @@ function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): F
 const detourFilms = new WeakMap<Scenario, WeakMap<Detour, Film>>()
 
 /** The states of the aircraft since the beginning of this detour, once per second. */
-function detourFilm(s: Scenario, detour: Detour, detours: readonly Detour[]): Film {
+function detourFilm(mine: Scenario, detour: Detour, detours: readonly Detour[]): Film {
+  const s = theirsOf(mine)
   const ofScenario = detourFilms.get(s) ?? new WeakMap<Detour, Film>()
   detourFilms.set(s, ofScenario)
   const known = ofScenario.get(detour)
@@ -435,7 +438,7 @@ export function everyCall(s: Scenario): string[] {
   // All the calls of the first lap, and the ones after a touch.
   for (let t = film.states.length + 60; film.calls.length < steps.length; t += 60) film.upTo(t)
   // Who came for one landing leaves after a touch, and may talk until it is gone.
-  const last = takeoffFilm(s, thenLeaves)
+  const last = takeoffFilm(theirsOf(s), thenLeaves)
   for (let t = 60; !isFar(s, last.states.at(-1)!); t += 60) last.upTo(t)
   const texts = [...new Set([...film.calls, ...last.calls].map((x) => x.text))]
   return [...texts.map((x) => s.fill(x, { callsign: callsignOf().short })), delayCall(s, callsignOf().short)]

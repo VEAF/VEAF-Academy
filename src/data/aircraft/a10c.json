@@ -14,6 +14,8 @@
     "ref": { "source": "dcs-a10c", "where": "Flaps : MVR 7°, DN 20°, rentrée automatique au-dessus de 185 KIAS", "match": "exact", "note": "La page sur la conception donne 185 à 219 KIAS selon l'altitude. La page sur l'anémomètre donne 200 kt au maximum." }
   },
   "gear": { "value": { "type": "retractable", "maxKt": 200 }, "ref": { "source": "dcs-a10c", "where": "Anémomètre : repère jaune à 200 kt, vitesse maximale de sortie des volets et du train", "match": "exact", "note": "Une autre page du manuel dit de ne sortir le train qu'en dessous de 250 kt. La plus basse des deux est retenue." } },
+  "airKtS": { "value": 1.5, "ref": { "toValidate": "1,5 kt par seconde en vol : estimation. L'A-10C accélère et ralentit doucement." } },
+  "takeoffKtS": { "value": 3, "ref": { "toValidate": "3 kt par seconde au décollage : estimation." } },
   "bankDeg": { "value": 30, "ref": { "source": "veaf-a10", "where": "Valeurs de circuit de l'A-10C : 30° d'inclinaison au maximum", "match": "exact", "note": "La VEAF précise que cette limite vaut pour la base, la finale et le dernier virage, à basse vitesse." } },
   "circuitBankDeg": { "value": 45, "ref": { "toValidate": "Inclinaison choisie pour les virages rapides du circuit, vers le vent traversier et vers le vent arrière. La VEAF les veut plus serrés qu'à 30°, sans donner de valeur." } },
   "breakTurn": {

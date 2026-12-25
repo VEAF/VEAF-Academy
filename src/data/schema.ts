@@ -24,7 +24,7 @@ const positive = z.number().positive()
 
 export const sourcesSchema = z.record(
   text,
-  z.strictObject({ title: text, edition: text, url: z.url().optional() }),
+  z.strictObject({ title: text, edition: text, url: z.url().optional(), /** It is only about this aircraft. */ aircraft: text.optional() }),
 )
 
 const phaseSchema = z.strictObject({
@@ -56,13 +56,21 @@ export const aircraftSchema = z.strictObject({
   climbFpm: sourced(positive),
   stallCleanKt: sourced(positive),
   stallLandingKt: sourced(positive),
-  flapLimits: sourced(z.array(z.strictObject({ name: z.string().optional(), deg: positive, maxKt: positive })).min(1)),
+  /** Absent for an aircraft without flaps. */
+  flapLimits: sourced(z.array(z.strictObject({ name: z.string().optional(), deg: positive, maxKt: positive })).min(1)).optional(),
+  /** They follow the landing gear: the pilot does nothing with them, and no text speaks of them. */
+  automaticFlaps: sourced(z.literal(true)).optional(),
+  /** Wings that move by themselves: how far back they are, in degrees, from this Mach number on. In between, in proportion. */
+  wingSweep: sourced(z.array(z.strictObject({ mach: positive, deg: positive })).min(2)).optional(),
   gear: sourced(
     z.discriminatedUnion('type', [
       z.strictObject({ type: z.literal('fixed') }),
       z.strictObject({ type: z.literal('retractable'), maxKt: positive }),
     ]),
   ),
+  /** How fast the speed changes, in knots per second: in the air, with the engines at idle, and during the take-off. */
+  airKtS: sourced(positive),
+  takeoffKtS: sourced(positive),
   /** The most in the slow turns: to the base leg, and to the final. */
   bankDeg: sourced(positive),
   /** In the fast turns of the circuit: to the crosswind leg, and to the downwind leg. */
@@ -375,6 +383,16 @@ const laterSchema = z.strictObject({
   },
 })
 
+/**
+ * What an aircraft has, or not. An option of an exercise may be only for some of them. So may a part of a text: `[flaps:volets
+ * rentrés]`, or `[!flaps:…]` for the others. `flaps`: the pilot moves them. `takeoffFlaps`: not the same ones at the take-off and
+ * at the landing. `finalFlaps`: more of them on the final. `fullFlapsLimit`: the climb is too fast for those of the landing.
+ * `downwindFlapsLimit`: so is the downwind leg. `brakes`: they are open on the final.
+ */
+export const traits = ['flaps', 'takeoffFlaps', 'finalFlaps', 'fullFlapsLimit', 'downwindFlapsLimit', 'brakes'] as const
+export type Trait = (typeof traits)[number]
+const traitNames = traits.flatMap((x) => [x, `!${x}`] as const)
+
 /** The places a pilot does not enter while another aircraft is there, or about to be: see `spacing.ts`. */
 export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base', 'break'] as const
 
@@ -506,6 +524,8 @@ export const exerciseSchema = z.strictObject({
     z.strictObject({
       /** How often somebody is there, from 0 to 1. */
       share: z.number().min(0).max(1),
+      /** What they fly, whatever the pilot flies. */
+      aircraft: text,
       /**
        * How often they make a mistake, from 0 to 1: `runway` and `turn` for each call where it is possible, `visitor`
        * for each flight. See `slips.ts`.
@@ -547,6 +567,8 @@ export const exerciseSchema = z.strictObject({
             z.strictObject({
               id: text,
               correct: z.literal(true).optional(),
+              /** Only for the aircraft it makes sense for: see `traits` in `scenario.ts`. */
+              for: z.enum(traitNames).optional(),
               orders: z.array(orderSchema).min(1),
               /** Orders added later, when the aircraft gets there. */
               then: laterSchema.optional(),

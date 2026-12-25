@@ -1,5 +1,5 @@
 import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '../data'
-import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Wind } from '../data/schema'
+import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Trait, Wind } from '../data/schema'
 import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
@@ -95,6 +95,8 @@ export interface Scenario {
   wind: Wind
   /** The weather of this flight, when it was drawn. The pilot finds the runway from it. */
   conditions?: Conditions
+  /** The same flight in the aircraft of the others, when it is not the one of the pilot. */
+  theirs?: Scenario
   start: Flight['start']
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
@@ -161,8 +163,8 @@ export const wingmenOf = (exercise: Exercise, plane: Aircraft): Wingmen[] =>
 /** A break needs all of this. */
 const canBreak = (x: Aircraft) => Boolean(x.breakTurn && x.initialHeightFt && x.landingGapFt)
 
-/** 2 G. The break of an aircraft stays well below. */
-const STEEPEST_DEG = 60
+/** 3 G. The break of an aircraft stays below. */
+const STEEPEST_DEG = 70
 /** The bank that brings an aircraft from the runway to its downwind leg in half a turn. */
 export function breakBankDeg({ id, breakTurn, phases }: Aircraft): number {
   if (!breakTurn || !phases.arrival) throw new Error(`No break for ${id}`)
@@ -199,12 +201,56 @@ export const aircraftFor = ({ aircraft: accepted }: Exercise, chosen?: string): 
 const noBreak = (text: string) =>
   text.replace(/(\d) (?=\d{3}\b|ft\b|kt\b)/g, '$1\u00a0').replace(/ (?=[»:;?!])/g, '\u00a0').replace(/« /g, '«\u00a0')
 
+/** What the texts and the options may depend on: see `traits` in `schema.ts`. */
+export function traitsOf({ flapLimits, automaticFlaps, phases: { takeoff, climb, downwind, approach, final }, speedBrakes }: Aircraft): Record<Trait, boolean> {
+  const flaps = flapLimits !== undefined && !automaticFlaps
+  const fullKt = flapLimits?.value.at(-1)!.maxKt ?? Infinity
+  const takeoffFlaps = flaps && takeoff.value.flapsDeg !== final.value.flapsDeg
+  return {
+    flaps, takeoffFlaps,
+    finalFlaps: flaps && approach.value.flapsDeg !== final.value.flapsDeg,
+    fullFlapsLimit: takeoffFlaps && climb.value.speedKt > fullKt,
+    downwindFlapsLimit: flaps && downwind.value.speedKt > fullKt,
+    brakes: (speedBrakes?.final.value ?? 0) > 0,
+  }
+}
+const has = (all: Record<Trait, boolean>, name: string) => (name.startsWith('!') ? !all[name.slice(1) as Trait] : all[name as Trait])
+/** Without what is only for other aircraft. */
+const exerciseFrom = (exercise: Exercise, all: Record<Trait, boolean>): Exercise =>
+  ({ ...exercise, steps: exercise.steps.map((x) => (x.options.some((o) => o.for) ? { ...x, options: x.options.filter((o) => !o.for || has(all, o.for)) } : x)) })
+
+/** The same options for the texts. */
+const textsFrom = (texts: ExerciseTexts, { steps }: Exercise): ExerciseTexts => ({
+  ...texts,
+  steps: Object.fromEntries(Object.entries(texts.steps).map(([id, step]) => {
+    const there = steps.find((x) => x.id === id)?.options
+    return [id, there ? { ...step, options: Object.fromEntries(Object.entries(step.options).filter(([option]) => there.some((o) => o.id === option))) } : step]
+  })),
+})
+
+/** Miles flown in one minute at this speed, as a pilot counts them. */
+function perMinute(speedKt: number): string {
+  const nm = speedKt / 60
+  const round = Math.round(nm)
+  return Math.abs(nm - round) < 0.05 ? `${round} NM` : nm > round ? `un peu plus de ${round} NM` : `un peu moins de ${round} NM`
+}
+
 const feet = (ft: number) => ft.toLocaleString('fr-FR').replace(/\s/g, ' ')
 
-/** A half turn at the speed of the downwind leg must fit between that leg and the runway, with this margin. */
+/** A half turn must fit between the downwind leg and the runway, with this margin: the fast turns, then the slow ones. */
 const TURN_MARGIN = 1.1
 
-const halfTurn = (plane: Aircraft) => 2 * turnRadius(plane.phases.downwind.value.speedKt, plane.bankDeg.value) * TURN_MARGIN
+const halfTurn = ({ phases: { downwind, approach }, circuitBankDeg, bankDeg }: Aircraft) =>
+  2 * Math.max(turnRadius(downwind.value.speedKt, circuitBankDeg.value), turnRadius(approach.value.speedKt, bankDeg.value)) * TURN_MARGIN
+
+/** Below that speed, the gear may go down. Nobody lowers it before the speed of the downwind leg. */
+export const gearKt = ({ gear, phases }: Aircraft): number => Math.min(gear.value.type === 'retractable' ? gear.value.maxKt : Infinity, phases.downwind.value.speedKt)
+/** The same for the gear and the flaps of the approach together. */
+export function outKt(plane: Aircraft): number {
+  const { flapsDeg } = plane.phases.approach.value
+  const flaps = flapsDeg > 0.5 ? plane.flapLimits?.value.find((x) => flapsDeg <= x.deg + 0.5)?.maxKt : undefined
+  return Math.min(gearKt(plane), flaps ?? Infinity)
+}
 
 /** Every place of an airfield is measured from the middle of its runway. */
 function placeOn(field: Airfield): (place: { lat: number; lon: number }) => Point {
@@ -226,7 +272,20 @@ function runwayEnds(field: Airfield): { name: string; axis: Axis; lengthM: numbe
 
 /** What the pilots call this flap setting, for an aircraft that names them. While they move, the next setting. */
 export const flapsName = (plane: Aircraft, deg: number): string | undefined =>
-  deg < 0.5 ? undefined : plane.flapLimits.value.find((x) => deg <= x.deg + 0.5)?.name
+  deg < 0.5 ? undefined : plane.flapLimits?.value.find((x) => deg <= x.deg + 0.5)?.name
+
+/** Speed of sound at low altitude. */
+const MACH_ONE_KT = 661
+/** How far back the wings are at this speed, for an aircraft that moves them. */
+export function sweepDeg({ wingSweep }: Aircraft, speedKt: number): number | undefined {
+  if (!wingSweep) return undefined
+  const mach = speedKt / MACH_ONE_KT
+  const points = wingSweep.value
+  const next = points.findIndex((x) => x.mach >= mach)
+  if (next <= 0) return points.at(next)!.deg
+  const [a, b] = [points[next - 1]!, points[next]!]
+  return a.deg + ((b.deg - a.deg) * (mach - a.mach)) / (b.mach - a.mach)
+}
 
 /** Magnetic direction of each end of the runway. */
 export const runwayDirections = (field: Airfield) =>
@@ -354,14 +413,17 @@ function windOf({ wind }: Exercise, field: Airfield, flight: Flight): Wind | und
 
 /** `conditions` is the weather of this flight, for an exercise that draws it. */
 export function buildScenario(
-  exercise: Exercise,
-  texts: ExerciseTexts,
+  whole: Exercise,
+  allTexts: ExerciseTexts,
   plane: Aircraft,
   airfield: Airfield,
   map: AirfieldMap,
   conditions?: Conditions,
   flight: Flight = QUIET,
 ): Scenario {
+  const all = traitsOf(plane)
+  const exercise = exerciseFrom(whole, all)
+  const texts = textsFrom(allTexts, exercise)
   const field: Airfield = exercise.station ? { ...airfield, station: exercise.station.value, stationSpoken: undefined } : airfield
   const byTower = exercise.arrival?.value.points?.tower
   const way = byTower?.gates.find((x) => (flight.start === 'arrival' ? flight.from && x.from.includes(flight.from) : x.point === flight.gate)) ?? byTower?.gates[0]
@@ -449,13 +511,16 @@ export function buildScenario(
     values[`${name}.speed`] = String(phase.value.speedKt)
     values[`${name}.flaps`] = flapsName(plane, phase.value.flapsDeg) ?? String(phase.value.flapsDeg)
   }
-  const limits = plane.flapLimits.value
-  values['flaps.fullLimit'] = String(must(limits.at(-1), 'flap limits').maxKt)
+  const limits = plane.flapLimits?.value ?? []
+  if (limits.length) values['flaps.fullLimit'] = String(limits.at(-1)!.maxKt)
+  values['out.limit'] = String(outKt(plane))
+  values.bank = String(plane.bankDeg.value)
+  if (plane.phases.arrival) values.perMinute = perMinute(plane.phases.arrival.value.speedKt)
 
   // Outside a quotation, « je » is the pilot thinking, not talking.
   const say = forAll((wingmen && texts.wingmen?.we) || {})
   const fill = (text: string, others: Record<string, string>) =>
-    noBreak(text.replace(/«[^»]*»/g, say).replace(/\{([\w.]+)\}/g, (_, key: string) => others[key] ?? (key === 'self' ? others.callsign : undefined) ?? values[key] ?? noWord(key, text)))
+    noBreak(text.replace(/\[(!?\w+):([^\]]*)\]/g, (_, name: string, part: string) => (has(all, name) ? part : '')).replace(/«[^»]*»/g, say).replace(/\{([\w.]+)\}/g, (_, key: string) => others[key] ?? (key === 'self' ? others.callsign : undefined) ?? values[key] ?? noWord(key, text)))
 
   const scenario: Scenario = {
     exercise,
@@ -503,6 +568,8 @@ export function buildScenario(
         flapLimits: limits,
         gearMaxKt: gear.type === 'retractable' ? gear.maxKt : undefined,
         bankDeg: plane.bankDeg.value,
+        airKtS: plane.airKtS.value,
+        takeoffKtS: plane.takeoffKtS.value,
       },
     },
     interpolate: (text) => fill(text, {}),
@@ -527,16 +594,22 @@ export function buildScenario(
 export function loadScenario(id: string, conditions?: Conditions, flight?: Flight): Scenario {
   const exercise = must(exercises[id], `exercise ${id}`)
   const field = must(airfields[exercise.airfield], `airfield ${exercise.airfield}`)
-  return buildScenario(
+  const flownIn = (plane: string) => buildScenario(
     exercise,
     must(exerciseTexts[id], `texts of ${id}`),
-    must(aircraft[aircraftFor(exercise, flight?.aircraft)], `aircraft of ${id}`),
+    must(aircraft[plane], `aircraft of ${id}`),
     field,
     must(maps[field.map], `map ${field.map}`),
     conditions ?? (exercise.weather && steadyConditions(field)[0]),
     flight,
   )
+  const mine = aircraftFor(exercise, flight?.aircraft)
+  const theirs = exercise.traffic?.value.aircraft ?? mine
+  return { ...flownIn(mine), ...(theirs !== mine && { theirs: flownIn(theirs) }) }
 }
+
+/** The same place and the same weather, for the other aircraft: they keep their type, whatever the pilot flies. */
+export const theirsOf = (s: Scenario): Scenario => s.theirs ?? s
 
 /** What the pilot asks for. The start, the direction and the traffic: for an exercise that has them. */
 export interface Wishes {

@@ -4,7 +4,7 @@
  * both runways, whatever the direction the aircraft comes from.
  */
 import type { Direction, OrderData } from '../data/schema'
-import { headingForTrack, step as fly, TOUCHDOWN_M, turnRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
+import { bankFor, headingForTrack, step as fly, TOUCHDOWN_M, turnRadius, usualBank, usualRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
 import { clamp, fromAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
 import type { Named } from './chart'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
@@ -153,10 +153,14 @@ export function wideTurn(s: Scenario, state: FlightState, orders: Orders): Orbit
   return chosen
 }
 
+/** In the wide turn above the circuit, the bank of the fast turns, for an aircraft that would turn wider than that with the usual one. */
+export const wideTurnBank = (s: Scenario, speedKt: number): number | undefined =>
+  bankFor(speedKt, (s.spacingM - BESIDE_M) / 2) > usualBank(speedKt, s.world.performance) - 1 ? s.aircraft.circuitBankDeg.value : undefined
+
 /** A whole turn from here, then the same way to the downwind leg. */
 export function waitingTurn(s: Scenario, state: FlightState, orders: Orders): Orbit {
   const last = orders.lateral.mode === 'orbit' ? orders.lateral : wideTurn(s, state, orders)
-  const radius = WAITING_ROOM * turnRadius(state.speedKt, s.world.performance.bankDeg)
+  const radius = WAITING_ROOM * usualRadius(state.speedKt, s.world.performance)
   const centre = fromAxis({ x: state.x, y: state.y, deg: state.headingDeg }, 0, radius * s.circuitSign)
   const orbit: Orbit = { ...last, first: { centre, radius, untilT: state.t + (2 * Math.PI * radius) / (state.speedKt * KT_TO_MS) } }
   const way = timed(s, state, orders, orbit, orders.vertical.mode === 'altitude' ? orders.vertical.ft : state.altitudeFt)
@@ -235,7 +239,13 @@ export function pointAhead(s: Scenario, state: FlightState, { lateral }: Orders)
 }
 
 /** Tighter than usual on the way to the initial point: from the chart to the runway line, or to turn back above the circuit. */
-export const TIGHT_DEG = 45
+const TIGHT_DEG = 45
+/** A faster aircraft banks more, up to the radius of an aircraft at 250 kt: there is no more room on the way of the chart. */
+const TIGHT_M = 1690
+export const tightDeg = (s: Scenario): number => Math.max(TIGHT_DEG, bankFor(phaseOf(s, 'arrival').speedKt, TIGHT_M))
+/** Around the place where the tower makes the pilot wait, out of the control zone: the radius of an aircraft at 220 kt. */
+const CIRCLE_M = 1310
+export const circleDeg = (speedKt: number): number => Math.max(TIGHT_DEG, bankFor(speedKt, CIRCLE_M))
 
 /** Where the way of the chart from this reporting point meets the runway line. Nothing: the point does not serve this runway. */
 export function entryTurn(s: Scenario, state: FlightState, orders: Orders): Point | undefined {
@@ -259,9 +269,9 @@ export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Ext
     mode: 'path' as const,
     points: [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }, turn, at(s, 0, 0)],
     // Just what this turn needs: earlier, the aircraft would still be coming to the line at the initial point.
-    aheadM: turnRadius(phaseOf(s, 'arrival').speedKt, TIGHT_DEG) * Math.tan((angle * Math.PI) / 360),
+    aheadM: turnRadius(phaseOf(s, 'arrival').speedKt, tightDeg(s)) * Math.tan((angle * Math.PI) / 360),
   }
-  const flown = { ...levelAlong(s, state, way.points, TIGHT_DEG), lateral: way }
+  const flown = { ...levelAlong(s, state, way.points, tightDeg(s)), lateral: way }
   return { ...way, arriveT: firstAtInitial(s, state, flown) }
 }
 /** A pilot calls a reporting point from that far, and has as much again to say it. Then the aircraft leaves for the circuit. */
@@ -403,7 +413,7 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
       const start = s.runwayLengthM + ENTRY_PAST_M
       const leg = [at(s, start, s.spacingM), at(s, -OUTSIDE_M, s.spacingM)]
       // From behind the beginning of the leg: along it first, far enough to turn back.
-      const beside = s.spacingM + 2 * WAITING_ROOM * turnRadius(phaseOf(s, 'downwind').speedKt, s.world.performance.bankDeg)
+      const beside = s.spacingM + 2 * WAITING_ROOM * usualRadius(phaseOf(s, 'downwind').speedKt, s.world.performance)
       return along - start > (out - s.spacingM) * STEEPEST_ENTRY ? [here, ...leg] : [here, at(s, start, beside), ...leg]
     }
     case 'entryPoint':
@@ -413,7 +423,7 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
       return [here, besideField(s, here)]
     case 'base': {
       // Where an aircraft of the circuit flies it.
-      const x = -s.spacingM - turnRadius(phaseOf(s, 'base').speedKt, s.world.performance.bankDeg)
+      const x = -s.spacingM - usualRadius(phaseOf(s, 'base').speedKt, s.world.performance)
       const start = [at(s, x, s.spacingM + 3000), at(s, x, 0)]
       // From above the airfield: a line that the aircraft meets again, whatever the side it turns to.
       if (Math.abs(along) < OUTSIDE_M && Math.abs(out) < OUTSIDE_M) return [at(s, -2000, -OUTSIDE_M), at(s, -2000, wide + 1000), ...start]
@@ -456,14 +466,17 @@ export function wideTurnFt(s: Scenario, state: FlightState): number {
 export const aboveCircuitFt = (s: Scenario, ft: number): number =>
   s.points ? Math.min(s.patternAltitudeFt + ft, s.transitMaxFt ?? Infinity) : s.patternAltitudeFt + ft
 
+/** The distances of the exercises are made for this speed. */
+const USUAL_KT = 250
 /** Further than that, « au nord » would not be true any more. */
 const MOST_LEAN_DEG = 40
 
 /** On the way to the airfield, coming from there. */
 export function arrivalState(s: Scenario): FlightState {
   const { cruiseFt, points, ...arrival } = s.exercise.arrival!.value
-  const startNm = s.points ? points!.startNm : arrival.startNm
   const { speedKt, flapsDeg, gearDown, speedBrake } = phaseOf(s, 'arrival')
+  // A faster aircraft begins further: the pilot has as much time to talk.
+  const startNm = arrival.nearNm + ((s.points ? points!.startNm : arrival.startNm) - arrival.nearNm) * Math.max(speedKt / USUAL_KT, 1)
   // With a tower: from the side of the reporting point, so that the way there does not follow the limit of the zone.
   const field = fieldOf(s)
   const lean = s.gate ? turnTo(bearings[s.from], (Math.atan2(s.gate.x - field.x, s.gate.y - field.y) * 180) / Math.PI) : 0

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import SoundBoxes from './SoundBoxes.vue'
 import { nextTick, onMounted, ref } from 'vue'
-import { aircraft } from '../data'
-import { aircraftFor, exerciseIds, loadScenario, planeNames } from '../exercise/scenario'
+import { planeNames } from '../exercise/scenario'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
 import { chartChoices } from '../settings/settings'
 import { useSettings } from '../settings/useSettings'
@@ -15,11 +14,6 @@ const heading = ref<HTMLElement>()
 onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
-})
-
-const planes = exerciseIds.map((id) => {
-  const { exercise, texts: { title } } = loadScenario(id)
-  return { id, title, exercise, accepted: exercise.aircraft.map((x) => aircraft[x]!) }
 })
 
 // --- Keys --------------------------------------------------------------------------------------
@@ -75,22 +69,6 @@ async function resetKeys() {
         </select>
       </label>
     </fieldset>
-
-    <section class="mb-7">
-      <h3 class="mb-2 font-bold">{{ texts.aircraft }}</h3>
-      <div v-for="{ id, title, exercise, accepted } in planes" :key="id" class="mb-3">
-        <template v-if="accepted.length === 1">
-          <p class="text-sm">{{ title }}</p>
-          <p class="text-sm text-ink-soft">{{ format(texts.onlyOne, { aircraft: accepted[0]!.name }) }}</p>
-        </template>
-        <label v-else>
-          <span class="mb-1 block text-sm">{{ title }}</span>
-          <select :value="aircraftFor(exercise, settings.aircraft[id])" class="field" @change="settings.aircraft[id] = ($event.target as HTMLSelectElement).value">
-            <option v-for="x in accepted" :key="x.id" :value="x.id">{{ x.name }}</option>
-          </select>
-        </label>
-      </div>
-    </section>
 
     <section class="mb-7">
       <h3 class="mb-1 font-bold">{{ texts.keys }}</h3>

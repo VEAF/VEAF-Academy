@@ -4,6 +4,7 @@
  * in that list, not in the file.
  */
 import type { ExerciseTexts, PilotLine } from '../data/schema'
+import type { FlightState } from '../sim/flight'
 import type { Scenario } from './scenario'
 
 /** Indexes, in the exercise, of the steps gone through, in order. */
@@ -46,6 +47,18 @@ const textsFor = (s: Scenario, before: Route): ExerciseTexts => (s.textsOnceSeen
 export function knowsRunway(s: Scenario, route: Route): boolean {
   const step = stepAt(s, route, route.length - 1)
   return s.weatherKnown || seesWind(s, route.slice(0, -1)) || (step.id !== s.exercise.arrival?.value.step && !step.showsWind && !step.beforeRunway)
+}
+
+/** Slower than that on the ground, the aircraft taxies. */
+const TAXIING_KT = 40
+/** Above the airfield, in feet: it has taken off. */
+const FLOWN_FT = 50
+
+/** Would the circuit tell the runway in use to a pilot who has to find it? Before the take-off too: the weather gives it, for the pilot to read. */
+export function circuitGivesRunway(s: Scenario, { route, flight, trail }: { route: Route; flight: FlightState; trail: readonly { altitudeFt: number }[] }): boolean {
+  if (!knowsRunway(s, route)) return true
+  if (!s.exercise.ground || !flight.onGround || flight.speedKt >= TAXIING_KT) return false
+  return !trail.some((x) => x.altitudeFt > s.world.elevationFt + FLOWN_FT)
 }
 
 /**

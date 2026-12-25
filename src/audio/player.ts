@@ -8,7 +8,7 @@ const LONGEST_MS = 20_000
 const tooLong = () => new Promise<void>((resolve) => setTimeout(resolve, LONGEST_MS))
 
 // The same ones as on the screen of the settings.
-const { sound: enabled, radioEffect: effect } = toRefs(useSettings())
+const { voices, beep: beeps, radioEffect: effect } = toRefs(useSettings())
 
 /** Plays one or more sentences in a row. Starting a new one stops the previous one. */
 export function usePlayer() {
@@ -63,21 +63,21 @@ export function usePlayer() {
   }
 
   // Unticking the box also silences the sentence being said.
-  watch(enabled, (on) => {
+  watch(voices, (on) => {
     if (!on) stop()
   })
 
-  /** For the sounds that start on their own: silent when the pilot turned them off. */
+  /** For the sounds that start on their own: silent when the pilot turned the voices off. */
   async function autoPlay(sounds: Sound[]): Promise<boolean> {
-    if (enabled.value && sounds.length) return play(sounds)
+    if (voices.value && sounds.length) return play(sounds)
     stop()
     return false
   }
 
   /** In place of a sentence that is not played. */
   function beep() {
-    if (enabled.value) playBeep().catch((error: unknown) => console.warn('Beep not played', error))
+    if (beeps.value) playBeep().catch((error: unknown) => console.warn('Beep not played', error))
   }
 
-  return { enabled, effect, failed, play, autoPlay, beep, stop }
+  return { voices, failed, play, autoPlay, beep, stop }
 }

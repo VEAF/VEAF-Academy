@@ -237,6 +237,8 @@ export const eventNames = [
   'entryJudge',
   /** On the same way: from here, the aircraft is at the height of the circuit just in time for the downwind leg. */
   'entryDescent',
+  /** A few seconds before it. */
+  'nearEntryDescent',
   'downwindEntry',
   /** A few seconds before it. */
   'nearBaseEntry',
@@ -665,6 +667,80 @@ export const exerciseTextsSchema = z.strictObject({
   ),
 })
 
+/** What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. `behind`: the angle at which the pilot sees the threshold. */
+export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind'] as const
+
+/**
+ * A flight that the app flies and explains: the pilot only looks. The texts are for the pilot, with the placeholders of
+ * the exercise. A new lesson is a new file.
+ */
+export const lessonSchema = z.strictObject({
+  id: text,
+  /** Place in the list of the lessons of its exercise. */
+  order: z.number(),
+  exercise: text,
+  title: text,
+  /** One line, for the list. */
+  summary: text,
+  /** Always the same flight, without any other aircraft. */
+  flight: z.strictObject({
+    aircraft: text,
+    start: z.enum(['parking', 'arrival']),
+    from: z.enum(['north', 'east', 'south', 'west']).optional(),
+    wingmen: z.union([z.literal(1), z.literal(3)]).optional(),
+    points: z.literal(true).optional(),
+    /** The pilot has to find the runway in use from above the airfield. */
+    weatherKnown: z.literal(false).optional(),
+    /** The wind is magnetic, and gives the runway in use. */
+    conditions: z.strictObject({ wind: windSchema, temperatureC: z.number(), dewPointC: z.number(), qnhHpa: positive }),
+  }),
+  /** What the app announces, by step. Elsewhere: what is usual. */
+  announces: z.record(text, text),
+  /** The flights of the pilot that this lesson explains, by exercise: the report offers to see it. */
+  reviews: z.record(
+    text,
+    z.strictObject({
+      /** A flight that went through one of these steps. If it suits several lessons, the last one of the list is the closest. */
+      through: z.array(text).min(1),
+      /** The step of the pause that explains a step. In the exercise of the lesson, a step with its own pause is not here. */
+      cards: z.record(text, text),
+    }),
+  ),
+  /** In the order of the flight. The first one is at its very beginning. */
+  pauses: z
+    .array(
+      z.strictObject({
+        title: text,
+        step: text,
+        /**
+         * `call`: right before the message of this step, which is shown. `said`: right after it. Otherwise, when the
+         * aircraft gets there: `now` is the beginning of the step.
+         */
+        at: z.union([z.enum(['call', 'said']), z.enum(eventNames)]),
+        mark: z.enum(lessonMarks),
+        /** The picture of the card shows the aircraft from close by, for their places beside each other. */
+        close: z.literal(true).optional(),
+        /** A general drawing on the card, in place of the flight: what the pilot has to recognise. */
+        drawing: z.literal('holdingPoint').optional(),
+        /** One short sentence, for the front of the card. The rest is on its back. */
+        gist: text,
+        /** What the pilot does. */
+        doing: text,
+        why: text,
+        /** Another way to do it, also right. */
+        note: text.optional(),
+        /** What to look for outside. */
+        landmark: sourced(text).optional(),
+        /** After the message of this pause, seconds of silence before the next one: somebody may answer. */
+        quietS: positive.optional(),
+        ref: refSchema,
+      }),
+    )
+    .min(1),
+})
+
+export type Lesson = z.infer<typeof lessonSchema>
+export type LessonPause = Lesson['pauses'][number]
 export type Ref = z.infer<typeof refSchema>
 export type Sources = z.infer<typeof sourcesSchema>
 export type Aircraft = z.infer<typeof aircraftSchema>

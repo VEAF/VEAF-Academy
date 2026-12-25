@@ -2,7 +2,7 @@
 import { ui } from '../ui'
 
 export interface Choice {
-  mode: 'steps' | 'live'
+  mode: 'lesson' | 'steps' | 'live'
   goal: 'practice' | 'exam'
   level: 'choose' | 'compose'
 }
@@ -14,7 +14,7 @@ const level = defineModel<Choice['level']>('level', { required: true })
 <template>
   <fieldset class="mb-5">
     <legend class="mb-2 font-bold">{{ ui.modes.legend }}</legend>
-    <label v-for="m in (['steps', 'live'] as const)" :key="m" class="option">
+    <label v-for="m in (['lesson', 'steps', 'live'] as const)" :key="m" class="option">
       <input v-model="mode" type="radio" name="mode" :value="m" class="mt-1.5 size-4 shrink-0 accent-ink" />
       <span><strong>{{ ui.modes[m] }}</strong><span class="block text-sm text-ink-soft">{{ ui.modes[`${m}Hint`] }}</span></span>
     </label>

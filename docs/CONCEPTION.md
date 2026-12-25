@@ -1,11 +1,11 @@
 # Conception de VEAF-Academy
 
-**Conception faite pour la partie procédures** (interview de David, 2026-12-22). David a donné son accord pour l'essai jouable (« Première livraison ») le même jour ; la suite attend son avis.
+**Conception faite pour la partie procédures** (entretien avec la VEAF, 2026-12-22). La VEAF a donné son accord pour l'essai jouable (« Première livraison ») le même jour ; la suite attend son avis.
 La reconnaissance vocale viendra plus tard.
 
 ## L'idée
 
-L'app a deux objectifs (précisé par David le 2026-12-22) : entraîner les pilotes de la VEAF aux **communications radio** et aux **procédures**.
+L'app a deux objectifs (précisé par la VEAF le 2026-12-22) : entraîner les pilotes de la VEAF aux **communications radio** et aux **procédures**.
 
 **Les communications radio.**
 Le pilote parle, l'app comprend, vérifie son message et lui répond.
@@ -14,7 +14,7 @@ Un contrôleur simulé joue l'ATC, l'AWACS ou le JTAC.
 **Les procédures.**
 Un schéma animé montre la situation et avance étape par étape.
 À chaque étape, le pilote décide de ce qu'il doit faire, puis il passe le message radio qui va avec.
-Exemples donnés par David :
+Exemples donnés par la VEAF :
 
 - l'intégration dans une CTR ;
 - le tour de piste ;
@@ -22,7 +22,7 @@ Exemples donnés par David :
 - le grinder CAP ;
 - le Wild Weasel et la SEAD.
 
-## Ce que David veut
+## Ce que la VEAF veut
 
 - **Langue** : le français d'abord, avec les termes aéronautiques et militaires tels qu'on les dit, souvent en anglais (« vent arrière », mais « Splash 3 »). L'anglais est secondaire.
 - **ATC** : approche, atterrissage en patrouille, break, tour de piste, IFR, VFR.
@@ -34,7 +34,7 @@ Exemples donnés par David :
 
 ## Les procédures en schémas animés : ce qui est décidé
 
-Les réponses viennent de David, sauf la section « Choix par défaut ».
+Les réponses viennent de la VEAF, sauf la section « Choix par défaut ».
 
 ### L'app
 
@@ -51,6 +51,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 
 | Mode | Déroulement | En cas d'erreur |
 |---|---|---|
+| Leçon | L'app vole et parle à la place du pilote. Elle s'arrête aux moments importants pour expliquer | Le pilote ne joue pas |
 | Entraînement | Schéma figé à chaque décision, ou sans arrêt. L'avion continue de voler pendant les messages radio | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
 | Examen blanc | Sans arrêt | Bilan à la fin |
 | Examen | Sans arrêt | Réussi, il inscrit « théorie acquise » ; l'instructeur valide ensuite en vol |
@@ -61,15 +62,15 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **À chaque étape** : le pilote choisit l'action, puis passe le message radio.
 - **Message radio**, du plus facile au plus difficile : le dire à voix haute et s'évaluer ; choisir une phrase ; assembler les éléments du message, avec des intrus.
 - **Écran** : le circuit vu de dessus, et des instruments à aiguilles (badin, altimètre, compas) avec le train, les volets et les aérofreins. Demande de la VEAF du 2026-12-23 : ils remplacent le profil d'altitude et le bandeau de chiffres. Chaque valeur existe aussi en texte pour les lecteurs d'écran.
-- **Barre de temps** (demande de David, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas. En temps réel, elle n'a pas les étapes : voir plus bas.
+- **Barre de temps** (demande de la VEAF, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas. En temps réel, elle n'a pas les étapes : voir plus bas.
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
 - **Avion** : le module du pilote, en commençant par l'A-10C. Une fiche de valeurs par avion. Le premier essai avait aussi un avion léger, un Cessna : il est retiré (demande de la VEAF du 2026-12-24).
-- **Terrain** : Kutaisi, piste 07, pour commencer. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de David en essayant l'app, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
-- **Validation du contenu** : David seul. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
+- **Terrain** : Kutaisi, piste 07, pour commencer. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de la VEAF après un essai, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
+- **Validation du contenu** : par la VEAF. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
 ### Le son
 
-La bonne phrase est jouée avec l'effet radio de SRS (demande de David).
+La bonne phrase est jouée avec l'effet radio de SRS (demande de la VEAF).
 
 L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway) est sous GPL-3.0 et repris du client SRS, avec ses deux fichiers de clics.
 Donc :
@@ -85,46 +86,63 @@ Donc :
 - le tour de piste seul, sans autre trafic, en avion léger, à Kutaisi, avec un vent fixe ;
 - l'entraînement sur schéma figé : on montre la conséquence d'une erreur, puis on reprend l'étape ;
 - les messages à dire ou à choisir, et la bonne phrase avec l'effet radio ;
-- la barre de temps, ajoutée après le premier essai de David.
+- la barre de temps, ajoutée après le premier essai de la VEAF.
 
 ### Ensuite
 
-1. Le reste de l'entraînement et l'examen blanc : sans arrêt, vivre avec l'erreur, assemblage du message, modules, vent au hasard. L'auto-information vient ensuite, puis le départ et l'arrivée, puis les ailiers (voir plus bas).
-2. Le raccord au site et l'examen.
-3. Le break, puis les autres procédures. La passe air-sol est la mieux documentée côté VEAF.
-4. Le poste de pilotage (demande de David, 2026-12-22) :
-   - **Instruments à aiguilles** : faits, voir « L'exercice ».
-   - **Radio à régler** : le pilote affiche lui-même la fréquence avant de parler. Le modèle est une radio classique, comme l'UHF de l'A-10. Un message passé sur une mauvaise fréquence reste sans réponse.
-   - **Deux radios à gérer** : par exemple la tour en VHF et l'AWACS en UHF. Le pilote choisit sur laquelle il parle, et écoute les deux.
+La feuille de route de la VEAF, du 2026-12-24 :
+
+1. **MVP**, à déployer dès que possible :
+   - le choix de l'avion, A-10 seulement au début, et de l'indicatif ;
+   - le décollage, le tour de piste, le départ et l'arrivée, avec et sans contrôle ;
+   - les leçons qui vont avec.
+2. **Juste après** : une approche ILS, et le fan break avec sa leçon.
+3. **Puis**, dans cet ordre :
+   - le F-16, le F/A-18, le F-14 et le M-2000C ;
+   - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
+   - la reconnaissance vocale pour la radio.
+
+**Dans une approche avec contrôle**, une idée validée : un pilote monte parfois à la tour d'un terrain non contrôlé.
+Il faut alors passer aux échanges contrôlés.
+
+Prévu aussi, sans place dans cette feuille de route :
+
+- Le raccord au site et l'examen.
+- Le poste de pilotage (demande de la VEAF, 2026-12-22) :
+  - **Instruments à aiguilles** : faits, voir « L'exercice ».
+  - **Radio à régler** : le pilote affiche lui-même la fréquence avant de parler. Le modèle est une radio classique, comme l'UHF de l'A-10. Un message passé sur une mauvaise fréquence reste sans réponse.
+  - **Deux radios à gérer** : par exemple la tour en VHF et l'AWACS en UHF. Le pilote choisit sur laquelle il parle, et écoute les deux.
 
 Plus tard, si possible : tracer sa trajectoire sur le schéma, et une vue 3D.
 
 ### Le temps réel : ce qui est décidé
 
-Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
+Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 
 - **L'avion vole seul**, à sa vraie vitesse, et ne s'arrête jamais. Le pilote ne gère que la radio. Les choix de pilotage restent dans le mode pas à pas.
 - **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
-- **Pause** (demande de David) : en exercice, un bouton arrête tout, et le même bouton fait repartir le temps. Au clavier, au départ : `P`. Il n'y a rien en examen blanc. La pause remplace les vitesses ×1, ×0,5 et ×0,25 : le temps normal est ×1.
+- **Pause** (demande de la VEAF) : en exercice, un bouton arrête tout, et le même bouton fait repartir le temps. Au clavier, au départ : `P`. Il n'y a rien en examen blanc. La pause remplace les vitesses ×1, ×0,5 et ×0,25 : le temps normal est ×1.
   - Les avions, les délais du pilote et le message en cours s'arrêtent. À la reprise, ce message recommence à son début.
   - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. ×5 et ×10 sont inactifs.
 - **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
-  - Le pilote peut accélérer pendant un message, quel que soit celui qui parle (demande de David). Le son s'arrête, et le message compte comme passé en entier. Il reste dans le journal radio, où « Écouter » joue toute la phrase. Il ne reprend pas au retour à ×1.
-  - Un message d'un autre avion ne l'arrête pas (demande de David). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Son » coupe aussi le bip. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
+  - Le pilote peut accélérer pendant un message, quel que soit celui qui parle (demande de la VEAF). Le son s'arrête, et le message compte comme passé en entier. Il reste dans le journal radio, où « Écouter » joue toute la phrase. Il ne reprend pas au retour à ×1.
+  - Un message d'un autre avion ne l'arrête pas (demande de la VEAF). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Bip » le coupe. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
+  - **Sans les voix** (demande de la VEAF du 2026-12-24), aucun message n'arrête l'accélération, et aucun n'est coupé. Il va dans le journal radio. Il garde sa durée en temps de vol, donc la fréquence reste occupée aussi longtemps dans la simulation. L'ouverture du choix de la phrase, une erreur du pilote et l'erreur d'un autre avion qui attend une réponse arrêtent toujours l'accélération.
+  - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange. L'examen blanc n'a pas d'accélération : il ne change pas.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
-- **La phrase attendue** (demande de David) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
+- **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
-- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
+- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
 
 Le tour à Kutaisi, volé sans erreur en A-10C, du parking au parking, dure environ 780 secondes de vol.
 Celui de Kobuleti, du parking au parking, en dure environ 690 pour un seul tour.
 
 ### Le temps réel : comment c'est fait
 
-Ces choix complètent les décisions de David.
+Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 **Les fenêtres.**
@@ -214,7 +232,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Point d'attente | « point d'attente 07, je m'aligne » | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
-| Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence » | David |
+| Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence » | VEAF |
 | Arrivée | « un A-10 au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
 | Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
@@ -231,7 +249,14 @@ Ces choix complètent les décisions de la VEAF.
 Ils restent à valider.
 
 - **Tirage de la météo** : il se fait dans l'interface, pas dans le moteur. La même météo redonne le même vol. Le vent souffle de 5 à 15 kt, à 40° au plus de l'axe : la piste en service est toujours claire.
-- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, il cache le circuit, qui donnerait la piste en service.
+- **Schéma** : il ne montre pas le vent, que le pilote lit dans la météo. Seule exception : la manche à air, vue verticale terrain. Au parking et au roulage, le circuit est masqué : il donnerait la piste en service.
+- **La coche « Circuit affiché »** fait toujours ce qu'elle dit (demande de la VEAF du 2026-12-24, `useCircuit.ts`).
+  - Pendant un exercice, elle se décoche seule quand le circuit donnerait la piste, et une phrase dit pourquoi.
+    Le pilote peut la recocher : le circuit s'affiche alors.
+    Elle se recoche quand la piste est connue, sauf si le pilote l'avait décochée.
+  - En examen blanc, elle est grisée tant que la piste n'est pas trouvée.
+    Ensuite, le pilote peut la cocher ; elle est décochée au départ.
+  - En leçon, l'app ne la change jamais.
 - **Circuit sur la carte** : un rectangle aux coins légèrement arrondis, comme sur une carte VAC (demande de la VEAF).
   - Il vient d'un tour volé d'avance par le modèle, seul et sans vent. L'app prend les parties droites de ce tour et les prolonge jusqu'à leur croisement.
   - Les coins ont un rayon de 500 m, une valeur à valider.
@@ -296,7 +321,7 @@ Décrit par la VEAF le 2026-12-23.
 - Le pilote trouve la piste par la météo, ou par les messages des autres si la météo manque.
 - S'il ne connaît ni la piste ni le vent, il passe verticale terrain, à 3 000 ft MSL. Une fois qu'il a vu la manche à air, il connaît la piste jusqu'à la fin du vol, aussi après « Revenir au terrain ».
 - **Le terrain reste à gauche** : l'avion passe 500 m à droite du milieu de la piste, d'où qu'il vienne. Le pilote est assis à gauche dans un biplace côte à côte : il voit mieux de ce côté (demande de la VEAF). Un seul passage suffit. Les 500 m sont à valider. La trajectoire est la même pour les deux pistes : elle ne donne donc pas la piste en service.
-- Après le passage verticale terrain, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière dès ce premier virage. Il descend de lui-même en fin de virage. C'est la méthode enseignée en aéroclub, donnée par David.
+- Après le passage verticale terrain, il fait un virage large du côté du circuit, et s'intègre en début de vent arrière dès ce premier virage. Il descend de lui-même en fin de virage. C'est la méthode enseignée en aéroclub, donnée par la VEAF.
 - Du haut, il voit tout le circuit. S'il y a la place, il descend sans rien annoncer, puis annonce « début de vent arrière » une fois arrivé. Sinon, il annonce un 360 de retardement avant de descendre, et reste au-dessus.
 - Descendre alors que la place est prise est une erreur, et l'app l'explique. Une fois la descente commencée, le 360 vient trop tard.
 - Il choisit son approche par ce qu'il annonce.
@@ -307,6 +332,9 @@ Décrit par la VEAF le 2026-12-23.
 - Circuit vide : une entrée directe en base ou en finale est acceptée à la VEAF. L'app précise que les textes sont plus stricts.
 - S'il y a du monde : le pilote entre en début de vent arrière, à la hauteur du circuit, et laisse passer ceux qui y sont.
 - Le pilote attend son tour, et ne parle pas en même temps qu'un autre.
+- Le temps pour passer un message peut finir pendant qu'un autre parle.
+  L'app retient cette fin, car l'avion a parfois quitté l'endroit avant le silence (`watchWindow`, dans `live.ts`).
+  Elle montre l'erreur quand l'autre a fini.
 
 ### Le départ, l'arrivée et le trafic : comment c'est fait
 
@@ -358,7 +386,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 
 Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face ou de travers.
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
-- **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. David a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
+- **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. La VEAF a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
 - **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 10 NM.
 - **À l'arrivée**, le passage verticale terrain reste à 3 000 ft MSL, décision de la VEAF. Il passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
 - **Un break après la verticale terrain** : l'avion garde son altitude pendant le détour, puis descend vers l'initial (demande de la VEAF). L'altitude à l'initial est l'objectif : 1 500 ft MSL. La descente se fait à 2 500 ft/min, une valeur à valider. Partir de l'entrée de la zone demanderait environ 4 100 ft/min. Elle commence donc 49 secondes avant l'initial, soit 1,5 NM avant la zone en 07. Le simulateur mesure 1 500 à 1 506 ft à l'initial.
@@ -369,7 +397,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - De la carte VAD 01 : la zone, les points, les caps des trajets d'arrivée (trait plein) et de départ (tirets), la piste servie par chaque point d'entrée, les limites d'altitude. Le tracé des trajets est calculé à partir de ces caps, sans le cap de finale : la carte écrit 064°, et l'axe des seuils donne 070°.
   - D'OpenStreetMap : routes principales, lignes électriques, villes et sommets, avec `tools/map/make_map.py`. Le fichier de Kobuleti passe de 26 à 49 ko.
 - **Quand elle s'affiche** : pendant un départ ou une arrivée, pas dans le circuit. La case « Carte VAC » la montre ou la cache, et les réglages gardent ce choix : pendant un départ ou une arrivée, toujours, ou jamais. Elle reste disponible en examen blanc, car le pilote l'a dans l'avion. Elle ne dit pas quel message passer.
-- **Seul le pilote bouge la carte** (demande de David, comme dans la SITAC) : il glisse à la souris et zoome avec la roulette, ou avec un ou deux doigts. Ni l'avion, ni une étape, ni la barre de temps ne changent la vue.
+- **Seul le pilote bouge la carte** (demande de la VEAF, comme dans la SITAC) : il glisse à la souris et zoome avec la roulette, ou avec un ou deux doigts. Ni l'avion, ni une étape, ni la barre de temps ne changent la vue.
   - La première vue montre ce qui sert au vol : le circuit au départ du parking, la zone et les points avec l'avion en arrivée.
   - Trois boutons : +, − et « Vue d'ensemble ». Le dernier recadre sur ce qui sert maintenant.
   - Le zoom et le déplacement ont des limites : le terrain reste toujours à portée.
@@ -380,6 +408,10 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Les tracés sont coupés au bord de l'écran (`clip.ts`). Avant, zoomés, ils débordaient de dizaines de milliers de pixels.
   - Entre deux pas du simulateur, l'affichage fait glisser les avions (`useSmooth.ts`), à chaque image. Il les place selon le temps exact du vol, un pas en arrière (0,1 s) : l'allure reste régulière en ×5 et en ×10, où plusieurs pas tombent dans une image.
   - Les cadrans changent dix fois par seconde au plus, même en ×10.
+  - Un cadran dont la valeur change a un contour jaune et une flèche ▲ ou ▼ (demande de la VEAF du 2026-12-24).
+    L'app vole trois secondes d'avance pour le savoir (`trend.ts`) : le signe reste donc juste quand le vol est figé.
+    Les seuils sont des choix de l'app : 300 ft/min, un demi-nœud par seconde et un degré par seconde.
+    Le train et les volets s'allument quatre secondes quand ils bougent.
   - Le vol ne dépend pas de l'affichage. Si le système demande moins de mouvement, ils avancent pas à pas.
 - **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
 - **Distances** : une arrivée commence à 10 NM (décision de la VEAF), et le premier message se passe avant 8 NM. Le pilote a donc 27 à 31 secondes pour parler. La descente vers un break commence plus tard, vers 7 NM. Un retour après un départ fait demi-tour à 10 NM.
@@ -391,16 +423,16 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Le côté de la base dépend aussi de l'endroit où est l'avion. Dans l'axe de la piste, les deux côtés conviennent.
 - **Les minutes avant les installations** (demande de la VEAF) se disent en arrivée directe et par la verticale, pas par les points de report. L'app divise la distance au terrain par la vitesse sol au moment du message, et arrondit. Une minute d'écart est acceptée. Oublier les minutes n'est pas une faute, se tromper en est une.
 - **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seule l'arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
-- **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de David) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
+- **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de la VEAF) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
   - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
-- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms ne s'affichent pas. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
+- **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms sont masqués. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, sans numéro. Deux appareils présents ne portent jamais le même nom. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
-- **La place dans le circuit** (demande de David) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal » si un avion est devant lui, en vent arrière ou en base. En base, il dit « numéro 2 » si un avion est devant lui, en base ou en finale ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
-  - On compte seulement l'avion qui est sur la même branche ou sur la suivante (règle de David). En vent arrière, un avion en finale ne compte pas : il aura fini bien avant.
+- **La place dans le circuit** (demande de la VEAF) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal » si un avion est devant lui, en vent arrière ou en base. En base, il dit « numéro 2 » si un avion est devant lui, en base ou en finale ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
+  - On compte seulement l'avion qui est sur la même branche ou sur la suivante (règle de la VEAF). En vent arrière, un avion en finale ne compte pas : il aura fini bien avant.
   - En vent arrière avec un avion en finale, la phrase avec le numéro est acceptée aussi. L'app montre celle sans numéro. Cette tolérance est à valider.
   - Un avion est devant s'il lui reste moins de chemin à faire dans le circuit jusqu'au seuil. Il doit être en vent arrière, en base ou en finale. Un avion qui a touché, qui remonte, qui sort de la zone ou qui arrive de loin ne compte pas.
   - La règle vaut pour plusieurs avions : le numéro les compte tous, et « derrière » nomme le plus proche. Seul le numéro 2 est enregistré, car il n'y a qu'un autre avion.
@@ -410,7 +442,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Les messages du break n'ont pas de numéro, même avec un autre avion dans le circuit. C'est à valider.
   - La phrase de l'autre avion est gardée dans le journal du vol. Le même passé redonne donc la même phrase.
 - **La piste est à lui** de son virage en base jusqu'à son « airborne ».
-- **Un seul avion par branche** (règle de David) : un seul avion en vent traversier, en vent arrière, en base et en finale. La règle est la même pour le pilote et pour l'autre avion, dans un seul fichier (`spacing.ts`).
+- **Un seul avion par branche** (règle de la VEAF) : un seul avion en vent traversier, en vent arrière, en base et en finale. La règle est la même pour le pilote et pour l'autre avion, dans un seul fichier (`spacing.ts`).
   - Celui de devant garde sa route. Celui de derrière s'adapte : si la branche suivante est prise au moment d'y entrer, il annonce un 360 de retardement et le fait. Il juge à nouveau après le tour.
   - Un hélicoptère et un avion qui attend au sol ne comptent pas. La règle de la piste ne change pas.
   - **Avant le vent arrière**, on attend si un avion y est encore. S'il en sort dans les 10 secondes, on y va.
@@ -445,7 +477,7 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
 - Un pilote qui passe de « contrôlé » à « en arrivée » vole sur le terrain non contrôlé. Son choix revient quand il se remet au sol.
 - Un réglage ne s'affiche que s'il sert. Avec la tour, il n'y a ni trafic, ni ailiers, ni points de report.
-- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le lieu, le vol, la présentation, puis le mode. « Commencer » se voit sans défiler dans une fenêtre de 1 920 × 950 px.
+- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. « Commencer » se voit sans défiler dans une fenêtre de 1 920 × 950 px.
 
 ### Le tour de piste avec la tour, en A-10C : ce qui est décidé
 
@@ -477,12 +509,12 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 
 ### Les réglages du pilote : ce qui est décidé
 
-Demande de David du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif, l'avion et les touches, et d'autres réglages plus tard.
+Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif, l'avion et les touches, et d'autres réglages plus tard.
 
 - **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
 - **Avion** : parmi ceux que l'exercice accepte. Pour l'instant, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
-- **Son et effet radio** : les mêmes réglages que pendant le vol.
+- **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip ne sert qu'en temps réel. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
 - **Erreurs des autres avions** : cochées au départ, en temps réel seulement.
 
 ### Les réglages du pilote : comment c'est fait
@@ -520,15 +552,15 @@ Le nom dit à la radio (« un A-10 ») vient de la fiche de l'avion.
 
 ### L'erreur d'un autre avion : ce qui est décidé
 
-Demande de David : un autre avion se trompe à la radio, et le pilote doit réagir.
+Demande de la VEAF : un autre avion se trompe à la radio, et le pilote doit réagir.
 Il y a quatre situations.
 
 | Ce que fait l'autre | La bonne réponse | Origine de la phrase | S'il l'entend |
 |---|---|---|---|
-| Le pilote est sur la piste, au décollage ou à l'atterrissage, et l'autre s'annonce en finale | « Négatif Bengal, Archer sur la piste. » | David | il remet les gaz, puis refait un tour |
-| Le pilote est en finale, et l'autre annonce qu'il s'aligne | « Négatif Bengal, Archer en finale 07. » | à valider, sur le modèle de celle de David | il reste au point d'attente |
+| Le pilote est sur la piste, au décollage ou à l'atterrissage, et l'autre s'annonce en finale | « Négatif Bengal, Archer sur la piste. » | VEAF | il remet les gaz, puis refait un tour |
+| Le pilote est en finale, et l'autre annonce qu'il s'aligne | « Négatif Bengal, Archer en finale 07. » | à valider, sur le modèle de celle de la VEAF | il reste au point d'attente |
 | L'autre annonce la mauvaise piste | « Bengal, négatif, piste en service 07. » | à valider | il redit son message avec la bonne piste |
-| L'autre annonce sa vent arrière sans « numéro 2 », et le pilote est devant lui | « Bengal, Archer en base 07, numéro 2 derrière moi. » | la fin est de David, le début est à valider | il redit son message avec sa place |
+| L'autre annonce sa vent arrière sans « numéro 2 », et le pilote est devant lui | « Bengal, Archer en base 07, numéro 2 derrière moi. » | la fin est de la VEAF, le début est à valider | il redit son message avec sa place |
 
 - L'erreur arrive de temps en temps. Rien ne la signale à l'écran : il faut l'entendre.
 - Le pilote a quelques secondes. Il appuie sur « Répondre à un autre avion », puis sur « Envoyer ».
@@ -593,7 +625,7 @@ Signaler l'erreur à l'écran enlèverait l'exercice : il n'y a rien à trouver 
 
 ### L'hélicoptère de passage
 
-David : les hélicoptères de Blade ne font pas comme les avions, ils arrivent droit vers le parking, et on les évite.
+La VEAF : les hélicoptères de Blade ne font pas comme les avions, ils arrivent droit vers le parking, et on les évite.
 Le reste est à valider.
 
 - Un Huey vient dans trois vols sur dix, jamais quand le pilote a demandé à être seul.
@@ -605,7 +637,7 @@ Le reste est à valider.
 
 ### Les points de report
 
-C'est une option du vol, plus difficile, coupée par défaut (décision de David).
+C'est une option du vol, plus difficile, coupée par défaut (décision de la VEAF).
 Elle vaut pour l'arrivée et pour le départ.
 Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
 
@@ -643,7 +675,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 ### Le journal radio
 
 - Il montre tous les messages du vol, avec l'heure de vol et l'indicatif. Le plus récent est en bas.
-- En temps réel aussi, il s'ouvre avec le dernier message de chaque avion déjà dans le circuit, sous « Avant le début de l'exercice » et sans heure (demande de David). Sinon, un avion déjà en finale resterait un mystère jusqu'à son « airborne ». Ces messages ne sont pas joués tout seuls : le pilote peut les écouter. Ils n'ont pas d'erreur et ne comptent pas dans le bilan.
+- En temps réel aussi, il s'ouvre avec le dernier message de chaque avion déjà dans le circuit, sous « Avant le début de l'exercice » et sans heure (demande de la VEAF). Sinon, un avion déjà en finale resterait un mystère jusqu'à son « airborne ». Ces messages ne sont pas joués tout seuls : le pilote peut les écouter. Ils n'ont pas d'erreur et ne comptent pas dans le bilan.
 - Sans la météo, il s'ouvre vide : ces messages donneraient la piste en service, que le pilote doit trouver en écoutant.
 - Si le pilote remonte pour relire, un nouveau message ne le ramène pas en bas.
 - Un message du pilote qui était faux, trop tôt ou inutile est en rouge, avec le mot « Refusé ».
@@ -792,21 +824,131 @@ Un avion qui ne les a pas ne propose pas le break : aujourd'hui, seul l'A-10C le
 - La patrouille est dans l'état du vol : la barre de temps et « Réessayer » la ramènent aussi.
 - Les phrases dont la forme vient de l'app sont à valider : `npm run to-validate` en donne la liste.
 
+### La leçon : ce qui est décidé
+
+Le but : un mode pour découvrir une procédure avant d'être interrogé, où « on ne joue pas, on regarde ».
+Il sert aussi à un instructeur qui projette la leçon et la commente.
+
+- La leçon est le premier mode proposé, avant « Pas à pas ».
+- Le pilote choisit une leçon toute prête, avec un titre et une ligne de description.
+  Il ne règle rien : ni exercice, ni départ, ni arrivée, ni trafic, ni météo, ni ailiers.
+- L'app vole et dit les bonnes phrases, avec les voix et le journal radio des autres modes.
+- À chaque moment important, le vol se fige.
+  Une fiche se pose sur la pile : elle dit ce qu'on fait, ce qu'on dit et pourquoi.
+  L'endroit concerné est mis en valeur sur la carte.
+- Au recto, un gros titre, une image de ce moment et une phrase de résumé.
+  L'explication est au verso.
+  La fiche se retourne seule après trois secondes et demie, ou tout de suite sur un clic.
+- Les fiches s'empilent, et le pilote les parcourt avec des boutons, la roulette ou les flèches du clavier.
+  Relire une fiche ne déplace pas le vol ; « Revoir ce moment » y ramène l'avion.
+- « Continuer » relance le vol.
+- La barre de temps permet de revenir en arrière, ou de sauter à une étape.
+- À la fin, toutes les fiches s'étalent pour être relues.
+- « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
+- Le bilan d'un exercice propose « Revoir la leçon » (demande de la VEAF du 2026-12-24), dans les trois modes où le pilote joue.
+- L'encadré rouge d'une erreur propose « Revoir la fiche », en vol et dans le bilan.
+  La fiche s'ouvre dans une fenêtre, et le vol attend.
+  La phrase écoutée dans la fiche s'arrête quand la fenêtre se ferme.
+  Vol fini, « Voir toute la leçon » ouvre la leçon à cette fiche, avec les fiches précédentes dans la pile.
+  En examen blanc, il n'y a rien avant le bilan.
+- À la pause d'un exercice en temps réel, les fiches de la leçon s'affichent.
+  La première est celle de l'étape en cours, ou la plus proche avant elle.
+- Sans leçon ou sans fiche pour ce cas, il n'y a ni lien ni fiches.
+- Depuis un exercice, la leçon s'adapte au vol du pilote : météo, piste, avion, indicatif et direction d'arrivée.
+  Sa forme ne change pas : le break reste à quatre, l'arrivée passe par la verticale, et il n'y a pas d'autre avion.
+  - Tant que le pilote ne connaît pas la piste en service, la leçon adaptée la donnerait.
+    Les fiches gardent alors l'exemple de la leçon, et l'écrivent : « Exemple de la leçon, piste 07 ».
+  - Un vol avec la tour garde toujours l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
+- Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
+- Les explications sont écrites, pas lues à voix haute.
+- Il y a trois leçons à Kobuleti, en A-10C : le tour de piste, l'arrivée par la verticale terrain et le break à quatre.
+- Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
+  « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
+- On s'annonce une fois établi sur la branche.
+  Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage, et la fiche dit de finir le virage avant de parler.
+- Les leçons avec la tour font partie du MVP (voir « Ensuite »).
+  Le fan break aura sa propre leçon, juste après.
+
+### La leçon : comment c'est fait
+
+Ces choix restent à valider, comme tous les textes des leçons.
+
+- **Une leçon est un fichier** de `src/data/lessons` : le vol, ce que l'app annonce, et les pauses.
+  En ajouter une ne demande pas de code.
+- **Le moteur** est celui du temps réel (`live.ts`). `lesson.ts` y ajoute seulement les pauses et les messages dits à la place du pilote.
+- **Une pause** est accrochée à une étape de l'exercice, jamais à une seconde : juste avant le message (`call`), juste après (`said`), ou quand l'avion arrive à un endroit (`now`, ou un autre événement du vol).
+- **Le moment de virer** a sa propre pause, « Virer en base », juste avant le virage.
+  Un trait va de l'avion au seuil, sur la carte et sur la fiche, avec l'angle mesuré : 45°.
+  La pause « Dernier virage » du break a le même trait.
+- **Des tests** comparent l'avion et le texte à ces pauses : position, altitude, vitesse et cap (`tests/lesson.test.ts`).
+- **Le vol ne se fige jamais au milieu d'une phrase** : la pause attend la fin du message.
+- **Les fiches** viennent du vol fait d'avance : elles ne changent pas pendant la leçon.
+  L'image est un petit dessin de ce moment, sans villes ni rivières (`LessonPicture.vue`).
+  Elle montre le circuit en l'air, avec ses virages arrondis, les bretelles au sol, ou seulement les avions quand leur place compte.
+- **Le point d'attente** a son propre dessin (`HoldingPointPicture.vue`), demandé par la VEAF le 2026-12-24.
+  Il montre la ligne jaune et les panneaux selon l'annexe 14 de l'OACI.
+  C'est un exemple général : il ne montre pas Kobuleti.
+- **Un silence** suit la première annonce au parking (`quietS`, 5 secondes) : quelqu'un est peut-être monté à la tour.
+- **La face cachée d'une fiche** n'est ni lue ni atteignable au clavier.
+  Si le système demande moins de mouvement, la fiche change de face sans tourner.
+- **Au téléphone**, la page va à la fiche quand le vol se fige, et à la carte quand il repart.
+- **Les cadrans** portent un repère rose : la valeur que le pilote vise.
+  Pendant une pause en vol, ils montrent déjà ce que la fiche explique.
+  L'indicateur des aérofreins se met en évidence comme ceux du train et des volets.
+- **Le journal radio** est ouvert sous les fiches, avec une hauteur fixe.
+  Le pilote peut le replier : l'app retient ce choix.
+- **La roulette** : un cran, une fiche, aussi vite qu'on la roule (`wheel.ts`).
+  Un pavé tactile avance d'une fiche tous les 100 pixels.
+- **La phrase affichée** avant un message vient de l'exercice.
+  Elle n'est pas écrite dans la leçon, donc elle est toujours celle que l'app va dire.
+- **L'app parle au bon endroit** : elle n'utilise pas l'avance permise au pilote sur certains messages.
+- **La barre de temps** a une case par pause.
+  Au départ, l'app vole d'avance toute la leçon, en 0,1 à 0,2 seconde.
+  Les cases et les marqueurs montrent donc aussi la suite.
+- **Se déplacer sur la barre** arrête le vol à cet endroit.
+  « Continuer » le fait repartir de là.
+- **La durée des phrases** dépend des voix, et le vol en dépend un peu.
+  La place sur la barre se calcule donc avec ce qui est déjà fait et le chemin parcouru, pas avec l'heure.
+- **La vitesse** se règle à ×1, ×5 ou ×10.
+  Avec les voix, une phrase passe toujours en entier, à ×1.
+  Sans les voix, le message va tout de suite dans le journal, et le vol garde sa vitesse (demande de la VEAF du 2026-12-24).
+- **Les trois vols** se font en piste 07, avec un vent du 080° à 8 kt, sans autre avion.
+  Les deux arrivées viennent du sud, à 3 000 ft MSL.
+- **L'arrivée par la verticale terrain** cache la météo, sauf la manche à air : le pilote vient choisir la piste.
+  La fiche dit aussi qu'on peut rejoindre directement le début de vent arrière si on connaît la piste.
+  « À vous » garde la météo cachée.
+- **Le break** a une pause au début de la descente, avant la zone, puis une autre dans l'axe, avant l'initial.
+- **L'indicatif** est celui des réglages.
+- **La météo** se replie après la première pause, pour laisser la place aux explications.
+- **Du bilan à la leçon** : chaque leçon dit dans son fichier quels vols elle explique (`reviews`).
+  - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée ou la vent arrière.
+    S'il convient à plusieurs leçons, la dernière de la liste l'emporte.
+  - Une étape sans fiche dans cette leçon prend celle d'une autre leçon, si elle existe.
+  - Avec la tour, seules les étapes du vent arrière à l'atterrissage ont un lien.
+    Avant, les fiches disent autre chose que ce que la tour attend.
+  - Un départ n'a pas encore de leçon.
+- **À côté d'un exercice** : l'app vole la leçon d'avance pour dessiner les fiches, une seule fois par vol.
+  Mesuré sur un PC de bureau : 0,1 seconde, et 0,2 pour le break à quatre.
+  - Les textes ont été vérifiés avec le simulateur : les deux pistes, les quatre directions, un vent de 5 et de 15 kt.
+  - « Revoir ce moment » n'y est pas : il n'y a pas de vol de la leçon à déplacer.
+- **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
+- **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
+
 ### Choix par défaut, à changer si besoin
 
 - L'app est en français, avec les textes rangés à part pour permettre une traduction.
-- Le nom, choisi par David le 2026-12-22 : VEAF-Academy.
+- Le nom, choisi par la VEAF le 2026-12-22 : VEAF-Academy.
 
 ## Ce qui est déjà préparé pour la partie vocale
 
-Dans [davidp57/boarding-pass](https://github.com/davidp57/boarding-pass) :
+Dans [boarding-pass](https://github.com/davidp57/boarding-pass) :
 
 - [`.backlog/COMMS/PRD.md`](https://github.com/davidp57/boarding-pass/blob/develop/.backlog/COMMS/PRD.md) : le prototype, la correction par éléments, les seuils de réussite, l'intégration à la VEAF, le contrôleur simulé sur SRS et les licences ;
 - [`.backlog/COMMS/MODES.md`](https://github.com/davidp57/boarding-pass/blob/develop/.backlog/COMMS/MODES.md) : les modes, et l'ordre de priorité des sources ;
 - cinq tickets, de la reconnaissance vocale à l'exercice de collationnement ;
-- [davidp57/boarding-pass#33](https://github.com/davidp57/boarding-pass/pull/33) : l'essai de reconnaissance vocale en français, étape 1, avec le script d'enregistrement.
+- [boarding-pass, PR 33](https://github.com/davidp57/boarding-pass/pull/33) : l'essai de reconnaissance vocale en français, étape 1, avec le script d'enregistrement.
 
-Les documents de travail restent chez David et ne se publient pas.
+Les documents de travail de la VEAF ne se publient pas.
 
 Ce travail ne couvre que les communications radio.
 Les procédures et leurs schémas animés sont décrits plus haut.
@@ -832,7 +974,7 @@ La durée, la mémoire et les vraies voix ne sont pas mesurées.
 
 ## Pour reprendre la partie vocale
 
-1. Faire enregistrer les phrases par David et un ou deux pilotes.
+1. Faire enregistrer les phrases par deux ou trois pilotes de la VEAF.
 2. Refaire les mesures sur ces voix.
 3. Décider si on continue.
 4. L'ajouter à l'app décrite plus haut, comme quatrième façon de passer un message.

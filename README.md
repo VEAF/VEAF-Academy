@@ -2,8 +2,9 @@
 
 S'entraîner aux procédures de vol et aux communications radio sur DCS World, avec des schémas animés.
 
-Il y a deux façons de s'entraîner :
+Il y a trois façons de s'entraîner :
 
+- **Leçon** : le pilote regarde. L'app vole et parle à sa place, et s'arrête aux moments importants pour expliquer. À la fin, il peut refaire le même vol en exercice.
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis passe le message radio qui va avec.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio, et doit savoir quand parler et quoi dire. Il choisit une phrase (niveau 1) ou la compose avec des étiquettes (niveau 2).
 
@@ -51,6 +52,7 @@ L'app répond alors sur <http://localhost:8080>.
 
 Les textes, les avions, les terrains et les exercices sont des fichiers JSON, dans [`src/data`](src/data).
 Il n'y a pas de code à toucher pour ajouter un avion ou un terrain.
+Une leçon est un fichier de [`src/data/lessons`](src/data/lessons) : le vol, ce que l'app annonce, et les explications.
 Pour qu'un pilote puisse choisir un avion, ajoutez son nom à la liste `aircraft` de l'exercice.
 La liste des indicatifs est dans [`src/data/callsigns.json`](src/data/callsigns.json) : un nouveau nom demande de refaire les sons.
 

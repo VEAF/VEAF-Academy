@@ -44,7 +44,7 @@ function send() {
 }
 
 function onKey(event: KeyboardEvent) {
-  if (event.ctrlKey || event.altKey || event.metaKey) return
+  if (event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return
   const key = keyOf(event)
   // On a button, Enter already presses it.
   if (key === 'enter' && event.target instanceof HTMLButtonElement) return

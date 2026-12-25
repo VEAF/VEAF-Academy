@@ -125,6 +125,7 @@ function choose(message: Message) {
       <p v-if="lastWrong" role="status" class="mt-3 border-l-4 border-bad bg-bad-pale px-3 py-2">
         <strong>{{ ui.notThatOne }}</strong> {{ lastWrong.why }}
         <span class="mt-1 block font-bold">{{ format(ui.faults.expected, { text: lastWrong.expected }) }}</span>
+        <slot></slot>
       </p>
     </template>
   </section>

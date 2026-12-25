@@ -121,6 +121,11 @@ export interface LiveSession extends OthersState, Announced {
   dueSinceT?: number
   /** The window of that line is over. */
   late: boolean
+  /**
+   * While somebody talked, the window of this line has opened, and maybe ended. Kept from then on: the aircraft goes past a
+   * place, and may be there only at that time.
+   */
+  window?: { id: LineId; ended: boolean }
   /** A wrong message was sent in that window. */
   tried: boolean
   /** Since when the aircraft is at a place it cannot pass without a clearance. */
@@ -229,16 +234,25 @@ export function cutShort(s: Scenario, session: LiveSession, visit?: (session: Li
   return session
 }
 
+/** Seconds that a sentence lasts when nobody hears it: the time to read it. */
+export const silentS = ({ text }: Pick<Transmission, 'text'>): number => 1.9 + 0.06 * text.length
+
 /**
  * Lets this much flying time go by, in whole steps, and gives back what is left of it. `visit` sees every
  * step. Somebody starts to talk: it stops there, or a fast flight would go on for seconds under the first words.
  * `fast`: another aircraft does not stop it. Its message goes straight to the log, and `visit` sees it on air once.
+ * Without the voices, nobody stops it, and each sentence keeps the frequency busy for `silentS`.
  */
-export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit: (session: LiveSession) => void, fast = false): number {
+export function flyFor(s: Scenario, session: LiveSession, seconds: number, visit: (session: LiveSession) => void, fast = false, voices = true): number {
   for (; seconds >= STEP_S && session.phase === 'flying'; seconds -= STEP_S) {
     const quiet = !session.onAir
     session = tickLive(s, session, fast)
     visit(session)
+    if (!voices) {
+      const { onAir, flight } = session
+      if (onAir && flight.t - onAir.t >= silentS(onAir)) visit((session = lineOver(s, session, fast)))
+      continue
+    }
     while (fast && quiet && session.onAir?.who === 'other') visit((session = lineOver(s, session, fast)))
     if (quiet && session.onAir) return 0
   }
@@ -364,12 +378,29 @@ export function comeBack(s: Scenario, session: LiveSession): LiveSession {
 export const finishNow = (s: Scenario, session: LiveSession): LiveSession =>
   nothingLeft(s, session) ? { ...session, phase: 'finished' } : session
 
+/** While somebody talks: what the window of the next line has reached. What is on air right now is not the next line any more. */
+function watchWindow(s: Scenario, session: LiveSession): LiveSession {
+  const lines = wholeScript(s, session)
+  const { onAir } = session
+  const index = lines.findIndex((x, i) => i >= (onAir?.passed ? onAir.line + 1 : session.lineIndex) && !leftOut(session, x))
+  const now = lines[index]
+  if (now?.who !== 'pilot') return session
+  const { closes } = now.call
+  const known = session.window && sameLine(session.window.id, now.id) ? session.window : undefined
+  if (known?.ended || (known && !('at' in closes))) return session
+  const open = known !== undefined || (index === session.lineIndex && session.openSinceT !== undefined)
+  if (!open && !opened(s, session, now, now.opens ?? 'now') && !nearly(s, session, now)) return session
+  const ended = 'at' in closes && reached(s, session.flight, session.orders, closes.at)
+  return known?.ended === ended ? session : { ...session, window: { id: now.id, ended } }
+}
+
 /** Moves the exchange on: the tower speaks when it has to, windows open and close. */
 function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
-  if (session.phase !== 'flying' || session.onAir) return session
+  if (session.phase !== 'flying') return session
+  if (session.onAir) return watchWindow(s, session)
   session = closeSlip(s, session)
   const talking = othersTalk(s, session, fast)
-  if (talking) return talking
+  if (talking) return watchWindow(s, talking)
   // With the steps to come: the next message may be passed a little ahead of its step.
   const lines = wholeScript(s, session)
   // The aircraft is already at the place of a later exchange: this one will never be finished.
@@ -401,9 +432,10 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   // Nothing more to say in this step.
   if (!now) return atTheEnd(s, session) ? { ...session, phase: 'finished' } : session
   const { t } = session.flight
+  const seen = session.window && sameLine(session.window.id, now.id) ? session.window : undefined
   const due = !now.opens || opened(s, session, now, now.opens)
   if (session.openSinceT === undefined) {
-    if (!due && !nearly(s, session, now)) return session
+    if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who === 'tower') {
       return transmit(session, { who: 'tower', text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t })
     }
@@ -418,7 +450,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.late && last) return { ...session, phase: 'finished' }
   if (now.who !== 'pilot' || session.late) return session
   const { closes } = now.call
-  const over = 'at' in closes ? reached(s, session.flight, session.orders, closes.at) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
+  const over = 'at' in closes ? seen?.ended || reached(s, session.flight, session.orders, closes.at) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
   if (!over) return session
   session = { ...session, late: true }
   if (!session.tried) {
@@ -776,9 +808,9 @@ export function lineOf(s: Scenario, { step, lap, nth }: LineId): PilotLine {
 // --- A flight without a mistake --------------------------------------------------------------------
 
 /** How long a sentence lasts when nobody listens to it, in seconds. */
-const SENTENCE_S = 4
+export const SENTENCE_S = 4
 /** Longer than any exercise, in seconds of flight. Beyond that, the data are wrong. */
-const PATIENCE_S = 3600
+export const PATIENCE_S = 3600
 
 /** Would the next message be right at this instant, and is it worth saying? */
 export function readyToTalk(s: Scenario, session: LiveSession): boolean {
@@ -797,6 +829,12 @@ export function dueIntent(s: Scenario, session: LiveSession): string | null | un
   return (line && forcedIntent(s, stepAt(s, route, line.stepIndex), session.flight, session.orders, session.detours)) ?? session.intent
 }
 
+/** What the app says now in place of the pilot. `intent`: what it announces, where the message lets it choose. */
+export function nextWords(s: Scenario, session: LiveSession, intent = dueIntent(s, session)): Message {
+  const line = lineNow(s, session)
+  return rightMessage(s, line, intent, turnNow(s, line, session.flight, session.detours))
+}
+
 /** Flies the rest of the exercise, and passes each message as soon as it is due. */
 export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: LiveSession) => void): LiveSession {
   const now = (next: LiveSession) => {
@@ -809,10 +847,8 @@ export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: L
     const said = session.onAir
     if (said && session.flight.t - said.t >= SENTENCE_S) now(lineOver(s, session))
     else if (!said && session.slip && !session.slip.lenient) now(reply(s, session, rightReply(s, session.slip, session.flight), true))
-    else if (!said && session.openSinceT !== undefined && readyToTalk(s, session)) {
-      const line = lineNow(s, session)
-      now(speak(s, session, session.lineIndex, rightMessage(s, line, dueIntent(s, session), turnNow(s, line, session.flight, session.detours)), true))
-    } else now(tickLive(s, session))
+    else if (!said && session.openSinceT !== undefined && readyToTalk(s, session)) now(speak(s, session, session.lineIndex, nextWords(s, session), true))
+    else now(tickLive(s, session))
   }
   return session
 }

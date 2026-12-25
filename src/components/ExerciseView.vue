@@ -3,16 +3,22 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
+import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
-import { hasWeather, stepAt, stepBack, textsAt } from '../exercise/route'
+import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
+import SoundBoxes from './SoundBoxes.vue'
+import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
+import CircuitBox from './CircuitBox.vue'
 import FlightDisplay from './FlightDisplay.vue'
+import LessonCardDialog from './LessonCardDialog.vue'
+import LessonLink from './LessonLink.vue'
 import RadioLog from './RadioLog.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
@@ -22,11 +28,12 @@ import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario }>()
-const emit = defineEmits<{ again: []; home: [] }>()
+const emit = defineEmits<{ again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
 const chart = useChart(s, () => viewRoute.value)
+const { shown: circuitShown, hidden: circuitHidden } = useCircuit(showReference, () => circuitGivesRunway(s, view.value))
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
@@ -64,6 +71,8 @@ const wide = useWideScreen()
 const mode = useStored('radio-mode', ['choose', 'say'])
 
 // --- The clock ---------------------------------------------------------------------------------
+/** A card of the lesson is open over the exercise: the aircraft waits. */
+const reading = ref(false)
 let frame = 0
 let last = 0
 let owed = 0
@@ -71,7 +80,7 @@ let owed = 0
 const sinceStep = () => owed
 function onFrame(now: number) {
   const phase = session.value.phase
-  if (shown.value === undefined && engine.isMoving(s, session.value) && phase in PACE) {
+  if (shown.value === undefined && !reading.value && engine.isMoving(s, session.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     owed += Math.min((now - last) / 1000, 0.25) * PACE[phase as keyof typeof PACE]
     let next = session.value
@@ -162,7 +171,8 @@ watch(said, async (now, before) => {
   sayAloudFirst = false
   const heard = await player.autoPlay(fresh.map((x) => soundOf(s, x)))
   if (shown.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
-  leaveRadioSoon(heard || !fresh.length ? 600 : readingTime(fresh))
+  // Only for a sound that could not be played: without the voices, the radio log is enough.
+  leaveRadioSoon(heard || !fresh.length || !player.voices.value ? 600 : readingTime(fresh))
 })
 
 // --- Going back --------------------------------------------------------------------------------
@@ -206,6 +216,17 @@ watch(
 )
 
 const canComeBack = computed(() => stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
+/** The lesson that shows such a flight. */
+const lesson = computed(() => (session.value.phase === 'finished' ? lessonOfFlight(s, session.value.route) : undefined))
+const cardDialog = ref<InstanceType<typeof LessonCardDialog>>()
+function readCard(place: LessonPlace) {
+  reading.value = true
+  void cardDialog.value?.open(place)
+}
+function closeCard() {
+  player.stop()
+  reading.value = false
+}
 const choose = (id: string) => (session.value = engine.chooseAction(s, session.value, id))
 const skip = () => (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now))))
 const retry = () => (session.value = engine.backToDecision(session.value))
@@ -218,7 +239,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
@@ -249,6 +270,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             <div class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
               <p class="mb-1 font-bold">{{ ui.correction }}</p>
               <p>{{ s.interpolate(mistake.explain) }}</p>
+              <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" @open="readCard" />
             </div>
           </template>
           <p v-if="praise" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
@@ -290,6 +312,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
           <div role="status" class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
             <p class="mb-1 font-bold">{{ ui.correction }}</p>
             <p>{{ s.interpolate(mistake.explain) }}</p>
+            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" @open="readCard" />
           </div>
           <button type="button" class="btn-main w-full" @click="retry">{{ ui.retryStep }}</button>
         </template>
@@ -299,7 +322,9 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             v-if="line"
             v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
-          />
+          >
+            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" class="block" @open="readCard" />
+          </RadioPanel>
         </template>
 
         <template v-else-if="session.phase === 'finished'">
@@ -315,24 +340,27 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             </thead>
             <tbody>
               <tr v-for="e in errors" :key="e.title" class="border-b border-line">
-                <td class="py-1.5 pr-2">{{ e.title }}</td>
+                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink :scenario="s" :route="session.route" :step="e.step" class="block" @open="readCard" /></td>
                 <td class="py-1.5 pr-2 text-right font-mono">{{ e.actionErrors }}</td>
                 <td class="py-1.5 text-right font-mono">{{ e.radioErrors }}</td>
               </tr>
             </tbody>
           </table>
-          <AfterFlight :can-come-back="canComeBack" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
+          <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && emit('lesson', { lesson })" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
         </template>
       </div>
       <RadioLog :lines="log" @listen="listen" />
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.enabled.value" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
-        <label class="flex min-h-11 items-center gap-2"><input v-model="player.effect.value" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
-        <label class="flex min-h-11 items-center gap-2"><input v-model="showReference" type="checkbox" class="size-4 accent-ink" />{{ ui.showCircuit }}</label>
+        <SoundBoxes />
+        <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>
+    <LessonCardDialog
+      ref="cardDialog" :scenario="s" :knows="session.phase === 'finished' || knowsRunway(s, session.route)" :over="session.phase === 'finished'"
+      @play="player.play([$event])" @lesson="emit('lesson', $event)" @close="closeCard"
+    />
   </div>
 </template>

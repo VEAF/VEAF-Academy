@@ -9,7 +9,10 @@ export interface Settings {
   /** Name of an aircraft, by exercise. Absent: the default one. */
   aircraft: Record<string, string>
   keys: Keys
-  sound: boolean
+  /** The messages said out loud, of the pilot and of the others. */
+  voices: boolean
+  /** In place of the voice of another aircraft, in a fast flight. */
+  beep: boolean
   radioEffect: boolean
   /** The approach chart: when it is useful, always, or never. */
   chart: ChartChoice
@@ -33,7 +36,8 @@ export const defaultSettings = (): Settings => ({
   callsign: { name: planeNames[0]!.short },
   aircraft: {},
   keys: { ...defaultKeys },
-  sound: true,
+  voices: true,
+  beep: true,
   radioEffect: true,
   chart: 'auto',
   slips: true,
@@ -76,7 +80,8 @@ export function readSettings(text: string | null | undefined): Settings {
     if (Object.hasOwn(exercises, id) && exercises[id]!.aircraft.includes(plane as string)) settings.aircraft[id] = plane as string
   }
   settings.keys = readKeys(saved.keys)
-  if (typeof saved.sound === 'boolean') settings.sound = saved.sound
+  // One box was for both once.
+  for (const x of ['voices', 'beep'] as const) settings[x] = [saved[x], saved.sound].find((value) => typeof value === 'boolean') ?? settings[x]
   if (typeof saved.radioEffect === 'boolean') settings.radioEffect = saved.radioEffect
   if (typeof saved.slips === 'boolean') settings.slips = saved.slips
   settings.chart = chartChoices.find((x) => x === saved.chart) ?? settings.chart

@@ -357,6 +357,8 @@ export function buildScenario(
     self: wingmen ? memberOf(callsign.short, 1) : callsign.short,
     runway: runwayName,
     otherRunway: otherName,
+    // On a sign, as read from the apron: the end on the left comes first.
+    runways: (apron.side === 'right') === (apron.runway === ends[0]!.name) ? `${ends[0]!.name}\u2011${ends[1]!.name}` : `${ends[1]!.name}\u2011${ends[0]!.name}`,
     windDeg,
     side: circuitSide === 'right' ? 'droite' : 'gauche',
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',

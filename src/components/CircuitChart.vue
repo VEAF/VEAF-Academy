@@ -8,6 +8,7 @@ import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
 import ChartBackground from './ChartBackground.vue'
 import { boxOf, type Box } from './labels'
+import { angleOf, PLANE } from './shapes'
 import { framing, toPx, type ChartMap, type View } from './chartView'
 import { linePath } from './clip'
 import { useChartView } from './useChartView'
@@ -20,6 +21,8 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
+  /** What a lesson points at: see `markedAt`. */
+  marked?: Point[]
   /** The corners around the circuit: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
@@ -40,16 +43,10 @@ const props = defineProps<{
 /** Seen from above, nose up, and its two blades. */
 const HELICOPTER = 'M0 -10 C5 -10 5 -3 4 1 L1.5 5 L1.5 15 L5 15 L5 17 L-5 17 L-5 15 L-1.5 15 L-1.5 5 L-4 1 C-5 -3 -5 -10 0 -10 Z'
 const BLADES = 'M-12 -15 L12 9 M12 -15 L-12 9'
-const PLANE = 'M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 15 L-6 15 L-6 13 L-2 10 L-2.5 3 L-16 4 L-16 0 L-2.5 -4 L-2.5 -9 Z'
 
 const { element, size } = useSize()
 const s = props.scenario
 const runway = s.world.runway
-
-/** Faster than that, the aircraft is taking off or landing. */
-const TAXIING_KT = 40
-/** Before the take-off, the circuit would tell which runway is in use. */
-const taxiing = computed(() => s.exercise.ground && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
 /** What serves the flight at one moment: the circuit, or all the approach chart, with the aircraft. */
 function framed(plane: Point, wide: boolean): View {
@@ -84,7 +81,7 @@ const strip = computed(() => {
 
 /** On a smaller circuit, seen from far away, the names would cover each other. */
 const LABELS_PX = 100
-const showsLegs = computed(() => props.showCircuit && !taxiing.value && s.spacingM * view.value.scale > LABELS_PX)
+const showsLegs = computed(() => props.showCircuit && s.spacingM * view.value.scale > LABELS_PX)
 const labels = computed(() => {
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
   const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {
@@ -114,6 +111,11 @@ const taken = computed((): Box[] => [
 
 /** Written each time the aircraft moves: apart, for the rest of the chart to stay as it is. */
 const line = (points: Point[]) => linePath(points.map(view.value.px), size)
+const pointed = computed(() => (props.marked ?? []).map(view.value.px))
+const angle = computed(() => {
+  const [a, b, c] = pointed.value
+  return a && b && c && angleOf([a, b, c], 80)
+})
 /** In pieces: only the last one is drawn again when the trail grows. */
 const PIECE = 40
 const flown = computed(() => {
@@ -161,13 +163,19 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
   <div ref="element" class="relative h-full w-full overflow-hidden">
     <template v-if="size.width">
       <ChartBackground
-        :scenario="s" :view="view" :size="size" :circuit="showCircuit && !taxiing ? circuit : undefined" :approach="approach" :taken="taken" :strip="strip"
+        :scenario="s" :view="view" :size="size" :circuit="showCircuit ? circuit : undefined" :approach="approach" :taken="taken" :strip="strip"
       />
       <svg
         :width="size.width" :height="size.height" role="img" :aria-label="ui.chart"
         class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
       >
+        <template v-if="marked && angle">
+          <path :d="line([marked[1]!, marked[0]!, marked[2]!])" class="fill-none stroke-magenta" stroke-width="2" stroke-dasharray="8 5" />
+          <text :x="angle.x" :y="angle.y" dy="0.35em" class="chart-text font-bold">{{ angle.text }}</text>
+        </template>
+        <path v-else-if="marked && marked.length > 1" :d="line(marked)" class="fill-none stroke-magenta" stroke-width="18" stroke-opacity="0.3" stroke-linecap="round" />
+        <circle v-else-if="pointed[0]" :cx="pointed[0].x" :cy="pointed[0].y" r="28" class="fill-magenta stroke-magenta" fill-opacity="0.15" stroke-width="3" />
         <path v-for="(d, i) in flown" :key="i" :d="d" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
         <path v-if="mistaken" :d="mistaken" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
         <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>

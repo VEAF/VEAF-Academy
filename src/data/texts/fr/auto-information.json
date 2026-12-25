@@ -15,7 +15,7 @@
     "wrongName": "Ce n'est pas cet avion qui est devant vous. Il fallait finir par « {turn} ».",
     "nobody": "Personne n'est juste devant vous dans le circuit : ne donnez pas de numéro. On compte seulement un avion qui est sur la même branche que vous ou sur la suivante.",
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
-    "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par David en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
+    "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par la VEAF en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
   },
   "stationRule": {
     "value": "Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
@@ -67,7 +67,7 @@
           "source": "veaf-radio",
           "where": "Pilote sur la piste, un autre avion s'annonce en finale",
           "match": "exact",
-          "note": "Phrase donnée par David en décembre 2026."
+          "note": "Phrase donnée par la VEAF en décembre 2026."
         }
       },
       "final": {
@@ -80,7 +80,7 @@
         ],
         "why": "{other} veut s'aligner, et vous êtes en finale. Il doit rester au point d'attente.",
         "ref": {
-          "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par David."
+          "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par la VEAF."
         }
       },
       "wrongRunway": {
@@ -105,7 +105,7 @@
         ],
         "why": "{other} annonce sa vent arrière sans donner sa place. Vous êtes devant lui : il est numéro 2.",
         "ref": {
-          "toValidate": "« Numéro 2 derrière moi » est donné par David. Le début de la phrase est proposé pour l'exercice."
+          "toValidate": "« Numéro 2 derrière moi » est donné par la VEAF. Le début de la phrase est proposé pour l'exercice."
         }
       }
     },
@@ -442,7 +442,7 @@
             { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
       ]
     },
@@ -545,7 +545,7 @@
             { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
             { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
       ]
     },
@@ -774,7 +774,7 @@
             { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
             { "text": "airborne", "why": "Vous l'avez dit au décollage." }
           ],
-          "ref": { "toValidate": "Phrase donnée par David. La marge de 10° entre deux directions est choisie pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF. La marge de 10° entre deux directions est choisie pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
       ]
     },
@@ -1188,7 +1188,7 @@
         "to-runway": { "text": "Je descends à {pattern} ft et je traverse la piste.", "explain": "Vous coupez l'axe à la hauteur du circuit, face à un avion qui décolle. Restez au-dessus." }
       },
       "ref": {
-        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+        "toValidate": "Méthode enseignée en aéroclub, donnée par la VEAF : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
       },
       "silence": "Pas de message ici : dans le virage, on n'annonce qu'un 360 de retardement, si la place est prise."
     },
@@ -1259,7 +1259,7 @@
         "go-away": { "text": "Je m'éloigne tout droit, et je reviendrai.", "explain": "Vous perdez de vue le circuit et l'autre avion. Restez au-dessus." }
       },
       "ref": {
-        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+        "toValidate": "Méthode enseignée en aéroclub, donnée par la VEAF : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
       },
       "silence": "Pas de message ici : vous jugerez à nouveau avant de descendre."
     },
@@ -1311,7 +1311,7 @@
         "inside": { "text": "Je fais un tour complet vers la piste, à {pattern} ft.", "explain": "Vous tournez à l'intérieur du circuit, à la hauteur des avions qui décollent. Tournez vers l'extérieur." },
         "go-away": { "text": "Je garde mon cap et je m'éloigne.", "explain": "Vous sortez du circuit et vous perdez l'autre avion de vue. Un tour complet vous garde à votre place." }
       },
-      "ref": { "toValidate": "Règle donnée par David : un seul avion dans chaque branche du circuit, et celui de derrière attend. Le côté du 360, vers l'extérieur du circuit, est un choix de l'app." },
+      "ref": { "toValidate": "Règle donnée par la VEAF : un seul avion dans chaque branche du circuit, et celui de derrière attend. Le côté du 360, vers l'extérieur du circuit, est un choix de l'app." },
       "busy": "{other} est {where}, devant vous. Il garde sa route : un seul avion en vent arrière, et c'est au suivant d'attendre. Il fallait annoncer un 360 de retardement avant de virer en vent arrière.",
       "radio": [
         {
@@ -1341,7 +1341,7 @@
             { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
       ]
     },
@@ -1357,7 +1357,7 @@
         "inside": { "text": "Je fais un tour complet vers la piste, et je garde {pattern} ft.", "explain": "Vous coupez la route de l'avion qui est en base ou en finale. Tournez vers l'extérieur." },
         "go-away": { "text": "Je continue tout droit jusqu'à ce que la finale soit libre.", "explain": "Vous vous éloignez de la piste, et votre finale devient très longue. Un tour complet vous garde à votre place." }
       },
-      "ref": { "toValidate": "Règle donnée par David : un seul avion dans chaque branche du circuit, et celui de derrière attend. Le côté du 360, vers l'extérieur du circuit, est un choix de l'app." },
+      "ref": { "toValidate": "Règle donnée par la VEAF : un seul avion dans chaque branche du circuit, et celui de derrière attend. Le côté du 360, vers l'extérieur du circuit, est un choix de l'app." },
       "busy": "{other} est {where}, devant vous. Il garde sa route : en virant maintenant, vous arriveriez en finale alors qu'il y est encore. Il fallait annoncer un 360 de retardement en fin de vent arrière, avant de virer en base.",
       "radio": [
         {
@@ -1386,7 +1386,7 @@
             { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
             { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de David." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
       ]
     },
@@ -1406,7 +1406,7 @@
         "to-base": { "text": "Je coupe vers la base en descendant.", "explain": "Vous arrivez dans la base, où un autre avion peut virer devant vous. Vous aviez annoncé le début de vent arrière." }
       },
       "ref": {
-        "toValidate": "Méthode enseignée en aéroclub, donnée par David : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
+        "toValidate": "Méthode enseignée en aéroclub, donnée par la VEAF : après le passage verticale terrain, un virage large du côté du circuit, et la descente en fin de virage. La DGAC demande l'intégration en début de vent arrière, à la hauteur du circuit."
       },
       "radio": [
         {
@@ -1438,7 +1438,7 @@
             { "text": "début de vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "ref": {
-            "toValidate": "Phrase donnée par David. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
+            "toValidate": "Phrase donnée par la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
           }
         }
       ]

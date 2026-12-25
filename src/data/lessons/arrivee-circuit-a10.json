@@ -1,0 +1,188 @@
+{
+  "id": "arrivee-circuit-a10",
+  "order": 2,
+  "exercise": "auto-information",
+  "title": "L'arrivée par la verticale terrain",
+  "summary": "Vous arrivez seul, en {aircraft}. Vous regardez le terrain d'en haut, puis vous entrez dans le circuit et vous vous posez.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "south",
+    "weatherKnown": false,
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    }
+  },
+  "announces": {
+    "arrival": "overhead",
+    "overhead": "downwind",
+    "descend-downwind": "stop"
+  },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "arrival",
+        "entry-point"
+      ],
+      "cards": {
+        "join-base": "base",
+        "direct-final": "final"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "S'annoncer de loin",
+      "step": "arrival",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous dites d'où vous venez, et comment vous arrivez.",
+      "doing": "Si vous ne connaissez pas la piste en service, vous passez par la verticale terrain. Vous l'annoncez, avec votre direction et dans combien de minutes vous arrivez.",
+      "why": "Les autres savent ainsi où et quand vous chercher. Ce message se passe avant d'entrer dans la zone.",
+      "note": "Si vous connaissez la piste en service, vous pouvez rejoindre directement le début de vent arrière.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02 : avant de s'intégrer. Phrase donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Verticale terrain",
+      "step": "overhead",
+      "at": "call",
+      "mark": "runway",
+      "gist": "Vous passez au-dessus du terrain, pour choisir la piste.",
+      "doing": "Vous arrivez au-dessus du terrain, à {overhead} ft MSL, plus haut que le circuit. Vous le gardez à votre gauche, et vous regardez la manche à air.",
+      "why": "On se pose face au vent. Le vent vient du {windDeg}° : la piste en service est la {runway}.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Reconnaissance à la verticale, au-dessus du circuit : DSAC, aérodromes en auto-information. Terrain à gauche : demande de la VEAF."
+      }
+    },
+    {
+      "title": "Virage large",
+      "step": "join-downwind",
+      "at": "now",
+      "mark": "downwind",
+      "gist": "Vous restez au-dessus du circuit, et vous en faites le tour.",
+      "doing": "Vous faites un virage large, du même côté que le circuit. Vous restez à {overhead} ft MSL.",
+      "why": "Ce virage vous amène au début de vent arrière. Vous gardez ainsi tout le circuit en vue.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Méthode enseignée en aéroclub, donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Regarder avant de descendre",
+      "step": "enter-downwind",
+      "at": "nearEntryDescent",
+      "mark": "entry",
+      "gist": "Vous cherchez les autres avions avant de descendre.",
+      "doing": "Vous êtes encore au-dessus du circuit. Vous regardez qui approche du début de vent arrière.",
+      "why": "S'il y a la place, vous descendez sans rien dire. Sinon, vous annoncez un 360 de retardement et vous restez au-dessus.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Priorité à ceux qui sont dans le circuit : l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 7.1. Le 360 de retardement est à valider."
+      }
+    },
+    {
+      "title": "Descendre",
+      "step": "descend-downwind",
+      "at": "now",
+      "mark": "entry",
+      "gist": "La place est libre : vous descendez à la hauteur du circuit.",
+      "doing": "Il y a la place. Vous descendez jusqu'à {pattern} ft MSL, en finissant le virage large.",
+      "why": "Vous entrez ainsi dans le circuit à la bonne hauteur, derrière ceux qui y sont déjà.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Intégration en début de vent arrière, à la hauteur du circuit : l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 7.1. Descente en fin de virage : méthode donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Début de vent arrière",
+      "step": "descend-downwind",
+      "at": "call",
+      "mark": "entry",
+      "gist": "Vous êtes dans le circuit, et vous le dites.",
+      "doing": "Finissez votre virage, puis annoncez-vous. Vous dites aussi ce que vous ferez sur la piste : un complet ou un toucher.",
+      "why": "Vous êtes maintenant dans le circuit. La suite est la même que pour un tour de piste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Phrase donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Fin de vent arrière",
+      "step": "abeam",
+      "at": "slowDown",
+      "mark": "aircraft",
+      "gist": "Vous ralentissez au dernier moment, puis vous sortez le train et les volets.",
+      "doing": "Vous avez gardé {downwind.speed} kt, et vous ralentissez maintenant vers {approach.speed} kt. Vous sortez le train sous {gear.limit} kt, puis les volets sur {approach.flaps} sous {flaps.fullLimit} kt.",
+      "why": "Si vous ralentissez plus tôt, ceux de derrière vous rattrapent. Vous gardez {pattern} ft MSL : la descente viendra en finale.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Vitesses et ralentissement tardif donnés par la VEAF. Limites du train et des volets : manuel de l'A-10C de DCS."
+      }
+    },
+    {
+      "title": "Virer en base",
+      "step": "base",
+      "at": "now",
+      "mark": "behind",
+      "gist": "Le seuil est à 45° derrière vous : c'est le moment de virer.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side}. Vous gardez {base.speed} kt et {pattern} ft MSL.",
+      "why": "Le bon moment se voit dehors : c'est cet angle, pas une distance.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8. Vitesse et altitude : VEAF."
+      }
+    },
+    {
+      "title": "Base",
+      "step": "base",
+      "at": "call",
+      "mark": "base",
+      "gist": "Vous êtes établi en base, et vous le dites.",
+      "doing": "Finissez votre virage, puis annoncez-vous. C'est vrai pour chaque branche : on s'annonce une fois établi, pas en entamant le virage.",
+      "why": "On n'est jamais deux en base, ni deux en finale. Votre message dit que la place est prise.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Un seul avion par branche : règle de la VEAF."
+      }
+    },
+    {
+      "title": "Finale",
+      "step": "final",
+      "at": "call",
+      "mark": "final",
+      "gist": "Vous êtes face à la piste, et vous redites votre intention.",
+      "doing": "Finissez votre virage, puis annoncez-vous. À {final.speed} kt, volets sur {final.flaps} et aérofreins à {brakes} %, vous descendez ensuite sur une pente d'environ 3°.",
+      "why": "Avec les aérofreins ouverts, les moteurs tournent plus haut en régime. Quand vous les rentrez, la puissance est disponible tout de suite.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Vitesse et volets : VEAF. Aérofreins à 40 % : manuel de l'A-10C de DCS. Leur raison est donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Piste dégagée",
+      "step": "roll-out",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous êtes sorti : la piste est libre.",
+      "doing": "Vous avez freiné, puis vous êtes sorti de la piste.",
+      "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, un autre avion croirait la piste libre.",
+      "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Usage de la VEAF pour la phrase. Roulage dans le même message : usage donné par la VEAF."
+      }
+    },
+    {
+      "title": "Retour au parking",
+      "step": "taxi-back",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous roulez vers le parking, et vous le dites.",
+      "doing": "Vous annoncez votre roulage, puis vous rentrez au parking.",
+      "why": "Les autres savent ainsi que vous êtes sur le taxiway.",
+      "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Roulage dans le même message : usage donné par la VEAF."
+      }
+    }
+  ]
+}

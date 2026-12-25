@@ -1,0 +1,198 @@
+{
+  "id": "break-a-quatre-a10",
+  "order": 3,
+  "exercise": "auto-information",
+  "title": "Le break à quatre",
+  "summary": "Vous menez quatre {aircraft}. Chacun vire à son tour au-dessus de la piste, puis se pose.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "south",
+    "wingmen": 3,
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    }
+  },
+  "announces": {
+    "arrival": "break"
+  },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "break"
+      ],
+      "cards": {
+        "leave-to-initial": "join-initial",
+        "initial": "lead-initial"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Annoncer la patrouille",
+      "step": "arrival",
+      "at": "call",
+      "mark": "aircraft",
+      "close": true,
+      "gist": "Le leader parle pour les quatre avions.",
+      "doing": "Vous êtes le leader, et vous parlez pour tous. « {callsign} » désigne ici la patrouille entière.",
+      "why": "À quatre, il faut un break. Sans break, deux avions au plus se posent ensemble.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règles de la VEAF : indicatif de la patrouille, et deux avions au plus par atterrissage."
+      }
+    },
+    {
+      "title": "Descendre vers la zone",
+      "step": "join-initial",
+      "at": "initialDescent",
+      "mark": "aircraft",
+      "gist": "Vous descendez en approchant de la zone, pas avant.",
+      "doing": "Vous quittez {overhead} ft MSL maintenant. Vous entrez dans la zone à {transit} ft MSL au plus.",
+      "why": "La carte limite les arrivées à {transit} ft MSL. Avant la zone, rien ne presse : vous restez haut.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Descente aux abords de la zone : demande de la VEAF. Maximum de 2 000 ft MSL : carte VAC de Kobuleti dans DCS."
+      }
+    },
+    {
+      "title": "Vers l'initial",
+      "step": "join-initial",
+      "at": "nearInitial",
+      "mark": "initial",
+      "gist": "Vous rejoignez l'axe de la piste, loin du seuil.",
+      "doing": "Vous finissez de descendre à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train et les volets rentrés.",
+      "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Il est plus haut que le circuit : vous descendrez encore après le break.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Valeurs du break données par la VEAF. Les 3 NM sont un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Initial",
+      "step": "lead-initial",
+      "at": "call",
+      "mark": "initial",
+      "close": true,
+      "gist": "Les ailiers se rangent du côté opposé au break.",
+      "doing": "Vos ailiers passent en échelon à {otherSide}. Vous gardez l'axe, l'altitude et la vitesse.",
+      "why": "Le break se fait à {side}. Les ailiers sont du côté opposé : personne ne vire vers un autre avion.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.24.3 à 3.24.5. Phrase donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Break",
+      "step": "break",
+      "at": "call",
+      "mark": "threshold",
+      "gist": "Au-dessus du seuil, vous virez serré.",
+      "doing": "Au-dessus du seuil, vous virez serré à {side}, en palier, et vous réduisez les gaz.",
+      "why": "À partir d'ici, chacun parle pour lui. « {self} » désigne votre avion seul.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF."
+      }
+    },
+    {
+      "title": "Les ailiers virent à leur tour",
+      "step": "break",
+      "at": "said",
+      "mark": "threshold",
+      "gist": "Un avion vire toutes les {breakEvery} secondes.",
+      "doing": "Chaque ailier vire seul, {breakEvery} secondes après l'avion précédent. Il annonce son break à ce moment-là.",
+      "why": "Cet écart se retrouve à l'atterrissage. Chacun a ainsi assez de piste devant lui.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Les 10 secondes sont une décision de la VEAF. AFMAN 11-2A-10C, volume 3, § 3.22.1 pour l'écart au toucher."
+      }
+    },
+    {
+      "title": "Vent arrière, en silence",
+      "step": "short-downwind",
+      "at": "now",
+      "mark": "aircraft",
+      "gist": "Vous ralentissez, et vous ne dites rien.",
+      "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train, puis les volets sur {approach.flaps}.",
+      "why": "Entre son break et son dernier virage, chacun se tait. La fréquence reste libre pour les autres.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Silence et valeurs donnés par la VEAF. La raison du silence est proposée pour la leçon."
+      }
+    },
+    {
+      "title": "Dernier virage",
+      "step": "last-turn",
+      "at": "call",
+      "mark": "behind",
+      "gist": "Le seuil est à 45° derrière vous : vous virez jusqu'à l'axe.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side} jusqu'à l'axe, en descendant. Vous finissez les ailes à plat, face à la piste.",
+      "why": "Après un break, la base et la finale se font dans le même virage. Un seul message suffit donc pour les deux.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8, étendu par la VEAF au dernier virage après un break. Phrase donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Laisser de la piste",
+      "step": "lead-out",
+      "at": "now",
+      "mark": "lastExit",
+      "gist": "Vous roulez jusqu'à la dernière bretelle, et vous freinez tard.",
+      "doing": "Vous laissez rouler l'avion, et vous freinez le plus tard possible, pour sortir à la dernière bretelle.",
+      "why": "Vous laissez ainsi de la place à ceux qui se posent derrière vous.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Sortie à la dernière bretelle et freinage tardif : demandes de la VEAF."
+      }
+    },
+    {
+      "title": "Sorti",
+      "step": "lead-out",
+      "at": "call",
+      "mark": "lastExit",
+      "gist": "Vous êtes sorti, mais pas encore vos ailiers.",
+      "doing": "Vous êtes sorti de la piste, et vous le dites. Chaque ailier fera pareil.",
+      "why": "Vous ne dites pas encore « piste dégagée » : vos ailiers sont en finale ou sur la piste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrases données par la VEAF."
+      }
+    },
+    {
+      "title": "Attendre à 45°",
+      "step": "runway-clear",
+      "at": "now",
+      "mark": "lastExit",
+      "gist": "Vous attendez vos ailiers au bout de la bretelle.",
+      "doing": "Vous avancez jusqu'au bout de la bretelle, et vous vous arrêtez à 45°. Vos ailiers se rangent derrière vous.",
+      "why": "À 45°, ils ne prennent ni votre souffle ni les cailloux.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Attente sur la bretelle, à 45° : demande de la VEAF."
+      }
+    },
+    {
+      "title": "Piste dégagée",
+      "step": "runway-clear",
+      "at": "call",
+      "mark": "runway",
+      "gist": "Toute la patrouille est sortie : la piste est libre.",
+      "doing": "Le dernier ailier est sorti. Vous parlez de nouveau pour toute la patrouille.",
+      "why": "Après ce message, les autres peuvent utiliser la piste. Il ne faut donc pas le dire plus tôt.",
+      "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase et moment donnés par la VEAF. Roulage dans le même message : usage donné par la VEAF."
+      }
+    },
+    {
+      "title": "Rentrer ensemble",
+      "step": "taxi-back",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous rentrez au parking, l'un derrière l'autre.",
+      "doing": "Vous annoncez le roulage. Puis toute la patrouille roule vers le parking, l'un derrière l'autre.",
+      "why": "Personne ne roule avant ce message.",
+      "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Roulage ensemble : demande de la VEAF. Roulage dans le même message : usage donné par la VEAF."
+      }
+    }
+  ]
+}

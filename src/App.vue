@@ -2,18 +2,27 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
+import LessonChoice from './components/LessonChoice.vue'
+import LessonView from './components/LessonView.vue'
 import LiveView from './components/LiveView.vue'
 import ModeChoice from './components/ModeChoice.vue'
 import PlaceChoice, { type Field } from './components/PlaceChoice.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
+import { exampleText } from './components/lessonCards'
 import { useStored } from './components/useStored'
-import { exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf } from './exercise/scenario'
+import { lessons } from './data'
+import type { Lesson } from './data/schema'
+import { lessonScenario, lessonSeen, lessonsOf, type LessonPlace } from './exercise/lesson'
+import { exerciseFor, exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
 import { useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
 const settings = useSettings()
-const mode = useStored('mode', ['steps', 'live'])
+const mode = useStored('mode', ['lesson', 'steps', 'live'])
+const lessonId = useStored('lesson', exerciseIds.flatMap(lessonsOf).map((x) => x.id) as [string, ...string[]])
+const lesson = computed(() => lessons[lessonId.value]!)
+const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, slips: settings.slips })
 const chosen = (id: string) => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft[id] })
 /** What the pilot asks for. */
 const from = useStored('start', ['parking', 'arrival'])
@@ -33,13 +42,37 @@ const traffic = useStored('traffic', ['any', 'some', 'none'])
 const points = useStored('points', ['off', 'on'])
 const wingmen = useStored('wingmen', ['0', '1', '3'])
 const scenario = shallowRef(draw())
-watch([exercise, () => settings.callsign, () => settings.aircraft], () => (scenario.value = draw()), { deep: true })
+// The mode too: after a lesson, the scenario is the one of the lesson.
+watch([exercise, mode, () => settings.callsign, () => settings.aircraft], () => (scenario.value = draw()), { deep: true })
 const summaryOf = (id: string | undefined) => {
   if (!id) return undefined
   const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen(id) })
   return s.interpolate(s.texts.summary)
 }
 const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), controlled: summaryOf(exerciseOn('controlled')) }))
+/** The flight of a lesson that the pilot does in their turn, as an exercise. */
+const flown = shallowRef<Scenario>()
+/** The lesson seen again from a report, which waits behind it. */
+const review = shallowRef<LessonPlace & { scenario: Scenario; example?: string }>()
+/** Changes each time a lesson is seen again: it starts from there. */
+const reviews = ref(0)
+let openedFrom: { button: Element | null; y: number } | undefined
+function seeAgain(place: LessonPlace) {
+  // The flight is over: the pilot may know everything about it.
+  const seen = lessonSeen(place.lesson, scenario.value, true, settings.slips)
+  review.value = { ...place, scenario: seen.scenario, example: exampleText(seen) }
+  reviews.value++
+}
+function openLesson(place: LessonPlace) {
+  openedFrom = { button: document.activeElement, y: window.scrollY }
+  seeAgain(place)
+}
+async function backToReport() {
+  review.value = undefined
+  await nextTick()
+  if (openedFrom?.button instanceof HTMLElement) openedFrom.button.focus({ preventScroll: true })
+  window.scrollTo(0, openedFrom?.y ?? 0)
+}
 /** Changes with each flight: everything starts again with it. */
 const flight = ref(0)
 const started = ref(false)
@@ -56,10 +89,23 @@ async function closeSettings() {
 const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 
 function start() {
-  scenario.value = draw()
+  flown.value = undefined
+  begin(mode.value === 'lesson' ? drawLesson(lesson.value) : draw())
+}
+function flyLesson(x: Scenario) {
+  flown.value = x
+  begin(x)
+}
+function begin(next: Scenario) {
+  review.value = undefined
+  scenario.value = next
   flight.value++
   started.value = true
   window.scrollTo(0, 0)
+}
+function leave() {
+  review.value = undefined
+  started.value = false
 }
 </script>
 
@@ -68,29 +114,45 @@ function start() {
     <h1 class="font-bold">VEAF-Academy</h1>
     <div class="flex gap-4 text-sm">
       <button v-if="!started && !settingsOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
-      <button v-if="started" type="button" class="link" @click="started = false"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
+      <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
+      <button v-if="started" type="button" class="link" @click="leave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">
-    <ExerciseView v-if="started && mode === 'steps'" :key="flight" v-model:show-reference="showReference" :scenario="scenario" @again="start" @home="started = false" />
+    <LessonView
+      v-if="review" :key="`review ${reviews}`" v-model:show-reference="showReference" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
+      @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.scenario)"
+    />
+    <!-- Hidden, not closed: the pilot comes back to the same report. -->
+    <ExerciseView
+      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario"
+      @again="start" @home="leave" @lesson="openLesson"
+    />
+    <LessonView
+      v-else-if="started && mode === 'lesson' && !flown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :lesson="lesson" :scenario="scenario"
+      @again="start" @yours="flyLesson(scenario)"
+    />
     <LiveView
-      v-else-if="started" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam'" :level="level" @again="start" @home="started = false"
+      v-else-if="started" v-show="!review" :key="-flight" v-model:show-reference="showReference"
+      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
-    <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8 md:max-w-4xl xl:max-w-7xl">
-      <!-- The order of reading is also the one of the keyboard: place, flight, what to know, mode. The mode has the last column. -->
+    <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
+      <!-- The order of reading is also the one of the keyboard: the mode, alone in the first column, then what it asks for. -->
       <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
-        <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" />
-        <div v-if="scenario.exercise.arrival">
-          <FlightChoice v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :start="from" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
-        </div>
-        <div class="mb-5 md:col-start-1" :class="scenario.exercise.arrival ? 'xl:col-span-2' : 'xl:col-start-2'">
-          <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>
-          <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
-        </div>
-        <div class="md:col-start-2 md:row-span-3 md:row-start-1 xl:col-start-3 xl:row-span-2 xl:row-start-1"><ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" /></div>
+        <div class="md:row-span-3 xl:row-span-2"><ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" /></div>
+        <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
+        <template v-else>
+          <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" />
+          <div v-if="scenario.exercise.arrival">
+            <FlightChoice v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :start="from" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
+          </div>
+          <div class="mb-5" :class="scenario.exercise.arrival && 'xl:col-span-2'">
+            <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>
+            <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
+          </div>
+        </template>
       </div>
       <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>

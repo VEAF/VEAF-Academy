@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { lineOf, results, rightMessages, type Fault, type LiveSession, type Result } from '../exercise/live'
+import type { LessonPlace } from '../exercise/lesson'
 import { unplaced } from '../exercise/direction'
 import { replyResults, rightReply } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 import FaultNote from './FaultNote.vue'
+import LessonLink from './LessonLink.vue'
 import { rightWords, titleOf } from './titles'
 
 const props = defineProps<{ scenario: Scenario; session: LiveSession; canRetry: boolean }>()
-const emit = defineEmits<{ retry: [fault: Fault] }>()
+const emit = defineEmits<{ retry: [fault: Fault]; card: [place: LessonPlace] }>()
 
 const s = props.scenario
 const all = computed(() => results(s, props.session))
@@ -38,7 +40,10 @@ const words = ({ id, line }: Result) =>
       </p>
       <FaultNote v-for="(f, i) in r.faults" :key="i" :scenario="s" :fault="f" answer class="mt-2 text-sm">
         <!-- Nowhere to go back to, for a part of the flight that the pilot did again otherwise. -->
-        <button v-if="canRetry && r.line !== undefined && i === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
+        <div class="flex flex-wrap gap-x-4">
+          <button v-if="canRetry && r.line !== undefined && i === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
+          <LessonLink :scenario="s" :route="session.route" :step="r.id.step" @open="emit('card', $event)" />
+        </div>
       </FaultNote>
     </li>
   </ol>

@@ -8,7 +8,7 @@ import { format, ui } from '../ui'
  * The weather, as the pilot reads it in DCS: the runway in use comes first. Saying it right in each
  * message is part of the exercise. With a tower that gives it, it is there from then on: see `told`.
  */
-const props = defineProps<{ scenario: Scenario; onGround: boolean; exam?: boolean; /** The tower has given the weather. */ told: boolean }>()
+const props = defineProps<{ scenario: Scenario; onGround: boolean; exam?: boolean; /** The tower has given the weather. */ told: boolean; /** Something else needs the room for now. */ folded?: boolean }>()
 const { conditions, airfield, runway, runwayKnown, weatherKnown, points, texts } = props.scenario
 /** An exam explains nothing before its end. */
 const advice = !props.exam && points && !runwayKnown ? texts.noRunway?.value : undefined
@@ -21,6 +21,11 @@ const lines = computed(() => read ?? (props.scenario.exercise.qnhHpa && props.to
 /** After the take-off, the pilot has read it: it folds, and stays within reach. */
 const open = ref(true)
 watch(() => props.onGround, (now) => now || (open.value = false))
+let before = true
+watch(() => props.folded, (now) => {
+  if (now) before = open.value
+  open.value = !now && before
+})
 </script>
 
 <template>

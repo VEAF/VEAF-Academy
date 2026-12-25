@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SoundBoxes from './SoundBoxes.vue'
 import { nextTick, onMounted, ref } from 'vue'
 import { aircraft } from '../data'
 import { aircraftFor, exerciseIds, loadScenario, planeNames } from '../exercise/scenario'
@@ -117,8 +118,7 @@ async function resetKeys() {
     <fieldset class="mb-7">
       <legend class="mb-1 font-bold">{{ texts.sound }}</legend>
       <p class="mb-1 text-sm text-ink-soft">{{ texts.soundHint }}</p>
-      <label class="flex min-h-11 items-center gap-2"><input v-model="settings.sound" type="checkbox" class="size-4 accent-ink" />{{ ui.sound }}</label>
-      <label class="flex min-h-11 items-center gap-2"><input v-model="settings.radioEffect" type="checkbox" class="size-4 accent-ink" />{{ ui.radioEffect }}</label>
+      <SoundBoxes beep />
     </fieldset>
 
     <fieldset class="mb-7">

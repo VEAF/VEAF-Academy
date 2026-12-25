@@ -443,7 +443,7 @@
           "ahead": "entryAhead",
           "closes": { "at": "entryDescent" },
           "ref": {
-            "toValidate": "Méthode enseignée en aéroclub, donnée par David : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. Limites choisies pour l'exercice : pendant le virage large, jusqu'au début de la descente."
+            "toValidate": "Méthode enseignée en aéroclub, donnée par la VEAF : après la verticale, un virage large du côté du circuit, et la descente en fin de virage. Limites choisies pour l'exercice : pendant le virage large, jusqu'au début de la descente."
           }
         }
       ],

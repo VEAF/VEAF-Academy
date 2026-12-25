@@ -14,8 +14,8 @@ import { exampleText } from './components/lessonCards'
 import { useStored } from './components/useStored'
 import { lessons } from './data'
 import type { Lesson } from './data/schema'
-import { lessonScenario, lessonSeen, lessonsOf, type LessonPlace } from './exercise/lesson'
-import { exerciseFor, exerciseIds, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
+import { everyLesson, lessonScenario, lessonSeen, type LessonPlace } from './exercise/lesson'
+import { exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
 import { slipsBefore, useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
@@ -23,7 +23,7 @@ const settings = useSettings()
 const mode = useStored('mode', ['lesson', 'steps', 'live'])
 /** The others may make mistakes at the radio, in real time. */
 const slips = useStored('slips', ['on', 'off'], slipsBefore)
-const lessonId = useStored('lesson', exerciseIds.flatMap(lessonsOf).map((x) => x.id) as [string, ...string[]])
+const lessonId = useStored('lesson', everyLesson.map((x) => x.id) as [string, ...string[]])
 const lesson = computed(() => lessons[lessonId.value]!)
 const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsign, slips: slips.value === 'on' })
 const chosen = () => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft })

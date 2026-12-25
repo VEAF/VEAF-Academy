@@ -1,6 +1,7 @@
 {
   "id": "break-a-quatre-a10",
-  "order": 3,
+  "order": 9,
+  "group": "flight",
   "exercise": "auto-information",
   "title": "Le break à quatre",
   "summary": "Vous menez quatre {aircraft}. Chacun vire à son tour au-dessus de la piste, puis se pose.",
@@ -29,7 +30,9 @@
       ],
       "cards": {
         "leave-to-initial": "join-initial",
-        "initial": "lead-initial"
+        "initial": "lead-initial",
+        "back-to-initial": "break",
+        "pair-clear": "runway-clear"
       }
     }
   },
@@ -54,7 +57,8 @@
       "mark": "aircraft",
       "gist": "Vous descendez en approchant de la zone, pas avant.",
       "doing": "Vous quittez {overhead} ft MSL maintenant. Vous entrez dans la zone à {transit} ft MSL au plus.",
-      "why": "La carte limite les arrivées à {transit} ft MSL. Avant la zone, rien ne presse : vous restez haut.",
+      "why": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Avant la zone, rien ne presse : vous restez haut.",
+      "note": "Ailleurs, la limite peut être différente.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Descente aux abords de la zone : demande de la VEAF. Maximum de 2 000 ft MSL : carte VAC de Kobuleti dans DCS."
       }
@@ -92,8 +96,9 @@
       "gist": "Au-dessus du seuil, vous virez serré.",
       "doing": "Au-dessus du seuil, vous virez serré à {side}, en palier, et vous réduisez les gaz.",
       "why": "À partir d'ici, chacun parle pour lui. « {self} » désigne votre avion seul.",
+      "note": "Si la place n'est pas libre, vous ne virez pas. Vous annoncez « circuit blanc », et vous revenez à l'initial.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF. « Circuit blanc » : règle de l'exercice, à valider."
       }
     },
     {

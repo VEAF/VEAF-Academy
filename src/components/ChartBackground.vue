@@ -56,6 +56,8 @@ const size = computed(() => ({ width: props.size.width, height: props.size.heigh
 const px = (points: Point[]) => points.map((p) => props.view.px(p))
 const line = (points: Point[], dash?: number) => linePath(px(points), size.value, dash)
 const outline = (points: Point[], dash?: number) => outlinePath(px(points), size.value, dash)
+/** From the same end for both runways: the first dash would tell the one in use. */
+const stripLine = computed(() => [props.strip.start, props.strip.end].toSorted((a, b) => a.x - b.x || a.y - b.y))
 const parking = computed(() => field && props.view.px(field.parking))
 /** The taxiways are drawn once they are apart from the runway. */
 const TAXIWAYS_SCALE = 0.05
@@ -71,7 +73,7 @@ const TAXIWAYS_SCALE = 0.05
       :to-point="(place) => toPoints([place])[0]!" :taken="taken"
     />
 
-    <path v-if="circuit" :d="outline(circuitOutline(s), 13)" class="fill-none stroke-ink-soft" stroke-width="1.5" stroke-dasharray="7 6" />
+    <path v-if="circuit" :d="outline(circuitOutline(circuit), 13)" class="fill-none stroke-ink-soft" stroke-width="1.5" stroke-dasharray="7 6" />
 
     <template v-if="field && parking && view.scale > TAXIWAYS_SCALE">
       <path
@@ -80,7 +82,7 @@ const TAXIWAYS_SCALE = 0.05
       />
       <text v-if="view.scale > 3 * TAXIWAYS_SCALE" :x="parking.x" :y="parking.y + 30" class="chart-text">{{ ui.parking }}</text>
     </template>
-    <path :d="linePath([strip.start, strip.end], size)" class="stroke-tarmac" :stroke-width="strip.width" />
-    <path :d="linePath([strip.start, strip.end], size, 14)" class="stroke-white" stroke-width="1.2" stroke-dasharray="8 6" />
+    <path :d="linePath(stripLine, size)" class="stroke-tarmac" :stroke-width="strip.width" />
+    <path :d="linePath(stripLine, size, 14)" class="stroke-white" stroke-width="1.2" stroke-dasharray="8 6" />
   </svg>
 </template>

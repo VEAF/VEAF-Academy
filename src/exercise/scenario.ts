@@ -496,6 +496,8 @@ export function buildScenario(
     airfield: field.name,
     ...(gate && { gate: gate.said, gateBy: way!.by }),
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
+    // What gives this limit: each airfield has its own.
+    transitBy: field.visualRoutes ? 'la carte VAC' : "l'AIP",
     ...(field.zoneCeilingFt && { ceiling: feet(field.zoneCeilingFt.value) }),
     ...(arrival && {
       overhead: feet(overheadFt!),

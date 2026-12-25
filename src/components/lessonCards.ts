@@ -6,8 +6,13 @@ import type { Point } from '../sim/geo'
 import { format, ui } from '../ui'
 
 /** What the cards say of themselves when they do not show the flight of the pilot. It never tells the runway of that flight. */
-export const exampleText = ({ scenario: { runway, airfield, aircraft }, example }: LessonSeen): string | undefined =>
-  example && format({ field: ui.lesson.exampleField, runway: ui.lesson.exampleRunway, aircraft: ui.lesson.exampleAircraft }[example], { runway, airfield: airfield.name, aircraft: aircraft.name })
+export function exampleText({ scenario: { runway, airfield }, example, planes }: LessonSeen): string | undefined {
+  const what = [
+    ...(example ? [format(ui.lesson.examples[example], { runway, airfield: airfield.name })] : []),
+    ...(planes === undefined ? [] : [ui.lesson.examplePlanes[planes]]),
+  ]
+  return what.length ? format(ui.lesson.example, { what: what.join(', ') }) : undefined
+}
 
 export interface CardsSeen {
   scenario: Scenario

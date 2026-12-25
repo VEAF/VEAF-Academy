@@ -6,7 +6,7 @@ import { circuitCorners } from '../exercise/reference'
 import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { isDeparting, type Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
@@ -354,7 +354,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
       <RadioLog :lines="log" @listen="listen" />
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <SoundBoxes />
+        <SoundBoxes :beep="isDeparting(s)" />
         <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>

@@ -35,7 +35,7 @@
   },
   "formationTakeoff": {
     "value": { "everyS": 5, "gapM": 45, "queueDeg": 45 },
-    "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble, puis chacun décolle 5 secondes après le précédent. À deux, ils peuvent aussi décoller en même temps, au choix du leader. L'écart de 45 m entre deux avions alignés, l'un à gauche et l'autre à droite de l'axe, est choisi pour l'exercice. Au point d'attente, les 45° sont ceux de l'attente à l'arrivée ; le côté est choisi pour que le souffle parte loin de la piste." }
+    "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble, puis chacun décolle 5 secondes après le précédent. À deux, ils peuvent aussi décoller en même temps, au choix du leader. L'écart de 45 m entre deux avions alignés, l'un à gauche et l'autre à droite de l'axe, est choisi pour l'exercice, comme les 110 m du dernier avion après le début de la piste et les 15 kt pour s'aligner. Au point d'attente, les 45° sont ceux de l'attente à l'arrivée ; le côté est choisi pour que le souffle parte loin de la piste." }
   },
   "breakEveryS": {
     "value": 10,

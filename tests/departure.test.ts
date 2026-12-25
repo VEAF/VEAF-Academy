@@ -156,9 +156,14 @@ describe('the lessons, for a flight that takes off', () => {
 describe('a flight that takes off, and the others', () => {
   it.each([['07', 1], ['07', 3], ['25', 1], ['25', 3]] as const)('runway %s, %i wingmen: nobody else is on the runway, nor comes to it, until the last one is gone', (runway, wingmen) => {
     let waited = 0
+    let forNothing = 0
     for (let call = 0; call < 3; call++) for (const before of [10, 70, 130]) {
       const s = flight(runway, { wingmen, others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call, s: before } }] })
+      let known = 0
       const end = flyLive(s, (x) => {
+        // The runway is free as soon as the last one flies, whatever the leader has still to say.
+        if (x.detours.length > known && x.detours.at(-1)!.path === 'delay' && all(x).every((a) => !a.onGround)) forNothing++
+        known = x.detours.length
         if (!all(x).some((a) => onRunway(s, a))) return
         for (const o of othersAt(s, x.flight.t, x.detours)) {
           expect(onRunway(s, o.flight)).toBe(false)
@@ -169,6 +174,7 @@ describe('a flight that takes off, and the others', () => {
       waited += end.detours.filter((x) => x.path === 'delay').length
     }
     expect(waited).toBeGreaterThan(0)
+    expect(forNothing).toBe(0)
   })
 })
 

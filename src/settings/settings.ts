@@ -11,7 +11,7 @@ export interface Settings {
   keys: Keys
   /** The messages said out loud, of the pilot and of the others. */
   voices: boolean
-  /** In place of the voice of another aircraft, in a fast flight. */
+  /** In place of the voice of another aircraft, in a fast flight. Also before a message on the frequency of the flight. */
   beep: boolean
   radioEffect: boolean
   /** The approach chart: when it is useful, always, or never. */

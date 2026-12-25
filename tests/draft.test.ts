@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { shuffled } from '../src/exercise/session'
 import { offeredAt } from '../src/exercise/direction'
-import { isAbout, tryAgain, type Draft } from '../src/exercise/draft'
+import { draftFor, tryAgain, type Draft } from '../src/exercise/draft'
 import { liveFilm, type Moment } from '../src/exercise/history'
 import { compose, labels, lineOver, nextMessage, pilotLine, reply, rightMessage, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { callsignOf, loadScenario } from '../src/exercise/scenario'
@@ -44,7 +44,7 @@ describe('a message to try again', () => {
     expect(fault.kind).toBe('wrong')
     flyTo(film, 40)
 
-    const again = tryAgain(film, fault, { ...draft, chosen, message })
+    const again = tryAgain(s, film, fault, { ...draft, chosen, message })
     const now = back(film, again.index)
     expect(now.flight.t).toBeGreaterThan(10.9)
     expect(now.flight.t).toBeLessThanOrEqual(12)
@@ -59,20 +59,32 @@ describe('a message to try again', () => {
     const { film } = preparing()
     const late = flyTo(film, 200).faults[0]!
     expect(late.kind).toBe('late')
-    const again = tryAgain(film, late)
+    const again = tryAgain(s, film, late)
     expect(again.draft).toBeUndefined()
     expect(back(film, again.index).flight.t).toBeLessThanOrEqual(late.backToT)
   })
   it('is kept too when its time ends before it is sent, with enough time left', () => {
     const { film, draft } = preparing()
     const late = flyTo(film, 200).faults[0]!
-    expect(isAbout(draft, late)).toBe(true)
-    expect(isAbout({ ...draft, index: draft.index! + 1 }, late)).toBe(false)
-    expect(isAbout({ ...draft, toOther: true }, late)).toBe(false)
+    expect(draftFor(draft, late)).toEqual(draft)
+    expect(draftFor({ ...draft, index: draft.index! + 1 }, late)).toBeUndefined()
+    // It waited behind an answer to somebody else.
+    expect(draftFor({ ...draft, toOther: true, chosen: ['Archer'] }, late)).toMatchObject({ toOther: false, chosen: ['Archer'] })
     const slow = { ...draft, at: { ...draft.at, t: late.flight.t - 1 }, chosen: ['Archer'] }
-    const again = tryAgain(film, late, slow)
+    const again = tryAgain(s, film, late, slow)
     expect(again.draft!.chosen).toEqual(['Archer'])
     expect(back(film, again.index).flight.t).toBeLessThanOrEqual(late.backToT)
+  })
+  it('has nothing to bring back when the message is no longer in the flight', () => {
+    const { film, x, draft } = preparing()
+    const sent = speak(s, x, draft.index!, compose(s, pilotLine(s, draft.index!), ['Archer']))
+    keep(film, sent)
+    const fault = sent.faults.at(-1)!
+    // Another way since then: the same place in the script is another message.
+    const gone = tryAgain(s, film, { ...fault, id: { ...fault.id!, step: 999 } }, { ...draft, chosen: ['Archer'] })
+    expect(gone.draft).toBeUndefined()
+    const moved = tryAgain(s, film, fault, { ...draft, index: 99, chosen: ['Archer'] })
+    expect(moved.draft).toMatchObject({ index: draft.index, chosen: ['Archer'] })
   })
   it('works for an answer to another aircraft: its own beginning counts, not the one of the message that waits', () => {
     const { film, draft } = preparing()
@@ -81,7 +93,7 @@ describe('a message to try again', () => {
     const sent = reply(s, flyTo(film, 26), composeReply(s, parts, 'Ninja'))
     keep(film, sent)
     const own = rightMessage(s, pilotLine(s, draft.index!))
-    const again = tryAgain(film, sent.faults.at(-1)!, { ...draft, toOther: true, replyT: x.flight.t, reply: parts, own })
+    const again = tryAgain(s, film, sent.faults.at(-1)!, { ...draft, toOther: true, replyT: x.flight.t, reply: parts, own })
     expect(again.draft).toMatchObject({ toOther: true, reply: parts, own })
     expect(Math.abs(back(film, again.index).flight.t - 20)).toBeLessThan(1.1)
   })

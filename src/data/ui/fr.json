@@ -196,7 +196,7 @@
     "resetKeys": "Revenir aux touches d'origine",
     "keysReset": "Les touches d'origine sont revenues.",
     "sound": "Son",
-    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol."
+    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Il annonce aussi un message sur la fréquence de votre patrouille. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol."
   },
   "sources": "Sources et crédits",
   "close": "Fermer",

@@ -228,9 +228,9 @@ function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boole
   return (toGo(s, flight) ?? 0) / speedOf(flight) > BASE_S + LEAVING_S
 }
 
-/** From its last turn, the runway belongs to a flight until its leader says that it is free. */
+/** From its last turn, the runway belongs to a flight until its leader says that it is free. At the departure, until the last one flies. */
 function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): boolean {
-  if (isDeparting(s)) return takesRunway(s, leader, orders) && !saidAirborne(s, route)
+  if (isDeparting(s)) return takesRunway(s, leader, orders) && [leader, ...wing.map((x) => x.flight)].some((x) => x.onGround)
   if (!wing.length || saidClear(s, route)) return false
   const where = leader.onGround ? 'runway' : whereIs(s, leader)
   return where === 'base' || where === 'final' || where === 'runway' || wing.some((x) => x.lands)
@@ -239,8 +239,6 @@ function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: rea
 /** The flight is on its way from the holding point to the runway, on it, or taking off from it. */
 const takesRunway = (s: Scenario, leader: FlightState, { lateral }: Orders): boolean =>
   !leader.onGround || Math.abs(inCircuit(s, leader).out) < s.airfield.runway.value.widthM / 2 || (lateral.mode === 'path' && lateral.standDeg === undefined && Math.abs(inCircuit(s, leader).out) <= HOLDING_POINT_M)
-/** Its leader has called « airborne » for everybody, or had the time to. */
-const saidAirborne = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => s.exercise.steps[x]!.radioAt === 'flightAirborne')
 
 /**
  * Once a flight has reached its initial point, whoever is not on the base leg yet lets it pass, until its leader says that

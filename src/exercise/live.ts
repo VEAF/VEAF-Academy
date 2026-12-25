@@ -183,6 +183,11 @@ export function script(s: Scenario, route: Route = wholeRoute(s, [firstStep(s)])
 export const wholeRouteOf = (s: Scenario, session: LiveSession): Route => wholeRoute(s, session.route, session)
 /** The same for its lines. The first ones are those of the steps gone through. */
 const wholeScript = (s: Scenario, session: LiveSession) => script(s, wholeRouteOf(s, session))
+/** The place of this message in the script of this flight. Nothing: it is over, or the pilot goes another way. */
+export function stillToSay(s: Scenario, session: LiveSession, id: LineId): number | undefined {
+  const index = wholeScript(s, session).findIndex((x) => sameLine(x.id, id))
+  return index >= session.lineIndex ? index : undefined
+}
 
 export function startLive(s: Scenario): LiveSession {
   const flight = startState(s)

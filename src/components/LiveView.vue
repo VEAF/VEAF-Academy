@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
-import { isAbout, tryAgain, type Draft } from '../exercise/draft'
+import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { cardNow, lessonOfFlight, type LessonCard, type LessonPlace } from '../exercise/lesson'
@@ -10,7 +10,7 @@ import { circuitCorners } from '../exercise/reference'
 import { offeredAt } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { isDeparting, type Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
@@ -140,7 +140,7 @@ watch([() => (shown.value === undefined && !still.value && !silent.value ? sessi
   await pause(heard ? 400 : Math.max(engine.silentS(said) * 1000 - (performance.now() - began), 400))
   if (mine === hearing) session.value = engine.lineOver(s, session.value)
 })
-const flightRadio = useFlightRadio(s, () => (shown.value === undefined ? { log: session.value.log, t: session.value.flight.t } : undefined), () => speeding.value)
+const flightRadio = useFlightRadio(s, () => (shown.value === undefined && !still.value ? { log: session.value.log, t: session.value.flight.t } : undefined), () => speeding.value)
 function listen(said: engine.Transmission) {
   if (said.flight) return void flightRadio.play(said)
   if (shown.value !== undefined || paused.value || silent.value || !session.value.onAir) void player.play([heardAs(said)])
@@ -171,8 +171,10 @@ const canAnswer = computed(() => !noAnswer.value)
 /** Straight to the answers. The pilot's own sentence waits if it was ready. */
 function openReply() {
   if (!flying.value || !canAnswer.value) return
-  const { index, at, chosen, reply, own, message, toOther } = draft.value ?? { index: engine.nextMessage(s, session.value), at: session.value.flight, chosen: [], reply: [] }
-  draft.value = { index, at, chosen, reply, toOther: true, replyT: session.value.flight.t, own: (toOther ? undefined : message) ?? own }
+  const { index, at, chosen, reply, own, message, toOther, replyT } = draft.value ?? { index: engine.nextMessage(s, session.value), at: session.value.flight, chosen: [], reply: [] }
+  // An answer already begun, or ready, keeps its beginning.
+  const begun = reply.length > 0 || (toOther && message)
+  draft.value = { index, at, chosen, reply, toOther: true, replyT: (begun ? replyT : undefined) ?? session.value.flight.t, own: (toOther ? undefined : message) ?? own }
 }
 function talkTo(toOther: boolean) {
   if (draft.value && canAnswer.value && (toOther || draft.value.index !== undefined)) draft.value = { ...draft.value, toOther, ...(toOther && !draft.value.reply.length && { replyT: session.value.flight.t }) }
@@ -291,7 +293,8 @@ watch(
     if (props.exam || !fault || now <= before) return
     explained.value = fault
     // Too late, while the pilot was still preparing it.
-    if (!fault.message && draft.value && isAbout(draft.value, fault)) remember(fault, draft.value)
+    const about = !fault.message && draft.value && draftFor(draft.value, fault)
+    if (about) remember(fault, about)
   },
 )
 /** What the pilot had prepared for the message of a mistake. By the flight: a mistake is copied when the message comes after all. */
@@ -329,7 +332,7 @@ function goOn() {
   void toTheTitle()
 }
 function retry(fault: engine.Fault) {
-  const { index, draft: again } = tryAgain(film.value, fault, prepared.get(fault.flight))
+  const { index, draft: again } = tryAgain(s, film.value, fault, prepared.get(fault.flight))
   jumpTo(film.value, index, again)
 }
 /** While looking at the past, the sentence being prepared waits: it is still there in the present. */
@@ -513,7 +516,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <SoundBoxes :beep="!exam" />
+        <SoundBoxes :beep="!exam || isDeparting(s)" />
         <CircuitBox v-model="circuitShown" :hidden="circuitHidden" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ ui.vac.show }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>

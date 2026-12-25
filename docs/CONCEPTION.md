@@ -179,6 +179,7 @@ La manœuvre attend toujours son propre événement, et le délai se compte depu
   - La fenêtre de composition est ouverte, avec les étiquettes déjà posées, dans le même ordre. Les étiquettes proposées gardent leur numéro. L'onglet est celui du message : « Mon annonce » ou « Répondre à un autre avion ».
   - C'est vrai aussi pour un message envoyé depuis « Garder prête », et pour un message pas encore envoyé quand son temps finit.
   - Un message que le pilote n'a jamais composé n'a rien à reprendre : l'avion revient un peu avant le moment prévu, sans faire redire le message précédent.
+  - Si le pilote a refait le vol autrement et que le message n'existe plus, il n'y a rien à reprendre non plus.
   - En pas à pas, rien n'est à garder : le pilote choisit une phrase entière, et ses essais restent barrés dans la liste.
 
 **Les autorisations.**
@@ -520,7 +521,7 @@ Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l
 - **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
 - **Avion** : parmi ceux que l'exercice accepte. Pour l'instant, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
-- **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip ne sert qu'en temps réel. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
+- **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip sert en temps réel, et avant un message sur la fréquence de la patrouille, dans tous les modes. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
 
 ### Les réglages du pilote : comment c'est fait
 

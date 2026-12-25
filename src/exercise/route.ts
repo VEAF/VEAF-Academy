@@ -12,7 +12,9 @@ export type Route = readonly number[]
 /** Nobody flies that many steps. Beyond that, the data go round in circles. */
 const LONGEST = 1000
 
-const indexOf = (s: Scenario, id: string) => {
+const indexOf = (s: Scenario, named: string) => {
+  // By the reporting points, or for a leader, some steps take the place of others.
+  const id = (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
   const index = s.exercise.steps.findIndex((x) => x.id === id)
   if (index < 0) throw new Error(`No step ${id}`)
   return index
@@ -26,7 +28,7 @@ export function stepAt(s: Scenario, route: Route, stepIndex: number) {
 
 export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseTexts['steps'][string] {
   const { id } = stepAt(s, route, stepIndex)
-  const texts = s.texts.steps[id]
+  const texts = textsFor(s, route.slice(0, stepIndex)).steps[id]
   if (!texts) throw new Error(`No text for the step ${id}`)
   return texts
 }
@@ -37,10 +39,22 @@ export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? index
 /** Has the pilot seen the windsock? */
 export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
 
-/** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. */
+/** The texts for a pilot who has gone through these steps. */
+const textsFor = (s: Scenario, before: Route): ExerciseTexts => (s.textsOnceSeen && seesWind(s, before) ? s.textsOnceSeen : s.texts)
+
+/** Does the pilot know the runway in use? Until they have chosen it, the chart must not give it away. Once seen, it stays known. */
 export function knowsRunway(s: Scenario, route: Route): boolean {
   const step = stepAt(s, route, route.length - 1)
-  return s.weatherKnown || (step.id !== s.exercise.arrival?.value.step && !step.showsWind)
+  return s.weatherKnown || seesWind(s, route.slice(0, -1)) || (step.id !== s.exercise.arrival?.value.step && !step.showsWind && !step.beforeRunway)
+}
+
+/**
+ * Has the tower given the weather? `log`: what was said so far. An exercise where the tower never gives it hides
+ * nothing: the wind is on the chart, or the pilot reads the weather in a message.
+ */
+export function hasWeather(s: Scenario, log: readonly { who: string; text: string }[]): boolean {
+  const lines = Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather))
+  return !lines.length || lines.some((line) => 'text' in line && log.some((x) => x.who === 'tower' && x.text === s.interpolate(line.text)))
 }
 
 /** Does the pilot read the approach chart now? Not in the circuit. */
@@ -49,13 +63,25 @@ export const readsChart = (s: Scenario, route: Route): boolean => stepAt(s, rout
 /** Does the intention of the pilot decide what follows this step? */
 export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[step]!.next === 'object'
 
-/** The step that follows this one. Nothing: the exercise is over. */
-export function stepAfter(s: Scenario, step: number, intent?: string): number | undefined {
-  const { next, comeBack } = s.exercise.steps[step]!
-  if (comeBack) return undefined
+/** Another step takes the place of the present one, which never was. */
+export const insteadOf = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), indexOf(s, named)]
+
+/** The step that follows this one. Nothing: the exercise is over. `before`: the steps already gone through. */
+export function stepAfter(s: Scenario, step: number, intent?: string, before: Route = []): number | undefined {
+  const { next, ends, comeBack } = s.exercise.steps[step]!
+  if (ends || comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   if (typeof next === 'string') return indexOf(s, next)
-  return indexOf(s, next.byIntent[intent ?? next.otherwise] ?? next.byIntent[next.otherwise]!)
+  return indexOf(s, next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
+}
+
+/** What happens when the pilot announces nothing. If that would be wrong today: the first thing that is right. */
+function otherwise(s: Scenario, step: number, before: Route): string | undefined {
+  const { id, next } = s.exercise.steps[step]!
+  const usual = typeof next === 'object' ? next.otherwise : undefined
+  const intents = (texts: ExerciseTexts) => (texts.steps[id]?.radio ?? []).flatMap((x) => (x.who === 'pilot' ? choicesOf(x).map((c) => c.intent) : []))
+  const today = intents(textsFor(s, before))
+  return usual && intents(s.rawTexts).includes(usual) && !today.includes(usual) ? today[0] : usual
 }
 
 /** The exercise ends after this step, but the pilot may go on with this one. */
@@ -81,26 +107,34 @@ export function announce({ intent, kept }: Announced, now: string, waits: string
   return now === waits && intent !== now ? { intent: now, kept: intent } : { intent: now, kept }
 }
 
-/** What still counts after this step. It has been used by a fork, unless that fork was only about waiting. */
+/** What still counts after this step. It has been used by a fork, unless that fork was only about waiting, or keeps it. */
 export function announcedAfter(s: Scenario, step: number, { intent, kept }: Announced): Announced {
   const { next } = s.exercise.steps[step]!
-  if (typeof next !== 'object') return { intent, kept }
+  if (typeof next !== 'object' || next.keeps) return { intent, kept }
   if (!next.whenBusy) return { intent: undefined, kept: undefined }
   return { intent: intent === next.whenBusy.intent ? kept : intent, kept: undefined }
 }
+
+/** Does the app leave out what this message may announce? */
+const isRare = (line: PilotLine) => line.elements.some((x) => 'choices' in x && x.optional === 'rare')
 
 /** What the pilot announces when the app talks for them: what they have already announced, if they have. `null`: they chose to announce nothing. */
 export function usualIntent(line: PilotLine, intent?: string | null): string | null | undefined {
   if (intent === null) return null
   const choices = choicesOf(line)
-  return (choices.find((x) => x.intent === intent) ?? choices[0])?.intent
+  const known = choices.find((x) => x.intent === intent)
+  return known || !isRare(line) ? (known ?? choices[0])?.intent : null
 }
 
 export const choicesOf = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
 
-/** Each thing this message may announce. `null`: nothing. Empty: the pilot has no choice here. */
+/** Each thing this message may announce, the usual one first. `null`: nothing. Empty: the pilot has no choice here. */
 export const intentsOf = (line: PilotLine): (string | null)[] =>
-  line.elements.flatMap((x) => ('choices' in x ? [...x.choices.map((c) => c.intent), ...(x.optional ? [null] : [])] : []))
+  line.elements.flatMap((x) => {
+    if (!('choices' in x)) return []
+    const intents = x.choices.map((c) => c.intent)
+    return x.optional === 'rare' ? [null, ...intents] : x.optional ? [...intents, null] : intents
+  })
 
 const known = new WeakMap<Scenario, Map<string, Route>>()
 
@@ -113,10 +147,10 @@ export function wholeRoute(s: Scenario, route: Route, { intent, kept }: Announce
   if (found) return found
   const whole = [...route]
   for (let step = route.at(-1)!; whole.length < LONGEST; whole.push(step)) {
-    for (const line of s.texts.steps[s.exercise.steps[step]!.id]?.radio ?? []) {
+    for (const line of textsFor(s, whole.slice(0, -1)).steps[s.exercise.steps[step]!.id]?.radio ?? []) {
       if (line.who === 'pilot' && !line.optional) intent = usualIntent(line, intent) ?? intent
     }
-    const next = stepAfter(s, step, intent)
+    const next = stepAfter(s, step, intent, whole)
     if (next === undefined) {
       routes.set(key, whole)
       return whole

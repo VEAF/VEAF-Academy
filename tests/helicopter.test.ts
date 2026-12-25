@@ -5,8 +5,8 @@ import { callsignOf, helicopterNames, inCircuit, loadScenario, newFlight, places
 import { lappingAt, othersAt } from '../src/exercise/traffic'
 
 const ID = 'auto-information'
-const blade = callsignOf({ name: 'Blade', number: 1 }, helicopterNames)
-const bengal: Flight['others'] = [{ callsign: { short: 'Bengal 1', spoken: 'Bengal' }, before: { call: 0, s: 15 } }]
+const blade = callsignOf({ name: 'Blade' }, helicopterNames)
+const bengal: Flight['others'] = [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 15 } }]
 function flight(runway: string, helicopter: Partial<Helicopter> = {}, more: Partial<Flight> = {}) {
   const { deg } = runwayDirections(loadScenario(ID).airfield).find((x) => x.name === runway)!
   const conditions = { wind: { fromDeg: Math.round(deg), kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
@@ -40,16 +40,16 @@ describe('the helicopter', () => {
 
   it('says where it comes from, then that it is parked', () => {
     // The apron of Kobuleti is on the south side.
-    expect(helicopterCalls(flight('07')).map((x) => x.text)).toEqual(['Kobuleti, Blade 1, un Huey au sud, arrivée directe parking.', 'Kobuleti, Blade 1, posé parking.'])
+    expect(helicopterCalls(flight('07')).map((x) => x.text)).toEqual(['Kobuleti, Blade, un Huey au sud, arrivée directe parking.', 'Kobuleti, Blade, posé parking.'])
     const all = offs.map((offDeg) => helicopterCalls(flight('07', { offDeg }))[0]!.text)
     expect(new Set(all).size).toBeGreaterThan(1)
   })
 
   it('has no place in the circuit, and changes no message of the pilot', () => {
     const s = flight('07', {}, { others: bengal })
-    const words = (x: typeof s) => flyLiveOn(x, startLive(x)).log.filter((l) => l.callsign !== 'Blade 1').map((l) => l.text)
-    expect(othersAt(s, 60).map((x) => x.callsign)).toEqual(['Bengal 1', 'Blade 1'])
-    expect(lappingAt(s, 60).map((x) => x.callsign)).toEqual(['Bengal 1'])
+    const words = (x: typeof s) => flyLiveOn(x, startLive(x)).log.filter((l) => l.callsign !== 'Blade').map((l) => l.text)
+    expect(othersAt(s, 60).map((x) => x.callsign)).toEqual(['Bengal', 'Blade'])
+    expect(lappingAt(s, 60).map((x) => x.callsign)).toEqual(['Bengal'])
     expect(words(s)).toEqual(words({ ...s, helicopter: undefined }))
   })
 
@@ -69,7 +69,7 @@ describe('the helicopter', () => {
         }
       })
       expect(end.faults).toEqual([])
-      expect(end.log.filter((l) => l.callsign === 'Blade 1')).toHaveLength(2)
+      expect(end.log.filter((l) => l.callsign === 'Blade')).toHaveLength(2)
     }
   }, 60_000)
 
@@ -82,9 +82,9 @@ describe('the helicopter', () => {
     const comes = seeds.map((x) => draw(x, 'any')).filter((x) => x.helicopter)
     expect(comes.length).toBeGreaterThan(30)
     expect(comes.length).toBeLessThan(90)
-    for (const { helicopter } of comes) expect(helicopter!.callsign.short).toBe('Blade 1')
+    for (const { helicopter } of comes) expect(helicopter!.callsign.short).toBe('Blade')
     expect(seeds.some((x) => draw(x, 'none').helicopter)).toBe(false)
     // No aeroplane has its name.
-    for (const x of seeds.map((x) => draw(x, 'any'))) expect([...x.others.map((o) => o.callsign.short), x.slips?.visitor?.callsign.short, x.callsign.short]).not.toContain('Blade 1')
+    for (const x of seeds.map((x) => draw(x, 'any'))) expect([...x.others.map((o) => o.callsign.short), x.slips?.visitor?.callsign.short, x.callsign.short]).not.toContain('Blade')
   })
 })

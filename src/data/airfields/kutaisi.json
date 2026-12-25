@@ -22,6 +22,6 @@
     "25": { "value": { "side": "left" }, "ref": { "source": "sera", "where": "SERA.3225 c) : virages à gauche, sauf instruction contraire", "match": "exact", "note": "L'AIP de Kutaisi n'indique pas d'autre sens." } }
   },
   "patternHeightFt": { "value": 1000, "ref": { "source": "dgac-is-2022-02", "where": "Vent arrière à 1 000 ft, sauf mention particulière", "match": "exact" } },
-  "downwindSpacingM": { "value": 1500, "ref": { "source": "afh", "where": "Vent arrière à 1/2 à 1 mile de la piste", "match": "adapted", "note": "1 500 m, soit 0,8 NM : dans la fourchette." } },
+  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "3 NM, comme à Kobuleti : valeur proposée pour l'A-10C. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, avec 10 % de marge." } },
   "map": "kutaisi"
 }

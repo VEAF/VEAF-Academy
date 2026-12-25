@@ -4,15 +4,18 @@ import type { ApproachChart } from '../exercise/chart'
 import type { Scenario } from '../exercise/scenario'
 import { NM_TO_M, type Point } from '../sim/geo'
 import { format, ui } from '../ui'
+import type { ChartMap } from './chartView'
 import { fitting, type Box, type Label } from './labels'
 
 /** The approach chart of the airfield, under the circuit and the aircraft. All of it is drawn from the data. */
 const props = defineProps<{
   scenario: Scenario
   chart: ApproachChart
-  view: { scale: number; px: (p: Point) => Point }
+  view: ChartMap
   size: { width: number; height: number }
-  path: (points: Point[]) => string
+  /** The part of a line on screen, as an SVG path. `dash`: the length of its pattern. */
+  line: (points: Point[], dash?: number) => string
+  outline: (points: Point[], dash?: number) => string
   toPoint: (place: [number, number]) => Point
   /** Where the chart already has something written. */
   taken: Box[]
@@ -46,7 +49,7 @@ const zoneNames = computed((): Label[] => {
 
 const labels = computed(() => {
   const { chart } = props
-  const points = chart.points.map((p): Label => ({ text: p.name, ...at(p, 16), kind: 'zone' }))
+  const points = chart.points.map((p): Label => ({ text: p.said === p.name ? p.name : `${p.said} (${p.name})`, ...at(p, 16), kind: 'zone' }))
   const zone = zoneNames.value.find((x) => fitting([...points, x], props.size, props.taken).includes(x))
   const courses = [...chart.entries.map((x) => ({ ...x, kind: 'zone' })), ...chart.exits.map((x) => ({ ...x, kind: 'exit' }))]
   const names = (small: boolean) =>
@@ -74,15 +77,15 @@ const labels = computed(() => {
 
 <template>
   <g stroke-linejoin="round">
-    <path v-for="(x, i) in roads" :key="`r${i}`" :d="path(x)" class="fill-none stroke-road" stroke-width="2" />
-    <path v-for="(x, i) in powerLines" :key="`p${i}`" :d="path(x)" class="fill-none stroke-bad" stroke-width="1" stroke-opacity="0.55" stroke-dasharray="10 3 2 3" />
+    <path v-for="(x, i) in roads" :key="`r${i}`" :d="line(x)" class="fill-none stroke-road" stroke-width="2" />
+    <path v-for="(x, i) in powerLines" :key="`p${i}`" :d="line(x, 18)" class="fill-none stroke-bad" stroke-width="1" stroke-opacity="0.55" stroke-dasharray="10 3 2 3" />
     <rect v-for="(p, i) in shownTowns" :key="`t${i}`" :x="at(p).x - 3" :y="at(p).y - 3" width="6" height="6" class="fill-town stroke-ink-soft" />
     <path v-for="(p, i) in shownSummits" :key="`s${i}`" :transform="`translate(${at(p).x} ${at(p).y})`" d="M0 -4 L4 3 L-4 3 Z" class="fill-ink-soft" />
 
-    <path v-for="(x, i) in chart.exits" :key="`x${i}`" :d="path(x.points)" class="fill-none stroke-exit" stroke-width="2" stroke-dasharray="8 5" />
-    <path v-for="(x, i) in chart.entries" :key="`e${i}`" :d="path(x.points)" class="fill-none stroke-zone" stroke-width="1.5" />
-    <path :d="`${path(chart.zone)}Z`" class="fill-none stroke-zone" stroke-width="8" stroke-opacity="0.2" />
-    <path :d="`${path(chart.zone)}Z`" class="fill-none stroke-zone" stroke-width="2" />
+    <path v-for="(x, i) in chart.exits" :key="`x${i}`" :d="line(x.points, 13)" class="fill-none stroke-exit" stroke-width="2" stroke-dasharray="8 5" />
+    <path v-for="(x, i) in chart.entries" :key="`e${i}`" :d="line(x.points)" class="fill-none stroke-zone" stroke-width="1.5" />
+    <path :d="outline(chart.zone)" class="fill-none stroke-zone" stroke-width="8" stroke-opacity="0.2" />
+    <path :d="outline(chart.zone)" class="fill-none stroke-zone" stroke-width="2" />
     <path
       v-for="p in [...chart.points, ...chart.initials]" :key="p.name" :transform="`translate(${at(p).x} ${at(p).y})`"
       d="M0 -8 L7 5 L-7 5 Z" class="fill-zone stroke-white" stroke-width="1"

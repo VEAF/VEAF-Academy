@@ -7,7 +7,7 @@ import * as engine from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
-import { knowsRunway, stepAfter, stepBack } from '../exercise/route'
+import { hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
@@ -26,7 +26,6 @@ import WeatherMessage from './WeatherMessage.vue'
 
 const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose' }>()
 const emit = defineEmits<{ again: []; home: [] }>()
-const speed = defineModel<number>('speed', { required: true })
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
@@ -75,16 +74,20 @@ const composing = computed(() => draft.value !== undefined && !draft.value.messa
 /** Practice only: the button or the key is being held. */
 const fast = ref<engine.FastSpeed>()
 const slowDown = () => (fast.value = undefined)
+/** Practice only: nothing moves and nobody talks. The pilot may read, and prepare their sentence. */
+const paused = ref(false)
 /** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
 const speeding = computed(() => fast.value !== undefined && !session.value.slip)
 const rate = computed(() =>
-  engine.timeRate(props.exam ? 1 : speed.value, {
-    composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: Boolean(session.value.onAir),
+  engine.timeRate({
+    paused: paused.value, composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: Boolean(session.value.onAir),
   }),
 )
 let frame = 0
 let last = 0
 let owed = 0
+/** For the aircraft to move between two steps. */
+const sinceStep = () => owed
 function onFrame(now: number) {
   if (shown.value === undefined && session.value.phase === 'flying') {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
@@ -127,7 +130,8 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Changes when the exercise jumps to another moment: what was on air there is heard again. */
 const jumps = ref(0)
 let hearing = 0
-watch([() => (shown.value === undefined ? session.value.onAir : undefined), jumps], async ([said]) => {
+// After a pause, or a look at the past, the sentence is heard again from its beginning.
+watch([() => (shown.value === undefined && !paused.value ? session.value.onAir : undefined), jumps], async ([said]) => {
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
@@ -138,7 +142,7 @@ watch([() => (shown.value === undefined ? session.value.onAir : undefined), jump
   if (mine === hearing) session.value = engine.lineOver(s, session.value)
 })
 function listen(said: engine.Transmission) {
-  if (shown.value !== undefined || !session.value.onAir) void player.play([heardAs(said)])
+  if (shown.value !== undefined || paused.value || !session.value.onAir) void player.play([heardAs(said)])
 }
 
 // --- The pilot talks ---------------------------------------------------------------------------
@@ -207,13 +211,17 @@ function closeTalk() {
 function send(message = draft.value?.message) {
   if (!draft.value || !message || !flying.value || held.value) return
   explained.value = advice.value = undefined
+  paused.value = false
   const over = onAir.value !== undefined
   const { index, toOther } = draft.value
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
     if (!props.exam) advice.value = session.value.slip?.advice
   }
-  else if (index !== undefined) session.value = engine.speak(s, session.value, index, message)
+  else if (index !== undefined) {
+    session.value = engine.speak(s, session.value, index, message)
+    if (!props.exam && session.value.onAir?.passed) advice.value = message.advice
+  }
   if (over) return keep(message)
   closeTalk()
 }
@@ -223,11 +231,22 @@ function pressTalk() {
   else send()
 }
 // A message of the pilot or the tower, or a mistake, ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
-watch([() => session.value.onAir, composing, () => session.value.faults.length], slowDown)
-const canSpeedUp = computed(() => flying.value && !onAir.value && !composing.value)
+watch(() => session.value.onAir, (said) => said && slowDown())
+watch([composing, () => session.value.faults.length, paused], slowDown)
+const canSpeedUp = computed(() => flying.value && !composing.value && !paused.value)
 function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
-  if (canSpeedUp.value && !(event instanceof KeyboardEvent && event.repeat)) fast.value = rate
+  if (!canSpeedUp.value || (event instanceof KeyboardEvent && event.repeat)) return
+  // Its sound stops with it. Those who waited behind have a beep, as always at this speed.
+  if (session.value.onAir) {
+    session.value = engine.cutShort(s, session.value, (now) => {
+      session.value = now
+      player.beep()
+    })
+  }
+  fast.value = rate
 }
+const canPause = computed(() => !props.exam && flying.value)
+const togglePause = () => canPause.value && (paused.value = !paused.value)
 const fastKeys: Record<string, engine.FastSpeed> = { [keys.fast5]: 5, [keys.fast10]: 10 }
 /** The key held down, by its place: what it writes may change before it is released, with the shift key. */
 let heldKey: string | undefined
@@ -244,6 +263,7 @@ function onKey(event: KeyboardEvent) {
     if (composing.value && draft.value!.toOther) talkTo(false)
     else openReply()
   }
+  else if (key === keys.pause && canPause.value) togglePause()
   else if (key === keys.send && draft.value?.message) send()
   else if (fastKeys[key] && !props.exam) {
     heldKey = event.code
@@ -284,10 +304,14 @@ function jumpTo(from: history.Moment<engine.LiveSession>[], index: number) {
   explained.value = advice.value = undefined
   // Prepared for a flight that no longer exists.
   draft.value = undefined
+  paused.value = false
   jumps.value++
 }
 const retry = (fault: engine.Fault) => jumpTo(film.value, history.retryIndex(film.value, fault.backToT))
 /** While looking at the past, the sentence being prepared waits: it is still there in the present. */
+/** The mistakes of now count for the whole film: a message may be refused after it was said. */
+const everyFault = computed(() => session.value.faults)
+const marks = computed(() => history.marksOf(film.value, (x) => engine.isRefused({ faults: everyFault.value }, x)))
 const look = (index: number) => (shown.value = index === film.value.length - 1 ? undefined : index)
 /** Just before this mistake, where the pilot can take over. */
 const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
@@ -305,6 +329,8 @@ const seeReport = () => (session.value = engine.finishNow(s, session.value))
 const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
+/** Once the tower has finished its sentence. */
+const weather = computed(() => hasWeather(s, said.value.filter((x) => x !== view.value.onAir)))
 /** Everything said on the frequency. In an exam, not before the end: only the last sentence, for who cannot hear it. */
 const log = computed(() => {
   const hidden = props.exam && !over.value
@@ -325,23 +351,19 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :detours="view.detours" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam">
-      <FlownBar v-if="!exam" :film="film" :shown="shown" @look="look" @review="review" />
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference && !exam" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep">
+      <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
-      <div v-if="!exam" role="group" :aria-label="ui.speed" class="flex items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5">
-        <span>{{ ui.speed }}</span>
-        <span class="flex rounded-md border border-ink p-0.5">
-          <button
-            v-for="x in engine.SPEEDS" :key="x" type="button" :aria-pressed="speed === x" class="min-h-9 min-w-14 rounded font-bold"
-            :class="speed === x ? 'bg-ink text-white' : 'text-ink'" @click="speed = x"
-          >
-            ×{{ String(x).replace('.', ',') }}
-          </button>
-        </span>
+      <div v-if="!exam && !over" class="flex items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5" :class="paused && 'bg-magenta-pale'">
+        <!-- Always there: a reader only tells what changes in it. -->
+        <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> {{ ui.pause.hint }}</template></p>
+        <button type="button" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold disabled:opacity-40" :class="paused && 'bg-ink text-white'" :disabled="!canPause" @click="togglePause">
+          {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
+        </button>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" />
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
@@ -386,7 +408,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           </fieldset>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <MessageComposer
-            v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :rate="rate"
+            v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :paused="paused" :rate="rate"
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">

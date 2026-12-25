@@ -40,6 +40,8 @@ export interface Orbit extends Circle {
   first?: Circle & { untilT: number }
   /** Second of flight when the aircraft gets where it was going. The aircraft itself does nothing with it. */
   arriveT?: number
+  /** Second of flight when it comes down to the circuit, to be there just in time. */
+  descendT?: number
 }
 
 /** A whole turn around a place, then straight on along the track it had. */
@@ -56,25 +58,37 @@ export interface FullTurn extends Circle {
 export interface Orders {
   lateral:
     | { mode: 'track'; deg: number; turn?: 'left' | 'right' }
+    /** The nose there, whatever the wind: beside another aircraft, in the same air. */
+    | { mode: 'heading'; deg: number }
     | { mode: 'line'; axis: Axis }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
-    | { mode: 'path'; points: Point[] }
+    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** The rate of the descent on the way there. */ descentFpm?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number; /** On the ground, once stopped at the last point, the aircraft turns there to this heading. */ standDeg?: number }
     /** In the air: go there, then turn around that place. */
     | Orbit
     | FullTurn
   /** `rollout` brings the aircraft down to walking pace, `brake` does it faster; `takeoff` is full power until it flies. */
   power: 'speed' | 'takeoff' | 'rollout' | 'brake'
   speedKt: number
+  /** `rollout` and `brake` stop slowing down there. Absent: walking pace. */
+  rollKt?: number
   vertical:
-    | { mode: 'altitude'; ft: number; fpm: number }
+    /** `later`: another altitude, from that second on. */
+    | { mode: 'altitude'; ft: number; fpm: number; later?: { t: number; ft: number } }
     /** Aim for the runway, then flare and touch down. */
     | { mode: 'land' }
   flapsDeg: number
   gearDown: boolean
+  /** From 0 to 1. Absent: closed. */
+  speedBrake?: number
   /** Speed at which the pilot pulls on the stick during take-off. */
   rotateKt: number
   /** For a turn tighter than usual. Absent: the bank of the circuit. */
   bankDeg?: number
+  /**
+   * On its way to the initial point: `entry`, along the way of the chart from a reporting point; `back`, around again above
+   * the circuit; `away`, from above the airfield. The aircraft itself does nothing with it.
+   */
+  toInitial?: 'entry' | 'back' | 'away'
 }
 
 export interface FlightState extends Point {
@@ -86,6 +100,8 @@ export interface FlightState extends Point {
   verticalFpm: number
   flapsDeg: number
   gearDown: boolean
+  /** From 0 to 1. The speed does not depend on it: the pilot keeps it with the throttle. */
+  speedBrake: number
   onGround: boolean
   /** During a `FullTurn`, and after it as long as the orders stay the same: where it began, and how far it has turned. */
   turning?: Point & { sinceT: number; headingDeg: number; turnedDeg: number }
@@ -107,6 +123,9 @@ const GROUND_TURN_DEG_S = 15
 const LOOK_AHEAD_M = 15
 const TAXI_BRAKE = 0.5
 const FLAPS_DEG_S = 3
+/** How fast an aircraft changes its speed in the air, and slows down on the runway with its brakes, in knots per second. */
+export const AIR_KT_S = 1.5
+export const BRAKE_KT_S = 5
 /** The aircraft aims this far past the threshold. */
 export const TOUCHDOWN_M = 300
 const FLARE_FT = 20
@@ -172,6 +191,9 @@ export function turnRadius(speedKt: number, bankDeg: number): number {
   return (v * v) / (G * Math.tan((bankDeg * Math.PI) / 180))
 }
 
+/** Bank of a turn of this radius at this speed. */
+export const bankFor = (speedKt: number, radiusM: number): number => (Math.atan((speedKt * KT_TO_MS) ** 2 / (G * radiusM)) * 180) / Math.PI
+
 /** Where to steer, and how fast at most on the ground, to follow a path. The pilot looks `ahead` metres further. */
 function alongPath(state: Point, points: Point[], ahead = LOOK_AHEAD_M): { deg: number; maxKt: number } {
   const legs = points.slice(1).flatMap((end, i) => {
@@ -211,8 +233,8 @@ function aroundPlace(state: FlightState, { turn, first, ...last }: Omit<Orbit, '
 }
 
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
-  if (orders.lateral.mode === 'track') return orders.lateral.deg
-  if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : radius).deg
+  if (orders.lateral.mode === 'track' || orders.lateral.mode === 'heading') return orders.lateral.deg
+  if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : (orders.lateral.aheadM ?? radius)).deg
   if (orders.lateral.mode === 'orbit') return aroundPlace(state, orders.lateral)
   if (orders.lateral.mode === 'fullTurn') {
     const over = state.turning?.sinceT === orders.lateral.sinceT && !isTurning(state)
@@ -229,7 +251,7 @@ function turn(state: FlightState, orders: Orders, world: World): number {
   const v = Math.max(state.speedKt * KT_TO_MS, 1)
   const radius = v / ((rate * Math.PI) / 180)
   const track = wantedTrack(state, orders, radius)
-  const heading = state.onGround ? track : headingForTrack(track, state.speedKt, world.wind)
+  const heading = state.onGround || orders.lateral.mode === 'heading' ? track : headingForTrack(track, state.speedKt, world.wind)
   let delta = turnTo(state.headingDeg, heading)
   // A forced side only matters for a real turn: near the target, take the short way.
   if (orders.lateral.mode === 'track' && Math.abs(delta) > 20) {
@@ -242,6 +264,9 @@ function turn(state: FlightState, orders: Orders, world: World): number {
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }
   const moving = state.speedKt > 0.5
+  if (!moving && state.onGround && orders.lateral.mode === 'path' && orders.lateral.standDeg !== undefined && alongPath(state, orders.lateral.points).maxKt <= 0.5) {
+    return norm360(state.headingDeg + clamp(turnTo(state.headingDeg, orders.lateral.standDeg), -rate * STEP_S, rate * STEP_S))
+  }
   return moving ? norm360(state.headingDeg + clamp(delta, -rate * STEP_S, rate * STEP_S)) : state.headingDeg
 }
 
@@ -261,19 +286,20 @@ function nextSpeed(state: FlightState, orders: Orders, world: World): number {
       const early = state.speedKt >= orders.rotateKt && state.speedKt < world.performance.rotateKt
       return state.speedKt + dv(early ? 0.4 : 3)
     }
-    if (orders.power === 'rollout') return approach(state.speedKt, TAXI_KT, dv(3))
-    if (orders.power === 'brake') return approach(state.speedKt, TAXI_KT, dv(5))
+    if (orders.power === 'rollout') return approach(state.speedKt, orders.rollKt ?? TAXI_KT, dv(3))
+    if (orders.power === 'brake') return approach(state.speedKt, orders.rollKt ?? TAXI_KT, dv(BRAKE_KT_S))
     return approach(state.speedKt, orders.speedKt, dv(2))
   }
-  return approach(state.speedKt, orders.speedKt, dv(1.5))
+  return approach(state.speedKt, orders.speedKt, dv(AIR_KT_S))
 }
 
 function wantedVertical(state: FlightState, orders: Orders, world: World): number {
   const p = world.performance
   if (state.speedKt < stallSpeed(p, state.flapsDeg)) return -900
   if (orders.vertical.mode === 'altitude') {
-    const missing = orders.vertical.ft - state.altitudeFt
-    const limit = missing > 0 ? Math.min(orders.vertical.fpm, p.climbFpm) : orders.vertical.fpm
+    const { ft, fpm, later } = orders.vertical
+    const missing = (later && state.t >= later.t ? later.ft : ft) - state.altitudeFt
+    const limit = missing > 0 ? Math.min(fpm, p.climbFpm) : fpm
     return clamp(missing * 12, -limit, limit)
   }
   const height = state.altitudeFt - world.elevationFt
@@ -290,7 +316,7 @@ export function step(state: FlightState, orders: Orders, world: World): FlightSt
   const headingDeg = turn(state, orders, world)
   const speedKt = nextSpeed(state, orders, world)
   const flapsDeg = approach(state.flapsDeg, orders.flapsDeg, FLAPS_DEG_S * STEP_S)
-  const next: FlightState = { ...state, t: state.t + STEP_S, headingDeg, speedKt, flapsDeg, gearDown: orders.gearDown }
+  const next: FlightState = { ...state, t: state.t + STEP_S, headingDeg, speedKt, flapsDeg, gearDown: orders.gearDown, speedBrake: orders.speedBrake ?? 0 }
   if (orders.lateral.mode === 'fullTurn') {
     const { sinceT } = orders.lateral
     const { x, y } = state

@@ -38,7 +38,7 @@ export function helicopterAt(s: Scenario, t: number): FlightState | undefined {
   const speed = Math.min(v, SLOWS * left)
   return {
     ...way.place(m), t, headingDeg, altitudeFt: s.world.elevationFt + height, speedKt: speed / KT_TO_MS,
-    verticalFpm: since < cruiseS ? 0 : -(way.heightFt * speed * 60) / slowM, flapsDeg: 0, gearDown: true, onGround: left === 0,
+    verticalFpm: since < cruiseS ? 0 : -(way.heightFt * speed * 60) / slowM, flapsDeg: 0, gearDown: true, speedBrake: 0, onGround: left === 0,
   }
 }
 

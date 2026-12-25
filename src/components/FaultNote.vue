@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { lineOf, rightMessages, type Fault } from '../exercise/live'
-import { lineAt } from '../exercise/direction'
+import { closestIsBest, lineAt } from '../exercise/direction'
+import { isTurningTo } from '../exercise/events'
 import { busyWhy } from '../exercise/spacing'
 import { needlessWhy, rightReply, whySlip } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
@@ -13,9 +14,11 @@ const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }
 
 /** Absent for an answer to another aircraft. */
 const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight))
+/** How to choose, when nothing gives the runway in use. */
+const advice = computed(() => (line.value && closestIsBest(props.scenario, line.value) ? props.scenario.texts.noRunway?.value : undefined))
 const expected = computed(() => {
   const { slip, turn, flight, message } = props.fault
-  if (line.value) return rightWords(rightMessages(props.scenario, line.value, turn), props.answer ? undefined : message?.intent)
+  if (line.value) return rightWords(props.scenario, line.value, rightMessages(props.scenario, line.value, turn), props.answer ? undefined : message?.intent, advice.value !== undefined)
   return slip && rightReply(props.scenario, slip, flight).text
 })
 const expectedAs = computed(() => {
@@ -29,14 +32,16 @@ const title = computed(() => {
   const { kind, saidLate } = props.fault
   return kind === 'late' && props.answer && !saidLate ? ui.faults.forgotten : ui.faults[kind]
 })
-const reasons = computed(() => {
+const reasons = computed(() => [...mistakes.value, ...(advice.value ? [advice.value] : [])])
+const mistakes = computed(() => {
   const { kind, message, id, slip } = props.fault
   if (kind === 'over') return [ui.faults.overWhy]
   if (kind === 'needless') return [needlessWhy(props.scenario)]
   if (slip) return [format(ui.faults.heard, { text: slip.heard }), ...(message?.problems?.whys ?? []), whySlip(props.scenario, slip)]
   if (!line.value || !id) return []
   const when = props.scenario.interpolate(line.value.when)
-  if (kind === 'early') return [ui.faults.earlyWhy, when]
+  const { once } = line.value
+  if (kind === 'early') return [once && isTurningTo(props.scenario, props.scenario.exercise.steps[id.step]!, props.fault.flight) ? format(ui.faults.turningWhy, { where: once }) : ui.faults.earlyWhy, when]
   if (kind === 'late') return [ui.faults.lateWhy, when]
   if (kind === 'busy') {
     const { blocker } = props.fault

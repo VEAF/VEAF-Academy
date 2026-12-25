@@ -20,6 +20,8 @@ const props = defineProps<{
   busy: boolean
   /** Speed of time meanwhile. */
   rate: number
+  /** The time is stopped: nothing to say about its speed. */
+  paused?: boolean
 }>()
 /** `ready`: the sentence is kept, and time goes on. Nothing is said before `send`. */
 const emit = defineEmits<{ ready: [message: Message]; send: [message: Message]; close: [] }>()
@@ -51,13 +53,15 @@ function onKey(event: KeyboardEvent) {
     return emit('close')
   }
   // `code` too: on a French keyboard, a digit of the top row needs the shift key.
-  const digit = Number(/^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1] ?? 0)
+  const digit = Number(/^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? NaN)
+  // The digit 0 is the tenth one, as on the keyboard.
+  const place = digit === 0 ? 9 : digit - 1
   if (props.level === 'choose') {
-    const phrase = digit && phrases.value[digit - 1]
+    const phrase = phrases.value[place]
     if (phrase) emit('ready', phrase)
     return
   }
-  const label = digit && pool.value[digit - 1]
+  const label = pool.value[place]
   if (label) toggle(label)
   else if (key === keys.undo) chosen.value = chosen.value.slice(0, -1)
   else if (key === keys.send) send()
@@ -96,7 +100,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           v-for="(label, i) in pool" :key="label" type="button" class="tag border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
           :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
         >
-          <kbd class="digit mr-2">{{ i + 1 }}</kbd>{{ label }}
+          <kbd class="digit mr-2">{{ (i + 1) % 10 }}</kbd>{{ label }}
         </button>
       </div>
       <!-- On a phone, just above the radio button: no need to scroll to send. -->
@@ -107,7 +111,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
     </template>
     <p class="mt-2 text-sm text-ink-soft">
-      {{ format(ui.talk.slow, { rate }) }}
+      <!-- The space goes with the sentence: between two tags on their own lines, there would be none. -->
+      <template v-if="!paused">{{ format(ui.talk.slow, { rate }) + ' ' }}</template>
       <span class="max-lg:hidden">{{ withKeys(level === 'choose' ? ui.talk.keys : ui.talk.keysCompose, keys) }}</span>
     </p>
   </section>

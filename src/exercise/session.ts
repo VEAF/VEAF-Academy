@@ -2,16 +2,17 @@
  * Runs an exercise step by step. Everything here is a pure function of the session: no clock, no Vue,
  * no randomness. The interface calls `tick` as time goes by, and the other functions on a click.
  */
-import type { EventName, OrderData, PilotLine, RadioLine } from '../data/schema'
+import type { Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, firstStep, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, firstStep, insteadOf, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
 import { sentence, startState, type Scenario } from './scenario'
-import { busy, forcedIntent, giveWay } from './spacing'
+import { busy, forcedIntent, giveWay, givesUp } from './spacing'
 import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
+import { flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -49,6 +50,7 @@ interface Checkpoint {
   trail: TrailPoint[]
   log: readonly Said[]
   detours: readonly Detour[]
+  wing: readonly Wingman[]
 }
 
 export type Phase =
@@ -78,6 +80,8 @@ export interface Session extends Announced {
   log: readonly Said[]
   /** What the others do because of the pilot. */
   detours: readonly Detour[]
+  /** The wingmen of the pilot. Alone: empty. */
+  wing: readonly Wingman[]
   phase: Phase
   /** While flying: what comes next. */
   next: 'decision' | 'radio' | 'end'
@@ -85,7 +89,7 @@ export interface Session extends Announced {
   orders: Orders
   trail: TrailPoint[]
   /** Orders to give when the aircraft gets there. */
-  pending?: { at: EventName; orders: OrderData[] }
+  pending?: Later
   /** Index in the radio lines of the step: the line being worked on. */
   lineIndex: number
   /** While a mistake is shown or explained. */
@@ -101,11 +105,12 @@ const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, 
 
 /**
  * The lines of a step. The pilot chooses in the first message: a later chance to do it is only for the real
- * time. A message that asks for more time is there when the place is taken: `intent` says it.
+ * time. A message that asks for more time is there when the place is taken: `intent` says it. So are the lines
+ * that are left out: see `unless`.
  */
 export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: string | null): RadioLine[] {
   const waits = intent !== undefined && waitingIntent(s, route[stepIndex]!) === intent
-  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => x.who === 'tower' || !x.optional || waits)
+  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => (!x.unless || x.unless !== intent) && (x.who === 'tower' || !x.optional || waits))
 }
 
 export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
@@ -121,6 +126,7 @@ export function startSession(s: Scenario): Session {
     said: {},
     log: callsBefore(s).map(ofOther),
     detours: [],
+    wing: startWing(s, flight, startOrders(s)),
     phase: 'flying',
     next: 'decision',
     flight,
@@ -147,20 +153,22 @@ function settle(s: Scenario, session: Session): Session {
   if (session.phase !== 'flying') return session
   if (session.pending && reached(s, session.flight, session.orders, session.pending.at)) {
     const orders = giveOrders(s, session.flight, session.orders, session.pending.orders)
-    session = { ...session, orders, pending: undefined }
+    session = { ...session, orders, pending: session.pending.then }
   }
   const step = currentStep(s, session)
   if (session.next === 'end') {
     const over = !s.exercise.endsAt || stepBack(s, session.route[session.stepIndex]!) !== undefined || reached(s, session.flight, session.orders, s.exercise.endsAt)
-    return over ? { ...session, phase: 'finished' } : session
+    return over && wingDone(session.wing) ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
+    const instead = givesUp(s, step, session.flight, session.orders, session.detours)
+    if (instead) return settle(s, { ...session, route: insteadOf(s, session.route, instead) })
     const waits = step.waitsFor && busy(s, step.waitsFor, session.flight, session.orders, session.detours)
-    return reached(s, session.flight, session.orders, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
+    return happened(s, session, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }
   if (!step.radioAt || !textsAt(s, session.route, session.stepIndex).radio) return nextStep(s, session)
-  if (!reached(s, session.flight, session.orders, step.radioAt)) return session
+  if (!happened(s, session, step.radioAt)) return session
   // Somebody has the place: the pilot has to say that they wait. The app judges it here, as in real time.
   const forced = forcedIntent(s, step, session.flight, session.orders, session.detours)
   if (forced) session = { ...session, ...announce(session, forced, forced) }
@@ -183,10 +191,11 @@ function waitForPilot(s: Scenario, session: Session): Session {
 
 function nextStep(s: Scenario, session: Session): Session {
   const step = session.route[session.stepIndex]!
-  const after = stepAfter(s, step, session.intent)
+  const after = stepAfter(s, step, session.intent, session.route)
   if (after === undefined) return settle(s, { ...session, phase: 'flying', next: 'end' })
   return settle(s, {
     ...session,
+    orders: giveOrders(s, session.flight, session.orders, s.exercise.steps[after]!.onTheWay ?? [], session.intent),
     route: [...session.route, after],
     stepIndex: session.stepIndex + 1,
     ...announcedAfter(s, step, session),
@@ -216,7 +225,7 @@ const onItsWay = (session: Session) => session.phase === 'flying' || session.pha
 export function isMoving(s: Scenario, session: Session): boolean {
   if (onItsWay(session)) return true
   if (session.phase !== 'radio' && session.phase !== 'radioDone') return false
-  const after = stepAfter(s, session.route[session.stepIndex]!, session.intent)
+  const after = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   return !session.flight.onGround && !(next && reached(s, session.flight, session.orders, next.decideAt))
 }
@@ -225,12 +234,17 @@ export function isMoving(s: Scenario, session: Session): boolean {
 export function tick(s: Scenario, session: Session): Session {
   if (!isMoving(s, session)) return session
   const flight = fly(session.flight, session.orders, s.world)
-  const way = giveWay(s, session.detours, flight, session.orders)
+  const flown = flyWing(s, session.wing, { flight, orders: session.orders })
+  const { wing } = flown
+  const way = giveWay(s, session.detours, flight, session.orders, wing, session.route)
   const detours = way ? [...session.detours, way.detour] : session.detours
-  const said: Said[] = way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t }] : []
-  const call = nextCall(s, session.flight.t, flight, detours)
+  const said: Said[] = [
+    ...flown.says.map((x): Said => ({ ...x, who: 'other', t: flight.t })),
+    ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),
+  ]
+  const call = nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)
   const log = call || said.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : [])] : session.log
-  return settle(s, { ...session, flight, log, detours, trail: extendTrail(session.trail, session.flight, flight) })
+  return settle(s, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
 }
 
 /** Longest time between two decisions, in simulated seconds. Beyond that, the data are wrong. */
@@ -258,8 +272,8 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   if (session.phase !== 'decision') return session
   const option = currentStep(s, session).options.find((o) => o.id === optionId)
   if (!option) throw new Error(`No option ${optionId}`)
-  const { flight, trail, log, detours } = session
-  const orders = giveOrders(s, flight, session.orders, option.orders)
+  const { flight, trail, log, detours, wing } = session
+  const orders = giveOrders(s, flight, session.orders, option.orders, session.intent)
   if (option.correct) {
     return settle(s, { ...session, orders, pending: option.then, phase: 'flying', next: 'radio' })
   }
@@ -270,7 +284,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
     mistake: {
       optionId,
       untilT: flight.t + (option.showForS ?? 30),
-      resume: { flight, orders: session.orders, trail, log, detours },
+      resume: { flight, orders: session.orders, trail, log, detours, wing },
     },
     scores: countError(session, 'actionErrors'),
   }
@@ -298,8 +312,9 @@ export function messageMissed(session: Session, words?: string): Session {
 export function messagePassed(s: Scenario, session: Session, intent?: string | null, words?: string): Session {
   const line = currentLine(s, session)
   if (!line) return session
-  const said = usualIntent(line, intent === undefined ? session.intent : intent)
-  const text = words ?? withTurn(s.interpolate(sentence(lineAt(s, line, session.flight), said)), turnNow(s, line, session.flight, session.detours))
+  const here = lineAt(s, line, session.flight)
+  const said = usualIntent(here, intent === undefined ? session.intent : intent)
+  const text = words ?? withTurn(s.interpolate(sentence(here, said)), turnNow(s, line, session.flight, session.detours))
   return waitForPilot(s, {
     ...session,
     lineIndex: session.lineIndex + 1,

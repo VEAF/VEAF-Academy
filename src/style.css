@@ -70,6 +70,15 @@
   .digit {
     @apply font-mono text-sm text-ink-soft max-lg:hidden;
   }
+  /* Written on the chart, readable over any line. */
+  .chart-text {
+    fill: var(--color-ink);
+    stroke: rgb(255 255 255 / 0.9);
+    stroke-width: 4px;
+    paint-order: stroke;
+    text-anchor: middle;
+    font-size: 13px;
+  }
   /* Only the handle shows: the bar under it is drawn by the page. */
   .time-handle {
     @apply absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none bg-transparent;

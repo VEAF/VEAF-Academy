@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { knowsRunway, readsChart, seesWind, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
-import { othersAt, type Detour } from '../exercise/traffic'
+import { othersAt, type Detour, type OtherNow } from '../exercise/traffic'
+import { wingCallsign, type Wingman } from '../exercise/wingmen'
 import type { FlightState } from '../sim/flight'
 import type { Point } from '../sim/geo'
 import { ui } from '../ui'
@@ -19,13 +20,42 @@ const props = defineProps<{
   route: Route
   circuit: Point[]
   showCircuit: boolean
+  /** The pilot may see the weather. */
+  weather: boolean
   /** The approach chart is shown. */
   approach: boolean
   mistakeFrom?: number
   /** Where the others left their laps: real-time mode only. */
   detours?: readonly Detour[]
+  wing?: readonly Wingman[]
+  /** The seconds of flight that have gone by since the last step of the simulation. */
+  owed: () => number
 }>()
-const others = computed(() => othersAt(props.scenario, props.flight.t, props.detours))
+
+/** The dials follow ten times per second, as in real time. Faster, they would be drawn at each image for nothing. */
+const DIALS_MS = 100
+const onDials = shallowRef(props.flight)
+let dialsAt = 0
+let later: number | undefined
+function updateDials() {
+  clearTimeout(later)
+  later = undefined
+  dialsAt = performance.now()
+  onDials.value = props.flight
+}
+// A little less than a step in real time: none of them is skipped.
+watch(() => props.flight, () => {
+  const wait = dialsAt + 0.8 * DIALS_MS - performance.now()
+  if (wait <= 0) updateDials()
+  else later ??= window.setTimeout(updateDials, wait)
+}, { flush: 'sync' })
+onBeforeUnmount(() => clearTimeout(later))
+
+const others = computed((): (OtherNow & { label?: string })[] => [
+  ...othersAt(props.scenario, props.flight.t, props.detours),
+  // Close to each other: only the number, and nothing at all beside the leader.
+  ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, label: x.phase === 'formation' ? '' : String(x.n) })),
+])
 </script>
 
 <template>
@@ -35,14 +65,14 @@ const others = computed(() => othersAt(props.scenario, props.flight.t, props.det
       <div class="h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
         <CircuitChart
           :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom"
+          :show-circuit="showCircuit && knowsRunway(scenario, route)" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :owed="owed"
         />
       </div>
       <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
       <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
         {{ scenario.interpolate(ui.vac.from) }}
       </p>
-      <FlightInstruments :scenario="scenario" :flight="flight" />
+      <FlightInstruments :scenario="scenario" :flight="onDials" />
       <slot></slot>
     </div>
   </div>

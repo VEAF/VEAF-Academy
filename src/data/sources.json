@@ -47,6 +47,16 @@
     "title": "DCS A-10C II, manuel de vol (Eagle Dynamics), livré avec le module",
     "edition": "Version anglaise, DCS World 2.9"
   },
+  "afman-a10c": {
+    "title": "AFMAN 11-2A-10C, volume 3, A-10C Operations Procedures (US Air Force)",
+    "edition": "22 janvier 2020, certifié à jour le 6 novembre 2023",
+    "url": "https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2a-10cv3/afman11-2a-10cv3.pdf"
+  },
+  "3rd-wing-sim": {
+    "title": "Procédures d'aérodrome, circuit et arrivée, document de simulation (3rd Wing)",
+    "edition": "Consulté en décembre 2026",
+    "url": "https://server.3rd-wing.net/public/Bureau_4thMEG/Procedures_communes/procedure_circuit_aerodrome_et_arrivee.pdf"
+  },
   "veaf-a10": {
     "title": "Valeurs de circuit de l'A-10C, données par la VEAF pour VEAF-Academy",
     "edition": "23 décembre 2026, non publiées"
@@ -58,10 +68,5 @@
   "veaf": {
     "title": "Documents d'instruction de la VEAF",
     "edition": "Documents internes, non publiés"
-  },
-  "dubuque-c172": {
-    "title": "Cessna 172-SP, Private & Commercial Course (University of Dubuque)",
-    "edition": "Révision 1, 10 août 2016",
-    "url": "https://dbq.edu/media/Academics/VPAcademicAffairs/AcademicDepartments/Aviation/C172S-Private-and-Commercial-SOP.pdf"
   }
 }

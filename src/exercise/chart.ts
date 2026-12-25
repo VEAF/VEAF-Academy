@@ -5,7 +5,7 @@ export interface Named extends Point {
   name: string
 }
 
-/** A way in or out, drawn from its courses: a picture, no aircraft follows it. */
+/** A way in or out, drawn from its courses. An aircraft that comes for a break follows the way in: see `entryRoute`. */
 export interface ChartRoute {
   points: Point[]
   /** Magnetic course of the leg between the reporting point and the runway line. */
@@ -17,9 +17,9 @@ export interface ChartRoute {
 /** The approach chart of an airfield, seen from above. */
 export interface ApproachChart {
   zone: Point[]
-  /** `runways`: those an aircraft may come to from there. */
-  points: (Named & { runways: string[] })[]
-  initials: Named[]
+  /** `said`: its name on the radio. `runways`: those an aircraft may come to from there. */
+  points: (Named & { said: string; runways: string[] })[]
+  initials: (Named & { runway: string })[]
   entries: ChartRoute[]
   exits: ChartRoute[]
 }
@@ -45,7 +45,7 @@ export function approachChart(field: Airfield, place: (x: { lat: number; lon: nu
     if (!found) throw new Error(`${field.id}: no ${name} on the chart`)
     return found
   }
-  const points = reportingPoints.value.map((x) => ({ name: x.name, ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
+  const points = reportingPoints.value.map((x) => ({ name: x.name, said: x.radio ?? x.name, ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
   const marks = initials.value.map((x) => ({ name: x.name, runway: x.runway, ...place(x) }))
   return {
     zone: zone.value.corners.map(place),

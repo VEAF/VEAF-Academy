@@ -15,6 +15,8 @@ import { inCircuit, planeNames, type Scenario } from './scenario'
 import { busy, giveWay } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
+import type { Route } from './route'
+import type { Wingman } from './wingmen'
 
 /** One mistake of another aircraft. */
 export interface Slip {
@@ -103,9 +105,12 @@ const legs: Leg[] = ['downwind', 'base', 'final']
  * Not the helicopter: nobody has anything to answer to it.
  * Nobody yet: somebody who may be there.
  */
+/** One of the wingmen of the pilot. */
+const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.callsign.short
+
 export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
-  const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short)?.callsign ?? s.others[0]?.callsign.short
-  return last ?? `${planeNames.find((x) => !s.callsign.short.startsWith(`${x.short} `))!.short} 1`
+  const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short && !isMine(s, x.callsign))?.callsign ?? s.others[0]?.callsign.short
+  return last ?? planeNames.find((x) => x.short !== s.callsign.short)!.short
 }
 
 const fillReply = (s: Scenario, text: string, leg: Leg | undefined, other: string) =>
@@ -137,7 +142,7 @@ const noOf = (s: Scenario) => textsOf(s).right.runway.labels[0]!
 export function composeReply(s: Scenario, parts: string[], other = replyName(s)): Reply {
   const no = noOf(s)
   const says = everyRight.find((x) => !partsProblems(s, parts, labelsFor(s, x, other)).length)
-  // No comma in « Négatif Bengal 1 », nor in « Archer 1 sur la piste ».
+  // No comma in « Négatif Bengal », nor in « Archer sur la piste ».
   const text = parts.reduce((all, x, i) => all + (i === 0 ? '' : (parts[i - 1] === no && x === other) || parts[i - 1] === s.callsign.short ? ' ' : ', ') + x, '') + '.'
   const said = { text: text.charAt(0).toUpperCase() + text.slice(1), parts }
   // What exactly is wrong depends on the mistake of the other one: see `replyProblems`.
@@ -205,7 +210,7 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   const base = { callsign: call.callsign, t: flight.t, flight }
   const step = s.exercise.steps.find((x) => x.id === call.step)
   if (!step) return undefined
-  if (step.calls![0]!.opens === 'finalRollOut' && onRunway(s, flight)) {
+  if (step.calls![0]!.opens === 'finalLevel' && onRunway(s, flight)) {
     return { ...base, kind: 'runway', heard: call.text, ...(!staysOnRunway(pilot) && { lenient: true }) }
   }
   const drawn = s.slips.calls[call.nth % s.slips.calls.length]!
@@ -215,7 +220,6 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   if ((drawn.turn || putOff === 'turn') && call.turn?.includes(s.callsign.short) && ahead !== undefined && ahead > TIME_TO_ANSWER_M) {
     return { ...base, kind: 'turn', heard: call.text.replace(`, ${call.turn}`, ''), corrected: call.text }
   }
-  // As a whole word: the callsign has numbers too.
   const runway = new RegExp(`\\b${s.runway}\\b`)
   if ((drawn.runway || putOff === 'wrongRunway') && runway.test(call.text)) return { ...base, kind: 'wrongRunway', heard: call.text.replace(runway, s.otherRunway), corrected: call.text }
   return undefined
@@ -224,7 +228,7 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
 /** The words of a call that belongs to the step with these orders, for another aircraft. */
 function callOf(s: Scenario, callsign: string, does: (order: OrderData) => boolean, intent?: string): string {
   const step = s.exercise.steps.find((x) => x.options.some((o) => o.correct && o.orders.some(does)))!
-  const line = s.texts.steps[step.id]!.radio!.find((x) => x.who === 'pilot')!
+  const line = s.rawTexts.steps[step.id]!.radio!.find((x) => x.who === 'pilot')!
   const words = line.elements.map((e) => ('text' in e ? e.text : (e.choices.find((c) => c.intent === intent) ?? e.choices[0]!).text))
   return s.fill(withTurn(`${words.join(', ')}.`), { callsign })
 }
@@ -280,8 +284,8 @@ function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
 const LONG_CLIMB_M = 4 * NM_TO_M
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
-export function moveOthers<T extends OthersState & { orders: Orders }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
-  const way = giveWay(s, state.detours, flight, state.orders)
+export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
+  const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route)
   if (way) {
     const { detour, says } = way
     return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }

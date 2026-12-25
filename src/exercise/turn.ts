@@ -7,7 +7,7 @@
 import type { PilotLine } from '../data/schema'
 import { isTurning, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
 import { KT_TO_MS, norm360, turnTo } from '../sim/geo'
-import { inCircuit, planeNames as names, type Scenario } from './scenario'
+import { inCircuit, planeNames as names, turnsAtM, type Scenario } from './scenario'
 
 /** An aircraft, as the others name it. */
 export interface Seen {
@@ -17,6 +17,9 @@ export interface Seen {
 
 /** Higher than that above the circuit, an aircraft is not in it. */
 const ABOVE_FT = 500
+
+/** On the runway line, higher than that above the circuit, an aircraft is not on the final. */
+const INITIAL_FT = 250
 
 const CLIMBS_FPM = 300
 
@@ -39,7 +42,7 @@ export function onCrosswind(s: Scenario, flight: FlightState): boolean {
 }
 
 /** The base leg begins as far behind the threshold as the downwind leg is from the runway: see `baseTurn`. */
-const baseBehind = (s: Scenario, out: number) => Math.max(out, s.spacingM)
+const baseBehind = (s: Scenario, out: number) => turnsAtM(s, Math.max(out, s.spacingM))
 
 /** Metres to fly before the turn to the base leg, from a place on the downwind leg. */
 export function beforeBase(s: Scenario, flight: FlightState): number {
@@ -70,6 +73,8 @@ export function toGo(s: Scenario, flight: FlightState): number | undefined {
   const rest = Math.max(out, 0) + Math.min(corner, -along)
   if (leg === 3) return along < 0 && along > -2 * spacingM && out < spacingM * 1.6 ? rest : undefined
   if (leg !== 0 || Math.abs(out) > spacingM / 2 || along < -2 * spacingM) return undefined
+  // At the initial point of a break, above the circuit: nobody follows it to the runway.
+  if (flight.altitudeFt > s.patternAltitudeFt + INITIAL_FT) return undefined
   // Climbing: it is going around, and will be behind.
   if (along < 0) return flight.verticalFpm > CLIMBS_FPM ? undefined : rest
   return flight.verticalFpm < 0 && along < 2 * TOUCHDOWN_M ? 0 : undefined
@@ -111,9 +116,8 @@ export const givesTurn = (s: Scenario, line: PilotLine): boolean => (line.turn =
 export function offeredTurns(s: Scenario, line: PilotLine): string[] {
   if (!line.turn || !s.texts.turn) return []
   const there = s.others.map((x) => x.callsign.short)
-  const first = names.findIndex((x) => s.callsign.short.startsWith(`${x.short} `)) + 1
-  const absent = names.map((_, i) => `${names[(first + i) % names.length]!.short} 1`)
-    .filter((x) => !there.includes(x) && x.split(' ')[0] !== s.callsign.short.split(' ')[0])
+  const first = names.findIndex((x) => x.short === s.callsign.short) + 1
+  const absent = names.map((_, i) => names[(first + i) % names.length]!.short).filter((x) => !there.includes(x) && x !== s.callsign.short)
   const long = [...there, ...absent].slice(0, Math.max(there.length, 1) + 1).map((x) => turnText(s, 2, x))
   const short = typeof line.turn === 'object' ? line.turn.short : line.turn === 'short'
   return short ? [turnText(s, 2), ...long] : long

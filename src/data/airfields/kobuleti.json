@@ -3,6 +3,7 @@
   "name": "Kobuleti",
   "station": "Kobuleti",
   "stationSpoken": "Kobouléti",
+  "runwaysSpoken": { "value": { "25": "vingt-cinq" }, "ref": { "source": "veaf-radio", "where": "Piste 25 à Kobuleti : « vingt-cinq », et pas « deux cinq »", "match": "exact" } },
   "elevationFt": { "value": 59, "ref": { "source": "dcs-kobuleti", "where": "GND 01 : ELEV 59 ft (18 m)", "match": "exact" } },
   "magneticVariationDeg": { "value": 6, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : VAR 6° E (2010)", "match": "exact", "note": "La carte annonce la piste au 064°. L'axe relevé sur ses seuils est au 076° vrai, soit 070° avec cette déclinaison : l'écart de 6° vient sans doute du nord de la grille DCS. La déclinaison de DCS dépend aussi de la date de la mission." } },
   "towerMhz": { "value": 133.0, "ref": { "toValidate": "133,0 MHz en VHF est la fréquence de la tour, sur la carte DCS (VAD 01). La fréquence à utiliser en auto-information reste à confirmer." } },
@@ -22,7 +23,7 @@
     "25": { "value": { "side": "left" }, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : circuit tracé au sud de la piste", "match": "adapted" } }
   },
   "patternHeightFt": { "value": 1000, "ref": { "source": "veaf-a10", "where": "Hauteur du circuit : toujours 1 000 ft au-dessus du sol", "match": "exact", "note": "La carte DCS (VAD 01) écrit 1500 à côté du circuit, sans dire si c'est une altitude ou une hauteur." } },
-  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "Écartement de 3 NM, proposé pour l'exercice et à confirmer. À 200 kt et 30° d'inclinaison, un demi-tour fait environ 3 750 m de diamètre : à 3 NM, le vent traversier et la base gardent une ligne droite. Le schéma de break du cours VEAF sur le tour de piste indique 1,5 à 2 NM, pour un break et non pour ce circuit." } },
+  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "Écartement de 3 NM, proposé pour l'exercice et à confirmer. À 220 kt et 30° d'inclinaison, un demi-tour fait environ 4 500 m de diamètre : à 3 NM, le vent traversier et la base gardent une ligne droite. Le schéma de break du cours VEAF sur le tour de piste indique 1,5 à 2 NM, pour un break et non pour ce circuit." } },
   "zone": {
     "value": {
       "corners": [
@@ -38,11 +39,11 @@
   "reportingPoints": {
     "value": [
       { "name": "Black Sea", "lat": 42.01877, "lon": 41.75207 },
-      { "name": "North-East", "lat": 42.00073, "lon": 42.00155 },
-      { "name": "East", "lat": 41.90988, "lon": 42.00775 },
-      { "name": "South", "lat": 41.82358, "lon": 41.77267 }
+      { "name": "North-East", "radio": "Nord-Est", "lat": 42.00073, "lon": 42.00155 },
+      { "name": "East", "radio": "Est", "lat": 41.90988, "lon": 42.00775 },
+      { "name": "South", "radio": "Sud", "lat": 41.82358, "lon": 41.77267 }
     ],
-    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : coordonnées des CRP Black Sea, North-East, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux." }
+    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : coordonnées des CRP Black Sea, North-East, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. À la radio, un point cardinal se dit en français : « Sud » pour « South ». C'est l'usage de la VEAF, donné par David." }
   },
   "transitMaxFt": { "value": 2000, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : « ARR / DEP max. 2000 »", "match": "exact", "note": "C'est une altitude MSL, comme le plafond de la zone." } },
   "visualRoutes": {

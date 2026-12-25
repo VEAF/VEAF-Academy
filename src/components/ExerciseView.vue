@@ -4,7 +4,7 @@ import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
 import * as history from '../exercise/history'
-import { stepAt, stepBack, textsAt } from '../exercise/route'
+import { hasWeather, stepAt, stepBack, textsAt } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
@@ -44,6 +44,7 @@ const present = computed(() => {
   const { at, session: now } = film.value.at(-1)!
   return Math.max(whole.value.filter((m) => m.at <= at && m.session.stepIndex <= now.stepIndex).length - 1, 0)
 })
+const marks = computed(() => history.marksOf(whole.value.slice(0, present.value + 1), (x) => Boolean(x.refused)))
 /** What is drawn. The exercise itself is always `session`. */
 const view = computed(() => (shown.value === undefined ? session.value : whole.value[shown.value]!.session))
 watch(
@@ -66,6 +67,8 @@ const mode = useStored('radio-mode', ['choose', 'say'])
 let frame = 0
 let last = 0
 let owed = 0
+/** For the aircraft to move between two steps. */
+const sinceStep = () => owed
 function onFrame(now: number) {
   const phase = session.value.phase
   if (shown.value === undefined && engine.isMoving(s, session.value) && phase in PACE) {
@@ -74,7 +77,9 @@ function onFrame(now: number) {
     let next = session.value
     for (; owed >= STEP_S && engine.isMoving(s, next); owed -= STEP_S) next = engine.tick(s, next)
     session.value = next
-  } else owed = 0
+    // What is left when the aircraft has to stop: the picture stays where it is.
+    owed = Math.min(owed, STEP_S)
+  }
   last = now
   frame = requestAnimationFrame(onFrame)
 }
@@ -129,6 +134,7 @@ const liveSaid = computed(() => session.value.said)
 const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value, said: liveSaid.value }, liveStep.value, liveCount.value))
 /** Time goes too fast here to hear the others: their calls are there to read, and to hear on demand. */
 const log = computed(() => view.value.log)
+const weather = computed(() => hasWeather(s, log.value))
 const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
@@ -212,8 +218,8 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
-    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :mistake-from="view.mistake?.resume.trail.length">
-      <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" @look="look" />
+    <FlightDisplay :scenario="s" :flight="view.flight" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="showReference" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+      <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper">
@@ -228,7 +234,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
           ></li>
         </ol>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :told="weather" />
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">

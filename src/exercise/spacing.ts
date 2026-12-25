@@ -4,14 +4,17 @@
  * Helicopters do not count, nor does an aircraft that waits on the ground.
  */
 import type { ExerciseStep, Zone } from '../data/schema'
-import { isTurning, STEP_S, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
-import { KT_TO_MS } from '../sim/geo'
+import { groundVelocity, isTurning, STEP_S, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { fromAxis, inside, KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
-import { lead } from './events'
-import { TURN_ROOM } from './orders'
-import { inCircuit, phaseOf, type Scenario } from './scenario'
+import { crosswindM } from './crosswind'
+import { lastTurnM, lead, reached, TIGHT_ROOM_M } from './events'
+import { isComingBack, TURN_ROOM } from './orders'
+import { inCircuit, isBreaking, phaseOf, type Scenario } from './scenario'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
+import type { Route } from './route'
+import type { Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
 export type Where = 'upwind' | 'crosswind' | 'downwind' | 'base' | 'final' | 'runway'
@@ -32,12 +35,14 @@ const LEAVING_S = 10
 const ENTRY_S = 5
 /** An arrival this close to the downwind leg is on its way down: it does not wait any more. */
 const COMMITTED_S = 60
-/** From the turn to the base leg to the last turn, measured in flight: 43 to 50 seconds. */
+/** From the turn to the base leg to the last turn, measured in flight. */
 const BASE_S = 43
 /** The others look at who is on the leg this long before they turn to it. */
 const LOOK_S = 1
 /** They see an arrival from further: its wide turn ends where they are about to turn. */
-const LOOK_ARRIVAL_S = 15
+const LOOK_ARRIVAL_S = 26
+/** On the downwind leg this far past the place where the others leave the runway line, it is still coming towards their turn. */
+const BEYOND_M = 1500
 
 const whereIs = (s: Scenario, flight: FlightState): Where =>
   flight.onGround ? 'runway' : (legNow(s, flight) ?? (onCrosswind(s, flight) ? 'crosswind' : 'upwind'))
@@ -53,7 +58,7 @@ function turnLeft(s: Scenario, flight: FlightState): number {
 /** Seconds before an aircraft turns to this leg, from the one before. */
 function beforeTurn(s: Scenario, leg: SharedLeg, flight: FlightState): number {
   const here = inPlace(flight)
-  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - lead(s, here) - inCircuit(s, here).out, 0)
+  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - lead(here, s.aircraft.circuitBankDeg.value) - inCircuit(s, here).out, 0)
   return turnLeft(s, flight) + m / speedOf(flight)
 }
 
@@ -74,7 +79,46 @@ function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: 
 }
 
 /**
- * Who is about to use this place, if anybody. The runway belongs to an aircraft from its call on the base leg until
+ * From the break of the pilot, measured in flight, wind included: to the downwind leg, then the last turn, and the
+ * final. With the metres flown along the downwind leg in between, this tells where they will be, and when.
+ */
+const BREAK_S = 36
+/** From there to the runway line. */
+const LAST_TURN_S = 37
+/** Then to the touchdown: 66 seconds in a light wind, 79 seconds in 15 kt. */
+const SHORT_FINAL_S = 70
+/** The turn of another aircraft is known to that many seconds. */
+const LOOKED_S = 2
+
+/**
+ * The other one that the pilot has to let pass before they break. Their downwind leg must be free when they get
+ * there. Their last turn is a base leg and a final at once, and it is short: these must be free too, and the runway.
+ */
+function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Detour[]): OtherNow | undefined {
+  const { along } = inCircuit(s, pilot)
+  /** The pilot may call a little before the threshold: nobody must turn in front of them meanwhile. */
+  const toBreak = Math.max(-along, 0) / speedOf(pilot)
+  const join = pilot.t + toBreak + BREAK_S
+  const turn = join + (Math.max(along, 0) + lastTurnM(s)) / ((phaseOf(s, 'approach').speedKt + s.world.wind.kt) * KT_TO_MS)
+  const final = turn + LAST_TURN_S
+  return lappingAt(s, pilot.t, detours).find((x) => {
+    // Who flies a 360 for the pilot is out of the way, outside the circuit, and looks again before it goes on.
+    if (x.detour === 'delay') return false
+    /** The break may be a little shorter than that. */
+    const joins = join - LOOKED_S
+    const place = (t: number) => whereIs(s, lappingAt(s, t, detours).find((y) => y.callsign === x.callsign)?.flight ?? x.flight)
+    const now = whereIs(s, x.flight)
+    // Not on the downwind leg yet: it looks at the pilot before it turns there. Unless it has just looked. A flight has gone first for longer than that.
+    const turns = !s.wingmen && now === 'crosswind' && beforeTurn(s, 'downwind', x.flight) <= LOOK_S + LOOKED_S + toBreak
+    if (now === 'upwind' || (now === 'crosswind' && !turns)) return false
+    // It lets a flight pass before it turns to its base leg: see `goesFirst`.
+    if (s.wingmen && now === 'downwind') return place(joins) === 'downwind'
+    return ((turns || now === 'downwind') && place(joins) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + SHORT_FINAL_S) === 'runway'
+  })
+}
+
+/**
+ * Who is about to use this place, if anybody. The runway belongs to an aircraft from its turn to the base leg until
  * it is airborne. A leg belongs to who is on it. An arrival looks at who gets to the downwind leg before it.
  */
 export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Orders, detours?: readonly Detour[]): Blocker | undefined {
@@ -94,10 +138,14 @@ export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Ord
     case 'downwind':
     case 'base':
       return named(onSharedLeg(s, zone, state, detours))
+    case 'break':
+      return named(onShortCircuit(s, state, detours))
     case 'runway':
-      return named(lappingAt(s, state.t, detours).find(({ flight, lastStep }) => {
-        const last = lastStep && s.exercise.steps.find((x) => x.id === lastStep)!.calls![0]!.opens
-        return flight.onGround || last === 'baseStarted' || last === 'finalRollOut'
+      return named(lappingAt(s, state.t, detours).find(({ flight, detour }) => {
+        if (flight.onGround) return true
+        if (detour === 'goAround' || detour === 'delay') return false
+        const leg = legNow(s, flight)
+        return leg === 'base' || leg === 'final' || (leg === 'downwind' && beforeBase(s, flight) === 0)
       }))
   }
 }
@@ -114,6 +162,24 @@ export function blockerAhead(s: Scenario, { waitsFor, next }: ExerciseStep, stat
 export function forcedIntent(s: Scenario, { next }: ExerciseStep, state: FlightState, orders: Orders, detours?: readonly Detour[]): string | undefined {
   const whenBusy = typeof next === 'object' ? next.whenBusy : undefined
   return whenBusy && busy(s, whenBusy.zone, state, orders, detours) ? whenBusy.intent : undefined
+}
+
+/** Still flying along the runway, as far as the control zone allows: will the place be free by then? */
+function freeInTime(s: Scenario, zone: Zone, state: FlightState, orders: Orders, detours?: readonly Detour[]): boolean {
+  for (let inS = 0; ; inS += 2) {
+    const v = groundVelocity(state, s.world.wind)
+    const there = { ...state, x: state.x + v.x * inS, y: state.y + v.y * inS, t: state.t + inS }
+    if (!s.zone || !inside(s.zone.corners, fromAxis({ x: there.x, y: there.y, deg: s.world.runway.deg }, TIGHT_ROOM_M, 0))) return false
+    if (!busy(s, zone, there, orders, detours)) return true
+  }
+}
+
+/** The pilot has waited for this place as far as they can. The step that takes the place of this one. */
+export function givesUp(s: Scenario, { waitsFor, givesUp: instead }: ExerciseStep, state: FlightState, orders: Orders, detours?: readonly Detour[]): string | undefined {
+  if (!waitsFor || !instead) return undefined
+  // Several aircraft do not go on along the runway: the place is free, or they come back.
+  if (s.wingmen) return reached(s, state, orders, instead.flightAt) && busy(s, waitsFor, state, orders, detours) ? instead.next : undefined
+  return reached(s, state, orders, instead.at) && !freeInTime(s, waitsFor, state, orders, detours) ? instead.next : undefined
 }
 
 /** Does another aircraft keep the pilot from doing what they announce? */
@@ -134,7 +200,12 @@ export function busyWhy(s: Scenario, step: ExerciseStep, { callsign, where }: Bl
 function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState, orders: Orders, callsign: string, detours: readonly Detour[]): boolean {
   // On the ground, the pilot is gone before the other one lands, or waits for their turn.
   if (pilot.onGround) return false
-  const where = whereIs(s, pilot)
+  // From the break to the last turn, whatever the heading. Then this turn goes to the final at once.
+  if (isBreaking(s, orders)) return leg === 'downwind'
+  // Above the circuit, back to the initial point.
+  if (isComingBack(orders)) return false
+  const seen = whereIs(s, pilot)
+  const where = seen === 'downwind' && orders.lateral.mode === 'line' && orders.lateral.axis.deg === s.world.runway.deg ? 'base' : seen
   const arrives = entryTime(orders)
   if (leg === 'downwind' && arrives !== undefined && arrives > pilot.t) return arrives < pilot.t + COMMITTED_S && !firstOnDownwind(s, callsign, arrives, detours)
   if (leg === 'downwind') return where === 'downwind' && beforeTurn(s, 'base', pilot) > LOOK_S
@@ -144,11 +215,49 @@ function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState, orders: Order
 }
 
 /**
+ * The same for a wingman. The flight counts as one: nobody comes between two of its aircraft, so the downwind leg is
+ * taken until the last one leaves it, and the base leg from the moment the next one may turn there.
+ */
+function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boolean {
+  if (phase === 'straight' || phase === 'break') return true
+  // Beside the leader: the place of the leader counts.
+  if (phase === 'formation') return false
+  if (phase === 'crosswind' || phase === 'downwind') return leg === 'downwind' || beforeTurn(s, 'base', flight) <= LOOK_S
+  if (leg === 'downwind') return false
+  if (phase !== 'final') return phase === 'base'
+  return (toGo(s, flight) ?? 0) / speedOf(flight) > BASE_S + LEAVING_S
+}
+
+/** From its last turn, the runway belongs to a flight until its leader says that it is free. */
+function holdsRunway(s: Scenario, leader: FlightState, wing: readonly Wingman[], route: Route): boolean {
+  if (!wing.length || saidClear(s, route)) return false
+  const where = leader.onGround ? 'runway' : whereIs(s, leader)
+  return where === 'base' || where === 'final' || where === 'runway' || wing.some((x) => x.lands)
+}
+
+/**
+ * Once a flight has reached its initial point, whoever is not on the base leg yet lets it pass, until its leader says that
+ * the runway is free. The same for a pilot alone who comes back there: nobody goes around twice for the same aircraft.
+ */
+function goesFirst(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): boolean {
+  // Step by step, the route already has the next step while the aircraft is still on its way there.
+  const times = route.filter((x, i) => s.exercise.steps[x]!.decideAt === 'initial' && (i < route.length - 1 || reached(s, leader, orders, 'initial'))).length
+  if (!wing.length) return times > 1 && !leader.onGround
+  return times > 0 && !saidClear(s, route)
+}
+const saidClear = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => s.exercise.steps[x]!.radioAt === 'flightClear')
+
+/** An arrival that has not passed yet the place where the others turn to the downwind leg. */
+const isComing = (s: Scenario, pilot: FlightState, orders: Orders): boolean =>
+  entryTime(orders) !== undefined || (legNow(s, pilot) === 'downwind' && inCircuit(s, pilot).along > crosswindM(s) + BEYOND_M)
+
+/**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
  * circuit, and looks again. Who is on a leg never waits for who is behind, so nobody waits for ever.
  */
-export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders): { detour: Detour; says?: string } | undefined {
+export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = []): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
+  const first = goesFirst(s, pilot, orders, wing, route)
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {
     const delays = detour === 'delay'
     let before: Detour['before']
@@ -156,14 +265,14 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
       if (flight.turning && !isTurning(flight)) ({ before } = detours.findLast((x) => x.callsign === callsign && x.t <= t)!)
     } else {
       const { film, start } = courseAt(s, callsign, t, detours)!
-      const at = t + start + (entryTime(orders) === undefined ? LOOK_S : LOOK_ARRIVAL_S)
+      const at = t + start + (isComing(s, pilot, orders) ? LOOK_ARRIVAL_S : LOOK_S)
       film.upTo(at)
       // Once: the exercise goes on by one step at a time.
       before = film.turns.find((x) => x.t <= at && x.t > at - 1.5 * STEP_S)
     }
     if (!before) continue
     const { leg, from } = before
-    if (pilotHas(s, leg, pilot, orders, callsign, detours)) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
+    if (first || pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x)) || (leg === 'base' && holdsRunway(s, pilot, wing, route))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }
   }
   return undefined

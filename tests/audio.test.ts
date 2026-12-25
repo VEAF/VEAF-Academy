@@ -2,10 +2,13 @@ import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { allSpokenLines, CLICKS, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
 import { callsigns, exercises } from '../src/data'
+import { directions } from '../src/exercise/arrival'
+import { offeredAt } from '../src/exercise/direction'
 import { dueIntent, lineNow, lineOver, readyToTalk, reply, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
 import { replyName, replySentences, rightReply } from '../src/exercise/slips'
 import { turnNow } from '../src/exercise/traffic'
-import { everyFlight, everyRunway, loadScenario, newFlight } from '../src/exercise/scenario'
+import { everyFlight, everyRunway, loadScenario, newFlight, startState, wingmenCounts } from '../src/exercise/scenario'
+import type { PilotLine } from '../src/data/schema'
 
 /** The text of each file. Most of them serve in many flights: once is enough. */
 const wanted = new Map(Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
@@ -24,20 +27,36 @@ describe('sounds', () => {
   })
 })
 
-it('has the sentences of any flight, whatever is drawn', () => {
-  const known = new Set(wanted.keys())
+describe('the sentences of any flight, whatever is drawn', () => {
   let state = 1
   const random = () => (state = (state * 16807) % 2147483647) / 2147483647
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)]!
-  for (let i = 0; i < 60; i++) {
-    const flight = newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, callsign: { name: pick(callsigns.value.names).short, number: 1 + (i % 9) } })
-    expect(allSpokenLines(flight).filter((line) => !known.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
-  }
+  const flights = Array.from({ length: 60 }, (_, i) =>
+    newFlight('auto-information', random, { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, points: i % 3 === 0, callsign: { name: pick(callsigns.value.names).short } }))
+  // A few at a time: each one flies the other aircraft in its own weather, and that takes time on a slow machine.
+  it.each([0, 15, 30, 45])('have their sounds, from flight %i', (first) => {
+    for (const s of flights.slice(first, first + 15)) expect(allSpokenLines(s).filter((line) => !wanted.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
+  })
+})
+
+describe('the minutes to the airfield', () => {
+  it.each(wingmenCounts)('have their sounds, from every direction, with %i wingmen', (wingmen) => {
+    for (const { conditions } of everyRunway('auto-information')) for (const from of directions) {
+      const s = loadScenario('auto-information', conditions, { start: 'arrival', from, weatherKnown: true, others: [], wingmen, callsign: { name: 'Archer' } })
+      const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, startState(s))
+      const { text } = rightMessage(s, line, 'break')
+      expect(text).toContain('à 2 minutes de')
+      for (const minutes of ['1 minute', '2 minutes', '3 minutes']) {
+        const sound = soundOf(s, { who: 'pilot', text: text.replace('2 minutes', minutes) })
+        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(wanted.has(soundFile(part, true)), part.text).toBe(true)
+      }
+    }
+  })
 })
 
 /** What the interface plays, in flights where the others make mistakes, and where the pilot answers them well or badly. */
 it('has the sound of every sentence really said in flight', () => {
-  const callsign = (name: string) => ({ short: `${name} 1`, spoken: name })
+  const callsign = (name: string) => ({ short: `${name}`, spoken: name })
   const said = new Map<string, string[]>()
   for (const weather of everyRunway('auto-information')) for (const start of ['parking', 'arrival'] as const) {
     for (const when of ['takeoff', 'landing', 'holding', 'laps'] as const) for (const answers of ['right', 'wrong', 'none'] as const) {
@@ -45,7 +64,7 @@ it('has the sound of every sentence really said in flight', () => {
       const s = loadScenario('auto-information', weather.conditions, {
         start, from: 'south', weatherKnown: true, others: when === 'laps' || when === 'holding' ? [{ callsign: callsign('Bengal'), before: { call: 2, s: { right: 15, wrong: 60, none: 100 }[answers] } }] : [],
         slips: { calls: [{ runway: false, turn: true }, { runway: true, turn: false }, { runway: false, turn: false }], ...(when !== 'laps' && { visitor: { callsign: callsign('Nitro'), when } }) },
-        helicopter: { callsign: callsign('Blade'), t: 30, offDeg: 0 }, callsign: { name: 'Archer', number: 2 },
+        helicopter: { callsign: callsign('Blade'), t: 30, offDeg: 0 }, callsign: { name: 'Archer' },
       })
       let touches = 0
       let x = startLive(s)
@@ -66,7 +85,7 @@ it('has the sound of every sentence really said in flight', () => {
   }
   const all = [...said.keys()]
   // The kinds of sentences that this test is for.
-  for (const kind of [/^other: .*numéro 2 derrière Archer 2/, /^pilot: .*numéro 2 derrière Bengal 1/, /^other: Correction/, /^other: .*je remets les gaz/, /^pilot: Négatif \w+ 1, Archer 2/, /^other: .*un Huey au/, /^other: .*360 de retardement/, /^pilot: .*360 de retardement/]) {
+  for (const kind of [/^other: .*numéro 2 derrière Archer/, /^pilot: .*numéro 2 derrière Bengal/, /^other: Correction/, /^other: .*je remets les gaz/, /^pilot: Négatif \w+, Archer/, /^other: .*un Huey au/, /^other: .*360 de retardement/, /^pilot: .*360 de retardement/]) {
     expect(all.some((x) => kind.test(x)), String(kind)).toBe(true)
   }
   expect([...said].filter(([, missing]) => missing.length)).toEqual([])
@@ -74,40 +93,45 @@ it('has the sound of every sentence really said in flight', () => {
 
 it('says runways and directions digit by digit, also at the start of a sentence', () => {
   const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)
-  expect(spoken).toContain("Piste zéro sept, j'atterris, Foxtrot Bravo X-ray.")
-  expect(spoken).toContain('Foxtrot Bravo X-ray, piste zéro sept, autorisé atterrissage, vent zéro sept zéro degrés, 8 nœuds.')
+  expect(spoken).toContain("Piste zéro sept, j'atterris.")
+  expect(spoken).toContain('Piste zéro sept, autorisé atterrissage, vent zéro sept zéro degrés, 8 nœuds.')
   expect(spoken.filter((text) => /piste \d/i.test(text))).toEqual([])
   expect(spoken).toContain('mille cent cinquante pieds.')
 })
 
 it('has every announcement of both runways, written for the voice', () => {
   const spoken = everyRunway('auto-information').flatMap(allSpokenLines).map((line) => line.spoken)
-  for (const runway of ['zéro sept', 'deux cinq']) {
+  for (const runway of ['zéro sept', 'vingt-cinq']) {
     expect(spoken).toContain(`Finale ${runway}, pour un toucher.`)
     expect(spoken).toContain(`Finale ${runway}, pour un complet.`)
     expect(spoken).toContain(`Finale ${runway}.`)
   }
   expect(spoken).toContain('Un A dix au parking, bonjour.')
-  expect(spoken).toContain('Vent arrière deux cinq, pour un toucher.')
+  expect(spoken).toContain('Vent arrière vingt-cinq, pour un toucher.')
+  // The use of this airfield only: elsewhere, digit by digit.
+  expect(spoken.filter((text) => /deux cinq/i.test(text))).toEqual([])
+  expect(soundOf(loadScenario('tour-de-piste'), { who: 'pilot', text: 'Piste 25.' })).toMatchObject({ spoken: 'Piste deux cinq.' })
   expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
 })
 
 describe('a callsign that the pilot chooses', () => {
   const heard = (sound: Sound) => ('parts' in sound ? sound.parts.map((x) => x.spoken) : sound.spoken)
-  const as = (name: string, number: number) => loadScenario('auto-information', undefined, { start: 'parking', weatherKnown: true, others: [], callsign: { name, number } })
-  const s = as('Bengal', 3)
+  const as = (name: string) => loadScenario('auto-information', undefined, { start: 'parking', weatherKnown: true, others: [], callsign: { name } })
+  const s = as('Bengal')
 
   it('has its own sounds, and the words around it are said in one go', () => {
-    expect(heard(soundOf(s, { who: 'pilot', text: 'Kobuleti, Bengal 3, finale 07, pour un toucher.' }))).toEqual(['Kobouléti.', 'Bengale.', 'Trois.', 'Finale zéro sept, pour un toucher.'])
-    expect(heard(soundOf(s, { who: 'pilot', text: 'Bengal 3, je décolle.' }))).toEqual(['Bengale.', 'Trois.', 'Je décolle.'])
-    expect(heard(soundOfLabels(s, ['finale 07', 'Bengal 3']))).toEqual(['Finale zéro sept.', 'Bengale.', 'Trois.'])
+    expect(heard(soundOf(s, { who: 'pilot', text: 'Kobuleti, Bengal, finale 07, pour un toucher.' }))).toEqual(['Kobouléti.', 'Bengale.', 'Finale zéro sept, pour un toucher.'])
+    expect(heard(soundOf(s, { who: 'pilot', text: 'Bengal, je décolle.' }))).toEqual(['Bengale.', 'Je décolle.'])
+    expect(heard(soundOfLabels(s, ['finale 07', 'Bengal']))).toEqual(['Finale zéro sept.', 'Bengale.'])
   })
   it('leaves the other sentences whole', () => {
     expect(heard(soundOf(s, { who: 'pilot', text: 'Kobuleti, un A-10 au parking, bonjour.' }))).toBe('Kobouléti, un A dix au parking, bonjour.')
-    expect(heard(soundOf(loadScenario('tour-de-piste'), { who: 'pilot', text: "Piste 07, j'atterris, F-BX." }))).toBe("Piste zéro sept, j'atterris, Foxtrot Bravo X-ray.")
   })
-  it('adds no other sound: each one needs the same files', () => {
-    const files = (x: typeof s) => new Set(allSpokenLines(x).map((line) => soundFile(line, true)))
-    expect(files(s)).toEqual(files(as('Ninja', 9)))
+  it('is said by the tower too', () => {
+    expect(heard(soundOf(loadScenario('tour-de-piste', undefined, { start: 'parking', weatherKnown: true, others: [], callsign: { name: 'Bengal' } }), { who: 'tower', text: 'Bengal, rappelez finale piste 07.' }))).toEqual(['Bengale.', 'Rappelez finale piste zéro sept.'])
+  })
+  it.each(['auto-information', 'tour-de-piste'])('adds no other sound: each one needs the same files (%s)', (id) => {
+    const files = (name: string) => new Set(allSpokenLines(loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], callsign: { name } })).map((line) => soundFile(line, true)))
+    expect(files('Bengal')).toEqual(files('Ninja'))
   })
 })

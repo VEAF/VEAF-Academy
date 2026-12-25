@@ -1,5 +1,4 @@
 {
-  "exercise": "Quel exercice ?",
   "start": "Commencer",
   "changeMode": "Changer de mode",
   "changeModeShort": "Modes",
@@ -12,15 +11,24 @@
     "liveHint": "L'avion fait le tour seul et ne s'arrête jamais. Vous ne vous occupez que de la radio : à vous de savoir quand parler et quoi dire."
   },
   "flight": {
-    "start": "D'où partez-vous ?",
+    "title": "Votre vol",
+    "start": "Position initiale",
     "starts": {
-      "parking": "Du parking",
-      "parkingHint": "Roulage, décollage, puis le circuit. Vous pouvez aussi quitter la zone et revenir.",
+      "parking": "Au sol",
+      "parkingHint": "Décollage, puis tour de piste.",
       "arrival": "En arrivée",
-      "arrivalHint": "Vous êtes en l'air, à 15 NM. À vous de choisir comment rejoindre le circuit."
+      "arrivalHint": "Vous êtes en l'air, loin du terrain. À vous de choisir comment rejoindre le circuit."
     },
+    "field": "Terrain",
+    "fields": { "free": "Non contrôlé", "controlled": "Contrôlé" },
+    "soon": "Bientôt.",
     "from": "Vous arrivez",
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
+    "points": "Par les points de report",
+    "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de la carte VAC, à l'altitude qu'elle autorise. À vous de trouver ceux de la piste en service.",
+    "wingmen": "Vos ailiers",
+    "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
+    "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
     "traffic": "Autres avions",
     "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" }
   },
@@ -62,11 +70,11 @@
     "keys": "Au clavier : un chiffre pour choisir, {close} pour fermer.",
     "keysCompose": "Au clavier : un chiffre pour poser, {undo} pour retirer, {send} pour envoyer, {close} pour fermer."
   },
-  "speed": "Vitesse du temps",
+  "pause": { "pause": "Pause", "resume": "Reprendre", "key": "touche {pause}", "on": "En pause : tout est arrêté.", "hint": "Vous pouvez lire la carte et le journal, et préparer votre phrase. L'envoyer fait repartir le temps." },
   "fast": {
     "button": "Accélérer à ×{rate}",
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
-    "hint": "Maintenez pour passer le temps à ×{rate}. Quand un autre avion parle, vous entendez un bip, et son message est dans le journal radio."
+    "hint": "Maintenez pour passer le temps à ×{rate}. Le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio."
   },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",
@@ -84,6 +92,7 @@
     "heard": "Vous avez entendu : « {text} »",
     "overWhy": "Deux voix en même temps : personne ne comprend. Attendez la fin du message, puis passez le vôtre.",
     "earlyWhy": "Le message est bon, mais ce n'est pas le moment.",
+    "turningWhy": "Vous virez encore. Annoncez-vous une fois {where}.",
     "lateWhy": "Vous n'avez pas passé ce message à temps.",
     "stillTime": "Vous pouvez encore le passer.",
     "missing": "Il manque : {roles}.",
@@ -111,10 +120,8 @@
     "saved": "Vos réglages sont enregistrés dans ce navigateur, dès que vous les changez.",
     "back": "Retour à l'accueil",
     "callsign": "Indicatif",
-    "callsignHint": "Il sert en auto-information. À Kutaisi, le Cessna garde son immatriculation.",
+    "callsignHint": "Seul ou en patrouille, vous dites ce nom, sans numéro.",
     "name": "Patrouille",
-    "number": "Numéro",
-    "youAre": "À la radio : « {spoken} ».",
     "aircraft": "Avion",
     "onlyOne": "{aircraft}, le seul avion de cet exercice pour l'instant.",
     "chart": "Carte VAC",
@@ -132,6 +139,7 @@
       "send": "Envoyer le message",
       "fast5": "Accélérer à ×5",
       "fast10": "Accélérer à ×10",
+      "pause": "Pause, ou reprendre",
       "close": "Fermer le choix du message",
       "undo": "Retirer la dernière étiquette"
     },
@@ -166,6 +174,7 @@
   "or": "ou",
   "optional": "facultatif",
   "weather": "Météo",
+  "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
   "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
@@ -179,7 +188,8 @@
   "legs": { "upwind": "Montée initiale", "crosswind": "Vent traversier", "downwind": "Vent arrière", "base": "Base", "final": "Finale" },
   "band": {
     "speed": "Vitesse", "altitude": "Altitude", "heading": "Cap", "gear": "Train", "flaps": "Volets",
-    "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés"
+    "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés",
+    "brakes": "Aérofreins", "brakesIn": "Rentrés", "brakesOut": "Ouverts"
   },
   "warnings": {
     "stall": "Décrochage",
@@ -191,6 +201,7 @@
   "timeBar": "Le film de l'exercice",
   "flownBar": "Le film du vol",
   "reviewError": "Revoir l'erreur à {time}",
+  "marks": { "title": "Messages radio et erreurs", "error": "Erreur", "sent": "Envoyé", "received": "Reçu" },
   "lap": "Tour {n}",
   "titleOfLap": "{title} (tour {n})",
   "goToLap": "Aller au tour {n}",

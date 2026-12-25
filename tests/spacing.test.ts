@@ -9,14 +9,14 @@ import { legNow, onCrosswind } from '../src/exercise/turn'
 import type { FlightState } from '../src/sim/flight'
 
 const NM = 1852
-const MY_360 = 'Kobuleti, Archer 1, 360 de retardement en vent arrière 07.'
-const THEIR_360 = 'Kobuleti, Ninja 1, 360 de retardement en vent arrière 07.'
+const MY_360 = 'Kobuleti, Archer, 360 de retardement en vent arrière 07.'
+const THEIR_360 = 'Kobuleti, Ninja, 360 de retardement en vent arrière 07.'
 
 /** `call`, `before`: this many seconds after its call on the downwind leg, on the base leg or on the final when the flight begins. */
 function flight(call: number, before: number, { runway = '07', off = 0, kt = 8, ...more }: Partial<Flight> & { runway?: string; off?: number; kt?: number } = {}): Scenario {
   const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === runway)!
   const conditions = { wind: { fromDeg: Math.round(deg + off), kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
-  return loadScenario('auto-information', conditions, { start: 'parking', weatherKnown: true, others: [{ callsign: { short: 'Ninja 1', spoken: 'Ninja unité' }, before: { call, s: before } }], ...more })
+  return loadScenario('auto-information', conditions, { start: 'parking', weatherKnown: true, others: [{ callsign: { short: 'Ninja', spoken: 'Ninja' }, before: { call, s: before } }], ...more })
 }
 const ARRIVAL = { start: 'arrival', from: 'south' } as const
 const stepOf = (s: Scenario, x: { route: readonly number[]; stepIndex: number }) => s.exercise.steps[x.route[x.stepIndex]!]!.id
@@ -124,7 +124,7 @@ describe('one aircraft on each leg of the circuit', { timeout: 30_000 }, () => {
     expect(end.faults).toEqual([])
     // Then its call on the downwind leg, with its place.
     const after = texts(end, 'other').slice(texts(end, 'other').indexOf(THEIR_360) + 1)
-    expect(after[0]).toMatch(/^Kobuleti, Ninja 1, (360 de retardement en )?vent arrière 07/)
+    expect(after[0]).toMatch(/^Kobuleti, Ninja, (360 de retardement en )?vent arrière 07/)
   })
   it('gives the way to the aircraft of the circuit when both get to the downwind leg together', () => {
     const { s, x } = find((s) => {
@@ -164,17 +164,34 @@ describe('the end of the downwind leg', { timeout: 30_000 }, () => {
   it('explains a turn made too early: who is there, where, and why it is for the pilot to wait', () => {
     const { s, x } = tooClose()
     const end = fly(s, { careless: true, until: (y) => y.faults.length > 0 }, x)
-    expect(end.faults).toMatchObject([{ kind: 'busy', blocker: { callsign: 'Ninja 1' } }])
+    expect(end.faults).toMatchObject([{ kind: 'busy', blocker: { callsign: 'Ninja' } }])
     const { blocker, id, backToT } = end.faults[0]!
     expect(s.exercise.steps[id!.step]!.id).toBe('abeam')
     const why = busyWhy(s, s.exercise.steps[id!.step]!, blocker!)
-    expect(why).toMatch(/^Ninja 1 est (en vent arrière|en base|en finale|sur la piste), devant vous\./)
+    expect(why).toMatch(/^Ninja est (en vent arrière|en base|en finale|sur la piste), devant vous\./)
     expect(why).toContain('360 de retardement')
     expect(backToT).toBeLessThan(end.flight.t)
   })
+  it('is a mistake for a pilot who never talks too', () => {
+    const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === '07')!
+    let seen = 0
+    for (const call of [0, 1, 2]) {
+      const s = loadScenario('auto-information', { wind: { fromDeg: Math.round(deg), kt: 13 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { ...ARRIVAL, weatherKnown: true, others: flight(call, 10).others })
+      let x = startLive(s)
+      let taken = false
+      while (stepOf(s, x) !== 'base') {
+        x = x.onAir ? lineOver(s, x) : tickLive(s, x)
+        if (stepOf(s, x) === 'abeam') taken = busy(s, 'base', x.flight, x.orders, x.detours)
+      }
+      const missed = x.faults.some((f) => f.kind === 'busy' && s.exercise.steps[f.id!.step]!.id === 'abeam')
+      expect(missed, `call ${call}`).toBe(taken)
+      if (missed) seen++
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
   it('refuses « base » instead of the 360, and a 360 once the turn is made', () => {
     const { s, x } = tooClose()
-    const base = sentences(s, lineNow(s, x)).find((m) => m.text === 'Kobuleti, Archer 1, base 07.')!
+    const base = sentences(s, lineNow(s, x)).find((m) => m.text === 'Kobuleti, Archer, base 07.')!
     expect(speak(s, x, x.lineIndex, base)).toMatchObject({ faults: [{}], onAir: { passed: false } })
     const free = flight(0, 10, { others: [] })
     const line = free.texts.steps.base!.radio!.find((l) => l.who === 'pilot')!

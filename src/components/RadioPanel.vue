@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { lineAt, offeredAt } from '../exercise/direction'
-import { judged, rightMessages, sentences, type Message } from '../exercise/live'
+import { closestIsBest, lineAt, offeredAt } from '../exercise/direction'
+import { judged, rightMessages, sentences, shownText, type Message } from '../exercise/live'
 import { choicesOf, usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { shuffled } from '../exercise/session'
@@ -66,7 +66,7 @@ function choose(message: Message) {
   // Its own mistake first, then the place: the others have moved since the list appeared.
   const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return emit('passed', false, intent, text)
-  tried.value = [...tried.value, { text, why, expected: rightWords(rights.value, intent) }]
+  tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, intent, closestIsBest(props.scenario, here.value)) }]
   emit('missed', text)
 }
 </script>
@@ -92,13 +92,13 @@ function choose(message: Message) {
       <div v-else aria-live="polite">
         <template v-for="(r, i) in rights" :key="r.text">
           <p v-if="i" class="mb-1">{{ ui.or }}</p>
-          <p class="border-l-4 border-magenta bg-magenta-pale px-3 py-2 text-lg">{{ r.text }}</p>
+          <p class="border-l-4 border-magenta bg-magenta-pale px-3 py-2 text-lg">{{ shownText(scenario, here, r.text) }}</p>
           <button type="button" class="link mb-1 text-sm" @click="listen(r.intent)">{{ ui.listen }}</button>
         </template>
         <p class="mb-1 font-bold">{{ ui.checkList }}</p>
         <ul class="mb-4 text-sm">
           <li v-for="e in here.elements" :key="e.role" class="flex flex-wrap gap-x-2 border-b border-line py-1.5">
-            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ 'optional' in e && e.optional ? ` (${ui.optional})` : '' }}</span>
+            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ ('spare' in e && e.spare) || ('optional' in e && e.optional) ? ` (${ui.optional})` : '' }}</span>
           </li>
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>

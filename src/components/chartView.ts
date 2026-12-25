@@ -5,6 +5,12 @@ export interface View extends Point {
   scale: number
 }
 
+/** From metres to pixels. */
+export interface ChartMap {
+  scale: number
+  px: (p: Point) => Point
+}
+
 export interface Size {
   width: number
   height: number

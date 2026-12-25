@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { FlightState } from '../sim/flight'
-import { clamp, fromAxis, project, type Point } from '../sim/geo'
-import { places, type Scenario } from '../exercise/scenario'
+import { clamp, fromAxis, type Point } from '../sim/geo'
+import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
-import ApproachLayer from './ApproachLayer.vue'
+import ChartBackground from './ChartBackground.vue'
 import { boxOf, type Box } from './labels'
-import { framing, toPx, type View } from './chartView'
+import { framing, toPx, type ChartMap, type View } from './chartView'
+import { linePath } from './clip'
 import { useChartView } from './useChartView'
 import { useSize } from './useSize'
+import { useSmooth, type Moving } from './useSmooth'
 
 const props = defineProps<{
   scenario: Scenario
@@ -18,16 +20,21 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
-  /** The corners of the circuit, a rectangle: a picture, not a path to follow. */
+  /** The corners around the circuit: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
-  others: OtherNow[]
+  /** The pilot may see the weather. When they read it in a message, only the windsock is drawn. */
+  weather: boolean
+  /** `label`: written instead of the callsign. */
+  others: (OtherNow & { label?: string })[]
   /** The pilot is, or has been, above the airfield. */
   windsock: boolean
   /** The approach chart is shown. */
   approach: boolean
   /** The flight is on its way in or out: it needs the whole approach chart. */
   wide: boolean
+  /** The seconds of flight that have gone by since the last step of the simulation. */
+  owed: () => number
 }>()
 
 /** Seen from above, nose up, and its two blades. */
@@ -39,18 +46,10 @@ const { element, size } = useSize()
 const s = props.scenario
 const runway = s.world.runway
 
-/** The airfield, for an exercise that taxis: its taxiway, with the way to the runway and to the parking. */
-const field = (() => {
-  if (!s.exercise.ground) return undefined
-  const { at, exits, holdingPoint, holdingTurn, otherTurn, otherEnd, parking, parkingTurn } = places(s)
-  const { taxiwayM } = s.exercise.ground.value
-  const lines = [[holdingPoint, holdingTurn, otherTurn, otherEnd], [parkingTurn, parking], ...exits.map((x) => [at(x, 0), at(x, taxiwayM)])]
-  return { lines, parking }
-})()
 /** Faster than that, the aircraft is taking off or landing. */
 const TAXIING_KT = 40
 /** Before the take-off, the circuit would tell which runway is in use. */
-const taxiing = computed(() => field && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
+const taxiing = computed(() => s.exercise.ground && props.flight.onGround && props.flight.speedKt < TAXIING_KT)
 
 /** What serves the flight at one moment: the circuit, or all the approach chart, with the aircraft. */
 function framed(plane: Point, wide: boolean): View {
@@ -64,40 +63,10 @@ const { view: shown, onDown, onMove, onUp, onWheel, zoomIn, zoomOut, show } = us
 const overview = () => show(framed(props.flight, props.wide))
 
 /** Metres to pixels. */
-const view = computed(() => {
+const view = computed((): ChartMap => {
   const now = shown.value
   return { scale: now.scale, px: (p: Point) => toPx(now, size, p) }
 })
-
-const path = (points: Point[]) =>
-  points
-    .map((p, i) => {
-      const { x, y } = view.value.px(p)
-      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`
-    })
-    .join('')
-
-// The runway ends are around the reference point, so the map uses the same one.
-const ends = s.airfield.runway.value.ends
-const middle = { lat: (ends[0].lat + ends[1].lat) / 2, lon: (ends[0].lon + ends[1].lon) / 2 }
-const toPoints = (line: [number, number][]) => line.map(([lat, lon]) => project(lat, lon, middle.lat, middle.lon))
-const rivers = s.map.rivers.map(toPoints)
-/** The land is on the left of the coastline: close the shape far away on that side. */
-const land = (() => {
-  if (!s.map.coastline) return []
-  const coast = toPoints(s.map.coastline)
-  const first = coast[0]!
-  const last = coast.at(-1)!
-  const deg = (Math.atan2(last.x - first.x, last.y - first.y) * 180) / Math.PI
-  const far = 60_000
-  return [
-    ...coast,
-    fromAxis({ ...last, deg }, far, 0),
-    fromAxis({ ...last, deg }, far, -far),
-    fromAxis({ ...first, deg }, -far, -far),
-    fromAxis({ ...first, deg }, -far, 0),
-  ]
-})()
 
 const strip = computed(() => {
   const start = view.value.px(runway)
@@ -143,76 +112,91 @@ const taken = computed((): Box[] => [
   { x: size.width - 115, y: size.height - 20, width: 115, height: 20 },
 ])
 
-const plane = computed(() => view.value.px(props.flight))
-const flown = computed(() => (props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)))
-const mistaken = computed(() =>
-  props.mistakeFrom === undefined ? [] : [...props.trail.slice(Math.max(props.mistakeFrom - 1, 0)), props.flight],
-)
+/** Written each time the aircraft moves: apart, for the rest of the chart to stay as it is. */
+const line = (points: Point[]) => linePath(points.map(view.value.px), size)
+/** In pieces: only the last one is drawn again when the trail grows. */
+const PIECE = 40
+const flown = computed(() => {
+  const trail = props.mistakeFrom === undefined ? props.trail : props.trail.slice(0, props.mistakeFrom)
+  return Array.from({ length: Math.ceil(trail.length / PIECE) }, (_, i) => line(trail.slice(Math.max(i * PIECE - 1, 0), (i + 1) * PIECE)))
+})
+const mistaken = computed(() => (props.mistakeFrom === undefined ? '' : line(props.trail.slice(Math.max(props.mistakeFrom - 1, 0)))))
+
+// --- The aircraft: they move at each image, between two steps of the simulation --------------------
+const PILOT = 'pilot'
+const moving = computed((): Moving => ({ t: props.flight.t, poses: new Map([[PILOT, props.flight], ...props.others.map((x) => [`other ${x.callsign}`, x.flight] as const)]) }))
+/** What moves on the page, by aircraft: its place, and its icon that turns. */
+const drawn = new Map<string, HTMLElement | SVGElement>()
+const icons = new Map<string, SVGElement>()
+/** What each icon has: turning it to the same heading again would still cost. */
+const turned = new WeakMap<Element, string>()
+const keep = <T extends Element>(all: Map<string, T>, name: string) => (element: unknown) => void (element ? all.set(name, element as T) : all.delete(name))
+/** From the last point of the trail to the nose of the aircraft. */
+const tip = ref<HTMLElement>()
+const { redraw } = useSmooth(() => moving.value, props.owed, (now) => {
+  for (const [name, pose] of now) {
+    const { x, y } = view.value.px(pose)
+    drawn.get(name)?.style.setProperty('transform', `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`)
+    const icon = icons.get(name)
+    const heading = `rotate(${pose.headingDeg.toFixed(1)}deg)`
+    if (!icon || turned.get(icon) === heading) continue
+    turned.set(icon, heading)
+    icon.style.setProperty('transform', heading)
+  }
+  const last = props.trail.at(-1)
+  const pilot = now.get(PILOT)
+  if (!tip.value || !last || !pilot) return
+  const [from, to] = [view.value.px(last), view.value.px(pilot)]
+  const [dx, dy] = [to.x - from.x, to.y - from.y]
+  tip.value.style.setProperty('transform', `translate(${from.x.toFixed(2)}px, ${from.y.toFixed(2)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scaleX(${Math.hypot(dx, dy).toFixed(2)})`)
+})
+watch([view, () => props.trail], redraw, { flush: 'post' })
+
 /** The longest of these lengths that stays short on screen. */
 const RULERS = [{ m: 100, text: '100 m' }, { m: 500, text: '500 m' }, { m: 1852, text: '1 NM' }, { m: 5 * 1852, text: '5 NM' }, { m: 10 * 1852, text: '10 NM' }]
 const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90) ?? RULERS[0]!)
-/** The taxiways are drawn once they are apart from the runway. */
-const TAXIWAYS_SCALE = 0.05
 </script>
 
 <template>
-  <div ref="element" class="relative h-full w-full overflow-hidden" :class="land.length ? 'bg-sea' : 'bg-land'">
-    <svg
-      v-if="size.width" :width="size.width" :height="size.height" role="img" :aria-label="ui.chart"
-      class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
-      @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
-    >
-      <path :d="path(land)" class="fill-land stroke-[#6d9db8]" stroke-width="1.5" />
-      <path v-for="(river, i) in rivers" :key="i" :d="path(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
-
-      <ApproachLayer
-        v-if="s.chart && approach" :scenario="s" :chart="s.chart" :view="view" :size="size" :path="path"
-        :to-point="(place) => toPoints([place])[0]!" :taken="taken"
+  <div ref="element" class="relative h-full w-full overflow-hidden">
+    <template v-if="size.width">
+      <ChartBackground
+        :scenario="s" :view="view" :size="size" :circuit="showCircuit && !taxiing ? circuit : undefined" :approach="approach" :taken="taken" :strip="strip"
       />
+      <svg
+        :width="size.width" :height="size.height" role="img" :aria-label="ui.chart"
+        class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
+        @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
+      >
+        <path v-for="(d, i) in flown" :key="i" :d="d" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+        <path v-if="mistaken" :d="mistaken" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
+        <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
+        <template v-if="showsLegs">
+          <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
+        </template>
+      </svg>
 
-      <path
-        v-if="showCircuit && !taxiing" :d="`${path(circuit)}Z`" class="fill-none stroke-ink-soft"
-        stroke-width="1.5" stroke-dasharray="7 6"
-      />
+      <div ref="tip" aria-hidden="true" class="tip" :class="mistakeFrom === undefined ? 'bg-magenta' : 'bg-bad'"></div>
 
-      <template v-if="field && view.scale > TAXIWAYS_SCALE">
-        <path
-          v-for="(line, i) in field.lines" :key="i" :d="path(line)" class="fill-none stroke-[#9aa19d]"
-          :stroke-width="Math.max(25 * view.scale, 4)" stroke-linejoin="round"
-        />
-        <text v-if="view.scale > 3 * TAXIWAYS_SCALE" :x="view.px(field.parking).x" :y="view.px(field.parking).y + 30" class="chart-text">{{ ui.parking }}</text>
-      </template>
-      <line
-        :x1="strip.start.x" :y1="strip.start.y" :x2="strip.end.x" :y2="strip.end.y"
-        class="stroke-tarmac" :stroke-width="strip.width"
-      />
-      <line
-        :x1="strip.start.x" :y1="strip.start.y" :x2="strip.end.x" :y2="strip.end.y"
-        class="stroke-white" stroke-width="1.2" stroke-dasharray="8 6"
-      />
-
-      <path :d="path([...flown, ...(mistakeFrom === undefined ? [flight] : [])])" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" />
-      <path v-if="mistaken.length" :d="path(mistaken)" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
-
-      <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
-      <template v-if="showsLegs">
-        <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
-      </template>
-
-      <g v-for="{ callsign, flight: o, helicopter } in others" :key="callsign" :transform="`translate(${view.px(o).x} ${view.px(o).y})`">
-        <g :transform="`rotate(${o.headingDeg}) scale(0.8)`" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round">
-          <path :d="helicopter ? HELICOPTER : PLANE" />
-          <path v-if="helicopter" :d="BLADES" />
-        </g>
-        <text y="26" class="chart-text">{{ callsign }}</text>
-      </g>
-      <g :transform="`translate(${plane.x} ${plane.y}) rotate(${flight.headingDeg})`">
-        <path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />
-      </g>
-    </svg>
+      <!-- One small picture for each aircraft, and one for its name: moving or turning them draws nothing again. -->
+      <div v-for="{ callsign, helicopter, label } in others" :key="callsign" :ref="keep(drawn, `other ${callsign}`)" aria-hidden="true" class="aircraft">
+        <svg :ref="keep(icons, `other ${callsign}`)" width="40" height="40" viewBox="-20 -20 40 40" class="icon">
+          <g transform="scale(0.8)" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round">
+            <path :d="helicopter ? HELICOPTER : PLANE" />
+            <path v-if="helicopter" :d="BLADES" />
+          </g>
+        </svg>
+        <svg v-if="label !== ''" width="1" height="1" class="name"><text y="26" class="chart-text">{{ label ?? callsign }}</text></svg>
+      </div>
+      <div :ref="keep(drawn, PILOT)" aria-hidden="true" class="aircraft">
+        <svg :ref="keep(icons, PILOT)" width="40" height="40" viewBox="-20 -20 40 40" class="icon">
+          <path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />
+        </svg>
+      </div>
+    </template>
 
     <!-- When the pilot has to read the weather, the chart does not do it for them. -->
-    <div v-if="!s.conditions || windsock" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
+    <div v-if="s.conditions ? windsock : weather" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
       <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">
         <path
           d="M0 -9 V9 M-4 4 L0 9 L4 4" class="fill-none stroke-ink" stroke-width="2"
@@ -253,12 +237,21 @@ const TAXIWAYS_SCALE = 0.05
   line-height: 1;
 }
 .view-button:hover { background: white; }
-.chart-text {
-  fill: var(--color-ink);
-  stroke: rgb(255 255 255 / 0.9);
-  stroke-width: 4px;
-  paint-order: stroke;
-  text-anchor: middle;
-  font-size: 13px;
+.aircraft, .icon, .name, .tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.aircraft, .icon, .tip { will-change: transform; }
+/* Around its middle, which is the place of the aircraft. */
+.icon { margin: -20px 0 0 -20px; }
+.name { overflow: visible; }
+/* One pixel long: stretched up to the aircraft. */
+.tip {
+  width: 1px;
+  height: 3px;
+  margin-top: -1.5px;
+  transform-origin: 0 50%;
 }
 </style>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
-import { lineAt, MOST_CHOICES, offeredAt, unplaced } from '../src/exercise/direction'
+import { lineAt, MOST_CHOICES, mostLabels, offeredAt, unplaced } from '../src/exercise/direction'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import {
   comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, sentences, speak, startLive, tickLive, type LiveSession, type Message,
@@ -11,7 +11,7 @@ import * as steps from '../src/exercise/session'
 import { turnNow } from '../src/exercise/traffic'
 
 const nobody: Flight['others'] = []
-const ninja = [{ callsign: { short: 'Ninja 1', spoken: 'Ninja unité' }, before: { call: 0, s: 15 } }]
+const ninja = [{ callsign: { short: 'Ninja', spoken: 'Ninja' }, before: { call: 0, s: 15 } }]
 function flight(runway: string, other: Partial<Flight> = {}): Scenario {
   const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === runway)!
   const conditions = { wind: { fromDeg: Math.round(deg), kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
@@ -36,7 +36,7 @@ function flyTo(s: Scenario, like: (x: LiveSession) => boolean, plan: Record<stri
 const atExit = (s: Scenario) => flyTo(s, (x) => readyToTalk(s, x) && lineNow(s, x).elements.some((e) => e.role === 'Fréquence'))
 const over = (x: LiveSession) => x.phase === 'finished'
 const pilotLines = (s: Scenario) => Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((l): l is PilotLine => l.who === 'pilot'))
-const said = (by: string): Message => ({ text: `Kobuleti, Archer 1, je quitte la zone par ${by}, je quitte la fréquence.` })
+const said = (by: string): Message => ({ text: `Kobuleti, Archer, je quitte la zone par ${by}, je quitte la fréquence.` })
 
 describe('the way out of the zone', () => {
   it.each([['07', ['le nord-est', "l'est"]], ['25', ["l'ouest", 'le sud-ouest']]])('is where the aircraft really is, runway %s: near a limit, both directions are right', (runway, rights) => {
@@ -44,7 +44,7 @@ describe('the way out of the zone', () => {
     const x = atExit(s)
     for (const by of ['le nord', 'le nord-est', "l'est", 'le sud-est', 'le sud', 'le sud-ouest', "l'ouest", 'le nord-ouest']) {
       const whole = speak(s, x, x.lineIndex, said(by))
-      const parts = speak(s, x, x.lineIndex, compose(s, offeredAt(s, s.texts.steps['zone-exit']!.radio![0] as PilotLine, x.flight), ['Kobuleti', 'Archer 1', `je quitte la zone par ${by}`, 'je quitte la fréquence']))
+      const parts = speak(s, x, x.lineIndex, compose(s, offeredAt(s, s.texts.steps['zone-exit']!.radio![0] as PilotLine, x.flight), ['Kobuleti', 'Archer', `je quitte la zone par ${by}`, 'je quitte la fréquence']))
       for (const y of [whole, parts]) {
         expect(y.onAir!.passed, by).toBe(rights.includes(by))
         expect(y.faults.length, by).toBe(rights.includes(by) ? 0 : 1)
@@ -55,9 +55,9 @@ describe('the way out of the zone', () => {
   it('needs « je quitte la fréquence »', () => {
     const s = flight('07')
     const x = atExit(s)
-    const short = speak(s, x, x.lineIndex, { text: 'Kobuleti, Archer 1, je quitte la zone par le nord-est.' })
+    const short = speak(s, x, x.lineIndex, { text: 'Kobuleti, Archer, je quitte la zone par le nord-est.' })
     expect(short.faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('je quitte la fréquence')])
-    const parts = compose(s, lineNow(s, x), ['Kobuleti', 'Archer 1', "je quitte la zone par l'est"])
+    const parts = compose(s, lineNow(s, x), ['Kobuleti', 'Archer', "je quitte la zone par l'est"])
     expect(parts.problems!.missing).toEqual(['Fréquence'])
   })
   it('is judged when the message is sent, whenever the pilot prepared it', () => {
@@ -78,21 +78,21 @@ describe('the direction of an arrival', () => {
     expect(end.faults).toEqual([])
     const calls = end.log.filter((l) => l.text.includes('un A-10')).map((l) => l.text)
     expect(calls).toEqual([
-      'Kobuleti, Archer 1, un A-10 au nord, je rappelle en début de vent arrière 07.',
-      expect.stringMatching(/un A-10 (au nord-est|à l'est), je rappelle verticale terrain/),
+      'Kobuleti, Archer, un A-10 au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 07.',
+      expect.stringMatching(/un A-10 (au nord-est|à l'est), à \d minutes de vos installations, je rappelle verticale terrain/),
     ])
   })
   it('is refused when it is wrong, and offered in the lists', () => {
     const s = flight('25', { start: 'arrival', from: 'south' })
     const x = startLive(s)
     const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, x.flight)
-    const north = sentences(s, line).find((m) => m.text.includes('au nord, je rappelle en début de vent arrière 25'))!
+    const north = sentences(s, line).find((m) => m.text.includes('au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 25'))!
     expect(speak(s, x, x.lineIndex, north).faults).toMatchObject([{ kind: 'wrong' }])
     expect(labels(s, line)).toEqual(expect.arrayContaining(['un A-10 au sud', 'un A-10 au nord']))
   })
   it('is left out of a message that nobody said', () => {
     const s = flight('07')
-    expect(rightMessages(s, unplaced(s.texts.steps['zone-exit']!.radio![0] as PilotLine)).map((m) => m.text)).toEqual(['Kobuleti, Archer 1, je quitte la zone par …, je quitte la fréquence.'])
+    expect(rightMessages(s, unplaced(s.texts.steps['zone-exit']!.radio![0] as PilotLine)).map((m) => m.text)).toEqual(['Kobuleti, Archer, je quitte la zone par …, je quitte la fréquence.'])
   })
   it('decides of the base leg too: after a departure along the runway, both sides are as good', () => {
     for (const runway of ['07', '25']) {
@@ -166,8 +166,8 @@ describe('the lists', () => {
     ]
     for (const s of flights) for (const raw of pilotLines(s)) {
       const line = offeredAt(s, raw, startState(s))
-      for (const list of [labels(s, line), sentences(s, line).map((x) => x.text)]) {
-        expect(list.length, list.join(' | ')).toBeLessThanOrEqual(MOST_CHOICES)
+      for (const [most, list] of [[mostLabels(line), labels(s, line)], [MOST_CHOICES, sentences(s, line).map((x) => x.text)]] as const) {
+        expect(list.length, list.join(' | ')).toBeLessThanOrEqual(most)
         expect(new Set(list).size).toBe(list.length)
       }
     }
@@ -192,10 +192,12 @@ describe('the lists', () => {
       const s = flight('07', { start: 'arrival', from: 'south', ...other })
       const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, startState(s))
       const label = labels(s, line).find((x) => x.includes(way))!
-      return compose(s, line, ['Kobuleti', 'Archer 1', 'un A-10 au sud', label]).problems?.whys.join()
+      return compose(s, line, ['Kobuleti', 'Archer', 'un A-10 au sud', label]).problems?.whys.join()
     }
     expect(why({}, 'initial')).toBeUndefined()
-    expect(why({ others: ninja }, 'initial')).toContain("Il y a quelqu'un dans le circuit")
+    // The pilot breaks behind the others.
+    expect(why({ others: ninja }, 'initial')).toBeUndefined()
+    expect(why({ others: ninja }, 'en finale')).toContain("Il y a quelqu'un dans le circuit")
     expect(why({ weatherKnown: false }, 'en finale')).toContain('rien ne vous dit quelle piste')
     expect(why({ from: 'north' }, 'en base')).toContain("de l'autre côté de la piste")
   })

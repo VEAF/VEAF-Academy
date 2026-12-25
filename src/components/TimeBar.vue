@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { places, type Moment } from '../exercise/history'
+import { places, type Mark, type Moment } from '../exercise/history'
 import { format, ui } from '../ui'
+import TimeMarks from './TimeMarks.vue'
 import { useSize } from './useSize'
 
 const props = defineProps<{
@@ -12,6 +13,8 @@ const props = defineProps<{
   present: number
   /** Index of the moment being looked at, past or to come. Nothing: the present. */
   shown?: number
+  /** The messages and the mistakes up to the present: what comes next has not been said. */
+  marks: Mark[]
 }>()
 /** The place to look at, on the bar. */
 const emit = defineEmits<{ look: [place: number] }>()
@@ -39,7 +42,7 @@ const where = computed(() => places(props.film))
 const place = computed(() => where.value[props.shown ?? props.present] ?? 0)
 const reached = computed(() => stepOf(props.present))
 const current = computed(() => stepOf(props.shown ?? props.present))
-const errors = computed(() => where.value.filter((_, i) => props.film[i]!.error))
+const marks = computed(() => props.marks.map((x) => ({ ...x, at: (where.value[x.i] ?? 0) / props.steps.length })))
 /** With the arrow keys, one moment at a time: the range alone would move by less than that, and stay put. */
 function onKey(event: KeyboardEvent) {
   const move = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key]
@@ -63,15 +66,14 @@ const percent = (value: number) => `${(100 * value) / props.steps.length}%`
         {{ b.text }}
       </button>
     </div>
-    <div class="relative h-6">
+    <TimeMarks :marks="marks">
       <div class="pointer-events-none absolute inset-x-2 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-line">
         <div class="h-full rounded-full bg-ink-soft" :style="{ width: percent(where[present] ?? 0) }"></div>
-        <span v-for="x in errors" :key="x" class="absolute -top-1 h-3.5 w-1 -translate-x-1/2 rounded-sm bg-bad" :style="{ left: percent(x) }"></span>
       </div>
       <input
         type="range" min="0" :max="steps.length" step="0.01" :value="place" class="time-handle"
         :aria-label="ui.timeBar" :aria-valuetext="steps[current]?.title" @keydown="onKey" @input="emit('look', Number(($event.target as HTMLInputElement).value))"
       />
-    </div>
+    </TimeMarks>
   </div>
 </template>

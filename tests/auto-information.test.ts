@@ -11,7 +11,8 @@ import {
 } from '../src/exercise/live'
 import { liveFilm, places, record, resumeFrom, retryIndex, toTheEnd, type Moment } from '../src/exercise/history'
 import { legNow, onCrosswind } from '../src/exercise/turn'
-import { heightFt, TOUCHDOWN_M, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
+import { heightFt, TOUCHDOWN_M, trackOf, turnRadius, warnings, type FlightState, type Warning } from '../src/sim/flight'
+import { turnTo } from '../src/sim/geo'
 
 const ID = 'auto-information'
 const weather = exercises[ID]!.weather!.value
@@ -96,10 +97,10 @@ const slopeDeg = (sc: Scenario, f: FlightState) =>
   (Math.atan2(heightFt(f, sc.world) * 0.3048, TOUCHDOWN_M - inCircuit(sc, f).along) * 180) / Math.PI
 
 describe('the aircraft', () => {
-  it('never banks more than 30°, and has room for its half turn', () => {
+  it('never banks more than 30° in the slow turns, and has room for its half turn', () => {
     const { performance } = s.world
     expect(performance.bankDeg).toBeLessThanOrEqual(30)
-    expect(s.spacingM).toBeGreaterThan(2 * turnRadius(200, 30))
+    expect(s.spacingM).toBeGreaterThan(2 * turnRadius(220, 30))
   })
   // The strongest wind, on both sides, for both runways.
   const winds = runwayDirections(s.airfield).flatMap(({ name, deg }) =>
@@ -138,7 +139,7 @@ describe('the aircraft', () => {
     expect(end.scores).toEqual([])
     expect(touchdowns).toBe(2)
     expect([...warned]).toEqual([])
-    expect(speeds.abeam).toBeCloseTo(200, 0)
+    expect(speeds.abeam).toBeCloseTo(220, 0)
     expect(slopes).toHaveLength(2)
     expect(Math.min(...slopes)).toBeGreaterThan(2.3)
     expect(Math.max(...slopes)).toBeLessThan(3.7)
@@ -207,7 +208,7 @@ describe('what the pilot announces', () => {
 })
 
 const AIRBORNE = [
-  'Kobuleti, Archer 1, airborne, je reste dans le circuit.', 'Kobuleti, Archer 1, airborne, je rappelle en sortie de zone.', 'Kobuleti, Archer 1, airborne.',
+  'Kobuleti, Archer, airborne, je reste dans le circuit.', 'Kobuleti, Archer, airborne, je rappelle en sortie de zone.', 'Kobuleti, Archer, airborne.',
 ]
 
 describe('the messages', () => {
@@ -219,21 +220,22 @@ describe('the messages', () => {
       const said = script(sc).flatMap((x) => (x.who === 'pilot' ? [rightMessages(sc, x.line).map((m) => m.text)] : []))
       const r = sc.runway
       expect(said).toEqual([
-        ['Kobuleti, Archer 1, un A-10 au parking, bonjour.'],
-        [`Kobuleti, Archer 1, je roule pour la ${r}.`],
-        [`Kobuleti, Archer 1, point d'attente ${r}, je m'aligne.`],
-        [`Kobuleti, Archer 1, aligné ${r}, je décolle.`],
+        ['Kobuleti, Archer, un A-10 au parking, bonjour.'],
+        [`Kobuleti, Archer, je roule pour la ${r}.`],
+        [`Kobuleti, Archer, point d'attente ${r}, je m'aligne.`],
+        [`Kobuleti, Archer, aligné ${r}, je décolle.`],
         AIRBORNE,
         // For who said « airborne » alone.
-        ['Kobuleti, Archer 1, je reste dans le circuit.', 'Kobuleti, Archer 1, je rappelle en sortie de zone.'],
+        ['Kobuleti, Archer, je reste dans le circuit.', 'Kobuleti, Archer, je rappelle en sortie de zone.'],
         // When another aircraft has the next leg.
-        [`Kobuleti, Archer 1, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer 1, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer 1, vent arrière ${r}, pour un toucher.`],
-        [`Kobuleti, Archer 1, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer 1, base ${r}.`],
-        [`Kobuleti, Archer 1, finale ${r}, pour un complet.`, `Kobuleti, Archer 1, finale ${r}, pour un toucher.`],
-        ['Kobuleti, Archer 1, piste dégagée.'],
-        ['Kobuleti, Archer 1, je roule pour le parking.'],
+        [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
+        [`Kobuleti, Archer, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer, vent arrière ${r}, pour un toucher.`],
+        [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
+        [`Kobuleti, Archer, base ${r}.`],
+        [`Kobuleti, Archer, finale ${r}, pour un complet.`, `Kobuleti, Archer, finale ${r}, pour un toucher.`],
+        // Both in one message, or one after the other.
+        ['Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, piste dégagée, je roule pour le parking.'],
+        ['Kobuleti, Archer, je roule pour le parking.'],
       ])
     }
   })
@@ -247,9 +249,9 @@ describe('the messages', () => {
     expect(compose(s, line, [station, callsign, airborne, stay])).toEqual(rightMessages(s, line)[0])
     expect(compose(s, line, [station, callsign, airborne])).toEqual(rightMessages(s, line)[2])
     expect(compose(s, line, [station, callsign, stay]).problems?.missing).toEqual(['Position'])
-    expect(compose(s, line, [callsign, airborne]).problems?.missing).toEqual(['Terrain'])
+    expect(compose(s, line, [callsign, airborne])).toEqual({ text: 'Archer, airborne.', intent: null })
     expect(compose(s, line, [station, airborne, callsign]).problems?.order).toBe(true)
-    expect(sentences(s, line).find((x) => x.text === 'Kobuleti, Archer 1, je reste dans le circuit.')?.problems).toBeDefined()
+    expect(sentences(s, line).find((x) => x.text === 'Kobuleti, Archer, je reste dans le circuit.')?.problems).toBeDefined()
   })
   it('« airborne » alone keeps the aircraft in the circuit, after the take-off and after a touch', () => {
     let session = startLive(s)
@@ -267,7 +269,7 @@ describe('the messages', () => {
         session = speak(s, session, session.lineIndex, alone ?? rightMessage(s, line, lap === 1 ? 'touch' : 'stop'))
       }
     }
-    expect(session.log.filter((x) => x.text === 'Kobuleti, Archer 1, airborne.')).toHaveLength(2)
+    expect(session.log.filter((x) => x.text === 'Kobuleti, Archer, airborne.')).toHaveLength(2)
     expect(session.faults).toEqual([])
     expect(idsOf(s, session.route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'touch-and-go', ...LAP, 'roll-out', 'taxi-back'])
   })
@@ -331,9 +333,11 @@ describe('a call made while arriving', () => {
     expect(out(said['take-off 1']!)).toBeGreaterThan(20)
     expect(out(said['take-off 1']!)).toBeLessThan(30)
     for (const call of ['airborne 1', 'touch-and-go 1']) expect(heightFt(said[call]!, sc.world)).toBeLessThan(25)
-    const { along, out: abeam } = inCircuit(sc, said['base 1']!)
-    expect(-along).toBeLessThan(abeam)
-    expect(-along).toBeGreaterThan(abeam - 600)
+    // Out of the turn, wings almost level.
+    for (const [call, deg] of [['downwind 1', 180], ['base 1', 270], ['final 1', 0]] as const) {
+      const track = trackOf(said[call]!, sc.world.wind)
+      expect(Math.abs(turnTo(track, sc.world.runway.deg + deg * sc.circuitSign)), call).toBeLessThan(11)
+    }
     // Not before the aircraft has left the runway.
     expect(out(said['roll-out 2']!)).toBeGreaterThanOrEqual(30)
     // The orders wait for their own event.
@@ -420,7 +424,7 @@ describe('the final call', () => {
   const winds = runwayDirections(s.airfield).flatMap(({ deg }) => weather.windKt.flatMap((kt) =>
     [-weather.offRunwayDeg, 0, weather.offRunwayDeg].map((off) => ({ fromDeg: Math.round(deg + off), kt }))))
 
-  it.each(winds)('may be made as soon as the last turn ends, for 30 seconds at least: wind $fromDeg / $kt kt', (wind) => {
+  it.each(winds)('is made out of the last turn, for 30 seconds at least: wind $fromDeg / $kt kt', (wind) => {
     const sc = loadScenario(ID, { wind, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 })
     let opened: LiveSession | undefined
     let closed: LiveSession | undefined
@@ -431,10 +435,10 @@ describe('the final call', () => {
       else opened ??= x
     })
     expect(closed!.flight.t - opened!.flight.t).toBeGreaterThan(30)
-    // Rolling out of the turn, still far from the runway line. The aircraft comes down later.
-    expect(inCircuit(sc, opened!.flight).out).toBeGreaterThan(200)
+    // Almost on the runway line. The aircraft comes down later.
+    expect(inCircuit(sc, opened!.flight).out).toBeLessThan(400)
     expect(opened!.pending).toMatchObject({ at: 'descentPoint', orders: [{ do: 'land' }] })
-    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(40)
+    expect(Math.abs(((opened!.flight.headingDeg - sc.world.runway.deg + 540) % 360) - 180)).toBeLessThan(17)
   })
 })
 
@@ -533,13 +537,18 @@ describe('the ground', () => {
 })
 
 describe('mistakes', () => {
-  /** The session at the first decision of this step. */
+  const decisions = new Map<typeof s, Map<string, Session>>()
+  /** The session at the first decision of this step. One flight goes through them all. */
   function at(stepId: string, sc = s) {
-    let found: Session | undefined
-    flySteps(sc, ['touch', 'touch', 'stop', 'stop'], (x) => {
-      if (x.phase === 'decision' && idOf(sc, x) === stepId) found ??= x
-    })
-    return found!
+    let found = decisions.get(sc)
+    if (!found) {
+      const first = (found = new Map<string, Session>())
+      decisions.set(sc, first)
+      flySteps(sc, ['touch', 'touch', 'stop', 'stop'], (x) => {
+        if (x.phase === 'decision' && !first.has(idOf(sc, x))) first.set(idOf(sc, x), x)
+      })
+    }
+    return found.get(stepId)!
   }
   function mistake(stepId: string, optionId: string, sc = s) {
     const before = at(stepId, sc)

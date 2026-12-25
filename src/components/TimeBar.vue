@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { places, type Moment } from '../exercise/history'
-import { shownStep } from '../exercise/session'
 import { format, ui } from '../ui'
 
 const props = defineProps<{
   /** The whole film, up to the end of the exercise. */
-  film: Moment[]
+  film: Moment<unknown>[]
   titles: string[]
   /** Index of the present in the film. */
   present: number
@@ -16,10 +15,7 @@ const props = defineProps<{
 /** The place to look at, on the bar. */
 const emit = defineEmits<{ look: [place: number] }>()
 
-const stepOf = (index: number) => {
-  const moment = props.film[index]
-  return moment ? shownStep(moment.session) : 0
-}
+const stepOf = (index: number) => props.film[index]?.step ?? 0
 const where = computed(() => places(props.film))
 const place = computed(() => where.value[props.shown ?? props.present] ?? 0)
 const reached = computed(() => stepOf(props.present))

@@ -42,6 +42,24 @@
   .choice {
     @apply w-full rounded-md border border-line bg-paper px-4 py-3 text-left hover:border-ink hover:bg-desk;
   }
+  .btn-talk {
+    @apply min-h-12 w-full rounded-md bg-magenta px-5 py-2.5 text-lg font-bold text-white hover:bg-[#861049] disabled:cursor-default disabled:bg-ink-soft;
+  }
+  /* Held down: a long press must not select the text nor open a menu. */
+  .btn-hold {
+    @apply min-h-12 shrink-0 touch-none rounded-md border border-ink px-3 leading-tight font-bold select-none disabled:cursor-default disabled:opacity-50;
+    -webkit-touch-callout: none;
+  }
+  .option {
+    @apply mb-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-line px-3 py-2 hover:border-ink has-checked:border-ink has-checked:bg-desk;
+  }
+  /* A piece of a sentence to compose. */
+  .tag {
+    @apply inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-left;
+  }
+  .digit {
+    @apply font-mono text-sm text-ink-soft max-lg:hidden;
+  }
   /* Only the handle shows: the bar under it is drawn by the page. */
   .time-handle {
     @apply absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none bg-transparent;

@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest'
+import { indexAtTime, liveFilm, places, type Moment } from '../src/exercise/history'
+import {
+  compose, flyLiveOn, labels, lineOver, nextMessage, pilotLine, results, rightMessage, script, sentences, speak, startLive, tickLive, timeRate,
+  type LiveSession, type Message,
+} from '../src/exercise/live'
+import { flyPerfectly } from '../src/exercise/reference'
+import { loadScenario } from '../src/exercise/scenario'
+import { warnings } from '../src/sim/flight'
+
+const s = loadScenario('tour-de-piste')
+const lines = script(s)
+/** Index in the script of the nth message of the pilot in this step. */
+const messageOf = (stepId: string, nth = 0) => {
+  const step = s.exercise.steps.findIndex((x) => x.id === stepId)
+  return lines.flatMap((x, i) => (x.stepIndex === step && x.who === 'pilot' ? [i] : []))[nth]!
+}
+const right = (index: number) => rightMessage(s, pilotLine(s, index))
+const wrong = (index: number) => sentences(s, pilotLine(s, index))[1]!
+
+/** Lets time go by, each sentence lasting four seconds, until something is true or the exercise ends. */
+function wait(session: LiveSession, until: (x: LiveSession) => boolean): LiveSession {
+  while (session.phase === 'flying' && !until(session)) {
+    session = session.onAir && session.flight.t - session.onAir.t >= 4 ? lineOver(s, session) : tickLive(s, session)
+  }
+  return session
+}
+/** Flies until this message is due, everything right before it. */
+function due(index: number): LiveSession {
+  let session = startLive(s)
+  for (;;) {
+    session = wait(session, (x) => !x.onAir && x.openSinceT !== undefined)
+    if (session.lineIndex === index) return session
+    session = speak(session, session.lineIndex, right(session.lineIndex))
+  }
+}
+const kinds = (session: LiveSession) => session.faults.map((f) => f.kind)
+
+describe('a circuit without a mistake', () => {
+  const end = flyLiveOn(s, startLive(s))
+
+  it('ends on the taxiway, every message passed', () => {
+    expect(end.phase).toBe('finished')
+    expect(end.faults).toEqual([])
+    expect(results(s, end)).toHaveLength(10)
+    expect(end.log.map((x) => x.line)).toEqual(lines.map((_, i) => i))
+  })
+  it('flies the same path as the step-by-step mode', () => {
+    const track = (trail: LiveSession['trail']) => trail.at(-1)!.distance
+    expect(Math.abs(track(end.trail) - track(flyPerfectly(s).trail))).toBeLessThan(60)
+  })
+  it('never breaks a limit, and never stops once it rolls', () => {
+    let rolling = false
+    flyLiveOn(s, startLive(s), ({ flight }) => {
+      expect(warnings(flight, s.world.performance)).toEqual([])
+      if (flight.speedKt > 0) rolling = true
+      if (rolling) expect(flight.speedKt).toBeGreaterThan(0)
+    })
+  })
+  it('leaves room to answer: each exchange can end before the next one, even at the last moment', () => {
+    for (const [index, x] of lines.entries()) {
+      if (x.who !== 'pilot') continue
+      // This message at the very end of its window, the others on time.
+      let session = wait(due(index), (y) => y.late)
+      expect(session.faults).toHaveLength(1)
+      const lastT = session.flight.t - 0.5
+      session = wait(due(index), (y) => y.flight.t >= lastT)
+      session = speak(session, index, right(index))
+      expect(flyLiveOn(s, session).faults, pilotLine(s, index).cue).toEqual([])
+    }
+  })
+})
+
+describe('the windows', () => {
+  it('refuses a right message that comes too early, and still waits for it', () => {
+    const base = messageOf('base')
+    let session = wait(due(messageOf('downwind', 1)), () => true)
+    session = wait(speak(session, session.lineIndex, right(session.lineIndex)), (x) => !x.onAir)
+    expect(nextMessage(s, session)).toBe(base)
+    session = speak(session, base, right(base))
+    expect(kinds(session)).toEqual(['early'])
+    expect(session.onAir?.passed).toBe(false)
+    session = wait(session, (x) => x.openSinceT !== undefined && !x.onAir)
+    expect(session.lineIndex).toBe(base)
+    expect(session.log.at(-1)!.who).toBe('pilot')
+    expect(flyLiveOn(s, speak(session, base, right(base))).faults).toHaveLength(1)
+  })
+  it('counts a late message once, and the tower still answers it', () => {
+    const base = messageOf('base')
+    let session = wait(due(base), (x) => x.late)
+    expect(kinds(session)).toEqual(['late'])
+    session = wait(speak(session, base, right(base)), (x) => x.log.at(-1)!.who === 'tower')
+    expect(session.log.at(-1)!.line).toBe(base + 1)
+    expect(session.faults).toMatchObject([{ kind: 'late', line: base, saidLate: true }])
+  })
+  it('forgets an exchange when the aircraft reaches the next one', () => {
+    const session = wait(due(messageOf('downwind')), (x) => x.openSinceT !== undefined && x.lineIndex === messageOf('base'))
+    expect(session.phase).toBe('flying')
+    expect(session.faults).toMatchObject([{ kind: 'late', line: messageOf('downwind') }])
+    expect(session.faults[0]!.saidLate).toBeUndefined()
+    // The tower never asked for this one: nothing to blame.
+    expect(results(s, session).find((x) => x.line === messageOf('downwind', 1))!.outcome).toBe('unsaid')
+  })
+  it('gives twelve seconds to answer the tower', () => {
+    const answer = messageOf('crosswind')
+    const session = due(answer)
+    const late = wait(session, (x) => x.late)
+    expect(late.flight.t - session.flight.t).toBeCloseTo(12, 0)
+    expect(late.log.find((x) => x.t === late.faults[0]!.backToT)!.who).toBe('tower')
+  })
+  it('does not mistake a message composed for the previous exchange for the present one', () => {
+    const old = messageOf('downwind', 1)
+    let session = wait(due(old), (x) => x.lineIndex === messageOf('base'))
+    session = speak(session, old, right(old))
+    expect(session.onAir!.passed).toBe(false)
+    expect(session.faults).toMatchObject([{ kind: 'late', line: old, saidLate: true }])
+  })
+})
+
+describe('wrong messages', () => {
+  it('gets no answer, and may be said again', () => {
+    const final = messageOf('final')
+    let session = speak(due(final), final, wrong(final))
+    expect(kinds(session)).toEqual(['wrong'])
+    session = wait(session, (x) => !x.onAir)
+    expect(session.lineIndex).toBe(final)
+    session = flyLiveOn(s, speak(session, final, right(final)))
+    expect(session.phase).toBe('finished')
+    expect(kinds(session)).toEqual(['wrong'])
+  })
+  it('is counted once when the pilot does not correct it', () => {
+    const base = messageOf('base')
+    const session = wait(speak(due(base), base, wrong(base)), (x) => x.lineIndex === messageOf('final'))
+    expect(kinds(session)).toEqual(['wrong'])
+  })
+  it('waits while somebody talks', () => {
+    const session = speak(due(0), 0, right(0))
+    expect(speak(session, 0, right(0))).toBe(session)
+  })
+})
+
+describe('clearances', () => {
+  it('stops on short final without a clearance to land', () => {
+    const session = wait(due(messageOf('final')), () => false)
+    expect(session.phase).toBe('stopped')
+    expect(session.flight.onGround).toBe(false)
+    expect(session.flight.altitudeFt - s.world.elevationFt).toBeGreaterThan(150)
+    expect(s.exercise.steps[session.stepIndex]!.id).toBe('final')
+    expect(kinds(session)).toEqual(['late'])
+  })
+  it('does not stop while the tower is giving the clearance', () => {
+    const final = messageOf('final')
+    const stop = wait(due(final), () => false).flight.t
+    const session = wait(due(final), (x) => x.flight.t > stop - 1)
+    expect(flyLiveOn(s, speak(session, final, right(final))).phase).toBe('finished')
+  })
+  it('lands with a clearance that was not read back', () => {
+    const session = wait(due(messageOf('final', 1)), () => false)
+    expect(session.phase).toBe('finished')
+    expect(session.flight.onGround).toBe(true)
+  })
+  it('stays at the holding point without a clearance to take off, then stops', () => {
+    const session = wait(startLive(s), () => false)
+    expect(session.phase).toBe('stopped')
+    expect(session.flight.speedKt).toBe(0)
+    expect(session.flight.t).toBeCloseTo(120, 0)
+  })
+  it('takes off after the time to answer when the clearance was not read back', () => {
+    const answer = messageOf('take-off')
+    const session = wait(due(answer), (x) => x.late)
+    expect(session.flight.speedKt).toBeLessThan(1)
+    expect(wait(session, (x) => !x.flight.onGround).phase).toBe('flying')
+  })
+})
+
+it('leaves the whole time to answer the tower, even when the next call is already possible', () => {
+  const call = messageOf('base')
+  const answer = messageOf('base', 1)
+  // The base call, at the very end of its window.
+  let session = due(call)
+  for (let next = session; !next.late; next = tickLive(s, next)) session = next
+  session = speak(session, call, right(call))
+  session = wait(session, (x) => x.lineIndex === answer && x.openSinceT !== undefined)
+  const asked = session.flight.t
+  session = wait(session, (x) => x.flight.t >= asked + 11.5)
+  session = speak(session, nextMessage(s, session)!, right(answer))
+  expect(results(s, session).find((x) => x.line === answer)?.outcome).toBe('right')
+  // The final call is still possible afterwards.
+  session = wait(session, (x) => !x.onAir && x.openSinceT !== undefined)
+  expect(session.lineIndex).toBe(messageOf('final'))
+  expect(session.faults).toEqual([])
+})
+
+describe('composing', () => {
+  const line = pilotLine(s, messageOf('final', 1))
+  const [runway, landing, callsign, trap] = labels(s, line) as [string, string, string, string]
+
+  it('accepts the labels in order, as the whole sentence', () => {
+    expect(compose(s, line, [runway, landing, callsign])).toEqual(right(messageOf('final', 1)))
+  })
+  it('says what is wrong: a trap, an element missing, the order', () => {
+    const problems = (...parts: string[]) => compose(s, line, parts).problems
+    expect(problems(runway, landing, trap, callsign)).toEqual({ whys: [s.interpolate(line.traps[0]!.why)], missing: [], order: false })
+    expect(problems(runway, landing)).toEqual({ whys: [], missing: ['Indicatif'], order: false })
+    expect(problems(landing, runway, callsign)).toEqual({ whys: [], missing: [], order: true })
+    expect(problems()?.missing).toHaveLength(3)
+  })
+  it('keeps the capital letters of the names only', () => {
+    expect(compose(s, line, [callsign, runway, landing]).text).toBe("F-BX, piste 07, j'atterris.")
+    expect(compose(s, line, [landing, callsign]).text).toBe("J'atterris, F-BX.")
+  })
+  it('never has the same label twice', () => {
+    for (const x of lines) if (x.who === 'pilot') expect(new Set(labels(s, x.line)).size).toBe(labels(s, x.line).length)
+  })
+  it('fills every placeholder of the sentences', () => {
+    const all = lines.flatMap((x) => (x.who === 'pilot' ? sentences(s, x.line) : []))
+    for (const m of all) expect(m.text).not.toMatch(/[{}]/)
+  })
+})
+
+it('slows down while the pilot composes, and never speeds up', () => {
+  expect([1, 0.5, 0.25].map((x) => timeRate(x, {}))).toEqual([1, 0.5, 0.25])
+  expect([1, 0.5, 0.25].map((x) => timeRate(x, { composing: true }))).toEqual([0.5, 0.5, 0.25])
+})
+it('goes faster on demand, but not while somebody talks or composes', () => {
+  expect([1, 0.25].map((x) => timeRate(x, { fast: true }))).toEqual([4, 4])
+  expect(timeRate(1, { fast: true, talking: true })).toBe(1)
+  expect(timeRate(1, { fast: true, composing: true })).toBe(0.5)
+})
+
+describe('the film', () => {
+  const recorded = (session: LiveSession, messages: (index: number) => Message | undefined) => {
+    let film: Moment<LiveSession>[] = liveFilm.record([], session)
+    while (session.phase === 'flying') {
+      const message = !session.onAir && session.openSinceT !== undefined && !session.tried ? messages(session.lineIndex) : undefined
+      if (message) session = speak(session, session.lineIndex, message)
+      else if (session.onAir && session.flight.t - session.onAir.t >= 4) session = lineOver(s, session)
+      else session = tickLive(s, session)
+      film = liveFilm.record(film, session)
+    }
+    return film
+  }
+  const base = messageOf('base')
+  const film = recorded(startLive(s), (i) => (i === base ? undefined : right(i)))
+
+  it('marks the mistake, and goes back before it with the mistake still counted', () => {
+    expect(film.filter((m) => m.error)).toHaveLength(1)
+    const fault = film.at(-1)!.session.faults[0]!
+    const back = liveFilm.resumeFrom(film, indexAtTime(film, fault.backToT))
+    const { session } = back.at(-1)!
+    expect(session.flight.t).toBeLessThanOrEqual(fault.backToT)
+    expect(session.openSinceT).toBeUndefined()
+    const end = flyLiveOn(s, session)
+    expect(end.phase).toBe('finished')
+    expect(kinds(end)).toEqual(['late'])
+  })
+  it('shows the rest without a mistake, and tells what the app said', () => {
+    const whole = liveFilm.toTheEnd(s, film.slice(0, 20))
+    expect(whole.at(-1)!.session.phase).toBe('finished')
+    const where = places(whole)
+    where.slice(1).forEach((place, i) => expect(place).toBeGreaterThan(where[i]!))
+    expect(where.at(-1)).toBe(s.exercise.steps.length)
+    const jumped = liveFilm.resumeFrom(whole, whole.findIndex((m) => m.session.lineIndex === base))
+    const outcomes = results(s, jumped.at(-1)!.session).map((x) => x.outcome)
+    expect(outcomes).toContain('skipped')
+    expect(outcomes.at(-1)).toBe('unsaid')
+  })
+})

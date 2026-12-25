@@ -38,6 +38,15 @@ describe.each(Object.keys(exercises))('exercise %s', (id) => {
       expect(Boolean(texts.silence), step.id).toBe(!step.radioAt)
     }
   })
+  it('has a window for each message of the pilot, and a clearance for each step that needs one', () => {
+    for (const step of s.exercise.steps) {
+      const texts = s.texts.steps[step.id]!
+      expect(step.calls?.length ?? 0, step.id).toBe((texts.radio ?? []).filter((x) => x.who === 'pilot').length)
+      expect(Boolean(texts.noClearance), step.id).toBe(Boolean(step.needsClearance))
+      const from = step.needsClearance?.from
+      if (from) expect(s.texts.steps[from]?.radio?.some((x) => x.who === 'tower'), step.id).toBe(true)
+    }
+  })
   it('fills every placeholder', () => {
     expect(s.interpolate(JSON.stringify(s.texts))).not.toMatch(/\{[a-zA-Z.]+\}/)
   })

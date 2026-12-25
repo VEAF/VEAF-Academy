@@ -42,9 +42,13 @@ export function allRefs(s: Scenario): NamedRef[] {
     const texts = s.texts.steps[step.id]
     if (!texts) continue
     list.push({ about: `Étape « ${texts.title} » : quoi faire`, ref: texts.ref })
+    if (step.needsClearance) list.push({ about: `Étape « ${texts.title} » : arrêt sans autorisation`, ref: step.needsClearance.ref })
+    let calls = 0
     for (const line of texts.radio ?? []) {
       const words = s.interpolate(line.who === 'tower' ? line.text : sentence(line))
       list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
+      const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
+      if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })
     }
   }
   return list

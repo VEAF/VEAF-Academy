@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { compose, labels, pilotLine, sentences, type Message } from '../exercise/live'
+import type { Scenario } from '../exercise/scenario'
+import { shuffled } from '../exercise/session'
+import { format, ui } from '../ui'
+
+const props = defineProps<{
+  scenario: Scenario
+  /** Index in the script of the message to pass. */
+  index: number
+  level: 'choose' | 'compose'
+  seed: number
+  /** Somebody is talking: the message can be prepared, not sent. */
+  busy: boolean
+  /** Speed of time meanwhile. */
+  rate: number
+}>()
+const emit = defineEmits<{ send: [message: Message]; close: [] }>()
+
+const line = computed(() => pilotLine(props.scenario, props.index))
+const phrases = computed(() => shuffled(sentences(props.scenario, line.value), props.seed))
+const pool = computed(() => shuffled(labels(props.scenario, line.value), props.seed))
+const chosen = ref<string[]>([])
+watch(line, () => (chosen.value = []))
+
+const root = ref<HTMLElement>()
+const rate = computed(() => String(props.rate).replace('.', ','))
+
+function pick(message: Message) {
+  if (!props.busy) emit('send', message)
+}
+const add = (label: string) => (chosen.value = [...chosen.value, label])
+const remove = (label: string) => (chosen.value = chosen.value.filter((x) => x !== label))
+const toggle = (label: string) => (chosen.value.includes(label) ? remove(label) : add(label))
+function send() {
+  if (chosen.value.length) pick(compose(props.scenario, line.value, chosen.value))
+}
+
+function onKey(event: KeyboardEvent) {
+  if (event.ctrlKey || event.altKey || event.metaKey) return
+  if (event.key === 'Escape') return emit('close')
+  // `code` too: on a French keyboard, a digit of the top row needs the shift key.
+  const digit = Number(/^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1] ?? 0)
+  if (props.level === 'choose') {
+    const phrase = digit && phrases.value[digit - 1]
+    if (phrase) pick(phrase)
+    return
+  }
+  const label = digit && pool.value[digit - 1]
+  if (label) toggle(label)
+  else if (event.key === 'Backspace') chosen.value = chosen.value.slice(0, -1)
+  // On a button, Enter already presses it.
+  else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) send()
+  else return
+  event.preventDefault()
+}
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  root.value?.focus({ preventScroll: true })
+  root.value?.scrollIntoView({ block: 'nearest' })
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+</script>
+
+<template>
+  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(34dvh+9rem)]" :aria-label="ui.talk.button">
+    <p class="mb-2 font-bold">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
+
+    <div v-if="level === 'choose'" class="grid gap-2">
+      <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3 disabled:opacity-50" :disabled="busy" @click="pick(p)">
+        <kbd class="digit">{{ i + 1 }}</kbd><span>{{ p.text }}</span>
+      </button>
+    </div>
+
+    <template v-else>
+      <ol :aria-label="ui.talk.empty" aria-live="polite" class="mb-3 flex min-h-14 flex-wrap items-center gap-1.5 rounded-md border-2 border-dashed border-line bg-desk p-2">
+        <li v-if="!chosen.length" class="px-1 text-ink-soft">{{ ui.talk.empty }}</li>
+        <li v-for="label in chosen" :key="label">
+          <button type="button" class="tag border-magenta bg-magenta-pale" :aria-label="format(ui.talk.remove, { label })" @click="remove(label)">
+            {{ label }}<span aria-hidden="true" class="ml-1.5 text-magenta">×</span>
+          </button>
+        </li>
+      </ol>
+      <div class="mb-3 flex flex-wrap gap-1.5">
+        <button
+          v-for="(label, i) in pool" :key="label" type="button" class="tag border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
+          :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
+        >
+          <kbd class="digit mr-2">{{ i + 1 }}</kbd>{{ label }}
+        </button>
+      </div>
+      <!-- On a phone, just above the radio button: no need to scroll to send. -->
+      <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-16 max-lg:py-2">
+        <button type="button" class="btn-main flex-1 disabled:opacity-50" :disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
+        <button type="button" class="btn-second" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
+      </div>
+    </template>
+    <p class="mt-2 text-sm text-ink-soft">
+      {{ format(ui.talk.slow, { rate }) }}
+      <span class="max-lg:hidden">{{ level === 'choose' ? ui.talk.keys : ui.talk.keysCompose }}</span>
+    </p>
+  </section>
+</template>

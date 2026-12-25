@@ -107,11 +107,53 @@ Décisions de David du 2026-12-22, pour la livraison qui suit l'essai.
 - **Un seul bouton, « Parler à la radio »**, toujours affiché. L'app ne dit pas quand appeler : un message trop tôt ou trop tard est une erreur.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
 - **Vitesse du temps** : réglable en exercice (×1, ×0,5, ×0,25), pas en examen.
+- **Accélérer** : en exercice, le temps passe à ×4 tant que le pilote maintient un bouton ou la touche A. Un message, du pilote ou de la tour, arrête l'accélération : il faut appuyer de nouveau.
 - **Pendant la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. David a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
 
 Le tour actuel, volé sans erreur, dure 367 secondes de vol.
+
+### Le temps réel : comment c'est fait
+
+Ces choix complètent les décisions de David.
+Ils restent à valider.
+
+**Les fenêtres.**
+Chaque message a une fenêtre, décrite par `calls` dans le fichier de l'exercice.
+Elle est comptée en secondes de vol : ralentir le temps laisse donc plus de temps pour parler.
+
+| Message | Début | Fin |
+|---|---|---|
+| Prêt au départ | dès le début | 30 s plus tard |
+| Vent arrière | sortie du virage, à 15° près | travers du seuil |
+| Base | sortie du virage, à 15° près | dernier virage |
+| Finale | sortie du dernier virage, à 15° près | 200 ft du sol |
+| Piste dégagée | bord de la piste passé | 20 s plus tard |
+| Réponse à la tour | la tour a fini de parler | 12 s plus tard |
+
+**Les erreurs.**
+
+- Un message faux ou trop tôt ne reçoit pas de réponse. La tour ne le corrige pas : aucune phrase n'a été inventée pour elle. Dans la réalité, le contrôleur corrige un collationnement faux (SERA.8015 e) 3)).
+- Un message juste mais trop tard reçoit sa réponse, et l'erreur est comptée.
+- L'arrivée à l'échange suivant ne raccourcit pas une fenêtre encore ouverte : le pilote garde ses 12 secondes pour répondre.
+- Un message est oublié quand l'avion arrive à l'échange suivant. Si la tour n'a pas été appelée, elle ne demande rien : la réponse qui manque n'est pas une erreur.
+- En exercice, « Recommencer ce message » ramène l'avion un peu avant. L'erreur reste dans le bilan.
+
+**Les autorisations.**
+L'avion ne décolle pas sans autorisation : il reste au point d'attente, puis l'exercice s'arrête.
+Il décolle après le collationnement, ou à la fin du délai si le pilote l'oublie.
+Sans autorisation d'atterrir, l'exercice s'arrête à 200 ft du sol.
+
+**L'examen blanc.**
+Le nom de l'étape, le circuit de référence et le texte des messages sont cachés.
+Le texte s'affiche seulement si le son est coupé ou en panne.
+
+**Les étiquettes.**
+Le son d'une étiquette n'a pas de clic de micro.
+Avec l'effet radio, il commence et finit par 0,2 s de bruit de fond.
+L'app fond la fin d'une étiquette dans le début de la suivante : les voix sont à 0,12 s l'une de l'autre, et le bruit ne s'arrête pas.
+Les deux clics sont deux sons à part.
 
 ### Choix par défaut, à changer si besoin
 

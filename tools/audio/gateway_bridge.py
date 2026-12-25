@@ -6,6 +6,10 @@ VEAF-SRS-Gateway (https://github.com/VEAF/VEAF-SRS-Gateway, GPL-3.0). It is a bu
 part of the app, and only the sounds it makes are published. `make_audio.py` runs it on its own.
 
 The two clicks of SRS are replaced by ours: they never reach our files.
+
+A line with a `margin` is a label: the app puts it together with others. It has no click, and the
+background noise goes on for `margin` seconds on both sides of the voice. The clicks of a composed sentence
+are two more files, `ptt-press` and `ptt-release`.
 """
 
 import json
@@ -41,18 +45,39 @@ def main(work: Path) -> None:
     }
     if not hasattr(radio_effect, "_click"):
         sys.exit("The gateway changed: its clicks can no longer be replaced. Do not publish these sounds.")
-    radio_effect._click = clicks.__getitem__
 
     for line in lines:
         voice = (read_wav(work / f"{line['name']}-voice.wav") * 32768).astype(np.int16)
         pcm = trim_silence(voice)
+        if "margin" in line:
+            quiet = np.zeros(round(line["margin"] * SAMPLE_RATE), dtype=np.int16)
+            pcm = np.concatenate([quiet, pcm, quiet])
+            write_wav(work / f"{line['name']}-clean.wav", pcm)
+            write_wav(work / f"{line['name']}-radio.wav", effect(pcm, line, clicks=NO_CLICK))
+            continue
         # A breath between the click and the voice.
         pcm = np.concatenate(
             [np.zeros(SAMPLE_RATE // 8, dtype=np.int16), pcm, np.zeros(SAMPLE_RATE // 12, dtype=np.int16)]
         )
         write_wav(work / f"{line['name']}-clean.wav", pcm)
-        noisy = radio_effect.radio_effect(pcm, Modulation.AM, line["mhz"] * 1e6, seed=int(line["name"][:8], 16))
-        write_wav(work / f"{line['name']}-radio.wav", noisy)
+        write_wav(work / f"{line['name']}-radio.wav", effect(pcm, line, clicks))
+
+    # Nobody speaks: the click, and the noise that fades into the first label or out of the last one.
+    part = next((line for line in lines if "margin" in line), None)
+    if part:
+        margin = np.zeros(round(part["margin"] * SAMPLE_RATE), dtype=np.int16)
+        press = np.concatenate([np.zeros(SAMPLE_RATE // 20, dtype=np.int16), margin])
+        write_wav(work / "ptt-press-radio.wav", effect(press, part, clicks | {"RADIO_TRANS_END": NOTHING}))
+        write_wav(work / "ptt-release-radio.wav", effect(margin, part, clicks | {"RADIO_TRANS_START": NOTHING}))
+
+
+NOTHING = np.zeros(0, dtype=np.float32)
+NO_CLICK = {"RADIO_TRANS_START": NOTHING, "RADIO_TRANS_END": NOTHING}
+
+
+def effect(pcm: np.ndarray, line: dict, clicks: dict[str, np.ndarray]) -> np.ndarray:
+    radio_effect._click = clicks.__getitem__
+    return radio_effect.radio_effect(pcm, Modulation.AM, line["mhz"] * 1e6, seed=int(line["name"][:8], 16))
 
 
 if __name__ == "__main__":

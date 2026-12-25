@@ -1,0 +1,72 @@
+{
+  "id": "arrivee-points",
+  "order": 4,
+  "group": "alone",
+  "exercise": "auto-information",
+  "title": "L'arrivée par les points de report",
+  "summary": "Vous lisez la carte, vous choisissez votre point d'entrée, puis vous dites comment vous rejoignez le circuit.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "south",
+    "points": true,
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    }
+  },
+  "stopsEarly": true,
+  "announces": {
+    "entry-point": "arrive",
+    "to-point": "downwind"
+  },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "entry-point"
+      ],
+      "cards": {}
+    },
+    "tour-kobuleti": {
+      "through": [
+        "arrival"
+      ],
+      "cards": {
+        "arrival:1": "entry-point"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Choisir son point d'entrée",
+      "step": "entry-point",
+      "at": "call",
+      "mark": "point",
+      "gist": "La piste en service vous donne votre point d'entrée.",
+      "doing": "Vous cherchez la piste en service, puis vous lisez la carte : chaque point d'entrée mène à une piste. Vous annoncez le vôtre, avec votre direction.",
+      "why": "Vous arrivez ainsi par la route prévue pour cette piste. Les autres savent par où vous venez.",
+      "note": "Si rien ne vous donne la piste, prenez le point le plus proche. Vous passerez ensuite verticale terrain, pour voir la manche à air.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Points et routes : carte VAC de Kobuleti dans DCS. Phrase composée pour l'exercice."
+      }
+    },
+    {
+      "title": "Au point d'entrée",
+      "step": "to-point",
+      "at": "call",
+      "mark": "point",
+      "gist": "Vous êtes au point, et vous dites comment vous rejoignez le circuit.",
+      "doing": "Vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, le début de vent arrière.",
+      "why": "Vous allez entrer dans la zone. Les autres savent maintenant où vous chercher.",
+      "note": "D'autres entrées sont possibles, comme la finale ou la verticale terrain. La suite du vol est dans la leçon précédente.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase composée pour l'exercice, à partir de « au point d'entrée Sud », donnée par la VEAF. Vitesse : choix de l'exercice."
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "id": "arrivee-circuit-a10",
-  "order": 2,
+  "order": 3,
+  "group": "alone",
   "exercise": "auto-information",
   "title": "L'arrivée par la verticale terrain",
   "summary": "Vous arrivez seul, en {aircraft}. Vous regardez le terrain d'en haut, puis vous entrez dans le circuit et vous vous posez.",
@@ -27,8 +28,7 @@
   "reviews": {
     "auto-information": {
       "through": [
-        "arrival",
-        "entry-point"
+        "arrival"
       ],
       "cards": {
         "join-base": "base",
@@ -118,8 +118,9 @@
       "gist": "Vous ralentissez au dernier moment, puis vous sortez le train et les volets.",
       "doing": "Vous avez gardé {downwind.speed} kt, et vous ralentissez maintenant vers {approach.speed} kt. Vous sortez le train sous {gear.limit} kt, puis les volets sur {approach.flaps} sous {flaps.fullLimit} kt.",
       "why": "Si vous ralentissez plus tôt, ceux de derrière vous rattrapent. Vous gardez {pattern} ft MSL : la descente viendra en finale.",
+      "note": "Si la place n'est pas libre en base, vous annoncez un 360 de retardement avant de virer.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Vitesses et ralentissement tardif donnés par la VEAF. Limites du train et des volets : manuel de l'A-10C de DCS."
+        "toValidate": "Texte à relire par la VEAF. Vitesses et ralentissement tardif donnés par la VEAF. Limites du train et des volets : manuel de l'A-10C de DCS. 360 de retardement : règle de l'exercice, à valider."
       }
     },
     {

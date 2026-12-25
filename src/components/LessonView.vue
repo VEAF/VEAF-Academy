@@ -7,6 +7,7 @@ import { marksOf, momentAt, places } from '../exercise/history'
 import * as engine from '../exercise/lesson'
 import { FAST_SPEEDS, type FastSpeed, type Transmission } from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
+import { hasWeather } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
@@ -115,6 +116,8 @@ watch([() => (paused.value ? undefined : session.value.onAir), jumps], async ([s
   await wait(400)
   if (mine === hearing) session.value = engine.flyLesson(lesson, s, session.value, true)
 })
+/** Until the tower has given it, nobody knows it. */
+const weather = computed(() => hasWeather(s, session.value.log.filter((x) => x !== session.value.onAir)))
 /** Again, on demand: never over a sentence of the flight. */
 function listen(said: Transmission) {
   if (!moves.value || !session.value.onAir) void player.play([soundOf(s, said)])
@@ -145,7 +148,6 @@ function review(card: engine.LessonCard) {
   paused.value = false
   jumps.value++
 }
-const again = (card: engine.LessonCard) => card.said && listen(card.said)
 function onKey(event: KeyboardEvent) {
   if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || document.querySelector('dialog[open]')) return
   if (keyOf(event) !== keys.pause || !flying.value) return
@@ -172,11 +174,11 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
       :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
-      :approach="chart.shown.value" :show-circuit="showReference" weather :owed="sinceStep" lesson
+      :approach="chart.shown.value" :show-circuit="showReference" :weather="weather" :owed="sinceStep" lesson
     >
       <!-- On a phone, what to do next comes before all the cards. -->
       <template v-if="!flying" #instead>
-        <LessonSpread :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :example="example" @listen="again" @review="review" />
+        <LessonSpread :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :example="example" @listen="listen" @review="review" />
       </template>
       <!-- One bar for the whole lesson: it can be dragged back from the end. -->
       <template #default>
@@ -187,14 +189,14 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <!-- On a low screen, the whole panel scrolls rather than a card without room for its text. -->
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin] lg:overflow-y-auto">
       <!-- Read at the first pause. Then it folds, even in flight: the cards need the room. -->
-      <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" told class="shrink-0" />
+      <WeatherMessage :scenario="s" :on-ground="session.reached <= 1" :told="weather" class="shrink-0" />
 
       <h2 ref="heading" tabindex="-1" :class="flying ? 'sr-only' : 'px-4 pt-3 text-xl font-bold sm:px-5'">{{ title }}</h2>
       <template v-if="flying">
         <p ref="panelCards" role="status" class="shrink-0 truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
         <LessonCards
           :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining" :example="example"
-          class="h-[28rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="again" @review="review"
+          class="h-[28rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="listen" @review="review"
         />
         <div class="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5">
           <!-- One button for both: it keeps the focus. -->

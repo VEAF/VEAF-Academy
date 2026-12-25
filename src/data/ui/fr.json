@@ -14,8 +14,16 @@
   },
   "lesson": {
     "legend": "Quelle leçon ?",
+    "listHint": "Vous débutez ? Suivez l'ordre de la liste : chaque leçon s'appuie sur les précédentes.",
+    "groups": {
+      "alone": "D'abord seul, sans contrôleur",
+      "tower": "Ensuite avec la tour",
+      "flight": "Enfin en patrouille"
+    },
+    "first": "Commencez par ici",
     "doing": "Ce qu'on fait",
     "saying": "Ce qu'on dit",
+    "sayingToFlight": "Ce qu'on dit à la patrouille",
     "why": "Pourquoi",
     "note": "À savoir",
     "landmark": "Repère",
@@ -43,6 +51,7 @@
     "seeWhole": "Voir toute la leçon",
     "exampleRunway": "Exemple de la leçon, piste {runway}",
     "exampleField": "Exemple de la leçon, sans contrôle, à {airfield}",
+    "exampleTower": "Exemple de la leçon, avec la tour, à {airfield}",
     "backToReport": "Revenir au bilan",
     "backToReportShort": "Bilan",
     "speed": "Vitesse du vol",

@@ -163,6 +163,12 @@ const waiting = computed(() => {
   return step.waitsFor && busy(s, step.waitsFor, flight, orders, detours) ? ui.waiting : undefined
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
+/** Which line of its step the pilot is about to say, among those that other choices would have left out. */
+const nth = computed(() => {
+  const said = engine.radioLines(s, session.value)[session.value.lineIndex]
+  const index = textsAt(s, session.value.route, session.value.stepIndex).radio?.findIndex((x) => x === said) ?? -1
+  return index < 0 ? undefined : index
+})
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))
 
 // The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
@@ -334,7 +340,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
           >
-            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" class="block" @open="readCard" />
+            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" :nth="nth" class="block" @open="readCard" />
           </RadioPanel>
         </template>
 

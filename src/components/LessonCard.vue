@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import type { LessonCard } from '../exercise/lesson'
+import type { Transmission } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import type { Point } from '../sim/geo'
 import { format, ui } from '../ui'
@@ -21,7 +22,7 @@ const props = defineProps<{
   example?: string
 }>()
 const turned = defineModel<boolean>('turned', { required: true })
-const emit = defineEmits<{ listen: []; review: [] }>()
+const emit = defineEmits<{ listen: [said: Transmission]; review: [] }>()
 const { interpolate } = props.scenario
 /** Anywhere on the card. Not when the pilot has just selected a few words. */
 const turn = () => window.getSelection()?.isCollapsed === false || (turned.value = !turned.value)
@@ -56,11 +57,12 @@ watch(turned, async () => {
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.doing }}</dt>
             <dd>{{ interpolate(card.pause.doing) }}</dd>
           </div>
-          <div v-if="card.said">
-            <dt class="text-sm font-bold text-magenta">{{ ui.lesson.saying }}</dt>
-            <dd>
-              <strong>« {{ card.said.text }} »</strong>
-              <button type="button" class="ml-2 min-h-6 text-sm underline decoration-line underline-offset-4 hover:decoration-ink" @click.stop="emit('listen')">{{ ui.listen }}</button>
+          <div v-if="card.exchange.length">
+            <dt class="text-sm font-bold text-magenta">{{ card.said?.flight ? ui.lesson.sayingToFlight : ui.lesson.saying }}</dt>
+            <dd v-for="said in card.exchange" :key="said.line">
+              <template v-if="card.exchange.length > 1">{{ said.who === 'tower' ? ui.tower : ui.you }} : </template>
+              <component :is="said.who === 'pilot' ? 'strong' : 'span'">« {{ said.text }} »</component>
+              <button type="button" class="ml-2 min-h-6 text-sm underline decoration-line underline-offset-4 hover:decoration-ink" :aria-label="`${ui.listen} : ${said.text}`" @click.stop="emit('listen', said)">{{ ui.listen }}</button>
             </dd>
           </div>
           <div v-if="card.pause.landmark">

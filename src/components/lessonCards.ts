@@ -7,7 +7,7 @@ import { format, ui } from '../ui'
 
 /** What the cards say of themselves when they do not show the flight of the pilot. It never tells the runway of that flight. */
 export const exampleText = ({ scenario: { runway, airfield }, example }: LessonSeen): string | undefined =>
-  example && format(example === 'field' ? ui.lesson.exampleField : ui.lesson.exampleRunway, { runway, airfield: airfield.name })
+  example && format({ runway: ui.lesson.exampleRunway, field: ui.lesson.exampleField, tower: ui.lesson.exampleTower }[example], { runway, airfield: airfield.name })
 
 export interface CardsSeen {
   scenario: Scenario

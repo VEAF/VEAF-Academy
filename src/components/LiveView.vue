@@ -5,7 +5,7 @@ import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
-import { cardNow, lessonOfFlight, type LessonCard, type LessonPlace } from '../exercise/lesson'
+import { cardNow, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt, politeExtras } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
@@ -387,10 +387,12 @@ watch(still, (now) => now || player.stop(), { flush: 'sync' })
 /** During a pause, the cards of the lesson that shows such a flight, from the one of now. */
 const pile = computed(() => {
   if (!paused.value || !flying.value || composing.value) return undefined
-  const place = cardNow(s, route.value, session.value.stepIndex)
+  const { stepIndex, lineIndex } = session.value
+  const next = engine.script(s, route.value)[lineIndex]
+  const place = cardNow(s, route.value, stepIndex, next?.stepIndex === stepIndex ? next.id.nth : undefined)
   return place && { ...cardsBeside(s, place.lesson, knows.value), now: place.card! }
 })
-const hear = (scenario: Scenario, { said }: LessonCard) => said && void player.play([soundOf(scenario, said)])
+const hear = (scenario: Scenario, said: engine.Transmission) => void player.play([soundOf(scenario, said)])
 /** The lesson that shows such a flight. The report stays there, for the pilot to come back to it. */
 const lesson = computed(() => (over.value ? lessonOfFlight(s, session.value.route) : undefined))
 function see(place: LessonPlace) {
@@ -492,7 +494,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <div v-else-if="explained" role="status">
             <FaultNote :scenario="s" :fault="explained">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
-              <LessonLink v-if="explained.id" :scenario="s" :route="route" :step="explained.id.step" @open="readCard" />
+              <LessonLink v-if="explained.id" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
             </FaultNote>
             <div class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>

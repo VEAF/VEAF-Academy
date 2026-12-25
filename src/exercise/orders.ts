@@ -1,9 +1,15 @@
 import type { OrderData } from '../data/schema'
-import { headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
+import { flapLimit, headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt } from './arrival'
 import { reached } from './events'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
+
+/** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
+function configured(before: Orders, { speedKt }: FlightState, p: Performance, phase: ReturnType<typeof phaseOf>): Orders {
+  const tooFast = speedKt > flapLimit(p, phase.flapsDeg) || (phase.gearDown && speedKt > (p.gearMaxKt ?? Infinity))
+  return { ...before, ...phase, whenSlow: tooFast || undefined }
+}
 
 export function startOrders(s: Scenario): Orders {
   const parked: Orders = {
@@ -355,11 +361,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, lateral: { mode: 'track', deg, turn: sign === 1 ? 'right' : 'left' } }
     }
     case 'configure':
-      return { ...before, ...phaseOf(s, order.phase) }
+      return configured(before, state, p, phaseOf(s, order.phase))
     case 'flaps':
-      return { ...before, flapsDeg: phaseOf(s, order.phase).flapsDeg }
+      return { ...before, whenSlow: undefined, flapsDeg: phaseOf(s, order.phase).flapsDeg }
     case 'gear':
-      return { ...before, gearDown: phaseOf(s, order.phase).gearDown }
+      return { ...before, whenSlow: undefined, gearDown: phaseOf(s, order.phase).gearDown }
     case 'speedBrakes':
       return { ...before, speedBrake: phaseOf(s, order.phase).speedBrake }
     case 'speed':

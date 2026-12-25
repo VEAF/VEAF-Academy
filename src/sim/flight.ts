@@ -84,6 +84,8 @@ export interface Orders {
     | { mode: 'land' }
   flapsDeg: number
   gearDown: boolean
+  /** The flaps and the gear come out only once the aircraft is slow enough for them. */
+  whenSlow?: true
   /** From 0 to 1. Absent: closed. */
   speedBrake?: number
   /** Speed at which the pilot pulls on the stick during take-off. */
@@ -332,8 +334,10 @@ export function step(state: FlightState, orders: Orders, world: World): FlightSt
   const p = world.performance
   const headingDeg = turn(state, orders, world)
   const speedKt = nextSpeed(state, orders, world)
-  const flapsDeg = approach(state.flapsDeg, orders.flapsDeg, FLAPS_DEG_S * STEP_S)
-  const next: FlightState = { ...state, t: state.t + STEP_S, headingDeg, speedKt, flapsDeg, gearDown: orders.gearDown, speedBrake: orders.speedBrake ?? 0 }
+  const wantedDeg = orders.whenSlow && state.speedKt > flapLimit(p, orders.flapsDeg) ? Math.min(state.flapsDeg, orders.flapsDeg) : orders.flapsDeg
+  const flapsDeg = approach(state.flapsDeg, wantedDeg, FLAPS_DEG_S * STEP_S)
+  const gearDown = orders.gearDown && (state.gearDown || !orders.whenSlow || state.speedKt <= (p.gearMaxKt ?? Infinity))
+  const next: FlightState = { ...state, t: state.t + STEP_S, headingDeg, speedKt, flapsDeg, gearDown, speedBrake: orders.speedBrake ?? 0 }
   if (orders.lateral.mode === 'fullTurn') {
     const { sinceT } = orders.lateral
     const { x, y } = state

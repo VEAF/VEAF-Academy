@@ -1,0 +1,149 @@
+{
+  "id": "tour-kobuleti",
+  "base": "tour-de-piste",
+  "order": 3,
+  "only": "arrival",
+  "airfield": "kobuleti",
+  "station": {
+    "value": "Kobuleti Tour",
+    "ref": {
+      "toValidate": "Un pilote de la VEAF monte à la tour de Kobuleti. Il répond « Kobuleti Tour » : phrase demandée par la VEAF, sans document publié."
+    }
+  },
+  "spoken": {
+    "airborne": "èrborne",
+    "Kobuleti": "Kobouléti",
+    "1\\s500": "mille cinq cents"
+  },
+  "wind": {
+    "value": {
+      "fromDeg": 70,
+      "kt": 8
+    },
+    "ref": {
+      "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 07."
+    }
+  },
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 250,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kobuleti. La vitesse de roulage est estimée."
+    }
+  },
+  "arrival": {
+    "value": {
+      "step": "arrival",
+      "startNm": 13,
+      "nearNm": 8,
+      "farNm": 13,
+      "cruiseFt": 2000,
+      "overheadFt": 2000,
+      "noWeather": 0,
+      "descentFpm": 2500,
+      "besideM": 500,
+      "points": {
+        "startNm": 13,
+        "overZoneFt": 500,
+        "instead": {},
+        "tower": {
+          "gates": [
+            {
+              "point": "South",
+              "by": "le sud-ouest",
+              "from": [
+                "south"
+              ],
+              "runway": "07"
+            },
+            {
+              "point": "Black Sea",
+              "by": "le nord-ouest",
+              "from": [
+                "west"
+              ],
+              "runway": "07"
+            },
+            {
+              "point": "North-East",
+              "by": "le nord-est",
+              "from": [
+                "north"
+              ],
+              "runway": "25",
+              "wind": {
+                "fromDeg": 250,
+                "kt": 8
+              }
+            },
+            {
+              "point": "East",
+              "by": "l'est",
+              "from": [
+                "east"
+              ],
+              "runway": "25",
+              "wind": {
+                "fromDeg": 250,
+                "kt": 8
+              }
+            }
+          ],
+          "wait": {
+            "share": 0.3,
+            "instead": {
+              "to-point": "to-point-wait"
+            }
+          }
+        }
+      }
+    },
+    "ref": {
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Kobuleti. Chaque point mène à la piste que donne la carte VAC. Le pilote à la tour fait entrer en vent arrière : pas de break avec lui pour l'instant. Le circuit de Kobuleti est au sud : pour un point au nord, il donne un circuit de l'autre côté, pour que l'avion ne coupe pas l'axe de la piste."
+    }
+  },
+  "steps": {
+    "arrival": {
+      "calls": [
+        {
+          "opens": "now",
+          "closes": {
+            "afterS": 45
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 45 secondes pour annoncer votre arrivée."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 45
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 45 secondes pour dire d'où vous arrivez, après la réponse de la tour."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 20
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 20
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres."
+          }
+        }
+      ]
+    }
+  }
+}

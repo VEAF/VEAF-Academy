@@ -70,6 +70,37 @@ describe('an arrival with the tower', () => {
   })
 })
 
+describe('a pilot in the tower of Kobuleti', () => {
+  const manned = (from: Flight['from'], waits: boolean) => loadScenario('tour-kobuleti', undefined, { start: 'arrival', weatherKnown: true, others: [], from, waits })
+  it.each(arrivals)('from the %s, waits: %s, named by its %s: gets to the parking', (from, waits, says) => {
+    const s = manned(from, waits)
+    const x = fly(s, says, undefined, (now) => {
+      expect(warnings(now.flight, s.world.performance)).toEqual([])
+      if (!now.log.some((l) => /entrez vent arrière/.test(l.text))) expect(inside(s.zone!.corners, now.flight)).toBe(false)
+    })
+    expect(x.phase).toBe('finished')
+    expect(x.faults).toEqual([])
+    expect(x.log[0]!.text).toMatch(/^Kobuleti, Archer, un A-10 en arrivée, je rappelle au point d'entrée/)
+    expect(x.log[1]!.text).toBe('Archer, Kobuleti Tour, bonjour, j\'écoute.')
+  })
+  it('stays out of the zone without an answer, and always ends', () => {
+    for (const from of ['north', 'east', 'south', 'west'] as const) for (const waits of [false, true]) {
+      const s = manned(from, waits)
+      const steps = new Set(stepsOf(s, fly(s, 'point')))
+      for (const silent of steps) {
+        const x = fly(s, 'point', silent, ({ flight: f }) => { if (silent === 'arrival' || silent.startsWith('to-point')) expect(inside(s.zone!.corners, f), `${from}, ${silent}`).toBe(false) })
+        expect(['finished', 'stopped'], silent).toContain(x.phase)
+      }
+    }
+  }, 60_000)
+  it('explains that the self-information is over', () => {
+    const s = manned('south', false)
+    expect(flyPerfectly(s).log.at(-1)!.text).toBe('Je roule parking, Archer.')
+    const request = s.texts.steps.arrival!.radio![2]!
+    expect(request.who === 'pilot' && request.wrong[0]!.why).toMatch(/l'auto-information est finie/)
+  })
+})
+
 describe('a pilot who stops talking', () => {
   const cases = [...['OQIZO', 'UMZEL', 'ZINDE'].map((gate) => flight({ gate })), ...(['north', 'south', 'west'] as const).flatMap((from) => [true, false].map((waits) => flight({ start: 'arrival', from, waits })))]
   it('always gets to an end, wherever they stop', () => {

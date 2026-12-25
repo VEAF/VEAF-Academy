@@ -30,8 +30,10 @@ const wantedField = useStored('field', ['free', 'controlled'])
 const exerciseOn = (x: Field) => exerciseFor(from.value, x === 'controlled')
 /** The choice is kept while it has no exercise: it comes back with the other beginning. */
 const field = computed<Field>({ get: () => (exerciseOn(wantedField.value) ? wantedField.value : 'free'), set: (x) => (wantedField.value = x) })
+const manned = useStored('manned', ['off', 'on'])
+const mannedId = computed(() => (field.value === 'free' ? exerciseFor(from.value, false, true) : undefined))
 const exercise = computed(() => {
-  const id = exerciseOn(field.value)
+  const id = (manned.value === 'on' && mannedId.value) || exerciseOn(field.value)
   if (!id) throw new Error(`No exercise: ${from.value}, ${field.value}`)
   return id
 })
@@ -145,8 +147,8 @@ function leave() {
         <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
         <template v-else>
           <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" />
-          <div v-if="scenario.exercise.arrival">
-            <FlightChoice v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" :start="from" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)" />
+          <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic)">
+            <FlightChoice v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:manned="manned" :start="from" :has-traffic="Boolean(scenario.exercise.traffic)" :may-be-manned="Boolean(mannedId)" :has-wingmen="wingmenOf(scenario.exercise, scenario.aircraft).length > 0" :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points && !scenario.exercise.controlled)" />
           </div>
           <div class="mb-5" :class="scenario.exercise.arrival && 'xl:col-span-2'">
             <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>

@@ -1,4 +1,5 @@
 import { callsigns } from '../data'
+import { reachable } from '../exercise/route'
 import type { RadioLine } from '../data/schema'
 import { labels, rightMessages } from '../exercise/live'
 import { everywhere } from '../exercise/direction'
@@ -119,7 +120,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyWingCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
-    ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => Object.values(x.steps)).flatMap((step) =>
+    ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => reachable(s).map((id) => x.steps[id]!)).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(s, x) : [x])).flatMap((line) =>
         line.who === 'tower'
           ? [soundOf(s, lineText(s, line))]

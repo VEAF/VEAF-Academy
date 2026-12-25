@@ -106,6 +106,23 @@ export const endsHere = (s: Scenario, step: number): boolean => s.exercise.steps
 export const isLeftOut = ({ unless = [] }: Pick<RadioLine, 'unless'>, intent?: string | null): boolean =>
   Boolean(intent) && [unless].flat().some((x) => x === intent || intent!.split(':').includes(x))
 
+/** The steps that a pilot may go through in this exercise, whatever they announce. */
+export function reachable({ exercise: { steps, arrival, only } }: Scenario): string[] {
+  if (!only) return steps.map((x) => x.id)
+  const { step: first, points } = arrival!.value
+  const seen = new Set<string>()
+  const visit = (id: string | undefined) => {
+    if (!id || seen.has(id)) return
+    seen.add(id)
+    const index = steps.findIndex((x) => x.id === id)
+    const { next = steps[index + 1]?.id, ends, comeBack } = steps[index]!
+    visit(points?.tower?.wait.instead[id])
+    if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach(visit)
+  }
+  visit(first)
+  return steps.map((x) => x.id).filter((id) => seen.has(id))
+}
+
 /** The exercise ends after this step, but the pilot may go on with this one. */
 export function stepBack(s: Scenario, step: number): number | undefined {
   const { comeBack } = s.exercise.steps[step]!

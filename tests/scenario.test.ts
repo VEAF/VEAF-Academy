@@ -13,4 +13,7 @@ it('has an exercise for each beginning and each kind of airfield', () => {
   expect(exerciseFor('arrival', false)).toBe('auto-information')
   expect(exerciseFor('parking', true)).toBe('tour-de-piste')
   expect(exerciseFor('arrival', true)).toBe('tour-de-piste')
+  // A pilot goes up to the tower, for an arrival only.
+  expect(exerciseFor('arrival', false, true)).toBe('tour-kobuleti')
+  expect(exerciseFor('parking', false, true)).toBeUndefined()
 })

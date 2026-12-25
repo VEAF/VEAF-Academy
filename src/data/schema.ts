@@ -406,6 +406,8 @@ export const exerciseSchema = z.strictObject({
   airfield: text,
   /** Who answers there, when it is not the usual station of the airfield. */
   station: sourced(text).optional(),
+  /** It only begins in flight. The steps before are there for the circuit on the map. */
+  only: z.literal('arrival').optional(),
   /** Absent when the wind decides: see `weather`. */
   runway: text.optional(),
   /** `chosen`: the pilot takes one of `callsigns.json`. */

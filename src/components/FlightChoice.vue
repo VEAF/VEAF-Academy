@@ -7,10 +7,15 @@ const from = defineModel<Wishes['from']>('from', { required: true })
 const traffic = defineModel<Wishes['traffic']>('traffic', { required: true })
 const points = defineModel<'off' | 'on'>('points', { required: true })
 const wingmen = defineModel<'0' | '1' | '3'>('wingmen', { required: true })
-defineProps<{ start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean }>()
+const manned = defineModel<'off' | 'on'>('manned', { required: true })
+defineProps<{ start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; hasTraffic: boolean; /** Nobody is in the tower of this airfield, but a pilot may go up. */ mayBeManned: boolean }>()
 </script>
 
 <template>
+  <label v-if="mayBeManned" class="option mb-5">
+    <input v-model="manned" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
+    <span><strong>{{ ui.flight.manned }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.mannedHint }}</span></span>
+  </label>
   <div class="mb-5 grid gap-3 sm:grid-cols-2">
     <label v-if="start === 'arrival'">
       <span class="mb-1 block font-bold">{{ ui.flight.from }}</span>
@@ -18,7 +23,7 @@ defineProps<{ start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean }>
         <option v-for="(text, x) in ui.flight.directions" :key="x" :value="x">{{ text }}</option>
       </select>
     </label>
-    <label>
+    <label v-if="hasTraffic">
       <span class="mb-1 block font-bold">{{ ui.flight.traffic }}</span>
       <select v-model="traffic" class="field">
         <option v-for="(text, x) in ui.flight.others" :key="x" :value="x">{{ text }}</option>

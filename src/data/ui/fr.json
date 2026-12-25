@@ -54,6 +54,7 @@
     "starts": {
       "parking": "Au sol",
       "parkingHint": "Décollage, puis tour de piste.",
+      "departureHint": "Départ de la patrouille : décollage, rassemblement et sortie de zone. Pas de tour de piste.",
       "arrival": "En arrivée",
       "arrivalHint": "Vous êtes en l'air, loin du terrain. À vous de choisir comment rejoindre le circuit."
     },
@@ -67,6 +68,9 @@
     "wingmen": "Vos ailiers",
     "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
+    "departureHint": "Vous êtes le leader, et vous parlez pour la patrouille. Avec des ailiers, l'exercice est un départ : il finit hors de la zone, une fois tout le monde rassemblé.",
+    "takeoff": "Décollage à deux",
+    "takeoffs": { "apart": "L'un après l'autre, à 5 secondes d'écart", "together": "En même temps" },
     "traffic": "Autres avions",
     "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" }
   },
@@ -217,7 +221,7 @@
   "weather": "Météo",
   "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
-  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé" },
+  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé", "flight": "Fréquence patrouille" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
   "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",

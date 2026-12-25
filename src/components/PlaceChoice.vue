@@ -7,7 +7,7 @@ export type Field = 'free' | 'controlled'
 const start = defineModel<Wishes['start']>('start', { required: true })
 const field = defineModel<Field>('field', { required: true })
 /** About each airfield. Absent: nothing begins there yet. */
-defineProps<{ summaries: Record<Field, string | undefined> }>()
+defineProps<{ summaries: Record<Field, string | undefined>; /** The pilot leads a flight from the parking. */ departs: boolean }>()
 </script>
 
 <template>
@@ -16,7 +16,7 @@ defineProps<{ summaries: Record<Field, string | undefined> }>()
       <legend class="mb-2 font-bold">{{ ui.flight.start }}</legend>
       <label v-for="x in (['parking', 'arrival'] as const)" :key="x" class="option">
         <input v-model="start" type="radio" name="start" :value="x" class="mt-1.5 size-4 shrink-0 accent-ink" />
-        <span><strong>{{ ui.flight.starts[x] }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.starts[`${x}Hint`] }}</span></span>
+        <span><strong>{{ ui.flight.starts[x] }}</strong><span class="block text-sm text-ink-soft">{{ x === 'parking' && departs ? ui.flight.starts.departureHint : ui.flight.starts[`${x}Hint`] }}</span></span>
       </label>
     </fieldset>
     <fieldset class="mb-5">

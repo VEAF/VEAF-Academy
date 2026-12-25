@@ -12,6 +12,7 @@ import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
+import { useFlightRadio } from './useFlightRadio'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
@@ -144,7 +145,8 @@ const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnn
 /** Time goes too fast here to hear the others: their calls are there to read, and to hear on demand. */
 const log = computed(() => view.value.log)
 const weather = computed(() => hasWeather(s, log.value))
-const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
+const flightRadio = useFlightRadio(s, () => (shown.value === undefined ? { log: session.value.log, t: session.value.flight.t } : undefined))
+const listen = (said: engine.Said) => (said.flight ? flightRadio.play(said) : player.play([soundOf(s, said)]))
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight, orders, detours } = session.value

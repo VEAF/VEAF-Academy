@@ -467,10 +467,10 @@ describe('what the pilot may say', () => {
 })
 
 describe('the choice of the pilot', () => {
-  const drawn = (wingmen: 0 | 1 | 3 | undefined, start: Flight['start'] = 'arrival') => {
+  const drawn = (wingmen: 0 | 1 | 3 | undefined) => {
     let state = 7
     const random = () => (state = (state * 16807) % 2147483647) / 2147483647
-    return newFlight(ID, random, { start, from: 'any', traffic: 'any', slips: true, wingmen, callsign: { name: 'Nickel' } })
+    return newFlight(ID, random, { start: 'arrival', from: 'any', traffic: 'any', slips: true, wingmen, callsign: { name: 'Nickel' } })
   }
   it('is never drawn, and changes nothing else in the flight', () => {
     const [alone, four] = [drawn(undefined), drawn(3)]
@@ -479,10 +479,6 @@ describe('the choice of the pilot', () => {
     expect([alone.callsign.short, four.callsign.short]).toEqual(['Nickel', 'Nickel'])
     expect(wingCallsign(four, 2)).toBe('Nickel 2')
     expect(startLive(alone).wing).toEqual([])
-  })
-  it('is only for an arrival', () => {
-    const s = drawn(3, 'parking')
-    expect([s.wingmen, s.callsign.short]).toEqual([0, 'Nickel'])
   })
   it('brings nobody who would land between the aircraft of the flight', () => {
     let state = 3

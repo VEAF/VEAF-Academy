@@ -16,6 +16,7 @@ import { useSettings } from '../settings/useSettings'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import { useChart } from './useChart'
+import { useFlightRadio } from './useFlightRadio'
 import { format, ui } from '../ui'
 import AfterFlight from './AfterFlight.vue'
 import CircuitBox from './CircuitBox.vue'
@@ -110,7 +111,7 @@ function onFrame(now: number) {
     let next = session.value
     owed = engine.flyFor(s, next, owed, (now) => {
       // Straight to the radio log: no voice, and the time goes on.
-      if (speeding.value && now.onAir?.who === 'other' && now.onAir !== next.onAir) player.beep()
+      if (speeding.value && now.onAir?.who === 'other' && now.onAir !== next.onAir) void player.beep()
       next = now
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
@@ -155,7 +156,9 @@ watch([() => (shown.value === undefined && !still.value && !silent.value ? sessi
   await pause(heard ? 400 : Math.max(engine.silentS(said) * 1000 - (performance.now() - began), 400))
   if (mine === hearing) session.value = engine.lineOver(s, session.value)
 })
+const flightRadio = useFlightRadio(s, () => (shown.value === undefined ? { log: session.value.log, t: session.value.flight.t } : undefined), () => speeding.value)
 function listen(said: engine.Transmission) {
+  if (said.flight) return void flightRadio.play(said)
   if (shown.value !== undefined || paused.value || silent.value || !session.value.onAir) void player.play([heardAs(said)])
 }
 

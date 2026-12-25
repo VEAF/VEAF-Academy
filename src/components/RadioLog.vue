@@ -40,10 +40,11 @@ onBeforeUnmount(() => sizes?.disconnect())
       <p v-if="!lines.length" class="text-sm text-ink-soft">{{ ui.log.empty }}</p>
       <p v-else-if="isBefore(lines[0]!)" class="text-sm text-ink-soft">{{ ui.log.before }}</p>
       <ol>
-        <li v-for="(l, i) in lines" :key="i" class="border-l-4 py-1 pl-2 text-sm" :class="l.refused ? 'border-bad bg-bad-pale' : l.who === 'pilot' ? 'border-magenta' : 'border-line'">
+        <li v-for="(l, i) in lines" :key="i" class="border-l-4 py-1 pl-2 text-sm" :class="l.refused ? 'border-bad bg-bad-pale' : l.flight ? 'border-dashed border-zone bg-desk' : l.who === 'pilot' ? 'border-magenta' : 'border-line'">
           <span class="flex items-center gap-2">
             <span v-if="!isBefore(l)" class="font-mono text-ink-soft">{{ clock(l.t) }}</span>
             <strong>{{ l.callsign ?? (l.who === 'tower' ? ui.tower : ui.you) }}</strong>
+            <span v-if="l.flight" class="rounded-sm border border-zone px-1 text-xs text-zone">{{ ui.log.flight }}</span>
             <strong v-if="l.refused" class="text-bad">{{ ui.log.refused }}</strong>
             <button type="button" class="ml-auto min-h-6 underline decoration-line underline-offset-4 hover:decoration-ink" :aria-label="`${ui.listen} : ${l.text}`" @click="emit('listen', l)">{{ ui.listen }}</button>
           </span>

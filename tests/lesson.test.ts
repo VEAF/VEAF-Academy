@@ -3,9 +3,10 @@ import { existsSync } from 'node:fs'
 import { soundFile, soundOf } from '../src/audio/lines'
 import { exercises, lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
+import { exampleText } from '../src/components/lessonCards'
 import { places } from '../src/exercise/history'
-import { briefingText, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
-import { flyLiveOn, script, startLive, wholeRouteOf } from '../src/exercise/live'
+import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { flyLiveOn, readyToTalk, script, startLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { firstStep, knowsRunway, reachable, stepAt, wholeRoute } from '../src/exercise/route'
 import { inCircuit, loadScenario, runwayDirections } from '../src/exercise/scenario'
@@ -84,7 +85,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     expect(s.conditions!.qnhHpa).toBeLessThanOrEqual(weather.value.qnhHpa[1])
   })
   it('has short texts, without a hole', () => {
-    for (const { title, gist, doing, why, note = '', landmark, briefing } of lesson.pauses) {
+    for (const { title, gist, doing, why, note = '', landmark, briefing } of lesson.pauses.flatMap(({ withWingmen = {}, ...x }) => [x, ...Object.values(withWingmen).map((y) => ({ ...x, ...y }))])) {
       const words = [...[title, gist, doing, why, note, landmark?.value ?? ''].map(s.interpolate), briefing ? briefingText(s, briefing.value) : ''].join(' ')
       expect(words).not.toMatch(/[{}]|AMSL/)
       // The aircraft of the pilot gives its name and its speeds: a card does not write them.
@@ -396,6 +397,16 @@ describe('from the report, the pilot sees the lesson again', () => {
     expect(about(inBreak.s, inBreak.route, 'initial')).toEqual(['break-a-quatre-a10', 'Initial'])
     expect(about(inBreak.s, inBreak.route, 'roll-out')).toEqual(['tour-de-piste-a10', 'Piste dégagée'])
   })
+  it('« airborne », on the ground run or after a touch: the card about what the pilot did next', () => {
+    const s = loadScenario('auto-information')
+    const [take, touch, crosswind, leave, points] = ['airborne', 'touch-and-go', 'crosswind', 'leave', 'exit-point'].map((x) => indexOf(s, x)) as [number, number, number, number, number]
+    for (const out of [leave, points]) {
+      expect(about(s, [take, crosswind, touch, out], 'touch-and-go')).toEqual(['depart', 'Dire que vous partez'])
+      expect(about(s, [take, crosswind, touch, out], 'airborne')).toEqual(['tour-de-piste-a10', 'Airborne'])
+      expect(about(s, [take, out], 'airborne')).toEqual(['depart', 'Dire que vous partez'])
+    }
+    expect(about(s, [take, crosswind, touch, crosswind], 'touch-and-go')).toEqual(['tour-de-piste-a10', 'Airborne'])
+  })
   it('a departure', () => {
     const s = loadScenario('auto-information')
     const upTo = wholeRoute(s, [firstStep(s)])
@@ -420,13 +431,13 @@ describe('a lesson in the flight of the pilot', () => {
   /** With the tower, the wind goes by tens of degrees, and stays within 40° of the runway. */
   const towerFlightOf = ({ from, fromDeg, kt }: (typeof flights)[number], start: 'parking' | 'arrival', gate?: string) =>
     loadScenario('tour-de-piste', undefined, { start, from, gate, weatherKnown: true, others: [], wind: { fromDeg: { 24: 40, 204: 220 }[fromDeg as number] ?? Math.ceil(fromDeg / 10) * 10, kt }, callsign: { name: 'Ninja' } })
-  const flightOf = ({ from, fromDeg, kt }: (typeof flights)[number]) =>
-    loadScenario('auto-information', { wind: { fromDeg, kt }, temperatureC: 21, dewPointC: 9, qnhHpa: 1009 }, { start: 'arrival', from, weatherKnown: true, others: [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 10 } }], callsign: { name: 'Ninja' } })
+  const flightOf = ({ from, fromDeg, kt }: (typeof flights)[number], wingmen: 0 | 1 | 3 = 0) =>
+    loadScenario('auto-information', { wind: { fromDeg, kt }, temperatureC: 21, dewPointC: 9, qnhHpa: 1009 }, { start: 'arrival', from, weatherKnown: true, others: [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 10 } }], callsign: { name: 'Ninja' }, wingmen })
   const NM = 1852
 
   describe.each(all.map((x) => [x.id, x] as const))('%s', (_, lesson) => {
     it.each(flights)('from the $from, wind $fromDeg° $kt kt', (flight) => {
-      const mine = lesson.exercise === 'tour-de-piste' ? towerFlightOf(flight, lesson.flight.start) : flightOf(flight)
+      const mine = lesson.exercise === 'tour-de-piste' ? towerFlightOf(flight, lesson.flight.start) : flightOf(flight, lesson.flight.wingmen)
       const { scenario: s, example } = lessonSeen(lesson, mine, true)
       expect(example).toBeUndefined()
       expect(s).toMatchObject({ runway: flight.runway, conditions: mine.conditions, wingmen: lesson.flight.wingmen ?? 0, others: [] })
@@ -495,7 +506,7 @@ describe('a lesson in the flight of the pilot', () => {
   it('gives the briefing for the aircraft and the wind of the pilot, and its sound is there', () => {
     const lesson = lessons['depart-a-quatre']!
     const sides = flights.map((x) => {
-      const { scenario: s } = lessonSeen(lesson, flightOf(x), true)
+      const { scenario: s } = lessonSeen(lesson, flightOf(x, 3), true)
       const film = lessonFilm(lesson, s)
       const { text } = cardsOf(lesson, s, film)[0]!.said!
       expect(text).toContain(`rotation ${s.aircraft.rotateKt.value}. Le 4 annonce airborne.`)
@@ -514,7 +525,7 @@ describe('a lesson in the flight of the pilot', () => {
 
   it('never gives the runway away: until the pilot knows it, it is the example, and says so', () => {
     const lesson = lessons['arrivee-circuit-a10']!
-    for (const { conditions } of flights.map(flightOf)) {
+    for (const { conditions } of flights.map((x) => flightOf(x))) {
       const s = loadScenario('auto-information', conditions, { start: 'arrival', from: 'north', weatherKnown: false, others: [] })
       const { route } = startLive(s)
       expect(knowsRunway(s, route)).toBe(false)
@@ -528,6 +539,58 @@ describe('a lesson in the flight of the pilot', () => {
     const { scenario, example } = lessonSeen(lessons['tour-de-piste-a10']!, s, true)
     expect(example).toBe('field')
     expect(scenario.airfield.id).toBe('kobuleti')
+  })
+  it('takes the wingmen of the pilot for a departure, and says how they take off', () => {
+    const lesson = lessons['depart-a-quatre']!
+    const flying = (wingmen: 1 | 3, together = false) => {
+      const seen = lessonSeen(lesson, loadScenario('auto-information', undefined, { start: 'parking', weatherKnown: true, others: [], wingmen, together }), true)
+      expect(seen).toEqual({ scenario: seen.scenario })
+      const { scenario: s } = seen
+      const film = lessonFilm(lesson, s)
+      expect(film.at(-1)!.session).toMatchObject({ phase: 'finished', faults: [], reached: lesson.pauses.length })
+      const cards = cardsOf(lesson, s, film)
+      const words = cards.flatMap(({ pause: x, said }) => [x.title, x.gist, x.doing, x.why, x.note ?? '', said?.text ?? '']).map(s.interpolate).join(' ').replaceAll('\u00a0', ' ')
+      return { words, briefing: cards[0]!.said!.text }
+    }
+    expect(flying(3).words).toContain('« 4, airborne »')
+    const two = flying(1)
+    expect(two.words).not.toMatch(/quatre|[34], |« [34] »|ailiers/)
+    expect(two.words).toContain('« 2, airborne »')
+    expect(two.words).toContain("à 5 secondes d'écart")
+    expect(two.briefing).toMatch(/Décollage à 5 secondes, rotation 135\. Le 2 annonce airborne\.$/)
+    const together = flying(1, true)
+    expect(together.words).not.toMatch(/quatre|ailiers|secondes d'écart/)
+    expect(together.words).toContain('Vous décollez ensemble.')
+    expect(together.briefing).toMatch(/Décollage ensemble, rotation 135\. Le 2 annonce airborne\.$/)
+  })
+  it('by the reporting points, a leader joins as their flight has to', () => {
+    const lesson = lessons['arrivee-points']!
+    const saidBy = (wingmen: 0 | 1 | 3, weatherKnown = true) => {
+      const s = loadScenario('auto-information', undefined, { start: 'arrival', from: 'south', points: true, weatherKnown, others: [], wingmen })
+      const seen = lessonSeen(lesson, s, weatherKnown)
+      expect(seen.planes).toBeUndefined()
+      const card = cardsOf(lesson, seen.scenario, lessonFilm(lesson, seen.scenario))[1]!
+      return { text: card.said!.text, note: card.pause.note!, doing: card.pause.doing }
+    }
+    expect(saidBy(0).text).toMatch(/un A-10 au point .*début de vent arrière/)
+    expect(saidBy(1).text).toMatch(/deux A-10 au point .*début de vent arrière/)
+    expect(saidBy(1).note).not.toMatch(/finale/)
+    for (const known of [true, false]) {
+      expect(saidBy(3, known).text).toMatch(/quatre A-10 au point .*à l'initial 07 pour un break/)
+      expect(saidBy(3, known).doing).not.toMatch(/vent arrière/)
+      expect(saidBy(3, known).note).toMatch(/^À quatre, il faut un break/)
+    }
+  })
+  it('says how many aircraft it shows, when the pilot has another number of them', () => {
+    const seen = (id: string, wingmen: 0 | 1 | 3) =>
+      exampleText(lessonSeen(lessons[id]!, loadScenario('auto-information', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [], wingmen }), true))
+    expect(seen('break-a-quatre-a10', 0)).toBe('Exemple de la leçon, à quatre avions')
+    expect(seen('break-a-quatre-a10', 1)).toBe('Exemple de la leçon, à quatre avions')
+    expect(seen('break-a-quatre-a10', 3)).toBeUndefined()
+    expect(seen('arrivee-circuit-a10', 1)).toBe('Exemple de la leçon, avec un seul avion')
+    expect(seen('arrivee-circuit-a10', 0)).toBeUndefined()
+    const s = loadScenario('auto-information', undefined, { start: 'arrival', from: 'south', weatherKnown: false, others: [], wingmen: 1 })
+    expect(exampleText(lessonSeen(lessons['break-a-quatre-a10']!, s, false))).toBe('Exemple de la leçon, piste 07, à quatre avions')
   })
   it('writes the sign of the holding point as it is read from the apron', () => {
     for (const x of flights) expect(flightOf(x).interpolate('{runways}')).toBe('07\u201125')
@@ -560,6 +623,33 @@ describe('during a pause, the cards open at the one of now', () => {
   it('to a break by the overhead: on the way to the initial, the lesson of the break', () => {
     const s = loadScenario('auto-information', undefined, { start: 'arrival', from: 'south', weatherKnown: false, others: [], wingmen: 3 })
     expect(cardsDuring(s, 'break').get('leave-to-initial')).toBe('break-a-quatre-a10: Descendre vers la zone')
+  })
+  describe('with the tower, never the card of a message already answered', () => {
+    /** The cards one after the other, if the pilot stopped the clock at each moment of the flight. */
+    const read = (s: ReturnType<typeof loadScenario>, intent?: string) => {
+      const titles: string[] = []
+      const look = (x: LiveSession) => {
+        const place = x.phase === 'flying' ? cardAt(s, x)! : undefined
+        const title = place && place.lesson.pauses[place.card!]!.title
+        if (title && title !== titles.at(-1)) titles.push(title)
+        // The message on screen, once the pilot may say it.
+        const next = script(s, wholeRouteOf(s, x))[x.lineIndex]
+        if (x.phase !== 'flying' || next?.who !== 'pilot' || x.dueSinceT === undefined || !readyToTalk(s, x)) return
+        const wanted = cardOfStep(s, wholeRouteOf(s, x), next.id.step, next.id.nth)!
+        expect(title).toBe(wanted.lesson.pauses[wanted.card!]!.title)
+      }
+      const start = { ...startLive(s), ...(intent && { intent }) }
+      look(start)
+      expect(flyLiveOn(s, start, look)).toMatchObject({ phase: 'finished', faults: [] })
+      return titles
+    }
+    const arrival = (id: string, waits: boolean) => loadScenario(id, undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [], waits })
+    const titlesOf = (id: string, without: string[] = []) => lessons[id]!.pauses.map((x) => x.title).filter((x) => !without.includes(x))
+    it('a circuit', () => expect(read(loadScenario('tour-de-piste'))).toEqual(titlesOf('tour-de-piste-tour')))
+    it('a departure', () => expect(read(loadScenario('tour-de-piste'), 'point')).toEqual(titlesOf('depart-tour', ['Vers le point de sortie'])))
+    it('an arrival that waits', () => expect(read(arrival('tour-de-piste', true))).toEqual(titlesOf('arrivee-tour')))
+    it('an arrival that goes in', () => expect(read(arrival('tour-de-piste', false))).toEqual(titlesOf('arrivee-tour', ['Attendre au point'])))
+    it('at Kobuleti', () => expect(read(arrival('tour-kobuleti', false))).toEqual(["Choisir son point d'entrée", ...titlesOf('arrivee-tour', ['Appeler avant la zone', 'Attendre au point'])]))
   })
   it('for a departure, and with the tower', () => {
     const s = loadScenario('auto-information')

@@ -21,9 +21,9 @@
     }
   },
   "stopsEarly": true,
+  "anySize": true,
   "announces": {
-    "entry-point": "arrive",
-    "to-point": "downwind"
+    "entry-point": "arrive"
   },
   "reviews": {
     "auto-information": {
@@ -64,8 +64,17 @@
       "doing": "Vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, le début de vent arrière.",
       "why": "Vous allez entrer dans la zone. Les autres savent maintenant où vous chercher.",
       "note": "D'autres entrées sont possibles, comme la finale ou la verticale terrain. La suite du vol est dans la leçon précédente.",
+      "withWingmen": {
+        "1": {
+          "note": "À deux, vous pouvez aussi rejoindre l'initial, pour un break."
+        },
+        "3": {
+          "doing": "Vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, l'initial, pour un break.",
+          "note": "À quatre, il faut un break. Sans break, deux avions au plus se posent ensemble."
+        }
+      },
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Phrase composée pour l'exercice, à partir de « au point d'entrée Sud », donnée par la VEAF. Vitesse : choix de l'exercice."
+        "toValidate": "Texte à relire par la VEAF. Phrase composée pour l'exercice, à partir de « au point d'entrée Sud », donnée par la VEAF. Vitesse : choix de l'exercice. Un break à quatre : la VEAF limite un atterrissage à deux avions."
       }
     }
   ]

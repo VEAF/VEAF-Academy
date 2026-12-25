@@ -5,7 +5,7 @@ import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
-import { cardNow, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners } from '../exercise/reference'
 import { offeredAt, politeExtras } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
@@ -387,9 +387,7 @@ watch(still, (now) => now || player.stop(), { flush: 'sync' })
 /** During a pause, the cards of the lesson that shows such a flight, from the one of now. */
 const pile = computed(() => {
   if (!paused.value || !flying.value || composing.value) return undefined
-  const { stepIndex, lineIndex } = session.value
-  const next = engine.script(s, route.value)[lineIndex]
-  const place = cardNow(s, route.value, stepIndex, next?.stepIndex === stepIndex ? next.id.nth : undefined)
+  const place = cardAt(s, session.value)
   return place && { ...cardsBeside(s, place.lesson, knows.value), now: place.card! }
 })
 const hear = (scenario: Scenario, said: engine.Transmission) => void player.play([soundOf(scenario, said)])

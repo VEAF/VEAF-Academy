@@ -27,9 +27,20 @@
         "leave",
         "exit-point"
       ],
+      "onlyBefore": {
+        "airborne": [
+          "leave",
+          "exit-point"
+        ],
+        "touch-and-go": [
+          "leave",
+          "exit-point"
+        ]
+      },
       "cards": {
         "exit-point": "airborne",
-        "to-exit": "zone-exit"
+        "to-exit": "zone-exit",
+        "touch-and-go": "airborne"
       }
     }
   },

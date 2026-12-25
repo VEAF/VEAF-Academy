@@ -3,7 +3,7 @@
   "order": 8,
   "group": "flight",
   "exercise": "auto-information",
-  "title": "Le départ à quatre",
+  "title": "Le départ en patrouille",
   "summary": "Vous menez quatre {aircraft}, du briefing à la sortie de zone.",
   "flight": {
     "aircraft": "a10c",
@@ -19,6 +19,7 @@
       "qnhHpa": 1013
     }
   },
+  "anySize": true,
   "announces": {},
   "reviews": {
     "auto-information": {
@@ -37,14 +38,14 @@
       "step": "contact",
       "at": "now",
       "briefing": {
-        "value": "Briefing décollage. Impairs à {odd}, pairs à {even}. Run up à mon annonce. Décollage à {everyS} secondes, rotation {rotate}. Le {last} annonce airborne.",
+        "value": "Briefing décollage. Impairs à {odd}, pairs à {even}. Run up à mon annonce. Décollage {rhythm}, rotation {rotate}. Le {last} annonce airborne.",
         "ref": {
-          "toValidate": "Phrase donnée par la VEAF, sans document publié. La vitesse de rotation vient de la fiche de l'avion. Le côté des impairs dépend du vent : c'est un choix de l'exercice."
+          "toValidate": "Phrase donnée par la VEAF, sans document publié. La vitesse de rotation vient de la fiche de l'avion. Le côté des impairs dépend du vent : c'est un choix de l'exercice. « Décollage ensemble », à deux, est proposé pour la leçon."
         }
       },
       "mark": "parking",
       "gist": "Avant de rouler, chacun sait ce qu'il fera sur la piste.",
-      "doing": "Vous parlez sur la fréquence de la patrouille. Vous donnez les places sur la piste, le run-up, l'écart, la vitesse de rotation et le dernier message.",
+      "doing": "Vous parlez sur la fréquence de la patrouille. Vous donnez les places sur la piste, le run-up, le rythme des décollages, la vitesse de rotation et le dernier message.",
       "why": "Sur la piste, chacun agit ensuite sans poser de question.",
       "note": "Avec un avion à postcombustion, vous dites aussi si vous l'utilisez.",
       "close": true,
@@ -57,7 +58,7 @@
       "step": "contact",
       "at": "call",
       "mark": "parking",
-      "gist": "Le leader parle pour les quatre avions.",
+      "gist": "Le leader parle pour toute la patrouille.",
       "doing": "Vous vous annoncez sur la fréquence du terrain, puis vous attendez quelques secondes. « {callsign} » désigne ici la patrouille entière.",
       "why": "Un seul message suffit pour les autres pilotes. Si un contrôleur est en service, il vous répondra.",
       "close": true,
@@ -74,6 +75,12 @@
       "gist": "Vous annoncez la piste, et vos ailiers vous suivent.",
       "doing": "Vous annoncez la piste {runway}, puis vous roulez vers son point d'attente. Vos ailiers roulent derrière vous, l'un derrière l'autre.",
       "why": "On décolle face au vent. Il vient du {windDeg}°.",
+      "withWingmen": {
+        "1": {
+          "gist": "Vous annoncez la piste, et votre ailier vous suit.",
+          "doing": "Vous annoncez la piste {runway}, puis vous roulez vers son point d'attente. Votre ailier roule derrière vous."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Piste face au vent : principe général. Roulage de la patrouille : phrase proposée pour l'exercice."
       }
@@ -85,7 +92,12 @@
       "mark": "holdingPoint",
       "gist": "Vous regardez la piste et la finale, puis vous parlez pour tous.",
       "doing": "Vous vous arrêtez avant la ligne jaune, et vos ailiers attendent derrière vous. Si la piste et la finale sont libres, vous annoncez l'alignement.",
-      "why": "« On s'aligne » vaut pour les quatre avions. Les autres savent que la piste est prise.",
+      "why": "« On s'aligne » vaut pour toute la patrouille. Les autres savent que la piste est prise.",
+      "withWingmen": {
+        "1": {
+          "doing": "Vous vous arrêtez avant la ligne jaune, et votre ailier attend derrière vous. Si la piste et la finale sont libres, vous annoncez l'alignement."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b). Phrase proposée pour l'exercice."
       }
@@ -99,6 +111,11 @@
       "doing": "Sur la fréquence du terrain, vous êtes le seul à parler. Sur celle de la patrouille, vos ailiers vous répondent, avec leur numéro.",
       "why": "Les autres pilotes n'ont pas besoin d'entendre vos échanges. Avant de parler, vérifiez votre fréquence.",
       "close": true,
+      "withWingmen": {
+        "1": {
+          "doing": "Sur la fréquence du terrain, vous êtes le seul à parler. Sur celle de la patrouille, votre ailier vous répond, avec son numéro."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Répartition des messages entre les deux fréquences : règle donnée par la VEAF, sans document publié."
       }
@@ -112,6 +129,13 @@
       "doing": "Vous allez à votre place, sur votre moitié de piste, et vous attendez. Le dernier ailier dit « 4, aligné » sur la fréquence de la patrouille.",
       "why": "N'annoncez pas le décollage avant ce message. Un ailier roule peut-être encore derrière vous.",
       "close": true,
+      "withWingmen": {
+        "1": {
+          "gist": "Vous êtes sur la piste, mais pas encore votre ailier.",
+          "doing": "Vous allez à votre place, sur votre moitié de piste, et vous attendez. Votre ailier dit « 2, aligné » sur la fréquence de la patrouille.",
+          "why": "N'annoncez pas le décollage avant ce message. Votre ailier roule peut-être encore derrière vous."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Tous s'alignent ensemble : règle donnée par la VEAF. Phrase de l'ailier proposée pour l'exercice, et acceptée par la VEAF."
       }
@@ -125,6 +149,13 @@
       "doing": "Vous demandez le run-up sur la fréquence de la patrouille. Vos ailiers répondent dans l'ordre : « 2, run up, green », « 3 », puis « 4 ».",
       "why": "« Green » veut dire que tout va bien. S'il manque une réponse, vous ne décollez pas.",
       "close": true,
+      "withWingmen": {
+        "1": {
+          "gist": "Chacun essaie ses moteurs, puis votre ailier répond.",
+          "doing": "Vous demandez le run-up sur la fréquence de la patrouille. Votre ailier répond : « 2, run up, green ».",
+          "why": "« Green » veut dire que tout va bien. Sans cette réponse, vous ne décollez pas."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrases données par la VEAF, sans document publié."
       }
@@ -134,10 +165,15 @@
       "step": "lead-take-off",
       "at": "call",
       "mark": "runway",
-      "gist": "Un seul message annonce les quatre décollages.",
+      "gist": "Un seul message annonce tous les décollages.",
       "doing": "Vous parlez sur la fréquence du terrain, puis vous mettez plein gaz. Vous décollez {departure}.",
       "why": "Tout le monde est aligné et a répondu. Personne ne sera laissé sur la piste.",
       "close": true,
+      "withWingmen": {
+        "1": {
+          "why": "Votre ailier est aligné et a répondu. Il ne sera pas laissé sur la piste."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Les 5 secondes d'écart : règle donnée par la VEAF, sans document publié."
       }
@@ -151,6 +187,13 @@
       "doing": "Vous montez dans l'axe, et vous attendez « 4, airborne » sur la fréquence de la patrouille. Vous dites ensuite « airborne » sur celle du terrain.",
       "why": "Avant ce message, un ailier est peut-être encore sur la piste.",
       "note": "Si vous suivez les points de report de la carte, vous annoncez aussi votre point de sortie.",
+      "withWingmen": {
+        "1": {
+          "gist": "Vous attendez votre ailier, puis vous parlez pour les deux.",
+          "doing": "Vous montez dans l'axe, et vous attendez « 2, airborne » sur la fréquence de la patrouille. Vous dites ensuite « airborne » sur celle du terrain.",
+          "why": "Avant ce message, votre ailier est peut-être encore sur la piste."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
       }
@@ -163,6 +206,13 @@
       "gist": "Vos ailiers vous rejoignent pendant que vous sortez.",
       "doing": "Vous gardez l'axe et une vitesse régulière. Vos ailiers prennent leur place l'un après l'autre.",
       "why": "Vos ailiers volent plus vite que vous pour vous rattraper. Si vous accélérez, ils restent derrière.",
+      "withWingmen": {
+        "1": {
+          "gist": "Votre ailier vous rejoint pendant que vous sortez.",
+          "doing": "Vous gardez l'axe et une vitesse régulière. Votre ailier prend sa place à côté de vous.",
+          "why": "S'il est derrière vous, votre ailier vole plus vite pour vous rattraper. Si vous accélérez, il reste derrière."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Rassemblement en sortant de la zone : demande de la VEAF."
       }

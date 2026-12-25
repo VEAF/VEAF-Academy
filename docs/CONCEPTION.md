@@ -1034,10 +1034,18 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   Vol fini, « Voir toute la leçon » ouvre la leçon à cette fiche, avec les fiches précédentes dans la pile.
   En examen blanc, il n'y a rien avant le bilan.
 - À la pause d'un exercice en temps réel, les fiches de la leçon s'affichent.
-  La première est celle de l'étape en cours, ou la plus proche avant elle.
+  La première est celle du message à dire maintenant.
+  Si rien n'est à dire, c'est celle de l'étape en cours, ou la plus proche avant elle.
+  Avec la tour, c'est alors celle du dernier message dit : chaque réponse change ce qui est autorisé, et une fiche ne revient pas en arrière.
 - Sans leçon ou sans fiche pour ce cas, il n'y a ni lien ni fiches.
 - Depuis un exercice, la leçon s'adapte au vol du pilote : météo, piste, avion, indicatif et direction d'arrivée.
-  Sa forme ne change pas : le break reste à quatre, l'arrivée passe par la verticale, et il n'y a pas d'autre avion.
+  Il n'y a pas d'autre avion.
+  - Le départ en patrouille et l'arrivée par les points de report prennent aussi le nombre d'avions du pilote (`anySize`).
+    À deux, le départ prend aussi sa façon de décoller, « à 5 secondes » ou « ensemble ».
+    Les phrases qui changent avec le nombre d'ailiers sont dans la fiche (`withWingmen`).
+    À quatre, le leader rejoint l'initial pour un break, et la fiche le dit.
+  - Les autres leçons gardent leur forme : le break reste à quatre, et l'arrivée par la verticale se fait avec un seul avion.
+    Si le pilote a un autre nombre d'avions, la fiche l'écrit : « Exemple de la leçon, à quatre avions ».
   - Tant que le pilote ne connaît pas la piste en service, la leçon adaptée la donnerait.
     Les fiches gardent alors l'exemple de la leçon, et l'écrivent : « Exemple de la leçon, piste 07 ».
   - Une leçon sans tour, lue depuis un vol avec la tour, garde l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
@@ -1051,7 +1059,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 |---|---|
 | D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
 | Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. L'arrivée |
-| Enfin en patrouille (Kobuleti) | 8. Le départ à quatre. 9. Le break à quatre |
+| Enfin en patrouille (Kobuleti) | 8. Le départ, à quatre. 9. Le break à quatre |
 
 - **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
   Un test échoue si un message n'en a pas.
@@ -1108,7 +1116,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
   Sans les voix, le message va tout de suite dans le journal, et le vol garde sa vitesse (demande de la VEAF du 2026-12-24).
 - **Les vols** se font en piste 07, sans autre avion.
   Le vent vient du 080° à 8 kt à Kobuleti, et du 070° à 8 kt à Kutaisi.
-  Pour le départ à quatre, il vient du 100° à 12 kt : les impairs sont alors à gauche.
+  Pour le départ en patrouille, il vient du 100° à 12 kt : les impairs sont alors à gauche.
   Les arrivées viennent du sud à Kobuleti, et du nord à Kutaisi, par OQIZO.
 - **Les points de report** ont une leçon courte (`stopsEarly`) : deux fiches, « Choisir son point d'entrée » et « Au point d'entrée ».
   Elle s'arrête après le deuxième message, car la suite est celle de l'arrivée par la verticale terrain.
@@ -1130,6 +1138,9 @@ Ces choix restent à valider, comme tous les textes des leçons.
   - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée, la sortie ou la vent arrière.
     S'il convient à plusieurs leçons, la dernière de la liste l'emporte.
   - Une étape sans fiche dans cette leçon prend celle d'une autre leçon, si elle existe.
+  - « Airborne » a deux fiches : rester dans le circuit, ou partir.
+    La leçon du départ n'explique ce message que si le pilote est parti juste après (`onlyBefore`).
+  - Dans le bilan du mode pas à pas, chaque message raté d'une étape a son lien.
   - Quand une étape contient plusieurs messages, chacun a sa fiche : `étape:2` désigne le deuxième.
   - « Circuit blanc » et le 360 de retardement ont une phrase dans la fiche du break et dans celle de fin de vent arrière.
 - **À côté d'un exercice** : l'app vole la leçon d'avance pour dessiner les fiches, une seule fois par vol.

@@ -743,6 +743,8 @@ export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'th
 /** What the lessons are about, in the order of the list. */
 export const lessonGroups = ['alone', 'tower', 'flight'] as const
 
+const otherWords = z.strictObject({ gist: text, doing: text, why: text, note: text }).partial()
+
 /**
  * A flight that the app flies and explains: the pilot only looks. The texts are for the pilot, with the placeholders of
  * the exercise. A new lesson is a new file.
@@ -773,6 +775,8 @@ export const lessonSchema = z.strictObject({
     /** The same, where the tower gives the weather. */
     wind: windSchema.optional(),
   }).refine((x) => (x.conditions === undefined) !== (x.wind === undefined), 'A lesson has either its conditions, or the wind that the tower gives'),
+  /** The lesson suits a flight of any size: from an exercise, it takes the wingmen of the pilot. Its texts for them are in `withWingmen`. */
+  anySize: z.literal(true).optional(),
   /** What comes next is in another lesson: this one stops once its last message is said. */
   stopsEarly: z.literal(true).optional(),
   /** What the app announces, by step. Elsewhere: what is usual. */
@@ -783,6 +787,8 @@ export const lessonSchema = z.strictObject({
     z.strictObject({
       /** A flight that went through one of these steps. If it suits several lessons, the last one of the list is the closest. */
       through: z.array(text).min(1),
+      /** This lesson explains a step only when the flight went on with one of these, right after it. */
+      onlyBefore: z.record(text, z.array(text).min(1)).optional(),
       /**
        * The step of the pause that explains a step. In the exercise of the lesson, a step with its own pause is not here.
        * « step:2 » is about the second message of the pilot in a step, on both sides: see `message` below.
@@ -817,6 +823,8 @@ export const lessonSchema = z.strictObject({
         why: text,
         /** Another way to do it, also right. */
         note: text.optional(),
+        /** What the card says instead, for a leader with one wingman, or with three. */
+        withWingmen: z.strictObject({ 1: otherWords.optional(), 3: otherWords.optional() }).optional(),
         /** What to look for outside. */
         landmark: sourced(text).optional(),
         /** After the message of this pause, seconds of silence before the next one: somebody may answer. */

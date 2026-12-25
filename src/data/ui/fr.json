@@ -49,9 +49,13 @@
     "seeCard": "Revoir la fiche",
     "seeCardOf": "Revoir la fiche « {title} »",
     "seeWhole": "Voir toute la leçon",
-    "exampleRunway": "Exemple de la leçon, piste {runway}",
-    "exampleField": "Exemple de la leçon, sans contrôle, à {airfield}",
-    "exampleTower": "Exemple de la leçon, avec la tour, à {airfield}",
+    "example": "Exemple de la leçon, {what}",
+    "examples": {
+      "runway": "piste {runway}",
+      "field": "sans contrôle, à {airfield}",
+      "tower": "avec la tour, à {airfield}"
+    },
+    "examplePlanes": { "0": "avec un seul avion", "1": "à deux avions", "3": "à quatre avions" },
     "backToReport": "Revenir au bilan",
     "backToReportShort": "Bilan",
     "speed": "Vitesse du vol",

@@ -296,6 +296,11 @@
   "radioErrors": "Messages à revoir",
   "stepColumn": "Étape",
   "again": "Refaire l'exercice",
+  "broken": {
+    "title": "Le vol s'est arrêté",
+    "text": "C'est une erreur de l'application, pas la vôtre. Vous pouvez recommencer le vol.",
+    "again": "Recommencer le vol"
+  },
   "toValidate": "À valider",
   "toValidateIntro": "Ces éléments n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
   "sourced": "D'où vient le reste",

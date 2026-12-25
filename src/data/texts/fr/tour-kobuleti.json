@@ -1,21 +1,21 @@
 {
   "base": "tour-de-piste",
-  "title": "Kobuleti, un pilote à la tour",
-  "summary": "Kobuleti, en A-10C, seul. Un pilote est monté à la tour : il vous répond, et il vous autorise à entrer.",
+  "title": "Kobuleti, un contrôleur en service",
+  "summary": "Kobuleti, en A-10C, seul. Un contrôleur est en service : il vous répond, et il vous autorise à entrer.",
   "intro": [
-    "Vous êtes en {aircraft}, indicatif {callsign}, seul autour de {airfield}. Vous arrivez, et un pilote est monté à la tour. Faites votre première annonce en auto-information. Dès qu'il répond, vous lui parlez comme à un contrôleur.",
-    "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
+    "Vous êtes en {aircraft}, indicatif {callsign}, seul autour de {airfield}. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. Faites votre première annonce en auto-information. Dès qu'on vous répond, passez aux échanges contrôlés.",
+    "Quand un contrôleur est en service, la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
     "La carte montre la zone et ses points. Vous pouvez nommer le point, ou la direction : « par {gate} » ou « par {gateBy} ». La tour reprend vos mots."
   ],
   "steps": {
     "arrival": {
       "title": "Première annonce",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'a pas de contrôleur, mais un pilote peut monter à la tour. La zone commence à environ 1 minute 30 devant vous.",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone commence à environ 1 minute 30 devant vous.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": {
           "text": "J'annonce mon arrivée en auto-information, et j'écoute si quelqu'un répond.",
-          "explain": "Exact. Sans réponse, vous continueriez en auto-information. Si quelqu'un répond depuis la tour, c'est lui qui donne les autorisations."
+          "explain": "Exact. Sans réponse, vous continueriez en auto-information. Si un contrôleur répond, c'est lui qui donne les autorisations."
         },
         "later": {
           "text": "Je continue vers le terrain, et je parlerai une fois en vue de la piste.",
@@ -23,11 +23,11 @@
         },
         "announce": {
           "text": "Je vais en vent arrière, puis j'annonce chaque branche.",
-          "explain": "On annonce son arrivée avant d'entrer dans la zone. Et si quelqu'un est à la tour, il doit d'abord vous autoriser à entrer."
+          "explain": "On annonce son arrivée avant d'entrer dans la zone. Et si un contrôleur est en service, il doit d'abord vous autoriser à entrer."
         }
       },
       "ref": {
-        "toValidate": "Étape écrite pour l'exercice : un pilote à la tour d'un terrain sans contrôleur est un usage de la VEAF."
+        "toValidate": "Étape écrite pour l'exercice : un contrôleur en service par moments à Kobuleti est un usage de la VEAF."
       },
       "radio": [
         {
@@ -80,7 +80,7 @@
           "who": "tower",
           "text": "{callsign}, {station}, bonjour, j'écoute.",
           "ref": {
-            "toValidate": "Phrase demandée par la VEAF pour un pilote à la tour. Le modèle « bonjour, j'écoute » vient du manuel de la DGAC, p. 149."
+            "toValidate": "Phrase demandée par la VEAF, quand un contrôleur est en service à Kobuleti. Le modèle « bonjour, j'écoute » vient du manuel de la DGAC, p. 149."
           }
         },
         {

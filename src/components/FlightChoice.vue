@@ -13,7 +13,7 @@ const takeoff = defineModel<'apart' | 'together'>('takeoff', { required: true })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
 /** `live`: in real time, the only mode where the others make mistakes. */
-defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; hasTraffic: boolean; /** Nobody is in the tower of this airfield, but a pilot may go up. */ mayBeManned: boolean }>()
+defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; hasTraffic: boolean; /** This airfield is not always controlled: a controller may be on duty. */ mayBeManned: boolean }>()
 </script>
 
 <template>

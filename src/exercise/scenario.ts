@@ -625,7 +625,7 @@ const towerFlights = (s: Scenario): Partial<Flight>[] => [
 export const exerciseIds = Object.values(exercises).toSorted((a, b) => a.order - b.order).map((x) => x.id)
 
 /**
- * The exercise with this beginning, on an airfield with a tower or without one. `manned`: a pilot has gone up to the tower
+ * The exercise with this beginning, on an airfield with a tower or without one. `manned`: a controller is on duty in the tower
  * of an airfield that usually has nobody there. Absent: there is none yet.
  */
 export const exerciseFor = (start: Wishes['start'], controlled: boolean, manned = false): string | undefined =>

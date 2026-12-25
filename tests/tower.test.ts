@@ -70,7 +70,7 @@ describe('an arrival with the tower', () => {
   })
 })
 
-describe('a pilot in the tower of Kobuleti', () => {
+describe('a controller on duty at Kobuleti', () => {
   const manned = (from: Flight['from'], waits: boolean) => loadScenario('tour-kobuleti', undefined, { start: 'arrival', weatherKnown: true, others: [], from, waits })
   it.each(arrivals)('from the %s, waits: %s, named by its %s: gets to the parking', (from, waits, says) => {
     const s = manned(from, waits)

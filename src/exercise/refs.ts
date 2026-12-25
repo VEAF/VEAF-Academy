@@ -65,7 +65,7 @@ export function allRefs(s: Scenario): NamedRef[] {
       : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
     ...(a.radioName ? [{ about: `${a.name} : « ${a.radioName.value.short} » à la radio`, ref: a.radioName.ref }] : []),
   ]
-  if (e.station) list.push({ about: `« ${e.station.value} » : un pilote à la tour`, ref: e.station.ref })
+  if (e.station) list.push({ about: `« ${e.station.value} » : un contrôleur en service`, ref: e.station.ref })
   if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
   if (e.qnhHpa) list.push({ about: `QNH de l'exercice, ${e.qnhHpa.value}, et moment où la météo s'affiche`, ref: e.qnhHpa.ref })
   if (e.weather) {

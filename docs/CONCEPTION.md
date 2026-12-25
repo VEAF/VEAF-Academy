@@ -481,7 +481,7 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 | **Contrôlé** | Kutaisi, tour de piste ou départ avec la tour | Kutaisi, avec la tour |
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
-- Case « Un pilote monte à la tour » : pour les arrivées à Kobuleti, décochée au départ. L'exercice est alors `tour-kobuleti`.
+- Case « Un contrôleur est en service » : pour les arrivées à Kobuleti, décochée au départ. L'exercice est alors `tour-kobuleti`.
 - Un réglage ne s'affiche que s'il sert. Avec la tour, il n'y a ni trafic, ni ailiers, ni points de report. Le choix du décollage à deux n'apparaît qu'au sol, avec un seul ailier.
 - **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. « Commencer » se voit sans défiler dans une fenêtre de 1 920 × 950 px.
 
@@ -544,7 +544,7 @@ L'avion est seul : ni break, ni patrouille avec la tour pour l'instant.
 - **Sans autorisation**, l'avion n'entre pas dans la zone. Il tourne dehors, puis l'exercice s'arrête.
 - **Le point ou la direction** : « par OQIZO » et « par le nord » sont acceptés. La tour reprend les mots du pilote. Les phrases avec la direction sont à valider.
 - **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
-- **Un pilote à la tour de Kobuleti** : le pilote fait sa première annonce en auto-information, et « Kobuleti Tour » lui répond. Continuer en auto-information est alors une faute expliquée.
+- **Un contrôleur en service à Kobuleti** : ce terrain n'est pas toujours contrôlé. Le pilote fait sa première annonce en auto-information, et « Kobuleti Tour » lui répond. Continuer en auto-information est alors une faute expliquée.
 
 ### Le départ et l'arrivée avec la tour : comment c'est fait
 
@@ -563,7 +563,7 @@ Ces choix restent à valider.
 | Départ de Kutaisi | 5 min 55 s à 6 min 40 s |
 | Arrivée à Kutaisi, sans attente | 8 min 55 s à 10 min 30 s |
 | Arrivée à Kutaisi, avec attente | 10 min 10 s à 11 min 50 s |
-| Arrivée à Kobuleti, pilote à la tour | 10 min 5 s à 12 min 30 s |
+| Arrivée à Kobuleti, contrôleur en service | 10 min 5 s à 12 min 30 s |
 
 | Message | Temps laissé |
 |---|---|

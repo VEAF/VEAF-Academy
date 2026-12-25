@@ -199,7 +199,7 @@
       "at": "call",
       "mark": "lastExit",
       "gist": "Vous le dites à vos ailiers, pas à la tour.",
-      "doing": "Vous sortez à la dernière bretelle. Sur la fréquence de la patrouille, vous dites « Leader, sorti ». Chaque ailier dira son numéro, puis « sorti ».",
+      "doing": "Vous sortez à la dernière bretelle, et vous dites « Leader, sorti » sur la fréquence de la patrouille. Chaque ailier fera pareil, avec son numéro.",
       "why": "La piste n'est pas libre : vos ailiers y sont encore. La tour ne doit pas le croire.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Fréquence et phrase : décisions de la VEAF."

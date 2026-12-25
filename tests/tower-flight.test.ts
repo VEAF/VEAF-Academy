@@ -77,6 +77,28 @@ describe('a flight comes for a break with the tower', () => {
   })
 })
 
+describe('two aircraft may land without a break', () => {
+  it.each(['a10c', 'f14', 'f16c', 'fa18c', 'm2000c'])('%s: in the circuit of a pilot alone, then together on the runway', (plane) => {
+    const s = flight('07', { from: 'north', wingmen: 1 }, plane)
+    const x = flyCase(s, { 'lead-arrival': 'point:land' }, (now) => {
+      for (const { flight: f } of [now, ...now.wing]) expect(warnings(f, s.world.performance)).toEqual([])
+    })
+    expect(x).toMatchObject({ phase: 'finished', faults: [] })
+    expect(stepsOf(s, x)).toEqual(['lead-arrival', 'to-point', 'join-downwind', 'enter-downwind', 'abeam', 'base', 'final', 'pair-landing', 'pair-out', 'tower-runway-clear', 'taxi-back'])
+    const words = said(x)
+    expect(words).toContain('Kutaisi Tour, Archer, OQIZO.')
+    expect(words).toContain('Piste 07, on atterrit, Archer.')
+    // The leader talks for both.
+    expect(words.filter((t) => t.includes('Archer 2') || t.includes('sorti'))).toEqual([])
+    expect(words.at(-3)).toBe('Kutaisi Tour, Archer, piste dégagée.')
+  })
+  it('is wrong for four', () => {
+    const s = flight('07', { from: 'north', wingmen: 3 })
+    const line = s.texts.steps['lead-arrival']!.radio!.flatMap((x) => (x.who === 'pilot' ? x.elements : [])).find((x) => 'choices' in x)!
+    expect('choices' in line && line.choices.map((c) => c.intent)).toEqual(['point:break', 'by:break'])
+  })
+})
+
 describe('the tower makes the flight wait', () => {
   it.each([['07', 'south'], ['25', 'west'], ['25', 'east']] as const)('runway %s, from the %s: turns out of the zone, then goes in for good', (runway, from) => {
     const s = flight(runway, { from, wingmen: 3, waits: true })

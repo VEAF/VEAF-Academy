@@ -625,6 +625,7 @@ Ces choix restent à valider.
 ### La patrouille avec la tour
 
 À Kutaisi, le pilote peut mener deux ou quatre avions à l'arrivée, pour un break.
+À deux, il peut aussi demander « un atterrissage » : les deux avions restent ensemble, avec les messages d'un avion seul, en « on ». À quatre, il faut un break.
 Les décisions viennent de la VEAF.
 Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 

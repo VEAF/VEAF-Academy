@@ -129,7 +129,8 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     visit(points?.tower?.wait.instead[id])
     if (wingmen) visit(points?.tower?.taken?.instead[id])
     visit(needsClearance?.instead)
-    if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach(visit)
+    const after = wingmen ? flights?.value.insteadAfter?.[id] : undefined
+    if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }
   visit(first)
   // A flight only comes to land there, for now.

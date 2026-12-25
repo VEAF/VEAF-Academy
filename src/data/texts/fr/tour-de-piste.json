@@ -1250,7 +1250,7 @@
             { "role": "Avions et position", "text": "{planes} {from}" },
             { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
             { "role": "Altitude", "text": "{transit} pieds" },
-            { "role": "Intention", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
+            { "role": "Intention", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
@@ -1805,6 +1805,31 @@
       "ref": { "toValidate": "Principe général d'une finale stable. Il manque une source propre à cet avion." },
       "noClearance": "Vous êtes en courte finale, et la tour n'a pas autorisé la patrouille à atterrir. Sans autorisation, on ne se pose pas : il faut remettre les gaz. Appelez la tour dès le dernier virage.",
       "silence": "Pas de message ici : l'autorisation d'atterrir vaut pour toute la patrouille."
+    },
+    "pair-landing": {
+      "title": "Atterrissage",
+      "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. La tour vous a autorisé à atterrir.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "flare": { "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.", "explain": "Exact. Une finale stable, puis un arrondi progressif. Votre ailier se pose en même temps que vous, sur l'autre moitié de la piste." },
+        "pull-up": { "text": "Je tire sur le manche pour allonger la trajectoire, sans toucher aux gaz.", "explain": "La vitesse chute et l'avion décroche. Trop court, on ajoute des gaz. Si l'approche n'est plus stable, on remet les gaz." },
+        "dive": { "text": "Je pousse sur le manche pour toucher dès le début de la piste.", "explain": "L'avion accélère et arrive au sol avec une forte vitesse verticale. Le train peut casser. Gardez la même pente jusqu'à l'arrondi." }
+      },
+      "ref": { "toValidate": "Principe général d'une finale stable. Il manque une source propre à cet avion." },
+      "noClearance": "Vous êtes en courte finale, et la tour ne vous a pas autorisés à atterrir. Sans autorisation, on ne se pose pas : il faut remettre les gaz. Appelez la tour dès que vous êtes en finale.",
+      "silence": "Pas de message ici : l'autorisation d'atterrir vaut pour toute la patrouille."
+    },
+    "pair-out": {
+      "title": "Atterrissage en formation",
+      "situation": "Vos roues sont sur la piste. Votre ailier se pose à côté de vous, sur l'autre moitié.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Votre ailier freine derrière vous. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
+        "go": { "text": "Plein gaz, et je redécolle.", "explain": "La tour vous a autorisés à atterrir, et votre ailier freine déjà. Vous le laisseriez seul sur la piste." },
+        "stop": { "text": "Je m'arrête sur la piste pour attendre mon ailier.", "explain": "Votre ailier dégage derrière vous : vous lui barrez la sortie. Attendez-le après le point d'attente." }
+      },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle et freine le plus tard possible. Sans break, personne ne dit « sorti »." },
+      "silence": "Pas de message ici : votre ailier est encore sur la piste. Vous parlerez pour vous deux, une fois qu'il l'aura quittée."
     },
     "tower-out": {
       "title": "Atterrissage en patrouille",

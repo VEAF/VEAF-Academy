@@ -95,9 +95,9 @@ describe('a break', () => {
       ...names.map((x) => `Kobuleti, ${x}, dernier virage et finale, piste ${runway}, complet.`),
       ...names.map((x) => `${x}, sorti.`),
       'Kobuleti, Archer, piste dégagée.',
-      'Kobuleti, Archer, je roule pour le parking.',
+      'Kobuleti, Archer, on roule pour le parking.',
     ])
-    expect(end.log[0]!.text).toMatch(new RegExp(`${wingmen === 1 ? 'deux' : 'quatre'} A-10 .*, je rappelle à l'initial ${runway} pour un break main ${side}\\.$`))
+    expect(end.log[0]!.text).toMatch(new RegExp(`${wingmen === 1 ? 'deux' : 'quatre'} A-10 .*, on rappelle à l'initial ${runway} pour un break main ${side}\\.$`))
     // Time for each one to speak.
     end.log.slice(1).forEach((x, i) => expect(x.t - end.log[i]!.t).toBeGreaterThanOrEqual(4 - 1e-6))
   })
@@ -246,12 +246,13 @@ describe('the silence and the runway of a flight', () => {
   })
   it.each([0, 1, 3] as const)('may say « piste dégagée » and the taxi in one message, and is not asked for it again: %i wingmen', (wingmen) => {
     const s = flight('07', { wingmen })
-    const both = ['Kobuleti', 'Archer', 'piste dégagée', 'je roule pour le parking']
+    const taxi = `${wingmen ? 'on' : 'je'} roule pour le parking`
+    const both = ['Kobuleti', 'Archer', 'piste dégagée', taxi]
     let x = flyTo(s, wingmen ? 'runway-clear' : 'roll-out', (y) => y.openSinceT !== undefined)
     // Too early for a flight, as long as somebody is on the runway.
     if (wingmen) expect(saying(s, flyTo(s, 'runway-clear'), both)?.kind).toBe('early')
     x = speak(s, x, x.lineIndex, compose(s, lineNow(s, x), both))
-    expect(x.log.at(-1)).toMatchObject({ text: 'Kobuleti, Archer, piste dégagée, je roule pour le parking.', passed: true })
+    expect(x.log.at(-1)).toMatchObject({ text: `Kobuleti, Archer, piste dégagée, ${taxi}.`, passed: true })
     x = flyLiveOn(s, x)
     expect(ids(s, x).at(-1)).toBe('taxi-on')
     expect(x.log.filter((l) => l.text.includes('parking'))).toHaveLength(1)
@@ -331,7 +332,7 @@ describe('the ordinary way in, with wingmen', () => {
       `Kobuleti, Archer, base ${runway}.`,
       `Kobuleti, Archer, finale ${runway}, pour un complet.`,
       // Nobody says « sorti ».
-      'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, je roule pour le parking.',
+      'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, on roule pour le parking.',
     ])
     expect(ids(s, end).slice(-3)).toEqual(['pair-out', 'pair-clear', 'taxi-back'])
   })
@@ -355,7 +356,7 @@ describe('the ordinary way in, with wingmen', () => {
     let later: LiveSession = lineOver(s, early)
     while (later.openSinceT === undefined) later = tickLive(s, later)
     expect(later.wing[0]!.phase).toBe('clear')
-    later = piece(s, later, ['Kobuleti', 'Archer', 'piste dégagée', 'je roule pour le parking'])
+    later = piece(s, later, ['Kobuleti', 'Archer', 'piste dégagée', 'on roule pour le parking'])
     expect(later.onAir!.passed).toBe(true)
     expect(ids(s, flyLiveOn(s, later)).at(-1)).toBe('taxi-on')
   })

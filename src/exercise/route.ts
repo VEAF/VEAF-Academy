@@ -13,12 +13,13 @@ export type Route = readonly number[]
 /** Nobody flies that many steps. Beyond that, the data go round in circles. */
 const LONGEST = 1000
 
-const indexOf = (s: Scenario, named: string) => {
+const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
   const id = (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
   const index = s.exercise.steps.findIndex((x) => x.id === id)
   if (index < 0) throw new Error(`No step ${id}`)
-  return index
+  const { runUpOnly, next } = s.exercise.steps[index]!
+  return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index
 }
 
 export function stepAt(s: Scenario, route: Route, stepIndex: number) {

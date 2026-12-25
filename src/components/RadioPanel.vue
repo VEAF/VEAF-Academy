@@ -78,6 +78,7 @@ function choose(message: Message) {
 
 <template>
   <section>
+    <p v-if="line.flight" class="mb-2 inline-block rounded-sm border border-zone px-1 text-sm font-bold text-zone">{{ ui.talk.onFlight }}</p>
     <p class="mb-3">{{ scenario.interpolate(line.cue) }}</p>
     <div role="group" :aria-label="ui.mode" class="mb-4 grid grid-cols-2 rounded-md border border-ink p-0.5">
       <button

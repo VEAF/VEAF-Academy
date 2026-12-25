@@ -145,7 +145,7 @@ export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Ord
         if (flight.onGround) return true
         if (detour === 'goAround' || detour === 'delay') return false
         const leg = legNow(s, flight)
-        return leg === 'base' || leg === 'final' || (leg === 'downwind' && beforeBase(s, flight) === 0)
+        return leg === 'base' || leg === 'final' || (leg === 'downwind' && (s.wingmen ? beforeTurn(s, 'base', flight) <= LOOK_S + LOOKED_S : beforeBase(s, flight) === 0))
       }))
   }
 }
@@ -245,12 +245,14 @@ function goneInTime(s: Scenario, leader: FlightState, orders: Orders, wing: read
 
 /**
  * From its last turn, the runway belongs to a flight until its leader says that it is free. At the departure, until the last one
- * flies, or is about to: once the leader has `announced` the take-off, who comes behind knows when.
+ * flies, or is about to: once the leader has said that they take off, who comes behind knows when. It is theirs as soon as the
+ * leader has said that they line up, before they move.
  */
-function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route, announced: boolean): boolean {
+function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route, announced?: ExerciseStep): boolean {
   if (isDeparting(s)) {
-    if (!takesRunway(s, leader, orders) || [leader, ...wing.map((x) => x.flight)].every((x) => !x.onGround)) return false
-    return !(announced || orders.power === 'takeoff') || !goneInTime(s, leader, orders, wing)
+    if (!(takesRunway(s, leader, orders) || announced?.waitsFor === 'runway') || [leader, ...wing.map((x) => x.flight)].every((x) => !x.onGround)) return false
+    const takesOff = announced?.options.some((x) => x.correct && x.orders.some((y) => y.do === 'takeoff'))
+    return !(takesOff || orders.power === 'takeoff') || !goneInTime(s, leader, orders, wing)
   }
   if (!wing.length || saidClear(s, route)) return false
   const where = leader.onGround ? 'runway' : whereIs(s, leader)
@@ -280,9 +282,9 @@ const isComing = (s: Scenario, pilot: FlightState, orders: Orders): boolean =>
 /**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
  * circuit, and looks again. Who is on a leg never waits for who is behind, so nobody waits for ever.
- * `announced`: the pilot is saying that they take off.
+ * `announced`: the step of the last right message of the pilot, in real time.
  */
-export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = [], announced = false): { detour: Detour; says?: string } | undefined {
+export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = [], announced?: ExerciseStep): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
   const first = goesFirst(s, pilot, orders, wing, route)
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {

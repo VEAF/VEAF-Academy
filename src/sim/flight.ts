@@ -91,6 +91,8 @@ export interface Orders {
    * the circuit; `away`, from above the airfield. The aircraft itself does nothing with it.
    */
   toInitial?: 'entry' | 'back' | 'away'
+  /** A leader has asked the wingmen to try their engines. The aircraft itself does nothing with it. */
+  runUp?: true
 }
 
 export interface FlightState extends Point {

@@ -171,13 +171,25 @@ const canAnswer = computed(() => !noAnswer.value)
 /** Straight to the answers. The pilot's own sentence waits if it was ready. */
 function openReply() {
   if (!flying.value || !canAnswer.value) return
-  const { index, at, chosen, reply, own, message, toOther, replyT } = draft.value ?? { index: engine.nextMessage(s, session.value), at: session.value.flight, chosen: [], reply: [] }
+  const { index, at, chosen, reply, own, message, toOther, toFlight, replyT }: Draft = draft.value ?? { index: engine.nextMessage(s, session.value), at: session.value.flight, toOther: false, chosen: [], reply: [] }
   // An answer already begun, or ready, keeps its beginning.
   const begun = reply.length > 0 || (toOther && message)
-  draft.value = { index, at, chosen, reply, toOther: true, replyT: (begun ? replyT : undefined) ?? session.value.flight.t, own: (toOther ? undefined : message) ?? own }
+  draft.value = { index, at, chosen, reply, toOther: true, toFlight, replyT: (begun ? replyT : undefined) ?? session.value.flight.t, own: (toOther ? undefined : message) ?? own }
 }
-function talkTo(toOther: boolean) {
-  if (draft.value && canAnswer.value && (toOther || draft.value.index !== undefined)) draft.value = { ...draft.value, toOther, ...(toOther && !draft.value.reply.length && { replyT: session.value.flight.t }) }
+type Recipient = 'toAll' | 'toOther' | 'toFlight'
+/** The wingmen listen on their own frequency, up to the end of a flight that takes off. */
+const recipients: Recipient[] = isDeparting(s) ? ['toAll', 'toOther', 'toFlight'] : ['toAll', 'toOther']
+const mayTalkTo = (to: Recipient) => (to === 'toOther' ? canAnswer.value : draft.value?.index !== undefined)
+const recipient = computed((): Recipient => (draft.value?.toOther ? 'toOther' : draft.value?.toFlight ? 'toFlight' : 'toAll'))
+function talkTo(to: Recipient) {
+  if (!draft.value || !mayTalkTo(to)) return
+  const toOther = to === 'toOther'
+  // The answer to somebody else is apart: the pilot's own message keeps its frequency meanwhile.
+  draft.value = { ...draft.value, toOther, ...(!toOther && { toFlight: to === 'toFlight' || undefined }), ...(toOther && !draft.value.reply.length && { replyT: session.value.flight.t }) }
+}
+const nextRecipient = () => {
+  const now = recipients.indexOf(recipient.value)
+  return [...recipients.slice(now + 1), ...recipients.slice(0, now)].find(mayTalkTo)
 }
 const rawLine = computed(() =>
   draft.value?.index !== undefined && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
@@ -215,15 +227,16 @@ function send(message = draft.value?.message) {
   if (!draft.value || !message || !flying.value || held.value) return
   explained.value = advice.value = undefined
   paused.value = false
-  const over = onAir.value !== undefined
-  const { index, toOther } = draft.value
+  const { index, toOther, toFlight } = draft.value
+  // Another frequency is never taken.
+  const over = onAir.value !== undefined && (toOther || !toFlight)
   const before = session.value.faults.length
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
     if (!props.exam) advice.value = session.value.slip?.advice
   }
   else if (index !== undefined) {
-    session.value = engine.speak(s, session.value, index, message)
+    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight })
     if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
@@ -265,7 +278,8 @@ function onKey(event: KeyboardEvent) {
     if (composing.value) closeTalk()
     else openTalk()
   } else if (key === keys.other && s.texts.replies) {
-    if (composing.value && draft.value!.toOther) talkTo(false)
+    const next = composing.value && nextRecipient()
+    if (next) talkTo(next)
     else openReply()
   }
   else if (key === keys.pause && canPause.value) togglePause()
@@ -445,21 +459,23 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <section v-if="draft?.message" :aria-label="ui.talk.ready" class="mb-4 rounded-md border-2 border-magenta p-3">
             <p class="text-sm text-ink-soft">{{ ui.talk.ready }}</p>
             <p class="mb-2 font-bold">« {{ draft.message.text }} »</p>
+            <p v-if="isDeparting(s)" class="mb-2 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ recipient === 'toFlight' ? ui.talk.onFlight : ui.talk.onCommon }}</p>
             <div class="flex gap-2">
               <button type="button" class="btn-second flex-1 px-3" @click="openTalk">{{ ui.talk.edit }}</button>
               <button type="button" class="btn-second flex-1 px-3" @click="closeTalk">{{ ui.talk.drop }}</button>
             </div>
           </section>
-          <fieldset v-if="composing && canAnswer" class="mb-3">
+          <fieldset v-if="composing && (canAnswer || isDeparting(s))" class="mb-3">
             <legend class="mb-1 text-sm">{{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span></legend>
-            <div class="grid grid-cols-2 rounded-md border border-ink p-0.5">
+            <div class="grid rounded-md border border-ink p-0.5" :class="recipients.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
               <button
-                v-for="toOther in [false, true]" :key="String(toOther)" type="button" :aria-pressed="draft!.toOther === toOther" class="min-h-9 rounded px-2 text-sm font-bold disabled:opacity-40"
-                :class="draft!.toOther === toOther ? 'bg-ink text-white' : 'text-ink'" :disabled="!toOther && draft!.index === undefined" @click="talkTo(toOther)"
+                v-for="to in recipients" :key="to" type="button" :aria-pressed="recipient === to" class="min-h-9 rounded px-2 text-sm font-bold disabled:opacity-40"
+                :class="recipient === to ? 'bg-ink text-white' : 'text-ink'" :disabled="!mayTalkTo(to)" @click="talkTo(to)"
               >
-                {{ toOther ? ui.talk.toOther : ui.talk.toAll }}
+                {{ ui.talk[to] }}
               </button>
             </div>
+            <p v-if="recipients.length > 2" role="status" class="mt-1 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ recipient === 'toFlight' ? ui.talk.onFlight : ui.talk.onCommon }}</p>
           </fieldset>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <MessageComposer

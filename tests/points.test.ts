@@ -168,7 +168,7 @@ describe('an arrival by the reporting points', () => {
       const planes = ['un A-10', 'deux A-10', '', 'quatre A-10'][wingmen]!
       const here = lineAt(s, raw(s, 'entry-point'), startState(s))
       const n = minutesAway(s, startState(s))
-      const last = "je rappelle au point d'entrée Black Sea"
+      const last = `${wingmen ? 'on' : 'je'} rappelle au point d'entrée Black Sea`
       const why = (...middle: string[]) => compose(s, here, ['Kobuleti', 'Archer', ...middle, last]).problems
       expect(rightMessage(s, here).text).toBe(`Kobuleti, Archer, ${planes} à l'ouest, à ${n} minutes de vos installations, ${last}.`)
       expect(why(`${planes} à l'ouest`, `à ${n} minutes de vos installations`)).toBeUndefined()

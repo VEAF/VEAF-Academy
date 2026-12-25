@@ -303,10 +303,10 @@ export function currentLine(s: Scenario, session: Session): PilotLine | undefine
   return line?.who === 'pilot' ? line : undefined
 }
 
-/** The message was not right. The pilot tries again. `words`: what they said, when the app knows it. */
-export function messageMissed(session: Session, words?: string): Session {
+/** The message was not right. The pilot tries again. `words`: what they said, when the app knows it. `flight`: on the frequency of the flight. */
+export function messageMissed(session: Session, words?: string, flight?: true): Session {
   if (session.phase !== 'radio') return session
-  const log = words ? [...session.log, { who: 'pilot', text: words, t: session.flight.t, refused: true } as const] : session.log
+  const log = words ? [...session.log, { who: 'pilot', text: words, t: session.flight.t, refused: true, ...(flight && { flight }) } as const] : session.log
   return { ...session, log, scores: countError(session, 'radioErrors') }
 }
 
@@ -322,7 +322,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
     lineIndex: session.lineIndex + 1,
     ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!))),
     ...(said !== undefined && { announced: { ...session.announced, [session.stepIndex]: said } }),
-    log: [...session.log, { who: 'pilot', text, t: session.flight.t }],
+    log: [...session.log, { who: 'pilot', text, t: session.flight.t, ...(line.flight && { flight: line.flight }) }],
     said: { ...session.said, [saidKey(session.stepIndex, session.lineIndex)]: text },
   })
 }

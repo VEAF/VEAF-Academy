@@ -175,7 +175,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
   it('tells that one message is enough for the runway and the way to the parking', () => {
     const texts = lesson.pauses.filter((x) => x.note && x.step !== 'arrival').map((x) => [x.step, s.interpolate(x.note!).replaceAll('\u00a0', ' ')])
     expect(texts).toHaveLength(2)
-    expect(texts[0]![1]).toContain('« Kobuleti, Archer, piste dégagée, je roule pour le parking. »')
+    expect(texts[0]![1]).toContain(`« Kobuleti, Archer, piste dégagée, ${s.wingmen ? 'on' : 'je'} roule pour le parking. »`)
     expect(texts[1]).toEqual(['taxi-back', 'Si vous l\'avez déjà annoncé avec « piste dégagée », ne le répétez pas.'])
   })
   it('has one part of the time bar for each pause, and each part begins with it', () => {

@@ -14,6 +14,8 @@ export interface Draft {
   at: FlightState
   /** An answer to another aircraft, not the pilot's own message. */
   toOther: boolean
+  /** To the wingmen, on the frequency of the flight. Otherwise, on the common one. */
+  toFlight?: true
   /** Second of flight when the pilot began this answer: their own message may have been ready for long. */
   replyT?: number
   /** The labels placed, for each of the two. */

@@ -30,6 +30,11 @@ const NEAR_ZONE_S = SOON_S
 const CALLS_TOWER_M = 2.2 * NM_TO_M
 /** Without an answer, a tight circle from there stays out of the zone. */
 const TURNS_BACK_M = 0.8 * NM_TO_M
+/** With the wind behind, a turn needs more room over the ground: as the square of the speed there. */
+function turnsBackM(s: Scenario, state: FlightState): number {
+  const v = groundVelocity(state, s.world.wind)
+  return TURNS_BACK_M * Math.max(Math.hypot(v.x, v.y) / (state.speedKt * KT_TO_MS), 1) ** 2
+}
 /** The same at the speed of an arrival, before the pilot slows down. */
 const WAITS_M = 3 * NM_TO_M
 /** From there, the aircraft is on the downwind leg, or about to be. */
@@ -259,7 +264,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'atPoint':
       // A circle is the way to wait there. Once it is over, the aircraft comes to that place as it did the first time.
       if (orders.lateral.mode === 'fullTurn') return state.turning?.sinceT === orders.lateral.sinceT && !isTurning(state)
-      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (event === 'atPoint' ? -TURNS_BACK_M : -WAITS_M)
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (event === 'atPoint' ? -turnsBackM(s, state) : -WAITS_M)
     case 'nearField': {
       // The reporting points are closer than that: the aircraft first passes the one it goes to.
       const ahead = pointAhead(s, state, orders)

@@ -3,7 +3,7 @@ import { reachable } from '../exercise/route'
 import type { RadioLine } from '../data/schema'
 import { labels, rightMessages } from '../exercise/live'
 import { everywhere } from '../exercise/direction'
-import { callsignOf, memberOf, planeNames, sentence, type Scenario } from '../exercise/scenario'
+import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
 import { everyWingCall } from '../exercise/wingmen'
@@ -15,7 +15,7 @@ export interface SpokenLine {
   who: 'pilot' | 'tower' | 'other'
   /** The words on screen. */
   text: string
-  /** The same words, written for the synthetic voice: spoken callsign, station, digits, pause inside the wind. */
+  /** The same words, written for the synthetic voice: spoken callsign, station, digits. */
   spoken: string
   /** A piece of a sentence, that the app puts together with others: a label, or what is around a callsign. See `PART`. */
   part?: true
@@ -36,12 +36,11 @@ export const CLICKS = { press: 'ptt-press-radio.mp3', release: 'ptt-release-radi
 const digits = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
 const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)]).join(' ')
 
-/** Runways and directions are said digit by digit, except the runways with another use in `known`. A comma keeps the two numbers of the wind apart. */
+/** Runways and directions are said digit by digit, except the runways with another use in `known`. */
 const spell = (text: string, runways: string[], known: Record<string, string> = {}) =>
   text
     .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? digitByDigit(x))
     .replace(/\d{3}(?= degrés)/g, digitByDigit)
-    .replace(/degrés (?=\d)/, 'degrés, ')
     // « à 4 minutes »
     .replace(/\b(\d+) (?=minutes?\b)/g, (_, n: string) => `${n === '1' ? 'une' : (digits[Number(n)] ?? 'dix')} `)
     // « 1 100 ft »
@@ -77,8 +76,8 @@ const callsignPart = (who: SpokenLine['who'], callsign: string): SpokenLine => {
 }
 const chosenCallsign = new RegExp(`\\b((?:${names.map((x) => x.short).join('|')})(?: (?:${members.map((x) => x.short).join('|')}))?)\\b`)
 
-/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point, a number of minutes or « négatif »: each one goes with many others. */
-const CUTS = /, (?=numéro \d)|(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations), /
+/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point, a number of minutes or « négatif »: each one goes with many others. The wind is cut in two, its direction and its speed. */
+const CUTS = /, (?=numéro \d|vent \d)|(?<=vent \d{3} degrés) |(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations|\d nœuds), /
 
 /** The pieces of a text: the callsigns, and what is said around them. */
 function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
@@ -135,6 +134,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
   const { callsign, traffic, flights } = s.exercise
   const tower = Object.values(s.texts.steps).some((step) => step.radio?.some((x) => x.who === 'tower'))
   return [
+    ...everyWindOf(s).flatMap((x) => (['tower', 'pilot'] as const).flatMap((who) => cut(s, who, windText(x)))),
     ...sounds.flatMap((x) => ('parts' in x ? x.parts : [x])),
     // The pilot is alone, leads a flight, or names another aircraft.
     ...(callsign === 'chosen' ? planeNames.flatMap((x) => [x.short, ...(flights ? [memberOf(x.short, 1)] : [])]).map((x) => callsignPart('pilot', x)) : []),

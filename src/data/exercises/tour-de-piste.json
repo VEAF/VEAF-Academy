@@ -4,10 +4,9 @@
   "controlled": true,
   "aircraft": ["a10c"],
   "airfield": "kutaisi",
-  "runway": "07",
   "callsign": "chosen",
   "spoken": { "1\\s150": "mille cent cinquante", "1\\s500": "mille cinq cents", "airborne": "èrborne", "OQIZO": "Okizo", "UMZEL": "Oumzel", "ZINDE": "Zinndé", "QNH": "cu enne hache", "1013": "mille treize" },
-  "wind": { "value": { "fromDeg": 70, "kt": 8 }, "ref": { "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 07." } },
+  "wind": { "value": { "offRunwayDeg": 40, "windKt": [5, 15], "stepDeg": 10 }, "ref": { "toValidate": "Limites choisies pour l'exercice, les mêmes qu'à Kobuleti. Le vent reste assez proche de l'axe pour que la piste en service soit claire. La tour le donne par dizaines de degrés : un choix fait pour l'exercice." } },
   "qnhHpa": { "value": 1013, "ref": { "toValidate": "QNH choisi pour l'exercice. La tour donne la météo : l'app l'affiche après ce message seulement, et jamais en examen." } },
   "ground": {
     "value": { "taxiwayM": 150, "parkingM": 250, "taxiKt": 25 },
@@ -28,12 +27,13 @@
         }
       }
     },
-    "ref": { "toValidate": "L'arrivée commence à 13 NM du terrain, environ 1 minute 30 avant la zone : demande de la VEAF. L'AIP (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée. Le point dépend du côté d'où l'avion arrive. La tour fait attendre environ 3 arrivées sur 10, un choix fait pour l'exercice. ZINDE est au sud, et le circuit de la piste 07 est au nord : la tour donne alors un circuit main droite, pour que l'avion ne coupe pas l'axe de la piste. L'entrée en vent arrière se fait par le début de la branche, à 1 500 ft, puis l'avion descend dans le virage. Sans autorisation, l'avion tourne hors de la zone." }
+    "ref": { "toValidate": "L'arrivée commence à 13 NM du terrain, environ 1 minute 30 avant la zone : demande de la VEAF. L'AIP (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée. Le point dépend du côté d'où l'avion arrive. La tour fait attendre environ 3 arrivées sur 10, un choix fait pour l'exercice. La tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe de la piste : en 07, main gauche par OQIZO et UMZEL, main droite par ZINDE. En 25, c'est l'inverse. L'entrée en vent arrière se fait par le début de la branche, à 1 500 ft, puis l'avion descend dans le virage. Sans autorisation, l'avion tourne hors de la zone." }
   },
   "endsAt": "parked",
   "steps": [
     {
       "id": "contact",
+      "beforeRunway": true,
       "decideAt": "now",
       "options": [
         { "id": "call", "correct": true, "orders": [{ "do": "hold" }] },

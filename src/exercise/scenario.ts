@@ -3,7 +3,7 @@ import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseText
 import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
-import { drawConditions, runwayIntoWind, type Conditions } from './conditions'
+import { drawConditions, drawWind, everyWind, runwayIntoWind, type Conditions } from './conditions'
 import { fromAxis, NM_TO_M, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
 /** What changes from one flight to the next, besides the weather. */
@@ -28,6 +28,8 @@ export interface Flight {
   gate?: string
   /** The tower makes the pilot wait above that point. */
   waits?: boolean
+  /** For an exercise that draws it. Absent: a light wind on the first runway. */
+  wind?: Wind
   /** How many aircraft follow the pilot. */
   wingmen?: Wingmen
   /** Two aircraft take off at the same time. Otherwise, one after the other. */
@@ -340,6 +342,16 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
   return { ...texts, steps: Object.fromEntries(steps) }
 }
 
+/** The wind, in the words of the tower. */
+export const windText = ({ fromDeg, kt }: Wind) => `vent ${String(fromDeg).padStart(3, '0')} degrés ${kt} nœuds`
+
+/** The wind of an exercise where the tower says it. */
+function windOf({ wind }: Exercise, field: Airfield, flight: Flight): Wind | undefined {
+  if (!wind) return undefined
+  if (!('stepDeg' in wind.value)) return wind.value
+  return flight.wind ?? steadyWinds(field, wind.value.stepDeg)[0]
+}
+
 /** `conditions` is the weather of this flight, for an exercise that draws it. */
 export function buildScenario(
   exercise: Exercise,
@@ -353,7 +365,7 @@ export function buildScenario(
   const field: Airfield = exercise.station ? { ...airfield, station: exercise.station.value, stationSpoken: undefined } : airfield
   const byTower = exercise.arrival?.value.points?.tower
   const way = byTower?.gates.find((x) => (flight.start === 'arrival' ? flight.from && x.from.includes(flight.from) : x.point === flight.gate)) ?? byTower?.gates[0]
-  const wind = must(way?.wind ?? conditions?.wind ?? exercise.wind?.value, `wind of ${exercise.id}`)
+  const wind = must(way?.wind ?? conditions?.wind ?? windOf(exercise, field, flight), `wind of ${exercise.id}`)
   const runwayName = way?.runway ?? exercise.runway ?? runwayIntoWind(runwayDirections(field), wind.fromDeg).name
   const ends = runwayEnds(field)
   const used = must(ends.find((e) => e.name === runwayName), `runway ${runwayName} at ${field.id}`)
@@ -402,7 +414,7 @@ export function buildScenario(
     windDeg,
     side: circuitSide === 'right' ? 'droite' : 'gauche',
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
-    wind: `vent ${windDeg} degrés ${wind.kt} nœuds`,
+    wind: windText(wind),
     windKt: String(wind.kt),
     ...(exercise.qnhHpa && { qnh: String(exercise.qnhHpa.value) }),
     spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
@@ -593,31 +605,40 @@ function drawSlips(shares: NonNullable<Exercise['traffic']>['value']['slips'], w
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */
 export function newFlight(id: string, random: () => number, wishes: Wishes = { start: 'parking', from: 'any', traffic: 'any' }): Scenario {
-  const { weather, airfield, arrival } = must(exercises[id], `exercise ${id}`)
+  const { weather, wind, airfield, arrival } = must(exercises[id], `exercise ${id}`)
+  const runways = runwayDirections(must(airfields[airfield], `airfield ${airfield}`)).map((x) => x.deg)
   const byTower = arrival?.value.points?.tower
   if (byTower) {
     const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
     const drawn = { gate: pick(byTower.gates).point, from: pick(directions), waits: random() < byTower.wait.share }
     const from = wishes.from === 'any' ? drawn.from : wishes.from
-    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, from })
+    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, from, ...(wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }) })
   }
   if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })
-  const runways = runwayDirections(must(airfields[airfield], `airfield ${airfield}`))
-  const conditions = drawConditions(weather.value, runways.map((x) => x.deg), random)
+  const conditions = drawConditions(weather.value, runways, random)
   return loadScenario(id, conditions, drawFlight(exercises[id]!, wishes, random))
 }
 
+/** Every wind that the tower may give in this exercise, when it is drawn: each direction and each speed at least once. */
+export const everyWindOf = ({ exercise: { wind }, airfield }: Scenario): Wind[] =>
+  (wind && 'stepDeg' in wind.value ? everyWind(wind.value, runwayDirections(airfield).map((x) => x.deg)) : [])
+
+/** A light wind along each end of the runway, always the same. */
+const steadyWinds = (field: Airfield, stepDeg = 1): Wind[] => runwayDirections(field).map(({ deg }) => ({ fromDeg: norm360(Math.round(deg / stepDeg) * stepDeg) || 360, kt: 8 }))
+
 /** An ordinary weather for each end of the runway, always the same: for the sounds, the sources and the tests. */
 const steadyConditions = (field: Airfield): Conditions[] =>
-  runwayDirections(field).map(({ deg }) => ({
-    wind: { fromDeg: Math.round(deg) || 360, kt: 8 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013,
+  steadyWinds(field).map((wind) => ({
+    wind, temperatureC: 15, dewPointC: 8, qnhHpa: 1013,
   }))
 
 /** The exercise with each runway it may use. */
 export function everyRunway(id: string): Scenario[] {
   const exercise = must(exercises[id], `exercise ${id}`)
-  if (!exercise.weather) return [loadScenario(id)]
-  return steadyConditions(must(airfields[exercise.airfield], `airfield ${exercise.airfield}`)).map((x) => loadScenario(id, x))
+  const field = must(airfields[exercise.airfield], `airfield ${exercise.airfield}`)
+  if (exercise.weather) return steadyConditions(field).map((x) => loadScenario(id, x))
+  if (exercise.wind && 'stepDeg' in exercise.wind.value) return steadyWinds(field, exercise.wind.value.stepDeg).map((wind) => loadScenario(id, undefined, { ...QUIET, wind }))
+  return [loadScenario(id)]
 }
 
 /** The exercise with each aircraft, each runway and each direction, by the reporting points, and with wingmen: together, they have every sentence a pilot may say. */
@@ -631,7 +652,7 @@ export const everyFlight = (id: string): Scenario[] =>
           ...[...directions.map((from) => ({ from })), { points: true }].map((x) => ({ ...x, wingmen, start: 'arrival' as const })),
           ...[false, true].map((points) => ({ points, wingmen, start: 'parking' as const })),
         ]),
-      ]).map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane })),
+      ]).map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane, wind: s.wind })),
     ),
   )
 

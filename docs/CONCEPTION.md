@@ -65,7 +65,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **Barre de temps** (demande de la VEAF, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas. En temps réel, elle n'a pas les étapes : voir plus bas.
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
 - **Avion** : le module du pilote, en commençant par l'A-10C. Une fiche de valeurs par avion. Le premier essai avait aussi un avion léger, un Cessna : il est retiré (demande de la VEAF du 2026-12-24).
-- **Terrain** : Kutaisi, piste 07, pour commencer. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de la VEAF après un essai, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
+- **Terrain** : Kutaisi pour commencer, d'abord en piste 07, puis dans les deux sens depuis le 2026-12-25. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de la VEAF après un essai, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
 - **Validation du contenu** : par la VEAF. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
 ### Le son
@@ -563,17 +563,21 @@ Ces choix restent à valider.
 
 - **Un seul exercice** : `tour-de-piste` contient le tour de piste, le départ et l'arrivée. Le pilote choisit entre le tour de piste et la sortie dans sa demande de roulage.
 - **Le point du vol** (`gate`) : tiré au hasard au départ. En arrivée, il dépend de la direction : OQIZO au nord et à l'est, UMZEL à l'ouest, ZINDE au sud. L'avion part du côté de son point, à 40° au plus de la direction choisie.
-- **Le côté du circuit** : la tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe. Par ZINDE, c'est donc « main droite » en 07.
-- **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, puis il descend. Par UMZEL, il longe d'abord la zone par l'extérieur.
-- **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle au milieu du tour.
+- **Le côté du circuit** : la tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe. En 07, c'est « main gauche » par OQIZO et UMZEL, « main droite » par ZINDE. En 25, c'est l'inverse. Au départ, le tour de piste est toujours main gauche.
+- **Le vent** (décision de la VEAF du 2026-12-25) : tiré au hasard à chaque vol, comme à Kobuleti. Une piste sur deux, puis un vent à 40° au plus de l'axe, de 5 à 15 kt.
+  - La tour le donne par dizaines de degrés. Chaque direction et chaque force a son propre son, et l'app les met bout à bout.
+  - Le QNH reste fixe, à 1013. À Kobuleti avec un contrôleur, c'est le point d'entrée qui donne la piste, et le vent reste fixe.
+  - Avant le message de la tour, rien ne donne la piste : ni le vent, ni le circuit, ni le cadrage de la carte. Au sol, la carte laisse la même place des deux côtés de la piste.
+- **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, puis il descend. Par UMZEL en 07, et par OQIZO en 25, il longe d'abord la zone par l'extérieur.
+- **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle au milieu du tour. Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
 - **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Chaque point mène à la piste de la carte VAC : l'avion longe donc la zone avant d'entrer en vent arrière.
-- **Mesuré** sur 546 vols simulés, avec un message oublié à chaque endroit possible : tous finissent.
+- **Mesuré** sur 546 vols simulés en 07 et à Kobuleti, avec un message oublié à chaque endroit possible : tous finissent. À Kutaisi, 160 vols tirés au hasard dans les deux sens finissent aussi, avec un pilote lent ou qui se tait.
 
 | Vol sans faute | Durée |
 |---|---|
-| Départ de Kutaisi | 5 min 55 s à 6 min 40 s |
-| Arrivée à Kutaisi, sans attente | 8 min 55 s à 10 min 30 s |
-| Arrivée à Kutaisi, avec attente | 10 min 10 s à 11 min 50 s |
+| Départ de Kutaisi | 5 min 50 s à 6 min 40 s |
+| Arrivée à Kutaisi, sans attente | 8 min 45 s à 11 min |
+| Arrivée à Kutaisi, avec attente | 10 min 5 s à 12 min 15 s |
 | Arrivée à Kobuleti, contrôleur en service | 10 min 5 s à 12 min 30 s |
 
 | Message | Temps laissé |

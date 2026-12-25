@@ -110,7 +110,7 @@ it.each(['tour-de-piste', 'tour-kobuleti'])('has the sound of every sentence rea
 it('says runways and directions digit by digit, also at the start of a sentence', () => {
   const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)
   expect(spoken).toContain("Piste zéro sept, j'atterris.")
-  expect(spoken).toContain('Piste zéro sept, autorisé atterrissage, vent zéro sept zéro degrés, 8 nœuds.')
+  expect(spoken).toEqual(expect.arrayContaining(['Piste zéro sept, autorisé atterrissage.', 'Vent zéro sept zéro degrés.', '8 nœuds.']))
   expect(spoken.filter((text) => /piste \d/i.test(text))).toEqual([])
   expect(spoken).toContain('mille cent cinquante pieds.')
 })

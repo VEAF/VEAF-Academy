@@ -4,6 +4,7 @@
   "order": 3,
   "only": "arrival",
   "airfield": "kobuleti",
+  "runway": "07",
   "station": {
     "value": "Kobuleti Tour",
     "ref": {

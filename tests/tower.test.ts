@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { soundFile, soundOf } from '../src/audio/lines'
 import { compose, flyLiveOn, labels, lineNow, lineOver, rightMessage, SENTENCE_S, silentS, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
-import { choicesOf } from '../src/exercise/route'
-import { inCircuit, loadScenario, type Flight, type Scenario } from '../src/exercise/scenario'
-import { inside } from '../src/sim/geo'
+import { choicesOf, circuitGivesRunway, hasWeather, knowsRunway } from '../src/exercise/route'
+import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
+import { inside, turnTo } from '../src/sim/geo'
 import { warnings } from '../src/sim/flight'
 
 const flight = (x: Partial<Flight>): Scenario => loadScenario('tour-de-piste', undefined, { start: 'parking', weatherKnown: true, others: [], ...x })
@@ -27,12 +29,16 @@ function fly(s: Scenario, says: string, silent?: string, visit?: (x: LiveSession
   return x
 }
 
-const departures = ['OQIZO', 'UMZEL', 'ZINDE'].flatMap((gate) => ['point', 'by'].map((says) => [gate, says] as const))
+/** One wind for each runway. */
+const winds = { '07': { fromDeg: 70, kt: 8 }, '25': { fromDeg: 250, kt: 8 } } as const
+const runways = ['07', '25'] as const
+const departures = runways.flatMap((runway) => ['OQIZO', 'UMZEL', 'ZINDE'].flatMap((gate) => ['point', 'by'].map((says) => [runway, gate, says] as const)))
 const arrivals = (['north', 'east', 'south', 'west'] as const).flatMap((from) => [false, true].flatMap((waits) => ['point', 'by'].map((says) => [from, waits, says] as const)))
 
 describe('a departure with the tower', () => {
-  it.each(departures)('leaves by %s, named by its %s, and asks to leave the frequency', (gate, says) => {
-    const s = flight({ gate })
+  it.each(departures)('runway %s: leaves by %s, named by its %s, and asks to leave the frequency', (runway, gate, says) => {
+    const s = flight({ gate, wind: winds[runway] })
+    expect(s.runway).toBe(runway)
     const x = fly(s, says, undefined, ({ flight: f }) => {
       expect(warnings(f, s.world.performance)).toEqual([])
       if (inside(s.zone!.corners, f)) expect(f.altitudeFt).toBeLessThan(1510)
@@ -46,8 +52,9 @@ describe('a departure with the tower', () => {
 })
 
 describe('an arrival with the tower', () => {
-  it.each(arrivals)('from the %s, waits: %s, named by its %s: gets to the parking', (from, waits, says) => {
-    const s = flight({ start: 'arrival', from, waits })
+  it.each(runways.flatMap((runway) => arrivals.map((x) => [runway, ...x] as const)))('runway %s, from the %s, waits: %s, named by its %s: gets to the parking', (runway, from, waits, says) => {
+    const s = flight({ start: 'arrival', from, waits, wind: winds[runway] })
+    expect(s.runway).toBe(runway)
     const x = fly(s, says, undefined, (now) => {
       expect(warnings(now.flight, s.world.performance)).toEqual([])
       const told = now.log.some((l) => l.who === 'tower' && /entrez vent arrière/.test(l.text))
@@ -59,10 +66,17 @@ describe('an arrival with the tower', () => {
     expect(x.faults).toEqual([])
     expect(stepsOf(s, x).includes('wait-over-point')).toBe(waits)
   })
-  it('stays out of the zone without an answer, then ends', () => {
+  it.each([['07', 'left', 'left', 'right'], ['25', 'right', 'right', 'left']] as const)('runway %s: the tower gives the circuit on the side of the point', (runway, ...sides) => {
+    const given = (['north', 'west', 'south'] as const).map((from) => {
+      const { gate, circuitSign } = flight({ start: 'arrival', from, wind: winds[runway] })
+      return [gate!.name, circuitSign === 1 ? 'right' : 'left']
+    })
+    expect(given).toEqual(['OQIZO', 'UMZEL', 'ZINDE'].map((gate, i) => [gate, sides[i]]))
+  })
+  it.each(runways)('runway %s: stays out of the zone without an answer, then ends', (runway) => {
     for (const from of ['north', 'east', 'south', 'west'] as const) {
       for (const silent of ['arrival', 'to-point']) {
-        const s = flight({ start: 'arrival', from })
+        const s = flight({ start: 'arrival', from, wind: winds[runway] })
         const x = fly(s, 'point', silent, ({ flight: f }) => expect(inside(s.zone!.corners, f), `${from}, ${silent}`).toBe(false))
         expect(x.phase).toBe('stopped')
       }
@@ -70,10 +84,56 @@ describe('an arrival with the tower', () => {
   })
 })
 
+describe('the wind that the tower gives', () => {
+  const numbers = (seed: number) => {
+    let a = seed
+    return () => (a = (a * 16807) % 2147483647) / 2147483647
+  }
+  const drawn = Array.from({ length: 400 }, (_, i) => newFlight('tour-de-piste', numbers(7919 * (i + 1)), { start: i % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any' }))
+  it('gives both runways, at the start and on arrival, near their line', () => {
+    for (const start of ['parking', 'arrival']) {
+      const of25 = drawn.filter((s) => s.start === start && s.runway === '25').length
+      expect(of25).toBeGreaterThan(70)
+      expect(of25).toBeLessThan(130)
+    }
+    for (const { wind, runway, airfield } of drawn) {
+      const { deg } = runwayDirections(airfield).find((x) => x.name === runway)!
+      expect(Math.abs(turnTo(deg, wind.fromDeg))).toBeLessThanOrEqual(40)
+      expect(wind.fromDeg % 10).toBe(0)
+      expect(wind.kt).toBeGreaterThanOrEqual(5)
+      expect(wind.kt).toBeLessThanOrEqual(15)
+    }
+  })
+  it('is the same with the same numbers', () => {
+    const again = () => newFlight('tour-de-piste', numbers(42)).wind
+    expect(again()).toEqual(again())
+  })
+  it('has its sounds, for the tower and for the pilot', () => {
+    for (const s of drawn) for (const who of ['tower', 'pilot'] as const) {
+      const sound = soundOf(s, { who, text: s.interpolate('{callsign}, piste {runway}, autorisé atterrissage, {wind}.') })
+      const wind = ('parts' in sound ? sound.parts : [sound]).slice(-2)
+      expect(wind.map((x) => x.text)).toEqual([`Vent ${String(s.wind.fromDeg).padStart(3, '0')} degrés.`, `${s.wind.kt} nœuds.`])
+      for (const x of wind) expect(existsSync(`public/audio/${soundFile(x, true)}`), x.text).toBe(true)
+    }
+  })
+  it('hides the runway until the tower gives it', () => {
+    for (const start of ['parking', 'arrival'] as const) {
+      const s = flight({ start, wind: winds['25'] })
+      const x = startLive(s)
+      expect(knowsRunway(s, x.route)).toBe(false)
+      expect(circuitGivesRunway(s, x)).toBe(true)
+      expect(hasWeather(s, x.log)).toBe(false)
+    }
+  })
+})
+
 describe('a pilot who takes their time', () => {
   const delays = Array.from({ length: 41 }, (_, i) => i)
-  it.each((['north', 'south', 'west'] as const).flatMap((from) => [false, true].map((waits) => [from, waits] as const)))('from the %s, waits: %s: never enters the zone before the clearance', (from, waits) => {
-    const s = flight({ start: 'arrival', from, waits })
+  const asked = (['north', 'south', 'west'] as const).flatMap((from) => [false, true].map((waits) => [from, waits] as const))
+  // The strongest wind too, from both sides of each runway: with it behind, the turn needs more room.
+  const blown = [...Object.values(winds), ...[40, 110, 220, 290].map((fromDeg) => ({ fromDeg, kt: 15 }))]
+  it.each(blown.flatMap((wind) => asked.map((x) => [`${wind.fromDeg}° ${wind.kt} kt`, ...x, wind] as const)))('wind %s, from the %s, waits: %s: never enters the zone before the clearance', (_, from, waits, wind) => {
+    const s = flight({ start: 'arrival', from, waits, wind })
     const entered = delays.filter((delayS) => {
       let x = startLive(s)
       while (x.phase === 'flying' && !x.log.some((l) => l.who === 'tower' && /entrez vent arrière/.test(l.text))) {

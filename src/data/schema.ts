@@ -381,6 +381,15 @@ export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base', 'break'
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
 const share = z.number().min(0).max(1)
 const range = z.tuple([z.number(), z.number()])
+/** A wind drawn for each flight. It gives the runway in use. */
+const drawnWindSchema = z.strictObject({
+  /** Largest angle between the wind and the runway in use: beyond that, the choice would be unclear. */
+  offRunwayDeg: z.number().min(0).max(80),
+  windKt: range,
+  /** Only the multiples of this: the tower says the wind, and each one needs its sound. */
+  stepDeg: positive,
+})
+export type DrawnWind = z.infer<typeof drawnWindSchema>
 
 /**
  * What follows a step. A name: that step. Several names: the last intention announced on the radio
@@ -416,14 +425,14 @@ export const exerciseSchema = z.strictObject({
   station: sourced(text).optional(),
   /** It only begins in flight. The steps before are there for the circuit on the map. */
   only: z.literal('arrival').optional(),
-  /** Absent when the wind decides: see `weather`. */
+  /** Absent when the wind decides: see `weather`, and a `wind` that is drawn. */
   runway: text.optional(),
   /** `chosen`: the pilot takes one of `callsigns.json`. */
   callsign: z.union([z.literal('chosen'), sourced(spokenSchema)]),
   /** How the synthetic voice must read some words of the messages. */
   spoken: z.record(text, text).optional(),
-  /** Magnetic direction, as a pilot hears it. Absent when it is drawn: see `weather`. */
-  wind: sourced(windSchema).optional(),
+  /** Magnetic direction, as a pilot hears it. Always the same, or drawn for the tower to say. Absent when the pilot reads it: see `weather`. */
+  wind: sourced(z.union([windSchema, drawnWindSchema])).optional(),
   /**
    * The weather is drawn for each flight, inside these limits, and shown as a message. The runway in use
    * follows from the wind.
@@ -528,7 +537,7 @@ export const exerciseSchema = z.strictObject({
         id: text,
         /** The pilot reads the approach chart here. */
         chart: z.literal(true).optional(),
-        /** The pilot has not said which runway they take. */
+        /** The pilot has not said which runway they take, or the tower has not given it yet. */
         beforeRunway: z.literal(true).optional(),
         decideAt: z.enum(eventNames),
         /** Orders given as soon as the pilot has nothing left to say before this step, without waiting for `decideAt`. */
@@ -573,7 +582,7 @@ export const exerciseSchema = z.strictObject({
       }),
     )
     .min(1),
-}).refine((x) => (x.weather ? !x.runway && !x.wind : x.runway && x.wind), 'Needs a runway and a wind, or a weather to draw')
+}).refine((x) => (x.weather || (x.wind && 'stepDeg' in x.wind.value) ? !x.runway && !(x.weather && x.wind) : x.runway && x.wind), 'Needs a runway and a wind, or a wind or a weather to draw')
 
 /** The mistakes of the others: see `slips.ts`. */
 export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const

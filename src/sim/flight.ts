@@ -64,7 +64,7 @@ export interface Orders {
     | { mode: 'heading'; deg: number }
     | { mode: 'line'; axis: Axis }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
-    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** The rate of the descent on the way there. */ descentFpm?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number; /** On the ground, once stopped at the last point, the aircraft turns there to this heading. */ standDeg?: number }
+    | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** The rate of the descent on the way there. */ descentFpm?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number; /** To the final, by the way of the chart. The aircraft itself does nothing with it. */ toFinal?: true; /** On the ground, once stopped at the last point, the aircraft turns there to this heading. */ standDeg?: number }
     /** In the air: go there, then turn around that place. */
     | Orbit
     | FullTurn

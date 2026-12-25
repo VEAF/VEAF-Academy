@@ -173,7 +173,7 @@
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Avion et position", "text": "{planes} au parking" },
-            { "role": "Salutation", "text": "bonjour" }
+            { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
           "wrong": [
             { "text": "{callsign}, demande roulage.", "why": "Il n'y a personne pour vous autoriser. On annonce, on ne demande pas." },
@@ -957,6 +957,7 @@
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
           ],
+          "extra": [{ "text": "bonjour", "anywhere": true }],
           "ref": {
             "toValidate": "Phrase composée pour l'exercice. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC sur l'intégration (2024). Les autres sont écrites sur le même modèle. « À 4 minutes de vos installations » : usage de la VEAF. Une minute d'écart est acceptée. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
           }
@@ -1014,6 +1015,7 @@
             { "text": "demande l'intégration", "why": "Aucune tour ne répond ici. Dites par quel point vous entrez." },
             { "text": "je rappelle en sortie de zone", "why": "Vous arrivez : dites par quel point vous entrez." }
           ],
+          "extra": [{ "text": "bonjour", "anywhere": true }],
           "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report : la direction et les minutes sont une demande de la VEAF, et une minute d'écart est acceptée. « En arrivée », sans la position, est accepté aussi. Les points sont ceux de la carte VAC. Les points cardinaux se disent en français, Black Sea reste en anglais." }
         }
       ]

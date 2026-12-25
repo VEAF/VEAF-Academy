@@ -25,7 +25,7 @@
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Salutation", "text": "bonjour" },
+            { "role": "Salutation", "text": "bonjour", "anywhere": true },
             {
               "role": "Demande",
               "choices": [
@@ -622,9 +622,9 @@
           ],
           "traps": [
             { "text": "J'atterris", "why": "Vous êtes déjà posé. Dites que la piste est libre." },
-            { "text": "Atterrissage terminé", "why": "La tour doit savoir si la piste est libre. C'est ce que dit « piste dégagée »." },
-            { "text": "Merci et au revoir", "why": "Ces mots n'apprennent rien à la tour et occupent la fréquence." }
+            { "text": "Atterrissage terminé", "why": "La tour doit savoir si la piste est libre. C'est ce que dit « piste dégagée »." }
           ],
+          "extra": [{ "text": "Merci et au revoir", "why": "Dire merci et au revoir n'est pas une faute, mais ces mots n'apprennent rien à la tour et occupent la fréquence." }],
           "ref": { "source": "dgac", "where": "p. 160, « Piste dégagée », et p. 169, « Piste dégagée Rapidair 3245 »", "match": "adapted" }
         },
         {
@@ -769,7 +769,7 @@
           "elements": [
             { "role": "Station appelée", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Salutation", "text": "bonjour" }
+            { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
           "wrong": [
             { "text": "{station}, bonjour.", "why": "Il manque votre indicatif : la tour ne sait pas qui l'appelle." },

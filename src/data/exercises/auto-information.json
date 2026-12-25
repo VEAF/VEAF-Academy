@@ -558,6 +558,7 @@
     {
       "id": "join-final",
       "chart": true,
+      "onTheWay": [{ "do": "followEntry", "to": "final" }],
       "decideAt": "nearField",
       "options": [
         {

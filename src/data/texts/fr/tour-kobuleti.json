@@ -72,6 +72,7 @@
               "why": "Vous arrivez : dites par quel point vous entrez."
             }
           ],
+          "extra": [{ "text": "bonjour", "anywhere": true }],
           "ref": {
             "toValidate": "Phrase composée pour l'exercice, la même qu'en auto-information par les points de report."
           }

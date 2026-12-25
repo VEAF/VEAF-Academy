@@ -140,6 +140,8 @@ export const airfieldSchema = z.strictObject({
   reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
+  /** From the threshold to the initial point, where the chart has none. */
+  initialNm: sourced(positive).optional(),
   /** The ways in and out of the approach chart. Courses are magnetic. */
   visualRoutes: z
     .strictObject({
@@ -592,7 +594,7 @@ export const exerciseSchema = z.strictObject({
          * Real-time mode: this step needs the answer of the tower at the step `from`. Without it, the
          * exercise stops once the aircraft has been at the place of the decision for `waitS` seconds.
          */
-        needsClearance: z.strictObject({ /** Absent: the step before, whichever it is. */ from: text.optional(), waitS: z.number().min(0), /** What the aircraft does while it waits in the air. */ meanwhile: z.array(orderSchema).min(1).optional(), ref: refSchema }).optional(),
+        needsClearance: z.strictObject({ /** Absent: the step before, whichever it is. */ from: text.optional(), waitS: z.number().min(0), /** What the aircraft does while it waits in the air. */ meanwhile: z.array(orderSchema).min(1).optional(), /** Without it, this other step takes the place of this one, once: nobody waits. The next time, the exercise stops. */ instead: text.optional(), ref: refSchema }).optional(),
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
@@ -717,7 +719,7 @@ export const exerciseTextsSchema = z.strictObject({
    */
   wingmen: z.strictObject({
     we: z.record(text, text),
-    names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), goAround: sourced(text), clear: sourced(text),
+    names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
     linedUp: sourced(text), runUp: sourced(text), runUpNext: sourced(text), airborne: sourced(text),
     waits: z.strictObject({ linedUp: text, runUp: text }),
     wrongFrequency: z.strictObject({ common: text, flight: text }),

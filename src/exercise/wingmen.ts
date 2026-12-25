@@ -75,6 +75,8 @@ export interface WingCall {
   text: string
   /** On the frequency of the flight: nobody else hears it, and it keeps nobody from talking. */
   flight?: true
+  /** What this wingman says instead, once out of its turn: see `lateTurn` in the data. */
+  onceTurned?: { n: number; text: string }
 }
 
 export const wingCallsign = (s: Scenario, n: number) => memberOf(s.callsign.short, n)
@@ -83,7 +85,15 @@ export const wingCallsign = (s: Scenario, n: number) => memberOf(s.callsign.shor
 const calls = ['break', 'lastTurn', 'goAround', 'downwind', 'base', 'final', 'clear'] as const
 export function wingCall(s: Scenario, what: (typeof calls)[number], n: number): WingCall {
   const callsign = wingCallsign(s, n)
-  if (what !== 'downwind' && what !== 'base' && what !== 'final') return { callsign, text: s.fill(s.texts.wingmen![what].value, { callsign }) }
+  const { lateTurn } = s.texts.wingmen!
+  if (what !== 'downwind' && what !== 'base' && what !== 'final') {
+    return {
+      callsign, text: s.fill(s.texts.wingmen![what].value, { callsign }),
+      ...(what === 'lastTurn' && lateTurn && { onceTurned: { n, text: s.fill(lateTurn.value, { callsign }) } }),
+      // A tower only hears that the runway is free: the leader says it, for all.
+      ...(what === 'clear' && s.exercise.controlled && { flight: true }),
+    }
+  }
   const line = s.texts.steps[what]!.radio!.find((x) => x.who === 'pilot')!
   return { callsign, text: s.fill(sentence(line, 'stop'), { callsign }) }
 }
@@ -94,7 +104,7 @@ const everyFlightCall = (s: Scenario): WingCall[] =>
   [flightCall(s, 'linedUp'), ...(s.aircraft.runUp ? [2, 3, 4].slice(0, s.wingmen).map((n) => flightCall(s, 'runUp', n)) : []), flightCall(s, 'airborne')]
 /** All of it, for the sounds. */
 export const everyWingCall = (s: Scenario): string[] =>
-  isDeparting(s) ? everyFlightCall(s).map((x) => x.text) : s.wingmen ? [2, 3, 4].slice(0, s.wingmen).flatMap((n) => calls.map((x) => wingCall(s, x, n).text)) : []
+  isDeparting(s) ? everyFlightCall(s).map((x) => x.text) : s.wingmen ? [2, 3, 4].slice(0, s.wingmen).flatMap((n) => calls.map((x) => wingCall(s, x, n)).flatMap(({ text, onceTurned }) => [text, ...(onceTurned ? [onceTurned.text] : [])])) : []
 
 // --- In formation ----------------------------------------------------------------------------------
 

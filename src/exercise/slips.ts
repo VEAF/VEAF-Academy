@@ -49,6 +49,8 @@ export interface Owed {
   callsign: string
   text: string
   path?: Detour['path']
+  /** From a wingman: see `WingCall`. */
+  onceTurned?: { n: number; text: string }
 }
 
 /** What a session keeps about the other aircraft. */

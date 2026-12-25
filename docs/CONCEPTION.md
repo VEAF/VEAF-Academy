@@ -559,7 +559,7 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 ### Le départ et l'arrivée avec la tour : ce qui est décidé
 
 Demande de la VEAF, qui a validé les phrases le 2026-12-25.
-L'avion est seul : ni break, ni patrouille avec la tour pour l'instant.
+Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 
 | Moment | Qui | Phrase | Source : manuel de la DGAC |
 |---|---|---|---|
@@ -621,6 +621,36 @@ Ces choix restent à valider.
 | Vent arrière, après l'entrée | 24 à 39 s |
 | Réponse à la piste, au vent et au QNH | 20 s |
 | Autres réponses à la tour | 12 s, puis 12 s de plus après la répétition |
+
+### La patrouille avec la tour
+
+À Kutaisi, le pilote peut mener deux ou quatre avions à l'arrivée, pour un break.
+Les décisions viennent de la VEAF.
+Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
+
+**Qui parle, et sur quelle fréquence.**
+
+| Quand | Fréquence | Ce qui se dit |
+|---|---|---|
+| Premier appel | tour | « Archer, quatre A-10 au nord-est, 1 500 pieds, pour un break par OQIZO. » |
+| Au point | tour | la tour : « Archer, rappelez initial piste 07, break main gauche. » |
+| À l'initial | tour | la tour : « Archer, autorisé break main gauche, rappelez dernier virage. » |
+| Au break | tour | chacun : « Archer leader, break. », « Archer 2, break. » La tour ne répond pas |
+| Dernier virage du leader | tour | la tour : « Archer, piste 07, autorisé atterrissage, vent… », pour toute la patrouille |
+| Dernier virage des ailiers | tour | chacun : « Archer 2, dernier virage. » La tour ne répond pas |
+| Sortie de piste | patrouille | chacun : « Archer 2, sorti. » |
+| Tout le monde est sorti | tour | le leader : « Kutaisi, Archer, piste dégagée. » |
+
+- **Le côté du break** est celui du circuit que la tour donne.
+- **L'initial est à 4 NM du seuil** (`initialNm`), pas à 3 : à 350 kt, l'échange avec la tour ne tient pas dans 3 NM.
+- **L'altitude de l'initial** ne dépasse pas celle des arrivées du terrain (`transitMaxFt`) : 1 500 ft MSL à Kutaisi.
+- **La vitesse** reste celle de l'arrivée jusqu'au break. L'appel au point s'ouvre un peu plus tôt pour un avion rapide, qui a ainsi autant de temps pour parler.
+- **Un virage de plus de 90° vers l'axe** se fait en deux fois, avec une branche qui coupe l'axe : OQIZO vers la 07, par exemple.
+- **Sans autorisation au seuil**, la tour envoie la patrouille faire un circuit blanc, puis l'initial recommence (`needsClearance.instead`). La deuxième fois, l'exercice s'arrête.
+- **Sans autorisation d'atterrir**, l'exercice s'arrête à 200 ft, comme pour un avion seul.
+- **Un ailier ne coupe pas l'échange du leader avec la tour.** Il attend la fin du collationnement, ou la fin de son délai. Il attend aussi quand le leader n'a pas encore appelé, mais peut encore le faire.
+- **Un ailier qui a déjà fini son virage** quand la fréquence se libère dit « Archer 2, finale. » (`lateTurn`).
+- **Les étapes** du leader ont leurs propres textes, en « on ». `flights.instead` les met à la place de celles d'un avion seul. `reachable` sépare les deux : seules les phrases qu'on peut entendre ont un son.
 
 ### Les autres appareils : ce qui est décidé
 

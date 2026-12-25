@@ -82,6 +82,9 @@ export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[ste
 /** Another step takes the place of the present one, which never was. */
 export const insteadOf = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), indexOf(s, named)]
 
+/** This step comes after the present one, whatever the data say of what follows it. */
+export const thenGoTo = (s: Scenario, route: Route, named: string): Route => [...route, indexOf(s, named)]
+
 /** The step that follows this one. Nothing: the exercise is over. `before`: the steps already gone through. */
 export function stepAfter(s: Scenario, step: number, intent?: string, before: Route = []): number | undefined {
   const { id, next, ends, comeBack } = s.exercise.steps[step]!
@@ -107,20 +110,28 @@ export const endsHere = (s: Scenario, step: number): boolean => s.exercise.steps
 export const isLeftOut = ({ unless = [] }: Pick<RadioLine, 'unless'>, intent?: string | null): boolean =>
   Boolean(intent) && [unless].flat().some((x) => x === intent || intent!.split(':').includes(x))
 
-/** The steps that a pilot may go through in this exercise, whatever they announce. */
-export function reachable({ exercise: { steps, arrival, only } }: Scenario): string[] {
-  if (!only) return steps.map((x) => x.id)
+/**
+ * The steps that a pilot may go through in this exercise, whatever they announce. With a tower, a pilot alone and a leader do not
+ * go through the same ones: `wingmen` tells which of them, or the pilot of this flight when it is absent.
+ */
+export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
+  const { steps, arrival, only, controlled, flights } = s.exercise
+  if (!only && !(controlled && flights)) return steps.map((x) => x.id)
   const { step: first, points } = arrival!.value
   const seen = new Set<string>()
-  const visit = (id: string | undefined) => {
+  const visit = (named: string | undefined) => {
+    const id = named && ((wingmen && flights?.value.instead[named]) || named)
     if (!id || seen.has(id)) return
     seen.add(id)
     const index = steps.findIndex((x) => x.id === id)
-    const { next = steps[index + 1]?.id, ends, comeBack } = steps[index]!
+    const { next = steps[index + 1]?.id, ends, comeBack, needsClearance } = steps[index]!
     visit(points?.tower?.wait.instead[id])
+    visit(needsClearance?.instead)
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach(visit)
   }
   visit(first)
+  // A flight only comes to land there, for now.
+  if (!only && !wingmen) visit(steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }
 

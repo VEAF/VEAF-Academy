@@ -20,8 +20,8 @@ describe('two parts of a message that may change places', () => {
   it('are the place and the minutes, and the way out and the frequency', () => {
     const steps = (id: string) => [...new Set(messages.filter((x) => x.id === id).map((x) => x.step))].toSorted()
     expect(steps('auto-information')).toEqual(['arrival', 'entry-point', 'lead-to-exit', 'lead-zone-exit', 'to-exit', 'zone-exit'])
-    expect(steps('tour-de-piste')).toEqual(['arrival'])
-    expect(steps('tour-kobuleti')).toEqual(['arrival'])
+    expect(steps('tour-de-piste')).toEqual(['arrival', 'lead-arrival'])
+    expect(steps('tour-kobuleti')).toEqual(['arrival', 'lead-arrival'])
   })
   it('are right both ways, in the words of the pilot, with their sounds', () => {
     for (const { s, line } of messages) for (const intent of intentsOf(line).length ? intentsOf(line) : [undefined]) {

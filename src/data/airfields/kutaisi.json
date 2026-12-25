@@ -51,5 +51,6 @@
     "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : points de report de la CTR", "match": "exact", "note": "Coordonnées converties en degrés décimaux. GOLTI et KRESA ne sont pas là : au départ comme à l'arrivée, l'AIP les relie au terrain par des points intermédiaires." }
   },
   "transitMaxFt": { "value": 1500, "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : en vol à vue, 1 500 ft MSL au plus dans la CTR, sauf autorisation de la tour", "match": "exact" } },
+  "initialNm": { "value": 4, "ref": { "toValidate": "Kutaisi n'a pas d'initial publié. 4 NM est une décision de la VEAF : à 350 kt, l'échange avec la tour ne tient pas dans les 3 NM habituels." } },
   "map": "kutaisi"
 }

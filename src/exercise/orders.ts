@@ -331,7 +331,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       const onFinal = order.place === 'final' && before.lateral.mode === 'path' && before.lateral.toFinal ? before.lateral : undefined
       const points = onFinal?.points ?? wayTo(s, state, order.place, intent)
       // It may come from a tight circle, out of the zone.
-      if (s.gate) return { ...before, bankDeg: undefined, lateral: { mode: 'path', points } }
+      if (s.gate && order.place !== 'initialAgain') return { ...before, bankDeg: undefined, lateral: { mode: 'path', points } }
       if (order.timed && (order.place === 'base' || order.place === 'final')) {
         const ways = order.place === 'final' && !onFinal ? waysToFinal(s, state) : [points]
         return { ...before, lateral: soonest(s, state, before, ways.map((x): Way => ({ ...onFinal, mode: 'path', points: x })), order.place === 'base' ? 'baseEntry' : 'longFinal') }

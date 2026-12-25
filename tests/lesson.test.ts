@@ -45,7 +45,7 @@ describe('each message of the pilot has its card', () => {
   it.each(Object.keys(exercises))('%s', (id) => {
     const s = loadScenario(id)
     const missing = s.exercise.steps.flatMap(({ id: step }, i) =>
-      (reachable(s).includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
+      ([...reachable(s, false), ...reachable(s, true)].includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
     expect(missing).toEqual([])
   })
 })

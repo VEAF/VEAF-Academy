@@ -6,9 +6,9 @@
  */
 import type { Call, EventName, ExerciseStep, Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
-import { reached } from './events'
+import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, mustWait, type Blocker } from './spacing'
@@ -350,12 +350,15 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   }
   if (after === undefined || !next || !happened(s, session, next.decideAt)) return session
   if (next.needsClearance) {
-    const { from, waitS, meanwhile } = next.needsClearance
+    const { from, waitS, meanwhile, instead } = next.needsClearance
     const asked = from ? session.route.findLastIndex((x) => s.exercise.steps[x]!.id === from) : session.stepIndex
     const talking = session.onAir && session.onAir.who !== 'other'
     // The clearance is being said, or about to be. In the air, there is no time to hear the end of it: who has to wait turns at once.
-    if (talking && (!meanwhile || (answered(session, asked, lines) && !waitsThere(next)))) return session
-    if (!answered(session, asked, lines)) {
+    const cleared = answered(session, asked, lines)
+    if (talking && (cleared ? !meanwhile || !waitsThere(next) : !meanwhile && !instead)) return session
+    if (!cleared) {
+      // Once: a pilot who never calls does not turn there forever.
+      if (instead && !session.route.some((i) => s.exercise.steps[i]!.id === instead)) return { ...session, route: thenGoTo(s, session.route, instead), stepIndex: session.stepIndex + 1, ordered: false }
       if (talking) return { ...session, orders: giveOrders(s, flight, session.orders, meanwhile!, session.intent) }
       const since = session.waitingSinceT ?? flight.t
       if (meanwhile) session = { ...session, orders: giveOrders(s, flight, session.orders, meanwhile, session.intent) }
@@ -500,12 +503,13 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   const again = session.asked && sameLine(session.asked, now.id)
   if (!session.tried && !again) {
     // Back to a little before the window, or to what the tower had just asked. Never before the last message: it would have to be said again.
-    const asked = now.opens ? undefined : session.log.findLast((x) => x.who === 'tower')
+    const asked = now.opens ? undefined : session.log.findLast((x) => x.who === 'tower' && x.line >= 0)
     const backToT = asked?.t ?? Math.max(session.openSinceT! - BEFORE_S, session.quietSinceT ?? 0)
     session = { ...session, faults: [...session.faults, { kind: 'late', line: session.lineIndex, id: now.id, turn: turnNow(s, now.line, session.flight, session.detours), flight: session.flight, backToT }] }
   }
   if (now.call.repeats && !again) {
-    const said = session.log.findLast((x) => x.who === 'tower')
+    // Not what it has said to somebody else.
+    const said = session.log.findLast((x) => x.who === 'tower' && x.line >= 0)
     if (said) return transmit({ ...goTo(session, session.lineIndex), asked: now.id }, { ...said, t })
   }
   return overHere ? { ...session, phase: 'finished' } : session
@@ -521,6 +525,17 @@ const STALE_S = 8
 const transmit = (session: LiveSession, onAir: Transmission): LiveSession => ({ ...session, onAir, log: [...session.log, onAir] })
 
 // --- The other aircraft ----------------------------------------------------------------------------
+
+/**
+ * Is the pilot talking with the tower, or about to call it? Up to the end of the exchange, the wingmen keep quiet: between a
+ * clearance and its read-back, they would be in the way.
+ */
+function withTower(s: Scenario, session: LiveSession): boolean {
+  if (!s.exercise.controlled) return false
+  const now = wholeScript(s, session).find((x, i) => i >= session.lineIndex && !leftOut(session, x))
+  if (!now || session.late || (now.who === 'pilot' && now.line.flight)) return false
+  return !now.opens || session.openSinceT !== undefined
+}
 
 /** What the others see of the pilot. */
 function pilotNow(s: Scenario, session: LiveSession): PilotNow {
@@ -545,7 +560,10 @@ const otherSays = (session: LiveSession, callsign: string, text: string): LiveSe
 function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSession | undefined {
   const { owed: [owed, ...later], flight } = session
   if (owed) {
-    const { callsign, text, path } = owed
+    if (withTower(s, session)) return undefined
+    const { callsign, path, onceTurned } = owed
+    const by = onceTurned && session.wing.find((x) => x.n === onceTurned.n)
+    const text = by && isOutOfLastTurn(s, by.flight) ? onceTurned.text : owed.text
     return otherSays({ ...session, owed: later, ...(path && { detours: [...session.detours, { callsign, t: flight.t, path }] }) }, callsign, text)
   }
   // The pilot has to answer: whoever has a call to make waits.

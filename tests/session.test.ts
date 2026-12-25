@@ -83,13 +83,15 @@ describe('a perfect circuit', () => {
 describe('mistakes', () => {
   it('flies every wrong option, explains it, and comes back to the same place', () => {
     const arrival = (waits: boolean) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', waits })
-    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point']] as const
+    const four = loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', wingmen: 3 })
+    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point'], [four, 'point:break']] as const
     const flown = flights.map(([sc, says]) => {
       const steps = new Set<string>()
       flyPerfectly(sc, (x) => steps.add(stepAt(sc, x.route, x.stepIndex).id), says)
       return steps
     })
-    for (const step of s.exercise.steps) {
+    // Without a clearance only: here, the pilot always has it.
+    for (const step of s.exercise.steps.filter((x) => x.id !== 'tower-circuit-again')) {
       const [sc, says] = flights[flown.findIndex((x) => x.has(step.id))]!
       for (const option of step.options.filter((o) => !o.correct)) {
         const { before, after } = mistake(step.id, option.id, sc, says)

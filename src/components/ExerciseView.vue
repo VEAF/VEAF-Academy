@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { circuitCorners } from '../exercise/reference'
-import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
 import { isDeparting, type Scenario } from '../exercise/scenario'
@@ -163,13 +163,16 @@ const waiting = computed(() => {
   return step.waitsFor && busy(s, step.waitsFor, flight, orders, detours) ? ui.waiting : undefined
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
-/** Which line of its step the pilot is about to say, among those that other choices would have left out. */
-const nth = computed(() => {
-  const said = engine.radioLines(s, session.value)[session.value.lineIndex]
-  const index = textsAt(s, session.value.route, session.value.stepIndex).radio?.findIndex((x) => x === said) ?? -1
-  return index < 0 ? undefined : index
-})
-const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))
+const nth = computed(() => engine.lineOfStep(s, session.value))
+const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap), about: cardsAbout(score) })))
+/** Two wrong messages of a step may have the same card: one link is enough. */
+function cardsAbout({ step, missed }: engine.Score): (number | undefined)[] {
+  const card = (line: number) => {
+    const place = cardOfStep(s, session.value.route, step, line)
+    return place && `${place.lesson.id} ${place.card}`
+  }
+  return missed.length ? missed.filter((x, i) => missed.findIndex((y) => card(y) === card(x)) === i) : [undefined]
+}
 
 // The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
 // After the last line, the exercise goes on by itself.
@@ -246,7 +249,7 @@ function closeCard() {
 const choose = guard((id: string) => void (session.value = engine.chooseAction(s, session.value, id)))
 const skip = guard(() => void (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now)))))
 const retry = () => (session.value = engine.backToDecision(session.value))
-const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight))
+const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight, nth.value))
 function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
   sayAloudFirst = !alreadyHeard
   session.value = engine.messagePassed(s, session.value, intent, text)
@@ -357,7 +360,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             </thead>
             <tbody>
               <tr v-for="e in errors" :key="e.title" class="border-b border-line">
-                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink :scenario="s" :route="session.route" :step="e.step" class="block" @open="readCard" /></td>
+                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink v-for="message in e.about" :key="message" :scenario="s" :route="session.route" :step="e.step" :nth="message" class="block" @open="readCard" /></td>
                 <td class="py-1.5 pr-2 text-right font-mono">{{ e.actionErrors }}</td>
                 <td class="py-1.5 text-right font-mono">{{ e.radioErrors }}</td>
               </tr>

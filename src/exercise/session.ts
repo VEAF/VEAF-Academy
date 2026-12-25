@@ -44,6 +44,8 @@ export interface Score {
   lap: number
   actionErrors: number
   radioErrors: number
+  /** The messages that were wrong: their places among the lines of the step, once each. */
+  missed: number[]
 }
 
 interface Checkpoint {
@@ -263,12 +265,12 @@ export function skipAhead(s: Scenario, session: Session, visit?: (session: Sessi
   return session
 }
 
-function countError(session: Session, kind: 'actionErrors' | 'radioErrors'): Score[] {
+function countError(session: Session, kind: 'actionErrors' | 'radioErrors', nth?: number): Score[] {
   const step = session.route[session.stepIndex]!
   const lap = laps(session.route)[session.stepIndex]!
-  const here = session.scores.find((x) => x.step === step && x.lap === lap) ?? { step, lap, actionErrors: 0, radioErrors: 0 }
+  const here = session.scores.find((x) => x.step === step && x.lap === lap) ?? { step, lap, actionErrors: 0, radioErrors: 0, missed: [] }
   const others = session.scores.filter((x) => x.step !== step || x.lap !== lap)
-  return [...others, { ...here, [kind]: here[kind] + 1 }].toSorted((a, b) => a.lap - b.lap || a.step - b.step)
+  return [...others, { ...here, [kind]: here[kind] + 1, missed: nth === undefined || here.missed.includes(nth) ? here.missed : [...here.missed, nth] }].toSorted((a, b) => a.lap - b.lap || a.step - b.step)
 }
 
 export function chooseAction(s: Scenario, session: Session, optionId: string): Session {
@@ -299,16 +301,23 @@ export function backToDecision(session: Session): Session {
   return { ...session, ...session.mistake.resume, phase: 'decision', mistake: undefined }
 }
 
+/** Which line of its step the pilot is about to say, among those that other choices would have left out. */
+export function lineOfStep(s: Scenario, session: Session): number | undefined {
+  const line = radioLines(s, session)[session.lineIndex]
+  const index = textsAt(s, session.route, session.stepIndex).radio?.findIndex((x) => x === line) ?? -1
+  return index < 0 ? undefined : index
+}
+
 export function currentLine(s: Scenario, session: Session): PilotLine | undefined {
   const line = session.phase === 'radio' ? radioLines(s, session)[session.lineIndex] : undefined
   return line?.who === 'pilot' ? line : undefined
 }
 
-/** The message was not right. The pilot tries again. `words`: what they said, when the app knows it. `flight`: on the frequency of the flight. */
-export function messageMissed(session: Session, words?: string, flight?: true): Session {
+/** The message was not right. The pilot tries again. `words`: what they said, when the app knows it. `flight`: on the frequency of the flight. `nth`: which line of the step, see `lineOfStep`. */
+export function messageMissed(session: Session, words?: string, flight?: true, nth?: number): Session {
   if (session.phase !== 'radio') return session
   const log = words ? [...session.log, { who: 'pilot', text: words, t: session.flight.t, refused: true, ...(flight && { flight }) } as const] : session.log
-  return { ...session, log, scores: countError(session, 'radioErrors') }
+  return { ...session, log, scores: countError(session, 'radioErrors', nth) }
 }
 
 /** `intent`: what the pilot announced, for a message that decides what the aircraft does. `words`: what they said. */

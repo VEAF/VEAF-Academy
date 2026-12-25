@@ -985,12 +985,13 @@
       "radio": [
         {
           "who": "pilot",
-          "cue": "Annoncez votre arrivée, et votre point d'entrée.",
+          "cue": "Annoncez d'où vous arrivez, et votre point d'entrée.",
           "when": "Ce message se passe loin du terrain, avant de prendre le cap du point d'entrée.",
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Appareil", "text": "{planes} en arrivée" },
+            { "role": "Position", "text": "{planes} {from}", "or": { "text": "{planes} en arrivée", "twice": "Dites d'où vous arrivez, ou seulement « en arrivée » : pas les deux." } },
+            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true },
             {
               "role": "Point d'entrée",
               "choices": [
@@ -1004,15 +1005,16 @@
               "whyOne": "Annoncez un seul point d'entrée."
             }
           ],
+          "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À 250 kt, on parcourt un peu plus de 4 NM par minute." },
           "wrong": [
-            { "text": "{station}, {callsign}, {planes} en arrivée, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites par quel point vous entrez." },
-            { "text": "{station}, {callsign}, {planes} en arrivée, je rappelle en sortie de zone.", "why": "Vous arrivez : dites par quel point vous entrez." }
+            { "text": "{station}, {callsign}, {planes} {from}, à {minutes} de vos installations, demande l'intégration.", "why": "Aucune tour ne répond ici. Dites par quel point vous entrez." },
+            { "text": "{station}, {callsign}, {planes} {from}, à {minutes} de vos installations, je rappelle en sortie de zone.", "why": "Vous arrivez : dites par quel point vous entrez." }
           ],
           "traps": [
             { "text": "demande l'intégration", "why": "Aucune tour ne répond ici. Dites par quel point vous entrez." },
             { "text": "je rappelle en sortie de zone", "why": "Vous arrivez : dites par quel point vous entrez." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice. Les points sont ceux de la carte VAC. Les points cardinaux se disent en français, Black Sea reste en anglais." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report : la direction et les minutes sont une demande de la VEAF, et une minute d'écart est acceptée. « En arrivée », sans la position, est accepté aussi. Les points sont ceux de la carte VAC. Les points cardinaux se disent en français, Black Sea reste en anglais." }
         }
       ]
     },

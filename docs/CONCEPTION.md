@@ -421,8 +421,8 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - La liste propose toujours la direction opposée. Elle ne dit donc pas de quel côté est l'avion.
   - Le vol d'une arrivée commence au nord, à l'est, au sud ou à l'ouest.
   - Le côté de la base dépend aussi de l'endroit où est l'avion. Dans l'axe de la piste, les deux côtés conviennent.
-- **Les minutes avant les installations** (demande de la VEAF) se disent en arrivée directe et par la verticale, pas par les points de report. L'app divise la distance au terrain par la vitesse sol au moment du message, et arrondit. Une minute d'écart est acceptée. Oublier les minutes n'est pas une faute, se tromper en est une.
-- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seule l'arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
+- **Les minutes avant les installations** (demande de la VEAF) se disent au premier appel de toutes les arrivées, par les points de report aussi (demande de la VEAF du 2026-12-25). Au point d'entrée, le nom du point suffit. L'app divise la distance au terrain par la vitesse sol au moment du message, et arrondit. Une minute d'écart est acceptée. Oublier les minutes n'est pas une faute, se tromper en est une.
+- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
 - **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de la VEAF) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
   - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
@@ -649,7 +649,8 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 
 **À l'arrivée**, le pilote passe deux messages.
 
-1. Loin du terrain, il choisit son point : « Kobuleti, Archer, un A-10 en arrivée, je rappelle au point d'entrée Sud. »
+1. Loin du terrain, il dit d'où il vient et choisit son point : « Kobuleti, Archer, un A-10 au sud, à 3 minutes de vos installations, je rappelle au point d'entrée Sud. »
+   « Un A-10 en arrivée », sans la position, reste juste : c'est une étiquette de plus (`or`, dans les données). Avec des ailiers, elle prend la place du piège sur le nom.
 2. Au point, il choisit comment il s'intègre : « Kobuleti, Archer, un A-10 au point d'entrée Sud, je rappelle en début de vent arrière 07. »
 
 **Au départ**, il en passe deux aussi, après « airborne ».

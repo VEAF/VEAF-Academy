@@ -555,7 +555,8 @@ export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', '
 const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
   /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional(), needed: text.optional() }),
+  /** `or`: other words that are right in its place. `twice`: why the message does not have both. */
+  z.strictObject({ role: text, text, spare: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */

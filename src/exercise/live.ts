@@ -723,7 +723,7 @@ export function sentences(s: Scenario, line: PilotLine): Message[] {
 export const labels = (s: Scenario, line: PilotLine): string[] =>
   [...[...elementTexts(line), ...line.traps.map((x) => x.text), ...(line.extra ?? []).map((x) => x.text)].map((x) => s.interpolate(x)), ...offeredTurns(s, line)]
 
-const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text] : x.choices.map((c) => c.text)))
+const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text, ...(x.or ? [x.or.text] : [])] : x.choices.map((c) => c.text)))
 
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
@@ -734,6 +734,12 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
     return { ...rest, text: asSentence(s, line, parts), parts, ...(!rest.problems && { advice: useless.map((x) => s.interpolate(x.why)).join(' ') }) }
   }
   const has = (text: string) => parts.includes(s.interpolate(text))
+  const other = line.elements.find((x) => 'text' in x && x.or && has(x.or.text) && !has(x.text))
+  if (other) {
+    // The other words are as right as the usual ones. Each label is a sound: the whole sentence has none.
+    const elements = line.elements.map((x) => (x === other && 'text' in x ? { ...x, text: x.or!.text, or: undefined } : x))
+    return { ...compose(s, { ...line, elements }, parts), parts }
+  }
   // Whether the place itself is right depends on where the others are: see `turnProblem`.
   const offered = offeredTurns(s, line)
   const turns = parts.filter((x) => offered.includes(x))
@@ -743,6 +749,7 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   const left = line.elements.flatMap((x) => ('text' in x && x.spare && !has(x.text) ? [s.interpolate(x.text)] : []))
   const wanted = [...wordsOf(line, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns]
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
+  whys.push(...line.elements.flatMap((x) => ('text' in x && x.or && has(x.text) && has(x.or.text) ? [s.interpolate(x.or.twice)] : [])))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
   if (turn && typeof line.turn === 'object') whys.push(s.interpolate(line.turn.trap))
   if (turns.length > 1 && s.texts.turn) whys.push(s.texts.turn.twice)

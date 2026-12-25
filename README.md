@@ -49,6 +49,8 @@ docker run --rm -p 8080:80 veaf-academy
 
 L'app répond alors sur <http://localhost:8080>.
 
+Pour la mettre en ligne sur un serveur : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+
 ## Corriger ou compléter le contenu
 
 Les textes, les avions, les terrains et les exercices sont des fichiers JSON, dans [`src/data`](src/data).

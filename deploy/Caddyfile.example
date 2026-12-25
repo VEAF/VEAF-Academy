@@ -1,0 +1,5 @@
+# Add this block to the Caddyfile of the reverse proxy, with your own domain name.
+# Caddy must be on the Docker network `proxy`. It gets the HTTPS certificate by itself.
+academy.example.org {
+	reverse_proxy veaf-academy:80
+}

@@ -10,6 +10,7 @@ Il y a trois façons de s'entraîner :
 
 Dans les **réglages**, le pilote choisit son indicatif, ses touches et l'affichage de la carte VAC.
 Ils restent dans son navigateur.
+S'il le souhaite, un compte facultatif les garde d'un appareil à l'autre.
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
 
@@ -50,6 +51,30 @@ docker run --rm -p 8080:80 veaf-academy
 L'app répond alors sur <http://localhost:8080>.
 
 Pour la mettre en ligne sur un serveur : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+
+Les comptes facultatifs sont un service à part, dans [`server`](server).
+Sans lui, l'app marche, et ne parle pas de compte.
+Pour les essayer en local, il faut aussi [uv](https://docs.astral.sh/uv/).
+Lancez le service dans un premier terminal, avec un pseudo et un mot de passe de votre choix :
+
+```powershell
+cd server
+$env:ACADEMY_PUBLIC_URL = "http://localhost:5173"
+$env:ACADEMY_DATABASE = "accounts.db"
+$env:ACADEMY_ADMIN_NAME = "votre pseudo"
+$env:ACADEMY_ADMIN_PASSWORD = "votre mot de passe"
+uv run alembic upgrade head
+uv run uvicorn accounts.main:app
+```
+
+Lancez l'app dans un second terminal :
+
+```powershell
+$env:ACADEMY_ACCOUNTS = "http://127.0.0.1:8000"
+npm run dev -- --open
+```
+
+Les tests du service se lancent dans le dossier `server`, avec `uv run pytest`.
 
 ## Corriger ou compléter le contenu
 

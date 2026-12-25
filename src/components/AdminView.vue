@@ -60,6 +60,11 @@ const createInvite = () => run(async () => {
   show(await addInvite(label, days, uses))
   invite.value.label = ''
 })
+const cancel = (id: number) => run(async () => {
+  await cancelInvite(id)
+  // It may be the one on screen.
+  made.value = undefined
+})
 const createPasswordLink = (id: number, name: string) => run(async () => show({ ...(await passwordLink(id)), id, name }))
 const remove = (id: number) => run(async () => {
   await deleteUser(id)
@@ -113,7 +118,7 @@ async function copy() {
           <li v-for="x in view.invites" :key="x.id" class="flex flex-wrap items-center gap-x-4 border-b border-line py-2">
             <span class="min-w-40 flex-1 font-bold break-words">{{ x.label || texts.noLabel }}</span>
             <span class="text-sm">{{ format(texts.used, { uses: x.uses, max: x.maxUses }) }}, {{ format(expired(x.expires) ? texts.expired : texts.until, { date: date(x.expires) }) }}</span>
-            <button type="button" class="link text-sm" :disabled="busy" @click="run(async () => void (await cancelInvite(x.id)))">
+            <button type="button" class="link text-sm" :disabled="busy" @click="cancel(x.id)">
               {{ expired(x.expires) || x.uses >= x.maxUses ? texts.removeLink : texts.cancelLink }}
             </button>
           </li>

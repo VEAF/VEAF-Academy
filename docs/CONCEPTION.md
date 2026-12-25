@@ -683,7 +683,7 @@ Ces choix restent à valider.
 **L'enregistrement.**
 
 - Les réglages sont un seul objet, enregistré en JSON dans le navigateur, avec un numéro de version.
-- `src/settings/useSettings.ts` est le seul fichier qui sait où ils sont gardés. Le raccord à un compte de la VEAF se fera là.
+- `src/settings/useSettings.ts` est le seul fichier qui sait où ils sont gardés. `src/account` en fait une copie dans le compte du pilote, s'il en a un.
 - Chaque valeur est contrôlée à la lecture. Une valeur illisible, ou qui n'est plus proposée, revient à sa valeur par défaut. Les autres restent.
 - Le moteur ne lit pas les réglages : l'interface lui donne l'indicatif et l'avion, comme la météo.
 
@@ -708,6 +708,28 @@ Couper aussi le reste de la phrase à chaque virgule donnerait moins de fichiers
 Un exercice donne la liste des avions qu'il accepte dans `aircraft`.
 Ajouter un avion demande son fichier de données, et son nom dans cette liste.
 Le nom dit à la radio (« un A-10 ») vient de la fiche de l'avion.
+
+### Les comptes facultatifs : ce qui est décidé
+
+Demande de la VEAF du 2026-12-25.
+
+- **L'app est ouverte à tous**, et on peut voler sans compte. Le compte garde seulement les réglages d'un appareil à l'autre. Il n'y a pas d'historique des vols.
+- **Trois façons d'en créer un** : l'inscription publique, en nombre limité ; Discord, avec une place assurée pour les membres et les cadets ; un lien d'inscription donné par l'administrateur, hors quota.
+
+### Les comptes facultatifs : comment c'est fait
+
+Ces choix restent à valider.
+
+- **Un service à part**, dans `server` : FastAPI et SQLite. L'app l'appelle une fois à l'ouverture. Sans réponse valable, elle ne parle pas de compte.
+- **Données gardées** : pseudo, mot de passe haché avec argon2 ou identifiant Discord, réglages, façon d'entrer, date de création, date de dernière connexion. Pas d'adresse mail : un mot de passe oublié se change avec un lien de l'administrateur.
+- **Réglages** : un compte neuf prend ceux de l'appareil. Ensuite, ceux du compte remplacent ceux de l'appareil à l'ouverture, mais jamais pendant un vol. Un changement que le service n'a pas reçu est donc perdu à l'ouverture suivante.
+- **Quota** : chaque requête prend le verrou d'écriture de la base avant sa première lecture. Deux inscriptions simultanées passent l'une après l'autre, et ne voient jamais la même dernière place. Le quota vaut 0 au départ.
+- **Discord** : OAuth2 avec `state` et PKCE, portées `identify` et `guilds.members.read`. Les rôles sont lus à la connexion et ne sont pas gardés. Si Discord ne donne pas les rôles, l'app ne crée pas de compte : un membre prendrait une place publique.
+- **Liens** : le jeton est après « # » dans l'adresse. Aucun serveur ne le voit dans ses journaux, et la base n'en garde que l'empreinte.
+- **Connexion** : un jeton tiré au hasard, dans un cookie `HttpOnly`, `Secure`, `SameSite=Lax`. La base garde son empreinte, donc une déconnexion ou une suppression vaut tout de suite. Il n'y a pas de clé secrète à créer.
+- **Requêtes d'un autre site** : le service refuse toute requête qui change quelque chose si l'en-tête `Origin` n'est pas l'adresse de l'app.
+- **Essais limités** : par adresse IP, et par adresse et pseudo. Le compte est en mémoire : le service tourne donc en un seul processus.
+- **Administrateur** : il n'y en a qu'un, créé au premier démarrage. Son compte ne peut pas être supprimé depuis l'app.
 
 ### L'erreur d'un autre avion : ce qui est décidé
 

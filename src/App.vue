@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { readArrival, type Arrival } from './account/arrival'
 import { startAccount, useAccount } from './account/useAccount'
 import AccountView from './components/AccountView.vue'
@@ -101,7 +101,6 @@ const { account, offer } = useAccount()
 const accountOpen = ref(false)
 const arrival = shallowRef<Arrival>()
 const accountButton = ref<HTMLButtonElement>()
-void startAccount(started)
 function readAddress() {
   const found = readArrival(location.hash)
   if (!found) return
@@ -112,8 +111,11 @@ function readAddress() {
   accountOpen.value = !(found.kind === 'discord' && found.result === 'ok')
   arrival.value = found
 }
-readAddress()
-window.addEventListener('hashchange', readAddress)
+onMounted(() => {
+  void startAccount(started)
+  readAddress()
+  window.addEventListener('hashchange', readAddress)
+})
 async function closeAccount() {
   accountOpen.value = false
   arrival.value = undefined

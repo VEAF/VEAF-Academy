@@ -1479,7 +1479,7 @@
           "text": "Je ralentis, et je descends le plus tard possible, pour être à {pattern} ft en entrant en base. Sous {out.limit} kt, je sors le train[flaps: et les volets sur {approach.flaps}].",
           "explain": "Exact. Le circuit est vide : la VEAF accepte cette entrée. Les textes sont plus stricts : ils demandent le début de vent arrière, sauf cas particuliers."
         },
-        "gear-first": { "text": "Je sors tout de suite le train pour ralentir.", "explain": "Vous allez encore trop vite pour sortir le train. Ralentissez d'abord, et sortez-le sous {out.limit} kt." },
+        "gear-first": { "text": "Je sors tout de suite le train pour ralentir.", "explain": "C'est trop tôt pour le train : il freine l'avion loin de la piste. Ralentissez d'abord, et sortez-le plus près du terrain." },
         "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
         "fast": { "text": "Je garde {arrival.speed} kt jusqu'en base.", "explain": "Vous arrivez en base bien trop vite, train rentré. Il ne reste pas le temps de tout sortir avant la finale." }
       },
@@ -1513,7 +1513,7 @@
           "text": "Je rejoins l'axe loin du seuil et je ralentis. Je descends le plus tard possible, pour être à {pattern} ft en entrant en finale. Sous {out.limit} kt, je sors le train[flaps: et les volets sur {approach.flaps}].",
           "explain": "Exact. Le circuit est vide : la VEAF accepte cette entrée. Les textes sont plus stricts : ils demandent le début de vent arrière, sauf cas particuliers."
         },
-        "gear-first": { "text": "Je sors tout de suite le train pour ralentir.", "explain": "Vous allez encore trop vite pour sortir le train. Ralentissez d'abord, et sortez-le sous {out.limit} kt." },
+        "gear-first": { "text": "Je sors tout de suite le train pour ralentir.", "explain": "C'est trop tôt pour le train : il freine l'avion loin de la piste. Ralentissez d'abord, et sortez-le plus près du terrain." },
         "flaps-first": { "text": "Je sors tout de suite les volets pour ralentir.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord." },
         "dive": { "text": "Je descends tout de suite près du sol.", "explain": "Vous êtes encore loin de la piste, et déjà bas. Gardez {pattern} ft jusqu'à la pente de 3°." }
       },

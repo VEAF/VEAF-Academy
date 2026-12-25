@@ -1,5 +1,5 @@
 import { reactive, watch } from 'vue'
-import { readSettings, writeSettings, type Settings } from './settings'
+import { readSettings, savedSlips, writeSettings, type Settings } from './settings'
 
 /** The only place that knows where the settings are kept. An account of the pilot would be read and saved here. */
 const KEY = 'veaf-academy.settings'
@@ -9,6 +9,15 @@ function load(): Settings {
     return readSettings(localStorage.getItem(KEY))
   } catch {
     return readSettings(null) // Storage blocked by the browser: the settings last as long as the page.
+  }
+}
+
+/** What the pilot had chosen when the mistakes of the others were a setting. */
+export function slipsBefore(): 'on' | 'off' | undefined {
+  try {
+    return savedSlips(localStorage.getItem(KEY))
+  } catch {
+    return undefined
   }
 }
 

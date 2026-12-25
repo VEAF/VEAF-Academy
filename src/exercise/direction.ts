@@ -155,8 +155,9 @@ function closestFirst(s: Scenario, line: PilotLine, flight: Point): PilotLine {
 }
 
 /** This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose. */
-export function lineAt(s: Scenario, raw: PilotLine, flight: FlightState, said = ''): PilotLine {
-  if (!raw.direction) return closestFirst(s, raw, flight)
+export function lineAt(s: Scenario, inData: PilotLine, flight: FlightState, said = ''): PilotLine {
+  const raw = closestFirst(s, inData, flight)
+  if (!raw.direction) return raw
   if (byPoint(raw)) {
     const [right, ...wrong] = pointsFrom(s, flight)
     return lineFor(raw, right!, wrong, baseIsOnTheWay(s, flight), true)
@@ -191,7 +192,7 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
 
 /** No more labels, nor sentences, than digits. Every way to arrive stays in the list, wrong today or not: the last wrong ones make room. */
 function shortened(s: Scenario, line: PilotLine): PilotLine {
-  const count = line.elements.length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length
+  const count = line.elements.length + line.elements.filter((x) => 'text' in x && x.or).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length
   const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1)
   return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(mostLabels(line) - count, 0) || undefined) }
 }

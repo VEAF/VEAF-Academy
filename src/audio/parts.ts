@@ -60,13 +60,13 @@ const rise = Float32Array.from({ length: 17 }, (_, i) => Math.sin((i / 16) * (Ma
 const fall = rise.toReversed()
 
 /** A short tone, not a voice nor a click of the radio: somebody has talked while the time was fast. */
-export async function playBeep(): Promise<void> {
+export async function playBeep(kind: Beep): Promise<void> {
   context ??= new AudioContext()
   const audio = context
   await audio.resume()
-  const { start, for: lasts, hz, level } = BEEP
+  const { start, for: lasts, level } = BEEP
   const at = audio.currentTime + start
-  const tone = new OscillatorNode(audio, { frequency: hz })
+  const tone = new OscillatorNode(audio, { frequency: BEEP.hz[kind] })
   const gain = new GainNode(audio, { gain: 0 })
   // Up and down softly: a tone that starts at once makes a click.
   gain.gain.setValueAtTime(0, at)
@@ -76,9 +76,12 @@ export async function playBeep(): Promise<void> {
   tone.connect(gain).connect(audio.destination)
   tone.start(at)
   tone.stop(at + lasts)
+  await new Promise<void>((resolve) => (tone.onended = () => resolve()))
 }
+/** On which frequency somebody talks: the low tone is for the one of the pilot's flight. */
+export type Beep = 'common' | 'flight'
 /** Seconds, and a level well under that of the voices. */
-const BEEP = { start: 0.02, for: 0.12, hz: 880, level: 0.12 }
+const BEEP = { start: 0.02, for: 0.12, hz: { common: 880, flight: 440 }, level: 0.12 }
 
 /** Plays labels as one sentence. `onStart` receives what stops it. Resolves at its end. */
 export async function playParts(files: string[], effect: boolean, onStart: (stop: () => void) => void): Promise<void> {

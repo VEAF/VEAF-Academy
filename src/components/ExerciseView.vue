@@ -6,12 +6,13 @@ import { circuitCorners } from '../exercise/reference'
 import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { isDeparting, type Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
+import { useFlightRadio } from './useFlightRadio'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
@@ -144,7 +145,8 @@ const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnn
 /** Time goes too fast here to hear the others: their calls are there to read, and to hear on demand. */
 const log = computed(() => view.value.log)
 const weather = computed(() => hasWeather(s, log.value))
-const listen = (said: Parameters<typeof soundOf>[1]) => player.play([soundOf(s, said)])
+const flightRadio = useFlightRadio(s, () => (shown.value === undefined ? { log: session.value.log, t: session.value.flight.t } : undefined))
+const listen = (said: engine.Said) => (said.flight ? flightRadio.play(said) : player.play([soundOf(s, said)]))
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight, orders, detours } = session.value
@@ -352,7 +354,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
       <RadioLog :lines="log" @listen="listen" />
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <SoundBoxes />
+        <SoundBoxes :beep="isDeparting(s)" />
         <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>

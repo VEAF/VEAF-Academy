@@ -54,8 +54,9 @@
     "starts": {
       "parking": "Au sol",
       "parkingHint": "Décollage, puis tour de piste ou départ.",
+      "departureHint": "Départ de la patrouille : décollage, rassemblement et sortie de zone. Pas de tour de piste.",
       "arrival": "En arrivée",
-      "arrivalHint": "Vous êtes en l'air, loin du terrain. À vous de choisir comment rejoindre le circuit."
+      "arrivalHint": "Vous êtes en l'air, loin du terrain. Sans tour, vous choisissez comment rejoindre le circuit. Avec une tour, elle vous le dit."
     },
     "field": "Terrain",
     "fields": { "free": "Non contrôlé", "controlled": "Contrôlé" },
@@ -69,6 +70,11 @@
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
     "manned": "Un pilote monte à la tour",
     "mannedHint": "Kobuleti n'a pas de contrôleur. Un pilote prend la place : il vous répond, et vous attendez ses autorisations. Vous volez seul.",
+    "departureHint": "Vous êtes le leader, et vous parlez pour la patrouille. Avec des ailiers, l'exercice est un départ : il finit hors de la zone, une fois tout le monde rassemblé.",
+    "slips": "Erreurs des autres avions",
+    "slipsHint": "De temps en temps, l'un d'eux se trompe à la radio ou vous gêne. À vous de l'entendre et de lui répondre.",
+    "takeoff": "Décollage à deux",
+    "takeoffs": { "apart": "L'un après l'autre, à 5 secondes d'écart", "together": "En même temps" },
     "traffic": "Autres avions",
     "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" }
   },
@@ -99,7 +105,7 @@
     "toKey": "Touche {other} pour changer.",
     "otherKey": "touche {other}",
     "noRunway": "trouvez d'abord la piste en service",
-    "repliesOff": "erreurs des autres avions désactivées dans les réglages",
+    "repliesOff": "erreurs des autres avions désactivées à l'accueil",
     "chooseHint": "Quelle phrase dites-vous ?",
     "composeHint": "Posez les étiquettes dans l'ordre. Certaines sont des pièges.",
     "empty": "Votre phrase",
@@ -168,9 +174,6 @@
     "chart": "Carte VAC",
     "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",
     "chartChoices": { "auto": "Pendant un départ ou une arrivée", "shown": "Toujours", "hidden": "Jamais" },
-    "slips": "Erreurs des autres avions",
-    "slipsHint": "En temps réel, avec d'autres avions. De temps en temps, l'un d'eux se trompe à la radio ou vous gêne. À vous de l'entendre et de lui répondre.",
-    "slipsBox": "Les autres avions peuvent se tromper",
     "keys": "Touches",
     "keysHint": "Elles servent en temps réel. Choisissez « Changer », puis appuyez sur la nouvelle touche.",
     "fixed": "Les chiffres posent les étiquettes et choisissent les phrases : ils ne changent pas.",
@@ -195,7 +198,7 @@
     "resetKeys": "Revenir aux touches d'origine",
     "keysReset": "Les touches d'origine sont revenues.",
     "sound": "Son",
-    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol."
+    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Il annonce aussi un message sur la fréquence de votre patrouille. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol."
   },
   "sources": "Sources et crédits",
   "close": "Fermer",
@@ -216,12 +219,13 @@
     "summit": "{ft} ft"
   },
   "chart": "Le circuit vu de dessus",
+  "exit": "La sortie de la piste : votre avion et votre ailier",
   "or": "ou",
   "optional": "facultatif",
   "weather": "Météo",
   "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
-  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé" },
+  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé", "flight": "Fréquence patrouille" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
   "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",

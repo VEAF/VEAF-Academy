@@ -1,7 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 
-/** A choice of the pilot, kept from one visit to the next. The first option is the default one. */
-export function useStored<const T extends string>(name: string, options: readonly [T, ...T[]]): Ref<T> {
+/** A choice of the pilot, kept from one visit to the next. The first option is the default one. `before`: the choice as it was saved elsewhere once. */
+export function useStored<const T extends string>(name: string, options: readonly [T, ...T[]], before?: () => T | undefined): Ref<T> {
   const key = `veaf-academy.${name}`
   const read = () => {
     try {
@@ -10,13 +10,18 @@ export function useStored<const T extends string>(name: string, options: readonl
       return undefined // Storage blocked by the browser: the choice lasts as long as the page.
     }
   }
-  const choice = ref(read() ?? options[0]) as Ref<T>
-  watch(choice, (value) => {
+  const save = (value: T) => {
     try {
       localStorage.setItem(key, value)
     } catch {
       // Same as above.
     }
-  })
+  }
+  const kept = read()
+  const old = kept ? undefined : before?.()
+  // At once: the other place forgets it the next time it is saved.
+  if (old) save(old)
+  const choice = ref(kept ?? old ?? options[0]) as Ref<T>
+  watch(choice, save)
   return choice
 }

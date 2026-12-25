@@ -28,8 +28,10 @@ export interface Flight {
   gate?: string
   /** The tower makes the pilot wait above that point. */
   waits?: boolean
-  /** How many aircraft follow the pilot, on arrival. */
+  /** How many aircraft follow the pilot. */
   wingmen?: Wingmen
+  /** Two aircraft take off at the same time. Otherwise, one after the other. */
+  together?: boolean
 }
 
 /** The pilot is alone, or leads a flight of two or four. */
@@ -119,6 +121,8 @@ export interface Scenario {
   /** The tower makes the pilot wait above it. */
   waits: boolean
   wingmen: Wingmen
+  /** The two aircraft of the flight take off at the same time. */
+  together: boolean
   /** +1 when the circuit is on the right of the runway in use, -1 on the left. */
   circuitSign: 1 | -1
   /** Same thing for the apron. */
@@ -162,6 +166,9 @@ export function breakBankDeg({ id, breakTurn, phases }: Aircraft): number {
   if (!breakTurn || !phases.arrival) throw new Error(`No break for ${id}`)
   return Math.min(bankFor(phases.arrival.value.speedKt, breakTurn.value.spacingM / 2), STEEPEST_DEG)
 }
+
+/** The pilot leads a flight from the parking: it takes off, gathers, and leaves the zone. The exercise ends there. */
+export const isDeparting = ({ start, wingmen }: Pick<Scenario, 'start' | 'wingmen'>): boolean => start === 'parking' && wingmen > 0
 
 /** Between its break and its last turn, this aircraft is on its downwind leg, or on its way there. */
 export const isBreaking = (s: Scenario, { bankDeg }: Orders): boolean => bankDeg !== undefined && s.aircraft.breakTurn !== undefined && bankDeg === breakBankDeg(s.aircraft)
@@ -359,7 +366,8 @@ export function buildScenario(
   const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
-  const wingmen = wingmenOf(exercise, plane).find((x) => flight.start === 'arrival' && x === flight.wingmen) ?? 0
+  const wingmen = wingmenOf(exercise, plane).find((x) => x === flight.wingmen) ?? 0
+  const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
   const callsign = exercise.callsign === 'chosen' ? callsignOf(flight.callsign) : exercise.callsign.value
@@ -388,6 +396,10 @@ export function buildScenario(
     ...(plane.initialHeightFt && { initial: feet(initialFt({ aircraft: plane, airfield: field })) }),
     ...(plane.speedBrakes && { brakes: String(plane.speedBrakes.final.value * 100) }),
     ...(gear.type === 'retractable' && { 'gear.limit': String(gear.maxKt) }),
+    ...(exercise.formationTakeoff && {
+      departure: together ? 'ensemble' : `l'un après l'autre, à ${exercise.formationTakeoff.value.everyS} secondes d'écart`,
+      departureWhy: together ? 'À deux, on peut décoller en même temps. Chacun garde sa moitié de piste.' : `On laisse ${exercise.formationTakeoff.value.everyS} secondes entre deux décollages. Chacun garde sa moitié de piste.`,
+    }),
     ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
     ...(gate && { gate: gate.said, gateBy: way!.by }),
@@ -442,6 +454,7 @@ export function buildScenario(
     gate,
     waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
     wingmen,
+    together,
     circuitSign: circuitSide === 'right' ? 1 : -1,
     apronSign: apronSide === 'right' ? 1 : -1,
     patternAltitudeFt,
@@ -504,6 +517,7 @@ export interface Wishes {
   aircraft?: string
   points?: boolean
   wingmen?: Wingmen
+  together?: boolean
 }
 
 /** About the longest time between two calls that name the runway. */
@@ -531,7 +545,7 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
     others.push({ callsign: callsignOf({ name: pick(free).short }), before })
   }
   const slips = traffic && wishes.slips ? drawSlips(traffic.value.slips, wishes, start, others, random) : undefined
-  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: start === 'arrival' ? wishes.wingmen : 0, slips, helicopter: helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined }
+  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: wishes.wingmen, together: wishes.together, slips, helicopter: helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined }
 }
 
 function drawHelicopter({ share, offDeg, withinS }: NonNullable<Exercise['helicopter']>['value'], random: () => number): Helicopter | undefined {
@@ -548,7 +562,7 @@ function drawSlips(shares: NonNullable<Exercise['traffic']>['value']['slips'], w
   const calls = Array.from({ length: DRAWN_CALLS }, () => ({ runway: random() < shares.runway, turn: random() < shares.turn }))
   const comes = random() < shares.visitor
   // Nobody comes between the aircraft of a flight.
-  if (!comes || wishes.traffic === 'none' || (start === 'arrival' && wishes.wingmen)) return { calls }
+  if (!comes || wishes.traffic === 'none' || wishes.wingmen) return { calls }
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
   const taken = [callsignOf(wishes.callsign).short, ...others.map((x) => x.callsign.short)]
   const free = planeNames.filter((x) => !taken.includes(x.short))
@@ -593,7 +607,10 @@ export const everyFlight = (id: string): Scenario[] =>
       (s.gate ? towerFlights(s) : [
         ...(s.exercise.arrival ? directions : [undefined]).map((from) => ({ from })),
         ...(s.exercise.arrival?.value.points ? [{ points: true }] : []),
-        ...wingmenOf(s.exercise, s.aircraft).flatMap((wingmen) => [...directions.map((from) => ({ from })), { points: true }].map((x) => ({ ...x, wingmen, start: 'arrival' as const }))),
+        ...wingmenOf(s.exercise, s.aircraft).flatMap((wingmen) => [
+          ...[...directions.map((from) => ({ from })), { points: true }].map((x) => ({ ...x, wingmen, start: 'arrival' as const })),
+          ...[false, true].map((points) => ({ points, wingmen, start: 'parking' as const })),
+        ]),
       ]).map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane })),
     ),
   )
@@ -642,7 +659,7 @@ export const magnetic = (s: Scenario, trueDeg: number) =>
 const INITIAL_M = 3 * NM_TO_M
 /** Distance between the centre line and the holding point where the exercise starts. */
 export const HOLDING_POINT_M = 75
-const HOLDING_ALONG_M = 20
+export const HOLDING_ALONG_M = 20
 /** The exits cut the runway in that many equal parts. */
 const EXITS = 6
 

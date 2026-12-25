@@ -286,7 +286,7 @@ function lastSaid(s: Scenario, session: LiveSession): ExerciseStep | undefined {
 export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
   const flight = fly(session.flight, session.orders, s.world)
-  const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders })
+  const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders, detours: session.detours })
   const common = says.filter((x) => !x.flight)
   const owed = common.length ? [...session.owed, ...common] : session.owed
   const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))

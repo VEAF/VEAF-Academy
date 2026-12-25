@@ -26,9 +26,13 @@ const STOP = { downwind: 'stop', final: 'stop', break: 'stop', 'descend-downwind
 /** Nobody flies longer than that, in seconds. */
 const LONGEST_S = 4500
 
-/** Flies in real time, and says each thing as soon as it is right. A pilot who has left comes back once. */
-export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: (x: LiveSession) => void): LiveSession {
+/**
+ * Flies in real time, and says each thing as soon as it is right, or `lateS` seconds after it, by the name of the step (`all`: the
+ * others). A pilot who has left comes back once.
+ */
+export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: (x: LiveSession) => void, lateS: Record<string, number> = {}): LiveSession {
   let x = startLive(s)
+  let readyT: number | undefined
   const said: Record<string, string> = { ...STOP, ...says }
   const touched = () => x.route.some((i) => s.exercise.steps[i]!.id === 'touch-and-go')
   for (;;) {
@@ -45,6 +49,12 @@ export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: 
       const line = lineNow(s, x)
       const wanted = says.firstLap && !touched() && (step === 'downwind' || step === 'final') ? says.firstLap : said[step]
       const due = dueIntent(s, x)
+      readyT ??= x.flight.t
+      if (due !== 'delay' && x.flight.t - readyT < (lateS[step] ?? lateS.all ?? 0)) {
+        x = tickLive(s, x)
+        continue
+      }
+      readyT = undefined
       const intent = due === 'delay' ? due : (choicesOf(line).find((c) => c.intent === wanted)?.intent ?? due)
       x = speak(s, x, x.lineIndex, rightMessage(s, line, intent, turnNow(s, line, x.flight, x.detours)))
     } else x = tickLive(s, x)

@@ -8,10 +8,10 @@
 import type { EventName, OrderData } from '../data/schema'
 import { BRAKE_KT_S, flapLimit, heightFt, linedUp, step as fly, STEP_S, stallSpeed, TOUCHDOWN_M, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { crosswindM } from './crosswind'
 import { baseTurnM, lastTurnM, reached } from './events'
 import { giveOrders, halfOfRunway, isComingBack, LINE_UP_KT, lineUpPath, queuePath, STAND_M, takeoffLine, taxiPath, wingSide } from './orders'
-import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, memberOf, phaseOf, places, sentence, theirsOf, type Scenario } from './scenario'
+import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
+import { othersAt, type Detour } from './traffic'
 import { legNow } from './turn'
 
 export type WingPhase =
@@ -226,6 +226,8 @@ interface Leader {
   orders: Orders
   /** The consequence of a mistake is shown: this way may never lead to the runway. */
   astray?: boolean
+  /** What the other aircraft of the circuit do instead of their laps. */
+  detours?: readonly Detour[]
 }
 
 /** The same for the leader. Nothing: it has not turned to the runway yet. */
@@ -317,8 +319,11 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
     case 'straight':
       if (flight.t < w.breakT!) return { wingman: w }
       return { ...next('break', [{ do: 'break' }, { do: 'speed', phase: 'approach' }], { short: true, breakT: undefined }), says: wingCall(s, 'break', n) }
-    case 'break':
-      return at('downwindJoined') && !staysAbove(s, w) ? next('downwind', [{ do: 'climb', abovePatternFt: 0 }]) : { wingman: w }
+    case 'break': {
+      if (!at('downwindJoined')) return { wingman: w }
+      const down = next('downwind', [{ do: 'climb', abovePatternFt: 0 }])
+      return isFree(s, down.wingman, leader.detours) ? down : { wingman: w }
+    }
     case 'downwind': {
       if (!w.short && orders.speedKt > phaseOf(s, 'approach').speedKt && at('slowDown')) return next('downwind', [{ do: 'speed', phase: 'approach' }])
       if (!orders.gearDown && at('flapSpeed')) return next('downwind', [{ do: 'configure', phase: 'approach' }])
@@ -392,16 +397,24 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
   }
 }
 /**
- * In a fast flight, the last ones break well past the place where the others turn to the crosswind leg. They stay above whoever
- * turns to the downwind leg, or waits there, and come down once they have left that place behind.
+ * Is the place below free? The last ones of a flight may break above whoever turns to the downwind leg, or is already there.
+ * They stay above until their whole descent, and a moment after it, is clear of where everybody else really is.
  */
-function staysAbove(s: Scenario, { n, flight }: Wingman): boolean {
-  const place = crosswindM(theirsOf(s))
-  const breaksAt = (n - 1) * s.exercise.breakEveryS!.value * phaseOf(s, 'arrival').speedKt * KT_TO_MS
-  return breaksAt > place + PAST_M && inCircuit(s, flight).along > place - PAST_M
+function isFree(s: Scenario, { flight, orders }: Wingman, detours: readonly Detour[] = []): boolean {
+  if (!othersAt(s, flight.t, detours).length) return true
+  for (let i = 0; i <= CLEAR_S; i++) {
+    for (const { flight: other } of othersAt(s, flight.t, detours)) {
+      const near = Math.hypot(other.x - flight.x, other.y - flight.y) < CLEAR_M
+      if (near && !other.onGround && Math.abs(other.altitudeFt - flight.altitudeFt) < CLEAR_FT) return false
+    }
+    for (let k = 0; k < 1 / STEP_S; k++) flight = fly(flight, orders, s.world)
+  }
+  return true
 }
-/** That far, on both sides of it. */
-const PAST_M = 800
+const CLEAR_S = 40
+/** A little more than the distance that everybody keeps: 900 m, or 400 ft. */
+const CLEAR_M = 1000
+const CLEAR_FT = 420
 /** The one before has moved by that much, on its way out of the parking. */
 const LEAVES_M = 20
 const rolls = (orders: Orders, speedKt: number, lateral: Orders['lateral']): Orders => ({ ...orders, power: 'speed', speedKt, lateral })

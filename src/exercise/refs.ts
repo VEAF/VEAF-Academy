@@ -2,7 +2,7 @@ import { aircraft, callsigns, sources } from '../data'
 import type { Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
-import { breakBankDeg, flapsName, sentence, type Scenario } from './scenario'
+import { breakBankDeg, flapsName, sentence, type Scenario, wingmenOf } from './scenario'
 
 export interface NamedRef {
   /** What the reference is about, in words a pilot understands. */
@@ -129,7 +129,7 @@ function refsOf(s: Scenario): NamedRef[] {
     if (e.runway && e.runway !== runway) continue
     list.push({ about: `${f.name} : circuit de la piste ${runway}, main ${circuit.value.side === 'right' ? 'droite' : 'gauche'}`, ref: circuit.ref })
   }
-  const flown = [...reachable(s, false), ...(e.flights ? reachable(s, true) : [])]
+  const flown = [...reachable(s, false), ...(wingmenOf(e, a).length ? reachable(s, true) : [])]
   for (const step of e.steps.filter((x) => flown.includes(x.id))) {
     const texts = s.texts.steps[step.id]
     if (!texts) continue

@@ -9,7 +9,7 @@ import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLes
 import { flyLiveOn, readyToTalk, script, startLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { firstStep, knowsRunway, reachable, stepAt, wholeRoute } from '../src/exercise/route'
-import { inCircuit, loadScenario, runwayDirections } from '../src/exercise/scenario'
+import { inCircuit, loadScenario, runwayDirections, wingmenOf } from '../src/exercise/scenario'
 import { happened } from '../src/exercise/wingmen'
 import { cosDeg, inside, onAxis, turnTo } from '../src/sim/geo'
 import { heightFt, isTurning, warnings } from '../src/sim/flight'
@@ -34,10 +34,10 @@ it('the list goes from the first lesson of a beginner to the flights of four', (
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
     ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'arrivee-tour'],
-    ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'],
+    ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'],
   ])
   expect(all.map((x) => x.order)).toEqual(all.map((_, i) => i + 1))
-  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower'))
+  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower' || x.id === 'break-tour'))
 })
 
 describe('each message of the pilot has its card', () => {
@@ -45,7 +45,7 @@ describe('each message of the pilot has its card', () => {
   it.each(Object.keys(exercises))('%s', (id) => {
     const s = loadScenario(id)
     const missing = s.exercise.steps.flatMap(({ id: step }, i) =>
-      ([...reachable(s, false), ...reachable(s, true)].includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
+      ([...reachable(s, false), ...(wingmenOf(s.exercise, s.aircraft).length ? reachable(s, true) : [])].includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
     expect(missing).toEqual([])
   })
 })

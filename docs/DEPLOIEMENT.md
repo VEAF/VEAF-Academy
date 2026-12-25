@@ -8,8 +8,8 @@ Elle n'a ni base de données ni secret : il n'y a rien à sauvegarder.
 
 ## Ce qu'il faut
 
-- Un serveur Linux avec Docker et son module Compose.
-- Un reverse proxy dans un conteneur Docker. L'exemple est écrit pour [Caddy](https://caddyserver.com).
+- Un serveur Linux avec Git, Docker et son module Compose.
+- Un reverse proxy commun, comme [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy) avec [acme-companion](https://github.com/nginx-proxy/acme-companion), sur un réseau Docker externe nommé `webproxy`. C'est la méthode du [site de la VEAF](https://github.com/VEAF/website-2026/tree/main/deploy).
 - Un nom de domaine qui pointe vers le serveur.
 
 ## Les images publiées
@@ -30,18 +30,27 @@ Sinon, le serveur doit se connecter à `ghcr.io` pour la télécharger.
 
 ## Première installation
 
-1. Créez le réseau Docker que l'app partage avec le reverse proxy. S'il existe déjà, passez à l'étape suivante.
+1. Récupérez seulement le dossier `deploy` du dépôt :
 
    ```sh
-   docker network create proxy
+   git clone --no-checkout --depth 1 https://github.com/VEAF/VEAF-Academy.git veaf-academy-deploy
+   cd veaf-academy-deploy
+   git sparse-checkout set deploy
+   git checkout
+   cd deploy
    ```
 
-2. Vérifiez que le conteneur du reverse proxy est sur ce réseau.
-3. Créez un dossier sur le serveur, et copiez-y [`deploy/compose.yml`](../deploy/compose.yml).
-4. Dans ce dossier, lancez l'app :
+2. Copiez le fichier de configuration :
 
    ```sh
-   docker compose up -d
+   cp .env.dist .env
+   ```
+
+3. Dans `.env`, écrivez le nom de domaine dans `VIRTUAL_HOST`, sans `https://`.
+4. Lancez l'app :
+
+   ```sh
+   ./start.sh
    ```
 
 5. Vérifiez que l'état du conteneur devient `healthy` :
@@ -50,18 +59,21 @@ Sinon, le serveur doit se connecter à `ghcr.io` pour la télécharger.
    docker compose ps
    ```
 
-6. Ajoutez le bloc de [`deploy/Caddyfile.example`](../deploy/Caddyfile.example) au `Caddyfile`, avec votre nom de domaine.
-7. Rechargez Caddy, puis ouvrez l'adresse dans un navigateur.
+6. Ouvrez l'adresse dans un navigateur. Le certificat HTTPS peut demander une minute ou deux.
 
-Le conteneur n'ouvre aucun port sur le serveur : on ne l'atteint que par le reverse proxy.
+Le reverse proxy trouve le conteneur grâce à `VIRTUAL_HOST` : il n'y a rien à changer de son côté.
+Le conteneur n'ouvre aucun port sur le serveur.
+
+| Script | Effet |
+|---|---|
+| `./start.sh` | Lance l'app, ou applique un changement de `.env` |
+| `./stop.sh` | Arrête l'app |
+| `./update.sh` | Met à jour les fichiers du dossier, puis l'image |
 
 ## Mise à jour
 
-Dans le dossier de l'app :
-
 ```sh
-docker compose pull
-docker compose up -d
+./update.sh
 ```
 
 L'app s'interrompt quelques secondes.
@@ -70,26 +82,26 @@ Un pilote qui a déjà la page ouverte garde l'ancienne version jusqu'à ce qu'i
 Pour savoir quel commit tourne :
 
 ```sh
-docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose ps -q app)"
+docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose ps -q academy-web)"
 ```
 
 ## Retour en arrière
 
 1. Trouvez le tag de la version à remettre, dans la liste des versions de l'image sur GitHub.
-2. À côté de `compose.yml`, créez un fichier `.env` avec ce tag :
+2. Écrivez ce tag dans `.env` :
 
    ```sh
-   ACADEMY_TAG=sha-1a2b3c4
+   TAG=sha-1a2b3c4
    ```
 
 3. Lancez cette version :
 
    ```sh
-   docker compose up -d
+   ./start.sh
    ```
 
-Tant que cette ligne est là, `docker compose pull` ne change plus de version.
-Pour revenir à la dernière, supprimez la ligne, puis faites une mise à jour.
+Tant que cette ligne est là, `./update.sh` ne change plus la version de l'app.
+Pour revenir à la dernière, supprimez la ligne, puis lancez `./update.sh`.
 
 ## Ce que les navigateurs gardent
 

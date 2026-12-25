@@ -53,7 +53,9 @@ jobs:
           cache /index.html | grep 'no-cache'
           curl -fsI -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "http://localhost:8080$script" | grep -i 'content-encoding: gzip'
       - name: The example of deployment is valid
-        run: docker compose -f deploy/compose.yml config --quiet
+        run: |
+          shellcheck deploy/*.sh
+          VIRTUAL_HOST=academy.example.org docker compose -f deploy/docker-compose.yml config --quiet
       # What is published is the image tested here, not another build of it.
       - if: github.event_name == 'push'
         run: docker save veaf-academy | gzip > image.tar.gz

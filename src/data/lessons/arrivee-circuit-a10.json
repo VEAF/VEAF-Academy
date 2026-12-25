@@ -45,7 +45,7 @@
       "gist": "Vous dites d'où vous venez, et comment vous arrivez.",
       "doing": "Si vous ne connaissez pas la piste en service, vous passez par la verticale terrain. Vous l'annoncez, avec votre direction et dans combien de minutes vous arrivez.",
       "why": "Les autres savent ainsi où et quand vous chercher. Ce message se passe avant d'entrer dans la zone.",
-      "note": "Si vous connaissez la piste en service, vous pouvez rejoindre directement le début de vent arrière.",
+      "note": "Écoutez la radio : les messages des autres avions vous donnent souvent la piste en service. Si vous la connaissez, vous pouvez rejoindre directement le début de vent arrière.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02 : avant de s'intégrer. Phrase donnée par la VEAF."
       }

@@ -48,7 +48,7 @@
       "at": "call",
       "mark": "point",
       "gist": "La piste en service vous donne votre point d'entrée.",
-      "doing": "Vous cherchez la piste en service, puis vous lisez la carte : chaque point d'entrée mène à une piste. Vous annoncez le vôtre, avec votre direction.",
+      "doing": "Vous cherchez la piste en service dans la météo, ou dans les messages des autres avions. Vous prenez sur la carte un point d'entrée de cette piste, et vous l'annoncez avec votre direction.",
       "why": "Vous arrivez ainsi par la route prévue pour cette piste. Les autres savent par où vous venez.",
       "note": "Si rien ne vous donne la piste, prenez le point le plus proche. Vous passerez ensuite verticale terrain, pour voir la manche à air.",
       "ref": {

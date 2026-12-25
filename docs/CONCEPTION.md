@@ -398,8 +398,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **La limite d'altitude des arrivées et des départs** change avec le terrain.
   À Kobuleti, elle vient de la carte VAC : 2 000 ft MSL.
   À Kutaisi, elle vient de l'AIP, et la tour la donne au départ : 1 500 ft MSL.
-  Sans carte ou sans précision, c'est 3 000 ft : règle donnée par la VEAF, sans document publié.
-  À confirmer : MSL, ou au-dessus du sol.
+  Sans carte ou sans précision, c'est 3 000 ft MSL : règle donnée par la VEAF, sans document publié.
   Un texte qui donne cette limite nomme le terrain, et une fiche par leçon rappelle la règle générale.
 - **À l'arrivée**, le passage verticale terrain reste à 3 000 ft MSL, décision de la VEAF. Il passe donc au-dessus de la zone, et ne suit pas la limite de 2 000 ft.
 - **Un break après la verticale terrain** : l'avion garde son altitude pendant le détour, puis descend vers l'initial (demande de la VEAF). L'altitude à l'initial est l'objectif : 1 500 ft MSL. La descente se fait à 2 500 ft/min, une valeur à valider. Partir de l'entrée de la zone demanderait environ 4 100 ft/min. Elle commence donc 49 secondes avant l'initial, soit 1,5 NM avant la zone en 07. Le simulateur mesure 1 500 à 1 506 ft à l'initial.

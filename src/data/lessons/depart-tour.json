@@ -133,9 +133,9 @@
       "gist": "Vous quittez l'axe pour rejoindre votre point de sortie.",
       "doing": "Vous allez vers {gate}, à {transit} ft MSL au plus.",
       "why": "La tour vous a donné ce maximum. Un autre avion peut passer au-dessus.",
-      "note": "À {airfield}, cette limite vient de {transitBy}. Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft.",
+      "note": "À {airfield}, cette limite vient de {transitBy}. Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft MSL.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Altitude : AIP de Géorgie, AD 2.22, § 3. Les 3 000 ft par défaut : règle donnée par la VEAF, sans document publié."
+        "toValidate": "Texte à relire par la VEAF. Altitude : AIP de Géorgie, AD 2.22, § 3. Les 3 000 ft MSL par défaut : règle donnée par la VEAF, sans document publié."
       }
     },
     {

@@ -206,7 +206,7 @@
       "gist": "Vos ailiers vous rejoignent pendant que vous sortez.",
       "doing": "Vous gardez l'axe et une vitesse régulière. Vos ailiers prennent leur place l'un après l'autre.",
       "why": "Vos ailiers volent plus vite que vous pour vous rattraper. Si vous accélérez, ils restent derrière.",
-      "note": "À {airfield}, {transitBy} limite les départs à {transit} ft MSL. Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft.",
+      "note": "À {airfield}, {transitBy} limite les départs à {transit} ft MSL. Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft MSL.",
       "withWingmen": {
         "1": {
           "gist": "Votre ailier vous rejoint pendant que vous sortez.",
@@ -215,7 +215,7 @@
         }
       },
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Rassemblement en sortant de la zone : demande de la VEAF. Les 3 000 ft par défaut : règle donnée par la VEAF, sans document publié."
+        "toValidate": "Texte à relire par la VEAF. Rassemblement en sortant de la zone : demande de la VEAF. Les 3 000 ft MSL par défaut : règle donnée par la VEAF, sans document publié."
       }
     },
     {

@@ -17,6 +17,8 @@ export interface Timing {
   breakS: number
   lastTurnS: number
   shortFinalS: number
+  /** A fast aircraft is still slowing down on its downwind leg after a break: how much sooner it is at its last turn. */
+  soonerS: number
 }
 
 /** Seconds to add to the flight without wind. The last turn: it counts up to the runway line itself, and the final from there. */
@@ -50,10 +52,12 @@ export function timingOf(s: Scenario): Timing {
   const downwind = until(inFlight(0, s.spacingM, 180, 'approach', s.patternAltitudeFt), [{ do: 'leg', leg: 'downwind' }, { do: 'climb', abovePatternFt: 0 }], 'baseTurn')
   const base = until(downwind, [{ do: 'leg', leg: 'base' }, { do: 'configure', phase: 'base' }], 'finalTurn')
   const { breakTurn } = s.aircraft
-  if (!breakTurn) return keep({ baseS: Math.round(base.s), breakS: 0, lastTurnS: 0, shortFinalS: 0 })
+  if (!breakTurn) return keep({ baseS: Math.round(base.s), breakS: 0, lastTurnS: 0, shortFinalS: 0, soonerS: 0 })
   const turned = until(inFlight(0, 0, 0, 'arrival', initialFt(s)), [{ do: 'break' }, { do: 'speed', phase: 'approach' }], 'downwindJoined')
   const settled = until(inFlight(0, breakTurn.value.spacingM, 180, 'approach', s.patternAltitudeFt), [{ do: 'break' }, { do: 'climb', abovePatternFt: 0 }], 'lastTurn')
   const last = until(settled, [{ do: 'lastTurn' }, { do: 'configure', phase: 'base' }], 'finalRollOut')
   const down = until(last, [{ do: 'configure', phase: 'final' }, { do: 'land' }], 'touchdown')
-  return keep({ baseS: Math.round(base.s), breakS: Math.round(turned.s + MORE_S.break), lastTurnS: Math.round(last.s + MORE_S.lastTurn), shortFinalS: Math.round(down.s + MORE_S.shortFinal) })
+  const { speedKt } = phaseOf(calm, 'approach')
+  const soonerS = Math.floor((turned.flight.speedKt - speedKt) ** 2 / (2 * s.aircraft.airKtS.value * speedKt))
+  return keep({ baseS: Math.round(base.s), soonerS, breakS: Math.round(turned.s + MORE_S.break), lastTurnS: Math.round(last.s + MORE_S.lastTurn), shortFinalS: Math.round(down.s + MORE_S.shortFinal) })
 }

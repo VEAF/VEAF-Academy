@@ -347,6 +347,20 @@ export function courseAt(s: Scenario, callsign: string, t: number, detours: read
 /** About as many as in one lap: the mistakes drawn for the calls are not those of the start again. */
 const CALLS_PER_LAP = 4
 
+/**
+ * What may still happen to an aircraft of the circuit in that many seconds: it goes on, or it flies a 360 before its next turn
+ * for whoever has the place. Each one is a list of detours, with those that are already known.
+ */
+export function mayDelay(s: Scenario, t: number, withinS: number, detours: readonly Detour[]): (readonly Detour[])[] {
+  return [detours, ...lappingAt(s, t, detours).flatMap(({ callsign, detour }) => {
+    if (detour === 'delay') return []
+    const { film, start } = courseAt(s, callsign, t, detours)!
+    film.upTo(t + withinS + start)
+    const next = film.turns.find((x) => x.t > t + start && x.t <= t + withinS + start)
+    return next ? [[...detours, { callsign, t: Math.max(next.t - start - 1, t), path: 'delay' as const, before: { leg: next.leg, from: next.from } }]] : []
+  })]
+}
+
 const coursesAt = (s: Scenario, t: number, detours: readonly Detour[]): Course[] =>
   [...new Set([...s.others.map((x) => x.callsign.short), ...detours.map((x) => x.callsign)])].flatMap((x) => courseAt(s, x, t, detours) ?? [])
 

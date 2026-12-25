@@ -87,12 +87,14 @@ const LOOKED_S = 2
 function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Detour[]): OtherNow | undefined {
   const { along } = inCircuit(s, pilot)
   // With the metres flown along the downwind leg in between, this tells where they will be, and when.
-  const { breakS, lastTurnS, shortFinalS } = timingOf(s)
+  const { breakS, lastTurnS, shortFinalS, soonerS } = timingOf(s)
   /** The pilot may call a little before the threshold: nobody must turn in front of them meanwhile. */
   const toBreak = Math.max(-along, 0) / speedOf(pilot)
   const join = pilot.t + toBreak + breakS
   const turn = join + (Math.max(along, 0) + lastTurnM(s)) / ((phaseOf(s, 'approach').speedKt + s.world.wind.kt) * KT_TO_MS)
   const final = turn + lastTurnS
+  /** The first moment when they may be on it. Two types of aircraft do not fly the circuit at the same speeds: a little more room. */
+  const soonest = final - Math.max(soonerS, s.theirs ? LOOKED_S : 0)
   return lappingAt(s, pilot.t, detours).find((x) => {
     // Who flies a 360 for the pilot is out of the way, outside the circuit, and looks again before it goes on.
     if (x.detour === 'delay') return false
@@ -105,7 +107,7 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
     if (now === 'upwind' || (now === 'crosswind' && !turns)) return false
     // It lets a flight pass before it turns to its base leg: see `goesFirst`.
     if (s.wingmen && now === 'downwind') return place(joins) === 'downwind'
-    return ((turns || now === 'downwind') && place(joins) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(final)) || place(final + shortFinalS) === 'runway'
+    return ((turns || now === 'downwind') && place(joins) === 'downwind') || place(turn) === 'base' || ['base', 'final'].includes(place(soonest)) || ['base', 'final'].includes(place(final)) || place(final + shortFinalS) === 'runway'
   })
 }
 

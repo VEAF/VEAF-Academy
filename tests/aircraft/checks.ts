@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { aircraft } from '../../src/data'
 import { soundFile, soundOf, soundOfLabels } from '../../src/audio/lines'
 import type { LiveSession } from '../../src/exercise/live'
 import { callsignOf, inCircuit, loadScenario, traitsOf, type Scenario } from '../../src/exercise/scenario'
 import { flyPerfectly } from '../../src/exercise/reference'
 import { othersAt } from '../../src/exercise/traffic'
+import { legNow } from '../../src/exercise/turn'
 import { backToDecision, chooseAction, tick, type Session } from '../../src/exercise/session'
 import { heightFt, warnings, type FlightState } from '../../src/sim/flight'
 import { cases, flyCase, scenarioOf, type Case } from '../fly'
@@ -66,6 +68,47 @@ export function fliesRight(plane: string, groups: (keyof typeof cases)[]) {
   })
 }
 
+/** Flies with somebody in the circuit. Metres to them, for the whole flight of the pilot, at less than 400 ft above or below. */
+export function closest(s: Scenario, says?: Record<string, string>, lateS?: Record<string, number>) {
+  let m = Infinity
+  let finals = 0
+  const end = flyCase(s, says, ({ flight, wing, detours }) => {
+    for (const { flight: other } of othersAt(s, flight.t, detours)) {
+      for (const f of [flight, ...wing.map((w) => w.flight)]) {
+        if (f.onGround || other.onGround) continue
+        if (Math.abs(f.altitudeFt - other.altitudeFt) < 400) m = Math.min(m, Math.hypot(f.x - other.x, f.y - other.y))
+        if (legNow(s, f) === 'final' && legNow(s, other) === 'final') finals++
+      }
+    }
+  }, lateS)
+  return { end, m, finals }
+}
+
+/** This aircraft with each type in the circuit, anywhere in its lap: slow behind fast, and fast behind slow. */
+export function withOthers(plane: string) {
+  const places = [[0, 5], [0, 65], [1, 5], [1, 80], [2, 35], [2, 50]] as const
+  describe.each(Object.keys(aircraft))(`${plane}, with a %s in the circuit`, (theirs) => {
+    it.each([
+      ['laps', 0, 1852], ['break', 0, 1852], ['break', 1, 1500], ['break', 3, 900],
+    ] as const)('%s, %s wingmen: at least one aircraft between them, and never two on the final', (way, wingmen, leastM) => {
+      places.forEach(([call, before], i) => {
+        const runway = i % 2 ? '07' : '25'
+        const x: Case = {
+          name: `${runway}, ${call} ${before}`, exercise: 'auto-information', runway, wind: i % 3 ? { kt: 15, off: 0 } : { kt: 8, off: -20 }, says: way === 'laps' ? { firstLap: 'touch' } : { arrival: way },
+          flight: { ...(way === 'break' && { start: 'arrival', from: before % 2 ? 'south' : 'north', wingmen }), theirs, others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call, s: before } }] },
+        }
+        const s = scenarioOf(x, plane)
+        expect((s.theirs ?? s).aircraft.id).toBe(theirs)
+        const { end, m, finals } = closest(s, x.says, { break: i % 2 ? 0 : 6 })
+        expect(end.phase, x.name).toBe('finished')
+        expect(silentWords(s, end)).toEqual([])
+        expect(m, x.name).toBeGreaterThan(leastM)
+        expect(finals, x.name).toBe(0)
+      })
+    })
+  })
+}
+
 /** Every second in which the leader of four may announce the break, with somebody anywhere in the circuit. */
 export function breaksLate(plane: string) {
   const places = [0, 1, 2].flatMap((call) => [5, 20, 35, 50, 65, 80].map((s) => [call, s] as const))
@@ -76,15 +119,7 @@ export function breaksLate(plane: string) {
         name: `${runway}, ${call} ${before}`, exercise: 'auto-information', runway, wind: i % 4 < 2 ? { kt: 8, off: -10 } : { kt: 15, off: 0 },
         flight: { start: 'arrival', from: 'south', wingmen: 3, others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call, s: before } }] }, says: { arrival: 'break' },
       }
-      const s = scenarioOf(x, plane)
-      let m = Infinity
-      const end = flyCase(s, x.says, ({ flight, wing, detours }) => {
-        for (const { flight: other } of othersAt(s, flight.t, detours)) {
-          for (const f of [flight, ...wing.map((w) => w.flight)]) {
-            if (!f.onGround && !other.onGround && Math.abs(f.altitudeFt - other.altitudeFt) < 400) m = Math.min(m, Math.hypot(f.x - other.x, f.y - other.y))
-          }
-        }
-      }, { break: lateS })
+      const { end, m } = closest(scenarioOf(x, plane), x.says, { break: lateS })
       expect(end.phase, x.name).toBe('finished')
       expect(m, x.name).toBeGreaterThan(900)
     })

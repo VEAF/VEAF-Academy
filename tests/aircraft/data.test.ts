@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aircraft, exercises, sources } from '../../src/data'
 import { allRefs } from '../../src/exercise/refs'
-import { everyFlight, loadScenario, outKt, sweepDeg, traitsOf } from '../../src/exercise/scenario'
+import { everyFlight, loadScenario, newFlight, outKt, sweepDeg, traitsOf } from '../../src/exercise/scenario'
 import { timingOf } from '../../src/exercise/timing'
 
 const flight = (plane: string, more = {}) => loadScenario('auto-information', undefined, { start: 'parking', weatherKnown: true, others: [], aircraft: plane, ...more })
@@ -22,7 +22,9 @@ describe.each(Object.entries(aircraft))('%s', (id, plane) => {
     const s = flight(id)
     expect([s.patternAltitudeFt, s.aircraft.circuitBankDeg?.value]).toEqual([1000, 45])
     expect(s.spacingM).toBeLessThan(6000)
-    for (const x of Object.values(timingOf(s))) expect(x).toBeGreaterThan(20)
+    const { soonerS, ...times } = timingOf(s)
+    for (const x of Object.values(times)) expect(x).toBeGreaterThan(20)
+    expect(soonerS).toBeLessThan(10)
   })
   it('never quotes the manual of another aircraft as a proof', () => {
     for (const { ref } of allRefs(flight(id))) if ('source' in ref) expect([undefined, id]).toContain(sources[ref.source]!.aircraft)
@@ -47,6 +49,12 @@ it('sorts the gear and the flaps out at the lowest of their limits', () => {
 it('moves the wings of the F-14 only when it flies fast', () => {
   expect([100, 250, 463, 1000].map((kt) => Math.round(sweepDeg(aircraft.f14!, kt)!))).toEqual([20, 20, 25, 68])
   expect(sweepDeg(aircraft.a10c!, 250)).toBeUndefined()
+})
+it('draws the type of the other aircraft, whatever the pilot flies', () => {
+  let n = 0
+  const drawn = Array.from({ length: 60 }, () => newFlight('auto-information', () => (n = (n * 69069 + 1) % 2 ** 32) / 2 ** 32, { start: 'arrival', from: 'any', traffic: 'some', aircraft: 'f14' }))
+  expect(new Set(drawn.map((s) => (s.theirs ?? s).aircraft.id))).toEqual(new Set(Object.keys(aircraft)))
+  for (const s of drawn) expect(s.aircraft.id).toBe('f14')
 })
 it('leaves the other aircraft of the circuit in their own type', () => {
   const s = flight('fa18c')

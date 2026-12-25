@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { readsChart, seesWind, type Route } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { theirsOf, type Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { othersAt, type Detour, type OtherNow } from '../exercise/traffic'
 import { wingCallsign, type Wingman } from '../exercise/wingmen'
@@ -65,7 +65,7 @@ watch(() => props.flight, () => {
 onBeforeUnmount(() => clearTimeout(later))
 
 const others = computed((): (OtherNow & { label?: string })[] => [
-  ...othersAt(props.scenario, props.flight.t, props.detours),
+  ...othersAt(props.scenario, props.flight.t, props.detours).map((x) => (x.helicopter ? x : { ...x, label: `${x.callsign} (${theirsOf(props.scenario).aircraft.name})` })),
   // Close to each other: only the number, and nothing at all beside the leader.
   ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, label: x.phase === 'formation' ? '' : String(x.n) })),
 ])

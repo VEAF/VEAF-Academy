@@ -16,6 +16,8 @@ export interface Flight {
   weatherKnown: boolean
   /** The other aircraft. Nobody: empty. */
   others: Other[]
+  /** What the others fly. Absent, or not accepted by the exercise: the first type of its list. */
+  theirs?: string
   /** What the pilot chose. Absent, or not accepted by the exercise: the default one. */
   callsign?: ChosenCallsign
   aircraft?: string
@@ -607,11 +609,12 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     flight,
   )
   const mine = aircraftFor(exercise, flight?.aircraft)
-  const theirs = exercise.traffic?.value.aircraft ?? mine
+  const types = exercise.traffic?.value.aircraft
+  const theirs = types?.find((x) => x === flight?.theirs) ?? types?.[0] ?? mine
   return { ...flownIn(mine), ...(theirs !== mine && { theirs: flownIn(theirs) }) }
 }
 
-/** The same place and the same weather, for the other aircraft: they keep their type, whatever the pilot flies. */
+/** The same place and the same weather, for the other aircraft: they have their own type, whatever the pilot flies. */
 export const theirsOf = (s: Scenario): Scenario => s.theirs ?? s
 
 /** What the pilot asks for. The start, the direction and the traffic: for an exercise that has them. */
@@ -653,7 +656,10 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
     others.push({ callsign: callsignOf({ name: pick(free).short }), before })
   }
   const slips = traffic && wishes.slips ? drawSlips(traffic.value.slips, wishes, start, others, random) : undefined
-  return { start, from, weatherKnown, others, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: wishes.wingmen, together: wishes.together, slips, helicopter: helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined }
+  const lands = helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined
+  // Drawn last: the rest of a flight does not depend on it.
+  const theirs = traffic && pick(traffic.value.aircraft)
+  return { start, from, weatherKnown, others, theirs, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: wishes.wingmen, together: wishes.together, slips, helicopter: lands }
 }
 
 function drawHelicopter({ share, offDeg, withinS }: NonNullable<Exercise['helicopter']>['value'], random: () => number): Helicopter | undefined {

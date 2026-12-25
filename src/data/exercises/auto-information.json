@@ -42,8 +42,8 @@
     "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : 10 secondes entre deux avions", "match": "exact", "note": "Décision de la VEAF. L'AFMAN 11-2A-10C, volume 3, § 3.23.4, demande 5 secondes au minimum." }
   },
   "traffic": {
-    "value": { "share": 0.5, "aircraft": "a10c", "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
-    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Ils sont en A-10C, quel que soit l'avion du pilote. Ils volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
+    "value": { "share": 0.5, "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"], "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Leur type est tiré au hasard à chaque vol, parmi les avions de l'app, quel que soit celui du pilote. Ils volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
   },
   "helicopter": {
     "value": { "share": 0.3, "speedKt": 90, "heightFt": 300, "fromNm": 5, "offDeg": 40, "withinS": 360 },

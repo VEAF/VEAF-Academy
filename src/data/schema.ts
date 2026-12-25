@@ -529,8 +529,8 @@ export const exerciseSchema = z.strictObject({
     z.strictObject({
       /** How often somebody is there, from 0 to 1. */
       share: z.number().min(0).max(1),
-      /** What they fly, whatever the pilot flies. */
-      aircraft: text,
+      /** What they may fly, whatever the pilot flies: one type for each flight. The first one, when nothing is drawn. */
+      aircraft: z.array(text).min(1),
       /**
        * How often they make a mistake, from 0 to 1: `runway` and `turn` for each call where it is possible, `visitor`
        * for each flight. See `slips.ts`.

@@ -11,7 +11,7 @@ import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from
 import { baseTurnM, lastTurnM, reached } from './events'
 import { giveOrders, halfOfRunway, isComingBack, LINE_UP_KT, lineUpPath, queuePath, STAND_M, takeoffLine, taxiPath, wingSide } from './orders'
 import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
-import { othersAt, type Detour } from './traffic'
+import { mayDelay, othersAt, type Detour } from './traffic'
 import { legNow } from './turn'
 
 export type WingPhase =
@@ -398,12 +398,14 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
 }
 /**
  * Is the place below free? The last ones of a flight may break above whoever turns to the downwind leg, or is already there.
- * They stay above until their whole descent, and a moment after it, is clear of where everybody else really is.
+ * They stay above until their whole descent, and a moment after it, is clear of where everybody else really is, or would be
+ * in a 360 to give way.
  */
-function isFree(s: Scenario, { flight, orders }: Wingman, detours: readonly Detour[] = []): boolean {
-  if (!othersAt(s, flight.t, detours).length) return true
+function isFree(s: Scenario, { flight, orders }: Wingman, known: readonly Detour[] = []): boolean {
+  if (!othersAt(s, flight.t, known).length) return true
+  const ways = mayDelay(s, flight.t, CLEAR_S, known)
   for (let i = 0; i <= CLEAR_S; i++) {
-    for (const { flight: other } of othersAt(s, flight.t, detours)) {
+    for (const { flight: other } of ways.flatMap((detours) => othersAt(s, flight.t, detours))) {
       const near = Math.hypot(other.x - flight.x, other.y - flight.y) < CLEAR_M
       if (near && !other.onGround && Math.abs(other.altitudeFt - flight.altitudeFt) < CLEAR_FT) return false
     }

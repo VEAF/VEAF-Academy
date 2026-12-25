@@ -626,8 +626,8 @@ Demande de la VEAF : le F-16C, le F/A-18C, le F-14 et le M-2000C.
 - **Tous les exercices** acceptent tous les avions, seul ou en patrouille, dans tous les modes.
 - **Le même circuit pour tous** : 1 000 ft, 3 NM d'écart, 45° d'inclinaison dans les virages rapides. L'initial est à 1 500 ft et l'écart du break à 1,7 NM.
 - **Ce qui change** : les vitesses, les volets, les aérofreins, l'inclinaison au break, et le nom dit à la radio.
-- **Les autres avions du circuit** restent des A-10C, quel que soit l'avion du pilote. Les ailiers volent le même avion que lui.
-- **Les leçons** restent en A-10C. Dans un vol avec un autre avion, leurs fiches écrivent « Exemple de la leçon, en A-10C ».
+- **Les autres avions du circuit** ont un type tiré au hasard à chaque vol, parmi les cinq. Il est écrit à côté de leur indicatif sur la carte. Dans un même vol, ils ont tous le même. Les ailiers volent le même avion que le pilote.
+- **Les leçons** se volent avec l'avion choisi. Leurs fiches donnent ses vitesses, et ne parlent des volets et des aérofreins que si le pilote s'en sert. Pour un avion à postcombustion, la fiche du briefing demande de dire si on l'utilise.
 
 | | A-10C | F-16C | F/A-18C | F-14 | M-2000C |
 |---|---|---|---|---|---|
@@ -656,19 +656,14 @@ Le pilote lit l'incidence dans les sources de l'exercice.
 - Ce qui manque à un avion ne s'écrit pas. Sans `flapLimits`, il n'a pas de volets. Avec `automaticFlaps`, ils bougent seuls. Avec `wingSweep`, l'app montre la flèche des ailes : elle n'agit pas sur le vol.
 - **Les virages** suivent la vitesse. L'app garde l'inclinaison prévue, et l'augmente seulement si le rayon ne tient plus dans la place disponible. Le break du F/A-18C, à 350 kt, demande environ 65°. Le virage vers l'initial et l'attente hors de la zone dépassent aussi 45° : jusqu'à 63°.
 - **Les temps** entre deux avions (base, break, dernier virage, courte finale) étaient écrits pour l'A-10C. L'app les mesure maintenant dans un vol sans vent, pour chaque avion : voir `src/exercise/timing.ts`. L'A-10C retrouve exactement les siens.
-- **La descente après le break** : les derniers d'une patrouille breakent parfois au-dessus d'un avion du circuit, surtout si le leader annonce son break un peu tard. Chaque ailier regarde donc où les autres avions seront vraiment pendant toute sa descente. Il reste à 1 500 ft tant qu'il passerait à moins de 1 000 m d'eux avec moins de 420 ft d'écart. Sans cela, un avion du circuit passait parfois à moins de 100 m de lui.
+- **La descente après le break** : les derniers d'une patrouille breakent parfois au-dessus d'un avion du circuit, surtout si le leader annonce son break un peu tard. Chaque ailier regarde donc où les autres avions seront vraiment pendant toute sa descente. Il reste à 1 500 ft tant qu'il passerait à moins de 1 000 m d'eux avec moins de 420 ft d'écart. Il compte aussi avec le 360 qu'un avion peut faire pour lui céder le passage. Sans cela, un avion du circuit passait parfois à moins de 100 m de lui.
 - **Les volets et le train attendent la bonne vitesse** : si l'avion vire en base encore trop vite, avec un fort vent arrière, ils ne sortent qu'une fois sous leur limite.
+- **Rapide derrière lent, lent derrière rapide** : personne ne double dans le circuit. Celui qui est derrière attend avec un 360, quel que soit son type. Avant un break, le pilote compte aussi avec le temps qu'un avion rapide gagne en ralentissant plus tard. Les tests volent les 25 couples d'avions.
 - **Les textes** sont communs. Un morceau entre crochets ne s'écrit que si l'avion a de quoi le faire : `[flaps:, volets sur {takeoff.flaps}]`, ou `[!flaps:…]` pour le contraire.
 - **Les mauvaises réponses** changent aussi. « Je sors les volets trop tôt » n'a pas de sens sans volets : l'option porte `for: "flaps"`, et une autre la remplace.
 - **Les sources** : un texte appuyé sur le manuel d'un autre avion devient « à valider » pour celui-ci. `aircraft`, dans `sources.json`, dit de quel avion parle une source.
 - **Les sons** : les phrases qui disent le type de l'avion sont enregistrées pour chaque avion. Il y en a 69 par avion, soit 10 Mo pour les quatre.
 - **Les tests** : `tests/aircraft` vole 166 exercices sans faute avec chaque avion, seul, à deux et à quatre. Ils vérifient les limites, le toucher, les virages et la distance entre les avions. D'autres vols placent un avion partout dans le circuit : jamais deux en finale, et plus d'un mille entre eux. Un break à quatre annoncé de 0 à 14 s après l'ouverture de sa fenêtre garde aussi 900 m, ou 400 ft d'écart. Les 166 vols de l'A-10C sont restés identiques, au chiffre près : seule la descente d'un ailier au-dessus d'un avion du circuit a changé.
-
-Pour que les leçons suivent l'avion choisi, il faudrait :
-
-1. mettre entre crochets ce que tous les avions n'ont pas : les volets et les aérofreins. Les vitesses viennent déjà de la fiche de l'avion ;
-2. rendre à `lessonScenario` l'avion du pilote ;
-3. faire voler chaque leçon avec chaque avion dans les tests.
 
 ### Les réglages du pilote : ce qui est décidé
 

@@ -260,6 +260,8 @@ export const eventNames = [
   'nearLastTurn',
   /** All the wingmen of the pilot are out of the runway. */
   'flightClear',
+  /** The last wingman of the pilot has just said, on the frequency of the flight, that it is off the ground. */
+  'flightAirborne',
   /** About to be above the reporting point on the way of the aircraft, or past it. */
   'nearPoint',
 ] as const
@@ -449,10 +451,15 @@ export const exerciseSchema = z.strictObject({
       besideM: positive,
     }),
   ).optional(),
-  /** The pilot may lead a flight, on arrival. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. */
+  /** The pilot may lead a flight. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. */
   flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive, instead: z.record(text, text) })).optional(),
   /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
   pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
+  /**
+   * A flight lines up together, then takes off one by one, `everyS` seconds apart. `gapM`: along the runway, between two
+   * of them. `queueDeg`: at the holding point, how far each one turns away from the one behind it.
+   */
+  formationTakeoff: sourced(z.strictObject({ everyS: positive, gapM: positive, queueDeg: positive })).optional(),
   /** Seconds between the breaks of two aircraft of a flight. */
   breakEveryS: sourced(positive).optional(),
   /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight, with a callsign of `callsigns.json`. */
@@ -623,7 +630,7 @@ export const exerciseTextsSchema = z.strictObject({
    * What the wingmen say by themselves. {callsign}: of the one who talks. `names`: why the name of the flight is wrong
    * for one aircraft (`self`), and the other way round (`flight`).
    */
-  wingmen: z.strictObject({ names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), goAround: sourced(text), clear: sourced(text) }).optional(),
+  wingmen: z.strictObject({ names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), goAround: sourced(text), clear: sourced(text), /** On the frequency of the flight. {number}: of the last one. */ airborne: sourced(text) }).optional(),
   /** What the pilot answers to the mistake of another one. {other}: the one who made it. {leg}: where the pilot is, one of `legs`. */
   replies: z.strictObject({
     legs: z.strictObject({ downwind: text, base: text, final: text }),

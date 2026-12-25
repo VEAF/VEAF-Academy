@@ -16,7 +16,7 @@ import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
-import { flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, startWing, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -56,6 +56,8 @@ export interface Transmission {
   t: number
   /** Said by the app, in a part of the exercise that the pilot skipped. */
   byApp?: true
+  /** On the frequency of the pilot's flight. It is never on air: nobody else hears it, and the pilot may talk over it. */
+  flight?: true
 }
 
 /**
@@ -264,8 +266,11 @@ export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveS
   if (session.phase !== 'flying') return session
   const flight = fly(session.flight, session.orders, s.world)
   const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders })
-  const owed = says.length ? [...session.owed, ...says] : session.owed
-  const flown = { ...session, flight, wing, owed, trail: extendTrail(session.trail, session.flight, flight) }
+  const common = says.filter((x) => !x.flight)
+  const owed = common.length ? [...session.owed, ...common] : session.owed
+  const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))
+  const log = between.length ? [...session.log, ...between] : session.log
+  const flown = { ...session, flight, wing, owed, log, trail: extendTrail(session.trail, session.flight, flight) }
   return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route)), fast))
 }
 
@@ -308,8 +313,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   const open = script(s, session.route)[session.lineIndex]
   const undecided = open?.who === 'pilot' && !open.line.optional && open.stepIndex === session.stepIndex && session.openSinceT !== undefined
   if (isFork(s, present) && undecided && !session.late && !session.onAir?.passed) return session
-  // The leader waits for the wingmen, then says that the runway is free.
-  if (step.radioAt === 'flightClear' && open?.stepIndex === session.stepIndex && !session.late) return session
+  // The leader waits for the wingmen, then says that the runway is free, or that everybody is off the ground.
+  if ((step.radioAt === 'flightClear' || step.radioAt === 'flightAirborne') && open?.stepIndex === session.stepIndex && !session.late) return session
   const after = stepAfter(s, present, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
@@ -344,7 +349,7 @@ const opened = (s: Scenario, session: LiveSession, x: ScriptLine, event: EventNa
 
 /** Is the aircraft arriving where this message is due, in the step before or in the same one? */
 const nearly = (s: Scenario, session: LiveSession, x: ScriptLine) =>
-  x.ahead !== undefined && (x.stepIndex === session.stepIndex + 1 || (x.stepIndex === session.stepIndex && session.ordered)) && reached(s, session.flight, session.orders, x.ahead)
+  x.ahead !== undefined && (x.stepIndex === session.stepIndex + 1 || (x.stepIndex === session.stepIndex && session.ordered)) && happened(s, session, x.ahead)
 
 /** Is this line left out, because of what the pilot has announced? */
 const leftOut = ({ intent }: Announced, { line }: ScriptLine) => line.unless !== undefined && line.unless === intent
@@ -358,7 +363,7 @@ function atTheEnd(s: Scenario, session: LiveSession): boolean {
   const step = session.route[session.stepIndex]!
   if (stepAfter(s, step, session.intent, session.route) !== undefined) return false
   if (stepBack(s, step) !== undefined) return true
-  return !s.exercise.endsAt || (wingDone(session.wing) && session.ordered && reached(s, session.flight, session.orders, s.exercise.endsAt))
+  return !s.exercise.endsAt || (session.ordered && flightDone(s, session))
 }
 
 /** Every message is passed: the pilot has nothing left to do but look at the aircraft. */

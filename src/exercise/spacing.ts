@@ -10,7 +10,7 @@ import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
 import { lastTurnM, lead, reached, TIGHT_ROOM_M } from './events'
 import { isComingBack, TURN_ROOM } from './orders'
-import { inCircuit, isBreaking, phaseOf, type Scenario } from './scenario'
+import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, type Scenario } from './scenario'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
 import type { Route } from './route'
@@ -229,11 +229,18 @@ function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boole
 }
 
 /** From its last turn, the runway belongs to a flight until its leader says that it is free. */
-function holdsRunway(s: Scenario, leader: FlightState, wing: readonly Wingman[], route: Route): boolean {
+function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): boolean {
+  if (isDeparting(s)) return takesRunway(s, leader, orders) && !saidAirborne(s, route)
   if (!wing.length || saidClear(s, route)) return false
   const where = leader.onGround ? 'runway' : whereIs(s, leader)
   return where === 'base' || where === 'final' || where === 'runway' || wing.some((x) => x.lands)
 }
+
+/** The flight is on its way from the holding point to the runway, on it, or taking off from it. */
+const takesRunway = (s: Scenario, leader: FlightState, { lateral }: Orders): boolean =>
+  !leader.onGround || Math.abs(inCircuit(s, leader).out) < s.airfield.runway.value.widthM / 2 || (lateral.mode === 'path' && lateral.standDeg === undefined && Math.abs(inCircuit(s, leader).out) <= HOLDING_POINT_M)
+/** Its leader has called « airborne » for everybody, or had the time to. */
+const saidAirborne = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => s.exercise.steps[x]!.radioAt === 'flightAirborne')
 
 /**
  * Once a flight has reached its initial point, whoever is not on the base leg yet lets it pass, until its leader says that
@@ -272,7 +279,7 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
     }
     if (!before) continue
     const { leg, from } = before
-    if (first || pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x)) || (leg === 'base' && holdsRunway(s, pilot, wing, route))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
+    if (first || pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x)) || (leg === 'base' && holdsRunway(s, pilot, orders, wing, route))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }
   }
   return undefined

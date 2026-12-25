@@ -12,7 +12,7 @@ import { sentence, startState, type Scenario } from './scenario'
 import { busy, forcedIntent, giveWay, givesUp } from './spacing'
 import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
-import { flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -33,6 +33,8 @@ export interface Said {
   t: number
   /** A message of the pilot that was wrong, or not at the right time. */
   refused?: true
+  /** On the frequency of the pilot's flight, which the others do not hear. */
+  flight?: true
 }
 
 /** The mistakes made in one step. A step without a mistake has no score. */
@@ -157,8 +159,8 @@ function settle(s: Scenario, session: Session): Session {
   }
   const step = currentStep(s, session)
   if (session.next === 'end') {
-    const over = !s.exercise.endsAt || stepBack(s, session.route[session.stepIndex]!) !== undefined || reached(s, session.flight, session.orders, s.exercise.endsAt)
-    return over && wingDone(session.wing) ? { ...session, phase: 'finished' } : session
+    const over = stepBack(s, session.route[session.stepIndex]!) !== undefined ? wingDone(session.wing) : flightDone(s, session)
+    return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.

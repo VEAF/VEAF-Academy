@@ -281,7 +281,8 @@ function nextSpeed(state: FlightState, orders: Orders, world: World): number {
       return approach(state.speedKt, Math.min(orders.speedKt, alongPath(state, orders.lateral.points).maxKt), dv(2))
     }
     if (orders.power === 'takeoff') {
-      if (!linedUp(state, world.runway) && state.speedKt <= TAXI_KT) return approach(state.speedKt, TAXI_KT, dv(2))
+      const line = orders.lateral.mode === 'line' ? orders.lateral.axis : world.runway
+      if (!linedUp(state, line) && state.speedKt <= TAXI_KT) return approach(state.speedKt, TAXI_KT, dv(2))
       // Nose high too early: the drag eats most of the acceleration.
       const early = state.speedKt >= orders.rotateKt && state.speedKt < world.performance.rotateKt
       return state.speedKt + dv(early ? 0.4 : 3)

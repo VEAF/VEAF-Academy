@@ -3,7 +3,7 @@ import { stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type Fu
 import { fromAxis, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { aboveCircuitFt, downwindLine, entryRoute, initialFpm, initialTime, initialTimeByZone, lateDescentT, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
 import { reached, slopeHeightFt } from './events'
-import { breakBankDeg, inCircuit, initialFt, phaseOf, places, startState, type Scenario } from './scenario'
+import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
 
 export function startOrders(s: Scenario): Orders {
   const parked: Orders = {
@@ -91,6 +91,40 @@ export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData,
   return { mode: 'path', points: to === 'holdingPoint' ? [...start, place.holdingTurn, place.holdingPoint] : [...start, place.otherTurn, place.otherEnd] }
 }
 
+// --- A flight that takes off -----------------------------------------------------------------------
+
+type Path = Extract<Orders['lateral'], { mode: 'path' }>
+const departure = (s: Scenario) => s.exercise.formationTakeoff!.value
+
+/** To the holding point, one behind the other, the leader first. Each one then turns away from who is behind it: the blast goes away from the runway. */
+export function queuePath(s: Scenario, state: FlightState, n: number): Path {
+  const { at, holdingTurn } = places(s)
+  const { taxiwayM } = s.exercise.ground!.value
+  const { along } = onAxis(s.world.runway, state)
+  const back = (n - 1) * QUEUE_M
+  const left = taxiwayM - HOLDING_POINT_M - back
+  // Four aircraft: the last one is still on the taxiway, as far from the one before as the others.
+  const end = left < 0 ? [at(HOLDING_ALONG_M + Math.sqrt(QUEUE_M ** 2 - (left + QUEUE_M) ** 2), taxiwayM)] : [holdingTurn, at(HOLDING_ALONG_M, HOLDING_POINT_M + back)]
+  return { mode: 'path', points: [{ x: state.x, y: state.y }, at(along, taxiwayM), ...end], standDeg: norm360(s.world.runway.deg - s.apronSign * (90 - departure(s).queueDeg)) }
+}
+
+/** On the runway, the last one stops this far from the threshold. */
+const LAST_LINES_UP_M = 110
+export const LINE_UP_KT = 15
+/** One on the left, one on the right: nobody is right behind the one before. */
+export const takeoffLine = (s: Scenario, n: number) => halfOfRunway(s, n % 2 ? 'leader' : 'wingman')
+
+/** From the holding point to its place on the runway, the leader in front. */
+export function lineUpPath(s: Scenario, state: FlightState, n: number): Path {
+  const { axis } = takeoffLine(s, n)
+  const { along } = onAxis(s.world.runway, state)
+  const stop = LAST_LINES_UP_M + (s.wingmen + 1 - n) * departure(s).gapM
+  const here = { x: state.x, y: state.y }
+  // The last one of four joins the exit first.
+  const turn = Math.abs(along - HOLDING_ALONG_M) > 5 ? [places(s).holdingTurn] : []
+  return { mode: 'path', points: [here, ...turn, fromAxis(axis, HOLDING_ALONG_M, 0), fromAxis(axis, stop, 0)] }
+}
+
 /** On its way back to the initial point, above the circuit: nobody follows this aircraft to the runway. */
 export const isComingBack = ({ toInitial }: Orders): boolean => toInitial === 'back'
 /** The aircraft needs this much room to turn into an exit. */
@@ -152,15 +186,16 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'hold':
       return { ...before, power: 'speed', speedKt: 0 }
     case 'taxi':
-      return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: taxiPath(s, state, order.to) }
+      return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: isDeparting(s) && order.to === 'holdingPoint' ? queuePath(s, state, 1) : taxiPath(s, state, order.to) }
     case 'lineUp':
+      if (isDeparting(s)) return { ...before, power: 'speed', speedKt: LINE_UP_KT, lateral: lineUpPath(s, state, 1) }
       return { ...before, power: 'speed', speedKt: 6, lateral: legOrder(s, 'upwind') }
     case 'takeoff':
       return {
         ...before,
         power: 'takeoff',
         speedBrake: 0,
-        lateral: legOrder(s, 'upwind'),
+        lateral: isDeparting(s) ? takeoffLine(s, 1) : legOrder(s, 'upwind'),
         rotateKt: p.rotateKt * (order.rotateFactor ?? 1),
         speedKt: phaseOf(s, 'climb').speedKt,
         vertical: { mode: 'altitude', ft: s.patternAltitudeFt, fpm: p.climbFpm },

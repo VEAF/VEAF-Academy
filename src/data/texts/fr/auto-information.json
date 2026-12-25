@@ -5,7 +5,7 @@
     "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec votre indicatif. Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
     "Le vent change à chaque exercice, et la piste avec lui. Reprenez la piste en service dans vos annonces.",
-    "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Avec des ailiers, vous êtes le leader : vous parlez pour la patrouille. Après un break, chacun parle pour lui. Sans break, deux avions se posent ensemble."
+    "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Avec des ailiers, vous êtes le leader : vous parlez pour la patrouille. Après un break, chacun parle pour lui. Sans break, deux avions se posent ensemble. Depuis le parking, une patrouille fait un départ : l'exercice finit hors de la zone, une fois tout le monde rassemblé."
   ],
   "turn": {
     "role": "Place dans le circuit",
@@ -33,6 +33,7 @@
     "break": { "value": "{callsign}, break.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "lastTurn": { "value": "{station}, {callsign}, dernier virage et finale, piste {runway}, complet.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
+    "airborne": { "value": "Leader, {number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
     "clear": { "value": "{callsign}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact", "note": "« Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
   },
   "where": {
@@ -171,7 +172,7 @@
           "elements": [
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "un {type} au parking" },
+            { "role": "Avion et position", "text": "{planes} au parking" },
             { "role": "Salutation", "text": "bonjour" }
           ],
           "wrong": [
@@ -1882,6 +1883,180 @@
       },
       "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, sur l'aire de trafic", "match": "adapted" },
       "silence": "Vous avez annoncé votre roulage avec « piste dégagée ». Il n'y a rien à redire."
+    },
+    "lead-take-off": {
+      "title": "Décollage de la patrouille",
+      "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt.",
+      "question": "Comment décollez-vous ?",
+      "options": {
+        "normal": { "text": "Je m'annonce pour la patrouille, puis nous décollons {departure}.", "explain": "Exact. {departureWhy}" },
+        "silent": { "text": "Je mets plein gaz. J'annoncerai tout une fois en l'air.", "explain": "Les autres pilotes ne savent pas que vous décollez. On s'annonce une fois aligné, avant de mettre les gaz." },
+        "ask": { "text": "Je demande à chaque ailier d'annoncer son décollage sur la fréquence du terrain.", "explain": "Le leader parle pour toute la patrouille. Les ailiers ne disent rien sur la fréquence du terrain." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : tous alignés ensemble, puis 5 secondes entre deux décollages, ou en même temps à deux. C'est le leader qui choisit." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez le décollage de la patrouille.",
+          "when": "Ce message se passe une fois tous les avions alignés, avant de mettre les gaz.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position et piste", "text": "aligné {runway}" },
+            { "role": "Intention", "text": "je décolle" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, aligné {runway}, prêt au décollage.", "why": "Personne ne va vous autoriser. Dites ce que vous faites : « je décolle »." },
+            { "text": "{station}, {callsign}, aligné {otherRunway}, je décolle.", "why": "Vous êtes aligné sur la {runway}." },
+            { "text": "{callsign}, je décolle.", "why": "Il manque la piste. Un avion en finale doit savoir laquelle vous occupez." }
+          ],
+          "traps": [
+            { "text": "autorisé décollage", "why": "« Autorisé décollage » est réservé à un contrôleur." },
+            { "text": "aligné {otherRunway}", "why": "Vous êtes aligné sur la {runway}." },
+            { "text": "airborne", "why": "« Airborne » se dit une fois en l'air." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. C'est celle d'un avion seul." }
+        }
+      ],
+      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
+    },
+    "lead-airborne": {
+      "title": "Après le décollage",
+      "situation": "Vous venez de quitter le sol. Vos ailiers décollent derrière vous.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "clean": { "text": "Je rentre le train et les volets, je monte dans l'axe, et j'attends le signal du dernier ailier.", "explain": "Exact. Le dernier ailier vous dira « airborne » sur la fréquence de la patrouille." },
+        "early-turn": { "text": "Je vire tout de suite vers mon cap de départ.", "explain": "Vous virez très bas, lent, train et volets sortis, devant vos ailiers qui décollent. Montez d'abord dans l'axe." },
+        "call": { "text": "Je rentre le train et les volets, et j'annonce « airborne » tout de suite.", "explain": "C'est trop tôt : un ailier est peut-être encore sur la piste. Le dernier vous dit « airborne » sur la fréquence de la patrouille. Vous l'annoncez ensuite pour tout le monde." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le dernier ailier annonce « airborne » au leader, sur la fréquence de la patrouille, puis le leader l'annonce pour tous." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Toute la patrouille est en l'air. Annoncez-le, et dites par où vous sortez.",
+          "when": "Ce message se passe après le « airborne » du dernier ailier, sur la fréquence de la patrouille. Avant, un ailier est peut-être encore sur la piste.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "airborne" },
+            { "role": "Intention", "text": "je rappelle en sortie de zone {by}" }
+          ],
+          "direction": { "offered": 4, "why": "Vous ne sortez pas de ce côté : en montant dans l'axe, vous partez {by}." },
+          "wrong": [
+            { "text": "{station}, {callsign}, piste dégagée, je rappelle en sortie de zone {by}.", "why": "« Piste dégagée » se dit après un atterrissage, une fois sorti de la piste. Au décollage, « airborne » suffit." },
+            { "text": "{station}, {callsign}, je rappelle en sortie de zone {by}.", "why": "Il manque « airborne » : les autres ne savent pas que toute la patrouille a décollé." }
+          ],
+          "traps": [
+            { "text": "piste dégagée", "why": "« Piste dégagée » se dit après un atterrissage, une fois sorti de la piste. Au décollage, « airborne » suffit." },
+            { "text": "je décolle", "why": "Vous avez déjà décollé." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. La marge de 10° entre deux directions est choisie pour l'exercice." }
+        }
+      ]
+    },
+    "lead-zone-exit": {
+      "title": "Sortie de zone",
+      "situation": "La patrouille sort de la zone de contrôle. Vos ailiers vous rejoignent.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "go-on": { "text": "Je garde mon cap et ma vitesse, et j'annonce par où nous sortons.", "explain": "Exact. Les autres savent par où vous partez, et vos ailiers peuvent vous rattraper." },
+        "turn-back": { "text": "Je fais demi-tour pour retrouver mes ailiers.", "explain": "Vous allez face à eux, et vous revenez vers le terrain. Gardez votre cap : ce sont eux qui vous rejoignent." },
+        "scatter": { "text": "J'accélère pour quitter la zone au plus vite.", "explain": "Vos ailiers ne peuvent plus vous rattraper. Gardez votre vitesse jusqu'au rassemblement." }
+      },
+      "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 b) : au départ, lorsqu'il quitte la circulation d'aérodrome", "match": "adapted", "note": "Le rassemblement en sortant de la zone est une règle donnée par la VEAF." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez que la patrouille sort.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "sortie de zone {by}" }],
+          "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
+          "wrong": [
+            { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous sortez, et par où." },
+            { "text": "{station}, sortie de zone {by}.", "why": "Il manque votre indicatif." }
+          ],
+          "traps": [
+            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez, et par où." },
+            { "text": "airborne", "why": "Vous l'avez dit au décollage." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. Un avion seul dit « je quitte la zone » et « je quitte la fréquence »." }
+        }
+      ]
+    },
+    "lead-airborne-point": {
+      "title": "Après le décollage",
+      "situation": "Vous venez de quitter le sol. Vos ailiers décollent derrière vous. La carte VAC a ses points de sortie.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "clean": { "text": "Je rentre le train et les volets, je monte dans l'axe, et j'attends le signal du dernier ailier.", "explain": "Exact. Le dernier ailier vous dira « airborne » sur la fréquence de la patrouille." },
+        "early-turn": { "text": "Je vire tout de suite vers mon cap de départ.", "explain": "Vous virez très bas, lent, train et volets sortis, devant vos ailiers qui décollent. Montez d'abord dans l'axe." },
+        "call": { "text": "Je rentre le train et les volets, et j'annonce « airborne » tout de suite.", "explain": "C'est trop tôt : un ailier est peut-être encore sur la piste. Le dernier vous dit « airborne » sur la fréquence de la patrouille. Vous l'annoncez ensuite pour tout le monde." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le dernier ailier annonce « airborne » au leader, sur la fréquence de la patrouille, puis le leader l'annonce pour tous." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Toute la patrouille est en l'air. Annoncez-le, et dites par quel point vous sortez.",
+          "when": "Ce message se passe après le « airborne » du dernier ailier, sur la fréquence de la patrouille. Avant, un ailier est peut-être encore sur la piste.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "airborne" },
+            {
+              "role": "Point de sortie",
+              "choices": [
+                {
+                  "intent": "leave",
+                  "eachPoint": true,
+                  "text": "je rappelle au point de sortie {point}",
+                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {point}. Sortez par {exits}." }
+                }
+              ],
+              "whyOne": "Annoncez un seul point de sortie."
+            }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, piste dégagée.", "why": "« Piste dégagée » se dit après un atterrissage, une fois sorti de la piste. Au décollage, « airborne » suffit." },
+            { "text": "{station}, {callsign}, airborne, sortie de zone.", "why": "Vous êtes encore dans la zone. Dites à quel point vous rappellerez." }
+          ],
+          "traps": [
+            { "text": "piste dégagée", "why": "« Piste dégagée » se dit après un atterrissage, une fois sorti de la piste. Au décollage, « airborne » suffit." },
+            { "text": "sortie de zone", "why": "Vous êtes encore dans la zone. Dites à quel point vous rappellerez." }
+          ],
+          "ref": { "toValidate": "Phrase composée pour l'exercice : « airborne » de la patrouille, donné par la VEAF, et le point de sortie d'un avion seul." }
+        }
+      ]
+    },
+    "lead-to-exit": {
+      "title": "Vers le point de sortie",
+      "situation": "Vous avez annoncé votre point de sortie. Vos ailiers vous rejoignent.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "by-the-point": { "text": "Je rejoins le point par la route de la carte, à {transit} ft au plus, sans accélérer.", "explain": "Exact. Vous partez par où les autres vous attendent, et vos ailiers peuvent vous rattraper." },
+        "straight-on": { "text": "Je continue tout droit : l'axe mène aussi hors de la zone.", "explain": "Vous avez annoncé un point, et vous n'y allez pas. Les autres vous cherchent au mauvais endroit." },
+        "turn-back": { "text": "Je repasse au-dessus du terrain pour retrouver mes ailiers.", "explain": "Vous revenez au-dessus du circuit, alors que les autres vous croient parti. Ce sont vos ailiers qui vous rejoignent." }
+      },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. La route suit la carte VAC de Kobuleti, dans DCS." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Annoncez que la patrouille sort.",
+          "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "au point de sortie {point}" },
+            { "role": "Sortie", "text": "sortie de zone" }
+          ],
+          "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
+          "wrong": [
+            { "text": "{station}, {callsign}, je rappelle au point de sortie {point}.", "why": "Vous y êtes : dites que vous sortez." },
+            { "text": "{station}, au point de sortie {point}, sortie de zone.", "why": "Il manque votre indicatif." }
+          ],
+          "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez." }],
+          "ref": { "toValidate": "Phrase composée pour l'exercice : « sortie de zone », donné par la VEAF pour une patrouille, avec le point de la carte VAC à la place de la direction." }
+        }
+      ]
     }
   }
 }

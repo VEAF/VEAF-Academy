@@ -121,6 +121,11 @@ export interface LiveSession extends OthersState, Announced {
   dueSinceT?: number
   /** The window of that line is over. */
   late: boolean
+  /**
+   * The window of this line has opened, and maybe ended. Kept from then on: the aircraft goes past a place, and may be there
+   * only while somebody else talks.
+   */
+  window?: { id: LineId; ended: boolean }
   /** A wrong message was sent in that window. */
   tried: boolean
   /** Since when the aircraft is at a place it cannot pass without a clearance. */
@@ -373,9 +378,25 @@ export function comeBack(s: Scenario, session: LiveSession): LiveSession {
 export const finishNow = (s: Scenario, session: LiveSession): LiveSession =>
   nothingLeft(s, session) ? { ...session, phase: 'finished' } : session
 
+/** What the window of the next line has reached, even while somebody talks. What is on air right now is not the next line any more. */
+function watchWindow(s: Scenario, session: LiveSession): LiveSession {
+  const lines = wholeScript(s, session)
+  const { onAir } = session
+  const now = lines.find((x, i) => i >= (onAir?.passed ? onAir.line + 1 : session.lineIndex) && !leftOut(session, x))
+  if (now?.who !== 'pilot') return session
+  const { closes } = now.call
+  const known = session.window && sameLine(session.window.id, now.id) ? session.window : undefined
+  if (known?.ended || (known && !('at' in closes))) return session
+  if (!known && !opened(s, session, now, now.opens ?? 'now') && !nearly(s, session, now)) return session
+  const ended = 'at' in closes && reached(s, session.flight, session.orders, closes.at)
+  return known?.ended === ended ? session : { ...session, window: { id: now.id, ended } }
+}
+
 /** Moves the exchange on: the tower speaks when it has to, windows open and close. */
 function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
-  if (session.phase !== 'flying' || session.onAir) return session
+  if (session.phase !== 'flying') return session
+  session = watchWindow(s, session)
+  if (session.onAir) return session
   session = closeSlip(s, session)
   const talking = othersTalk(s, session, fast)
   if (talking) return talking
@@ -410,9 +431,10 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   // Nothing more to say in this step.
   if (!now) return atTheEnd(s, session) ? { ...session, phase: 'finished' } : session
   const { t } = session.flight
+  const seen = session.window && sameLine(session.window.id, now.id) ? session.window : undefined
   const due = !now.opens || opened(s, session, now, now.opens)
   if (session.openSinceT === undefined) {
-    if (!due && !nearly(s, session, now)) return session
+    if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who === 'tower') {
       return transmit(session, { who: 'tower', text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t })
     }
@@ -427,7 +449,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.late && last) return { ...session, phase: 'finished' }
   if (now.who !== 'pilot' || session.late) return session
   const { closes } = now.call
-  const over = 'at' in closes ? reached(s, session.flight, session.orders, closes.at) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
+  const over = 'at' in closes ? seen?.ended || reached(s, session.flight, session.orders, closes.at) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
   if (!over) return session
   session = { ...session, late: true }
   if (!session.tried) {

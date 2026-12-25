@@ -355,9 +355,12 @@ function readCard(place: LessonPlace) {
   reading.value = true
   void cardDialog.value?.open(place)
 }
-const closeCard = () => (reading.value = false)
-// A sentence of a card does not go on over the flight. One of the flight starts again: see above.
-watch(still, (now) => now || session.value.onAir || player.stop())
+function closeCard() {
+  player.stop()
+  reading.value = false
+}
+// A sentence of a card does not go on over the flight. At once: the one of the flight starts again right after, see above.
+watch(still, (now) => now || player.stop(), { flush: 'sync' })
 /** During a pause, the cards of the lesson that shows such a flight, from the one of now. */
 const pile = computed(() => {
   if (!paused.value || !flying.value || composing.value) return undefined

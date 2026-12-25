@@ -332,6 +332,9 @@ Décrit par la VEAF le 2026-12-23.
 - Circuit vide : une entrée directe en base ou en finale est acceptée à la VEAF. L'app précise que les textes sont plus stricts.
 - S'il y a du monde : le pilote entre en début de vent arrière, à la hauteur du circuit, et laisse passer ceux qui y sont.
 - Le pilote attend son tour, et ne parle pas en même temps qu'un autre.
+- Le temps pour passer un message peut finir pendant qu'un autre parle.
+  L'app retient cette fin, car l'avion a parfois quitté l'endroit avant le silence (`watchWindow`, dans `live.ts`).
+  Elle montre l'erreur quand l'autre a fini.
 
 ### Le départ, l'arrivée et le trafic : comment c'est fait
 
@@ -845,6 +848,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 - Le bilan d'un exercice propose « Revoir la leçon » (demande de la VEAF du 2026-12-24), dans les trois modes où le pilote joue.
 - L'encadré rouge d'une erreur propose « Revoir la fiche », en vol et dans le bilan.
   La fiche s'ouvre dans une fenêtre, et le vol attend.
+  La phrase écoutée dans la fiche s'arrête quand la fenêtre se ferme.
   Vol fini, « Voir toute la leçon » ouvre la leçon à cette fiche, avec les fiches précédentes dans la pile.
   En examen blanc, il n'y a rien avant le bilan.
 - À la pause d'un exercice en temps réel, les fiches de la leçon s'affichent.

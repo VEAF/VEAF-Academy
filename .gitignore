@@ -4,4 +4,3 @@ dist/
 .cache/
 .claude/
 __pycache__/
-accounts.env

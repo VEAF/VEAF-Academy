@@ -1,0 +1,51 @@
+name: ${COMPOSE_PROJECT_NAME:-veaf-academy}
+
+# VEAF-Academy in production, from the published image. See docs/DEPLOIEMENT.md.
+# It needs a reverse proxy like nginx-proxy, with its acme-companion, on the external network `webproxy`.
+
+services:
+  # Every container of the shared network can see this name: it must not be a common one.
+  academy-web:
+    image: ghcr.io/veaf/veaf-academy:${TAG:-latest}
+    restart: unless-stopped
+    # Read by the reverse proxy: it finds the container and gets the certificate. No port is published.
+    environment:
+      VIRTUAL_HOST: ${VIRTUAL_HOST:?set it in .env}
+      LETSENCRYPT_HOST: ${VIRTUAL_HOST}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
+    networks:
+      - default
+      - webproxy
+    mem_limit: 128m
+    security_opt: ['no-new-privileges:true']
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+  # Optional: the accounts. Started when .env contains COMPOSE_PROFILES=accounts.
+  # Only on the private network of this project: the container above is the only way in.
+  academy-accounts:
+    image: ghcr.io/veaf/veaf-academy-accounts:${TAG:-latest}
+    profiles: [accounts]
+    restart: unless-stopped
+    env_file:
+      - path: accounts.env
+        required: false
+    environment:
+      ACADEMY_PUBLIC_URL: https://${VIRTUAL_HOST}
+    volumes:
+      - accounts:/data
+    mem_limit: 256m
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+volumes:
+  accounts:
+
+networks:
+  webproxy:
+    name: ${WEBPROXY_NETWORK:-webproxy}
+    external: true

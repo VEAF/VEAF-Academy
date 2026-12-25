@@ -11,8 +11,8 @@ L'app marche sans elle : installez d'abord l'app, puis [les comptes](#les-compte
 
 ## Ce qu'il faut
 
-- Un serveur Linux avec Docker et son module Compose.
-- Un reverse proxy dans un conteneur Docker. L'exemple est écrit pour [Caddy](https://caddyserver.com).
+- Un serveur Linux avec Git, Docker et son module Compose.
+- Un reverse proxy commun, comme [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy) avec [acme-companion](https://github.com/nginx-proxy/acme-companion), sur un réseau Docker externe nommé `webproxy`. C'est la méthode du [site de la VEAF](https://github.com/VEAF/website-2026/tree/main/deploy).
 - Un nom de domaine qui pointe vers le serveur.
 
 ## Les images publiées
@@ -34,18 +34,27 @@ Sinon, le serveur doit se connecter à `ghcr.io` pour les télécharger.
 
 ## Première installation
 
-1. Créez le réseau Docker que l'app partage avec le reverse proxy. S'il existe déjà, passez à l'étape suivante.
+1. Récupérez seulement le dossier `deploy` du dépôt :
 
    ```sh
-   docker network create proxy
+   git clone --no-checkout --depth 1 https://github.com/VEAF/VEAF-Academy.git veaf-academy-deploy
+   cd veaf-academy-deploy
+   git sparse-checkout set deploy
+   git checkout
+   cd deploy
    ```
 
-2. Vérifiez que le conteneur du reverse proxy est sur ce réseau.
-3. Créez un dossier sur le serveur, et copiez-y [`deploy/compose.yml`](../deploy/compose.yml).
-4. Dans ce dossier, lancez l'app :
+2. Copiez le fichier de configuration :
 
    ```sh
-   docker compose up -d
+   cp .env.dist .env
+   ```
+
+3. Dans `.env`, écrivez le nom de domaine dans `VIRTUAL_HOST`, sans `https://`.
+4. Lancez l'app :
+
+   ```sh
+   ./start.sh
    ```
 
 5. Vérifiez que l'état du conteneur devient `healthy` :
@@ -54,20 +63,23 @@ Sinon, le serveur doit se connecter à `ghcr.io` pour les télécharger.
    docker compose ps
    ```
 
-6. Ajoutez le bloc de [`deploy/Caddyfile.example`](../deploy/Caddyfile.example) au `Caddyfile`, avec votre nom de domaine. Sans les comptes, retirez la partie `/api`.
-7. Rechargez Caddy, puis ouvrez l'adresse dans un navigateur.
+6. Ouvrez l'adresse dans un navigateur. Le certificat HTTPS peut demander une minute ou deux.
 
-Le conteneur n'ouvre aucun port sur le serveur : on ne l'atteint que par le reverse proxy.
+Le reverse proxy trouve le conteneur grâce à `VIRTUAL_HOST` : il n'y a rien à changer de son côté.
+Le conteneur n'ouvre aucun port sur le serveur.
+
+| Script | Effet |
+|---|---|
+| `./start.sh` | Lance l'app, ou applique un changement de `.env` |
+| `./stop.sh` | Arrête l'app |
+| `./update.sh` | Sauvegarde les comptes s'il y en a, met à jour les fichiers du dossier, puis les images |
+| `./backup.sh` | Sauvegarde les comptes |
+| `./restore.sh` | Remet une sauvegarde des comptes |
 
 ## Mise à jour
 
-Si vous avez les comptes, [sauvegardez-les](#sauvegarder-les-comptes) d'abord.
-
-Dans le dossier de l'app :
-
 ```sh
-docker compose pull
-docker compose up -d
+./update.sh
 ```
 
 L'app s'interrompt quelques secondes.
@@ -76,26 +88,26 @@ Un pilote qui a déjà la page ouverte garde l'ancienne version jusqu'à ce qu'i
 Pour savoir quel commit tourne :
 
 ```sh
-docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose ps -q app)"
+docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose ps -q academy-web)"
 ```
 
 ## Retour en arrière
 
 1. Trouvez le tag de la version à remettre, dans la liste des versions de l'image sur GitHub.
-2. Ajoutez ce tag au fichier `.env`, à côté de `compose.yml`. Si ce fichier n'existe pas, créez-le :
+2. Écrivez ce tag dans `.env` :
 
    ```sh
-   ACADEMY_TAG=sha-1a2b3c4
+   TAG=sha-1a2b3c4
    ```
 
 3. Lancez cette version :
 
    ```sh
-   docker compose up -d
+   ./start.sh
    ```
 
-Tant que cette ligne est là, `docker compose pull` ne change plus de version.
-Pour revenir à la dernière, supprimez la ligne, puis faites une mise à jour.
+Tant que cette ligne est là, `./update.sh` ne change plus la version de l'app.
+Pour revenir à la dernière, supprimez la ligne, puis lancez `./update.sh`.
 
 Avec les comptes, une ancienne version peut refuser une base déjà passée à une version plus récente.
 Dans ce cas, remettez aussi [la sauvegarde](#remettre-une-sauvegarde) faite avant la mise à jour.
@@ -118,43 +130,56 @@ Si ce service est arrêté ou en panne, l'app marche comme avant : le bouton « 
 
 ### Installer les comptes
 
-1. Copiez [`deploy/accounts.env.example`](../deploy/accounts.env.example) à côté de `compose.yml`, sous le nom `accounts.env`.
-2. Remplissez l'adresse de l'app, puis le pseudo et le mot de passe de l'administrateur. Laissez le mot de passe entre apostrophes.
-3. Remplissez les valeurs de Discord, ou laissez-les vides : voir plus bas.
-4. Protégez ce fichier, qui contient des secrets :
+Toutes les commandes se lancent dans le dossier `deploy`.
+
+1. Copiez le fichier de configuration, et protégez-le, car il contient des secrets :
 
    ```sh
+   cp accounts.env.dist accounts.env
    chmod 600 accounts.env
    ```
 
-5. Ajoutez cette ligne au fichier `.env`, à côté de `compose.yml` :
+2. Dans `accounts.env`, écrivez le pseudo et le mot de passe de l'administrateur. Laissez le mot de passe entre apostrophes.
+3. Remplissez les valeurs de Discord, ou laissez-les vides : voir plus bas.
+4. Dans `.env`, ajoutez cette ligne :
 
    ```sh
    COMPOSE_PROFILES=accounts
    ```
 
-6. Vérifiez que le bloc `/api` est dans le `Caddyfile`, puis rechargez Caddy.
-7. Lancez le service :
+5. Lancez le service :
 
    ```sh
-   docker compose up -d
+   ./start.sh
    ```
 
-8. Ouvrez l'app, puis **Compte**, et connectez-vous.
-9. Retirez le mot de passe et le pseudo de l'administrateur de `accounts.env`. Ils ne servent qu'à créer le premier compte.
-10. Dans **Compte**, puis **Administration**, choisissez le nombre de places publiques. Il vaut 0 au départ : personne ne peut s'inscrire sans lien.
+6. Ouvrez l'app, puis **Compte**, et connectez-vous.
+7. Retirez le pseudo et le mot de passe de l'administrateur de `accounts.env`. Ils ne servent qu'à créer le premier compte.
+8. Dans **Compte**, puis **Administration**, choisissez le nombre de places publiques. Il vaut 0 au départ : personne ne peut s'inscrire sans lien.
+9. Vérifiez que l'app voit la vraie adresse des visiteurs. Cherchez votre adresse IP publique au début des dernières lignes :
+
+   ```sh
+   docker compose logs --tail 20 academy-web
+   ```
+
+Si l'étape 9 montre une adresse privée (`10.…`, `172.16.…` à `172.31.…`, `192.168.…`), n'ouvrez pas encore les inscriptions.
+Tous les visiteurs auraient alors la même adresse, et cinq mots de passe faux bloqueraient un pseudo pour tout le monde.
+Il faut d'abord que le reverse proxy reçoive l'adresse des visiteurs.
 
 Si le service ne démarre pas, son journal dit quelle valeur manque :
 
 ```sh
-docker compose logs accounts
+docker compose logs academy-accounts
 ```
 
-Seul le reverse proxy doit pouvoir joindre ce conteneur.
-Le service croit l'adresse IP que le proxy lui donne, et s'en sert pour limiter les essais de mot de passe.
-Le proxy doit donc remplacer l'en-tête `X-Forwarded-For` envoyé par le visiteur, et non le compléter.
-Caddy le fait de lui-même.
-Avec nginx, écrivez `proxy_set_header X-Forwarded-For $remote_addr;`.
+### Le chemin d'une requête
+
+Il n'y a qu'un nom de domaine.
+Le reverse proxy envoie tout au conteneur de l'app, et celui-ci passe les adresses en `/api` au service des comptes.
+Le service n'est pas sur le réseau `webproxy` : aucun autre conteneur du serveur ne peut lui parler.
+
+L'app ne lit l'adresse du visiteur que dans l'en-tête `X-Forwarded-For` d'un proxy qui vient d'un réseau privé.
+Une adresse inventée par le visiteur dans cet en-tête ne compte pas.
 
 ### Les trois façons de créer un compte
 
@@ -170,38 +195,54 @@ Un pilote qui perd le rôle garde son compte.
 
 ### Préparer Discord
 
-1. Ouvrez le [portail des développeurs de Discord](https://discord.com/developers/applications) et créez une application.
-2. Dans **OAuth2**, ajoutez cette adresse de retour, avec votre nom de domaine :
+Il faut une application Discord.
+Vous avez le choix entre une application pour l'app seule et celle d'un site que vous avez déjà.
+
+| | Nouvelle application (conseillée) | Application du site |
+|---|---|---|
+| Nom que le pilote voit chez Discord | Celui que vous choisissez | Celui du site |
+| Clé secrète | Propre à l'app | Partagée : changer la clé oblige à la changer aux deux endroits |
+| Travail | Créer l'application | Ajouter une adresse de retour |
+
+1. Ouvrez le [portail des développeurs de Discord](https://discord.com/developers/applications). Créez une application, ou ouvrez celle du site.
+2. Dans **OAuth2**, ajoutez cette adresse de retour, avec votre nom de domaine. Pour l'application du site, gardez les adresses déjà présentes : une application en accepte plusieurs.
 
    ```text
    https://academy.example.org/api/discord/callback
    ```
 
-3. Copiez **Client ID** dans `ACADEMY_DISCORD_CLIENT_ID`, et **Client Secret** dans `ACADEMY_DISCORD_CLIENT_SECRET`.
-4. Dans Discord, activez le mode développeur : **Paramètres**, puis **Avancés**.
-5. Faites un clic droit sur votre serveur, puis **Copier l'identifiant du serveur** : c'est `ACADEMY_DISCORD_GUILD_ID`.
-6. Dans les paramètres du serveur, copiez l'identifiant de chaque rôle qui donne une place : c'est `ACADEMY_DISCORD_ROLE_IDS`, avec des virgules entre eux.
-7. Relancez le service avec `docker compose up -d`.
+3. Copiez **Client ID** dans `ACADEMY_DISCORD_CLIENT_ID`.
+4. Mettez la clé secrète dans `ACADEMY_DISCORD_CLIENT_SECRET`. Pour l'application du site, reprenez la clé que le site emploie déjà. **N'en créez pas une nouvelle** : l'ancienne ne marcherait plus, et la connexion au site non plus.
+5. Dans Discord, activez le mode développeur : **Paramètres**, puis **Avancés**.
+6. Faites un clic droit sur votre serveur, puis **Copier l'identifiant du serveur** : c'est `ACADEMY_DISCORD_GUILD_ID`.
+7. Dans les paramètres du serveur, copiez l'identifiant de chaque rôle qui donne une place : c'est `ACADEMY_DISCORD_ROLE_IDS`, avec des virgules entre eux.
+8. Lancez `./start.sh` pour appliquer ces valeurs.
 
-L'application n'a pas besoin de bot, et n'a pas à rejoindre le serveur.
+L'app n'a pas besoin de bot.
 
 ### Sauvegarder les comptes
 
-Cette commande copie la base pendant que le service tourne :
-
 ```sh
-docker compose exec accounts python -c "import sqlite3; sqlite3.connect('/data/accounts.db').backup(sqlite3.connect('/data/copie.db'))"
-docker compose cp accounts:/data/copie.db ./comptes.db
+./backup.sh
 ```
 
-Gardez les copies quelques semaines au plus : elles contiennent les comptes que des pilotes ont supprimés depuis.
+La copie va dans le dossier `backups`, sans arrêter le service.
+`./update.sh` en fait une avant chaque mise à jour.
+Les copies de plus de 30 jours sont effacées, car elles contiennent les comptes que des pilotes ont supprimés depuis.
+
+Pour une sauvegarde chaque nuit, ajoutez cette ligne avec `crontab -e`, avec le vrai chemin du dossier :
+
+```text
+0 4 * * * /chemin/vers/veaf-academy-deploy/deploy/backup.sh > /dev/null
+```
 
 ### Remettre une sauvegarde
 
+Les comptes d'aujourd'hui sont remplacés par ceux de la copie.
+Faites d'abord un `./backup.sh` si vous voulez les garder.
+
 ```sh
-docker compose stop accounts
-docker compose run --rm --no-deps -T accounts sh -c "rm -f /data/accounts.db-wal /data/accounts.db-shm && cat > /data/accounts.db" < comptes.db
-docker compose up -d
+./restore.sh backups/accounts-20270115-040000.db
 ```
 
 ### Un mot de passe oublié
@@ -212,5 +253,5 @@ Il marche une seule fois, pendant 48 heures.
 Si vous avez perdu le mot de passe de l'administrateur, faites le lien depuis le serveur, avec votre pseudo :
 
 ```sh
-docker compose exec accounts python -m accounts.password_link "votre pseudo"
+docker compose exec academy-accounts python -m accounts.password_link "votre pseudo"
 ```

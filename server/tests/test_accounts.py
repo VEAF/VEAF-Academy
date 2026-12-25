@@ -7,8 +7,8 @@ import pytest
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
-from accounts import password_link, service
-from accounts.db import Base, Invite, Login, PasswordLink, User, engine, now
+from accounts import backup, password_link, service
+from accounts.db import Base, Invite, Login, PasswordLink, User, engine, make_engine, now
 from accounts.security import Limiter
 from accounts.web import COOKIE
 from tests.conftest import ADMIN, GOOD, SITE
@@ -315,6 +315,12 @@ def test_the_owner_of_the_server_makes_a_link_for_a_lost_password(browser, admin
     assert browser().post("/api/password", json={"token": token, "password": new}).json()["admin"]
     with pytest.raises(SystemExit):
         password_link.main("nobody")
+
+
+def test_the_copy_of_the_database_holds_the_last_change(pilot, tmp_path):
+    (tmp_path / "copy.db").write_bytes(backup.copy())
+    with make_engine(str(tmp_path / "copy.db")).connect() as db:
+        assert db.scalars(select(User.name)).all() == ["Chef", "Archer"]
 
 
 def test_the_addresses_are_forgotten_when_they_no_longer_count():

@@ -31,7 +31,7 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i)
 const TOP_DEG = 315
 const fastest = Math.max(...Object.values(aircraft.phases).map((x) => x.value.speedKt), ...(aircraft.flapLimits?.value ?? []).map((x) => x.maxKt))
 const maxKt = Math.ceil((fastest * 1.25) / 10) * 10
-const labelKt = maxKt > 160 ? 50 : 20
+const labelKt = maxKt > 320 ? 100 : maxKt > 160 ? 50 : 20
 const speedDeg = (kt: number) => (Math.min(kt, maxKt) / maxKt) * TOP_DEG
 const speedTicks = range(maxKt / 10 + 1).map((i) => tick(speedDeg(i * 10), (i * 10) % labelKt ? 41 : 37, 46))
 const speedLabels = range(Math.floor(maxKt / labelKt) + 1).map((i) => ({ text: String(i * labelKt), ...at(speedDeg(i * labelKt), 28) }))

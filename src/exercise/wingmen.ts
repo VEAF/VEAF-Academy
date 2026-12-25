@@ -8,9 +8,10 @@
 import type { EventName, OrderData } from '../data/schema'
 import { BRAKE_KT_S, flapLimit, heightFt, linedUp, step as fly, STEP_S, stallSpeed, TOUCHDOWN_M, type FlightState, type Orders } from '../sim/flight'
 import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from '../sim/geo'
+import { crosswindM } from './crosswind'
 import { baseTurnM, lastTurnM, reached } from './events'
 import { giveOrders, halfOfRunway, isComingBack, LINE_UP_KT, lineUpPath, queuePath, STAND_M, takeoffLine, taxiPath, wingSide } from './orders'
-import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
+import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, memberOf, phaseOf, places, sentence, theirsOf, type Scenario } from './scenario'
 import { legNow } from './turn'
 
 export type WingPhase =
@@ -317,7 +318,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       if (flight.t < w.breakT!) return { wingman: w }
       return { ...next('break', [{ do: 'break' }, { do: 'speed', phase: 'approach' }], { short: true, breakT: undefined }), says: wingCall(s, 'break', n) }
     case 'break':
-      return at('downwindJoined') ? next('downwind', [{ do: 'climb', abovePatternFt: 0 }]) : { wingman: w }
+      return at('downwindJoined') && !staysAbove(s, w) ? next('downwind', [{ do: 'climb', abovePatternFt: 0 }]) : { wingman: w }
     case 'downwind': {
       if (!w.short && orders.speedKt > phaseOf(s, 'approach').speedKt && at('slowDown')) return next('downwind', [{ do: 'speed', phase: 'approach' }])
       if (!orders.gearDown && at('flapSpeed')) return next('downwind', [{ do: 'configure', phase: 'approach' }])
@@ -390,6 +391,17 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       return { ...next('formation', [{ do: 'configure', phase: 'climb' }]), ...(n === s.wingmen + 1 && { says: flightCall(s, 'airborne') }) }
   }
 }
+/**
+ * In a fast flight, the last ones break well past the place where the others turn to the crosswind leg. They stay above whoever
+ * turns to the downwind leg, or waits there, and come down once they have left that place behind.
+ */
+function staysAbove(s: Scenario, { n, flight }: Wingman): boolean {
+  const place = crosswindM(theirsOf(s))
+  const breaksAt = (n - 1) * s.exercise.breakEveryS!.value * phaseOf(s, 'arrival').speedKt * KT_TO_MS
+  return breaksAt > place + PAST_M && inCircuit(s, flight).along > place - PAST_M
+}
+/** That far, on both sides of it. */
+const PAST_M = 800
 /** The one before has moved by that much, on its way out of the parking. */
 const LEAVES_M = 20
 const rolls = (orders: Orders, speedKt: number, lateral: Orders['lateral']): Orders => ({ ...orders, power: 'speed', speedKt, lateral })

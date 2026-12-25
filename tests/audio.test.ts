@@ -5,6 +5,7 @@ import { callsigns, exercises } from '../src/data'
 import { directions } from '../src/exercise/arrival'
 import { offeredAt } from '../src/exercise/direction'
 import { dueIntent, lineNow, lineOver, readyToTalk, reply, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
+import { choicesOf } from '../src/exercise/route'
 import { replyName, replySentences, rightReply } from '../src/exercise/slips'
 import { turnNow } from '../src/exercise/traffic'
 import { everyFlight, everyRunway, loadScenario, newFlight, startState, wingmenCounts } from '../src/exercise/scenario'
@@ -90,6 +91,21 @@ it('has the sound of every sentence really said in flight', () => {
   }
   expect([...said].filter(([, missing]) => missing.length)).toEqual([])
 }, 60_000)
+
+it.each(['tour-de-piste', 'tour-kobuleti'])('has the sound of every sentence really said with a tower: %s', (id) => {
+  for (const s of everyFlight(id)) for (const says of ['circuit', 'point', 'by']) for (const waits of [false, true]) {
+    let x = startLive({ ...s, waits })
+    while (x.phase === 'flying') {
+      if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive({ ...s, waits }, x)
+      else if (x.openSinceT !== undefined && !x.late) {
+        const line = lineNow(s, x)
+        x = speak({ ...s, waits }, x, x.lineIndex, rightMessage(s, line, choicesOf(line).find((c) => c.intent === says)?.intent ?? x.intent))
+      } else x = tickLive({ ...s, waits }, x)
+    }
+    const sounds = x.log.flatMap(({ who, text, parts }) => { const sound = parts ? soundOfLabels(s, parts) : soundOf(s, { who, text }); return 'parts' in sound ? sound.parts : [sound] })
+    expect(sounds.filter((line) => !wanted.has(soundFile(line, true))).map((line) => line.text)).toEqual([])
+  }
+})
 
 it('says runways and directions digit by digit, also at the start of a sentence', () => {
   const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)

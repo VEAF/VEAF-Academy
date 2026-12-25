@@ -466,8 +466,8 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
     session = { ...session, faults: [...session.faults, { kind: 'late', line: session.lineIndex, id: now.id, turn: turnNow(s, now.line, session.flight, session.detours), flight: session.flight, backToT }] }
   }
   if (now.call.repeats && !again) {
-    const line = lines.findLastIndex((x, i) => i < session.lineIndex && x.who === 'tower' && !leftOut(session, x))
-    return transmit({ ...goTo(session, session.lineIndex), asked: now.id }, { who: 'tower', text: s.interpolate(lines[line]!.line.who === 'tower' ? (lines[line]!.line as Extract<RadioLine, { who: 'tower' }>).text : ''), line, passed: true, t })
+    const said = session.log.findLast((x) => x.who === 'tower')
+    if (said) return transmit({ ...goTo(session, session.lineIndex), asked: now.id }, { ...said, t })
   }
   return overHere ? { ...session, phase: 'finished' } : session
 }

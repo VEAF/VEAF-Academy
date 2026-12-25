@@ -886,7 +886,10 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 
 - Les avions roulent l'un derrière l'autre, puis attendent à 45° avant le point d'attente, à 26 m l'un de l'autre.
 - Sur la piste, ils se placent de chaque côté de l'axe, à 45 m l'un derrière l'autre.
-- La patrouille ne s'aligne pas quand quelqu'un est en base ou en finale. Les autres attendent que le dernier ailier soit parti.
+- La patrouille ne s'aligne pas quand quelqu'un est en base ou en finale.
+- Un autre avion arrive en fin de vent arrière pendant que la patrouille est sur la piste. Il fait un 360 si elle n'a pas encore annoncé son décollage.
+- Une fois le décollage annoncé, il compare deux moments : l'envol du dernier ailier, et sa propre arrivée en finale. Il continue en base si le dernier est en l'air avant. Il passe alors le seuil 50 secondes au moins après le dernier envol. Cette marge est à valider.
+- Derrière un avion seul qui décolle, personne n'attend : ni les autres avions, ni l'élève.
 - Les 5 secondes viennent de la VEAF. Les 26 m, les 45 m et les délais des messages sont des choix de l'app, à valider.
 
 **Ce que le simulateur mesure**, avec 5 et 15 kt de vent, sur les deux pistes.

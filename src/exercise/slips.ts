@@ -284,8 +284,9 @@ function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
 const LONG_CLIMB_M = 4 * NM_TO_M
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. */
-export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
-  const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route)
+export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route; onAir?: Transmission }>(s: Scenario, state: T, flight: FlightState, knows: boolean): T {
+  const takesOff = s.exercise.steps[state.route.at(-1)!]!.options.some((x) => x.correct && x.orders.some((y) => y.do === 'takeoff'))
+  const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route, takesOff && state.onAir?.who === 'pilot' && state.onAir.passed)
   if (way) {
     const { detour, says } = way
     return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }

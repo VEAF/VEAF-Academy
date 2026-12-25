@@ -5,7 +5,9 @@ import { labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak,
 import { cardNow, cardOfStep } from '../src/exercise/lesson'
 import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
+import { blocker } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
+import { legNow } from '../src/exercise/turn'
 import { isGathered, wingCallsign, type Wingman } from '../src/exercise/wingmen'
 import { warnings, type FlightState } from '../src/sim/flight'
 import { inside } from '../src/sim/geo'
@@ -173,8 +175,48 @@ describe('a flight that takes off, and the others', () => {
       expect(end.faults).toEqual([])
       waited += end.detours.filter((x) => x.path === 'delay').length
     }
-    expect(waited).toBeGreaterThan(0)
+    // Two aircraft are soon gone: nobody may have to wait.
+    if (wingmen === 3) expect(waited).toBeGreaterThan(0)
     expect(forNothing).toBe(0)
+  })
+})
+
+describe('the base leg behind a take-off that is announced', () => {
+  const ninja = (call: number, s: number) => [{ callsign: callsignOf({ name: 'Ninja' }), before: { call, s } }]
+  it.each([['07', 1], ['07', 3], ['25', 1], ['25', 3]] as const)('runway %s, %i wingmen: nobody waits for a runway that is free in time, and nobody is on the final before that', (runway, wingmen) => {
+    let behind = 0
+    for (let call = 0; call < 3; call++) for (const before of [5, 25, 45, 65, 85, 105, 125, 145]) {
+      const s = flight(runway, { wingmen, others: ninja(call, before) })
+      let waits: number | undefined
+      let turned = false
+      let was: string | undefined
+      flyLive(s, (x) => {
+        const said = x.log.some((l) => l.who === 'pilot' && l.passed && l.text.includes('aligné'))
+        const rolling = all(x).some((a) => a.onGround)
+        const [other] = othersAt(s, x.flight.t, x.detours)
+        const leg = legNow(s, other!.flight)
+        if (said && rolling && leg === 'base' && was === 'downwind') turned = true
+        if (turned && rolling) expect(leg).not.toBe('final')
+        if (!said || !rolling) return void (was = leg)
+        // It has just begun a 360: the last aircraft was not going to fly in time.
+        if (x.detours.at(-1)?.path === 'delay' && x.detours.at(-1)!.t === x.flight.t && x.detours.at(-1)!.before?.leg === 'base') waits = x.flight.t
+        was = leg
+      })
+      if (turned) behind++
+      if (waits !== undefined) expect(turned).toBe(false)
+    }
+    expect(behind).toBeGreaterThan(0)
+  })
+
+  it('is right for the pilot too: an aircraft that takes off keeps nobody from the base leg', () => {
+    const s = loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: ninja(0, 5) })
+    const t = Array.from({ length: 400 }, (_, i) => i).find((x) => othersAt(s, x)[0]!.flight.onGround)!
+    const { x, y, deg } = s.world.runway
+    const rad = (deg * Math.PI) / 180
+    const [along, right] = [-1500, s.circuitSign * s.spacingM]
+    const pilot: FlightState = { ...startState(s), t, x: x + along * Math.sin(rad) + right * Math.cos(rad), y: y + along * Math.cos(rad) - right * Math.sin(rad), headingDeg: (deg + 180) % 360, altitudeFt: s.patternAltitudeFt, speedKt: 180, onGround: false }
+    expect(legNow(s, pilot)).toBe('downwind')
+    expect(blocker(s, 'base', pilot, startLive(s).orders)).toBeUndefined()
   })
 })
 

@@ -4,17 +4,17 @@
  * Helicopters do not count, nor does an aircraft that waits on the ground.
  */
 import type { ExerciseStep, Zone } from '../data/schema'
-import { groundVelocity, isTurning, STEP_S, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { groundVelocity, isTurning, step as fly, STEP_S, TOUCHDOWN_M, turnRadius, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, inside, KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
 import { lastTurnM, lead, reached, TIGHT_ROOM_M } from './events'
-import { isComingBack, TURN_ROOM } from './orders'
+import { giveOrders, isComingBack, TURN_ROOM } from './orders'
 import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, type Scenario } from './scenario'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
 import type { Route } from './route'
-import type { Wingman } from './wingmen'
+import { flyWing, type Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
 export type Where = 'upwind' | 'crosswind' | 'downwind' | 'base' | 'final' | 'runway'
@@ -228,9 +228,30 @@ function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boole
   return (toGo(s, flight) ?? 0) / speedOf(flight) > BASE_S + LEAVING_S
 }
 
-/** From its last turn, the runway belongs to a flight until its leader says that it is free. At the departure, until the last one flies. */
-function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): boolean {
-  if (isDeparting(s)) return takesRunway(s, leader, orders) && [leader, ...wing.map((x) => x.flight)].some((x) => x.onGround)
+/** What a flight that takes off has just said, before it rolls. */
+const SAYS_S = 5
+
+/** A flight has said that it takes off: is its last aircraft off the ground before another one, about to turn to its base leg, is on the final? */
+function goneInTime(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[]): boolean {
+  const rolls = leader.t + (orders.power === 'takeoff' ? 0 : SAYS_S)
+  for (const until = leader.t + BASE_S + LEAVING_S; leader.t <= until; ) {
+    if (!leader.onGround && wing.every((x) => !x.flight.onGround)) return true
+    if (orders.power !== 'takeoff' && leader.t >= rolls) orders = giveOrders(s, leader, orders, [{ do: 'takeoff' }])
+    leader = fly(leader, orders, s.world)
+    wing = flyWing(s, wing, { flight: leader, orders }).wing
+  }
+  return false
+}
+
+/**
+ * From its last turn, the runway belongs to a flight until its leader says that it is free. At the departure, until the last one
+ * flies, or is about to: once the leader has `announced` the take-off, who comes behind knows when.
+ */
+function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route, announced: boolean): boolean {
+  if (isDeparting(s)) {
+    if (!takesRunway(s, leader, orders) || [leader, ...wing.map((x) => x.flight)].every((x) => !x.onGround)) return false
+    return !(announced || orders.power === 'takeoff') || !goneInTime(s, leader, orders, wing)
+  }
   if (!wing.length || saidClear(s, route)) return false
   const where = leader.onGround ? 'runway' : whereIs(s, leader)
   return where === 'base' || where === 'final' || where === 'runway' || wing.some((x) => x.lands)
@@ -259,8 +280,9 @@ const isComing = (s: Scenario, pilot: FlightState, orders: Orders): boolean =>
 /**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
  * circuit, and looks again. Who is on a leg never waits for who is behind, so nobody waits for ever.
+ * `announced`: the pilot is saying that they take off.
  */
-export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = []): { detour: Detour; says?: string } | undefined {
+export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = [], announced = false): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
   const first = goesFirst(s, pilot, orders, wing, route)
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {
@@ -277,7 +299,7 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
     }
     if (!before) continue
     const { leg, from } = before
-    if (first || pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x)) || (leg === 'base' && holdsRunway(s, pilot, orders, wing, route))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
+    if (first || pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x)) || (leg === 'base' && holdsRunway(s, pilot, orders, wing, route, announced))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }
   }
   return undefined

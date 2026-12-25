@@ -37,7 +37,7 @@ describe('a departure with the tower', () => {
       expect(warnings(f, s.world.performance)).toEqual([])
       if (inside(s.zone!.corners, f)) expect(f.altitudeFt).toBeLessThan(1510)
     })
-        expect(x.phase).toBe('finished')
+    expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
     expect(stepsOf(s, x).at(-1)).toBe('to-exit')
     expect(x.log.at(-1)!.text).toBe('Je quitte la fréquence, Archer.')

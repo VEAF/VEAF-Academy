@@ -1,6 +1,6 @@
 {
   "title": "Kutaisi avec la tour",
-  "summary": "Kutaisi, en A-10C, seul. La tour vous répond et vous autorise. Du parking : tour de piste (13 minutes en temps réel) ou sortie de zone. En arrivée : du premier appel au parking.",
+  "summary": "Kutaisi, en A-10C, seul. La tour vous répond et vous autorise. Du parking : tour de piste (environ 12 minutes en temps réel) ou sortie de zone. En arrivée : du premier appel au parking.",
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, seul autour de {airfield}. Au parking, vous choisissez dans votre demande de roulage : un tour de piste, ou une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
     "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",

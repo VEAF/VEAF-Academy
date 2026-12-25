@@ -556,7 +556,7 @@ Ces choix restent à valider.
 - **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, puis il descend. Par UMZEL, il longe d'abord la zone par l'extérieur.
 - **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle au milieu du tour.
 - **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Chaque point mène à la piste de la carte VAC : l'avion longe donc la zone avant d'entrer en vent arrière.
-- **Mesuré** sur 578 vols simulés, avec un message oublié à chaque endroit possible : tous finissent.
+- **Mesuré** sur 546 vols simulés, avec un message oublié à chaque endroit possible : tous finissent.
 
 | Vol sans faute | Durée |
 |---|---|

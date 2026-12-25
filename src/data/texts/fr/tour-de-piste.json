@@ -892,7 +892,7 @@
       "options": {
         "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
-        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "Dans la zone, un avion en vol à vue reste à {transit} ft au plus. Gardez votre altitude." }
+        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
       "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Ralentir avant le point est un choix fait pour l'exercice." },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",
@@ -975,7 +975,7 @@
       "options": {
         "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
-        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "Dans la zone, un avion en vol à vue reste à {transit} ft au plus. Gardez votre altitude." }
+        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
       "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Ralentir avant le point est un choix fait pour l'exercice." },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",

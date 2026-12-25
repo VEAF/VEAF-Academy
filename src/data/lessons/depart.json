@@ -124,9 +124,10 @@
       "mark": "aircraft",
       "gist": "Vous gardez l'axe, et vous quittez le circuit tout droit.",
       "doing": "Vous accélérez vers {arrival.speed} kt, et vous montez à {transit} ft MSL au plus.",
-      "why": "La carte limite les départs à {transit} ft MSL. Tout droit, vous ne gênez pas ceux qui restent dans le circuit.",
+      "why": "À {airfield}, {transitBy} limite les départs à {transit} ft MSL. Tout droit, vous ne gênez pas ceux qui restent dans le circuit.",
+      "note": "Ailleurs, la limite peut être différente. Sans carte ou sans précision, c'est 3 000 ft.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Altitude : carte VAC de Kobuleti dans DCS. Vitesse : VEAF."
+        "toValidate": "Texte à relire par la VEAF. Altitude : carte VAC de Kobuleti dans DCS. Vitesse : VEAF. Les 3 000 ft par défaut : règle donnée par la VEAF, sans document publié."
       }
     },
     {

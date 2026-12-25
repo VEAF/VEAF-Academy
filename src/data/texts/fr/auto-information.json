@@ -759,7 +759,7 @@
       "situation": "Vous avez annoncé que vous quittez le circuit. Vous montez dans l'axe à {climb.speed} kt.",
       "question": "Que faites-vous ?",
       "options": {
-        "straight": { "text": "Je garde l'axe, j'accélère vers {arrival.speed} kt et je monte à {transit} ft.", "explain": "Exact. Vous sortez du circuit tout droit, sans gêner ceux qui y restent. La carte VAC limite les arrivées et les départs à {transit} ft MSL." },
+        "straight": { "text": "Je garde l'axe, j'accélère vers {arrival.speed} kt et je monte à {transit} ft.", "explain": "Exact. Vous sortez du circuit tout droit, sans gêner ceux qui y restent. À {airfield}, {transitBy} limite les arrivées et les départs à {transit} ft MSL." },
         "crosswind": {
           "text": "Je vire en vent traversier, puis je sortirai par le vent arrière.",
           "explain": "Vous avez dit que vous partiez, et vous restez dans le circuit. Les autres ne vous attendent plus là."
@@ -806,7 +806,7 @@
       "options": {
         "straight": {
           "text": "Je monte à {transit} ft au plus, j'accélère vers {arrival.speed} kt, et j'annonce mon point de sortie.",
-          "explain": "Exact. Le point dépend de la piste en service. La carte VAC limite les arrivées et les départs à {transit} ft MSL."
+          "explain": "Exact. Le point dépend de la piste en service. À {airfield}, {transitBy} limite les arrivées et les départs à {transit} ft MSL."
         },
         "crosswind": {
           "text": "Je vire en vent traversier, puis je sortirai par le vent arrière.",
@@ -1047,7 +1047,7 @@
       "options": {
         "by-the-point": {
           "text": "Je vais au point en contournant la zone, à {transit} ft au plus. J'annoncerai là-bas comment je m'intègre.",
-          "explain": "Exact. La carte VAC limite les arrivées à {transit} ft MSL. Vous ralentirez au point, à {downwind.speed} kt, pour avoir le temps de vous placer."
+          "explain": "Exact. À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Vous ralentirez au point, à {downwind.speed} kt, pour avoir le temps de vous placer."
         },
         "direct": { "text": "Je vais droit vers le terrain : c'est plus court.", "explain": "Vous entrez dans la zone ailleurs qu'au point annoncé. Les autres vous cherchent au mauvais endroit." },
         "low": { "text": "Je descends tout de suite pour arriver au ras du sol.", "explain": "Vous serez plus difficile à voir, et vous perdez l'altitude dont vous aurez besoin pour rejoindre le circuit." }
@@ -1571,7 +1571,7 @@
       "situation": "Vous avez annoncé l'initial {runway} pour un break main {side}.",
       "question": "Comment rejoignez-vous l'initial ?",
       "options": {
-        "line-up": { "text": "Je rejoins l'axe de la piste loin du seuil. J'entre dans la zone à {transit} ft au plus, et je passe l'initial à {initial} ft et {arrival.speed} kt, train et volets rentrés.", "explain": "Exact. Vous descendez aux abords de la zone, pas avant. L'initial est plus haut que le circuit : vous rejoindrez {pattern} ft après le break." },
+        "line-up": { "text": "Je rejoins l'axe de la piste loin du seuil. J'entre dans la zone à {transit} ft au plus, et je passe l'initial à {initial} ft et {arrival.speed} kt, train et volets rentrés.", "explain": "Exact. Vous descendez aux abords de la zone, pas avant. À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. L'initial est plus haut que le circuit : vous rejoindrez {pattern} ft après le break." },
         "flaps-first": { "text": "Je sors déjà les volets pour me préparer.", "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. On sort tout après le break." },
         "to-downwind": { "text": "Je vais vers le début de vent arrière.", "explain": "C'est l'entrée normale du circuit, pas celle d'un break. Vous aviez annoncé l'initial." }
       },

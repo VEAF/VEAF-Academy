@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, at, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, TIGHT_DEG, waitingTurn, wayAway, wayTo, wideTurn, wideTurnFt } from './arrival'
+import { aboveCircuitFt, at, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, TIGHT_DEG, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnFt } from './arrival'
 import { reached } from './events'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
 
@@ -260,9 +260,20 @@ function settles(s: Scenario, state: FlightState, orders: Orders, most = Infinit
 /** Nobody takes longer to get to the base leg or to the final. */
 const JOIN_S = 900
 /** The second when this way brings the aircraft there. */
-function joinTime(s: Scenario, state: FlightState, orders: Orders, event: 'baseEntry' | 'longFinal'): number {
-  for (let now = state; now.t < state.t + JOIN_S; now = fly(now, orders, s.world)) if (reached(s, now, orders, event)) return now.t
-  throw new Error(`This way never gets there: ${event}`)
+function joinTime(s: Scenario, state: FlightState, orders: Orders, event: 'baseEntry' | 'longFinal', most = state.t + JOIN_S): number | undefined {
+  for (let now = state; now.t < most; now = fly(now, orders, s.world)) if (reached(s, now, orders, event)) return now.t
+  return undefined
+}
+
+/** The way that gets there first, with its time. The flight itself says it: some of them would make the aircraft turn around. */
+function soonest(s: Scenario, state: FlightState, orders: Orders, ways: Way[], event: 'baseEntry' | 'longFinal'): Way {
+  let best: Way | undefined
+  for (const way of ways) {
+    const arriveT = joinTime(s, state, { ...orders, lateral: way }, event, best?.arriveT)
+    if (arriveT !== undefined) best = { ...way, arriveT }
+  }
+  if (!best) throw new Error(`No way gets there: ${event}`)
+  return best
 }
 
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
@@ -316,8 +327,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       // It may come from a tight circle, out of the zone.
       if (s.gate) return { ...before, bankDeg: undefined, lateral: { mode: 'path', points } }
       if (order.timed && (order.place === 'base' || order.place === 'final')) {
-        const orders: Orders = { ...before, lateral: { ...onFinal, mode: 'path', points } }
-        return { ...before, lateral: { ...onFinal, mode: 'path', points, arriveT: joinTime(s, state, orders, order.place === 'base' ? 'baseEntry' : 'longFinal') } }
+        const ways = order.place === 'final' && !onFinal ? waysToFinal(s, state) : [points]
+        return { ...before, lateral: soonest(s, state, before, ways.map((x): Way => ({ ...onFinal, mode: 'path', points: x })), order.place === 'base' ? 'baseEntry' : 'longFinal') }
       }
       return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: order.descentFpm ? initialTimeByZone(s, state, points, order.descentFpm) : initialTime(s, state, points), descentFpm: order.descentFpm }) } }
     }

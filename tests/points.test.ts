@@ -70,6 +70,41 @@ const EXITS = { '07': ['North-East', 'East'], '25': ['Black Sea', 'South'] }
 const SAID: Record<string, string> = { 'Black Sea': 'Black Sea', 'North-East': 'Nord-Est', East: 'Est', South: 'Sud' }
 const RUNWAYS = ['07', '25'] as const
 
+describe('from above the airfield to a direct final', () => {
+  const flights = (['07', '25'] as const).flatMap((runway) => directions.flatMap((from) => [-40, 0, 30].flatMap((off) => [5, 15].map((kt) => ({ runway, from, off, kt })))))
+  /** Longer than that, the aircraft turns around somewhere. */
+  const MOST_S = 600
+  it.each(['07', '25'] as const)('runway %s: never flies around in circles, step by step and in real time', (runway) => {
+    for (const { from, off, kt } of flights.filter((x) => x.runway === runway)) {
+      const { deg } = runwayDirections(field).find((x) => x.name === runway)!
+      const conditions = { wind: { fromDeg: (Math.round(deg) + off + 360) % 360, kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }
+      const s = loadScenario(ID, conditions, { start: 'arrival', weatherKnown: false, others: nobody, points: true, from })
+      const plan = { 'to-point': 'overhead', overhead: 'final' }
+      const times: number[] = []
+      const see = (x: LiveSession | steps.Session) => {
+        if (idOf(s, x) === 'join-final') times[0] ??= x.flight.t
+        if (idOf(s, x) === 'short-final') times[1] ??= x.flight.t
+      }
+      const lasted = () => {
+        const [from = 0, to = Infinity] = times.splice(0)
+        return to - from
+      }
+      const check = (how: string) => expect(lasted(), `${how}, ${from}, ${off}, ${kt}`).toBeLessThan(MOST_S)
+      flyLive(s, plan, see)
+      check('live')
+      let x = steps.startSession(s)
+      while (x.phase !== 'finished') {
+        see(x)
+        if (x.phase === 'decision') x = steps.chooseAction(s, x, s.exercise.steps[x.route[x.stepIndex]!]!.options.find((o) => o.correct)!.id)
+        else if (x.phase === 'radio') x = steps.messagePassed(s, x, ({ ...LAND, ...plan } as Plan)[idOf(s, x)])
+        else if (x.phase === 'radioDone') x = steps.leaveRadio(s, x)
+        else x = steps.skipAhead(s, x)
+      }
+      check('step by step')
+    }
+  })
+})
+
 describe('an arrival by the reporting points', () => {
   const ways = RUNWAYS.flatMap((runway) => ENTRIES[runway].flatMap((point) => directions.map((from) => [runway, point, from] as const)))
   it.each(ways)('runway %s by %s, from the %s: around the zone, then above the point, never too high', (runway, point, from) => {

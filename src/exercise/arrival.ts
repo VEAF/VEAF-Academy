@@ -383,6 +383,17 @@ function wayAround(s: Scenario, state: FlightState): Point[] {
   return [{ x: state.x, y: state.y }, at(s, far, 0), at(s, far, AROUND_M), at(s, -BACK_M, AROUND_M), at(s, -BACK_M, 0), at(s, -LINE_END_M, 0)]
 }
 
+/**
+ * From above the airfield to the final, on each side: further out than the circuit on its side, closer on the other one, where
+ * nobody flies. From elsewhere, the usual way.
+ */
+export function waysToFinal(s: Scenario, state: FlightState): Point[][] {
+  const { along, out } = inCircuit(s, state)
+  const wide = s.spacingM + OUTSIDE_M
+  if (Math.abs(out) >= OUTSIDE_M || Math.abs(along) >= OUTSIDE_M) return [wayTo(s, state, 'final')]
+  return [wide, -OUTSIDE_M].map((aside) => [{ x: state.x, y: state.y }, at(s, 0, aside), at(s, -LINE_UP_M + 3000, aside), at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)])
+}
+
 function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initialAgain'>, named?: string): Point[] {
   const { along, out } = inCircuit(s, state)
   const here = { x: state.x, y: state.y }

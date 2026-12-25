@@ -110,9 +110,18 @@ it.each(['tour-de-piste', 'tour-kobuleti'])('has the sound of every sentence rea
 it('says runways and directions digit by digit, also at the start of a sentence', () => {
   const spoken = allSpokenLines(loadScenario('tour-de-piste')).map((line) => line.spoken)
   expect(spoken).toContain("Piste zéro sept, j'atterris.")
-  expect(spoken).toEqual(expect.arrayContaining(['Piste zéro sept, autorisé atterrissage.', 'Vent zéro sept zéro degrés.', '8 nœuds.']))
+  expect(spoken).toEqual(expect.arrayContaining(['Piste zéro sept, autorisé atterrissage.', 'Vent zéro sept zéro degrés.', 'huit nœuds.']))
   expect(spoken.filter((text) => /piste \d/i.test(text))).toEqual([])
   expect(spoken).toContain('mille cent cinquante pieds.')
+})
+
+it('writes QNH for the voice in every exercise, and leaves the words on screen', () => {
+  for (const id of ['tour-de-piste', 'tour-kobuleti']) {
+    const lines = everyRunway(id).flatMap(allSpokenLines)
+    expect(lines.filter((line) => line.text.includes('QNH')).map((line) => line.spoken)).not.toHaveLength(0)
+    expect(lines.filter((line) => line.text.includes('QNH') && !line.spoken.includes('cu èn hache'))).toEqual([])
+    expect(lines.filter((line) => /QNH|\d nœuds/.test(line.spoken))).toEqual([])
+  }
 })
 
 it('has every announcement of both runways, written for the voice', () => {

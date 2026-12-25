@@ -34,6 +34,7 @@ export const PART = { margin: 0.2, gap: 0.12 }
 export const CLICKS = { press: 'ptt-press-radio.mp3', release: 'ptt-release-radio.mp3' }
 
 const digits = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
+const upToFifteen = [...digits, 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze']
 const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)]).join(' ')
 
 /** Runways and directions are said digit by digit, except the runways with another use in `known`. */
@@ -41,11 +42,16 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
   text
     .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? digitByDigit(x))
     .replace(/\d{3}(?= degrés)/g, digitByDigit)
+    // « 8 nœuds » is a sound of its own: at the start of one, the voice reads a number in figures badly.
+    .replace(/\b\d+(?= nœuds)/g, (n) => upToFifteen[Number(n)] ?? n)
     // « à 4 minutes »
     .replace(/\b(\d+) (?=minutes?\b)/g, (_, n: string) => `${n === '1' ? 'une' : (digits[Number(n)] ?? 'dix')} `)
     // « 1 100 ft »
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
+
+/** For every exercise and every voice. With « enne », or « QNH » as it is, the voice often says « ande » or « éne ». */
+const SAID_EVERYWHERE = { QNH: 'cu èn hache' }
 
 /** The words of a role, written for the voice. */
 function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
@@ -57,6 +63,7 @@ function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLi
     ...(callsign !== 'chosen' && { [callsign.value.short]: callsign.value.spoken }),
     ...(type && { [type.short]: type.spoken }),
     [station]: stationSpoken,
+    ...SAID_EVERYWHERE,
     ...s.exercise.spoken,
   }).reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
   return { who, text, spoken: spell(said, [s.runway, s.otherRunway], s.airfield.runwaysSpoken?.value) }

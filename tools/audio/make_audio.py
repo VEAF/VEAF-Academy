@@ -32,20 +32,35 @@ OUTPUT = ROOT / "public" / "audio"
 GATEWAY = "srs-gateway @ git+https://github.com/VEAF/VEAF-SRS-Gateway@7a1981f03d9dd8bffdf46f3ddeedb32d9923d015"
 # Licences: public/audio/LICENSE.md. A line that comes out wrong? Give it another seed here, by name.
 SEEDS = {
-    # « 8 nœuds » was not clear through the radio effect.
-    "bc259bfbbf6a2ad1": 3,
-    "7c0d576c5ecff92a": 3,
-    # « 1060 pieds »: the voice said 160.
-    "58bdca8c1f447d7a": 2,
-    # « break main gauche »: a phoneme recogniser did not hear the French « main », or not « cinq ».
-    "08555607b0124215": 5,
+    # « break main gauche »: a phoneme recogniser did not hear « cinq ».
     "4296d39dfbc94d23": 4,
-    "61355d70985a31ce": 2,
     # « Archer » said by the tower: the recogniser heard « aqchar ».
     "df098ea7315d3459": 4,
-    # « QNH » in the read-back, and « zéro sept zéro » in the weather: the clearest of several.
-    "32d5b886a9357694": 3,
-    "723081c96c7ee92f": 5,
+    # « run up »: not « raïne op ».
+    "a302b1892cd806ff": 3,
+    "f8de39a079d038f6": 3,
+    "7237b0dffa6e11fd": 3,
+    # « vent 050 degrés » and « 250 »: the zero after « cinq » was often heard as « mille ».
+    "51573dccadd976ae": 7,
+    "b5acc59b4ebd8e5d": 2,
+    "8fb44fa786e5818d": 5,
+    "f22b225a6e1575e0": 2,
+    # The speed of the wind, a very short sound.
+    "056d2cbb2880eb6d": 2,
+    "0f72ef483505d68a": 2,
+    "2d8b050cc76218e2": 2,
+    "5aa891a154d7bbdf": 2,
+    "622e304dcc7a4feb": 2,
+    "aa84cf8485255a4e": 2,
+    "bcc3c50e83e00654": 2,
+    "eb58fa0dfb09c433": 2,
+    "aefcf3166bf7a664": 3,
+    # « main », « ZINDE » and « vingt-cinq »: the clearest of several.
+    "3426fdafbc215245": 4,
+    "adf317580b331d9a": 3,
+    "0c383ae4dc25f4ae": 3,
+    "3bc19122065c8530": 3,
+    "3f0ec4339d753295": 7,
 }
 QWEN = [
     "--index", "https://download.pytorch.org/whl/cu128", "--index-strategy", "unsafe-best-match",

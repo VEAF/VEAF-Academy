@@ -76,6 +76,7 @@ L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/V
 Donc :
 
 - les phrases sont préparées d'avance : la voix de synthèse, puis l'effet de la passerelle, qui sert d'outil. Son code n'entre pas dans l'app ;
+- les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cu èn hache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken` ;
 - les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
 - chaque phrase existe aussi sans effet, pour qui la comprend mal.
 

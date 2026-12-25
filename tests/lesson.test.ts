@@ -34,10 +34,10 @@ it('the list goes from the first lesson of a beginner to the flights of four', (
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
     ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'arrivee-tour'],
-    ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'],
+    ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'], ['flight', 'depart-patrouille-tour'],
   ])
   expect(all.map((x) => x.order)).toEqual(all.map((_, i) => i + 1))
-  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower' || x.id === 'break-tour'))
+  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower' || x.id === 'break-tour' || x.id === 'depart-patrouille-tour'))
 })
 
 describe('each message of the pilot has its card', () => {

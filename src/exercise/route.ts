@@ -37,7 +37,7 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
 }
 
 /** Where the exercise begins. */
-export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : 0)
+export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : indexOf(s, s.exercise.steps[0]!.id))
 
 /** Has the pilot seen the windsock? */
 export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
@@ -133,8 +133,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }
   visit(first)
-  // A flight only comes to land there, for now.
-  if (!only && !wingmen) visit(steps[0]!.id)
+  if (!only) visit(steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }
 

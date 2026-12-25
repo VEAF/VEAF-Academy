@@ -77,6 +77,32 @@ describe('a flight comes for a break with the tower', () => {
   })
 })
 
+describe('a flight takes off with the tower', () => {
+  it.each([['a10c', 3, false], ['f14', 1, true], ['f16c', 3, false], ['fa18c', 1, false], ['m2000c', 3, false]] as const)('%s, %i wingmen, together: %s', (plane, wingmen, together) => {
+    const s = flight('07', { start: 'parking', gate: 'OQIZO', wingmen, together }, plane)
+    const x = flyCase(s, {}, (now) => {
+      for (const { flight: f } of [now, ...now.wing]) {
+        expect(warnings(f, s.world.performance)).toEqual([])
+        // A climb that ends goes 50 ft above, as for a pilot alone; a wingman that joins up, 100 ft.
+        expect(f.altitudeFt).toBeLessThan(f === now.flight ? 1560 : 1610)
+      }
+    })
+    expect(x).toMatchObject({ phase: 'finished', faults: [] })
+    const last = wingmen + 1
+    const words = said(x)
+    const order = ["Archer, alignez-vous et attendez piste 07.", "On s'aligne et on attend piste 07, Archer.", `${last}, aligné.`, 'Kutaisi Tour, Archer, prêt au départ.', 'Archer, piste 07, autorisé décollage, vent 090 degrés 10 nœuds.', 'Piste 07, on décolle, Archer.', `${last}, airborne.`, 'Kutaisi Tour, Archer, airborne.', 'Archer, rappelez OQIZO.']
+    expect(words.filter((t) => order.includes(t))).toEqual(order)
+  })
+  it.each([['lead-holding-point:1', 'lead-line-up'], ['lead-ready:1', 'lead-take-off']])('stops without a clearance: %s is never said', (id, step) => {
+    const s = flight('07', { start: 'parking', gate: 'OQIZO', wingmen: 3 })
+    const x = fly(s, { [id]: Infinity })
+    expect(x.phase).toBe('stopped')
+    expect(stepsOf(s, x)).not.toContain(step)
+    // Nobody has moved.
+    for (const { flight: f } of [x, ...x.wing]) expect(f).toMatchObject({ onGround: true, speedKt: 0 })
+  })
+})
+
 describe('two aircraft may land without a break', () => {
   it.each(['a10c', 'f14', 'f16c', 'fa18c', 'm2000c'])('%s: in the circuit of a pilot alone, then together on the runway', (plane) => {
     const s = flight('07', { from: 'north', wingmen: 1 }, plane)

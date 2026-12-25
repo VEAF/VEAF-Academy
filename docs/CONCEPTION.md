@@ -626,10 +626,29 @@ Ces choix restent à valider.
 
 À Kutaisi, le pilote peut mener deux ou quatre avions à l'arrivée, pour un break.
 À deux, il peut aussi demander « un atterrissage » : les deux avions restent ensemble, avec les messages d'un avion seul, en « on ». À quatre, il faut un break.
+Il peut aussi mener deux ou quatre avions au départ, du parking à la sortie de la zone.
 Les décisions viennent de la VEAF.
 Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 
-**Qui parle, et sur quelle fréquence.**
+**Au départ : qui parle, et sur quelle fréquence.**
+
+| Quand | Fréquence | Ce qui se dit |
+|---|---|---|
+| Au parking | tour | « Archer, quatre A-10 au parking, pour une sortie par OQIZO, demande roulage. » |
+| Au point d'attente | tour | « Kutaisi Tour, Archer, point d'attente piste 07. » La tour donne la sortie et l'altitude maximale |
+| Ensuite | tour | « Archer, alignez-vous et attendez piste 07. » |
+| Sur la piste | patrouille | le dernier : « 4, aligné. », puis le run-up des jets |
+| Tout le monde est prêt | tour | « Kutaisi Tour, Archer, prêt au départ. » |
+| Décollage | tour | « Archer, piste 07, autorisé décollage, vent… » / « Piste 07, on décolle, Archer. » |
+| Le dernier a décollé | patrouille, puis tour | « 4, airborne. », puis « Kutaisi Tour, Archer, airborne. » |
+| Au point de sortie | tour | comme un avion seul, en « on » |
+
+- **L'alignement vient avant l'autorisation de décoller** : une patrouille de quatre reste 85 à 89 secondes sur la piste, entre les deux.
+- **Sans autorisation**, l'exercice s'arrête et personne ne bouge.
+- **Une patrouille ne fait pas de tour de piste** avec la tour : au départ, elle demande toujours une sortie.
+- **La leçon** « Le départ en patrouille avec la tour » a une fiche pour chaque message nouveau.
+
+**À l'arrivée : qui parle, et sur quelle fréquence.**
 
 | Quand | Fréquence | Ce qui se dit |
 |---|---|---|

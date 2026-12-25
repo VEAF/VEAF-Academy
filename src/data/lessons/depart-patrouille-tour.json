@@ -1,0 +1,170 @@
+{
+  "id": "depart-patrouille-tour",
+  "order": 11,
+  "group": "flight",
+  "exercise": "tour-de-piste",
+  "title": "Le départ en patrouille avec la tour",
+  "summary": "À {airfield}, vous menez quatre {aircraft}. La tour vous fait d'abord aligner, puis elle vous autorise à décoller.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "parking",
+    "gate": "OQIZO",
+    "wingmen": 3,
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "announces": {
+    "lead-contact": "point"
+  },
+  "reviews": {
+    "tour-de-piste": {
+      "through": [
+        "lead-airborne"
+      ],
+      "cards": {}
+    }
+  },
+  "pauses": [
+    {
+      "title": "Appeler pour la patrouille",
+      "step": "lead-contact",
+      "at": "call",
+      "mark": "parking",
+      "close": true,
+      "gist": "Le leader appelle la tour, au nom de tous.",
+      "doing": "Vous dites bonjour, et vous attendez la réponse. Vos ailiers écoutent, et ne parlent pas sur cette fréquence.",
+      "why": "« {callsign} » désigne ici la patrouille entière. Une seule voix suffit pour la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45. Le leader parle pour tous : règle de la VEAF."
+      }
+    },
+    {
+      "title": "Demander à rouler",
+      "step": "lead-contact",
+      "at": "call",
+      "message": 2,
+      "mark": "parking",
+      "gist": "Vous dites combien vous êtes, et par où vous sortez.",
+      "doing": "Vous donnez le nombre d'avions et leur type, puis « pour une sortie par {gate} ». Vous finissez par « demande roulage ».",
+      "why": "La tour garde la place qu'il faut à quatre avions, sur le taxiway et sur la piste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrases validées par la VEAF."
+      }
+    },
+    {
+      "title": "Collationner le roulage",
+      "step": "lead-contact",
+      "at": "call",
+      "message": 3,
+      "mark": "runway",
+      "gist": "Vous répétez la piste et le QNH, puis vous roulez.",
+      "doing": "Vous répétez le point d'attente, la piste et le QNH, avec « on » pour la patrouille. Vos ailiers roulent derrière vous.",
+      "why": "La tour vérifie que vous allez à la bonne piste, et que vos altimètres seront bien réglés.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34 et 44."
+      }
+    },
+    {
+      "title": "Au point d'attente",
+      "step": "lead-holding-point",
+      "at": "call",
+      "mark": "holdingPoint",
+      "close": true,
+      "gist": "Vous dites à la tour que vous êtes au point d'attente.",
+      "doing": "Vous vous arrêtez avant la piste, et vos ailiers derrière vous. Vous ne dites pas encore « prêt au départ ».",
+      "why": "Une patrouille s'aligne d'abord. Elle se dit prête une fois tout le monde en place.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF."
+      }
+    },
+    {
+      "title": "Répéter la sortie",
+      "step": "lead-holding-point",
+      "at": "call",
+      "message": 2,
+      "mark": "holdingPoint",
+      "gist": "Vous répétez la sortie et l'altitude maximale.",
+      "doing": "La tour vous donne votre chemin après le décollage. Vous répétez les deux informations.",
+      "why": "Ce n'est pas encore une autorisation d'entrer sur la piste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 34. Phrase de la tour validée par la VEAF."
+      }
+    },
+    {
+      "title": "S'aligner et attendre",
+      "step": "lead-line-up",
+      "at": "call",
+      "mark": "runway",
+      "gist": "La tour vous laisse entrer sur la piste, pas décoller.",
+      "doing": "Vous répétez « on s'aligne et on attend », avec la piste. Puis vous allez à votre place, et vous vous arrêtez.",
+      "why": "Il faut plus d'une minute pour placer quatre avions. Décoller maintenant serait la faute la plus grave.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 53 et 54."
+      }
+    },
+    {
+      "title": "Run-up",
+      "step": "lead-run-up",
+      "at": "call",
+      "mark": "runway",
+      "close": true,
+      "gist": "Sur la fréquence de la patrouille, chacun essaie ses moteurs.",
+      "doing": "Vous attendez « 4, aligné », puis vous demandez le run-up. Vos ailiers répondent dans l'ordre.",
+      "why": "La tour n'a pas besoin de vous entendre. S'il manque une réponse, vous n'êtes pas prêts.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Prêts au départ",
+      "step": "lead-ready",
+      "at": "call",
+      "mark": "runway",
+      "close": true,
+      "gist": "Tout le monde a répondu : vous le dites à la tour.",
+      "doing": "Vous revenez sur la fréquence de la tour, et vous dites « prêt au départ ». Personne ne bouge.",
+      "why": "Le mot « décollage » est réservé à l'autorisation de la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 42 et 50. Moment choisi par la VEAF."
+      }
+    },
+    {
+      "title": "Autorisé décollage",
+      "step": "lead-take-off",
+      "at": "call",
+      "mark": "runway",
+      "gist": "Une seule autorisation vaut pour toute la patrouille.",
+      "doing": "Vous répétez la piste, puis « on décolle ». Vous mettez plein gaz, et vous décollez {departure}.",
+      "why": "La tour vérifie que vous avez la bonne piste. Vos ailiers entendent aussi que vous partez.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Décollage de la patrouille : règle de la VEAF."
+      }
+    },
+    {
+      "title": "Airborne, pour tous",
+      "step": "lead-airborne",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous attendez le dernier ailier, puis vous parlez à la tour.",
+      "doing": "Vous montez dans l'axe, et vous attendez « 4, airborne » sur la fréquence de la patrouille. Vous dites ensuite « airborne » à la tour.",
+      "why": "La piste est libre seulement quand le dernier a décollé.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Quitter la fréquence",
+      "step": "to-exit",
+      "at": "call",
+      "mark": "point",
+      "gist": "À la sortie de la zone, vous demandez à quitter la fréquence.",
+      "doing": "Vous dites le nom du point, puis « pour quitter la fréquence ». Vous attendez l'accord de la tour, et vous le répétez.",
+      "why": "La tour sait que toute la patrouille est sortie, et que vous ne l'écoutez plus.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 225."
+      }
+    }
+  ]
+}

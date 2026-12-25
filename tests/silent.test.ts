@@ -45,7 +45,7 @@ describe('a pilot who never talks', () => {
       // Nobody is cut: the mistake comes when they have finished, and it is the same one.
       expect(forgotten(x)).toEqual(forgotten(alone))
     }
-  }, 30_000)
+  })
 
   it('gets to the end, whatever the weather, the others and the wingmen', () => {
     for (let seed = 0; seed < 40; seed++) {
@@ -54,5 +54,5 @@ describe('a pilot who never talks', () => {
       })
       expect(flySilently(s).phase, `flight ${seed}`).toBe('finished')
     }
-  }, 30_000)
+  })
 })

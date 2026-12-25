@@ -10,7 +10,7 @@
   "steps": {
     "arrival": {
       "title": "Première annonce",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone commence à environ 1 minute 30 devant vous.",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": {
@@ -324,7 +324,7 @@
     },
     "lead-arrival": {
       "title": "Première annonce de la patrouille",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone commence à environ 1 minute 30 devant vous.",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": { "text": "J'annonce mon arrivée en auto-information, et j'écoute si un contrôleur répond.", "explain": "Exact. Sans réponse, vous continueriez en auto-information. Si un contrôleur répond, c'est lui qui donne les autorisations." },

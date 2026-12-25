@@ -60,7 +60,7 @@
       "mark": "aircraft",
       "close": true,
       "gist": "Le leader appelle la tour pour toute la patrouille.",
-      "doing": "Vous appelez tôt : la zone commence environ 1 minute 30 plus loin. Vous dites bonjour, et vous attendez la réponse.",
+      "doing": "Vous appelez tôt, bien avant la zone. Vous dites bonjour, et vous attendez la réponse.",
       "why": "Il faut l'accord de la tour pour entrer. « {callsign} » désigne ici la patrouille entière.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le leader parle pour tous : règle de la VEAF."

@@ -53,10 +53,10 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous appelez la tour avant d'entrer dans la zone.",
-      "doing": "Vous appelez tôt : la zone commence environ 1 minute 30 plus loin. Vous dites bonjour, et vous attendez la réponse.",
+      "doing": "Vous appelez tôt, bien avant la zone. Vous dites bonjour, et vous attendez la réponse.",
       "why": "Il faut l'accord de la tour pour entrer. Elle peut aussi vous faire attendre dehors.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le délai de 1 minute 30 est une demande de la VEAF. L'AIP de Géorgie (AD 2.22, § 3) demande 5 minutes."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. L'AIP de Géorgie (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée ; la VEAF préfère un vol plus court."
       }
     },
     {

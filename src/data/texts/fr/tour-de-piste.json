@@ -1151,7 +1151,7 @@
     },
     "arrival": {
       "title": "Premier appel",
-      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée commence à environ 1 minute 30 devant vous. Vous ne connaissez pas encore la piste en service.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": { "text": "J'appelle la tour maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : elle peut vous demander d'attendre." },
@@ -1592,7 +1592,7 @@
     },
     "lead-arrival": {
       "title": "Premier appel de la patrouille",
-      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée commence à environ 1 minute 30 devant vous. Vous ne connaissez pas encore la piste en service.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": { "text": "J'appelle la tour maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : elle peut vous demander d'attendre." },

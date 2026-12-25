@@ -210,9 +210,12 @@ export const servingPoints = ({ chart, airfield, runway }: Scenario, ways: 'entr
 export const metresTo = ({ zone }: Scenario, { x, y }: Point, point: Point): number =>
   lengthOf(zone ? aroundZone(zone.corners, { x, y }, point) : [{ x, y }, point])
 
-/** The way in that is the shortest from here, for who names none. */
+/**
+ * The way in that is the shortest from here, for who names none. Among all the points of the chart when nothing gives the runway
+ * in use: the way of the aircraft would tell it.
+ */
 export function usualEntry(s: Scenario, from: Point) {
-  const points = servingPoints(s, 'entries').map((point) => ({ point, m: metresTo(s, from, point) }))
+  const points = (s.runwayKnown ? servingPoints(s, 'entries') : (s.chart?.points ?? [])).map((point) => ({ point, m: metresTo(s, from, point) }))
   return points.toSorted((a, b) => a.m - b.m)[0]?.point
 }
 /** The first way out of the list: from the runway, the pilot goes where they want. */

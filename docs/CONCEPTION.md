@@ -582,7 +582,7 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 - **Tout se confirme** : chaque instruction attend la réponse du pilote, avec son indicatif. « Je rappelle OQIZO, Archer » et « Archer, je rappelle OQIZO » passent toutes les deux.
 - **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Un second silence ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
 - **Quitter la fréquence est une demande** : le pilote attend l'accord de la tour.
-- **Le premier appel** se fait à 13 NM du terrain, environ 1 minute 30 avant la zone. L'AIP demande 5 minutes au moins : la VEAF préfère un vol plus court.
+- **Le premier appel** se fait à 13 NM du terrain, 1 minute 30 au moins avant la zone. La durée dépend de la direction : les textes ne la donnent pas. L'AIP demande 5 minutes au moins : la VEAF préfère un vol plus court.
 - **Sans autorisation**, l'avion n'entre pas dans la zone. Il tourne dehors, puis l'exercice s'arrête.
 - **Un pilote lent** : l'avion commence son tour d'attente avant le point, même si le pilote ou la tour parle encore. Il ne finit pas la phrase dans la zone.
 - **Le point ou la direction** : « par OQIZO » et « par le nord » sont acceptés. La tour reprend les mots du pilote. Les phrases avec la direction sont à valider.

@@ -363,20 +363,22 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 - **Le côté du break** se dit : « main droite » en 07, « main gauche » en 25. Il vient du sens du circuit du terrain. Se tromper de côté est une erreur expliquée.
 - **Le fan break est hors du lot.** La VEAF le juge expérimental : l'app ne fait que le break classique.
 - **Verticale terrain**, l'avion continue tout droit, à 220 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
-- **Le virage large** commence à l'annonce. Il tourne toujours du côté du circuit, à 30° d'inclinaison au plus, et finit par un grand demi-tour jusqu'au début de vent arrière. L'avion reste à moins de 5 NM du terrain.
-- **Le temps de juger** : 25 secondes au moins entre le début du virage et la descente. Quand le chemin est trop court, le vent arrière commence plus loin. C'est le cas d'une arrivée dans le sens de la piste, comme par l'est en 25.
+- **Le virage large** commence à l'annonce, à 30° d'inclinaison au plus. L'avion vire d'abord du côté le plus court, à gauche ou à droite, puis va tout droit. Il finit par un grand demi-tour du côté du circuit, jusqu'au début de vent arrière. L'avion reste à moins de 6 NM du terrain.
+- **Pas de tour complet que personne n'a demandé** (demande de la VEAF). L'app vole d'avance plusieurs chemins, à gauche et à droite, avec un début de vent arrière plus ou moins loin. Elle garde le meilleur compromis entre le temps et les degrés tournés : un degré de moins vaut une seconde. Seul le 360 de retardement reste un vrai tour.
+- **Le temps de juger** : 25 secondes au moins entre le début du virage et la descente. Quand le chemin est trop court, le vent arrière commence plus loin, sans virage de plus. C'est le cas d'une arrivée dans le sens de la piste, comme par l'est en 25. Une arrivée directe regarde le circuit pendant sa première descente : par l'est en 07, elle entre presque tout droit, et dispose de 35 secondes.
 - **La descente se fait le plus tard possible** (demande de la VEAF). L'avion reste à 3 000 ft, puis descend à 2 000 ft/min. Il arrive à la hauteur du circuit 5 secondes environ avant d'entrer en vent arrière, ailes à plat. Ces 5 secondes sont à valider.
 - **Le début de la descente** est calculé à l'envers, vent compris : l'app vole d'avance le même virage et la même descente. Depuis 3 000 ft, elle commence environ 69 secondes avant le vent arrière. Depuis 2 000 ft, environ 39 secondes.
 - **Durée du virage** : elle dépend de l'angle à tourner, et du moment où le pilote parle.
 
-| Arrivée | Virage à faire | Du terrain au début de vent arrière |
+| Arrivée | Degrés tournés, à gauche et à droite | Du terrain au début de vent arrière |
 |---|---|---|
-| Dans le sens de la piste (est en 25, ouest en 07) | un demi-tour | 1 min 35 à 1 min 50 |
-| Par le sud, du côté du circuit | trois quarts de tour | 1 min 45 à 2 min 55 |
-| Face à la piste (ouest en 25, est en 07) | un tour | 2 min 45 à 3 min 40 |
-| Par le nord, à l'opposé du circuit | un tour et quart | 3 min 30 à 4 min |
+| Dans le sens de la piste (est en 25, ouest en 07) | 160 à 190° | 1 min 35 à 1 min 50 |
+| Par le sud, du côté du circuit | 220 à 255° | 1 min 40 à 2 min 55 |
+| Face à la piste (ouest en 25, est en 07) | 315 à 345° | 2 min 45 à 3 min 50 |
+| Par le nord, à l'opposé du circuit | 240 à 340° | 2 min à 3 min 15 |
 
-- **Par le nord**, le tour et quart vient de la règle « toujours du côté du circuit ». Pour raccourcir, il faudrait d'abord s'écarter de l'autre côté : à valider.
+- **Face à la piste**, l'avion vole déjà dans le sens du vent arrière, et le début de la branche est derrière lui. Deux demi-tours sont inévitables : l'un pour repartir, l'autre pour entrer dans la branche. C'est aussi le cas par North-East et East en 07, par Black Sea et South en 25.
+- **Par Black Sea en 07**, l'avion vire un peu à gauche, va tout droit, puis fait le grand virage à droite : 260° en tout, au lieu de 470°, et 2 minutes au lieu de 3 min 40.
 - **Le 360 de retardement au-dessus du circuit** : un tour complet en palier, du côté du circuit, en un peu plus de 2 minutes. Le pilote juge à nouveau ensuite, autant de fois qu'il veut. Il peut aussi l'annoncer sans trafic.
 - **Descendre quand la place est prise** : l'erreur est comptée au début de la descente. « Réessayer » ramène dans le virage, là où l'appel du 360 s'ouvre.
 - **Ne rien souffler** : dans le virage et pendant la descente, l'app propose les mêmes phrases. Annoncer « début de vent arrière » dans le virage est trop tôt, annoncer un 360 en descente est trop tard.

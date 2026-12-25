@@ -36,6 +36,8 @@ export interface Circle {
 export interface Orbit extends Circle {
   mode: 'orbit'
   turn: 'left' | 'right'
+  /** The side of the turn towards this circle. Absent: the same. */
+  join?: 'left' | 'right'
   /** Around this one before, up to this second. */
   first?: Circle & { untilT: number }
   /** Second of flight when the aircraft gets where it was going. The aircraft itself does nothing with it. */
@@ -258,10 +260,13 @@ function turn(state: FlightState, orders: Orders, world: World): number {
     if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
     if (orders.lateral.turn === 'right' && delta < 0) delta += 360
   }
-  // More than a small correction: on the same side as the wide turn itself, however long it takes.
-  if ((orders.lateral.mode === 'orbit' || orders.lateral.mode === 'fullTurn') && Math.abs(delta) > 30) {
-    if (orders.lateral.turn === 'left' && delta > 0) delta -= 360
-    if (orders.lateral.turn === 'right' && delta < 0) delta += 360
+  // More than a small correction: on the side of the turn itself, however long it takes, or on the side chosen to get there.
+  const { lateral } = orders
+  if ((lateral.mode === 'orbit' || lateral.mode === 'fullTurn') && Math.abs(delta) > 30) {
+    const joins = lateral.mode === 'orbit' && !(lateral.first && state.t < lateral.first.untilT) ? lateral.join : undefined
+    const towards = joins ?? lateral.turn
+    if (towards === 'left' && delta > 0) delta -= 360
+    if (towards === 'right' && delta < 0) delta += 360
   }
   const moving = state.speedKt > 0.5
   if (!moving && state.onGround && orders.lateral.mode === 'path' && orders.lateral.standDeg !== undefined && alongPath(state, orders.lateral.points).maxKt <= 0.5) {

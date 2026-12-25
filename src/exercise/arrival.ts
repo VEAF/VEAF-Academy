@@ -41,11 +41,11 @@ export function bearingFromField(s: Scenario, p: Point): number {
 const ENTRY_PAST_M = 2600
 /** The entry may move away by such steps, up to that many, to leave the pilot enough time. */
 const FURTHER_M = 250
-const FURTHER_MOST = 15
+const FURTHER_MOST = 18
 /** The wide turn begins that far from the runway line, on the circuit side: the wind pushes an aircraft that follows the line. */
 const BESIDE_M = 600
-/** Losing more than that is a whole turn for nothing. */
-const EXTRA_TURN_S = 60
+/** Between two ways, one degree less to turn is worth this many seconds: straight on for longer, rather than a loop. */
+const PER_DEGREE_S = 1
 /** From the beginning of the wide turn to the descent, at least: time to look, then to talk. */
 const JUDGING_S = 25
 /** At the height of the circuit this long before the leg, and no sooner: until then, the pilot sees the circuit from above. */
@@ -87,38 +87,50 @@ export function descentS(s: Scenario, state: FlightState, fromFt: number, toFt: 
 export const lateDescentT = (s: Scenario, state: FlightState, fromFt: number, joinT: number): number =>
   joinT - EARLY_S - descentS(s, state, fromFt, s.patternAltitudeFt)
 
-/**
- * This way to the downwind leg, with its times: when the aircraft gets there, and when it comes down from `highFt` to be at the
- * height of the circuit just before the end of its turn. The flight itself says it, wind included.
- */
-function timed(s: Scenario, state: FlightState, orders: Orders, orbit: Orbit, highFt: number): Required<Pick<Orbit, 'arriveT' | 'descendT'>> & Orbit {
-  let arriveT: number | undefined
-  const joins: Orders = { ...orders, bankDeg: s.aircraft.circuitBankDeg.value, lateral: downwindLine(s, s.spacingM) }
-  for (let now = state; now.t < state.t + LONGEST_S; now = fly(now, arriveT === undefined ? { ...orders, lateral: orbit } : joins, s.world)) {
-    if (atEntry(s, now, orbit)) arriveT ??= now.t
-    const off = turnTo(now.headingDeg, headingForTrack(s.world.runway.deg + 180, now.speedKt, s.world.wind))
-    if (arriveT !== undefined && Math.abs(off) < LEVEL_DEG) return { ...orbit, arriveT, descendT: lateDescentT(s, state, highFt, now.t) }
-  }
-  throw new Error('The wide turn never gets to the downwind leg')
+interface Way extends Orbit {
+  arriveT: number
+  descendT: number
+  /** All the degrees turned on the way, left and right. */
+  turnedDeg: number
 }
 
 /**
- * The way to the beginning of the downwind leg, above the circuit: it always turns towards the circuit
- * side, and ends with a half circle from the runway line. Too short to look, talk and come down, or
- * longer by a whole turn: the downwind leg begins further.
+ * This way to the downwind leg, with its times: when the aircraft gets there, and when it comes down from `highFt` to be at the
+ * height of the circuit just before the end of its turn. The flight itself says it, wind included. Nothing: it never gets there.
+ */
+function timed(s: Scenario, state: FlightState, orders: Orders, orbit: Orbit, highFt: number): Way | undefined {
+  let arriveT: number | undefined
+  let turnedDeg = 0
+  const joins: Orders = { ...orders, bankDeg: s.aircraft.circuitBankDeg.value, lateral: downwindLine(s, s.spacingM) }
+  for (let now = state, before = state; now.t < state.t + LONGEST_S; before = now, now = fly(now, arriveT === undefined ? { ...orders, lateral: orbit } : joins, s.world)) {
+    turnedDeg += Math.abs(turnTo(before.headingDeg, now.headingDeg))
+    if (atEntry(s, now, orbit)) arriveT ??= now.t
+    const off = turnTo(now.headingDeg, headingForTrack(s.world.runway.deg + 180, now.speedKt, s.world.wind))
+    if (arriveT !== undefined && Math.abs(off) < LEVEL_DEG) return { ...orbit, arriveT, descendT: lateDescentT(s, state, highFt, now.t), turnedDeg }
+  }
+  return undefined
+}
+
+/**
+ * The way to the beginning of the downwind leg, above the circuit. It ends with a half circle from the runway line, on the
+ * circuit side. To get there, the aircraft turns left or right, whatever is shorter. Too short to look, talk and come down:
+ * the downwind leg begins further, without another turn.
  */
 export function wideTurn(s: Scenario, state: FlightState, orders: Orders): Orbit {
   const radius = (s.spacingM - BESIDE_M) / 2
   const highFt = wideTurnFt(s, state)
-  const ways = Array.from({ length: FURTHER_MOST + 1 }, (_, i) => {
-    const orbit: Orbit = { mode: 'orbit', centre: at(s, s.runwayLengthM + ENTRY_PAST_M + i * FURTHER_M, BESIDE_M + radius), radius, turn: side(s) }
-    return timed(s, state, orders, orbit, highFt)
-  })
-  // An arrival may still be coming down to the altitude of this turn.
-  const readyT = state.t + descentS(s, state, state.altitudeFt, highFt) + JUDGING_S
+  const ways = (['left', 'right'] as const).flatMap((join) =>
+    Array.from({ length: FURTHER_MOST + 1 }, (_, i) => {
+      const orbit: Orbit = { mode: 'orbit', centre: at(s, s.runwayLengthM + ENTRY_PAST_M + i * FURTHER_M, BESIDE_M + radius), radius, turn: side(s), join }
+      return timed(s, state, orders, orbit, highFt) ?? []
+    }).flat(),
+  )
+  if (!ways.length) throw new Error('No wide turn gets to the downwind leg')
+  // An arrival may still be coming down to the altitude of this turn: the pilot looks at the circuit meanwhile.
+  const readyT = state.t + Math.max(descentS(s, state, state.altitudeFt, highFt), JUDGING_S)
   const longEnough = ways.filter((x) => x.descendT >= readyT)
-  const soonest = Math.min(...longEnough.map((x) => x.arriveT))
-  return longEnough.find((x) => x.arriveT < soonest + EXTRA_TURN_S) ?? ways.reduce((best, x) => (x.arriveT > best.arriveT ? x : best))
+  const cost = (x: Way) => x.arriveT + x.turnedDeg * PER_DEGREE_S
+  return (longEnough.length ? longEnough : ways).reduce((best, x) => (cost(x) < cost(best) ? x : best))
 }
 
 /** A whole turn from here, then the same way to the downwind leg. */
@@ -127,7 +139,9 @@ export function waitingTurn(s: Scenario, state: FlightState, orders: Orders): Or
   const radius = WAITING_ROOM * turnRadius(state.speedKt, s.world.performance.bankDeg)
   const centre = fromAxis({ x: state.x, y: state.y, deg: state.headingDeg }, 0, radius * s.circuitSign)
   const orbit: Orbit = { ...last, first: { centre, radius, untilT: state.t + (2 * Math.PI * radius) / (state.speedKt * KT_TO_MS) } }
-  return timed(s, state, orders, orbit, orders.vertical.mode === 'altitude' ? orders.vertical.ft : state.altitudeFt)
+  const way = timed(s, state, orders, orbit, orders.vertical.mode === 'altitude' ? orders.vertical.ft : state.altitudeFt)
+  if (!way) throw new Error('The waiting turn never gets to the downwind leg')
+  return way
 }
 
 /** Where a wide turn meets the downwind leg. */

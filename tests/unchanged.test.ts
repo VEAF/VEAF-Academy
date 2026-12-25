@@ -46,5 +46,5 @@ const BEFORE: Record<string, { live: string; steps: string }> = {
   'from the parking, with somebody who makes mistakes': { live: 'b7f67122', steps: 'f3d7267' },
   'an arrival, alone': { live: '8e61c003', steps: '9e042e87' },
   'an arrival, with somebody': { live: '2986df0f', steps: '6cfdf253' },
-  'an arrival, as drawn': { live: 'd109bc98', steps: '5c4a72d4' },
+  'an arrival, as drawn': { live: '24fc8fa7', steps: 'b981ab7b' },
 }

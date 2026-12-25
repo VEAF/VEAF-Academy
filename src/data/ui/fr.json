@@ -225,6 +225,7 @@
   "exit": "La sortie de la piste : votre avion et votre ailier",
   "or": "ou",
   "optional": "facultatif",
+  "swaps": "ou juste avant la ligne du dessus",
   "weather": "Météo",
   "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",

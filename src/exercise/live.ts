@@ -776,6 +776,13 @@ const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' i
 const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[] =>
   [...elements, ...extra].flatMap((x) => ('anywhere' in x && x.anywhere ? [s.interpolate(x.text)] : []))
 
+/** The elements in every order that is right, the usual one first: see `swaps`. */
+const ordersOf = ({ elements }: PilotLine): PilotLine['elements'][] =>
+  elements.reduce<PilotLine['elements'][]>((all, x, i) => {
+    if (!i || !('swaps' in x && x.swaps)) return all
+    return [...all, ...all.map((order) => order.toSpliced(i - 1, 2, order[i]!, order[i - 1]!))]
+  }, [elements])
+
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
   const polite = politeWords(s, line)
@@ -816,7 +823,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const announced = choicesOf(line).filter((x) => has(x.text))
   const intent = announced[0]?.intent ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
   const left = line.elements.flatMap((x) => ('text' in x && x.spare && !has(x.text) ? [s.interpolate(x.text)] : []))
-  const wanted = [...wordsOf(line, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns]
+  const [usual, ...others] = ordersOf(line).map((elements) => [...wordsOf({ ...line, elements }, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns])
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
   whys.push(...line.elements.flatMap((x) => ('text' in x && x.or && has(x.text) && has(x.or.text) ? [s.interpolate(x.or.twice)] : [])))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
@@ -829,14 +836,16 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const missing = lacking.map((x) => x.role)
   // A message that may be left out is not the one to complete.
   if (line.optional && whys.length) missing.length = 0
-  const isWanted = (said: string[]) => said.every((x, i) => x === wanted[i])
+  const isUsual = parts.every((x, i) => x === usual![i])
+  const isWanted = (said: string[]) => [usual!, ...others].some((words) => said.every((x, i) => x === words[i]))
   // An answer to the tower ends with the callsign. At the beginning, it is right too.
   const last = line.elements.at(-1)
   const nameFirst = s.exercise.controlled && last && 'text' in last && last.text === '{callsign}' && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
   const order = !whys.length && !missing.length && !nameFirst && !isWanted(parts)
   if (!whys.length && !missing.length && !order) {
     const right = rightMessage(s, line, intent, turn)
-    if (nameFirst) return { ...right, text: asSentence(s, line, parts), parts }
+    // In another order, the sentence is the one of the pilot, to read and to hear.
+    if (!isUsual) return { ...right, text: asSentence(s, line, parts), parts }
     if (!left.length) return right
     // Without the first words, the sentence is cut like the whole one. Without others, each label is a sound.
     const text = withoutSpare(s, line, right.text)

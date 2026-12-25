@@ -100,7 +100,8 @@
             {
               "role": "Distance",
               "text": "à {minutes} de vos installations",
-              "spare": true
+              "spare": true,
+              "swaps": true
             },
             {
               "role": "Altitude",

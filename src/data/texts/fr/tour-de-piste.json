@@ -795,7 +795,7 @@
           "elements": [
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Avion et position", "text": "un {type} {from}" },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
             { "role": "Altitude", "text": "{transit} pieds" },
             {
               "role": "Intention",

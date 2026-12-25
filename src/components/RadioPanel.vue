@@ -55,6 +55,13 @@ const soundOfLine = (intent?: string | null) => soundOf(props.scenario, lineText
 const listen = (intent?: string | null) => props.player.play([soundOfLine(intent)])
 const intentText = (intent?: string | null) => choicesOf(props.line).find((x) => x.intent === intent)?.text
 
+/** What the list tells about a part of the message: it may be left out, or said earlier. */
+function remarks(e: PilotLine['elements'][number]): string {
+  const optional = ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional)
+  const all = [...(optional ? [ui.optional] : []), ...('swaps' in e && e.swaps ? [ui.swaps] : [])]
+  return all.length ? ` (${all.join(', ')})` : ''
+}
+
 function reveal() {
   revealed.value = true
   props.player.autoPlay([soundOfLine(usualIntent(props.line, props.intent))])
@@ -104,7 +111,7 @@ function choose(message: Message) {
         <p class="mb-1 font-bold">{{ ui.checkList }}</p>
         <ul class="mb-4 text-sm">
           <li v-for="e in here.elements" :key="e.role" class="flex flex-wrap gap-x-2 border-b border-line py-1.5">
-            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional) ? ` (${ui.optional})` : '' }}</span>
+            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ remarks(e) }}</span>
           </li>
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>

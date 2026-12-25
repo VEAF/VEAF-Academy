@@ -784,7 +784,7 @@
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence" }],
+          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }],
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
@@ -868,7 +868,7 @@
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "au point de sortie {point}" },
             { "role": "Sortie", "text": "je quitte la zone" },
-            { "role": "Fréquence", "text": "je quitte la fréquence" }
+            { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }
           ],
           "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [
@@ -925,7 +925,7 @@
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "{planes} {from}" },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
             {
               "role": "Intention",
               "choices": [
@@ -1012,7 +1012,7 @@
             { "role": "Terrain", "text": "{station}" },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "{planes} {from}", "or": { "text": "{planes} en arrivée", "twice": "Dites d'où vous arrivez, ou seulement « en arrivée » : pas les deux." } },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
             {
               "role": "Point d'entrée",
               "choices": [
@@ -2069,7 +2069,7 @@
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "sortie de zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence" }],
+          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "sortie de zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }],
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous sortez, et par où." },
@@ -2148,7 +2148,7 @@
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "au point de sortie {point}" },
             { "role": "Sortie", "text": "sortie de zone" },
-            { "role": "Fréquence", "text": "je quitte la fréquence" }
+            { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }
           ],
           "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [

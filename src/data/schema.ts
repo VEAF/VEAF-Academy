@@ -590,7 +590,8 @@ const elementSchema = z.union([
   /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
   /** `or`: other words that are right in its place. `twice`: why the message does not have both. */
   /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional() }),
+  /** `swaps`: right just before the element that comes before it, too. */
+  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional(), swaps: z.literal(true).optional() }),
   z.strictObject({
     role: text,
     /** The first one is what the app says in place of the pilot. */

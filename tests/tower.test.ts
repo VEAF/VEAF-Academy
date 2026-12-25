@@ -70,6 +70,24 @@ describe('an arrival with the tower', () => {
   })
 })
 
+describe('a pilot who takes their time', () => {
+  const delays = Array.from({ length: 41 }, (_, i) => i)
+  it.each((['north', 'south', 'west'] as const).flatMap((from) => [false, true].map((waits) => [from, waits] as const)))('from the %s, waits: %s: never enters the zone before the clearance', (from, waits) => {
+    const s = flight({ start: 'arrival', from, waits })
+    const entered = delays.filter((delayS) => {
+      let x = startLive(s)
+      while (x.phase === 'flying' && !x.log.some((l) => l.who === 'tower' && /entrez vent arrière/.test(l.text))) {
+        if (inside(s.zone!.corners, x.flight)) return true
+        if (x.onAir) x = x.flight.t - x.onAir.t >= silentS(x.onAir) ? lineOver(s, x) : tickLive(s, x)
+        else if (x.openSinceT !== undefined && x.flight.t - x.openSinceT >= delayS) x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'point'))
+        else x = tickLive(s, x)
+      }
+      return false
+    })
+    expect(entered).toEqual([])
+  })
+})
+
 describe('a controller on duty at Kobuleti', () => {
   const manned = (from: Flight['from'], waits: boolean) => loadScenario('tour-kobuleti', undefined, { start: 'arrival', weatherKnown: true, others: [], from, waits })
   it.each(arrivals)('from the %s, waits: %s, named by its %s: gets to the parking', (from, waits, says) => {

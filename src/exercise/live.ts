@@ -303,6 +303,9 @@ function answered(session: LiveSession, stepIndex: number, lines: ScriptLine[]):
   return session.log.some((x) => x.who === 'tower' && x.line === last)
 }
 
+/** Is this step the one of a pilot who waits out of the zone? */
+const waitsThere = ({ options }: ExerciseStep) => options.some((x) => x.correct && x.orders.some((y) => y.do === 'waitOutside'))
+
 /** Gives the right orders at each step. */
 function steer(s: Scenario, session: LiveSession): LiveSession {
   if (session.phase !== 'flying') return session
@@ -345,9 +348,11 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (next.needsClearance) {
     const { from, waitS, meanwhile } = next.needsClearance
     const asked = from ? session.route.findLastIndex((x) => s.exercise.steps[x]!.id === from) : session.stepIndex
-    // The clearance is being said, or about to be.
-    if (session.onAir && session.onAir.who !== 'other') return session
+    const talking = session.onAir && session.onAir.who !== 'other'
+    // The clearance is being said, or about to be. In the air, there is no time to hear the end of it: who has to wait turns at once.
+    if (talking && (!meanwhile || (answered(session, asked, lines) && !waitsThere(next)))) return session
     if (!answered(session, asked, lines)) {
+      if (talking) return { ...session, orders: giveOrders(s, flight, session.orders, meanwhile!, session.intent) }
       const since = session.waitingSinceT ?? flight.t
       if (meanwhile) session = { ...session, orders: giveOrders(s, flight, session.orders, meanwhile, session.intent) }
       return { ...session, waitingSinceT: since, phase: flight.t - since >= waitS ? 'stopped' : 'flying' }

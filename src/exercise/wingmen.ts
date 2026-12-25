@@ -52,6 +52,8 @@ export interface Wingman {
   orders: Orders
   /** Second of its own break, while it goes straight on. */
   breakT?: number
+  /** Landed in formation with the leader. */
+  pair?: true
   /** Second of its own full power. */
   rollT?: number
   /** Came from a break: its circuit is short. */
@@ -298,7 +300,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
         return next('straight', [{ do: 'leg', leg: 'upwind' }, { do: 'configure', phase: 'arrival' }, { do: 'climbToInitial' }, { do: 'straightOn' }], { breakT: flight.t + (n - 1) * s.exercise.breakEveryS!.value })
       }
       // Without a break, two aircraft stay together down to the runway. The leader talks for both.
-      if (flight.onGround) return next('runway', [{ do: 'rollOn' }])
+      if (flight.onGround) return next('runway', [{ do: 'rollOn' }], { pair: true })
       if (leader.orders.vertical.mode === 'land' || leader.flight.onGround) return { wingman: { ...w, orders: landInPair(s, w, leader, wing) } }
       return { wingman: { ...w, orders: keepPlace(s, w, leader, wing) } }
     }
@@ -326,7 +328,8 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
     }
     case 'runway': {
       if (at('vacated')) {
-        return { ...next('clear', [], { orders: taxi(s, w, 'aside') }), says: wingCall(s, 'clear', n) }
+        // Landed together, they are one for the others: the leader looks at the wingman, and nobody says « sorti ».
+        return { ...next('clear', [], { orders: taxi(s, w, 'aside') }), ...(!w.pair && { says: wingCall(s, 'clear', n) }) }
       }
       if (orders.lateral.mode === 'path') return { wingman: w }
       if (at('nearLastExit')) return next('runway', [{ do: 'vacate', last: true }])

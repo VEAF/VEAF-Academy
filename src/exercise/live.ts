@@ -39,6 +39,8 @@ export interface Message {
   problems?: Problems
   /** Right, but with something useless in it: why. */
   advice?: string
+  /** Useless, and not the message that is due: see `aside` in the data. */
+  aside?: true
 }
 
 export interface Transmission {
@@ -662,6 +664,10 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   const open = index === session.lineIndex && session.openSinceT !== undefined
   const line = pilotLine(s, index, wholeRouteOf(s, session))
   message = judged(s, line, flight, message)
+  // Not wrong, but the message that is due is still to be said.
+  if (message.aside && line.aside && reached(s, flight, session.orders, line.aside.opens)) {
+    return transmit(session, { who: 'pilot', text: message.text, line: index, passed: false, t, ...(message.parts && { parts: message.parts }) })
+  }
   // Too early, the aircraft is not in its place yet: only the moment is wrong.
   const why = open || index < session.lineIndex ? turnProblem(s, line, flight, message.turn, session.detours) : undefined
   if (why) message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [...(message.problems?.whys ?? []), why] } }
@@ -716,7 +722,7 @@ export function sentences(s: Scenario, line: PilotLine): Message[] {
   const withPlace = turns.flatMap((turn, i) =>
     (i < turns.length - 1 ? placed : placed.slice(0, 1)).map((x): Message => ({ ...x, text: withTurn(x.text, turn), turn })),
   )
-  return [...rights, ...withPlace, ...wrong.map((x) => x.message)]
+  return [...rights, ...withPlace, ...wrong.map((x) => x.message), ...(line.aside ? [compose(s, line, line.aside.elements.map((x) => s.interpolate(x)))] : [])]
 }
 
 /** Level 2: the labels, the right ones first and in order, then the traps, then what is only useless. */
@@ -727,6 +733,10 @@ const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' i
 
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
+  const said = parts.filter((x) => x !== s.interpolate('{station}'))
+  if (line.aside && said.length === line.aside.elements.length && line.aside.elements.every((x) => said.includes(s.interpolate(x)))) {
+    return { text: asSentence(s, line, parts), parts, advice: s.interpolate(line.aside.why), aside: true }
+  }
   const useless = (line.extra ?? []).map((x) => ({ ...x, label: s.interpolate(x.text) })).filter((x) => parts.includes(x.label))
   if (useless.length) {
     // Judged without it. The sentence is still the one of the pilot.

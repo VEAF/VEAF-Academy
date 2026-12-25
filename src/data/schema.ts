@@ -451,8 +451,8 @@ export const exerciseSchema = z.strictObject({
       besideM: positive,
     }),
   ).optional(),
-  /** The pilot may lead a flight. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. */
-  flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive, instead: z.record(text, text) })).optional(),
+  /** The pilot may lead a flight. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. `insteadAfter`: the same, only after this step. */
+  flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive, instead: z.record(text, text), insteadAfter: z.record(text, z.record(text, text)).optional() })).optional(),
   /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
   pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
   /**
@@ -606,6 +606,8 @@ const lineSchema = z.discriminatedUnion('who', [
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
     /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. */
     extra: z.array(z.strictObject({ text, why: text })).min(1).optional(),
+    /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
+    aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
     optional: z.literal(true).optional(),
     ref: refSchema,

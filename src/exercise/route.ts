@@ -81,11 +81,11 @@ export const insteadOf = (s: Scenario, route: Route, named: string): Route => [.
 
 /** The step that follows this one. Nothing: the exercise is over. `before`: the steps already gone through. */
 export function stepAfter(s: Scenario, step: number, intent?: string, before: Route = []): number | undefined {
-  const { next, ends, comeBack } = s.exercise.steps[step]!
+  const { id, next, ends, comeBack } = s.exercise.steps[step]!
   if (ends || comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
-  if (typeof next === 'string') return indexOf(s, next)
-  return indexOf(s, next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
+  const named = typeof next === 'string' ? next : (next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
+  return indexOf(s, (s.wingmen && s.exercise.flights?.value.insteadAfter?.[id]?.[named]) || named)
 }
 
 /** What happens when the pilot announces nothing. If that would be wrong today: the first thing that is right. */

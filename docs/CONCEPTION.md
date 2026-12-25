@@ -743,7 +743,10 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 **Deux avions sans break.**
 
 - L'ailier reste en formation du premier appel jusqu'au toucher. Il ne dit rien jusqu'au sol.
-- Au sol, chacun dit « sorti », puis le leader dit « piste dégagée ». C'est à valider dans ce cas.
+- Au sol, personne ne dit « sorti » (demande de la VEAF) : les deux avions se posent ensemble. Le leader regarde son ailier, puis dit « piste dégagée » une fois que l'ailier a quitté la piste lui aussi.
+- « Piste dégagée » avant ce moment est trop tôt : l'app explique que l'ailier est encore sur la piste, et qu'il faut le regarder.
+- « Archer leader, sorti » n'est pas une faute, une fois le leader sorti : c'est un message inutile, et l'app le dit. Il ne remplace pas « piste dégagée », qui reste à dire. Dans les données, c'est `aside`.
+- Après un break, à deux ou à quatre, rien ne change : chacun dit « sorti ».
 - Pour les autres, la patrouille compte pour un seul avion. Les règles du circuit et « numéro 2 » sont celles d'un avion seul.
 - Chacun vise le milieu de sa moitié de piste. Au-delà de 5 kt de vent traversier, l'ailier est du côté d'où vient le vent (AFMAN 11-2A-10C, volume 3, § 3.27). Ce texte prévoit une approche de précision ou une longue finale. Le faire dans un circuit standard est une décision de la VEAF.
 - L'ailier freine derrière le leader, et dégage après lui.
@@ -780,7 +783,7 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 | On parle de | Indicatif | Messages |
 |---|---|---|
 | la patrouille | « Archer » | premier appel, points, verticale terrain, initial, circuit blanc, « piste dégagée », roulage ; à deux sans break, vent arrière, base et finale |
-| l'avion de tête | « Archer leader » | « break », « dernier virage et finale » après un break, « sorti » |
+| l'avion de tête | « Archer leader » | « break », « dernier virage et finale » après un break, « sorti » après un break |
 | un ailier | « Archer 2 » à « Archer 4 » | les mêmes que l'avion de tête |
 
 Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre l'un à la place de l'autre est une erreur expliquée.

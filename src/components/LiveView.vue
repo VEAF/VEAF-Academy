@@ -222,7 +222,7 @@ function send(message = draft.value?.message) {
   }
   else if (index !== undefined) {
     session.value = engine.speak(s, session.value, index, message)
-    if (!props.exam && session.value.onAir?.passed) advice.value = message.advice
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   if (over) return keep(message)

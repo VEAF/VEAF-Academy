@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { directions } from '../src/exercise/arrival'
 import { MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
-import { compose, dueIntent, flyLiveOn, labels, lineNow, lineOver, readyToTalk, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { compose, dueIntent, flyLiveOn, isRefused, labels, lineNow, lineOver, nextMessage, readyToTalk, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { HOLDING_POINT_M, breakBankDeg, callsignOf, inCircuit, loadScenario, newFlight, places, runwayDirections, startState, wingmenOf, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
@@ -196,10 +196,10 @@ describe('a break', () => {
 })
 
 /** Flies like `flyLive`, up to this step, once it is `ready`. */
-function flyTo(s: Scenario, step: string, ready: (x: LiveSession) => boolean = () => true): LiveSession {
+function flyTo(s: Scenario, step: string, ready: (x: LiveSession) => boolean = () => true, way = 'break'): LiveSession {
   let found: LiveSession | undefined
   try {
-    flyLive(s, 'break', (x) => {
+    flyLive(s, way, (x) => {
       if (idOf(s, x) !== step || x.onAir || !ready(x)) return
       found = x
       throw new Error('there')
@@ -330,8 +330,51 @@ describe('the ordinary way in, with wingmen', () => {
       `Kobuleti, Archer, début de vent arrière ${runway}, pour un complet.`,
       `Kobuleti, Archer, base ${runway}.`,
       `Kobuleti, Archer, finale ${runway}, pour un complet.`,
-      'Archer leader, sorti.', 'Archer 2, sorti.', 'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, je roule pour le parking.',
+      // Nobody says « sorti ».
+      'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, je roule pour le parking.',
     ])
+    expect(ids(s, end).slice(-3)).toEqual(['pair-out', 'pair-clear', 'taxi-back'])
+  })
+  /** The leader is off the runway, the wingman is not. */
+  const watching = () => {
+    const s = flight('07', { wingmen: 1 })
+    let seen: LiveSession | undefined
+    flyLive(s, 'downwind', (x) => {
+      if (idOf(s, x) === 'pair-clear' && !x.onAir) seen ??= x
+    })
+    return { s, x: seen! }
+  }
+  const piece = (s: Scenario, x: LiveSession, parts: string[]) => speak(s, x, nextMessage(s, x)!, compose(s, lineNow(s, x), parts))
+  it('explains « piste dégagée » before the wingman is out, and that it is to be watched', () => {
+    const { s, x } = watching()
+    expect(x.wing[0]!.phase).toBe('runway')
+    const early = piece(s, x, ['Kobuleti', 'Archer', 'piste dégagée'])
+    expect(early.faults).toMatchObject([{ kind: 'early' }])
+    expect((s.texts.steps['pair-clear']!.radio![0] as PilotLine).when).toMatch(/encore sur la piste.*regardez-le/)
+    // Then the right one, with the taxi in the same message.
+    let later: LiveSession = lineOver(s, early)
+    while (later.openSinceT === undefined) later = tickLive(s, later)
+    expect(later.wing[0]!.phase).toBe('clear')
+    later = piece(s, later, ['Kobuleti', 'Archer', 'piste dégagée', 'je roule pour le parking'])
+    expect(later.onAir!.passed).toBe(true)
+    expect(ids(s, flyLiveOn(s, later)).at(-1)).toBe('taxi-on')
+  })
+  it('lets the leader say « sorti »: useless, not wrong, and « piste dégagée » is still to say', () => {
+    const { s, x } = watching()
+    const said = compose(s, lineNow(s, x), ['Archer leader', 'sorti'])
+    expect(said).toMatchObject({ text: 'Archer leader, sorti.', aside: true, advice: expect.stringContaining('inutile') })
+    expect(sentences(s, lineNow(s, x)).map((m) => m.text)).toContain('Archer leader, sorti.')
+    const now = speak(s, x, nextMessage(s, x)!, said)
+    expect(now.log.at(-1)).toMatchObject({ text: 'Archer leader, sorti.', passed: false })
+    expect(isRefused(now, now.onAir!)).toBe(false)
+    const end = flyLiveOn(s, lineOver(s, now))
+    expect(end.faults).toEqual([])
+    expect(end.log.map((l) => l.text)).toContain('Kobuleti, Archer, piste dégagée.')
+    // In the same message as « piste dégagée » too.
+    expect(compose(s, lineNow(s, x), ['Archer', 'sorti', 'piste dégagée'])).toMatchObject({ advice: expect.stringContaining('inutile') })
+    // On the runway, the leader is not out yet.
+    const rolling = flyTo(s, 'pair-out', undefined, 'downwind')
+    expect(speak(s, rolling, nextMessage(s, rolling)!, said).faults).toMatchObject([{ kind: 'early' }])
   })
   it('goes around in formation when the leader does', () => {
     const s = flight('07', { wingmen: 1 })
@@ -379,7 +422,8 @@ describe('the ordinary way in, with wingmen', () => {
         }
       })
       expect(end.faults).toEqual([])
-      expect(end.log.filter((x) => /^Archer 2, sorti/.test(x.text))).toHaveLength(1)
+      expect(end.wing[0]!.phase).toBe('taxi')
+      expect(end.log.filter((x) => x.text.includes('sorti'))).toEqual([])
     }
   })
   it('sends a wingman around when the runway is not free, and it lands in the end', () => {

@@ -1808,6 +1808,50 @@
         }
       ]
     },
+    "pair-out": {
+      "title": "Atterrissage en formation",
+      "situation": "Vos roues sont sur la piste. Votre ailier se pose à côté de vous, sur l'autre moitié.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Votre ailier freine derrière vous. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
+        "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et votre ailier freine déjà. Vous le laisseriez seul sur la piste." },
+        "stop": { "text": "Je m'arrête sur la piste pour attendre mon ailier.", "explain": "Votre ailier dégage derrière vous : vous lui barrez la sortie. Attendez-le après le point d'attente." }
+      },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle et freine le plus tard possible. Sans break, personne ne dit « sorti »." },
+      "silence": "Pas de message ici : votre ailier est encore sur la piste. Vous parlerez pour vous deux, une fois qu'il l'aura quittée."
+    },
+    "pair-clear": {
+      "title": "Attendre son ailier",
+      "situation": "Vous avez dégagé la piste. Votre ailier la quitte derrière vous.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "aside": { "text": "Je passe le point d'attente, j'avance jusqu'au bout de la bretelle, et je m'arrête à 45°.", "explain": "Exact. Votre ailier se range derrière vous. Arrêtez-vous à 45° : il ne prend ni votre souffle ni les cailloux. Regardez-le quitter la piste, puis dites « piste dégagée »." },
+        "stay": { "text": "Je m'arrête juste après la sortie de la piste.", "explain": "Vous bloquez la sortie : votre ailier reste sur la piste." },
+        "runway": { "text": "Je retourne sur la piste pour regarder mon ailier.", "explain": "Votre ailier est encore sur la piste. Vous lui barrez le chemin." }
+      },
+      "ref": { "toValidate": "Donné par la VEAF : chacun s'arrête après le point d'attente, l'un derrière l'autre, à 45° de la bretelle. Puis la patrouille roule ensemble vers le parking. L'écart de 26 m et le côté du virage sont à valider." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Votre ailier a quitté la piste. Dites aux autres qu'elle est libre.",
+          "when": "Ce message se passe une fois votre ailier sorti lui aussi. Avant, il est encore sur la piste, et un autre avion la croirait libre. Il ne dit rien : regardez-le.",
+          "elements": [
+            { "role": "Terrain", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Position", "text": "piste dégagée" },
+            { "role": "Intention", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
+          ],
+          "wrong": [
+            { "text": "Piste dégagée.", "why": "Il manque votre indicatif : on ne sait pas qui a quitté la piste." },
+            { "text": "{station}, {callsign}, je roule pour le parking.", "why": "Les autres attendent d'abord que la piste soit libre. Dites « piste dégagée »." }
+          ],
+          "traps": [{ "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }],
+          "extra": [{ "text": "sorti", "why": "« Sorti » n'est pas une faute, mais c'est inutile : après un atterrissage en formation, « piste dégagée » suffit pour vous deux." }],
+          "aside": { "elements": ["{self}", "sorti"], "opens": "offRunway", "why": "« Sorti » n'est pas une faute, mais c'est inutile : vous vous êtes posés ensemble. Dites seulement « piste dégagée », une fois votre ailier sorti lui aussi." },
+          "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : à deux sans break, personne ne dit « sorti ». Le leader regarde son ailier, puis dit « piste dégagée » pour les deux. Le roulage peut s'annoncer dans le même message." }
+        }
+      ]
+    },
     "roll-out": {
       "title": "Atterrissage",
       "situation": "Vous avez annoncé un complet. Les roues sont sur la piste.",

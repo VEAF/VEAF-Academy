@@ -347,6 +347,8 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = corners
   switch (mark) {
     case 'aircraft':
+    // The windsock has its own circle on the chart, which draws it beside the runway at any scale.
+    case 'windsock':
       return [{ x: flight.x, y: flight.y }]
     case 'parking':
       return [places(s).parking]

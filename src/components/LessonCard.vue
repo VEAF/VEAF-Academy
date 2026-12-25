@@ -7,6 +7,7 @@ import type { Point } from '../sim/geo'
 import { format, ui } from '../ui'
 import HoldingPointPicture from './HoldingPointPicture.vue'
 import LessonPicture from './LessonPicture.vue'
+import WindsockPicture from './WindsockPicture.vue'
 
 /** A card of a lesson: its picture and one sentence on the front, the explanation on the back. */
 const props = defineProps<{
@@ -47,7 +48,8 @@ watch(turned, async () => {
         <p v-if="example" class="px-3 text-sm text-ink-soft">{{ example }}</p>
         <template v-if="side === 'front'">
           <div class="mt-2 min-h-16 flex-1 overflow-hidden border-y border-line bg-land">
-            <HoldingPointPicture v-if="card.pause.drawing" :runways="interpolate('{runways}')" />
+            <HoldingPointPicture v-if="card.pause.drawing === 'holdingPoint'" :runways="interpolate('{runways}')" />
+            <WindsockPicture v-else-if="card.pause.drawing === 'windsock'" />
             <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" />
           </div>
           <p class="px-3 pt-2">{{ interpolate(card.pause.gist) }}</p>

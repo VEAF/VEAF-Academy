@@ -46,6 +46,7 @@ export function allRefs(s: Scenario): NamedRef[] {
     { about: `${f.name} : déclinaison magnétique, ${f.magneticVariationDeg.value}°`, ref: f.magneticVariationDeg.ref },
     { about: `${f.name} : fréquence de la tour, ${f.towerMhz.value.toFixed(3).replace('.', ',')}`, ref: f.towerMhz.ref },
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },
+    { about: `${f.name} : place de la manche à air`, ref: f.windsock.ref },
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
     ...(e.arrival && f.zone ? [{ about: `${f.name} : limite de la zone de contrôle`, ref: f.zone.ref }] : []),

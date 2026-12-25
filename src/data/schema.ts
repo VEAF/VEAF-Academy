@@ -106,6 +106,8 @@ export const airfieldSchema = z.strictObject({
   towerMhz: sourced(positive),
   /** Side of the runway the apron is on, seen along the first runway listed. */
   apron: sourced(z.strictObject({ runway: text, side })),
+  /** Side of the runway the windsock is on, seen along this runway. It is drawn beside the middle of the runway. */
+  windsock: sourced(z.strictObject({ runway: text, side })),
   runway: sourced(
     z.strictObject({
       widthM: positive,
@@ -737,9 +739,9 @@ export const exerciseTextsSchema = z.strictObject({
 
 /**
  * What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. `behind`: the angle at
- * which the pilot sees the threshold. `point`: the reporting point of this flight.
+ * which the pilot sees the threshold. `point`: the reporting point of this flight. `windsock`: the windsock, and the aircraft.
  */
-export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind', 'point'] as const
+export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind', 'point', 'windsock'] as const
 /** What the lessons are about, in the order of the list. */
 export const lessonGroups = ['alone', 'tower', 'flight'] as const
 
@@ -815,7 +817,7 @@ export const lessonSchema = z.strictObject({
         /** The picture of the card shows the aircraft from close by, for their places beside each other. */
         close: z.literal(true).optional(),
         /** A general drawing on the card, in place of the flight: what the pilot has to recognise. */
-        drawing: z.literal('holdingPoint').optional(),
+        drawing: z.enum(['holdingPoint', 'windsock']).optional(),
         /** One short sentence, for the front of the card. The rest is on its back. */
         gist: text,
         /** What the pilot does. */

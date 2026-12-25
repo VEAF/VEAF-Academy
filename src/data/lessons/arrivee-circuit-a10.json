@@ -54,12 +54,14 @@
       "title": "Verticale terrain",
       "step": "overhead",
       "at": "call",
-      "mark": "runway",
+      "mark": "windsock",
+      "drawing": "windsock",
       "gist": "Vous passez au-dessus du terrain, pour choisir la piste.",
       "doing": "Vous arrivez au-dessus du terrain, à {overhead} ft MSL, plus haut que le circuit. Vous le gardez à votre gauche, et vous regardez la manche à air.",
       "why": "On se pose face au vent. Le vent vient du {windDeg}° : la piste en service est la {runway}.",
+      "note": "Le vent entre dans la manche à air par la grande ouverture. On se pose dans le sens qui va de la pointe vers l'ouverture.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Reconnaissance à la verticale, au-dessus du circuit : DSAC, aérodromes en auto-information. Terrain à gauche : demande de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Lecture de la manche à air : usage général, sans source citée. Reconnaissance à la verticale, au-dessus du circuit : DSAC, aérodromes en auto-information. Terrain à gauche : demande de la VEAF."
       }
     },
     {

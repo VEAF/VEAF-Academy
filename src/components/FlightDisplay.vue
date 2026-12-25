@@ -32,6 +32,9 @@ const props = defineProps<{
   wing?: readonly Wingman[]
   /** What a lesson points at: one point for a place, two for a leg. */
   marked?: Point[]
+  windsockMarked?: boolean
+  /** Nothing on the chart catches the eye. */
+  exam?: boolean
   /** The dials show what the pilot aims for. On a phone, the cards need the whole screen. */
   lesson?: boolean
   /** On a phone, the panel below needs the whole screen: the chart goes up with the page. */
@@ -77,7 +80,7 @@ const watchesExit = computed(() => props.wing?.some((x) => x.pair && x.phase !==
         <div class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
             :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
-            :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :owed="owed"
+            :show-circuit="showCircuit" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :windsock-marked="windsockMarked" :exam="exam" :owed="owed"
           />
           <ExitPicture v-if="watchesExit" :scenario="scenario" :flight="flight" :wing="wing!" class="pointer-events-none absolute bottom-6 right-3 aspect-[3/2] h-[45%] max-h-52 rounded border border-ink" />
         </div>

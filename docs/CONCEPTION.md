@@ -458,6 +458,14 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - S'il n'y a plus de place, c'est l'étiquette avec la mauvaise piste qui part.
 - **La météo manque** dans environ une arrivée sur trois. Au parking, elle est toujours là.
 - **Schéma** : tant que le pilote n'a pas trouvé la piste, le circuit et ses noms sont masqués. La manche à air apparaît verticale terrain, et montre d'où vient le vent.
+  - Elle est dessinée à côté du milieu de la piste, rouge et blanche, avec son nom.
+    Elle a la même taille à l'écran à tous les zooms, et ne passe jamais sur la piste.
+    La grande ouverture est face au vent, la pointe va du côté où va le vent.
+  - Sa place est en face du parking principal (`windsock` du terrain).
+    C'est un choix à valider : la vraie place dans DCS n'est pas relevée.
+    Elle ne dépend pas de la piste en service.
+  - Quand elle apparaît, un cercle attire l'œil pendant 6 secondes, sauf en examen blanc.
+    Si le système demande moins de mouvement, le cercle ne bouge pas.
 - **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, sans numéro. Deux appareils présents ne portent jamais le même nom. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
 - **La place dans le circuit** (demande de la VEAF) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal » si un avion est devant lui, en vent arrière ou en base. En base, il dit « numéro 2 » si un avion est devant lui, en base ou en finale ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
@@ -1103,6 +1111,10 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Le point d'attente** a son propre dessin (`HoldingPointPicture.vue`), demandé par la VEAF le 2026-12-24.
   Il montre la ligne jaune et les panneaux selon l'annexe 14 de l'OACI.
   C'est un exemple général : il ne montre pas Kobuleti.
+- **La manche à air** a aussi son dessin (`WindsockPicture.vue`), sur la fiche « Verticale terrain ».
+  Le vent entre par la grande ouverture, et on se pose de la pointe vers l'ouverture.
+  Le dessin ne donne ni le vent ni la piste du vol.
+  Pendant cette pause, le schéma entoure la manche à air et l'avion.
 - **Un silence** suit la première annonce au parking (`quietS`, 5 secondes) : un contrôleur est peut-être en service.
 - **La face cachée d'une fiche** n'est ni lue ni atteignable au clavier.
   Si le système demande moins de mouvement, la fiche change de face sans tourner.

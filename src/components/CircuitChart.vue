@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { FlightState } from '../sim/flight'
 import { clamp, fromAxis, onAxis, type Point } from '../sim/geo'
 import type { Scenario } from '../exercise/scenario'
@@ -8,7 +8,7 @@ import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
 import ChartBackground from './ChartBackground.vue'
 import { boxOf, type Box } from './labels'
-import { angleOf, PLANE } from './shapes'
+import { angleOf, PLANE, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
 import { framing, toPx, type ChartMap, type View } from './chartView'
 import { linePath } from './clip'
 import { useChartView } from './useChartView'
@@ -26,12 +26,16 @@ const props = defineProps<{
   /** The corners around the circuit: a picture, not a path to follow. */
   circuit: Point[]
   showCircuit: boolean
-  /** The pilot may see the weather. When they read it in a message, only the windsock is drawn. */
+  /** The pilot may see the weather. When they read it in a message, the chart does not write it. */
   weather: boolean
   /** `label`: written instead of the callsign. */
   others: (OtherNow & { label?: string })[]
   /** The pilot is, or has been, above the airfield. */
   windsock: boolean
+  /** A lesson points at the windsock. */
+  windsockMarked?: boolean
+  /** Nothing on the chart catches the eye. */
+  exam?: boolean
   /** The approach chart is shown. */
   approach: boolean
   /** The flight is on its way in or out: it needs the whole approach chart. */
@@ -111,11 +115,29 @@ const labels = computed(() => {
   ]
 })
 
+/** When the pilot has to read the weather, the chart does not do it for them: it only draws the windsock, once they can see it. */
+const sock = computed(() => {
+  if (!s.conditions || !props.windsock) return undefined
+  const { runway: along, side } = s.airfield.windsock.value
+  return windsockAt(strip.value, (side === 'right') === (along === s.runway), s.world.wind.fromDeg)
+})
+/** A circle around it for a few seconds, when it appears. */
+const CATCHES_MS = 6000
+const catches = ref(false)
+let calms: number | undefined
+watch(() => props.windsock, (seen) => {
+  clearTimeout(calms)
+  catches.value = seen && !props.exam
+  if (catches.value) calms = window.setTimeout(() => (catches.value = false), CATCHES_MS)
+})
+onBeforeUnmount(() => clearTimeout(calms))
+
 /** What is written over the approach chart: the runway, the circuit, and the boxes in the corners. */
 const taken = computed((): Box[] => [
   ...strip.value.names.map((x) => boxOf({ ...x, text: x.name })),
   ...(showsLegs.value ? labels.value.map(boxOf) : []),
-  { x: 0, y: 0, width: 150, height: 44 },
+  ...(s.conditions ? [] : [{ x: 0, y: 0, width: 150, height: 44 }]),
+  ...(sock.value ? [boxOf({ ...sock.value.name, text: ui.windsock }), { x: sock.value.x - WINDSOCK_PX, y: sock.value.y - WINDSOCK_PX, width: 2 * WINDSOCK_PX, height: 2 * WINDSOCK_PX }] : []),
   { x: size.width - 52, y: 0, width: 52, height: 180 },
   { x: 0, y: size.height - 50, width: 64, height: 50 },
   { x: size.width - 115, y: size.height - 20, width: 115, height: 20 },
@@ -182,6 +204,14 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
         class="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
       >
+        <g v-if="sock">
+          <circle v-if="catches || windsockMarked" :cx="sock.x" :cy="sock.y" :r="WINDSOCK_PX + 6" class="fill-magenta stroke-magenta" :class="catches && 'catching'" fill-opacity="0.15" stroke-width="3" />
+          <g :transform="`translate(${sock.x} ${sock.y}) rotate(${sock.turnDeg})`" class="stroke-ink" stroke-width="1.2" stroke-linejoin="round">
+            <path v-for="band in WINDSOCK" :key="band.d" :d="band.d" :fill="band.red ? '#d3202a' : '#fff'" />
+            <circle r="3" class="fill-ink" />
+          </g>
+          <text :x="sock.name.x" :y="sock.name.y" dy="0.35em" class="chart-text font-bold">{{ ui.windsock }}</text>
+        </g>
         <template v-if="marked && angle">
           <path :d="line([marked[1]!, marked[0]!, marked[2]!])" class="fill-none stroke-magenta" stroke-width="2" stroke-dasharray="8 5" />
           <text :x="angle.x" :y="angle.y" dy="0.35em" class="chart-text font-bold">{{ angle.text }}</text>
@@ -215,15 +245,14 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
       </div>
     </template>
 
-    <!-- When the pilot has to read the weather, the chart does not do it for them. -->
-    <div v-if="s.conditions ? windsock : weather" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
+    <div v-if="!s.conditions && weather" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
       <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">
         <path
           d="M0 -9 V9 M-4 4 L0 9 L4 4" class="fill-none stroke-ink" stroke-width="2"
           :transform="`rotate(${s.world.wind.fromDeg})`"
         />
       </svg>
-      {{ s.conditions ? ui.windsock : format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) }}
+      {{ format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) }}
     </div>
     <div class="pointer-events-none absolute bottom-3 left-3 rounded bg-white/85 px-2 py-1 text-xs">
       <div class="mb-0.5 border-x-2 border-b-2 border-ink" :style="{ width: `${ruler.m * view.scale}px`, height: '5px' }"></div>
@@ -264,6 +293,10 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
   pointer-events: none;
 }
 .aircraft, .icon, .tip { will-change: transform; }
+/* From wide to its place, twice: the eye follows it. */
+.catching { transform-box: fill-box; transform-origin: center; animation: catching 1.2s ease-out 2; }
+@keyframes catching { from { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .catching { animation: none; } }
 /* Around its middle, which is the place of the aircraft. */
 .icon { margin: -20px 0 0 -20px; }
 .name { overflow: visible; }

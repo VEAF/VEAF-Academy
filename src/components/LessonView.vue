@@ -173,7 +173,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <FlightBroken :broken="broken" @again="emit('again')" />
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
-      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked"
+      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked" :windsock-marked="session.explaining && pause.mark === 'windsock'"
       :approach="chart.shown.value" :show-circuit="showReference" :weather="weather" :owed="sinceStep" lesson
     >
       <!-- On a phone, what to do next comes before all the cards. -->

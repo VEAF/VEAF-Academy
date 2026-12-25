@@ -8,7 +8,7 @@ Il y a trois façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis passe le message radio qui va avec.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio, et doit savoir quand parler et quoi dire. Il choisit une phrase (niveau 1) ou la compose avec des étiquettes (niveau 2).
 
-Dans les **réglages**, le pilote choisit son indicatif, ses touches et l'affichage de la carte VAC.
+À l'accueil, le pilote choisit son avion et son indicatif. Dans les **réglages**, il choisit ses touches et l'affichage de la carte VAC.
 Ils restent dans son navigateur.
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.

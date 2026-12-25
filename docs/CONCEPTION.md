@@ -210,7 +210,7 @@ C'est l'exercice par défaut.
 - **Le ralentissement** se fait le plus tard possible, pour ne pas gêner ceux qui suivent. L'app calcule où il commence, vent compris : l'avion est à 180 kt, train et volets sortis, environ 3 secondes avant la base. Il lui faut environ 27 secondes. Il commence donc 15 à 27 secondes après le travers du seuil, à Kobuleti comme à Kutaisi, avec 0 à 15 kt de vent. La distance suffit partout.
 - **Les aérofreins** : 40 % en finale, fermés à la remise de gaz et au toucher qui repart, ouverts en grand pour freiner au sol. Les 40 % viennent du manuel de l'A-10C de DCS, chapitre « Landing ». L'ouverture en grand au sol est à valider. Ils ne changent ni la trajectoire ni la vitesse du modèle de vol.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
-- **Indicatif** : le pilote le choisit dans les réglages. Par défaut, « Archer », avec la prononciation américaine. Un avion seul n'a pas de numéro. Avec des ailiers, « Archer » est la patrouille, « Archer leader » l'avion de tête, et les ailiers sont « Archer 2 » à « Archer 4 » : voir « Les ailiers et le break ».
+- **Indicatif** : le pilote le choisit à l'accueil, à côté de l'avion. Par défaut, « Archer », avec la prononciation américaine. Un avion seul n'a pas de numéro. Avec des ailiers, « Archer » est la patrouille, « Archer leader » l'avion de tête, et les ailiers sont « Archer 2 » à « Archer 4 » : voir « Les ailiers et le break ».
 - **Piste 25** : à Kobuleti, elle se dit « vingt-cinq » dans tous les messages (usage de la VEAF). La 07 reste « zéro sept ». Le texte affiché garde les chiffres. Dans l'exercice avec la tour, la 25 se dit « deux cinq ».
 - **Forme du circuit** : quatre branches droites, avec une vraie ligne droite en vent traversier et en base. L'avion les relie par ses virages.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. La carte de DCS écrit 1500.
@@ -733,7 +733,7 @@ Le pilote lit l'incidence dans les sources de l'exercice.
 
 Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l'indicatif et les touches, et d'autres réglages plus tard.
 
-- **Indicatif** : une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
+- **Indicatif** : il se choisit à l'accueil, à côté de l'avion, pour les exercices et les leçons (demande de la VEAF : dans les réglages, on ne le trouvait pas). C'est une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
 - **Avion** : il se choisit à l'accueil depuis qu'il y en a plusieurs. Le choix vaut pour tous les exercices, et reste d'une visite à l'autre.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
 - **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip sert en temps réel, et avant un message sur la fréquence de la patrouille, dans tous les modes. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
@@ -885,7 +885,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **« Point de sortie »**, au départ, suit le même modèle : à valider.
 - **Les quatre points** sont toujours dans la liste. Un point qui sert l'autre piste est une erreur expliquée.
 - **Sans la météo ni les autres avions**, rien ne donne la piste : les quatre points conviennent. L'app conseille le plus proche, dans le bloc météo et après une erreur, mais pas en examen blanc. Le pilote passe ensuite verticale terrain, pour voir la manche à air.
-- **Le point d'entrée habituel** est le plus proche de la route du pilote (demande de la VEAF), parmi les deux qui mènent à la piste en service.
+- **Le point d'entrée habituel** est le plus proche de la route du pilote (demande de la VEAF), parmi les deux qui mènent à la piste en service. Si rien ne donne la piste, il est choisi parmi tous les points de la carte : sinon, la route de l'avion la donnerait.
   L'app compte la longueur du trajet qui contourne la zone.
   C'est le point que l'app montre, nomme et rejoint, en leçon et quand le pilote ne dit rien.
   - L'autre point qui mène à la même piste reste juste.
@@ -1283,7 +1283,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
   La fiche dit aussi qu'on peut rejoindre directement le début de vent arrière si on connaît la piste.
   « À vous » garde la météo cachée.
 - **Le break** a une pause au début de la descente, avant la zone, puis une autre dans l'axe, avant l'initial.
-- **L'indicatif** est celui des réglages.
+- **L'indicatif** est celui que le pilote a choisi à l'accueil.
 - **La météo** se replie après la première pause, pour laisser la place aux explications.
 - **Du bilan à la leçon** : chaque leçon dit dans son fichier quels vols elle explique (`reviews`).
   - Un vol va à la leçon dont il a passé une étape clé : le break, l'arrivée, la sortie ou la vent arrière.

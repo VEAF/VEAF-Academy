@@ -2,7 +2,7 @@
   "id": "tour-de-piste",
   "order": 2,
   "controlled": true,
-  "aircraft": ["a10c", "f16c", "fa18c"],
+  "aircraft": ["a10c", "f16c", "fa18c", "f14"],
   "airfield": "kutaisi",
   "callsign": "chosen",
   "spoken": { "1\\s150": "mille cent cinquante", "1\\s500": "mille cinq cents", "airborne": "èrborne", "OQIZO": "Okizo", "UMZEL": "Oumzel", "ZINDE": "Zinndé", "1013": "mille treize" },

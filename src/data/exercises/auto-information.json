@@ -2,7 +2,7 @@
   "id": "auto-information",
   "order": 1,
   "controlled": false,
-  "aircraft": ["a10c", "f16c", "fa18c"],
+  "aircraft": ["a10c", "f16c", "fa18c", "f14"],
   "airfield": "kobuleti",
   "callsign": "chosen",
   "spoken": { "break main": "brèque main", "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },

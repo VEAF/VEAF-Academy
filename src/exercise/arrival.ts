@@ -4,14 +4,19 @@
  * both runways, whatever the direction the aircraft comes from.
  */
 import type { Direction, OrderData } from '../data/schema'
-import { headingForTrack, step as fly, turnRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
-import { fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
+import { headingForTrack, step as fly, TOUCHDOWN_M, turnRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
+import { fromAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
 import type { Named } from './chart'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
 
 type Place = Extract<OrderData, { do: 'goTo' }>['place']
 
-const at = (s: Scenario, along: number, out: number) => fromAxis(s.world.runway, along, out * s.circuitSign)
+/** The usual slope of a final. */
+const SLOPE_DEG = 3
+/** Height of that slope at this place, `along` the runway from its threshold. */
+export const slopeHeightFt = (along: number) => ((TOUCHDOWN_M - along) * Math.tan((SLOPE_DEG * Math.PI) / 180)) / FT_TO_M
+
+export const at = (s: Scenario, along: number, out: number) => fromAxis(s.world.runway, along, out * s.circuitSign)
 const fieldOf = (s: Scenario) => at(s, s.runwayLengthM / 2, 0)
 
 /** From here, the place where the airfield is just on the left of the aircraft: the pilot looks at it from there. */
@@ -61,7 +66,7 @@ const WAITING_ROOM = 1.2
 /** Rolling out of the wide turn. */
 const ENTRY_DEG = 30
 /** Nobody takes longer to get there. Beyond that, the way is wrong. */
-const LONGEST_S = 900
+export const LONGEST_S = 900
 
 const side = (s: Scenario) => (s.circuitSign === 1 ? 'right' : 'left')
 
@@ -230,6 +235,13 @@ export function pointAhead(s: Scenario, state: FlightState, { lateral }: Orders)
 /** Tighter than usual on the way to the initial point: from the chart to the runway line, or to turn back above the circuit. */
 export const TIGHT_DEG = 45
 
+/** Where the way of the chart from this reporting point meets the runway line. Nothing: the point does not serve this runway. */
+export function entryTurn(s: Scenario, state: FlightState, orders: Orders): Point | undefined {
+  const name = pointAhead(s, state, orders)?.point.name
+  const index = s.airfield.visualRoutes?.entries.value.findIndex((x) => x.point === name && x.runway === s.runway) ?? -1
+  return s.chart?.entries[index]?.points[1]
+}
+
 /**
  * From a reporting point to the initial point, along the way of the chart. Nothing: the aircraft does not come from a
  * point that serves this runway, or it has already looked at the airfield from above.
@@ -237,8 +249,7 @@ export const TIGHT_DEG = 45
 export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Extract<Orders['lateral'], { mode: 'path' }> | undefined {
   const ahead = pointAhead(s, state, orders)
   if (!ahead) return undefined
-  const index = s.airfield.visualRoutes!.entries.value.findIndex((x) => x.point === ahead.point.name && x.runway === s.runway)
-  const turn = s.chart!.entries[index]?.points[1]
+  const turn = entryTurn(s, state, orders)
   if (!turn) return undefined
   const { x, y } = ahead.point
   const angle = Math.abs(turnTo((Math.atan2(turn.x - x, turn.y - y) * 180) / Math.PI, s.world.runway.deg))
@@ -251,6 +262,8 @@ export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Ext
   const flown = { ...levelAlong(s, state, way.points, TIGHT_DEG), lateral: way }
   return { ...way, arriveT: firstAtInitial(s, state, flown) }
 }
+/** A pilot calls a reporting point from that far, and has as much again to say it. Then the aircraft leaves for the circuit. */
+export const AROUND_POINT_M = 1.5 * NM_TO_M
 /** Along the runway line before the initial point: that close to it, and to its direction. */
 const LINED_UP = { m: 100, deg: 5 }
 /** Where a way to the initial point may meet the runway line, and how far aside it may begin. */

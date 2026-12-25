@@ -314,7 +314,7 @@ export const orderSchema = z.discriminatedUnion('do', [
    * By the reporting points: along the way of the chart to the initial point, as soon as the pilot has announced the
    * break. Nothing changes for an aircraft that comes from somewhere else.
    */
-  z.strictObject({ do: z.literal('followEntry') }),
+  z.strictObject({ do: z.literal('followEntry'), /** To the final, not to the initial point: no further than what a stable final needs. */ to: z.literal('final').optional() }),
   /** To the height of the initial point. */
   z.strictObject({ do: z.literal('climbToInitial') }),
   /** To the altitude of the look at the airfield, above the control zone. */

@@ -680,6 +680,10 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **Pour un break**, il suit le trait plein de la carte jusqu'à l'axe, puis passe par l'initial de la carte, à 2,3 NM du seuil 07 et 2,4 NM du seuil 25 (demande de la VEAF). Il y passe son message, au lieu de 3 NM.
 - Le virage vers l'axe se fait à 45° d'inclinaison, au lieu de 30° : avec 30°, l'avion serait encore en virage à l'initial. Le 45° est à valider. Les ailiers passent en échelon dès cette route : après l'initial, il ne reste qu'une trentaine de secondes avant le break.
 - **Pour un break après la verticale terrain**, il part du côté opposé au circuit, à 45° d'inclinaison lui aussi, puis revient dans l'axe. Il ne traverse pas le circuit.
+- **La finale directe** (demande de la VEAF du 2026-12-25) suit le trajet d'arrivée de la carte depuis le point, puis l'axe de la piste.
+  - L'avion doit être dans l'axe, à la hauteur du circuit et à la bonne vitesse avant de rencontrer la pente de 3°. S'il manque de place, il rejoint l'axe un peu plus loin.
+  - Il ne fait jamais de tour complet : moins de 200° en tout, du message au point jusqu'à la longue finale.
+  - Quand il arrive du côté opposé au point, il doit faire demi-tour. Il tourne alors de 210 à 315°. Un test vérifie tous les points, dans les quatre directions.
 - **Au départ**, il garde l'axe, puis suit la route de la carte vers le point.
 - **Le message au point** se passe de 1,5 NM avant à 1,5 NM après. Le point le plus proche est le bon.
 - **Dans les données** : deux étapes prennent la place de l'arrivée, et deux celle du départ (`points.instead`). Une phrase demande un choix par point avec `eachPoint`. Les noms viennent du terrain.

@@ -270,7 +270,9 @@ export function entryTurn(s: Scenario, state: FlightState, orders: Orders): Poin
  * point that serves this runway, or it has already looked at the airfield from above.
  */
 export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Extract<Orders['lateral'], { mode: 'path' }> | undefined {
-  const ahead = pointAhead(s, state, orders)
+  // Who waited there has turned beside the point, and still goes in by it.
+  const waited = orders.lateral.mode === 'fullTurn' && s.gate
+  const ahead = waited ? { point: waited, pastM: -1 } : pointAhead(s, state, orders)
   if (!ahead) return undefined
   const turn = entryTurn(s, state, orders) ?? (s.gate && !s.airfield.visualRoutes ? at(s, -s.initialM - MEETS_BEFORE_M, 0) : undefined)
   if (!turn) return undefined

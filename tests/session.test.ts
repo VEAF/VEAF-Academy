@@ -83,8 +83,8 @@ describe('a perfect circuit', () => {
 describe('mistakes', () => {
   it('flies every wrong option, explains it, and comes back to the same place', () => {
     const arrival = (waits: boolean) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', waits })
-    const four = loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', wingmen: 3 })
-    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point'], [four, 'point:break']] as const
+    const four = (x: { waits?: true; taken?: true } = {}) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', wingmen: 3, ...x })
+    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point'], [four(), 'point:break'], [four({ waits: true }), 'point:break'], [four({ taken: true }), 'point:break']] as const
     const flown = flights.map(([sc, says]) => {
       const steps = new Set<string>()
       flyPerfectly(sc, (x) => steps.add(stepAt(sc, x.route, x.stepIndex).id), says)

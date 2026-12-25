@@ -77,6 +77,37 @@ describe('a flight comes for a break with the tower', () => {
   })
 })
 
+describe('the tower makes the flight wait', () => {
+  it.each([['07', 'south'], ['25', 'west'], ['25', 'east']] as const)('runway %s, from the %s: turns out of the zone, then goes in for good', (runway, from) => {
+    const s = flight(runway, { from, wingmen: 3, waits: true })
+    let entered = false
+    const x = flyCase(s, {}, (now) => {
+      const cleared = said(now).some((t) => t.startsWith(`Archer, rappelez initial piste ${runway}`))
+      const here = inside(s.zone!.corners, now.flight)
+      if (!cleared) for (const { flight: f } of [now, ...now.wing]) expect(inside(s.zone!.corners, f)).toBe(false)
+      entered ||= here
+      if (entered) expect(here).toBe(true)
+    })
+    expect(x).toMatchObject({ phase: 'finished', faults: [] })
+    expect(stepsOf(s, x).slice(0, 4)).toEqual(['lead-arrival', 'lead-to-point-wait', 'lead-wait-over-point', 'tower-initial'])
+  })
+  it('sends it around once when the place is taken at the initial point', () => {
+    const s = flight('07', { from: 'north', wingmen: 1, taken: true })
+    const x = flyCase(s, {})
+    expect(x).toMatchObject({ phase: 'finished', faults: [] })
+    expect(stepsOf(s, x).slice(2, 7)).toEqual(['tower-initial-taken', 'tower-taken-call', 'tower-taken-again', 'tower-initial-call', 'tower-break'])
+    const from = said(x).indexOf('Archer, circuit blanc, rappelez initial piste 07.')
+    expect(said(x).slice(from, from + 4)).toEqual([
+      'Archer, circuit blanc, rappelez initial piste 07.', 'Circuit blanc, on rappelle initial piste 07, Archer.',
+      'Kutaisi Tour, Archer, initial piste 07.', 'Archer, autorisé break main gauche, rappelez dernier virage.',
+    ])
+  })
+  it('never does both, and never sends a pilot alone around', () => {
+    expect(flight('07', { from: 'north', wingmen: 1, taken: true, waits: true }).taken).toBe(false)
+    expect(flight('07', { from: 'north', taken: true }).taken).toBe(false)
+  })
+})
+
 describe('a wingman that goes around', () => {
   it('says it itself, then gets its own clearance, and nobody asks the leader for anything', () => {
     const s = flight('07', { from: 'north', wingmen: 1 })

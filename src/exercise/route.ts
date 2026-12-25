@@ -15,7 +15,8 @@ const LONGEST = 1000
 
 const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
-  const id = (s.waits && s.exercise.arrival?.value.points?.tower?.wait.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
+  const tower = s.exercise.arrival?.value.points?.tower
+  const id = (s.waits && tower?.wait.instead[named]) || (s.taken && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
   const index = s.exercise.steps.findIndex((x) => x.id === id)
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
@@ -126,6 +127,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     const index = steps.findIndex((x) => x.id === id)
     const { next = steps[index + 1]?.id, ends, comeBack, needsClearance } = steps[index]!
     visit(points?.tower?.wait.instead[id])
+    if (wingmen) visit(points?.tower?.taken?.instead[id])
     visit(needsClearance?.instead)
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach(visit)
   }

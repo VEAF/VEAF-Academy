@@ -24,7 +24,10 @@
         "lead-arrival"
       ],
       "cards": {
-        "tower-circuit-again": "tower-break"
+        "tower-circuit-again": "tower-break",
+        "lead-to-point-wait": "lead-to-point",
+        "lead-wait-over-point": "lead-to-point",
+        "tower-taken-call": "tower-initial-call"
       }
     }
   },

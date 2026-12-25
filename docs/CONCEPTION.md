@@ -648,6 +648,9 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 - **Un virage de plus de 90° vers l'axe** se fait en deux fois, avec une branche qui coupe l'axe : OQIZO vers la 07, par exemple.
 - **Sans autorisation au seuil**, la tour envoie la patrouille faire un circuit blanc, puis l'initial recommence (`needsClearance.instead`). La deuxième fois, l'exercice s'arrête.
 - **Sans autorisation d'atterrir**, l'exercice s'arrête à 200 ft, comme pour un avion seul.
+- **La tour fait attendre la patrouille au point** environ 3 fois sur 10, comme un avion seul. Elle tourne hors de la zone, à la vitesse de l'arrivée : l'inclinaison va jusqu'à 68° pour le F/A-18C.
+- **La place est prise à l'initial** environ 1 fois sur 4, quand la tour ne l'a pas déjà fait attendre (`taken`). Elle dit « Archer, circuit blanc, rappelez initial piste 07. », une seule fois par vol.
+- **Un ailier qui remet les gaz** l'annonce lui-même, puis il est seul avec la tour : il dit les messages d'un avion seul, et la tour lui répond, jusqu'à sa propre autorisation d'atterrir. Le leader ne dit rien pour lui.
 - **Un ailier ne coupe pas l'échange du leader avec la tour.** Il attend la fin du collationnement, ou la fin de son délai. Il attend aussi quand le leader n'a pas encore appelé, mais peut encore le faire.
 - **Un ailier qui a déjà fini son virage** quand la fréquence se libère dit « Archer 2, finale. » (`lateTurn`).
 - **Les étapes** du leader ont leurs propres textes, en « on ». `flights.instead` les met à la place de celles d'un avion seul. `reachable` sépare les deux : seules les phrases qu'on peut entendre ont un son.

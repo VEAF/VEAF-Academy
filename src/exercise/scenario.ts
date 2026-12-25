@@ -30,6 +30,8 @@ export interface Flight {
   gate?: string
   /** The tower makes the pilot wait above that point. */
   waits?: boolean
+  /** The place is taken when the flight of the pilot is at the initial point: the tower sends it around. */
+  taken?: boolean
   /** For an exercise that draws it. Absent: a light wind on the first runway. */
   wind?: Wind
   /** How many aircraft follow the pilot. */
@@ -126,6 +128,7 @@ export interface Scenario {
   gate?: ApproachChart['points'][number]
   /** The tower makes the pilot wait above it. */
   waits: boolean
+  taken: boolean
   wingmen: Wingmen
   /** The two aircraft of the flight take off at the same time. */
   together: boolean
@@ -556,7 +559,8 @@ export function buildScenario(
     chart,
     points,
     gate,
-    waits: Boolean(gate && flight.start === 'arrival' && flight.waits && !wingmen),
+    waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
+    taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
     wingmen,
     together,
     circuitSign: circuitSide === 'right' ? 1 : -1,
@@ -696,7 +700,9 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
     const drawn = { gate: pick(byTower.gates).point, from: pick(directions), waits: random() < byTower.wait.share }
     const from = wishes.from === 'any' ? drawn.from : wishes.from
-    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, ...(wishes.start === 'arrival' && { wingmen: wishes.wingmen }), from, ...(wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }) })
+    // Drawn for a flight only: the others stay as they were.
+    const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits) && random() < byTower.taken!.share
+    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, ...(wishes.start === 'arrival' && { wingmen: wishes.wingmen }), from, ...(wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }) })
   }
   if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })
   const conditions = drawConditions(weather.value, runways, random)

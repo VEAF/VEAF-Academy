@@ -23,7 +23,8 @@
             { "point": "UMZEL", "by": "le nord-ouest", "from": ["west"] },
             { "point": "ZINDE", "by": "le sud", "from": ["south"] }
           ],
-          "wait": { "share": 0.3, "instead": { "to-point": "to-point-wait" } }
+          "wait": { "share": 0.3, "instead": { "to-point": "to-point-wait", "lead-to-point": "lead-to-point-wait" } },
+          "taken": { "share": 0.25, "instead": { "tower-initial": "tower-initial-taken" } }
         }
       }
     },
@@ -377,6 +378,41 @@
       "next": "tower-initial"
     },
     {
+      "id": "lead-to-point-wait",
+      "chart": true,
+      "decideAt": "pointAhead",
+      "options": [
+        { "id": "keep-speed", "correct": true, "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToTransit" }] },
+        { "id": "direct", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 80 },
+        { "id": "high", "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 40 }
+      ],
+      "radioAt": "nearPoint",
+      "calls": [
+        { "opens": "nearPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : 2,2 NM avant le point pour un avion lent, un peu plus tôt pour un avion rapide, pendant 60 secondes. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
+        { "opens": "nearPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : 2,2 NM avant le point pour un avion lent, un peu plus tôt pour un avion rapide, pendant 60 secondes. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "needsClearance": { "from": "lead-arrival", "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } },
+      "next": "lead-wait-over-point"
+    },
+    {
+      "id": "lead-wait-over-point",
+      "chart": true,
+      "decideAt": "atPoint",
+      "options": [
+        { "id": "circle", "correct": true, "orders": [{ "do": "waitOutside" }] },
+        { "id": "go-in", "orders": [{ "do": "goTo", "place": "downwind" }], "showForS": 60 },
+        { "id": "go-away", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 40 }
+      ],
+      "radioAt": "fullTurnHalf",
+      "calls": [
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "needsClearance": { "from": "lead-to-point-wait", "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } },
+      "next": "tower-initial"
+    },
+    {
       "id": "tower-initial",
       "chart": true,
       "decideAt": "atPoint",
@@ -387,6 +423,18 @@
       ],
       "needsClearance": { "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } },
       "next": "tower-initial-call"
+    },
+    {
+      "id": "tower-initial-taken",
+      "chart": true,
+      "decideAt": "atPoint",
+      "options": [
+        { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
+        { "id": "gear-first", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "gear", "phase": "approach" }], "showForS": 15 },
+        { "id": "to-downwind", "orders": [{ "do": "goTo", "place": "downwind" }], "showForS": 60 }
+      ],
+      "needsClearance": { "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } },
+      "next": "tower-taken-call"
     },
     {
       "id": "tower-initial-call",
@@ -403,6 +451,22 @@
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "next": "tower-break"
+    },
+    {
+      "id": "tower-taken-call",
+      "chart": true,
+      "decideAt": "initial",
+      "options": [
+        { "id": "echelon", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
+        { "id": "same-side", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 15 },
+        { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 25 }
+      ],
+      "radioAt": "now",
+      "calls": [
+        { "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de l'initial, à 4 NM du seuil et dans l'axe, jusqu'au break. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } },
+        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "next": "tower-taken-again"
     },
     {
       "id": "tower-break",
@@ -507,6 +571,16 @@
       "radioAt": "now",
       "calls": [
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
+      ],
+      "next": "tower-initial-call"
+    },
+    {
+      "id": "tower-taken-again",
+      "decideAt": "breakPoint",
+      "options": [
+        { "id": "around", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }, { "do": "tighten" }, { "do": "goTo", "place": "initialAgain" }] },
+        { "id": "break-anyway", "orders": [{ "do": "break" }, { "do": "speed", "phase": "approach" }], "showForS": 45 },
+        { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 50 }
       ],
       "next": "tower-initial-call"
     }

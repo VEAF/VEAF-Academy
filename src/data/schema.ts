@@ -507,6 +507,8 @@ export const exerciseSchema = z.strictObject({
           gates: z.array(z.strictObject({ point: text, by: text, from: z.array(z.enum(['north', 'east', 'south', 'west'])), runway: text.optional(), wind: windSchema.optional() })).min(1),
           /** How often the pilot has to wait above the point, from 0 to 1, and the steps that take the place of others then. */
           wait: z.strictObject({ share, instead: z.record(text, text) }),
+          /** The same for a flight that comes for a break, and finds the place taken: the tower sends it around once. Never both. */
+          taken: z.strictObject({ share, instead: z.record(text, text) }).optional(),
         }).optional(),
       }).optional(),
       /** From above the airfield down to the initial point. */

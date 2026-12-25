@@ -633,7 +633,7 @@ Le pilote lit l'incidence dans les sources de l'exercice.
 - **Les textes** sont communs. Un morceau entre crochets ne s'écrit que si l'avion a de quoi le faire : `[flaps:, volets sur {takeoff.flaps}]`, ou `[!flaps:…]` pour le contraire.
 - **Les mauvaises réponses** changent aussi. « Je sors les volets trop tôt » n'a pas de sens sans volets : l'option porte `for: "flaps"`, et une autre la remplace.
 - **Les sources** : un texte appuyé sur le manuel d'un autre avion devient « à valider » pour celui-ci. `aircraft`, dans `sources.json`, dit de quel avion parle une source.
-- **Les sons** : les phrases qui disent le type de l'avion sont enregistrées pour chaque avion. Il y en a 69 par avion.
+- **Les sons** : les phrases qui disent le type de l'avion sont enregistrées pour chaque avion. Il y en a 69 par avion, soit 10 Mo pour les quatre.
 - **Les tests** : `tests/aircraft` vole 166 exercices sans faute avec chaque avion, seul, à deux et à quatre. Ils vérifient les limites, le toucher, les virages et la distance entre les avions. D'autres vols placent un avion partout dans le circuit : jamais deux en finale, et plus d'un mille entre eux. Les 166 vols de l'A-10C sont restés identiques, au chiffre près.
 
 Pour que les leçons suivent l'avion choisi, il faudrait :

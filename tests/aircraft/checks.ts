@@ -1,4 +1,7 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { soundFile, soundOf, soundOfLabels } from '../../src/audio/lines'
+import type { LiveSession } from '../../src/exercise/live'
 import { inCircuit, loadScenario, traitsOf, type Scenario } from '../../src/exercise/scenario'
 import { flyPerfectly } from '../../src/exercise/reference'
 import { backToDecision, chooseAction, tick, type Session } from '../../src/exercise/session'
@@ -30,6 +33,12 @@ function watch(s: Scenario) {
   return { found, see }
 }
 
+/** The words said in this flight that have no sound. */
+export const silentWords = (s: Scenario, { log }: LiveSession): string[] => log.flatMap(({ who, text, parts }) => {
+  const sound = parts ? soundOfLabels(s, parts) : soundOf(s, { who, text })
+  return ('parts' in sound ? sound.parts : [sound]).filter((x) => !existsSync(`public/audio/${soundFile(x, true)}`)).map((x) => x.text)
+})
+
 /** Flies these cases without a mistake: alone, with one wingman and with three. */
 export function fliesRight(plane: string, groups: (keyof typeof cases)[]) {
   describe.each(groups)(`${plane}, %s`, (group) => {
@@ -40,6 +49,7 @@ export function fliesRight(plane: string, groups: (keyof typeof cases)[]) {
       expect(end.phase).toBe('finished')
       expect(end.faults).toEqual([])
       expect([...found.limits]).toEqual([])
+      expect(silentWords(s, end)).toEqual([])
       // On the runway: at the right place, near its middle, and slow before its end.
       for (const along of found.touches) {
         expect(along).toBeGreaterThan(150)

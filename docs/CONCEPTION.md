@@ -515,7 +515,6 @@ Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l
 - **Avion** : parmi ceux que l'exercice accepte. Pour l'instant, il n'y a que l'A-10C.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
 - **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip ne sert qu'en temps réel. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
-- **Erreurs des autres avions** : cochées au départ, en temps réel seulement.
 
 ### Les réglages du pilote : comment c'est fait
 
@@ -567,7 +566,9 @@ Il y a quatre situations.
 - S'il se tait, l'app explique son erreur, avec un trait rouge sur la barre de temps.
 - L'autre avion ne croise jamais le pilote : il finit par remettre les gaz, ou par attendre, de lui-même.
 - Intervenir sans raison est aussi une erreur.
-- Le réglage « Erreurs des autres avions » les supprime. Il est coché au départ.
+- La case « Erreurs des autres avions » de l'accueil les supprime. Elle est cochée au départ.
+- C'est un choix de l'exercice, comme le trafic (demande de la VEAF du 2026-12-25). Elle n'apparaît qu'en temps réel, sans contrôle, quand le choix « Autres avions » n'est pas « Personne ».
+- Avant, c'était un réglage du pilote. L'accueil reprend ce que le pilote avait choisi.
 
 ### L'erreur d'un autre avion : comment c'est fait
 
@@ -595,7 +596,7 @@ Ces choix restent à valider.
 **La réponse.**
 
 - Le bouton « Répondre à un autre avion » est toujours affiché sous « Parler à la radio ». Il ouvre directement les réponses, comme la touche `T`. Une fois la fenêtre ouverte, deux onglets passent de l'annonce à la réponse. Une seule liste dépasserait neuf choix.
-- Tant que le pilote ne connaît pas la piste, le bouton est grisé et dit pourquoi. Il l'est aussi quand le réglage supprime les erreurs.
+- Tant que le pilote ne connaît pas la piste, le bouton est grisé et dit pourquoi. Il l'est aussi quand le pilote a supprimé les erreurs.
 - La liste nomme le dernier avion entendu, qu'il ait tort ou raison. Rien d'autre n'y change pendant le vol. Ni elle ni le bouton ne disent donc que quelqu'un se trompe.
 - « Négatif » est accepté partout, tant que le reste est juste et dans l'ordre. S'il vient après l'indicatif du pilote, la réponse passe, avec un conseil : le dire en premier arrête l'autre dès le premier mot.
 - Pour une réponse composée fausse, l'app dit ce qui manque, ce qui est de trop, ou ce qui vient trop tôt.

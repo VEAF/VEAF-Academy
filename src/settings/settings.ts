@@ -16,8 +16,6 @@ export interface Settings {
   radioEffect: boolean
   /** The approach chart: when it is useful, always, or never. */
   chart: ChartChoice
-  /** Real-time mode: the other aircraft may make mistakes, and the pilot answers. */
-  slips: boolean
 }
 
 export const chartChoices = ['auto', 'shown', 'hidden'] as const
@@ -40,11 +38,20 @@ export const defaultSettings = (): Settings => ({
   beep: true,
   radioEffect: true,
   chart: 'auto',
-  slips: true,
 })
 
 const asObject = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+
+/** The mistakes of the others were a setting once. They are now a choice of the home page, which begins with what was saved here. */
+export function savedSlips(text: string | null | undefined): 'on' | 'off' | undefined {
+  try {
+    const { slips } = asObject(JSON.parse(text ?? ''))
+    return typeof slips === 'boolean' ? (slips ? 'on' : 'off') : undefined
+  } catch {
+    return undefined
+  }
+}
 
 const SPARE_KEYS = [...'tyuiopqsdfghjklm']
 
@@ -83,7 +90,6 @@ export function readSettings(text: string | null | undefined): Settings {
   // One box was for both once.
   for (const x of ['voices', 'beep'] as const) settings[x] = [saved[x], saved.sound].find((value) => typeof value === 'boolean') ?? settings[x]
   if (typeof saved.radioEffect === 'boolean') settings.radioEffect = saved.radioEffect
-  if (typeof saved.slips === 'boolean') settings.slips = saved.slips
   settings.chart = chartChoices.find((x) => x === saved.chart) ?? settings.chart
   return settings
 }

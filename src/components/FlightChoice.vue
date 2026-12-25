@@ -9,7 +9,10 @@ const points = defineModel<'off' | 'on'>('points', { required: true })
 const wingmen = defineModel<'0' | '1' | '3'>('wingmen', { required: true })
 /** How two aircraft take off. */
 const takeoff = defineModel<'apart' | 'together'>('takeoff', { required: true })
-defineProps<{ start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean }>()
+/** The others may make mistakes at the radio. */
+const slips = defineModel<'on' | 'off'>('slips', { required: true })
+/** `live`: in real time, the only mode where the others make mistakes. */
+defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean }>()
 </script>
 
 <template>
@@ -27,6 +30,10 @@ defineProps<{ start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean }>
       </select>
     </label>
   </div>
+  <label v-if="live && traffic !== 'none'" class="option mb-5">
+    <input v-model="slips" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
+    <span><strong>{{ ui.flight.slips }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.slipsHint }}</span></span>
+  </label>
   <label v-if="hasWingmen" class="mb-5 block">
     <span class="mb-1 block font-bold">{{ ui.flight.wingmen }}</span>
     <select v-model="wingmen" class="field">

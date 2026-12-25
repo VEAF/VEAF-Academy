@@ -305,6 +305,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'nearLastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'flightClear':
+    case 'flightReady':
     case 'flightAirborne':
       throw new Error('One aircraft does not tell for a whole flight: see `happened`')
   }

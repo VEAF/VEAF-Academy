@@ -859,11 +859,19 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 
 Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre l'un à la place de l'autre est une erreur expliquée.
 
+**« On » pour la patrouille** (demande de la VEAF).
+
+- Le leader dit « on » quand il parle pour la patrouille, au départ comme à l'arrivée : « on roule », « on décolle », « on rappelle ». Un avion seul garde « je ».
+- « Aligné 07 » reste au singulier.
+- Un message où un seul avion parle de lui ne change pas : « Archer leader, break », « Archer 2, sorti ».
+- Les textes ne sont écrits qu'une fois, avec « je ». La table `wingmen.we` donne la forme en « on » de chaque verbe, et `scenario.ts` l'applique aux messages, aux pièges, aux erreurs, et aux phrases citées entre guillemets.
+- Un test vérifie qu'aucune phrase du leader pour la patrouille ne contient « je » ni « j' ».
+
 **La radio du break**, dictée par la VEAF.
 
 | Moment | Qui | Message |
 |---|---|---|
-| En arrivant | le leader | « Kobuleti, Archer, quatre A-10 au sud, à 2 minutes de vos installations, je rappelle à l'initial 07 pour un break main droite. » |
+| En arrivant | le leader | « Kobuleti, Archer, quatre A-10 au sud, à 2 minutes de vos installations, on rappelle à l'initial 07 pour un break main droite. » |
 | À l'initial | le leader | « Kobuleti, Archer, initial 07, pour un break main droite. » |
 | Au virage | chacun | « Archer leader, break. », « Archer 2, break. » |
 | Jusqu'à la fin de vent arrière | personne | silence |
@@ -871,7 +879,7 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 | Hors de la piste | chacun | « Archer 3, sorti. » |
 | Après le « sorti » du dernier | le leader | « Kobuleti, Archer, piste dégagée. » |
 
-- **« Piste dégagée, je roule pour le parking »** en un seul message est juste aussi, seul ou en patrouille. L'app ne redemande pas le roulage ensuite.
+- **« Piste dégagée, je roule pour le parking »** en un seul message est juste aussi, seul ou en patrouille (« on roule »). L'app ne redemande pas le roulage ensuite.
 - **Le silence** : annoncer le vent arrière ou la base après un break est une erreur expliquée.
 - **« Piste dégagée »** rend la piste aux autres. Le dire avant que le dernier ailier soit sorti est une erreur expliquée. Jusque-là, la piste appartient à la patrouille.
 - **Seul**, le pilote suit la même séquence. Il dit « piste dégagée » dès qu'il est sorti, sans « sorti » avant : à valider.
@@ -916,38 +924,59 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 
 - Tous s'alignent ensemble sur la piste avant le premier décollage.
 - Le leader choisit la façon de décoller : l'un après l'autre, avec 5 secondes d'écart, ou en même temps à deux.
-- Le dernier ailier dit « airborne » au leader, sur la fréquence de la patrouille. Le leader l'annonce ensuite pour tous, sur la fréquence commune.
+- Le dernier ailier dit « 4, aligné. » quand il est arrêté à sa place sur la piste, et « 4, airborne. » quand il a décollé. À deux, c'est le 2.
+- Le leader annonce ensuite « airborne » pour tous, sur la fréquence commune.
+- **Sur la fréquence de la patrouille**, chacun dit seulement son numéro, puis l'information. Il ne nomme pas celui à qui il parle.
+- **Le run-up** se fait une fois tous alignés, pour les jets seulement : le leader le demande, et chaque ailier répond à son tour.
+- En sortant de la zone, la patrouille quitte la fréquence et le dit, comme un avion seul. L'oublier est une erreur.
 - « Piste dégagée » ne se dit pas au décollage : « airborne » suffit.
 
-**Les messages.** Toutes les phrases sont à valider.
+**Les messages.** Les phrases du run-up et « 4, airborne. » viennent de la VEAF. « 4, aligné. » a été proposé par l'app et accepté par la VEAF. Aucune n'a de document publié.
 
 | Moment | Fréquence | Message |
 |---|---|---|
 | Au parking | commune | « Kobuleti, Archer, quatre A-10 au parking, bonjour. » |
-| Avant le roulage | commune | « Archer, je roule pour la 07. » |
-| Au point d'attente | commune | « Archer, point d'attente 07, je m'aligne. » |
-| Tous alignés | commune | « Archer, aligné 07, je décolle. » |
-| Le dernier a décollé | patrouille | « Leader, 4, airborne. » |
-| Juste après | commune | « Archer, airborne, je rappelle en sortie de zone par l'est. » |
-| À la limite de la zone | commune | « Archer, sortie de zone par l'est. » |
+| Avant le roulage | commune | « Archer, on roule pour la 07. » |
+| Au point d'attente | commune | « Archer, point d'attente 07, on s'aligne. » |
+| Le dernier est à sa place | patrouille | « 4, aligné. » |
+| Juste après | patrouille | le leader : « Run up. » |
+| À tour de rôle | patrouille | « 2, run up, green. », « 3. », « 4. » |
+| Tous ont répondu | commune | « Archer, aligné 07, on décolle. » |
+| Le dernier a décollé | patrouille | « 4, airborne. » |
+| Juste après | commune | « Archer, airborne, on rappelle en sortie de zone par l'est. » |
+| À la limite de la zone | commune | « Archer, sortie de zone par l'est, on quitte la fréquence. » |
 
-- Par les points de report, les deux derniers messages deviennent « airborne, je rappelle au point de sortie Nord-Est » et « au point de sortie Nord-Est, sortie de zone ».
+- Par les points de report, les deux derniers messages deviennent « airborne, on rappelle au point de sortie Nord-Est » et « au point de sortie Nord-Est, sortie de zone, on quitte la fréquence ».
 - La patrouille garde l'axe de la piste : elle sort par l'est en 07, et par l'ouest en 25.
 - Dire « airborne » avant le signal du dernier ailier est une erreur expliquée : un ailier est peut-être encore sur la piste.
+
+**Le run-up.**
+
+- « Run up » avant « 4, aligné. » est trop tôt. « On décolle » avant la dernière réponse aussi. L'explication dit alors qui manque.
+- Le pilote choisit à qui il parle, avec le même bouton que pour répondre à un autre avion : la fréquence du terrain, ou celle de la patrouille. Le nom de la fréquence est affiché avant l'envoi.
+- Parler sur la mauvaise fréquence est une erreur expliquée, dans les deux sens. Le message reste à dire.
+- Si le pilote se tait, la patrouille continue sans lui et l'exercice finit.
+- Un avion seul n'a personne à qui l'annoncer : il n'a pas cette étape.
+- Un ailier répond toutes les 3 secondes. Cette valeur est à valider.
+- **Dans les données**, `runUp` dans la fiche de l'avion dit que c'est un jet. `runUpOnly` marque l'étape à sauter pour les autres. `flight: true` marque un message du pilote sur la fréquence de la patrouille.
 
 **La façon de décoller** se choisit sur l'accueil, parce que le temps réel n'a pas de décision à cliquer. Aucune phrase radio ne l'annonce.
 
 **La fréquence de la patrouille** (`Said.flight`, `useFlightRadio.ts`).
 
 - Elle n'occupe jamais la fréquence commune : le pilote peut parler en même temps, et les autres avions ne l'entendent pas.
-- Un bip grave la précède, et la voix n'a pas l'effet radio. On la reconnaît sans regarder l'écran.
+- Un message d'un ailier commence par un bip grave, et sa voix n'a pas l'effet radio. On la reconnaît sans regarder l'écran.
 - Pendant l'accéléré, seul le bip est joué.
 
 **Au sol.**
 
 - Les avions roulent l'un derrière l'autre, puis attendent à 45° avant le point d'attente, à 26 m l'un de l'autre.
 - Sur la piste, ils se placent de chaque côté de l'axe, à 45 m l'un derrière l'autre.
-- La patrouille ne s'aligne pas quand quelqu'un est en base ou en finale. Les autres attendent que le dernier ailier soit parti.
+- La patrouille ne s'aligne pas quand quelqu'un est en base ou en finale.
+- La piste est à la patrouille dès que le leader a dit « on s'aligne », avant même qu'elle bouge.
+- Un autre avion arrive en fin de vent arrière pendant que la patrouille est sur la piste. Il fait un 360 si elle n'a pas encore annoncé son décollage.
+- Une fois le décollage annoncé, il compare deux moments : l'envol du dernier ailier, et sa propre arrivée en finale. Il continue en base si le dernier est en l'air avant. Il passe alors le seuil 50 secondes au moins après le dernier envol. Cette marge est à valider.
+- Derrière un avion seul qui décolle, personne n'attend : ni les autres avions, ni l'élève.
 - Les 5 secondes viennent de la VEAF. Les 26 m, les 45 m et les délais des messages sont des choix de l'app, à valider.
 
 **Ce que le simulateur mesure**, avec 5 et 15 kt de vent, sur les deux pistes.
@@ -956,12 +985,12 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 |---|---|---|---|
 | Écart minimal au sol | 26 m | 26 m | 26 m |
 | Écart minimal en l'air | 106 m | 56 m | 105 m |
-| Du premier message au dernier décollage | 4 min 10 s | 4 min 5 s | 5 min 5 s |
-| Durée de l'exercice | 5 min 40 s à 6 min 20 s | 5 min 40 s à 6 min 20 s | 7 min 5 s à 7 min 35 s |
+| Du premier message au dernier décollage | 4 min 15 s | 4 min 10 s | 5 min 15 s |
+| Durée de l'exercice | 5 min 45 s à 6 min 20 s | 5 min 45 s à 6 min 20 s | 7 min 10 s à 7 min 40 s |
 | Le dernier, au rassemblement | à 160 m, 1 920 à 2 000 ft | à 90 à 160 m, 180 à 1 880 ft | à 285 m, 2 000 ft |
 
 - À quatre, sans les points, le rassemblement finit après la limite de la zone, à 8 ou 9 NM du terrain. L'exercice l'attend.
-- Avec un autre avion dans le circuit, sur 216 vols, personne n'est venu à moins de 2 100 m d'une patrouille encore sur la piste.
+- Avec un autre avion dans le circuit, sur 624 vols, personne n'est venu à moins de 2 100 m d'une patrouille encore sur la piste.
 
 **Dans les données**, le bloc `formationTakeoff` donne les 5 secondes, l'écart sur la piste et l'angle de l'attente. `flights.instead` remplace les étapes d'un avion seul après l'alignement.
 
@@ -1029,7 +1058,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Le point d'attente** a son propre dessin (`HoldingPointPicture.vue`), demandé par la VEAF le 2026-12-24.
   Il montre la ligne jaune et les panneaux selon l'annexe 14 de l'OACI.
   C'est un exemple général : il ne montre pas Kobuleti.
-- **Un silence** suit la première annonce au parking (`quietS`, 5 secondes) : quelqu'un est peut-être monté à la tour.
+- **Un silence** suit la première annonce au parking (`quietS`, 5 secondes) : un contrôleur est peut-être en service.
 - **La face cachée d'une fiche** n'est ni lue ni atteignable au clavier.
   Si le système demande moins de mouvement, la fiche change de face sans tourner.
 - **Au téléphone**, la page va à la fiche quand le vol se fige, et à la carte quand il repart.

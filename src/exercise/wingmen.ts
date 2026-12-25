@@ -54,6 +54,11 @@ export interface Wingman {
   breakT?: number
   /** Landed in formation with the leader. */
   pair?: true
+  /** The last one, once everybody is in place on the runway: it has said so. */
+  said?: true
+  /** Second of its answer to the run-up, then: it has answered. */
+  answerT?: number
+  answered?: true
   /** Second of its own full power. */
   rollT?: number
   /** Came from a break: its circuit is short. */
@@ -81,14 +86,14 @@ export function wingCall(s: Scenario, what: (typeof calls)[number], n: number): 
   const line = s.texts.steps[what]!.radio!.find((x) => x.who === 'pilot')!
   return { callsign, text: s.fill(sentence(line, 'stop'), { callsign }) }
 }
-/** The last one tells the leader that everybody is off the ground. */
-const airborneCall = (s: Scenario): WingCall => {
-  const last = s.wingmen + 1
-  return { callsign: wingCallsign(s, last), text: s.fill(s.texts.wingmen!.airborne.value, { number: String(last) }), flight: true }
-}
+/** On the frequency of the flight. The last one tells the leader that everybody is in place, then off the ground. Each one answers to the run-up. */
+const flightCall = (s: Scenario, what: 'linedUp' | 'runUp' | 'airborne', n = s.wingmen + 1): WingCall =>
+  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen![what === 'runUp' && n > 2 ? 'runUpNext' : what].value, { number: String(n) }), flight: true })
+const everyFlightCall = (s: Scenario): WingCall[] =>
+  [flightCall(s, 'linedUp'), ...(s.aircraft.runUp ? [2, 3, 4].slice(0, s.wingmen).map((n) => flightCall(s, 'runUp', n)) : []), flightCall(s, 'airborne')]
 /** All of it, for the sounds. */
 export const everyWingCall = (s: Scenario): string[] =>
-  isDeparting(s) ? [airborneCall(s).text] : s.wingmen ? [2, 3, 4].slice(0, s.wingmen).flatMap((n) => calls.map((x) => wingCall(s, x, n).text)) : []
+  isDeparting(s) ? everyFlightCall(s).map((x) => x.text) : s.wingmen ? [2, 3, 4].slice(0, s.wingmen).flatMap((n) => calls.map((x) => wingCall(s, x, n).text)) : []
 
 // --- In formation ----------------------------------------------------------------------------------
 
@@ -366,6 +371,11 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       return goes && Math.hypot(x - flight.x, y - flight.y) >= STAND_M ? next('lineUp', [], { orders: rolls(orders, LINE_UP_KT, lineUpPath(s, flight, n)) }) : { wingman: w }
     }
     case 'lineUp': {
+      if (n === s.wingmen + 1 && !w.said && allLinedUp(s, leader, wing)) return { wingman: { ...w, said: true }, says: flightCall(s, 'linedUp') }
+      if (leader.orders.runUp && leader.orders.power !== 'takeoff' && !w.answered) {
+        const answerT = w.answerT ?? flight.t + (n - 1) * s.exercise.formationTakeoff!.value.answerS
+        return flight.t < answerT ? { wingman: { ...w, answerT } } : { wingman: { ...w, answered: true }, says: flightCall(s, 'runUp', n) }
+      }
       const rollT = w.rollT ?? (leader.orders.power === 'takeoff' && isLinedUp(s, w) ? flight.t + (s.together ? 0 : (n - 1) * s.exercise.formationTakeoff!.value.everyS) : undefined)
       // A little more than the others would wait for a tenth of a second.
       if (rollT === undefined || flight.t < rollT - STEP_S / 2) return { wingman: { ...w, rollT } }
@@ -373,7 +383,7 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
     }
     case 'takeoff':
       if (!at('airborne')) return { wingman: w }
-      return { ...next('formation', [{ do: 'configure', phase: 'climb' }]), ...(n === s.wingmen + 1 && { says: airborneCall(s) }) }
+      return { ...next('formation', [{ do: 'configure', phase: 'climb' }]), ...(n === s.wingmen + 1 && { says: flightCall(s, 'airborne') }) }
   }
 }
 /** The one before has moved by that much, on its way out of the parking. */
@@ -385,6 +395,16 @@ const linesUp = (s: Scenario, { flight, orders: { lateral } }: Leader): boolean 
 /** Stopped in its place on the runway. */
 const isLinedUp = (s: Scenario, { n = 1, flight }: Leader & { n?: number }): boolean =>
   flight.onGround && flight.speedKt < 0.5 && linedUp(flight, takeoffLine(s, n).axis, { m: 3, deg: 3 })
+const allLinedUp = (s: Scenario, leader: Leader, wing: readonly Wingman[]): boolean =>
+  isLinedUp(s, leader) && wing.every((x) => x.phase === 'lineUp' && isLinedUp(s, x))
+/** Who the leader still waits for, before this event of the take-off. Nothing: it does not depend on the wingmen, or they are all there. */
+export function whyWait(s: Scenario, { flight, orders, wing }: Leader & { wing: readonly Wingman[] }, event: EventName): string | undefined {
+  if (!isDeparting(s) || (event !== 'linedUp' && event !== 'flightReady')) return undefined
+  const { linedUp: notThere, runUp } = s.texts.wingmen!.waits
+  if (!allLinedUp(s, { flight, orders }, wing)) return s.fill(notThere, { last: String(s.wingmen + 1) })
+  const missing = event === 'flightReady' && s.aircraft.runUp ? wing.filter((x) => !x.answered) : []
+  return missing.length ? s.fill(runUp, { numbers: missing.map((x) => x.n).join(', ') }) : undefined
+}
 const taxi = (s: Scenario, { n, flight, orders }: Wingman, to: 'aside' | 'parking'): Orders => ({ ...orders, speedKt: s.exercise.ground!.value.taxiKt, lateral: taxiPath(s, flight, to, n) })
 
 /** One step of the simulation for the whole flight. `leader`: where the pilot is after it. */
@@ -435,7 +455,9 @@ function takesOff(s: Scenario, { flight, orders, wing }: Leader & { wing: readon
     case 'holdingPoint':
       return reached(s, flight, orders, event) && waits({ flight, orders }) && wing.every((x) => x.phase === 'queue' && toTheEndM(x) < STOPPED_M && waits(x))
     case 'linedUp':
-      return isLinedUp(s, { flight, orders }) && wing.every((x) => x.phase === 'lineUp' && isLinedUp(s, x))
+      return allLinedUp(s, { flight, orders }, wing)
+    case 'flightReady':
+      return allLinedUp(s, { flight, orders }, wing) && (!s.aircraft.runUp || wing.every((x) => x.answered))
     case 'flightAirborne':
       return !flight.onGround && wing.every((x) => x.phase === 'formation')
     default:

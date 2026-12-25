@@ -26,6 +26,15 @@
     "ref": { "toValidate": "Conseil donné par la VEAF pour une arrivée sans météo ni autre avion, sans document publié." }
   },
   "wingmen": {
+    "we": {
+      "je m'aligne": "on s'aligne",
+      "je roule": "on roule",
+      "je décolle": "on décolle",
+      "je rappelle": "on rappelle",
+      "je reste": "on reste",
+      "je remets": "on remet",
+      "je quitte": "on quitte"
+    },
     "names": {
       "self": { "value": "« {callsign} » désigne toute la patrouille. Ici, chacun parle pour lui : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
       "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } }
@@ -33,7 +42,18 @@
     "break": { "value": "{callsign}, break.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "lastTurn": { "value": "{station}, {callsign}, dernier virage et finale, piste {runway}, complet.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
-    "airborne": { "value": "Leader, {number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
+    "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
+    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
+    "runUpNext": { "value": "{number}.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après le premier ailier, chacun donne seulement son numéro : ses moteurs sont bons aussi." } },
+    "waits": {
+      "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.",
+      "runUp": "Il manque encore des réponses au run-up : {numbers}."
+    },
+    "wrongFrequency": {
+      "common": "Vous avez parlé sur la fréquence du terrain. Ce message est pour vos ailiers : dites-le à votre patrouille.",
+      "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : dites-le sur la fréquence du terrain."
+    },
+    "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
     "clear": { "value": "{callsign}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact", "note": "« Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
   },
   "where": {
@@ -1932,9 +1952,41 @@
       "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, sur l'aire de trafic", "match": "adapted" },
       "silence": "Vous avez annoncé votre roulage avec « piste dégagée ». Il n'y a rien à redire."
     },
+    "lead-run-up": {
+      "title": "Patrouille alignée",
+      "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt.",
+      "question": "Que faites-vous avant de décoller ?",
+      "options": {
+        "ask": { "text": "Je demande le run-up à mes ailiers, sur la fréquence de la patrouille.", "explain": "Exact. Chaque ailier essaie ses moteurs, puis répond à son tour." },
+        "go": { "text": "Je mets plein gaz tout de suite : tout le monde est aligné.", "explain": "Un ailier a peut-être un problème de moteur. Demandez le run-up, et attendez toutes les réponses." },
+        "common": { "text": "Je demande le run-up à mes ailiers, sur la fréquence du terrain.", "explain": "Les autres avions n'ont pas besoin de l'entendre. Entre vous, parlez sur la fréquence de la patrouille." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en patrouille, les jets font un run-up une fois alignés, avant de décoller." },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Demandez le run-up à vos ailiers.",
+          "when": "Ce message se passe une fois que le dernier ailier s'est dit aligné, avant d'annoncer le décollage.",
+          "elements": [{ "role": "Demande", "text": "run up" }],
+          "wrong": [
+            { "text": "{callsign}, run up.", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "Run up, green.", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
+            { "text": "Aligné {runway}, je décolle.", "why": "Pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
+          ],
+          "traps": [
+            { "text": "{callsign}", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "green", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
+            { "text": "aligné {runway}", "why": "Vos ailiers le savent : ils sont alignés avec vous." },
+            { "text": "je décolle", "why": "Pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." }
+        }
+      ]
+    },
     "lead-take-off": {
       "title": "Décollage de la patrouille",
-      "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt.",
+      "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt, et prête à décoller.",
       "question": "Comment décollez-vous ?",
       "options": {
         "normal": { "text": "Je m'annonce pour la patrouille, puis nous décollons {departure}.", "explain": "Exact. {departureWhy}" },
@@ -1946,7 +1998,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez le décollage de la patrouille.",
-          "when": "Ce message se passe une fois tous les avions alignés, avant de mettre les gaz.",
+          "when": "Ce message se passe une fois toute la patrouille prête, avant de mettre les gaz.",
           "elements": [
             { "role": "Terrain", "text": "{station}", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" },
@@ -2017,17 +2069,18 @@
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "sortie de zone {by}" }],
+          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "sortie de zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence" }],
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous sortez, et par où." },
-            { "text": "{station}, sortie de zone {by}.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, sortie de zone {by}.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, sortie de zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
             { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez, et par où." },
             { "text": "airborne", "why": "Vous l'avez dit au décollage." }
           ],
-          "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. Un avion seul dit « je quitte la zone » et « je quitte la fréquence »." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. Comme un avion seul, elle dit aussi qu'elle quitte la fréquence." }
         }
       ]
     },
@@ -2094,15 +2147,17 @@
             { "role": "Terrain", "text": "{station}", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" },
             { "role": "Position", "text": "au point de sortie {point}" },
-            { "role": "Sortie", "text": "sortie de zone" }
+            { "role": "Sortie", "text": "sortie de zone" },
+            { "role": "Fréquence", "text": "je quitte la fréquence" }
           ],
           "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle au point de sortie {point}.", "why": "Vous y êtes : dites que vous sortez." },
-            { "text": "{station}, au point de sortie {point}, sortie de zone.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, au point de sortie {point}, sortie de zone.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, au point de sortie {point}, sortie de zone, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez." }],
-          "ref": { "toValidate": "Phrase composée pour l'exercice : « sortie de zone », donné par la VEAF pour une patrouille, avec le point de la carte VAC à la place de la direction." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice : « sortie de zone » et la sortie de la fréquence, données par la VEAF pour une patrouille, avec le point de la carte VAC à la place de la direction." }
         }
       ]
     }

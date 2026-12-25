@@ -304,9 +304,27 @@ function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingme
   }
 }
 
+/** In a flight, the leader talks for everybody: « on roule » instead of « je roule ». `we`: these words, for each of those of a pilot alone. */
+const forAll = (we: Record<string, string>) => (text: string) =>
+  Object.entries(we).reduce((all, [alone, together]) => all.replace(new RegExp(alone, 'gi'), (x) => (x.startsWith('J') ? together.charAt(0).toUpperCase() + together.slice(1) : together)), text)
+
+/** The message of a pilot alone, as a leader says it. */
+function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
+  const words = <T extends { text: string }>(x: T): T => ({ ...x, text: say(x.text) })
+  return {
+    ...line,
+    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: words(x.or) }) })),
+    wrong: line.wrong.map(words),
+    traps: line.traps.map(words),
+    ...(line.extra && { extra: line.extra.map(words) }),
+    ...(line.aside && { aside: { ...line.aside, elements: line.aside.elements.map(say) } }),
+  }
+}
+
 /** The texts of this flight. */
 function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean): ExerciseTexts {
   const names = holds.alone ? undefined : texts.wingmen?.names
+  const say = forAll(holds.alone ? {} : (texts.wingmen?.we ?? {}))
   const mine = (line: PilotLine): PilotLine => ({
     ...line,
     elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => (!c.breaks || breaks) && !(c.alone && names)) } : x)),
@@ -314,7 +332,7 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
   const steps = Object.entries(texts.steps).map(([id, step]) => {
     const radio = step.radio?.map((line) => {
       if (line.who !== 'pilot') return line
-      const today = lineToday(withPoints(mine(line), points), holds, bothEnds)
+      const today = lineToday(withPoints(mine(asLeader(line, say)), points), holds, bothEnds)
       return names ? withOtherName(today, names) : today
     })
     return [id, radio ? { ...step, radio } : step] as const
@@ -422,8 +440,10 @@ export function buildScenario(
   const limits = plane.flapLimits.value
   values['flaps.fullLimit'] = String(must(limits.at(-1), 'flap limits').maxKt)
 
+  // Outside a quotation, « je » is the pilot thinking, not talking.
+  const say = forAll((wingmen && texts.wingmen?.we) || {})
   const fill = (text: string, others: Record<string, string>) =>
-    noBreak(text.replace(/\{([\w.]+)\}/g, (_, key: string) => others[key] ?? (key === 'self' ? others.callsign : undefined) ?? values[key] ?? noWord(key, text)))
+    noBreak(text.replace(/«[^»]*»/g, say).replace(/\{([\w.]+)\}/g, (_, key: string) => others[key] ?? (key === 'self' ? others.callsign : undefined) ?? values[key] ?? noWord(key, text)))
 
   const scenario: Scenario = {
     exercise,
@@ -708,4 +728,7 @@ export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>
   })
 
 /** The exact words of a pilot message. */
-export const sentence = (line: PilotLine, intent?: string | null) => wordsOf(line, intent).join(', ') + '.'
+export const sentence = (line: PilotLine, intent?: string | null) => {
+  const words = wordsOf(line, intent).join(', ') + '.'
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}

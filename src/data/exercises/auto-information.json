@@ -5,7 +5,7 @@
   "aircraft": ["a10c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
-  "spoken": { "break main": "brèque main", "airborne": "èrborne", "Leader, 2": "Lideur, deux", "Leader, 4": "Lideur, quatre", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
+  "spoken": { "break main": "brèque main", "airborne": "èrborne", "run up": "reune eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
@@ -23,7 +23,7 @@
     }
   },
   "flights": {
-    "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "initial": "lead-initial", "roll-out": "lead-out", "take-off": "lead-take-off" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
+    "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "initial": "lead-initial", "roll-out": "lead-out", "take-off": "lead-run-up" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
     "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, en arrivée ou au départ du parking. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin. La VEAF demande une sortie tardive, à la dernière bretelle, une attente après le point d'attente, sur la bretelle, à 45° l'un derrière l'autre, puis un roulage ensemble. Sur la piste, chacun garde sa vitesse et freine le plus tard possible, demande de la VEAF. Les 200 m gardés avec l'avion de devant, les 26 m entre deux avions à l'arrêt, le côté du virage à 45° et les 45 m au roulage sont choisis pour l'exercice." }
   },
   "pairLanding": {
@@ -34,8 +34,8 @@
     }
   },
   "formationTakeoff": {
-    "value": { "everyS": 5, "gapM": 45, "queueDeg": 45 },
-    "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble, puis chacun décolle 5 secondes après le précédent. À deux, ils peuvent aussi décoller en même temps, au choix du leader. L'écart de 45 m entre deux avions alignés, l'un à gauche et l'autre à droite de l'axe, est choisi pour l'exercice, comme les 110 m du dernier avion après le début de la piste et les 15 kt pour s'aligner. Au point d'attente, les 45° sont ceux de l'attente à l'arrivée ; le côté est choisi pour que le souffle parte loin de la piste." }
+    "value": { "everyS": 5, "gapM": 45, "queueDeg": 45, "answerS": 3 },
+    "ref": { "toValidate": "Les 3 secondes entre deux réponses au run-up sont choisies pour l'exercice. Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble, puis chacun décolle 5 secondes après le précédent. À deux, ils peuvent aussi décoller en même temps, au choix du leader. L'écart de 45 m entre deux avions alignés, l'un à gauche et l'autre à droite de l'axe, est choisi pour l'exercice, comme les 110 m du dernier avion après le début de la piste et les 15 kt pour s'aligner. Au point d'attente, les 45° sont ceux de l'attente à l'arrivée ; le côté est choisi pour que le souffle parte loin de la piste." }
   },
   "breakEveryS": {
     "value": 10,
@@ -43,7 +43,7 @@
   },
   "traffic": {
     "value": { "share": 0.5, "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
-    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Ils ont le même avion que lui, volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
   },
   "helicopter": {
     "value": { "share": 0.3, "speedKt": 90, "heightFt": 300, "fromNm": 5, "offDeg": 40, "withinS": 360 },
@@ -801,8 +801,27 @@
       "ends": true
     },
     {
-      "id": "lead-take-off",
+      "id": "lead-run-up",
+      "runUpOnly": true,
       "decideAt": "linedUp",
+      "options": [
+        { "id": "ask", "correct": true, "orders": [{ "do": "runUp" }] },
+        { "id": "go", "orders": [{ "do": "takeoff" }], "showForS": 25 },
+        { "id": "common", "orders": [{ "do": "hold" }], "showForS": 10 }
+      ],
+      "radioAt": "now",
+      "calls": [
+        {
+          "opens": "now",
+          "closes": { "afterS": 20 },
+          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes après le message du dernier ailier aligné." }
+        }
+      ],
+      "next": "lead-take-off"
+    },
+    {
+      "id": "lead-take-off",
+      "decideAt": "flightReady",
       "waitsFor": "climbOut",
       "options": [
         { "id": "normal", "correct": true, "orders": [{ "do": "takeoff" }] },
@@ -814,7 +833,7 @@
         {
           "opens": "now",
           "closes": { "afterS": 20 },
-          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes, une fois toute la patrouille alignée." }
+          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes, une fois toute la patrouille alignée, et les réponses au run-up données." }
         }
       ],
       "next": "lead-airborne"

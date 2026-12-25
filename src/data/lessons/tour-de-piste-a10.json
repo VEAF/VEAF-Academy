@@ -51,7 +51,7 @@
       "mark": "parking",
       "gist": "Vous vous annoncez, et vous écoutez si quelqu'un répond.",
       "doing": "Vous lisez la météo et vous écoutez la fréquence. Vous vous annoncez, puis vous attendez quelques secondes.",
-      "why": "Votre message dit aux autres que vous êtes là. Et si un copain est monté à la tour, il vous répondra : vous suivrez alors ses instructions.",
+      "why": "Votre message dit aux autres que vous êtes là. Si un contrôleur est en service, il vous répondra : vous suivrez alors ses instructions.",
       "quietS": 5,
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Prise de contact : usage de la VEAF. Écoute avant de se déplacer : info sécurité DGAC 2022/02, annexe 1. Attente d'une réponse : demande de la VEAF. Les 5 secondes sont un choix de l'app."

@@ -41,6 +41,7 @@ const mistakes = computed(() => {
   if (!line.value || !id) return []
   const when = props.scenario.interpolate(line.value.when)
   const { once } = line.value
+  if (kind === 'early' && props.fault.waits) return [ui.faults.earlyWhy, props.fault.waits]
   if (kind === 'early') return [once && isTurningTo(props.scenario, props.scenario.exercise.steps[id.step]!, props.fault.flight) ? format(ui.faults.turningWhy, { where: once }) : ui.faults.earlyWhy, when]
   if (kind === 'late') return [ui.faults.lateWhy, when]
   if (kind === 'busy') {

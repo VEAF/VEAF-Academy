@@ -273,6 +273,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, power: 'speed', speedKt: 0 }
     case 'taxi':
       return { ...before, power: 'speed', speedKt: s.exercise.ground?.value.taxiKt ?? 0, lateral: isDeparting(s) && order.to === 'holdingPoint' ? queuePath(s, state, 1) : taxiPath(s, state, order.to) }
+    case 'runUp':
+      return { ...before, power: 'speed', speedKt: 0, runUp: true }
     case 'lineUp':
       if (isDeparting(s)) return { ...before, power: 'speed', speedKt: LINE_UP_KT, lateral: lineUpPath(s, state, 1) }
       return { ...before, power: 'speed', speedKt: 6, lateral: legOrder(s, 'upwind') }

@@ -5,7 +5,7 @@ import { everyFlight, loadScenario, type Scenario } from '../src/exercise/scenar
 import { allRefs } from '../src/exercise/refs'
 
 /** The place in the circuit has its own values, known when it is said. */
-const allTexts = (s: Scenario) => s.fill(JSON.stringify(s.texts), { number: '2', ahead: 'Ninja', other: 'Bengal', where: 'en base', otherRunway: '25', leg: 'base', said: 'Négatif.', labels: '« négatif »', label: 'négatif', before: 'Bengal', turn: '', from: '', by: '', point: '', minutes: '' })
+const allTexts = (s: Scenario) => s.fill(JSON.stringify(s.texts), { number: '2', ahead: 'Ninja', other: 'Bengal', where: 'en base', otherRunway: '25', leg: 'base', said: 'Négatif.', labels: '« négatif »', label: 'négatif', before: 'Bengal', turn: '', from: '', by: '', point: '', minutes: '', last: '4', numbers: '3, 4' })
 
 describe('data files', () => {
   it('have the expected shape', () => {

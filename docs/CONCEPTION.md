@@ -487,6 +487,7 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
 - Case « Un contrôleur est en service » : pour les arrivées à Kobuleti, décochée au départ. L'exercice est alors `tour-kobuleti`.
 - Un réglage ne s'affiche que s'il sert. Avec la tour, il n'y a ni trafic, ni ailiers, ni points de report. Le choix du décollage à deux n'apparaît qu'au sol, avec un seul ailier.
+- **Une erreur de l'application en vol** : le vol s'arrête, l'erreur va dans la console, et le pilote peut recommencer (`useGuard`).
 - **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. « Commencer » se voit sans défiler dans une fenêtre de 1 920 × 950 px.
 
 ### Le tour de piste avec la tour, en A-10C : ce qui est décidé
@@ -546,6 +547,7 @@ L'avion est seul : ni break, ni patrouille avec la tour pour l'instant.
 - **Quitter la fréquence est une demande** : le pilote attend l'accord de la tour.
 - **Le premier appel** se fait à 13 NM du terrain, environ 1 minute 30 avant la zone. L'AIP demande 5 minutes au moins : la VEAF préfère un vol plus court.
 - **Sans autorisation**, l'avion n'entre pas dans la zone. Il tourne dehors, puis l'exercice s'arrête.
+- **Un pilote lent** : l'avion commence son tour d'attente avant le point, même si le pilote ou la tour parle encore. Il ne finit pas la phrase dans la zone.
 - **Le point ou la direction** : « par OQIZO » et « par le nord » sont acceptés. La tour reprend les mots du pilote. Les phrases avec la direction sont à valider.
 - **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
 - **Un contrôleur en service à Kobuleti** : ce terrain n'est pas toujours contrôlé. Le pilote fait sa première annonce en auto-information, et « Kobuleti Tour » lui répond. Continuer en auto-information est alors une faute expliquée.

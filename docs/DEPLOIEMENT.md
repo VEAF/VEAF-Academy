@@ -233,6 +233,33 @@ Vous avez le choix entre une application pour l'app seule et celle d'un site que
 
 L'app n'a pas besoin de bot.
 
+### Recevoir les remarques des pilotes
+
+Le bouton « Suggérer / signaler » envoie les remarques dans un salon Discord.
+Tout le monde peut s'en servir, avec ou sans compte.
+Il faut que [le service des comptes](#installer-les-comptes) tourne, même avec 0 place publique.
+Sans lui, ou sans l'adresse ci-dessous, l'app propose de copier la remarque.
+
+**L'adresse du webhook est un secret** : toute personne qui l'a peut écrire dans le salon.
+
+1. Dans Discord, créez un salon textuel pour les remarques. Un salon privé, réservé à ceux qui les lisent, convient bien.
+2. Ouvrez les paramètres de ce salon, puis **Intégrations**, puis **Webhooks**.
+3. Créez un webhook. Donnez-lui un nom, par exemple « VEAF-Academy ».
+4. Choisissez **Copier l'URL du webhook**.
+5. Dans `accounts.env`, collez cette adresse entre les apostrophes de `ACADEMY_FEEDBACK_WEBHOOK`. Elle commence par `https://discord.com/api/webhooks/`. Une autre adresse empêche le service de démarrer.
+6. Appliquez le changement :
+
+   ```sh
+   ./start.sh
+   ```
+
+7. Rechargez l'app, envoyez une remarque d'essai, et vérifiez qu'elle arrive dans le salon.
+
+Le service limite le nombre de remarques par adresse IP et au total, et n'en garde aucune.
+Si une remarque ne part pas, son journal dit pourquoi, sans montrer l'adresse du webhook.
+
+Si l'adresse est connue de quelqu'un d'autre, supprimez le webhook dans Discord, puis créez-en un nouveau.
+
 ### Sauvegarder les comptes
 
 ```sh

@@ -23,6 +23,13 @@ const canSend = computed(() => offer.value?.feedback === true)
 const offersCopy = computed(() => !canSend.value || state.value === 'failed' || state.value === 'tooMany')
 const ready = computed(() => text.value.trim() !== '' && state.value !== 'sending')
 
+/** Says whether there was something to close. The browser may tell it late: the flight does not wait for that. */
+function close(): boolean {
+  if (!dialog.value?.open) return false
+  dialog.value.close()
+  isOpen.value = false
+  return true
+}
 defineExpose({
   open(now: Context) {
     if (dialog.value?.open) return
@@ -32,7 +39,7 @@ defineExpose({
     dialog.value?.showModal()
     isOpen.value = true
   },
-  close: () => dialog.value?.close(),
+  close,
 })
 
 const remark = () => ({ kind: kind.value, text: text.value, name: name.value, context: context.value! })
@@ -73,7 +80,7 @@ async function copy() {
     <h2 id="feedback-title" class="mb-3 text-xl font-bold">{{ texts.title }}</h2>
     <template v-if="state === 'sent'">
       <p role="status" class="mb-4 rounded-md bg-good-pale px-3 py-2 text-good">{{ texts.sent }}</p>
-      <button ref="closing" type="button" class="btn-main w-full" @click="dialog?.close()">{{ ui.close }}</button>
+      <button ref="closing" type="button" class="btn-main w-full" @click="close">{{ ui.close }}</button>
     </template>
     <form v-else-if="context" class="grid gap-3" @submit.prevent="canSend ? send() : copy()" @input="copied = undefined">
       <fieldset class="grid grid-cols-2 gap-3" :disabled="state === 'sending'">
@@ -109,7 +116,7 @@ async function copy() {
       <div class="flex flex-wrap gap-3">
         <button v-if="canSend" type="submit" class="btn-main flex-1" :disabled="state === 'sending'">{{ state === 'sending' ? texts.sending : texts.send }}</button>
         <button v-if="offersCopy" :type="canSend ? 'button' : 'submit'" class="flex-1" :class="canSend ? 'btn-second' : 'btn-main'" @click="canSend && copy()">{{ texts.copy }}</button>
-        <button type="button" class="btn-second flex-1" @click="dialog?.close()">{{ ui.close }}</button>
+        <button type="button" class="btn-second flex-1" @click="close">{{ ui.close }}</button>
       </div>
     </form>
   </dialog>

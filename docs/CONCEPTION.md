@@ -916,6 +916,16 @@ Ces choix restent à valider.
 - **En-têtes** : aucun autre site ne peut afficher l'app dans un cadre, et la page ne charge rien d'ailleurs.
 - **Administrateur** : il n'y en a qu'un, créé au premier démarrage. Son compte ne peut pas être supprimé depuis l'app.
 
+### Suggérer ou signaler
+
+Demande de la VEAF du 2026-12-26 : un bouton pour envoyer des remarques, qui arrivent dans un salon Discord.
+
+- **Partout** : à l'accueil, en leçon, en vol et au bilan. Le vol ou la leçon s'arrête pendant ce temps. Un examen blanc ne s'arrête jamais : le bouton y est caché jusqu'au bilan.
+- **Ce qui part** : l'idée ou le problème, le texte, un pseudo facultatif, et ce que la fenêtre montre avant l'envoi (`src/feedback.ts`) : mode, leçon ou exercice, étape ou écran, avion, terrain, piste, heure du vol, version. Rien d'autre : la demande part sans le cookie ni le numéro du compte.
+- **La piste** reste cachée si le pilote doit encore la trouver : la fenêtre dit « pas encore trouvée ».
+- **Sans le service**, ou si l'envoi échoue, le texte reste et le pilote peut le copier.
+- **Dans le service** (`server/accounts/feedback.py`) : un webhook Discord, dont l'adresse ne sort ni dans une réponse ni dans le journal. Discord montre le texte tel qu'il est écrit, sans lien, sans mise en forme et sans notifier personne. Le nombre d'envois est limité par adresse IP et au total. Rien n'est gardé.
+
 ### L'erreur d'un autre avion : ce qui est décidé
 
 Demande de la VEAF : un autre avion se trompe à la radio, et le pilote doit réagir.

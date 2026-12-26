@@ -181,8 +181,8 @@ function context(): Context {
   }
 }
 useBack(() => started.value || settingsOpen.value || accountOpen.value || feedbackOpen.value, () => {
-  if (feedbackOpen.value) feedbackDialog.value?.close()
-  else if (review.value) void backToReport()
+  if (feedbackDialog.value?.close()) return
+  if (review.value) void backToReport()
   else if (started.value) askToLeave()
   else if (settingsOpen.value) void closeSettings()
   else void closeAccount()
@@ -192,8 +192,8 @@ useBack(() => started.value || settingsOpen.value || accountOpen.value || feedba
 <template>
   <header class="flex h-14 items-center justify-between px-3 sm:px-4">
     <h1 class="font-bold">VEAF-Academy</h1>
-    <div class="flex gap-4 text-sm">
-      <button v-if="offer && !started && !settingsOpen && !accountOpen" ref="accountButton" type="button" class="link max-w-32 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
+    <div class="flex gap-3 text-sm sm:gap-4">
+      <button v-if="offer && !started && !settingsOpen && !accountOpen" ref="accountButton" type="button" class="link max-w-20 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
       <button v-if="!started && !settingsOpen && !accountOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
       <button v-if="started" type="button" class="link" @click="askToLeave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>

@@ -64,7 +64,7 @@ La commande construit l'app, puis la sert avec les comptes sur `http://localhost
 Elle affiche le pseudo de l'administrateur et le fichier où lire son mot de passe.
 Ce fichier et les comptes sont dans un dossier temporaire, hors du dépôt : supprimez-le pour repartir de zéro.
 Avec `--without-accounts`, l'app est servie seule, comme quand le service est arrêté.
-Discord n'est pas configuré : son bouton n'apparaît pas.
+Discord n'est pas configuré : son bouton n'apparaît pas, et « Suggérer / signaler » propose de copier la remarque.
 
 Pour modifier le code, lancez plutôt le service dans un premier terminal, avec un pseudo et un mot de passe de votre choix :
 

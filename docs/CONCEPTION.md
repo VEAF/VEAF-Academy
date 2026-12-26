@@ -1120,7 +1120,7 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 | On parle de | Indicatif | Messages |
 |---|---|---|
 | la patrouille | « Archer » | premier appel, points, verticale terrain, initial, circuit blanc, « piste dégagée », roulage ; à deux sans break, vent arrière, base et finale |
-| l'avion de tête | « Archer leader » | « break », « dernier virage et finale » après un break, « sorti » après un break |
+| l'avion de tête | « Archer leader » | « break », « dernier virage et finale » après un break |
 | un ailier | « Archer 2 » à « Archer 4 » | les mêmes que l'avion de tête |
 
 Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre l'un à la place de l'autre est une erreur expliquée.
@@ -1129,7 +1129,7 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 
 - Le leader dit « on » quand il parle pour la patrouille, au départ comme à l'arrivée : « on roule », « on décolle », « on rappelle ». Un avion seul garde « je ».
 - « Aligné 07 » reste au singulier.
-- Un message où un seul avion parle de lui ne change pas : « Archer leader, break », « Archer 2, sorti ».
+- Un message où un seul avion parle de lui ne change pas : « Archer leader, break », « Archer 2, break ».
 - Les textes ne sont écrits qu'une fois, avec « je ». La table `wingmen.we` donne la forme en « on » de chaque verbe, et `scenario.ts` l'applique aux messages, aux pièges, aux erreurs, et aux phrases citées entre guillemets.
 - Un test vérifie qu'aucune phrase du leader pour la patrouille ne contient « je » ni « j' ».
 
@@ -1142,10 +1142,11 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 | Au virage | chacun | « Archer leader, break. », « Archer 2, break. » |
 | Jusqu'à la fin de vent arrière | personne | silence |
 | Au dernier virage | chacun | « Kobuleti, Archer 3, dernier virage et finale, piste 07, complet. » |
-| Hors de la piste | chacun | « Archer 3, sorti. » |
+| Hors de la piste | chacun, sur la fréquence de la patrouille | « Leader, sorti. », puis « 2, sorti. », « 3, sorti. » et « 4, sorti. » |
 | Après le « sorti » du dernier | le leader | « Kobuleti, Archer, piste dégagée. » |
 
 - **« Piste dégagée, je roule pour le parking »** en un seul message est juste aussi, seul ou en patrouille (« on roule »). L'app ne redemande pas le roulage ensuite.
+- **« Sorti »** passe sur la fréquence de la patrouille, avec ou sans contrôleur. C'est une décision de la VEAF : son document radio donne la phrase avec l'indicatif.
 - **Le silence** : annoncer le vent arrière ou la base après un break est une erreur expliquée.
 - **« Piste dégagée »** rend la piste aux autres. Le dire avant que le dernier ailier soit sorti est une erreur expliquée. Jusque-là, la piste appartient à la patrouille.
 - **Seul**, le pilote suit la même séquence. Il dit « piste dégagée » dès qu'il est sorti, sans « sorti » avant : à valider.
@@ -1220,7 +1221,7 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 
 - « Run up » avant « 4, aligné. » est trop tôt. « On décolle » avant la dernière réponse aussi. L'explication dit alors qui manque.
 - Le pilote choisit à qui il parle, avec le même bouton que pour répondre à un autre avion : la fréquence du terrain ou de la tour, ou celle de la patrouille. Le nom de la fréquence est affiché avant l'envoi.
-- Ce choix existe dans tout vol où un message du pilote va à ses ailiers : au départ, et à l'arrivée avec une tour. Il est là du début à la fin, donc il ne dit jamais quand s'en servir (`talksToFlight`).
+- Ce choix existe dans tout vol avec des ailiers, du début à la fin, même si aucun message n'est prévu pour eux. Il ne dit donc jamais quand s'en servir (`talksToFlight`). Le réglage du bip suit la même règle.
 - Parler sur la mauvaise fréquence est une erreur expliquée, dans les deux sens. Le message reste à dire.
 - Si le pilote se tait, la patrouille continue sans lui et l'exercice finit.
 - Un avion seul n'a personne à qui l'annoncer : il n'a pas cette étape.

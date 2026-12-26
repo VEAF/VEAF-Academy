@@ -154,9 +154,9 @@
       "step": "lead-out",
       "at": "call",
       "mark": "lastExit",
-      "gist": "Vous êtes sorti, mais pas encore vos ailiers.",
-      "doing": "Vous êtes sorti de la piste, et vous le dites. Chaque ailier fera pareil.",
-      "why": "Vous ne dites pas encore « piste dégagée » : vos ailiers sont en finale ou sur la piste.",
+      "gist": "Vous le dites à vos ailiers, pas aux autres avions.",
+      "doing": "Vous sortez à la dernière bretelle, et vous dites « Leader, sorti » sur la fréquence de la patrouille. Chaque ailier fera pareil, avec son numéro.",
+      "why": "La piste n'est pas libre : vos ailiers y sont encore. Les autres avions ne doivent pas le croire.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrases données par la VEAF."
       }
@@ -179,7 +179,7 @@
       "at": "call",
       "mark": "runway",
       "gist": "Toute la patrouille est sortie : la piste est libre.",
-      "doing": "Le dernier ailier est sorti. Vous parlez de nouveau pour toute la patrouille.",
+      "doing": "Le dernier ailier a dit « sorti ». Vous parlez de nouveau pour tous, sur la fréquence du terrain.",
       "why": "Après ce message, les autres peuvent utiliser la piste. Il ne faut donc pas le dire plus tôt.",
       "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
       "ref": {

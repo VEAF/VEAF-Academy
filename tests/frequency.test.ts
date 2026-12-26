@@ -4,7 +4,7 @@ import { renderToString } from 'vue/server-renderer'
 import LiveView from '../src/components/LiveView.vue'
 import { exercises } from '../src/data'
 import type { Draft } from '../src/exercise/draft'
-import { rightMessage, pilotLine, talksToFlight, wholeRouteOf, type LiveSession, type Message } from '../src/exercise/live'
+import { lineNow, lineOver, pilotLine, rightMessage, speak, startLive, talksToFlight, tickLive, wholeRouteOf, type LiveSession, type Message } from '../src/exercise/live'
 import { everyFlight, type Scenario } from '../src/exercise/scenario'
 import { defaultKeys } from '../src/settings/keys'
 import { ui } from '../src/ui'
@@ -53,15 +53,24 @@ describe.each(cases)('%s', (_, s) => {
   const flown = flyCase(s)
   const toFlight = flown.log.filter((x) => x.who === 'pilot' && x.flight)
 
-  it('has the choice of the frequency when, and only when, a message of the pilot goes to the wingmen', async () => {
-    expect(talksToFlight(s)).toBe(toFlight.length > 0)
+  it('has the choice of the frequency with wingmen, whether a message goes to them or not', async () => {
+    expect(talksToFlight(s)).toBe(s.wingmen > 0)
+    if (!s.wingmen) expect(toFlight).toEqual([])
     for (const exam of [false, true]) {
       const page = await screen(s, (x) => x.openTalk(), exam)
       const choice = button(page, ui.talk.toFlight)
-      expect(Boolean(choice)).toBe(toFlight.length > 0)
+      expect(Boolean(choice)).toBe(s.wingmen > 0)
       if (choice) expect(choice).not.toMatch(/ disabled(=|>| )/)
       if (choice) expect(page).toContain(s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon)
     }
+  })
+
+  if (s.wingmen) it('explains the other frequency, for the first message of the flight', () => {
+    let now = startLive(s)
+    while (now.openSinceT === undefined || now.onAir) now = now.onAir ? lineOver(s, now) : tickLive(s, now)
+    const line = lineNow(s, now)
+    const [fault] = speak(s, now, now.lineIndex, { ...rightMessage(s, line, now.intent), flight: true }).faults
+    expect(fault!.message!.problems!.whys).toContain(s.texts.wingmen!.wrongFrequency.flight)
   })
 
   const waiting: { now: LiveSession; message: Message }[] = []

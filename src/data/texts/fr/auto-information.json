@@ -60,7 +60,7 @@
       "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : choisissez « Mon annonce », puis dites-le."
     },
     "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
-    "clear": { "value": "{callsign}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact", "note": "« Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
+    "clear": { "value": "{number}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "adapted", "note": "Le document donne la phrase avec l'indicatif. Le numéro seul, sur la fréquence de la patrouille, est une décision de la VEAF. « Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
   },
   "where": {
     "upwind": "dans l'axe, après son décollage",
@@ -1825,32 +1825,88 @@
       "situation": "Vos roues sont sur la piste. Vos ailiers sont encore en finale ou sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
-        "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers." },
-        "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le après le point d'attente." }
+        "brake": {
+          "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.",
+          "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant."
+        },
+        "go": {
+          "text": "Plein gaz, et je redécolle.",
+          "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers."
+        },
+        "stop": {
+          "text": "Je m'arrête sur la piste pour attendre mes ailiers.",
+          "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le après le point d'attente."
+        }
       },
-      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet." },
+      "ref": {
+        "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet."
+      },
       "radio": [
         {
           "who": "pilot",
-          "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers.",
-          "when": "Ce message se passe une fois sorti de la piste, jamais avant.",
+          "flight": true,
+          "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers, sur la fréquence de la patrouille.",
+          "when": "Ce message se passe une fois sorti de la piste, jamais avant. Il est pour vos ailiers : les autres attendent « piste dégagée », quand tout le monde est sorti.",
           "elements": [
-            { "role": "Indicatif", "block": "self", "text": "{self}" },
-            { "role": "Position", "block": "situation", "text": "sorti" }
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "Leader",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites « Leader » une seule fois, sans « {callsign} ».",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « Leader » suffit."
+              }
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "sorti"
+            }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
-            { "text": "{station}, {callsign}, piste dégagée, je roule pour le parking.", "why": "Vos ailiers sont encore en finale ou sur la piste. Dites seulement « sorti », puis attendez-les sur le taxiway." },
-            { "text": "Sorti.", "why": "Il manque votre indicatif : chacun annonce sa sortie." },
-            { "text": "{self}, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
+            {
+              "text": "{station}, {callsign}, piste dégagée.",
+              "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »."
+            },
+            {
+              "text": "{callsign}, sorti.",
+              "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader »."
+            },
+            {
+              "text": "Sorti.",
+              "why": "Il manque qui parle. Dites « Leader », et vos ailiers disent leur numéro."
+            },
+            {
+              "text": "Leader, atterrissage terminé.",
+              "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste."
+            }
           ],
           "traps": [
-            { "text": "piste dégagée", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
-            { "text": "atterrissage terminé", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." },
-            { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
+            {
+              "text": "{callsign}",
+              "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader ».",
+              "instead": "Qui parle"
+            },
+            {
+              "text": "piste dégagée",
+              "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »."
+            },
+            {
+              "text": "atterrissage terminé",
+              "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste."
+            },
+            {
+              "text": "je m'aligne",
+              "why": "Vous quittez la piste, vous n'y entrez pas."
+            }
           ],
-          "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" }
+          "ref": {
+            "source": "veaf-radio",
+            "where": "Break d'une patrouille : messages de chaque avion",
+            "match": "adapted",
+            "note": "Le document donne la phrase avec l'indicatif. « Leader » seul, sur la fréquence de la patrouille, est une décision de la VEAF."
+          }
         }
       ]
     },

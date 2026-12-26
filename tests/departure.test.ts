@@ -86,7 +86,7 @@ describe('a flight that takes off', () => {
       `Kobuleti, Archer, aligné ${runway}, on décolle.`,
       `${last}, airborne.`,
       `Kobuleti, Archer, airborne, on rappelle ${points ? `au point de sortie ${point}` : `en sortie de zone ${by}`}.`,
-      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, on quitte la zone et la fréquence` : `on quitte la zone ${by}, on quitte la fréquence`}.`,
+      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, on quitte la zone et la fréquence` : `on quitte la zone ${by}, on quitte la fréquence`}, au revoir.`,
     ])
   })
 

@@ -129,7 +129,10 @@ const running = ref(false)
 const asking = ref(false)
 const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
 const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
-useBack(() => started.value || settingsOpen.value, () => {
+const away = computed(() => started.value || settingsOpen.value)
+/** From a lesson seen again too: the way back to the report has its own button. */
+const toMenu = () => (started.value ? askToLeave() : void closeSettings())
+useBack(() => away.value, () => {
   if (review.value) void backToReport()
   else if (started.value) askToLeave()
   else void closeSettings()
@@ -138,11 +141,20 @@ useBack(() => started.value || settingsOpen.value, () => {
 
 <template>
   <header class="flex h-14 items-center justify-between px-3 sm:px-4">
-    <h1 class="font-bold">VEAF-Academy</h1>
-    <div class="flex gap-4 text-sm">
+    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+      <button
+        v-if="away" type="button" :aria-label="ui.toMenu" :title="ui.toMenu"
+        class="flex size-11 shrink-0 items-center justify-center gap-2 rounded-md border border-ink bg-paper font-bold hover:bg-desk sm:w-auto sm:px-3" @click="toMenu"
+      >
+        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        <span class="max-sm:hidden">{{ ui.menu }}</span>
+      </button>
+      <!-- The title does the same for the mouse. For the keyboard, the arrow is enough. -->
+      <h1 class="truncate font-bold" :class="away && 'cursor-pointer'" @click="away && toMenu()">VEAF-Academy</h1>
+    </div>
+    <div class="flex shrink-0 gap-4 text-sm">
       <button v-if="!started && !settingsOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
-      <button v-if="started" type="button" class="link" @click="askToLeave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>

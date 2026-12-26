@@ -225,7 +225,7 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous dites par où sort la patrouille.",
-      "doing": "Vous êtes à {transit} ft MSL au plus, la limite à {airfield}. Vous annoncez la direction, puis toute la patrouille quitte la fréquence.",
+      "doing": "Vous êtes à {transit} ft MSL au plus, la limite à {airfield}. Vous annoncez la direction et vous dites « au revoir », puis toute la patrouille quitte la fréquence.",
       "why": "Les autres savent par où vous partez. Ils savent aussi que vous ne les écoutez plus.",
       "note": "Si vous suivez les points de report, ce message se passe au point de sortie.",
       "ref": {

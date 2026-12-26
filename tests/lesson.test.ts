@@ -283,6 +283,19 @@ it('the break: everybody lands, and the pilot speaks for the flight at the end',
   expect(texts.findIndex((x) => x === 'Kobuleti, Archer, piste dégagée.')).toBeGreaterThan(texts.indexOf('Archer 4, sorti.'))
 })
 
+it('says that « autorisé » belongs to the controller, on every card where the tower says it', () => {
+  let cards = 0
+  for (const lesson of Object.values(lessons)) {
+    const s = lessonScenario(lesson)
+    for (const { exchange, pause } of cardsOf(lesson, s, lessonFilm(lesson, s))) {
+      if (!exchange.some((x) => x.who === 'tower' && x.text.includes('autorisé'))) continue
+      expect(pause.doing, pause.title).toContain('jamais « autorisé » : ce mot est réservé au contrôleur.')
+      cards++
+    }
+  }
+  expect(cards).toBe(7)
+})
+
 describe('each pause is where its text says', () => {
   const NM = 1852
   const cardsBy = (id: string) => {

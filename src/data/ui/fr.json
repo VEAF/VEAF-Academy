@@ -1,7 +1,7 @@
 {
   "start": "Commencer",
-  "changeMode": "Changer de mode",
-  "changeModeShort": "Modes",
+  "menu": "Menu",
+  "toMenu": "Revenir au menu",
   "leave": {
     "title": "Quitter ce vol ?",
     "text": "Le vol s'arrête là, et vous n'aurez pas son bilan.",

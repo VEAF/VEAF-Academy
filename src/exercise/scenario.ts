@@ -500,6 +500,9 @@ export function buildScenario(
     ...(exercise.qnhHpa && { qnh: String(exercise.qnhHpa.value) }),
     spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
     pattern: feet(patternAltitudeFt),
+    // What a pilot remembers is the height above the ground. The altitude to read changes with the airfield.
+    patternAgl: `${feet(field.patternHeightFt.value)} ft AGL`,
+    patternFull: `${feet(field.patternHeightFt.value)} ft AGL (${feet(patternAltitudeFt)} ft MSL ici)`,
     rotate: String(plane.rotateKt.value),
     tower: field.towerMhz.value.toFixed(3).replace('.', ','),
     aircraft: plane.name,

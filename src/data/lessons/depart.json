@@ -137,7 +137,7 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous sortez de la zone, et vous dites par où.",
-      "doing": "Vous gardez votre cap. Vous annoncez la direction de votre sortie, puis vous quittez la fréquence.",
+      "doing": "Vous gardez votre cap. Vous annoncez la direction de votre sortie, vous dites « au revoir », puis vous quittez la fréquence.",
       "why": "Les autres savent par où vous partez. Ils savent aussi que vous ne les écoutez plus.",
       "note": "On sort de la zone par le côté, ou par le haut, à {ceiling} ft MSL. Si vous suivez les points de report, ce message se passe au point de sortie.",
       "ref": {

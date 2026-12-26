@@ -131,7 +131,7 @@
       "at": "call",
       "mark": "downwind",
       "gist": "Vous êtes dans le circuit, et vous rappelez la tour.",
-      "doing": "Vous descendez à {pattern} ft MSL, à {downwind.speed} kt. Finissez votre virage, puis appelez.",
+      "doing": "Vous descendez à {patternFull}, à {downwind.speed} kt. On n'appelle pas pendant le virage : attendez d'être sur la branche, ailes à plat.",
       "why": "La suite est la même que dans un tour de piste : un rappel en base, puis un en finale.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 151. Appel une fois établi sur la branche : règle de la VEAF."
@@ -143,7 +143,7 @@
       "at": "call",
       "mark": "base",
       "gist": "Vous êtes établi en base, et vous rappelez la tour.",
-      "doing": "Finissez votre virage, puis appelez. Vous restez à {pattern} ft MSL, à {base.speed} kt.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis appelez. Vous restez à {patternFull}, à {base.speed} kt.",
       "why": "Vous êtes à l'endroit demandé. La tour vous dit alors de la rappeler en finale, et vous répétez.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 151. Appel une fois établi sur la branche : règle de la VEAF."
@@ -155,7 +155,7 @@
       "at": "call",
       "mark": "final",
       "gist": "Vous êtes face à la piste, et vous appelez tout de suite.",
-      "doing": "Finissez votre virage, puis appelez sans attendre. Vous descendez ensuite à {final.speed} kt[flaps:, volets sur {final.flaps}].",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis appelez sans attendre. Vous descendez ensuite à {final.speed} kt[flaps:, volets sur {final.flaps}].",
       "why": "Vous n'êtes pas encore autorisé à atterrir. La tour doit avoir le temps de vous répondre.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 150 et 151. Vitesse et volets : fiche de l'avion."
@@ -168,10 +168,10 @@
       "message": 2,
       "mark": "threshold",
       "gist": "Vous répétez l'autorisation, puis vous vous posez.",
-      "doing": "Vous répétez la piste, vous dites « j'atterris », puis votre indicatif.",
+      "doing": "Vous dites la piste, « j'atterris », puis votre indicatif. Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur.",
       "why": "Il faut cette autorisation pour se poser. Si elle ne vient pas à temps, vous remettez les gaz.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {

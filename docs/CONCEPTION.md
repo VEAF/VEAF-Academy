@@ -134,13 +134,13 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - « Envoyer » prend la place du gros bouton. « Fermer » est un petit bouton à côté.
   - Tant que la radio est ouverte, la météo tient sur une ligne, et le journal et les cases à cocher sont cachés. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
   - Le message auquel il faut répondre est répété au-dessus des réponses, avec « Écouter ». En examen, il n'y a que « Écouter ».
-  - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`). Les deux restent acceptées en composition.
+  - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`), même si les mots n'y sont pas dans le même ordre. Les deux restent acceptées en composition.
 - **Qui parle** : une ligne au-dessus du bouton radio dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
 - **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
 - **Le titre ne dit pas quand appeler.** Pour le vent arrière, la base et la finale, il dit « Prochain message : base » dès le début de l'étape, puis « Base » une fois le message passé ou oublié (`next`, dans les textes).
   - Il ne change donc jamais au moment où l'appel devient possible. Un test le vérifie.
   - Le pas à pas garde le nom de l'étape : le schéma s'arrête de toute façon au bon moment. La barre de temps aussi.
-- **Quitter un vol** : « Retour » du navigateur ramène à l'accueil de l'app. Pendant un vol, « Retour » et « Changer de mode » demandent d'abord une confirmation.
+- **Quitter un vol** : « Retour » du navigateur ramène à l'accueil de l'app. Une flèche « Menu », à gauche du titre, y ramène aussi, depuis un vol, une leçon ou les réglages (demande de la VEAF). Pendant un vol, les deux demandent d'abord une confirmation.
   - Le temps s'arrête pendant la question, sauf en examen : la fenêtre le dit.
   - Un vol fini et une leçon ne demandent rien : il n'y a rien à perdre.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
@@ -232,6 +232,7 @@ C'est l'exercice par défaut.
 - **Piste 25** : elle se dit « vingt-cinq » dans tous les messages, à Kobuleti comme à Kutaisi, tour comprise (décision de la VEAF). La 07 reste « zéro sept ». Le texte affiché garde les chiffres.
 - **Forme du circuit** : quatre branches droites, avec une vraie ligne droite en vent traversier et en base. L'avion les relie par ses virages.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. La carte de DCS écrit 1500.
+  Les textes donnent d'abord la hauteur AGL, à retenir, puis l'altitude à lire : « 1 000 ft AGL (1 150 ft MSL ici) » (demande de la VEAF). La forme complète apparaît une fois par écran, puis la hauteur AGL seule suffit.
 - **Altitudes rondes** (demande de la VEAF) : sous 100 ft, l'altitude du terrain ne compte pas. Au-dessus, le résultat s'arrondit à 50 ft. Kobuleti donne 1 000 ft en circuit, 1 500 ft à l'initial et 3 000 ft à la verticale. Kutaisi donne 1 150 ft en circuit. L'avion vole ces altitudes-là, et l'altimètre les montre.
 - **Inclinaison** : 45° dans les virages rapides, vers le vent traversier et vers le vent arrière, à l'arrivée aussi. La VEAF les veut plus serrés ; les 45° sont à valider. À 220 kt, le rayon passe de 1,2 à 0,7 NM. Pour la base, la finale et le dernier virage après un break, 30° au maximum (VEAF).
 - **Les autres virages gardent 30°** : le virage large, au-dessus du circuit, et les 360 de retardement. À 45°, un 360 durerait environ 40 % de moins, et l'avion de devant serait souvent encore là.
@@ -257,7 +258,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Point d'attente | « point d'attente 07, je m'aligne » | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
-| Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence » | VEAF |
+| Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence, au revoir » | VEAF |
 | Arrivée | « un A-10 au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
 | Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
@@ -354,6 +355,7 @@ Décrit par la VEAF le 2026-12-23.
 - Après « airborne » seul, il peut encore l'annoncer, tant que le virage en vent traversier n'a pas commencé.
 - Il annonce par où il quitte la zone, et qu'il quitte la fréquence.
   - Toutes ces formes sont justes, sans remarque (demande de la VEAF) : « on quitte la zone par l'est, on quitte la fréquence », « on quitte la zone par l'est et la fréquence », « on quitte la zone et la fréquence par l'est », « on quitte la zone et la fréquence », « sortie de zone, on quitte la fréquence ».
+  - La phrase modèle finit par « au revoir » (demande de la VEAF). L'oublier n'est pas une faute, et les autres formes sont justes avec ou sans.
   - « On quitte la zone », seul, reste incomplet : il manque la fréquence.
 - L'exercice s'arrête là, avec le bilan. « Terminer » ramène à l'accueil. « Revenir au terrain » continue le même vol, depuis l'endroit où est l'avion.
 - Le retour commence par une étape sans message : l'avion s'éloigne jusqu'à 10 NM, puis revient en arrivée, avec une nouvelle prise de contact. La limite de la zone est trop près du terrain pour préparer une arrivée. Le bilan final et la barre de temps couvrent tout le vol. Cette étape et ses textes sont à valider.
@@ -605,6 +607,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 - **Écartement** : 3 NM, comme à Kobuleti. C'est une valeur à valider. Avec les 0,8 NM d'un avion léger, l'A-10C finit son dernier virage trop près de la piste et trop haut.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. Elle vient du terrain, pas de la fiche de l'avion.
 - **Phraséologie** : celle du manuel de la DGAC, inchangée. Seul l'indicatif change : « Archer, piste 07, autorisé atterrissage ».
+  Le pilote ne dit jamais « autorisé » : ce mot est réservé au contrôleur (règle donnée par la VEAF). Chaque fiche où la tour le dit le rappelle, avec les mots à dire à la place.
 - La tour peut finir l'autorisation d'atterrir alors que l'avion a déjà passé le seuil : elle compte, si le pilote a appelé à temps.
 - **Du parking au parking** (demande de la VEAF) : l'exercice commence par un premier contact, et finit quand l'avion est revenu à sa place.
 - **Roulage** : le même tracé simplifié qu'à Kobuleti. Ce ne sont pas les vrais taxiways de Kutaisi.
@@ -997,7 +1000,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 **Au départ**, il en passe deux aussi, après « airborne ».
 
 1. Dans l'axe : « Kobuleti, Archer, je rappelle au point de sortie Est. »
-2. Au point : « Kobuleti, Archer, au point de sortie Est, je quitte la zone et la fréquence. »
+2. Au point : « Kobuleti, Archer, au point de sortie Est, je quitte la zone et la fréquence, au revoir. »
 
 - **Les noms** se disent en français à la radio : « point d'entrée Sud », « Est », « Nord-Est ». Black Sea reste en anglais. La carte montre les deux : « Sud (South) ».
 - **La forme anglaise** serait juste aussi. L'app ne la propose pas : le pilote choisit une phrase, il ne l'écrit pas.
@@ -1260,9 +1263,9 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 | Tous ont répondu | commune | « Archer, aligné 07, on décolle. » |
 | Le dernier a décollé | patrouille | « 4, airborne. » |
 | Juste après | commune | « Archer, airborne, on rappelle en sortie de zone par l'est. » |
-| À la limite de la zone | commune | « Archer, on quitte la zone par l'est, on quitte la fréquence. » |
+| À la limite de la zone | commune | « Archer, on quitte la zone par l'est, on quitte la fréquence, au revoir. » |
 
-- Par les points de report, les deux derniers messages deviennent « airborne, on rappelle au point de sortie Nord-Est » et « au point de sortie Nord-Est, on quitte la zone et la fréquence ».
+- Par les points de report, les deux derniers messages deviennent « airborne, on rappelle au point de sortie Nord-Est » et « au point de sortie Nord-Est, on quitte la zone et la fréquence, au revoir ».
 - La patrouille garde l'axe de la piste : elle sort par l'est en 07, et par l'ouest en 25.
 - Dire « airborne » avant le signal du dernier ailier est une erreur expliquée : un ailier est peut-être encore sur la piste.
 
@@ -1373,7 +1376,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 - Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
 - On s'annonce une fois établi sur la branche.
-  Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage, et la fiche dit de finir le virage avant de parler.
+  Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage. La fiche dit d'attendre d'être sur la branche, ailes à plat, avant de parler (demande de la VEAF).
 - Le fan break aura sa propre leçon, juste après le MVP.
 
 ### La leçon : comment c'est fait

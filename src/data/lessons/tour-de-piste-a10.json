@@ -132,7 +132,7 @@
       "at": "now",
       "mark": "crosswind",
       "gist": "Vous virez vers le circuit, en montant.",
-      "doing": "Vous avez passé le bout de la piste. Vous virez à {side}, et vous continuez de monter jusqu'à {pattern} ft MSL.",
+      "doing": "Vous avez passé le bout de la piste. Vous virez à {side}, et vous continuez de monter jusqu'à {patternFull}.",
       "why": "Le circuit de la piste {runway} est main {side}. Vous ne dites rien ici, sauf si un avion est déjà en vent arrière : vous annoncez alors un 360 de retardement.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Virage après le bout de piste : FAA, Airplane Flying Handbook, chapitre 8. Un seul avion par branche : règle de la VEAF."
@@ -144,7 +144,7 @@
       "at": "call",
       "mark": "downwind",
       "gist": "Vous longez la piste, et vous dites ce que vous y ferez.",
-      "doing": "Finissez votre virage, puis annoncez-vous, avec ce que vous ferez sur la piste. Vous volez parallèlement à la piste, à {pattern} ft MSL et {downwind.speed} kt.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis annoncez-vous, avec ce que vous ferez sur la piste. Vous volez parallèlement à la piste, à {patternFull} et {downwind.speed} kt.",
       "why": "« Pour un complet » : vous vous posez et vous quittez la piste. « Pour un toucher » : vous redécollez aussitôt.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Vitesse et phrase : VEAF."
@@ -157,7 +157,7 @@
       "mark": "aircraft",
       "gist": "Vous ralentissez au dernier moment, puis vous sortez le train[flaps: et les volets].",
       "doing": "Vous avez gardé {downwind.speed} kt, et vous ralentissez maintenant vers {approach.speed} kt. Vous sortez le train sous {gear.limit} kt[flaps:, puis les volets sur {approach.flaps} sous {flaps.fullLimit} kt].",
-      "why": "Si vous ralentissez plus tôt, ceux de derrière vous rattrapent. Vous gardez {pattern} ft MSL : la descente viendra en finale.",
+      "why": "Si vous ralentissez plus tôt, ceux de derrière vous rattrapent. Vous gardez {patternFull} : la descente viendra en finale.",
       "note": "Sans contrôleur, si la place n'est pas libre en base, vous annoncez un 360 de retardement avant de virer.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Vitesses et ralentissement tardif donnés par la VEAF. Limites du train et des volets : manuel de l'A-10C de DCS. 360 de retardement : règle de l'exercice, à valider."
@@ -169,7 +169,7 @@
       "at": "now",
       "mark": "behind",
       "gist": "Le seuil est à 45° derrière vous : c'est le moment de virer.",
-      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side}. Vous restez à {pattern} ft MSL, à {base.speed} kt.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side}. Vous restez à {patternFull}, à {base.speed} kt.",
       "why": "Le bon moment se voit dehors : c'est cet angle, pas une distance.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8. Vitesse et altitude : VEAF."
@@ -181,7 +181,7 @@
       "at": "call",
       "mark": "base",
       "gist": "Vous êtes établi en base, et vous le dites.",
-      "doing": "Finissez votre virage, puis annoncez-vous. C'est vrai pour chaque branche : on s'annonce une fois établi, pas en entamant le virage.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis annoncez-vous. C'est vrai pour chaque branche : on ne s'annonce pas pendant le virage.",
       "why": "On n'est jamais deux en base, ni deux en finale. Votre message dit que la place est prise.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Un seul avion par branche : règle de la VEAF."
@@ -193,7 +193,7 @@
       "at": "call",
       "mark": "final",
       "gist": "Vous êtes face à la piste, et vous redites votre intention.",
-      "doing": "Finissez votre virage, puis annoncez-vous. À {final.speed} kt[flaps:, volets sur {final.flaps}][brakes:, aérofreins à {brakes} %], vous descendez ensuite sur une pente d'environ 3°.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis annoncez-vous. À {final.speed} kt[flaps:, volets sur {final.flaps}][brakes:, aérofreins à {brakes} %], vous descendez ensuite sur une pente d'environ 3°.",
       "why": "[brakes:Avec les aérofreins ouverts, vous gardez plus de gaz. Quand vous les rentrez, la puissance est disponible tout de suite.][!brakes:Une vitesse et une pente régulières rendent l'atterrissage plus facile. Vous les tenez dès le début de la finale.]",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Vitesse et volets : VEAF. Aérofreins à 40 % : manuel de l'A-10C de DCS. Leur raison est donnée par la VEAF."

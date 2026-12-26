@@ -136,10 +136,10 @@
       "at": "call",
       "mark": "runway",
       "gist": "Une seule autorisation vaut pour toute la patrouille.",
-      "doing": "Vous répétez la piste, puis « on décolle ». Vous mettez plein gaz, et vous décollez {departure}.",
+      "doing": "Vous dites la piste et « on décolle », jamais « autorisé » : ce mot est réservé au contrôleur. Vous mettez plein gaz, et vous décollez {departure}.",
       "why": "La tour vérifie que vous avez la bonne piste. Vos ailiers entendent aussi que vous partez.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Décollage de la patrouille : règle de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Décollage de la patrouille : règle de la VEAF. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {

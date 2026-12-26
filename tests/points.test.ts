@@ -364,7 +364,7 @@ describe('a departure by the reporting points', () => {
       const end = flyLive(s, plan, (x) => expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10))
       expect(end.faults).toEqual([])
       expect(ids(s, end).slice(-3)).toEqual(['airborne', 'exit-point', 'to-exit'])
-      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer, au point de sortie ${SAID[point]}, je quitte la zone et la fréquence.`)
+      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer, au point de sortie ${SAID[point]}, je quitte la zone et la fréquence, au revoir.`)
       expect(closest(end, at(s, point))).toBeLessThan(2 * NM)
       const back = flyLive(s, plan, undefined, comeBack(s, end))
       expect(back.faults).toEqual([])

@@ -138,10 +138,10 @@
       "message": 2,
       "mark": "threshold",
       "gist": "Vous répétez l'autorisation, puis vous attendez le seuil.",
-      "doing": "Vous répétez le côté du break et l'endroit où rappeler. Vous gardez l'axe, l'altitude et la vitesse jusqu'au seuil.",
+      "doing": "Vous répétez le côté du break et l'endroit où rappeler, jamais « autorisé » : ce mot est réservé au contrôleur. Vous gardez l'axe, l'altitude et la vitesse jusqu'au seuil.",
       "why": "Il faut cette autorisation pour virer. Sans elle, la tour vous envoie faire un circuit blanc.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. « Autorisé break » et le circuit blanc sans autorisation sont des choix de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. « Autorisé break » et le circuit blanc sans autorisation sont des choix de la VEAF. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {
@@ -163,7 +163,7 @@
       "at": "now",
       "mark": "aircraft",
       "gist": "Vous ralentissez, et vous ne dites rien.",
-      "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train[flaps:, puis les volets sur {approach.flaps}].",
+      "doing": "Vous descendez à {patternFull} et vous ralentissez vers {approach.speed} kt. Vous sortez le train[flaps:, puis les volets sur {approach.flaps}].",
       "why": "Après un break, on n'annonce pas le vent arrière. La tour vous attend au dernier virage.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Silence et valeurs donnés par la VEAF."
@@ -188,10 +188,10 @@
       "message": 2,
       "mark": "threshold",
       "gist": "Une seule autorisation vaut pour toute la patrouille.",
-      "doing": "Vous répétez la piste, vous dites « on atterrit », puis « {callsign} », le nom de la patrouille.",
+      "doing": "Vous dites la piste, « on atterrit », puis « {callsign} », le nom de la patrouille. Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur.",
       "why": "Vos ailiers attendent la fin de cet échange. Puis chacun annonce son dernier virage, et la tour ne leur répond pas.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Une seule autorisation pour tous : décision de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Une seule autorisation pour tous : décision de la VEAF. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {

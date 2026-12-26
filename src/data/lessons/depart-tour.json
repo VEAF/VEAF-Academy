@@ -107,10 +107,10 @@
       "at": "call",
       "mark": "runway",
       "gist": "La tour vous autorise, et vous répétez avant de bouger.",
-      "doing": "Vous répétez l'alignement, la piste et le décollage. Puis vous vous alignez, vous mettez plein gaz et vous tirez sur le manche à {rotate} kt.",
+      "doing": "Vous dites « je m'aligne », la piste et « je décolle », jamais « autorisé » : ce mot est réservé au contrôleur. Puis vous vous alignez, vous mettez plein gaz et vous tirez sur le manche à {rotate} kt.",
       "why": "La même autorisation vaut pour l'alignement et le décollage. Ne vous arrêtez pas sur la piste : vous l'occuperiez pour rien.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Vitesse de rotation : fiche de l'avion."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Vitesse de rotation : fiche de l'avion. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {

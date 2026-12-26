@@ -915,9 +915,9 @@ export function sentences(s: Scenario, line: PilotLine): Message[] {
   return [...rights, ...alsoRight(s, line), ...withPlace, ...wrong.map((x) => x.message), ...(line.aside ? [compose(s, line, line.aside.elements.map((x) => s.interpolate(x)))] : [])]
 }
 
-/** Words that change nothing to what a sentence says: « je roule point d'attente », « je roule au point d'attente ». */
+/** Words that change nothing to what a sentence says: « je roule point d'attente », « je roule au point d'attente ». Nor does their order: « je quitte la zone par le nord et la fréquence ». */
 const SMALL = new Set(['à', 'au', 'aux', 'le', 'la', 'les', 'en', 'de', 'du', 'pour'])
-const gistOf = ({ text }: Message) => text.toLowerCase().split(/[\s,.]+/).filter((x) => x && !SMALL.has(x)).join(' ')
+const gistOf = ({ text }: Message) => text.toLowerCase().split(/[\s,.]+/).filter((x) => x && !SMALL.has(x)).sort().join(' ')
 
 /** What the list shows: of two right sentences that are nearly the same, the first one. Both still pass, composed from the labels. */
 export function shownSentences(s: Scenario, line: PilotLine): Message[] {
@@ -987,13 +987,13 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   }
   if (!polite.length) return composedEitherWay(s, line, parts)
   // In their usual place, the sentence has its own sound.
-  const usual = composed(s, line, parts)
+  const usual = composedEitherWay(s, line, parts)
   // « Reçu » begins the answer. Before the other polite words comes whom the pilot calls, or who they are.
   const first = (line.extra ?? []).flatMap((x) => ('first' in x ? [s.interpolate(x.text)] : []))
   const begins = parts[0] === s.interpolate('{callsign}') ? 1 : 0
   const misplacedWord = parts.some((x, i) => (first.includes(x) ? i !== begins : i === 0 && polite.includes(x)))
   if (!usual.problems && !misplacedWord) return usual
-  const rest = composed(s, { ...line, elements: line.elements.filter((x) => !('anywhere' in x)), extra: line.extra?.filter((x) => 'why' in x) }, said)
+  const rest = composedEitherWay(s, { ...line, elements: line.elements.filter((x) => !('anywhere' in x)), extra: line.extra?.filter((x) => 'why' in x) }, said)
   const text = asSentence(s, line, parts)
   if (!rest.problems && misplacedWord) return { text, parts, ...(rest.turn && { turn: rest.turn }), problems: { whys: [], missing: [], order: true } }
   return { ...rest, text, parts }

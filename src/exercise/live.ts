@@ -832,9 +832,10 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   if (message.aside && line.aside && reached(s, flight, session.orders, line.aside.opens)) {
     return transmit(session, { who: 'pilot', text: message.text, line: index, passed: false, t, ...(message.parts && { parts: message.parts }) })
   }
-  // Never due: right, useless or wrong, the usual message is still to be said. Before its window, it is too early like the usual one, unless it is wrong.
-  const waited = message.waits && !between && index >= session.lineIndex ? judgeWait(s, session, line, message) : undefined
-  if (waited && (open || waited.why || message.problems)) {
+  // Never due: right, useless or wrong, it never takes the place of the usual message, even once that one is late. Before its window, it is too early like the usual one, unless it is wrong.
+  const past = index < session.lineIndex
+  const waited = message.waits && !between ? judgeWait(s, session, line, message) : undefined
+  if (waited && (open || past || waited.why || message.problems)) {
     const { blocker, why, advice } = waited
     const whys = [...(message.problems?.whys ?? []), ...(why ? [why] : [])]
     const problems = why || message.problems ? { missing: [], order: false, ...message.problems, whys } : undefined

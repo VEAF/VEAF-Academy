@@ -272,11 +272,14 @@
               { "role": "Attente", "block": "intentions", "text": "je maintiens point d'attente {runway}" }
             ],
             "traps": [
-              { "text": "je m'aligne", "why": "Vous attendez, ou vous vous alignez : dites l'un ou l'autre." },
-              { "text": "point d'attente {runway}", "why": "« Je maintiens point d'attente » le dit déjà." }
+              { "text": "je m'aligne", "why": "Vous attendez, ou vous vous alignez : dites l'un ou l'autre." }
+            ],
+            "extra": [
+              { "text": "point d'attente {runway}", "block": "situation" }
             ],
             "oneLeg": "Un appareil est à un seul endroit : gardez une seule position.",
             "wrongLeg": "Ce n'est pas là qu'est l'autre appareil : {other} est {where}.",
+            "gone": "Trop tard : vous avez quitté le point d'attente pour vous aligner.",
             "free": "Ce n'est pas une faute, mais la place est libre : vous pouvez vous aligner.",
             "again": "Ce n'est pas une faute, mais vous l'avez déjà dit. Une fois suffit pour {other}.",
             "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : « on a visuel sur un appareil en base, on maintient point d'attente 25 ». Les autres branches sont ajoutées pour l'exercice." }
@@ -819,8 +822,10 @@
             { "text": "{station}, je quitte la zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
-            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
-            { "text": "airborne", "why": "Vous l'avez dit au décollage." }
+            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." }
+          ],
+          "extra": [
+            { "text": "airborne", "block": "situation" }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF. La marge de 10° entre deux directions est choisie pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
@@ -2139,8 +2144,11 @@
           "traps": [
             { "text": "{callsign}", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
             { "text": "green", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
-            { "text": "aligné {runway}", "why": "Vos ailiers le savent : ils sont alignés avec vous." },
+            { "text": "aligné {otherRunway}", "why": "Vous êtes alignés sur la {runway}." },
             { "text": "je décolle", "why": "Pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
+          ],
+          "extra": [
+            { "text": "aligné {runway}", "block": "situation" }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." }
         }
@@ -2251,8 +2259,10 @@
             { "text": "{station}, je quitte la zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
-            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez, et par où." },
-            { "text": "airborne", "why": "Vous l'avez dit au décollage." }
+            { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez, et par où." }
+          ],
+          "extra": [
+            { "text": "airborne", "block": "situation" }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, la même que pour un avion seul. Les autres formes sont justes aussi, d'après la VEAF." }
         }

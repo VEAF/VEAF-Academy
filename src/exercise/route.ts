@@ -58,14 +58,14 @@ const TAXIING_KT = 40
 /** Above the airfield, in feet: it has taken off. */
 const FLOWN_FT = 50
 
-/** What was said on the frequency. `passed`: false for a message of the pilot that was wrong or too early. `line`: -1 for an answer to another aircraft. */
-type Heard = readonly { who: string; text: string; passed?: boolean; line?: number }[]
+/** What was said on the frequency. `passed`: false for a message of the pilot that was wrong or too early; step by step, it is `refused`. `line`: -1 for an answer to another aircraft. */
+type Heard = readonly { who: string; text: string; passed?: boolean; refused?: true; line?: number }[]
 
 /** The tower has given the runway in use, or the pilot has said the right one in a message of their own. */
 function runwaySaid(s: Scenario, log: Heard): boolean {
   if (s.exercise.controlled) return weatherLines(s).length > 0 && hasWeather(s, log)
   const named = new RegExp(`\\b${s.runway}\\b`)
-  return log.some((x) => x.who === 'pilot' && x.passed !== false && x.line !== -1 && named.test(x.text))
+  return log.some((x) => x.who === 'pilot' && x.passed !== false && !x.refused && x.line !== -1 && named.test(x.text))
 }
 
 /** Would the circuit tell the runway in use to a pilot who has to find it? Before the take-off too: the weather gives it, for the pilot to read. */

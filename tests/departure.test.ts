@@ -151,7 +151,9 @@ describe('a flight that takes off', () => {
     const s = flight('07')
     const line = raw(s, 'lead-run-up')
     expect(compose(s, line, ['run up']).problems).toBeUndefined()
-    for (const extra of ['Archer', 'green', 'aligné 07', 'on décolle']) expect(compose(s, line, [extra, 'run up']).problems?.whys, extra).toHaveLength(1)
+    for (const extra of ['Archer', 'green', 'aligné 25', 'on décolle']) expect(compose(s, line, [extra, 'run up']).problems?.whys, extra).toHaveLength(1)
+    // True, and useless.
+    expect(compose(s, line, ['aligné 07', 'run up']).problems).toBeUndefined()
   })
 
   it('has no run-up for an aircraft that is not a jet, and nobody waits for one', () => {

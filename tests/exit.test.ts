@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
-import { offeredAt } from '../src/exercise/direction'
+import { mostLabels, offeredAt } from '../src/exercise/direction'
 import { alsoRight, compose, labels, sentences } from '../src/exercise/live'
 import { loadScenario, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 
@@ -44,7 +44,8 @@ describe.each([[0, 'je quitte'], [3, 'on quitte']] as const)('leaving the zone, 
       expect(said(line, ...at, both, zone).problems!.whys, step).toEqual([expect.stringContaining('une seule des deux formes')])
       expect(said(line, ...at, both, `${we} la fréquence`).problems!.whys, step).toEqual([expect.stringContaining('une seule des deux formes')])
       expect(said(line, ...at).problems!.missing.length).toBeGreaterThan(0)
-      expect(labels(s, line).length).toBeLessThanOrEqual(9)
+      // What is true and useless comes after the nine digits.
+      expect(labels(s, line).length).toBeLessThanOrEqual(mostLabels(line))
       expect(sentences(s, line).length).toBeLessThanOrEqual(9)
     }
   })

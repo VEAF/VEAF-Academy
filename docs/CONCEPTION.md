@@ -464,7 +464,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Les minutes avant les installations** (demande de la VEAF) se disent au premier appel de toutes les arrivées, par les points de report aussi (demande de la VEAF du 2026-12-25). Au point d'entrée, le nom du point suffit. L'app divise la distance au terrain par la vitesse sol au moment du message, et arrondit. Une minute d'écart est acceptée. Oublier les minutes n'est pas une faute, se tromper en est une.
 - **Ce qui est vrai et en trop n'est pas une faute** (demande de la VEAF du 2026-12-26), avec et sans tour.
   - Le pilote peut dire une intention plus tôt : « initial 07, pour un break main droite, pour un complet ». « Et un complet » est juste aussi.
-  - Il peut répéter une situation vraie : l'altitude du circuit en vent arrière, ou « piste dégagée » au roulage.
+  - Il peut répéter une situation vraie : l'altitude du circuit en vent arrière, ou « piste dégagée » au roulage. « Airborne » à la sortie de la zone, « aligné 07 » avant « run up », « sorti » avant « piste dégagée » et « point d'attente 07 » avant « je maintiens » sont justes aussi.
   - Il faut redire l'intention là où elle est obligatoire, par exemple au dernier virage. Changer d'avis entre-temps n'est pas une faute.
   - Restent faux : un fait faux, une position où l'avion n'est pas encore, et une demande qui change l'échange, comme « je quitte la fréquence » avant l'accord de la tour.
   - Dans les données, c'est `extra` avec `block`. `one` dit pourquoi deux de ces étiquettes ne vont pas ensemble : toucher et complet.
@@ -528,6 +528,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Dire qu'on attend** (demande de la VEAF du 2026-12-26), en temps réel et sans contrôleur : « Kobuleti, Archer, on a visuel sur un appareil en base, on maintient point d'attente 25. »
   - Ce message est facultatif : l'oublier n'est jamais une faute. Il ne remplace pas « point d'attente 25, on s'aligne ».
   - La branche est celle où se trouve l'autre avion. Une autre branche est une erreur, avec l'explication. Si l'avion a changé de branche pendant que le pilote préparait sa phrase, la phrase reste juste.
+  - Dit après avoir quitté le point d'attente, il est faux. Il ne compte jamais comme l'alignement, même si celui-ci est en retard.
   - Dit alors que la place est libre, ou deux fois pour le même avion, il donne une remarque, pas une faute.
   - Le bilan le note comme un plus.
   - Il est toujours dans la liste dès qu'un autre avion vole, place prise ou libre : sa présence ne dit donc rien au pilote.
@@ -695,8 +696,8 @@ Ces choix restent à valider.
 
 - Au point de sortie : « Kutaisi, Archer, OQIZO. » « Pour quitter la fréquence » est un raccourci, juste aussi. « Je quitte la fréquence » reste une faute, car la tour n'a pas encore donné son accord.
 - « Rappelez prêt » : « Kutaisi, Archer, prêt au départ. » suffit. Le point d'attente est facultatif, mais l'app le dit toujours.
-- « Rappelez vent arrière » : « vent arrière » suffit, sans le côté ni la piste, que l'app dit toujours.
-- Les autres (base, finale, initial, dernier virage, point d'entrée) ne demandaient déjà rien de plus.
+- « Rappelez vent arrière », « base », « finale » ou « initial » : la position suffit, sans le côté ni la piste, que l'app dit toujours. Dire un mauvais côté ou une mauvaise piste reste une erreur.
+- Le dernier virage et le point d'entrée ne demandaient déjà rien de plus.
 - L'appel au parking ne répond pas à un « rappelez » : « pour couper et quitter » y reste obligatoire.
 
 **L'appel au point de sortie** est bon de 30 secondes de vol avant le point jusqu'à la verticale du point (règle de la VEAF). Le vent et la vitesse comptent. Si quelqu'un parle à la fin du délai, le pilote garde ses 5 secondes pour commencer. Le vol continue ensuite jusqu'à la limite de la zone, même si tout est déjà dit.

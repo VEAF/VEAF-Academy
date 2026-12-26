@@ -698,11 +698,12 @@ const lineSchema = z.discriminatedUnion('who', [
     otherWay: z.strictObject({ elements: z.array(z.strictObject({ role: text, block: z.literal('intentions'), text })).min(1), twice: text }).optional(),
     /**
      * Real-time mode: another message, to tell the others that the pilot waits while somebody has the place. {where}: the leg of that aircraft.
-     * Never due. `oneLeg`, `wrongLeg`: why it is wrong. `free`, `again`: why it is useless. `traps`: labels of the usual message that do not go with it.
+     * Never due. `oneLeg`, `wrongLeg`: why it is wrong. `gone`: why it is too late. `free`, `again`: why it is useless. `extra`: true, but the app never says it. `traps`: labels of the usual message that do not go with it.
      */
     waiting: z.strictObject({
       elements: z.array(z.strictObject({ role: text, block: z.enum(['situation', 'intentions']), text })).min(1),
-      traps: z.array(z.strictObject({ text, why: text })).min(1), oneLeg: text, wrongLeg: text, free: text, again: text, ref: refSchema,
+      traps: z.array(z.strictObject({ text, why: text })).min(1), extra: z.array(z.strictObject({ text, block: z.enum(blocks) })).min(1).optional(),
+      oneLeg: text, wrongLeg: text, gone: text, free: text, again: text, ref: refSchema,
     }).optional(),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),

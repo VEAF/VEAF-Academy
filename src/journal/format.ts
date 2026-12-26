@@ -1,0 +1,127 @@
+/**
+ * The journal of a flight: what was drawn, and what the pilot did. The engine always does the same with the same orders,
+ * so this is enough to fly it again: see `replay.ts`. No position is kept, and nothing about the pilot or their browser.
+ */
+import type { Reply } from '../exercise/slips'
+import type { Message } from '../exercise/live'
+import { loadScenario, type Flight, type Scenario } from '../exercise/scenario'
+import type { Conditions } from '../exercise/conditions'
+
+/** Changes when an old journal cannot be read any more. */
+export const FORMAT = 1
+
+export type JournalMode = 'steps' | 'live' | 'lesson'
+
+/** A moment of the flight: after this many changes of this entry. `next`: that many moments later, in what the app flew in place of the pilot. */
+export interface Place {
+  entry: number
+  k: number
+  next?: number
+}
+
+/** What moves the flight. Each one is a function of the engine, with what it was given. */
+export type Move =
+  /** `n` steps of 0.1 s. `fast`: the pilot goes faster, up to ×10. `silent`: without the voices. `heard`: somebody talks, step by step. */
+  | { do: 'fly'; n: number; fast?: true; silent?: true; heard?: true }
+  | { do: 'heard'; fast?: true }
+  | { do: 'cut' }
+  | { do: 'say'; line: number; message: Message }
+  | { do: 'answer'; message: Reply }
+  | { do: 'comeBack' }
+  | { do: 'toReport' }
+  | { do: 'skip' }
+  | { do: 'choose'; option: string; wrong?: true }
+  | { do: 'retry' }
+  | { do: 'missed'; text?: string; flight?: true; nth?: number }
+  | { do: 'passed'; intent?: string | null; text?: string }
+  | { do: 'next' }
+  /** Somewhere else in the film. `film`: in the one of a lesson, known from its beginning. */
+  | { do: 'go'; to: Place }
+  | { do: 'go'; film: number }
+  | { do: 'goOn' }
+
+/** What does not move it, but helps to understand. */
+export type Note =
+  | { do: 'pause' | 'compose' | 'card' | 'voices'; on: boolean }
+  /** The moment looked at on the time bar, in seconds of flight. Nothing: back to the present. */
+  | { do: 'look'; to?: number }
+  | { do: 'fault'; kind: string; said?: string; why?: string[] }
+  | { do: 'noSound'; files: string[]; error: string }
+  | { do: 'error'; error: string; where?: string[] }
+  | { do: 'over'; phase: string }
+  | { do: 'left' }
+
+/** `t`: second of flight. `at`: second since the beginning, on the clock of the pilot. */
+export type Entry = (Move | Note) & { t: number; at: number }
+
+export interface Journal {
+  format: number
+  id: string
+  /** The commit of the app. */
+  version: string
+  date: string
+  mode: JournalMode
+  exam: boolean
+  lesson?: string
+  exercise: string
+  conditions?: Conditions
+  flight: Flight
+  /** What the pilot chose, and the seed of the order of the choices: it changes what they see, not the flight. */
+  settings: Record<string, string | number | boolean>
+  entries: Entry[]
+  /** Too long: what follows is missing. */
+  full?: true
+  /** Where the flight is now, to check a replay. */
+  last: Last
+}
+export interface Last {
+  t: number
+  phase: string
+  step: number
+  x: number
+  y: number
+  altitudeFt: number
+  messages: number
+  mistakes: number
+}
+
+/** What was drawn for this flight, to make it again. */
+export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' | 'flight'> {
+  return {
+    exercise: s.exercise.id,
+    conditions: s.conditions,
+    flight: {
+      start: s.start,
+      from: s.start === 'arrival' ? s.from : undefined,
+      weatherKnown: s.weatherKnown,
+      others: s.others,
+      theirs: (s.theirs ?? s).aircraft.id,
+      callsign: { name: s.callsign.short },
+      aircraft: s.aircraft.id,
+      slips: s.slips,
+      helicopter: s.helicopter,
+      points: s.points,
+      gate: s.gate?.name,
+      waits: s.waits,
+      taken: s.taken,
+      first: s.first?.short,
+      wind: s.wind,
+      wingmen: s.wingmen,
+      together: s.together,
+    },
+  }
+}
+export const scenarioOf = ({ exercise, conditions, flight }: Pick<Journal, 'exercise' | 'conditions' | 'flight'>): Scenario => loadScenario(exercise, conditions, flight)
+
+type Flown = { phase: string; stepIndex: number; flight: { t: number; x: number; y: number; altitudeFt: number }; log: readonly unknown[] } & ({ faults: readonly unknown[] } | { scores: readonly { actionErrors: number; radioErrors: number }[] })
+const rounded = (x: number) => Math.round(x * 10) / 10
+export const lastOf = (session: Flown): Last => ({
+  t: rounded(session.flight.t),
+  phase: session.phase,
+  step: session.stepIndex,
+  x: rounded(session.flight.x),
+  y: rounded(session.flight.y),
+  altitudeFt: rounded(session.flight.altitudeFt),
+  messages: session.log.length,
+  mistakes: 'faults' in session ? session.faults.length : session.scores.reduce((n, x) => n + x.actionErrors + x.radioErrors, 0),
+})

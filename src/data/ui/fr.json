@@ -2,6 +2,13 @@
   "start": "Commencer",
   "changeMode": "Changer de mode",
   "changeModeShort": "Modes",
+  "leave": {
+    "title": "Quitter ce vol ?",
+    "text": "Le vol s'arrête là, et vous n'aurez pas son bilan.",
+    "exam": "Pendant ce temps, l'examen continue.",
+    "stay": "Continuer le vol",
+    "leave": "Quitter le vol"
+  },
   "sourcesShort": "Sources",
   "modes": {
     "legend": "Comment voulez-vous voler ?",

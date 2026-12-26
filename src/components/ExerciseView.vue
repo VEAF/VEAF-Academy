@@ -32,8 +32,9 @@ import { useWideScreen } from './useSize'
 import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
-const props = defineProps<{ scenario: Scenario }>()
-const emit = defineEmits<{ again: []; home: []; lesson: [place: LessonPlace] }>()
+/** `asking`: the app asks whether to leave this flight. */
+const props = defineProps<{ scenario: Scenario; asking?: boolean }>()
+const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
@@ -72,6 +73,7 @@ const seed = ref(Math.floor(Math.random() * 1e6))
 const player = usePlayer()
 const { broken, guard } = useGuard()
 const heading = ref<HTMLElement>()
+watch(() => session.value.phase !== 'finished' && !broken.value, (now) => emit('flying', now), { immediate: true })
 
 const wide = useWideScreen()
 
@@ -87,7 +89,7 @@ let owed = 0
 const sinceStep = () => owed
 const advance = guard((now: number) => {
   const phase = session.value.phase
-  if (shown.value === undefined && !reading.value && engine.isMoving(s, session.value) && phase in PACE) {
+  if (shown.value === undefined && !reading.value && !props.asking && engine.isMoving(s, session.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     // The wingmen answer in turn, in real time: faster, each one would cut the one before it.
     const { runUp, power } = session.value.orders

@@ -3,6 +3,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import AircraftChoice from './components/AircraftChoice.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
+import LeaveDialog from './components/LeaveDialog.vue'
 import LessonChoice from './components/LessonChoice.vue'
 import LessonView from './components/LessonView.vue'
 import LiveView from './components/LiveView.vue'
@@ -11,6 +12,7 @@ import PlaceChoice, { type Field } from './components/PlaceChoice.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import { exampleText } from './components/lessonCards'
+import { useBack } from './components/useBack'
 import { useStored } from './components/useStored'
 import { lessons } from './data'
 import type { Lesson } from './data/schema'
@@ -120,7 +122,18 @@ function begin(next: Scenario) {
 function leave() {
   review.value = undefined
   started.value = false
+  running.value = false
 }
+/** The pilot flies, and would lose their flight. A lesson can be seen again from any moment: nothing to lose. */
+const running = ref(false)
+const asking = ref(false)
+const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
+const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
+useBack(() => started.value || settingsOpen.value, () => {
+  if (review.value) void backToReport()
+  else if (started.value) askToLeave()
+  else void closeSettings()
+})
 </script>
 
 <template>
@@ -129,7 +142,7 @@ function leave() {
     <div class="flex gap-4 text-sm">
       <button v-if="!started && !settingsOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
-      <button v-if="started" type="button" class="link" @click="leave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
+      <button v-if="started" type="button" class="link" @click="askToLeave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
@@ -140,7 +153,7 @@ function leave() {
     />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
-      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario"
+      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking" @flying="running = $event"
       @again="start" @home="leave" @lesson="openLesson"
     />
     <LessonView
@@ -149,7 +162,7 @@ function leave() {
     />
     <LiveView
       v-else-if="started" v-show="!review" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
+      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking" @flying="running = $event" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
@@ -182,5 +195,6 @@ function leave() {
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>
     </section>
   </main>
+  <LeaveDialog ref="leaveDialog" v-model:open="asking" :exam="mode === 'live' && goal === 'exam' && !flown" @leave="leave" />
   <SourcesDialog ref="sourcesDialog" />
 </template>

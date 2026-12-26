@@ -39,8 +39,9 @@ import RadioLog from './RadioLog.vue'
 import { placesOf, turningTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
-const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose' }>()
-const emit = defineEmits<{ again: []; home: []; lesson: [place: LessonPlace] }>()
+/** `asking`: the app asks whether to leave this flight. */
+const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose'; asking?: boolean }>()
+const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
@@ -55,6 +56,7 @@ const { broken, guard } = useGuard()
 const { keys } = useSettings()
 const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
+watch(() => session.value.phase === 'flying' && !broken.value, (now) => emit('flying', now), { immediate: true })
 const talkButton = ref<HTMLButtonElement>()
 
 // --- The film: practice only -------------------------------------------------------------------
@@ -80,7 +82,7 @@ const slowDown = () => (fast.value = undefined)
 const paused = ref(false)
 /** Practice only: a card of the lesson is open over the exercise. It stops everything like a pause, and is not one. */
 const reading = ref(false)
-const still = computed(() => paused.value || reading.value)
+const still = computed(() => paused.value || reading.value || (props.asking && !props.exam))
 /** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
 const speeding = computed(() => fast.value !== undefined && !session.value.slip)
 /** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */

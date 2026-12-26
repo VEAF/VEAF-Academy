@@ -481,7 +481,7 @@ const log = computed(() => {
   return (hidden ? said.value.slice(-1) : said.value).map((x) => ({ ...x, refused: !hidden && engine.isRefused({ faults: faults.value }, x) ? (true as const) : undefined }))
 })
 const title = computed(() => {
-  if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : ui.finishedTitle
+  if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : props.exam ? ui.examFinished : ui.finishedTitle
   return props.exam ? ui.goals.exam : (turningTitle(s, view.value.route[view.value.stepIndex]!, view.value.flight) ?? placesOf(s, view.value.route)[view.value.stepIndex]!.title)
 })
 watch([() => session.value.phase, () => shown.value === undefined], async () => {
@@ -528,7 +528,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
           <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" @card="readCard" />
-          <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && see({ lesson })" @again="emit('again')" @home="emit('home')" @back="comeBack" />
+          <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" :exam="exam" @lesson="lesson && see({ lesson })" @again="emit('again')" @home="emit('home')" @back="comeBack" />
         </template>
 
         <template v-else>

@@ -6,7 +6,7 @@ import { unplaced } from '../exercise/direction'
 import { replyResults, rightReply } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
-import FaultNote from './FaultNote.vue'
+import FaultCard from './FaultCard.vue'
 import LessonLink from './LessonLink.vue'
 import { rightWords, titleOf } from './titles'
 
@@ -41,13 +41,11 @@ const waited = ({ line }: Result) => props.session.log.filter((x) => x.waitsFor 
         <span v-if="r.outcome === 'unsaid'" class="block text-ink-soft">{{ ui.report.unsaidWhy }}</span>
       </p>
       <p v-for="x in waited(r)" :key="x.t" class="mt-1 text-sm text-good">{{ format(ui.report.waited, { text: x.text }) }}</p>
-      <FaultNote v-for="(f, i) in r.faults" :key="i" :scenario="s" :fault="f" answer class="mt-2 text-sm">
+      <FaultCard v-if="r.faults.length" :scenario="s" :faults="r.faults">
         <!-- Nowhere to go back to, for a part of the flight that the pilot did again otherwise. -->
-        <div class="flex flex-wrap gap-x-4">
-          <button v-if="canRetry && r.line !== undefined && i === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
-          <LessonLink :scenario="s" :route="session.route" :step="r.id.step" :nth="r.id.nth" @open="emit('card', $event)" />
-        </div>
-      </FaultNote>
+        <button v-if="canRetry && r.line !== undefined" type="button" class="link" @click="emit('retry', r.faults.at(-1)!)">{{ ui.faults.retry }}</button>
+        <LessonLink :scenario="s" :route="session.route" :step="r.id.step" :nth="r.id.nth" @open="emit('card', $event)" />
+      </FaultCard>
     </li>
   </ol>
   <template v-if="replies.length">
@@ -60,9 +58,9 @@ const waited = ({ line }: Result) => props.session.log.filter((x) => x.waitsFor 
         </p>
         <p v-if="r.outcome !== 'faulty' && r.slip" class="mt-1 text-sm">« {{ r.slip.heard }} » → « {{ rightReply(s, r.slip).text }} »</p>
         <p v-if="r.outcome !== 'faulty' && r.slip?.advice" class="mt-1 text-sm text-ink-soft">{{ r.slip.advice }}</p>
-        <FaultNote v-for="(f, n) in r.faults" :key="n" :scenario="s" :fault="f" answer class="mt-2 text-sm">
-          <button v-if="canRetry && n === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
-        </FaultNote>
+        <FaultCard v-if="r.faults.length" :scenario="s" :faults="r.faults">
+          <button v-if="canRetry" type="button" class="link" @click="emit('retry', r.faults.at(-1)!)">{{ ui.faults.retry }}</button>
+        </FaultCard>
       </li>
     </ol>
   </template>

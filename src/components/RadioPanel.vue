@@ -5,13 +5,13 @@ import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
 import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
-import { choicesOf, usualIntent } from '../exercise/route'
+import { usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { shuffled } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
-import { rightWords } from './titles'
+import { announcedText, rightWords } from './titles'
 
 const props = defineProps<{
   scenario: Scenario
@@ -53,10 +53,7 @@ const wasTried = ({ text }: Message) => tried.value.some((x) => x.text === text)
 
 const soundOfLine = (intent?: string | null) => soundOf(props.scenario, lineText(props.scenario, here.value, intent, turn.value))
 const listen = (intent?: string | null) => props.player.play([soundOfLine(intent)])
-const intentText = (intent?: string | null) => {
-  const { text } = choicesOf(props.line).find((x) => x.intent === intent) ?? {}
-  return text && props.scenario.interpolate(text)
-}
+const intentText = (intent?: string | null) => announcedText(props.scenario, props.line, intent)
 
 /** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {

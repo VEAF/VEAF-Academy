@@ -687,6 +687,8 @@ const lineSchema = z.discriminatedUnion('who', [
     cue: text,
     /** Real-time mode: when this message is due. Shown after a mistake only. */
     when: text,
+  /** Added to it when the pilot has wingmen. */
+  whenFlight: text.optional(),
     /** For a leg, called once out of the turn: where, after « une fois ». */
     once: text.optional(),
     elements: z.array(elementSchema).min(1),

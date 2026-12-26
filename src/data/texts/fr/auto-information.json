@@ -2060,7 +2060,8 @@
         {
           "who": "pilot",
           "cue": "Vous êtes arrêté au parking. Dites-le aux autres, avant de quitter la fréquence.",
-          "when": "Ce message se passe une fois arrêté au parking, jamais avant. En patrouille, attendez que tout le monde y soit.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant.",
+          "whenFlight": "En patrouille, attendez que tout le monde y soit.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },

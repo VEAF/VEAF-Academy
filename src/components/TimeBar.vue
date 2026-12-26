@@ -20,15 +20,18 @@ const props = defineProps<{
 const emit = defineEmits<{ look: [place: number] }>()
 
 const { element, size } = useSize()
-/** Pixels for a step to show its title, or at least its number. */
-const TITLE_PX = 70
+/** Pixels for the letters of a title, at the most, and around them. All the titles are there in full, or else the numbers. */
+const LETTER_PX = 7
+const AROUND_PX = 10
+const titlePx = computed(() => Math.max(...props.steps.map((x) => x.title.length)) * LETTER_PX + AROUND_PX)
+/** For a number. */
 const NUMBER_PX = 24
 const cell = computed(() => size.width / props.steps.length)
 /** The buttons above the bar: one for each step, or one for each lap when the steps are too narrow. */
 const buttons = computed(() => {
   if (cell.value >= NUMBER_PX) {
     return props.steps.map(({ title }, i) => ({
-      first: i, count: 1, title, text: cell.value >= TITLE_PX ? title : String(i + 1), label: format(ui.goToStep, { n: i + 1, title }),
+      first: i, count: 1, title, text: cell.value >= titlePx.value ? title : String(i + 1), label: format(ui.goToStep, { n: i + 1, title }),
     }))
   }
   return [...new Set(props.steps.map((x) => x.lap))].map((n) => {

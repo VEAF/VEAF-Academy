@@ -702,7 +702,8 @@
         {
           "who": "pilot",
           "cue": "Vous êtes arrêté au parking. Demandez à couper les moteurs et à quitter la fréquence.",
-          "when": "Ce message se passe une fois arrêté au parking, jamais avant. En patrouille, attendez que tout le monde y soit.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant.",
+          "whenFlight": "En patrouille, attendez que tout le monde y soit.",
           "elements": [
             {
               "role": "Station appelée",

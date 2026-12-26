@@ -1,7 +1,7 @@
 import type { PilotLine } from '../data/schema'
 import { shownText, type Message } from '../exercise/live'
 import { isEstablished } from '../exercise/events'
-import { laps, type Route } from '../exercise/route'
+import { choicesOf, laps, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
@@ -22,6 +22,12 @@ export function turningTitle(s: Scenario, step: number, flight: FlightState): st
 export function placesOf(s: Scenario, route: Route): { title: string; lap: number }[] {
   const lap = laps(route)
   return route.map((step, i) => ({ title: titleOf(s, step, lap[i]!), lap: lap[i]! }))
+}
+
+/** What this message announces, in words. */
+export function announcedText(s: Scenario, line: PilotLine, intent?: string | null): string | undefined {
+  const said = choicesOf(line).find((x) => x.intent === intent)
+  return said && s.interpolate(said.text)
 }
 
 const wordsIn = (text: string) => text.toLowerCase().split(/[\s,.]+/).filter(Boolean)

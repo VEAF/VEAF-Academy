@@ -11,11 +11,12 @@ import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
-import { blockerAhead, busy, forcedIntent, givesUp, mustWait, type Blocker } from './spacing'
+import { blockerAhead, busy, forcedIntent, givesUp, mustWait, type Blocker, type Where } from './spacing'
 import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
+import { composeWait, judgeWait } from './waiting'
 import { flightDone, flyWing, happened, startWing, whyWait, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
@@ -43,6 +44,8 @@ export interface Message {
   advice?: string
   /** Useless, and not the message that is due: see `aside` in the data. */
   aside?: true
+  /** Not the message that is due: the pilot says that they wait, for an aircraft on this leg. See `waiting.ts`. */
+  waits?: Where
   /** Said on the frequency of the pilot's flight. Absent: on the common one. */
   flight?: true
   /** Where the aircraft was when the pilot began to prepare it. */
@@ -64,6 +67,8 @@ export interface Transmission {
   passed: boolean
   /** Second of flight when it began. */
   t: number
+  /** The pilot told the others that they waited for this one: right, and never due. */
+  waitsFor?: string
   /** Said by the app, in a part of the exercise that the pilot skipped. */
   byApp?: true
   /** On the frequency of the pilot's flight. It is never on air: nobody else hears it, and the pilot may talk over it. */
@@ -824,6 +829,16 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   if (message.aside && line.aside && reached(s, flight, session.orders, line.aside.opens)) {
     return transmit(session, { who: 'pilot', text: message.text, line: index, passed: false, t, ...(message.parts && { parts: message.parts }) })
   }
+  // Never due: right, useless or wrong, the usual message is still to be said. Before its window, it is too early like the usual one, unless it is wrong.
+  const waited = message.waits && !between && index >= session.lineIndex ? judgeWait(s, session, line, message) : undefined
+  if (waited && (open || waited.why || message.problems)) {
+    const { blocker, why, advice } = waited
+    const whys = [...(message.problems?.whys ?? []), ...(why ? [why] : [])]
+    const problems = why || message.problems ? { missing: [], order: false, ...message.problems, whys } : undefined
+    const said: Transmission = { who: 'pilot', text: message.text, line: index, passed: false, t, ...(message.parts && { parts: message.parts }), ...(blocker && !problems && !advice && { waitsFor: blocker.callsign }) }
+    const fault: Fault | undefined = problems && { kind: 'wrong', line: index, id, message: { ...message, problems }, ...(blocker && { blocker }), flight, backToT: Math.max(t - 1, open ? session.openSinceT! : 0) }
+    return transmit(fault ? { ...session, faults: [...session.faults, fault] } : session, said)
+  }
   // Too early, the aircraft is not in its place yet: only the moment is wrong.
   const why = open || index < session.lineIndex ? turnProblem(s, line, flight, message.turn, session.detours) : undefined
   if (why) message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [...(message.problems?.whys ?? []), why] } }
@@ -842,7 +857,7 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, turn, flight, backToT }]
   else if (open && wait) faults = [...faults, { kind: 'busy', line: index, id, message, blocker: blockerAhead(s, step, flight, session.orders, session.detours), flight, backToT }]
   // An exchange that is over was already counted as late.
-  else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, turn, waits: whyWait(s, session, step.decideAt), flight, backToT }]
+  else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, turn, waits: whyWait(s, session, step.decideAt), ...(waited?.blocker && { blocker: waited.blocker }), flight, backToT }]
   else if (session.late || index < session.lineIndex || (session.asked && sameLine(session.asked, id))) {
     // By identity: the same index was another message, in a lap that the pilot flew again otherwise.
     const last = faults.findLastIndex((x) => x.id && sameLine(x.id, id) && x.kind === 'late')
@@ -908,7 +923,7 @@ export function isAnswer(s: Scenario, { elements }: PilotLine): boolean {
 /** Several remarks on the same message. */
 const remarks = (...all: (string | undefined)[]) => all.filter(Boolean).join(' ')
 
-const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text, ...(x.or ? [x.or.text] : [])] : x.choices.map((c) => c.text)))
+const elementTexts = (line: PilotLine): string[] => [...line.elements.flatMap((x) => ('text' in x ? [x.text, ...(x.or ? [x.or.text] : [])] : x.choices.map((c) => c.text))), ...(line.otherWay?.elements ?? []).map((x) => x.text)]
 
 /** Polite words: at any place but the first one, or not at all. */
 const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[] =>
@@ -931,6 +946,8 @@ function misplaced(s: Scenario, { elements }: PilotLine, parts: string[], places
 
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
+  const waits = composeWait(s, line, parts)
+  if (waits) return waits
   const station = s.interpolate('{station}')
   if (isAnswer(s, line) && parts.length > 1 && parts.includes(station)) {
     // Judged without it: the tower knows that the pilot answers. In the middle, nobody says it.
@@ -950,7 +967,7 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
     const [first, second] = added.flatMap((x) => x.one ?? [])
     return second ? { text: all.text, parts, problems: { missing: [], order: false, ...all.problems, whys: [...(all.problems?.whys ?? []), s.interpolate(first!)] } } : all
   }
-  if (!polite.length) return composed(s, line, parts)
+  if (!polite.length) return composedEitherWay(s, line, parts)
   // In their usual place, the sentence has its own sound.
   const usual = composed(s, line, parts)
   // « Reçu » begins the answer. Before the other polite words comes whom the pilot calls, or who they are.
@@ -962,6 +979,19 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   const text = asSentence(s, line, parts)
   if (!rest.problems && misplacedWord) return { text, parts, ...(rest.turn && { turn: rest.turn }), problems: { whys: [], missing: [], order: true } }
   return { ...rest, text, parts }
+}
+
+/** A message that may be cut in two ways: judged by the one that has the most of its own labels. */
+function composedEitherWay(s: Scenario, { otherWay, ...usual }: PilotLine, parts: string[]): Message {
+  if (!otherWay) return composed(s, usual, parts)
+  const other: PilotLine = { ...usual, elements: [...usual.elements.filter((x) => x.block !== 'intentions'), ...otherWay.elements] }
+  /** The labels of this way that the other one does not have, among those of the pilot. */
+  const own = (way: PilotLine, than: PilotLine) => elementTexts(way).filter((x) => !elementTexts(than).includes(x) && parts.includes(s.interpolate(x)))
+  const isOther = own(other, usual).length > own(usual, other).length
+  const [mine, theirs] = isOther ? [other, usual] : [usual, other]
+  const said = composed(s, { ...mine, traps: [...own(theirs, mine).map((text) => ({ text, why: otherWay.twice })), ...mine.traps] }, parts)
+  // Each label is a sound: the whole sentence has none.
+  return isOther ? { ...said, parts } : said
 }
 
 function composed(s: Scenario, line: PilotLine, parts: string[]): Message {

@@ -117,6 +117,8 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
   return {
     ...line,
     elements: line.elements.map((x) => ('text' in x ? { ...x, text: say(x.text, right) } : x)),
+    ...(line.also && { also: line.also.map((x) => say(x, right)) }),
+    ...(line.otherWay && { otherWay: { ...line.otherWay, elements: line.otherWay.elements.map((x) => ({ ...x, text: say(x.text, right) })) } }),
     traps: inOrder(line, away, minutes),
     wrong: [
       ...said.flatMap((text) => wrong.map((x) => ({ text: say(text, x), why }))),
@@ -201,10 +203,10 @@ function minutesAt(s: Scenario, flight: FlightState, said: string, begun: Flight
 
 /**
  * The same, with only what the list offers. The list is not the judge: near a limit, a direction may be
- * among the wrong ones here and be accepted. See `judged` in `live.ts`.
+ * among the wrong ones here and be accepted. See `judged` in `live.ts`. `taken`: labels of another message in the same list.
  */
-export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): PilotLine {
-  if (!raw.direction) return shortened(s, raw)
+export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState, taken = 0): PilotLine {
+  if (!raw.direction) return shortened(s, raw, taken)
   const places = byPoint(raw) ? pointsFrom(s, flight) : closest(s, flight).map((x) => x.words)
   const [right, next] = places as [Words, Words]
   // Always with the opposite ones: the list only tells a line, not on which side of the airfield the aircraft is.
@@ -215,9 +217,9 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
 }
 
 /** No more labels, nor sentences, than digits. Every way to arrive stays in the list, wrong today or not: the last wrong ones make room. */
-function shortened(s: Scenario, line: PilotLine): PilotLine {
-  const count = line.elements.length + line.elements.filter((x) => 'text' in x && x.or).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length
-  const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1)
+function shortened(s: Scenario, line: PilotLine, taken = 0): PilotLine {
+  const count = taken + line.elements.length + line.elements.filter((x) => 'text' in x && x.or).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length + (line.otherWay?.elements.length ?? 0)
+  const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1) - (line.also?.length ?? 0)
   return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(mostLabels(line) - politeExtras(line).length - count, 0) || undefined) }
 }
 

@@ -56,7 +56,7 @@ describe('the way out of the zone', () => {
     const s = flight('07')
     const x = atExit(s)
     const short = speak(s, x, x.lineIndex, { text: 'Kobuleti, Archer, je quitte la zone par le nord-est.' })
-    expect(short.faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('je quitte la fréquence')])
+    expect(short.faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('Il manque la sortie de la fréquence')])
     const parts = compose(s, lineNow(s, x), ['Kobuleti', 'Archer', "je quitte la zone par l'est"])
     expect(parts.problems!.missing).toEqual(['Fréquence'])
   })

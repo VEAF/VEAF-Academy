@@ -4,6 +4,7 @@ import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import { cutShort,
   flyFor, flyLiveOn, isRefused, lineNow, lineOver, readyToTalk, reply, results, rightMessage, speak, startLive, tickLive, dueIntent, type LiveSession,
 } from '../src/exercise/live'
+import { hasPassed } from '../src/exercise/spacing'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario, type Slips } from '../src/exercise/scenario'
 import { composeReply, replyLabels, replyName, replyResults, replySentences, REPLY_S, rightReply, type Reply } from '../src/exercise/slips'
 import { othersAt, turnNow } from '../src/exercise/traffic'
@@ -343,10 +344,12 @@ describe('the other aircraft', () => {
       visit: ({ flight: f, detours }) => {
         if (Math.floor(f.t) === second) return
         second = Math.floor(f.t)
-        const mine = f.onGround && Math.abs(inCircuit(s, f).out) >= 40
+        const mine = f.onGround && Math.abs(inCircuit(s, f).out) >= s.airfield.runway.value.widthM / 2
         const all = othersAt(s, f.t, detours).filter((o) => !o.flight.onGround || Math.abs(inCircuit(s, o.flight).out) < 40)
-          // It lines up once the pilot is airborne, on their way out.
-          .filter((o) => !(o.flight.onGround && !f.onGround && inCircuit(s, f).along > inCircuit(s, o.flight).along && legNow(s, f) === undefined))
+          // It lines up once the pilot has passed, and takes off once they have left the runway.
+          .filter((o) => !(o.flight.onGround && (o.flight.speedKt < 40 || !f.onGround) && hasPassed(s, f) && inCircuit(s, f).along > inCircuit(s, o.flight).along))
+          // The same for the pilot.
+          .filter((o) => !(f.onGround && f.speedKt < 40 && hasPassed(s, o.flight) && inCircuit(s, o.flight).along > inCircuit(s, f).along))
         // One of them is stopped, or taxis, away from the runway.
         if (!mine) for (const o of all) if (Math.abs(f.altitudeFt - o.flight.altitudeFt) < 400) least = Math.min(least, Math.hypot(f.x - o.flight.x, f.y - o.flight.y))
       },
@@ -368,7 +371,7 @@ describe('the other aircraft', () => {
     const end = fly(s, { touches: 1 })
     const calls = end.log.filter((l) => l.callsign === 'Nitro').map((l) => l.text)
     const up = "Kobuleti, Nitro, point d'attente 07, je m'aligne."
-    expect(calls).toEqual(['Kobuleti, Nitro, je roule pour la 07.', up, "Kobuleti, Nitro, je maintiens au point d'attente.", up])
+    expect(calls).toEqual(['Kobuleti, Nitro, je roule pour la 07.', up, "Kobuleti, Nitro, je maintiens au point d'attente.", up, 'Kobuleti, Nitro, aligné 07, je décolle.'])
     expect(othersAt(s, end.flight.t, end.detours)).toEqual([])
   })
 
@@ -380,8 +383,8 @@ describe('the other aircraft', () => {
       const end = fly(s, { touches: 3, visit: ({ flight: f, detours }) => {
         const all = othersAt(s, f.t, detours)
         const it = all.find((o) => o.callsign === 'Nitro')
-        if (it?.detour !== 'depart' || airborne) return
-        const legs = [f, ...all.filter((o) => o !== it).map((o) => o.flight)].map((x) => legNow(s, x))
+        if ((it?.detour !== 'lineUp' && it?.detour !== 'depart') || airborne) return
+        const legs = [f, ...all.filter((o) => o !== it).map((o) => o.flight)].filter((x) => !hasPassed(s, x)).map((x) => legNow(s, x))
         if (left === undefined) expect(legs.filter((x) => x === 'base' || x === 'final'), `${runway} ${others[0]?.before.call}`).toEqual([])
         left ??= f.t
         expect(legs, `${runway} ${others[0]?.before.call} ${f.t}`).not.toContain('final')

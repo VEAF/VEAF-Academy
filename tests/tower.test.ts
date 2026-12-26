@@ -104,6 +104,18 @@ describe('the wind that the tower gives', () => {
       expect(wind.kt).toBeLessThanOrEqual(15)
     }
   })
+  it.each(['tour-de-piste', 'tour-kobuleti'])('comes with somebody at each flight, or nobody ever, as the pilot asks: %s', (id) => {
+    const seen = new Set<string>()
+    for (const wingmen of [0, 1, 3] as const) for (let i = 1; i <= 12; i++) for (const traffic of ['any', 'some', 'none'] as const) {
+      const s = newFlight(id, numbers(7919 * i), { start: 'arrival', from: 'any', traffic, wingmen })
+      if (traffic === 'any') continue
+      const steps = flyPerfectly(s).route.map((x) => s.exercise.steps[x]!.id)
+      const met = [...(steps.some((x) => x.endsWith('to-point-wait')) ? ['wait'] : []), ...(steps.includes('tower-initial-taken') ? ['taken'] : [])]
+      expect(met, `${traffic} ${wingmen} ${i}`).toHaveLength(traffic === 'some' ? 1 : 0)
+      if (met[0]) seen.add(`${wingmen} ${met[0]}`)
+    }
+    expect([...seen].toSorted()).toEqual(['0 wait', '1 wait', '3 taken', '3 wait'])
+  })
   it('is the same with the same numbers', () => {
     const again = () => newFlight('tour-de-piste', numbers(42)).wind
     expect(again()).toEqual(again())

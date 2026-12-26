@@ -7,20 +7,15 @@ const from = defineModel<Wishes['from']>('from', { required: true })
 const traffic = defineModel<Wishes['traffic']>('traffic', { required: true })
 const points = defineModel<'off' | 'on'>('points', { required: true })
 const wingmen = defineModel<'0' | '1' | '3'>('wingmen', { required: true })
-const manned = defineModel<'off' | 'on'>('manned', { required: true })
 /** How two aircraft take off. */
 const takeoff = defineModel<'apart' | 'together'>('takeoff', { required: true })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
 /** `live`: in real time, the only mode where the others make mistakes. */
-defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; hasTraffic: boolean; /** This airfield is not always controlled: a controller may be on duty. */ mayBeManned: boolean }>()
+defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; hasTraffic: boolean; /** With a controller, who takes the others into account. */ byTower: boolean }>()
 </script>
 
 <template>
-  <label v-if="mayBeManned" class="option mb-5">
-    <input v-model="manned" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
-    <span><strong>{{ ui.flight.manned }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.mannedHint }}</span></span>
-  </label>
   <div class="mb-5 grid gap-3 sm:grid-cols-2">
     <label v-if="start === 'arrival'">
       <span class="mb-1 block font-bold">{{ ui.flight.from }}</span>
@@ -28,11 +23,12 @@ defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWing
         <option v-for="(text, x) in ui.flight.directions" :key="x" :value="x">{{ text }}</option>
       </select>
     </label>
-    <label v-if="hasTraffic">
+    <label v-if="hasTraffic || byTower">
       <span class="mb-1 block font-bold">{{ ui.flight.traffic }}</span>
       <select v-model="traffic" class="field">
         <option v-for="(text, x) in ui.flight.others" :key="x" :value="x">{{ text }}</option>
       </select>
+      <span v-if="byTower" class="mt-1 block text-sm text-ink-soft">{{ ui.flight.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic] }}</span>
     </label>
   </div>
   <label v-if="hasTraffic && live && traffic !== 'none'" class="option mb-5">

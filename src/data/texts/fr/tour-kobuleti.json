@@ -1,7 +1,7 @@
 {
   "base": "tour-de-piste",
-  "title": "Kobuleti, un contrôleur en service",
-  "summary": "Kobuleti, en {aircraft}, seul ou en patrouille. Un contrôleur est en service : il vous répond, et il vous autorise à entrer.",
+  "title": "Kobuleti, avec un contrôleur",
+  "summary": "Vous vous annoncez comme d'habitude. Un contrôleur vous répond, et vous attendez ses autorisations.",
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. Faites votre première annonce en auto-information. Dès qu'on vous répond, passez aux échanges contrôlés.",
     "Quand un contrôleur est en service, la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",

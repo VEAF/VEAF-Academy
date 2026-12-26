@@ -9,6 +9,7 @@ import * as engine from '../exercise/live'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { closerEntry, offeredAt, politeExtras } from '../exercise/direction'
+import { judgeWait, waitOffer } from '../exercise/waiting'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -204,7 +205,9 @@ const nextRecipient = () => {
 const rawLine = computed(() =>
   draft.value?.index !== undefined && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
 )
-const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at))
+/** To tell the others that the pilot waits: always in the list, or it would tell that somebody comes. */
+const waits = computed(() => (draft.value && rawLine.value ? waitOffer(s, rawLine.value, session.value, draft.value.at) : undefined))
+const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at, waits.value?.labels.length))
 /** Who the answers name: the last one that talked. */
 const answered = computed(() => replyName(s, session.value.log))
 /** The callsign of the pilot in the answers: their own aircraft once they have left their flight for a break. */
@@ -220,7 +223,7 @@ const offer = computed((): Offer | undefined => {
   if (!composing.value) return undefined
   if (draft.value!.toOther) return answers.value
   const line = composedLine.value
-  return line && { sentences: engine.sentences(s, line), labels: engine.labels(s, line), last: politeExtras(line).map(s.interpolate), compose: (parts) => engine.compose(s, line, parts) }
+  return line && { sentences: [...engine.sentences(s, line), ...(waits.value?.sentences ?? [])], labels: [...engine.labels(s, line), ...(waits.value?.labels ?? [])], last: politeExtras(line).map(s.interpolate), compose: (parts) => engine.compose(s, line, parts) }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
 /** The button at the bottom sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */
@@ -253,8 +256,10 @@ function send(message = draft.value?.message) {
     if (!props.exam) advice.value = session.value.slip?.advice
   }
   else if (index !== undefined) {
+    const line = engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value))
+    const { advice: useless } = judgeWait(s, session.value, line, { ...message, begun: draft.value.at })
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice ?? closerEntry(s, engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value)), flight, message.intent)
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? closerEntry(s, line, flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   if (over) return keep(message)

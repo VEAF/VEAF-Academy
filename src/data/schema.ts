@@ -694,13 +694,23 @@ const lineSchema = z.discriminatedUnion('who', [
     orders: z.array(text).min(1).optional(),
     /** The same message with other words, as right as the usual ones: only in the list of the sentences. */
     also: z.array(text).min(1).optional(),
+    /** The same intentions, cut in other labels: « je quitte la zone et la fréquence », or one label for each. As right as the usual ones. `twice`: why the message does not have both. */
+    otherWay: z.strictObject({ elements: z.array(z.strictObject({ role: text, block: z.literal('intentions'), text })).min(1), twice: text }).optional(),
+    /**
+     * Real-time mode: another message, to tell the others that the pilot waits while somebody has the place. {where}: the leg of that aircraft.
+     * Never due. `oneLeg`, `wrongLeg`: why it is wrong. `free`, `again`: why it is useless. `traps`: labels of the usual message that do not go with it.
+     */
+    waiting: z.strictObject({
+      elements: z.array(z.strictObject({ role: text, block: z.enum(['situation', 'intentions']), text })).min(1),
+      traps: z.array(z.strictObject({ text, why: text })).min(1), oneLeg: text, wrongLeg: text, free: text, again: text, ref: refSchema,
+    }).optional(),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.
     /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why; `short` then offers the number alone too. */
     turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text, short: z.literal(true).optional() })]).optional(),
-    /** One of the elements says where the aircraft is, with {from} or {by}, or {point}: see `direction.ts`. `offered`: how many places the list has. */
-    direction: z.strictObject({ offered: z.union([z.literal(2), z.literal(4)]), why: text, /** The message also says how far the airfield is, with {minutes}: why another number is wrong. */ minutesWhy: text.optional() }).optional(),
+    /** One of the elements says where the aircraft is, with {from} or {by}, or {point}: see `direction.ts`. `offered`: how many places the list has. Three only by the points. */
+    direction: z.strictObject({ offered: z.union([z.literal(2), z.literal(3), z.literal(4)]), why: text, /** The message also says how far the airfield is, with {minutes}: why another number is wrong. */ minutesWhy: text.optional() }).optional(),
     /** Real-time mode: labels that do not belong in this message. */
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
@@ -786,6 +796,8 @@ export const exerciseTextsSchema = z.strictObject({
       noClearance: text.optional(),
       /** Why the pilot must wait, for a step that waits for the other aircraft. {other}: who it is. {where}: where it is. */
       busy: text.optional(),
+      /** Instead, by the place of that aircraft, unless it goes around. */
+      busyOn: z.partialRecord(z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final', 'runway']), text).optional(),
     }),
   ),
 })

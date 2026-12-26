@@ -1,6 +1,6 @@
 {
-  "title": "Circuit et arrivée en auto-information",
-  "summary": "{airfield}, en {aircraft}. Personne ne vous autorise : vous annoncez ce que vous faites.",
+  "title": "Kobuleti, sans contrôleur",
+  "summary": "Personne ne vous autorise : vous annoncez ce que vous faites.",
   "intro": [
     "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec votre indicatif. Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
@@ -37,7 +37,9 @@
       "je rappelle": "on rappelle",
       "je reste": "on reste",
       "je remets": "on remet",
-      "je quitte": "on quitte"
+      "je quitte": "on quitte",
+      "j'ai visuel": "on a visuel",
+      "je maintiens": "on maintient"
     },
     "names": {
       "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
@@ -263,6 +265,21 @@
             { "role": "Position et piste", "block": "situation", "text": "point d'attente {runway}" },
             { "role": "Intention", "block": "intentions", "text": "je m'aligne" }
           ],
+          "waiting": {
+            "elements": [
+              { "role": "Avion en vue", "block": "situation", "text": "j'ai visuel sur un appareil {where}" },
+              { "role": "Attente", "block": "intentions", "text": "je maintiens point d'attente {runway}" }
+            ],
+            "traps": [
+              { "text": "je m'aligne", "why": "Vous attendez, ou vous vous alignez : dites l'un ou l'autre." },
+              { "text": "point d'attente {runway}", "why": "« Je maintiens point d'attente » le dit déjà." }
+            ],
+            "oneLeg": "Un appareil est à un seul endroit : gardez une seule position.",
+            "wrongLeg": "Ce n'est pas là qu'est l'autre appareil : {other} est {where}.",
+            "free": "Ce n'est pas une faute, mais la place est libre : vous pouvez vous aligner.",
+            "again": "Ce n'est pas une faute, mais vous l'avez déjà dit. Une fois suffit pour {other}.",
+            "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : « on a visuel sur un appareil en base, on maintient point d'attente 25 ». Les autres branches sont ajoutées pour l'exercice." }
+          },
           "wrong": [
             {
               "text": "{station}, {callsign}, point d'attente {runway}, prêt au départ.",
@@ -282,7 +299,7 @@
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
       ],
-      "busy": "{other} est {where}. La piste est à lui de son annonce en base jusqu'à son « airborne ». Attendez qu'il soit reparti."
+      "busy": "{other} est {where}. Attendez qu'il soit passé devant vous. Vous vous alignez ensuite, si personne d'autre n'est en base ni en finale."
     },
     "take-off": {
       "title": "Décollage",
@@ -325,7 +342,10 @@
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b) : une fois aligné, avant de décoller." }
         }
       ],
-      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
+      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller.",
+      "busyOn": {
+        "runway": "{other} est encore sur la piste. Attendez son « airborne », ou qu'il ait dégagé la piste. Vous pouvez rester aligné."
+      }
     },
     "airborne": {
       "title": "Après le décollage",
@@ -782,10 +802,19 @@
           "cue": "Annoncez que vous sortez.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+          "also": [
+            "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
+            "{station}, {callsign}, je quitte la zone et la fréquence {by}.",
+            "{station}, {callsign}, sortie de zone {by}, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
-            { "text": "{station}, {callsign}, je quitte la zone {by}.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, {callsign}, je quitte la zone {by}.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
             { "text": "{station}, je quitte la zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
@@ -865,16 +894,23 @@
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Position", "block": "situation", "text": "au point de sortie {point}" },
-            { "role": "Sortie", "block": "intentions", "text": "je quitte la zone" },
-            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }
+            { "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }
           ],
-          "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
+          "also": [
+            "{station}, {callsign}, au point de sortie {point}, je quitte la zone, je quitte la fréquence.",
+            "{station}, {callsign}, au point de sortie {point}, sortie de zone, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie", "block": "intentions", "text": "je quitte la zone" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
+          "direction": { "offered": 3, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [
-            { "text": "{station}, {callsign}, au point de sortie {point}, je quitte la zone.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
-            { "text": "{station}, au point de sortie {point}, je quitte la zone, je quitte la fréquence.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, au point de sortie {point}, je quitte la zone.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, au point de sortie {point}, je quitte la zone et la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." }],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, à partir de celle donnée par la VEAF pour la sortie de zone. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par la VEAF." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui de la carte VAC." }
         }
       ]
     },
@@ -2044,7 +2080,10 @@
           "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. C'est celle d'un avion seul." }
         }
       ],
-      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
+      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller.",
+      "busyOn": {
+        "runway": "{other} est encore sur la piste. Attendez son « airborne », ou qu'il ait dégagé la piste. Vous pouvez rester aligné."
+      }
     },
     "lead-airborne": {
       "title": "Après le décollage",
@@ -2095,18 +2134,27 @@
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "sortie de zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+          "also": [
+            "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
+            "{station}, {callsign}, je quitte la zone et la fréquence {by}.",
+            "{station}, {callsign}, sortie de zone {by}, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous sortez, et par où." },
-            { "text": "{station}, {callsign}, sortie de zone {by}.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
-            { "text": "{station}, sortie de zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, je quitte la zone {by}.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, je quitte la zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
             { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez, et par où." },
             { "text": "airborne", "why": "Vous l'avez dit au décollage." }
           ],
-          "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. Comme un avion seul, elle dit aussi qu'elle quitte la fréquence." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, la même que pour un avion seul. Les autres formes sont justes aussi, d'après la VEAF." }
         }
       ]
     },
@@ -2174,17 +2222,24 @@
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Position", "block": "situation", "text": "au point de sortie {point}" },
-            { "role": "Sortie", "block": "intentions", "text": "sortie de zone" },
-            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }
+            { "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }
           ],
-          "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
+          "also": [
+            "{station}, {callsign}, au point de sortie {point}, je quitte la zone, je quitte la fréquence.",
+            "{station}, {callsign}, au point de sortie {point}, sortie de zone, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie", "block": "intentions", "text": "je quitte la zone" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
+          "direction": { "offered": 3, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle au point de sortie {point}.", "why": "Vous y êtes : dites que vous sortez." },
-            { "text": "{station}, {callsign}, au point de sortie {point}, sortie de zone.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
-            { "text": "{station}, au point de sortie {point}, sortie de zone, je quitte la fréquence.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, au point de sortie {point}, je quitte la zone.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, au point de sortie {point}, je quitte la zone et la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez." }],
-          "ref": { "toValidate": "Phrase composée pour l'exercice : « sortie de zone » et la sortie de la fréquence, données par la VEAF pour une patrouille, avec le point de la carte VAC à la place de la direction." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui de la carte VAC." }
         }
       ]
     }

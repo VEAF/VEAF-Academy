@@ -10,7 +10,7 @@ import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
 import { lastTurnM, lead, reached, TIGHT_ROOM_M } from './events'
 import { giveOrders, isComingBack, TURN_ROOM } from './orders'
-import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf, type Scenario } from './scenario'
+import { HOLDING_ALONG_M, inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf, type Scenario } from './scenario'
 import { timingOf } from './timing'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
@@ -23,12 +23,15 @@ export type Where = 'upwind' | 'crosswind' | 'downwind' | 'base' | 'final' | 'ru
 export interface Blocker {
   callsign: string
   where: Where
+  goesAround?: true
 }
 
 /** Nobody takes off under an aircraft that goes around: it passes first, unless it is still that far behind. */
 const BEHIND_M = 4500
 const AHEAD_M = 4500
 const ON_AXIS_M = 600
+/** That far beyond the place where the pilot enters the runway, an aircraft has passed in front of them. */
+const PASSED_M = 50
 
 /** The other one is about to leave the place: who comes behind sees it, and does not wait. */
 const LEAVING_S = 10
@@ -111,19 +114,29 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
   })
 }
 
+/** Along the runway, beyond the holding point: whoever waits there may line up behind it. */
+export function hasPassed(s: Scenario, flight: FlightState): boolean {
+  const { along, out } = inCircuit(s, flight)
+  return along > HOLDING_ALONG_M + PASSED_M && Math.abs(out) < ON_AXIS_M
+}
+
+/** Nobody takes off behind this aircraft: it is still on the runway, or it goes around. Behind one that has just taken off, there is room enough: see `docs/CONCEPTION.md`. */
+export function keepsOnGround(s: Scenario, flight: FlightState, goesAround = false): boolean {
+  const { along, out } = inCircuit(s, flight)
+  if (flight.onGround) return Math.abs(out) < s.airfield.runway.value.widthM / 2
+  if (Math.abs(out) > ON_AXIS_M) return false
+  return along < 0 ? along > -BEHIND_M : goesAround && along < AHEAD_M
+}
+
 /**
- * Who is about to use this place, if anybody. The runway belongs to an aircraft from its turn to the base leg until
- * it is airborne. A leg belongs to who is on it. An arrival looks at who gets to the downwind leg before it.
+ * Who is about to use this place, if anybody. To line up, the runway belongs to an aircraft from its turn to the base leg until
+ * it has passed in front of the holding point. A leg belongs to who is on it. An arrival looks at who gets to the downwind leg before it.
  */
-export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Orders, detours?: readonly Detour[]): Blocker | undefined {
-  const named = (x?: OtherNow): Blocker | undefined => x && { callsign: x.callsign, where: whereIs(s, x.flight) }
+export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Orders, detours?: readonly Detour[], but?: string): Blocker | undefined {
+  const named = (x?: OtherNow): Blocker | undefined => x && { callsign: x.callsign, where: whereIs(s, x.flight), ...(x.detour === 'goAround' && { goesAround: true }) }
   switch (zone) {
     case 'climbOut':
-      return named(othersAt(s, state.t, detours).find(({ flight, detour, helicopter }) => {
-        const { along, out } = inCircuit(s, flight)
-        if (helicopter || flight.onGround || Math.abs(out) > ON_AXIS_M) return false
-        return along < 0 ? along > -BEHIND_M : detour === 'goAround' && along < AHEAD_M
-      }))
+      return named(othersAt(s, state.t, detours).find((x) => !x.helicopter && x.callsign !== but && keepsOnGround(s, x.flight, x.detour === 'goAround')))
     case 'entry': {
       const t = entryTime(orders)
       if (t === undefined) return undefined
@@ -135,14 +148,22 @@ export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Ord
     case 'break':
       return named(onShortCircuit(s, state, detours))
     case 'runway':
-      return named(lappingAt(s, state.t, detours).find(({ flight, detour }) => {
-        if (flight.onGround) return true
-        if (detour === 'goAround' || detour === 'delay') return false
-        const leg = legNow(s, flight)
-        return leg === 'base' || leg === 'final' || (leg === 'downwind' && (s.wingmen ? beforeTurn(s, 'base', flight) <= LOOK_S + LOOKED_S : beforeBase(s, flight) === 0))
-      }))
+      return waitsOnGroundFor(s, state, detours)[0]
   }
 }
+
+/** Everybody who keeps the pilot at the holding point. */
+export const waitsOnGroundFor = (s: Scenario, { t }: FlightState, detours?: readonly Detour[]): Blocker[] =>
+  lappingAt(s, t, detours).filter(({ flight, detour }) => {
+    if (hasPassed(s, flight)) return false
+    if (flight.onGround) return true
+    if (detour === 'goAround' || detour === 'delay') return false
+    const leg = legNow(s, flight)
+    return leg === 'base' || leg === 'final' || (leg === 'downwind' && (s.wingmen ? beforeTurn(s, 'base', flight) <= LOOK_S + LOOKED_S : beforeBase(s, flight) === 0))
+  }).map((x) => ({ callsign: x.callsign, where: whereIs(s, x.flight) }))
+
+/** Where the others are, for a pilot who names one of these places. */
+export const legsTaken = (s: Scenario, { t }: FlightState, detours?: readonly Detour[]): Where[] => lappingAt(s, t, detours).map((x) => whereIs(s, x.flight))
 
 export const busy = (...about: Parameters<typeof blocker>): boolean => blocker(...about) !== undefined
 
@@ -184,8 +205,9 @@ export function mustWait(s: Scenario, step: ExerciseStep, state: FlightState, or
 }
 
 /** Why it is up to the pilot to wait. */
-export function busyWhy(s: Scenario, step: ExerciseStep, { callsign, where }: Blocker): string {
-  return s.fill(s.texts.steps[step.id]!.busy ?? '', { other: callsign, where: s.texts.where?.[where] ?? '' })
+export function busyWhy(s: Scenario, step: ExerciseStep, { callsign, where, goesAround }: Blocker): string {
+  const { busy: usual = '', busyOn } = s.texts.steps[step.id]!
+  return s.fill((!goesAround && busyOn?.[where]) || usual, { other: callsign, where: s.texts.where?.[where] ?? '' })
 }
 
 // --- The others ------------------------------------------------------------------------------------
@@ -248,7 +270,7 @@ function goneInTime(s: Scenario, leader: FlightState, orders: Orders, wing: read
  * flies, or is about to: once the leader has said that they take off, who comes behind knows when. It is theirs as soon as the
  * leader has said that they line up, before they move.
  */
-function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route, announced?: ExerciseStep): boolean {
+export function holdsRunway(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route, announced?: ExerciseStep): boolean {
   if (isDeparting(s)) {
     if (!(takesRunway(s, leader, orders) || announced?.waitsFor === 'runway') || [leader, ...wing.map((x) => x.flight)].every((x) => !x.onGround)) return false
     const takesOff = announced?.options.some((x) => x.correct && x.orders.some((y) => y.do === 'takeoff'))

@@ -141,6 +141,7 @@ function refsOf(s: Scenario): NamedRef[] {
       const said = line.who === 'tower' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
       const words = said.map((x) => s.interpolate(anywhere(x))).join(' » ou « ')
       list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
+      if (line.who === 'pilot' && line.waiting) list.push({ about: `Pilote, s'il attend : « ${line.waiting.elements.map((x) => x.text).join(', ')} »`, ref: line.waiting.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })
     }

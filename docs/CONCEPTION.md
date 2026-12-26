@@ -138,7 +138,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Qui parle** : une ligne au-dessus du bouton radio dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
 - **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
 - **Le nom de l'étape en virage** : « Virage en vent arrière » et « Virage en base » pendant le virage, puis « Vent arrière » et « Base » une fois l'avion établi (`turning`, dans les textes).
-- **Quitter un vol** : « Retour » du navigateur ramène à l'accueil de l'app. Pendant un vol, « Retour » et « Changer de mode » demandent d'abord une confirmation.
+- **Quitter un vol** : « Retour » du navigateur ramène à l'accueil de l'app. Pendant un vol, « Retour » et « Changer de mode » demandent d'abord une confirmation. « Retour » ferme aussi la page du compte. Un lien d'inscription ouvert pendant un vol ne l'arrête pas : la page du compte s'affiche quand le pilote quitte le vol.
   - Le temps s'arrête pendant la question, sauf en examen : la fenêtre le dit.
   - Un vol fini et une leçon ne demandent rien : il n'y a rien à perdre.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.

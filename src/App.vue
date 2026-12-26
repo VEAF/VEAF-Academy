@@ -110,21 +110,19 @@ const { account, offer } = useAccount()
 const accountOpen = ref(false)
 const arrival = shallowRef<Arrival>()
 const accountButton = ref<HTMLButtonElement>()
+/** During a flight, the page of the account waits for its end. */
 function readAddress() {
   const found = readArrival(location.hash)
-  if (!found) return
+  if (!found) return false
   // The link holds a secret: it must stay neither in the address bar nor in the history.
-  history.replaceState(null, '', location.pathname + location.search)
+  history.replaceState(history.state, '', location.pathname + location.search)
   settingsOpen.value = false
   // Back from Discord, all is well: the name of the pilot in the header is enough.
   accountOpen.value = !(found.kind === 'discord' && found.result === 'ok')
   arrival.value = found
+  return true
 }
-onMounted(() => {
-  void startAccount(started)
-  readAddress()
-  window.addEventListener('hashchange', readAddress)
-})
+onMounted(() => void startAccount(started))
 async function closeAccount() {
   accountOpen.value = false
   arrival.value = undefined
@@ -158,11 +156,12 @@ const running = ref(false)
 const asking = ref(false)
 const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
 const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
-useBack(() => started.value || settingsOpen.value, () => {
+useBack(() => started.value || settingsOpen.value || accountOpen.value, () => {
   if (review.value) void backToReport()
   else if (started.value) askToLeave()
-  else void closeSettings()
-})
+  else if (settingsOpen.value) void closeSettings()
+  else void closeAccount()
+}, readAddress)
 </script>
 
 <template>

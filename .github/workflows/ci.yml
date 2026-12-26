@@ -67,6 +67,14 @@ jobs:
           cache / | grep 'no-cache'
           cache /index.html | grep 'no-cache'
           curl -fsI -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "http://localhost:8080$script" | grep -i 'content-encoding: gzip'
+      - name: No other site may show the app in a frame, whatever the file
+        run: |
+          script=$(curl -fs http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -1)
+          for path in / "$script" /api/session; do
+            headers=$(curl -sI "http://localhost:8080$path" | tr -d '\r')
+            grep -i '^x-frame-options: DENY$' <<< "$headers"
+            grep -i "^content-security-policy: .*frame-ancestors 'none'" <<< "$headers"
+          done
       - name: Without accounts, the app gets an empty answer
         run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/session)" = 204
       - run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy-accounts server

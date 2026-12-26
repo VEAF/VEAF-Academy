@@ -10,7 +10,7 @@ cd "$work"
 for image in veaf-academy veaf-academy-accounts; do docker tag "$image" "ghcr.io/veaf/$image:check"; done
 
 # The addresses of this network are reserved for documentation: neither private, nor of anybody.
-docker network create webproxy
+docker network create --subnet 172.30.0.0/24 webproxy
 docker network create --subnet 203.0.113.0/24 internet
 mkdir certs
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=academy.test -keyout certs/academy.test.key -out certs/academy.test.crt 2> /dev/null
@@ -83,17 +83,43 @@ expect 'another visitor' "$(post 12 /api/login "$login")" 200
 docker compose logs --no-log-prefix academy-web | grep '^203.0.113.11 .*/api/login' > /dev/null
 echo 'the log of the app shows the address of the visitor'
 
+echo '--- A visitor whose address does not reach the proxy, such as IPv6 through the gateway of Docker'
+# The proxy then sees a private address. Many visitors may share it, but it is the only one to trust.
+inside=$(docker inspect --format '{{ .NetworkSettings.Networks.webproxy.IPAddress }}' proxy)
+private() {
+    docker run --rm --network webproxy --ip 172.30.0.50 --add-host "academy.test:$inside" curlimages/curl -ksS --max-time 20 -o /dev/null \
+        -w '%{http_code}' "$site/api/login" -H "Origin: $site" -H 'Content-Type: application/json' -d "$wrong" -H "X-Forwarded-For: $1"
+}
+for n in 1 2 3 4 5; do expect "guess $n" "$(private "198.51.100.$n")" 401; done
+expect 'guess 6' "$(private 198.51.100.6)" 429
+if docker compose logs --no-log-prefix academy-web | grep '^198\.51\.100\.' > /dev/null; then
+    echo 'the log shows an address written by the visitor'; exit 1
+fi
+
+echo '--- One visitor who asks too much is stopped, without holding the others'
+crowd=$(visitor 13 -Z --parallel-max 100 "$site/api/session?[1-200]" -o /dev/null -w '%{http_code}\n' | sort | uniq -c)
+echo "$crowd"
+grep ' 429$' <<< "$crowd" > /dev/null
+if grep -v -E ' (200|429)$' <<< "$crowd"; then exit 1; fi
+expect 'another visitor' "$(status 14 "$site/api/session")" 200
+expect 'the page, for the first one' "$(status 13 "$site/")" 200
+
 echo '--- A copy, put back in a new container'
 places() { visitor 10 "$site/api/admin" -H "Cookie: $cookie" | grep -o '"places":[0-9]*'; }
 set_places() { status 10 "$site/api/admin/places" -X PUT -H "Origin: $site" -H "Cookie: $cookie" -H 'Content-Type: application/json' -d "{\"places\": $1}"; }
 expect 'set 5 places' "$(set_places 5)" 204
 copy=$(./backup.sh)
 expect 'set 9 places' "$(set_places 9)" 204
+head -c 5000 "$copy" > cut.db
+if ./restore.sh cut.db; then echo 'a copy that is cut must be refused'; exit 1; fi
+expect 'after a copy that is cut' "$(places)" '"places":9'
 ./restore.sh "$copy"
 docker compose up -d --wait
 expect 'after the restoration' "$(places)" '"places":5'
+docker compose exec -T academy-accounts sh -c 'ls /data/accounts-replaced-*.db'
 
 echo '--- The service stops: the app goes on'
 docker compose stop academy-accounts
 expect 'page' "$(status 10 "$site/")" 200
 expect 'session' "$(status 10 "$site/api/session")" 204
+if ./update.sh; then echo 'an update without a copy of the accounts must stop'; exit 1; fi

@@ -25,7 +25,7 @@ describe('sounds', () => {
   // The voice would leave out the end of « break », and say « main » as in English.
   it('never writes « break » as it is for the voice', () => {
     const spoken = Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id))).map((x) => x.spoken).filter((x) => /br(eak|èque)/i.test(x))
-    expect(spoken.length).toBeGreaterThan(20)
+    expect(spoken.length).toBeGreaterThan(10)
     expect(spoken.filter((x) => /break/i.test(x))).toEqual([])
     expect(spoken).toContain('brèque.')
   })

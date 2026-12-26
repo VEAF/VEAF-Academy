@@ -71,7 +71,7 @@ describe('what the tower asked for is enough', () => {
   it('« au revoir » may be left out of the last answer', () => {
     for (const [wingmen, leave] of [[undefined, 'Je quitte la fréquence'], [3, 'On quitte la fréquence']] as const) {
       const x = flight('a10c', wingmen)
-      const line = lineOf(x, 'to-exit', 3)
+      const line = lineOf(x, 'to-exit', 2)
       for (const parts of [[leave, 'Archer'], [leave, 'Archer', 'au revoir'], [leave, 'au revoir', 'Archer']]) expect(compose(x, line, parts).problems, parts.join()).toBeUndefined()
     }
   })

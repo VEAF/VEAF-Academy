@@ -120,7 +120,7 @@ it('writes QNH for the voice in every exercise, and leaves the words on screen',
   for (const id of ['tour-de-piste', 'tour-kobuleti']) {
     const lines = everyRunway(id).flatMap(allSpokenLines)
     expect(lines.filter((line) => line.text.includes('QNH')).map((line) => line.spoken)).not.toHaveLength(0)
-    expect(lines.filter((line) => line.text.includes('QNH') && !line.spoken.includes('cu èn hache'))).toEqual([])
+    expect(lines.filter((line) => line.text.includes('QNH') && !line.spoken.includes('cuhènache'))).toEqual([])
     expect(lines.filter((line) => /QNH|\d nœuds/.test(line.spoken))).toEqual([])
   }
 })

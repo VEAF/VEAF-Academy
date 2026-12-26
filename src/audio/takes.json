@@ -40,7 +40,6 @@
     "598883ee063777f8": 3
   } },
   { "why": "A flight with the tower: « Archer 4 », « on rappelle » and « main » were not always heard.", "takes": {
-    "368bfaae3b1db39c": 2,
     "9bd2d8a3a11caa6d": 3,
     "c84359bd20573b5f": 2,
     "ca3bfb439432ab69": 3
@@ -69,5 +68,15 @@
   } },
   { "why": "« par l'est et la fréquence »: the recogniser heard « l'est de la fréquence ».", "takes": {
     "a206a81b333e0cc5": 3
+  } },
+  { "why": "« QNH » without its end, « treize » or « vingt-cinq » not heard as such.", "takes": {
+    "e6d8ec52d03344d4": 2,
+    "a6650f0c3daecb16": 2,
+    "e1ef913b52231f6d": 3,
+    "809b4f7fc1a23de5": 4,
+    "4aabc65d4ae8ae9f": 3,
+    "19fc75b1e1a9677f": 4,
+    "c3c3e8532e650705": 2,
+    "41c09c3bbd2f3981": 2
   } }
 ]

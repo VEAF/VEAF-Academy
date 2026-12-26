@@ -54,8 +54,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. With « enne », or « QNH » as it is, the voice often says « ande » or « éne ». After « break », it says « main » in English. */
-const SAID_EVERYWHERE = { QNH: 'cu èn hache', 'break main': 'brèque main' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». After « break », it says « main » in English. */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', 'break main': 'brèque main' }
 
 /** The words of a role, written for the voice. */
 function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {

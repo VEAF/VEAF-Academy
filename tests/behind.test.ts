@@ -67,6 +67,13 @@ describe('another aircraft lands before the departure', () => {
     expect(x.log.some((l) => l.text === 'Kutaisi, Bengal, finale piste 07.' && l.who === 'other' && l.callsign === 'Bengal')).toBe(true)
   })
 
+  it('never has the callsign of the pilot, even in a lesson', () => {
+    const s = flight({ callsign: { name: 'Bengal' } })
+    expect(s.callsign.short).toBe('Bengal')
+    expect(s.first!.short).not.toBe('Bengal')
+    expect((s.theirs ?? s).aircraft.id).toBe('f15e')
+  })
+
   it('nobody comes in a flight without it', () => {
     const s = flight({ first: undefined })
     const x = flyCase(s, { contact: 'point' })

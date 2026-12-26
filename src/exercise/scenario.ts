@@ -492,7 +492,8 @@ export function buildScenario(
   const callsign = exercise.callsign === 'chosen' ? callsignOf(flight.callsign) : exercise.callsign.value
 
   // Named even in a flight without it, for the list of the sources.
-  const first = callsignOf({ name: flight.first ?? planeNames.find((x) => x.short !== callsign.short)!.short })
+  // Two flights never have the same name: a lesson has its own, and the pilot may have chosen it.
+  const first = callsignOf({ name: (flight.first !== callsign.short && flight.first) || planeNames.find((x) => x.short !== callsign.short)!.short })
   const values: Record<string, string> = {
     first: first.short,
     firstType: must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name,

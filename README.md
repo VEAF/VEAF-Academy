@@ -13,7 +13,7 @@ Ils restent dans son navigateur.
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
 
-**État : essai jouable.** Les exercices se volent en A-10C, F-16C, F/A-18C, F-14 ou M-2000C, au choix du pilote. Les leçons se volent aussi avec l'avion choisi.
+**État : essai jouable.** Les exercices se volent en A-10C, F-16C, F/A-18C, F-14, F-15E ou M-2000C, au choix du pilote. Les leçons se volent aussi avec l'avion choisi.
 Le pilote choisit aussi sa position initiale, au sol ou en arrivée, et le terrain :
 
 - **Kobuleti, sans contrôleur** : circuit et arrivée en auto-information. Personne n'autorise le pilote : il annonce ce qu'il fait, et l'avion le fait. Il part du parking ou arrive de l'extérieur, de la direction de son choix. Il vole seul, ou il mène une patrouille de deux ou de quatre. Depuis le parking, la patrouille décolle, se rassemble et sort de la zone. Il trouve la piste en service, puis choisit comment rejoindre le circuit : vent arrière, base, finale ou verticale terrain, et break pour une patrouille. Un autre avion est parfois là : on le voit, on l'entend, et il faut attendre son tour. En temps réel, un autre avion se trompe de temps en temps à la radio : le pilote doit l'entendre et lui répondre. Il peut supprimer ces erreurs à l'accueil. Un hélicoptère vient parfois se poser au parking. Le journal radio garde tous les messages du vol.

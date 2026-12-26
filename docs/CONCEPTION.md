@@ -99,7 +99,7 @@ La feuille de route de la VEAF, du 2026-12-24 :
    - les leçons qui vont avec.
 2. **Juste après** : une approche ILS, et le fan break avec sa leçon.
 3. **Puis**, dans cet ordre :
-   - le F-16, le F/A-18, le F-14 et le M-2000C : faits, sans leçon à eux ;
+   - le F-16, le F/A-18, le F-14, le F-15E et le M-2000C : faits, sans leçon à eux ;
    - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
    - la reconnaissance vocale pour la radio.
 

@@ -600,7 +600,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 | Terrain | Au sol | En arrivée | « Autres avions » |
 |---|---|---|---|
 | **Kobuleti, sans contrôleur** | Tour de piste ou départ, en auto-information | Arrivée en auto-information | Un avion dans le circuit, et ses erreurs à la radio en temps réel |
-| **Kobuleti, avec un contrôleur** | Grisé : seulement en arrivée | Première annonce en auto-information, puis les échanges avec le contrôleur (`tour-kobuleti`) | La tour fait attendre, ou envoie faire un circuit blanc |
+| **Kobuleti, avec un contrôleur** | Grisé : seulement en arrivée | Premier appel au contrôleur, puis les mêmes échanges qu'à Kutaisi (`tour-kobuleti`) | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** | Tour de piste ou départ | Arrivée | En arrivée seulement : la tour fait attendre, ou envoie faire un circuit blanc |
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
@@ -693,7 +693,11 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
   - Répéter « par le nord » est une erreur expliquée, pas une faute grave. Ensuite, tout le monde emploie le nom du point, jusqu'à l'appel au point.
   - « On sort par OQIZO » est juste aussi.
 - **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
-- **Un contrôleur en service à Kobuleti** : ce terrain n'est pas toujours contrôlé. Le pilote fait sa première annonce en auto-information, et le contrôleur lui répond. Continuer en auto-information est alors une faute expliquée.
+- **Un contrôleur en service à Kobuleti** : le pilote l'appelle comme à Kutaisi, « Kobuleti, Archer, bonjour. » (demande de la VEAF). Le contrôleur répond, et le pilote donne ensuite ses avions, sa position, son altitude et son intention.
+  - Dire tout de suite ses avions, sa position, la distance ou l'altitude n'est pas une faute, si c'est vrai.
+  - « Je rappelle au point d'entrée Sud » est refusé : c'est le contrôleur qui donne le point où rappeler.
+  - Dans les données, une étiquette de `extra` avec `block` peut contenir {from} et {minutes} : elle est jugée comme les autres, et la liste propose aussi une direction et une distance fausses.
+  - Sans contrôleur, rien ne change : un seul message, avec la position et le point d'entrée.
 
 ### Le départ et l'arrivée avec la tour : comment c'est fait
 
@@ -820,8 +824,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 - **Un ailier qui remet les gaz** l'annonce lui-même, puis il est seul avec la tour : il dit les messages d'un avion seul, et la tour lui répond, jusqu'à sa propre autorisation d'atterrir. Le leader ne dit rien pour lui.
 - **Un ailier ne coupe pas l'échange du leader avec la tour.** Il attend la fin du collationnement, ou la fin de son délai. Il attend aussi quand le leader n'a pas encore appelé, mais peut encore le faire.
 - **Un ailier qui a déjà fini son virage** quand la fréquence se libère dit « Archer 2, finale. » (`lateTurn`).
-- **À Kobuleti avec un contrôleur**, l'arrivée est la même, à deux et à quatre. Trois choses changent :
-  - Le premier appel se fait en auto-information : « Kobuleti, Archer, quatre A-10 en arrivée, on rappelle au point d'entrée Sud. » Le contrôleur répond ensuite.
+- **À Kobuleti avec un contrôleur**, l'arrivée est la même, à deux et à quatre. Deux choses changent :
   - L'initial est celui de la carte VAC, plus près du seuil qu'à Kutaisi. Il reste 24 à 36 secondes jusqu'au break, selon l'avion.
   - L'appel à l'initial est donc accepté 15 secondes plus tôt, comme à Kutaisi. Si l'échange n'est pas fini au break, la tour envoie la patrouille faire un circuit blanc.
 - **Mesuré** avec les cinq avions, à deux et à quatre, à Kutaisi et à Kobuleti : tous les vols finissent, sans faute et sans dépasser une limite de l'avion.
@@ -1409,7 +1412,9 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   - Tant que le pilote ne connaît pas la piste en service, la leçon adaptée la donnerait.
     Les fiches gardent alors l'exemple de la leçon, et l'écrivent : « Exemple de la leçon, piste 07 ».
   - Une leçon sans tour, lue depuis un vol avec la tour, garde l'exemple : « Exemple de la leçon, sans contrôle, à Kobuleti ».
-  - À Kobuleti avec un contrôleur, les fiches de la tour gardent leur exemple de Kutaisi, et l'écrivent.
+  - À Kobuleti avec un contrôleur, les leçons de la tour volent à Kobuleti (`here` dans la leçon) : leurs phrases sont celles du pilote.
+    La fiche du premier appel ajoute quoi faire si personne ne répond : une seconde annonce, à tous, avec la position et le point d'entrée (`inExercise`).
+  - Depuis un vol avec un contrôleur, aucune fiche ne montre une phrase d'une leçon sans contrôleur. Un test le vérifie.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
 - Il y a douze leçons, dans l'ordre où un débutant les suit.

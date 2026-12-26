@@ -90,7 +90,7 @@
     },
     "field": "Terrain",
     "fields": { "free": "Kobuleti, sans contrôleur", "manned": "Kobuleti, avec un contrôleur", "controlled": "Kutaisi, avec la tour" },
-    "arrivalOnly": "En arrivée seulement : ce contrôleur répond à votre première annonce en vol.",
+    "arrivalOnly": "En arrivée seulement : ce contrôleur répond à votre premier appel en vol.",
     "from": "Vous arrivez",
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",

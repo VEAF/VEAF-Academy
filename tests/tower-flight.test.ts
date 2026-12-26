@@ -133,8 +133,7 @@ describe('at Kobuleti with a controller', () => {
     const s = kobuleti(runway, { from, wingmen }, plane)
     const x = flyCase(s, {}, (now) => expect(warnings(now.flight, s.world.performance)).toEqual([]))
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
-    // The controller answers in the middle of the auto-information.
-    expect(said(x)[0]).toMatch(/^Kobuleti, Archer, (deux|quatre) .* en arrivée, on rappelle au point d'entrée /)
+    expect(said(x)[0]).toBe('Kobuleti, Archer, bonjour.')
     expect(said(x)[1]).toBe("Archer, Kobuleti, bonjour, j'écoute.")
     expect(stepsOf(s, x)).toContain('tower-break')
     expect(stepsOf(s, x)).not.toContain('tower-circuit-again')

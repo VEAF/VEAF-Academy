@@ -178,7 +178,7 @@ describe('a controller on duty at Kobuleti', () => {
     })
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
-    expect(x.log[0]!.text).toMatch(/^Kobuleti, Archer, un A-10 en arrivée, je rappelle au point d'entrée/)
+    expect(x.log[0]!.text).toBe('Kobuleti, Archer, bonjour.')
     expect(x.log[1]!.text).toBe('Archer, Kobuleti, bonjour, j\'écoute.')
   })
   it('stays out of the zone without an answer, and always ends', () => {
@@ -191,11 +191,11 @@ describe('a controller on duty at Kobuleti', () => {
       }
     }
   }, 60_000)
-  it('explains that the self-information is over', () => {
+  it('explains that nobody informs only the others there', () => {
     const s = manned('south', false)
     expect(flyPerfectly(s).log.at(-1)!.text).toBe('Je quitte la fréquence, Archer, au revoir.')
     const request = s.texts.steps.arrival!.radio![2]!
-    expect(request.who === 'pilot' && request.wrong[0]!.why).toMatch(/l'auto-information est finie/)
+    expect(request.who === 'pilot' && request.wrong[0]!.why).toMatch(/on ne fait pas d'auto-information/)
   })
 })
 

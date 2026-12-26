@@ -31,10 +31,12 @@
       }
     },
     "tour-kobuleti": {
+      "here": true,
       "through": [
         "lead-arrival"
       ],
       "cards": {
+        "lead-arrival:1": "lead-arrival:1",
         "lead-arrival:2": "lead-arrival:2",
         "lead-arrival:3": "lead-arrival:3",
         "tower-circuit-again": "tower-break",
@@ -63,6 +65,11 @@
       "gist": "Le leader appelle la tour pour toute la patrouille.",
       "doing": "Vous appelez tôt, bien avant la zone. Vous dites bonjour, et vous attendez la réponse.",
       "why": "Il faut l'accord de la tour pour entrer. « {callsign} » désigne ici la patrouille entière.",
+      "inExercise": {
+        "tour-kobuleti": {
+          "note": "Si personne ne vous répond, faites une seconde annonce, à tous : dites votre position et votre point d'entrée."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le leader parle pour tous : règle de la VEAF."
       }

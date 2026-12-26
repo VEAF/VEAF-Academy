@@ -43,6 +43,7 @@ for _ in $(seq 1 40); do [ "$(status 10 "$site/")" = 200 ] && break; sleep 1; do
 visitor 10 "$site/" | grep -q 'id="app"'
 expect 'session without accounts' "$(status 10 "$site/api/session")" 204
 expect 'login without accounts' "$(post 10 /api/login '{}')" 502
+expect 'feedback without the service' "$(post 10 /api/feedback '{}')" 502
 
 echo '--- With the accounts'
 echo COMPOSE_PROFILES=accounts >> .env
@@ -56,10 +57,12 @@ ACADEMY_DISCORD_CLIENT_ID=1
 ACADEMY_DISCORD_CLIENT_SECRET='$secret'
 ACADEMY_DISCORD_GUILD_ID=2
 ACADEMY_DISCORD_ROLE_IDS=3
+ACADEMY_FEEDBACK_WEBHOOK=''
 END
 docker compose up -d --wait
 sleep 11 # nginx keeps « no such name » for 10 s.
 expect 'session' "$(status 10 "$site/api/session")" 200
+expect 'feedback without a webhook' "$(post 10 /api/feedback '{"kind": "idea", "text": "test"}')" 404
 if docker run --rm --network webproxy curlimages/curl -sS --max-time 5 http://academy-accounts:8000/api/health; then
     echo 'the service must not be on the shared network'; exit 1
 fi

@@ -14,6 +14,8 @@ export interface Offer {
   discord: boolean
   /** Is there a place left for a public sign-up? */
   places: boolean
+  /** Does it send the remarks of the pilots? Absent from an older service. */
+  feedback?: boolean
 }
 export interface Session extends Offer {
   account: Account | null
@@ -40,17 +42,19 @@ const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
 let shown: number | undefined
 export const setShown = (id?: number) => (shown = id)
 
-async function ask(method: string, path: string, body?: unknown): Promise<unknown> {
+/** `anonymous`: neither the cookie nor the number of the account go with it. */
+async function ask(method: string, path: string, body?: unknown, anonymous = false): Promise<unknown> {
   let answer: Response
   let content: unknown
   try {
     answer = await fetch(`${import.meta.env.BASE_URL}api/${path}`, {
       method,
       signal: AbortSignal.timeout(10_000),
+      ...(anonymous && { credentials: 'omit' as const }),
       // The last change of a pilot who closes the page is still sent.
       keepalive: method === 'PUT',
       headers: {
-        ...(shown !== undefined && { 'X-Academy-Account': String(shown) }),
+        ...(shown !== undefined && !anonymous && { 'X-Academy-Account': String(shown) }),
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
@@ -80,6 +84,7 @@ export const changePassword = (token: string, password: string) => ask('POST', '
 export const logOut = () => ask('POST', 'logout')
 export const deleteAccount = () => ask('DELETE', 'account')
 export const saveSettings = (settings: object) => ask('PUT', 'account/settings', settings)
+export const sendFeedback = (feedback: object) => ask('POST', 'feedback', feedback, true)
 export const discordUrl = `${import.meta.env.BASE_URL}api/discord/start`
 
 export const readOverview = () => ask('GET', 'admin') as Promise<Overview>

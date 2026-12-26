@@ -1,5 +1,6 @@
 """What the service reads from its environment. No weak default: a missing value stops the start."""
 
+import re
 from functools import lru_cache
 from typing import Annotated
 from urllib.parse import urlsplit
@@ -7,6 +8,7 @@ from urllib.parse import urlsplit
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+_webhook = re.compile(r"https://discord\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+")
 LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 
@@ -28,6 +30,17 @@ class Config(BaseSettings):
     discord_guild_id: str | None = None
     # Any of these roles gives a place outside the quota. Separated by commas.
     discord_role_ids: Annotated[frozenset[str], NoDecode] = frozenset()
+
+    # The Discord channel that receives the remarks of the pilots. Its address is a secret: whoever has it can
+    # write there. Without it, the app offers to copy the remark instead.
+    feedback_webhook: SecretStr | None = None
+
+    @field_validator("feedback_webhook")
+    @classmethod
+    def _discord_only(cls, value: SecretStr | None) -> SecretStr | None:
+        if value and not _webhook.fullmatch(value.get_secret_value()):
+            raise ValueError("expected the address of a webhook: https://discord.com/api/webhooks/...")
+        return value
 
     @field_validator("public_url")
     @classmethod

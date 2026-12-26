@@ -40,7 +40,8 @@ def admin_view(admin):
 
 def test_the_sign_up_is_closed_until_the_administrator_opens_it(browser):
     someone = browser()
-    assert someone.get("/api/session").json() == {"discord": True, "places": False, "account": None}
+    session = someone.get("/api/session").json()
+    assert session == {"discord": True, "places": False, "feedback": False, "account": None}
     answer = sign_up(someone, "Archer")
     assert (answer.status_code, answer.json()) == (409, {"code": "full"})
 

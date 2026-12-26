@@ -22,7 +22,8 @@ SHOWN = "X-Academy-Account"
 # it back: enough threads must stay free (there are 40), and enough connections (15, see `make_engine`).
 AT_ONCE = 10
 # These ones wait for Discord, so they are counted apart: they must not hold the others.
-SLOW_PATH = "/api/discord/callback"
+FEEDBACK_PATH = "/api/feedback"
+SLOW_PATHS = ("/api/discord/callback", FEEDBACK_PATH)
 SLOW_AT_ONCE = 4
 
 Db = Annotated[Session, Depends(session)]
@@ -102,7 +103,7 @@ class Guard:
         if refused := self._refused(Request(scope)):
             code, status = refused
             return await JSONResponse({"code": code}, status)(scope, receive, send_private)
-        async with self.slow_turns if scope["path"] == SLOW_PATH else self.turns:
+        async with self.slow_turns if scope["path"] in SLOW_PATHS else self.turns:
             await self.app(scope, receive, send_private)
 
     @staticmethod

@@ -98,4 +98,14 @@ login_by_network = Limiter(30, QUARTER)
 sign_up_by_network = Limiter(10, 60 * 60)
 link_by_network = Limiter(20, QUARTER)
 discord_by_network = Limiter(20, QUARTER)
-limiters = [login_by_name, login_by_network, sign_up_by_network, link_by_network, discord_by_network]
+feedback_by_network = Limiter(5, 60 * 60)
+feedback_in_all = Limiter(40, 60 * 60)
+limiters = [
+    login_by_name,
+    login_by_network,
+    sign_up_by_network,
+    link_by_network,
+    discord_by_network,
+    feedback_by_network,
+    feedback_in_all,
+]

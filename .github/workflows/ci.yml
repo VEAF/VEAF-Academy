@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy .
+      - run: docker build --build-arg "COMMIT=$GITHUB_SHA" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy .
       - name: The image serves the page and a sound
         run: |
           docker run -d --name app -p 8080:80 veaf-academy
@@ -56,6 +56,10 @@ jobs:
           curl -fs http://localhost:8080/ | grep -q 'id="app"'
           sound=$(ls public/audio/*.mp3 | head -1 | xargs basename)
           curl -fsI "http://localhost:8080/audio/$sound" | grep -qi 'content-type: audio/mpeg'
+      - name: The app knows its version
+        run: |
+          script=$(curl -fs http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -1)
+          curl -fs "http://localhost:8080$script" | grep -c "${GITHUB_SHA::7}"
       - name: Browsers keep the files that do not change, and ask for the page each time
         run: |
           cache() { curl -fsI "http://localhost:8080$1" | tr -d '\r' | grep -i '^cache-control:'; }

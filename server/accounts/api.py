@@ -88,6 +88,7 @@ def read_session(user: MaybePilot, db: Db) -> dict[str, Any]:
     return {
         "discord": config().discord,
         "places": service.places_left(db),
+        "feedback": bool(config().feedback_webhook),
         "account": describe(user) if user else None,
     }
 

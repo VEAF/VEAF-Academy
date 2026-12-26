@@ -159,11 +159,11 @@
       "step": "to-exit",
       "at": "call",
       "mark": "point",
-      "gist": "À la sortie de la zone, vous demandez à quitter la fréquence.",
-      "doing": "Vous dites le nom du point, puis « pour quitter la fréquence ». Vous attendez l'accord de la tour, et vous le répétez.",
+      "gist": "Un peu avant le point, vous dites à la tour où vous êtes.",
+      "doing": "Appelez un peu avant le point, environ 30 secondes, avec son nom seul : la tour doit vous répondre. Attendez son accord, puis répétez-le.",
       "why": "La tour sait que toute la patrouille est sortie, et que vous ne l'écoutez plus.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 225."
+        "toValidate": "Texte à relire par la VEAF. Phrase et délai donnés par la VEAF, sans document publié. Manuel de phraséologie de la DGAC, p. 225."
       }
     }
   ]

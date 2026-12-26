@@ -46,7 +46,7 @@ describe('a departure with the tower', () => {
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
     expect(stepsOf(s, x).at(-1)).toBe('to-exit')
-    expect(x.log.at(-1)!.text).toBe('Je quitte la fréquence, Archer.')
+    expect(x.log.at(-1)!.text).toBe('Je quitte la fréquence, Archer, au revoir.')
     expect(inside(s.zone!.corners, x.flight)).toBe(false)
   })
 })
@@ -196,7 +196,7 @@ describe('step by step', () => {
   })
   it.each(['point', 'by'])('leaves the zone, and ends there: named by its %s', (says) => {
     const x = flyPerfectly(flight({ gate: 'OQIZO' }), undefined, says)
-    expect(x.log.at(-1)!.text).toBe('Je quitte la fréquence, Archer.')
+    expect(x.log.at(-1)!.text).toBe('Je quitte la fréquence, Archer, au revoir.')
     expect(x.log.map((l) => l.text).join(' ')).not.toMatch(says === 'point' ? /par le nord/ : /OQIZO/)
   })
   it.each([[false], [true]])('flies an arrival, waits: %s', (waits) => {

@@ -176,13 +176,14 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "point d'attente piste {runway}" },
+            { "role": "Position", "block": "situation", "text": "point d'attente piste {runway}", "spare": true },
             { "role": "Intention", "block": "intentions", "text": "prêt au départ" }
           ],
+          "also": ["{station}, {callsign}, prêt au départ."],
           "wrong": [
             { "text": "{callsign}, je m'aligne piste {runway} et je décolle.", "why": "C'est le collationnement d'une autorisation de décollage. Vous ne l'avez pas encore reçue." },
-            { "text": "{station}, {callsign}, prêt au décollage.", "why": "Le mot « décollage » est réservé à l'autorisation. On se dit prêt « au départ ». Il manque aussi votre position." },
-            { "text": "{station}, je suis prêt au départ.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle. Il manque aussi votre position." }
+            { "text": "{station}, {callsign}, prêt au décollage.", "why": "Le mot « décollage » est réservé à l'autorisation. On se dit prêt « au départ »." },
+            { "text": "{station}, je suis prêt au départ.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." }
           ],
           "traps": [
             { "text": "prêt au décollage", "why": "Le mot « décollage » est réservé à l'autorisation. On se dit prêt « au départ »." },
@@ -817,53 +818,55 @@
         {
           "who": "pilot",
           "unless": "by",
-          "cue": "Dites à la tour où vous êtes, et demandez à quitter la fréquence.",
-          "when": "Ce message se passe à la sortie de la zone, un peu avant le point ou juste après.",
+          "cue": "La tour vous a demandé de la rappeler ici. Dites-lui où vous êtes.",
+          "when": "Appelez un peu avant le point, environ 30 secondes : la tour doit vous répondre. Au plus tard, appelez à la verticale du point.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "{gate}" },
-            { "role": "Demande", "block": "intentions", "text": "pour quitter la fréquence" }
+            { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
+          "also": ["{station}, {callsign}, {gate}, pour quitter la fréquence."],
+          "extra": [{ "text": "pour quitter la fréquence", "block": "intentions" }],
           "wrong": [
-            { "text": "{station}, {callsign}, {gate}, je quitte la fréquence.", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
-            { "text": "{station}, {callsign}, {gate}.", "why": "Il manque votre demande : la tour ne sait pas que vous voulez quitter la fréquence." },
+            { "text": "{station}, {callsign}, {gate}, je quitte la fréquence.", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
+            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." },
             { "text": "{station}, pour quitter la fréquence.", "why": "Il manque votre indicatif et votre position." }
           ],
           "traps": [
-            { "text": "je quitte la fréquence", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
+            { "text": "je quitte la fréquence", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
             { "text": "airborne", "why": "Vous l'avez déjà dit après le décollage. Donnez votre position." },
             { "text": "vent arrière", "why": "Vous n'êtes plus dans le circuit." }
           ],
-          "ref": { "source": "dgac", "where": "p. 179, « rappelez EN pour quitter »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la tour a dit « rappelez », donc dire où l'on est suffit. « Pour quitter la fréquence » est un raccourci, juste aussi (manuel de la DGAC, p. 179, « rappelez EN pour quitter »). La direction à la place du point est à valider." }
         },
         {
           "who": "pilot",
           "unless": "point",
-          "cue": "Dites à la tour où vous êtes, et demandez à quitter la fréquence.",
-          "when": "Ce message se passe à la sortie de la zone, un peu avant le point ou juste après.",
+          "cue": "La tour vous a demandé de la rappeler ici. Dites-lui où vous êtes.",
+          "when": "Appelez un peu avant le point, environ 30 secondes : la tour doit vous répondre. Au plus tard, appelez à la verticale du point.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "sortie de zone par {gateBy}" },
-            { "role": "Demande", "block": "intentions", "text": "pour quitter la fréquence" }
+            { "role": "Position", "block": "situation", "text": "sortie de zone par {gateBy}" }
           ],
+          "also": ["{station}, {callsign}, sortie de zone par {gateBy}, pour quitter la fréquence."],
+          "extra": [{ "text": "pour quitter la fréquence", "block": "intentions" }],
           "wrong": [
-            { "text": "{station}, {callsign}, sortie de zone par {gateBy}, je quitte la fréquence.", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
-            { "text": "{station}, {callsign}, sortie de zone par {gateBy}.", "why": "Il manque votre demande : la tour ne sait pas que vous voulez quitter la fréquence." },
+            { "text": "{station}, {callsign}, sortie de zone par {gateBy}, je quitte la fréquence.", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
+            { "text": "{station}, sortie de zone par {gateBy}.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." },
             { "text": "{station}, pour quitter la fréquence.", "why": "Il manque votre indicatif et votre position." }
           ],
           "traps": [
-            { "text": "je quitte la fréquence", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
+            { "text": "je quitte la fréquence", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
             { "text": "airborne", "why": "Vous l'avez déjà dit après le décollage. Donnez votre position." },
             { "text": "vent arrière", "why": "Vous n'êtes plus dans le circuit." }
           ],
-          "ref": { "source": "dgac", "where": "p. 179, « rappelez EN pour quitter »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la tour a dit « rappelez », donc dire où l'on est suffit. « Pour quitter la fréquence » est un raccourci, juste aussi (manuel de la DGAC, p. 179, « rappelez EN pour quitter »). La direction à la place du point est à valider." }
         },
         {
           "who": "tower",
-          "text": "{callsign}, vous pouvez quitter la fréquence.",
-          "ref": { "source": "dgac", "where": "p. 225, « vous pouvez quitter la fréquence »", "match": "adapted" }
+          "text": "{callsign}, vous pouvez quitter la fréquence, au revoir.",
+          "ref": { "source": "dgac", "where": "p. 225, « vous pouvez quitter la fréquence »", "match": "adapted", "note": "« Au revoir » est un choix de la VEAF." }
         },
         {
           "who": "pilot",
@@ -871,7 +874,8 @@
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
             { "role": "Ce que vous allez faire", "text": "Je quitte la fréquence" },
-            { "role": "Indicatif", "text": "{callsign}" }
+            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Politesse", "text": "au revoir", "anywhere": true }
           ],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Dites ce que vous faites : « je quitte la fréquence »." },
@@ -883,7 +887,7 @@
             { "text": "Demande à quitter la fréquence", "why": "La tour vient de vous donner son accord." },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
           ],
-          "ref": { "source": "dgac", "where": "p. 228, « je quitte la fréquence »", "match": "adapted" }
+          "ref": { "source": "dgac", "where": "p. 228, « je quitte la fréquence »", "match": "adapted", "note": "« Au revoir » est un choix de la VEAF. L'oublier n'est pas une faute." }
         }
       ]
     },
@@ -1673,8 +1677,9 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}" }
+            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}", "or": { "text": "vent arrière", "twice": "Dites « vent arrière » une seule fois." } }
           ],
+          "also": ["{station}, {callsign}, vent arrière."],
           "wrong": [
             { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
             { "text": "{station}, {callsign}, je suis à {pattern} ft.", "why": "La tour attend votre position dans le circuit, pas votre altitude." },

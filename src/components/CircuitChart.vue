@@ -75,7 +75,7 @@ function circuits(): Point[] {
 function framed(plane: Point, wide: boolean): View {
   const chart = wide && s.chart
   // More room around the reporting points, for their names. On a narrow chart, the wind label would cover the circuit.
-  return framing([...(chart ? [...chart.zone, ...chart.points] : circuits()), plane], size, chart ? 1800 : 500, size.width < 480 ? 40 : 0)
+  return framing([...(chart ? [...chart.zone, ...chart.points, ...chart.initials] : circuits()), plane], size, chart ? 1800 : 500, size.width < 480 ? 40 : 0)
 }
 /** The first view depends on the beginning of the flight. After that, only the pilot moves the chart. */
 const begins = { plane: props.flight, wide: props.wide }

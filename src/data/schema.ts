@@ -284,6 +284,12 @@ export const eventNames = [
   'flightAirborne',
   /** About to be above the reporting point on the way of the aircraft, or past it. */
   'nearPoint',
+  /** With a tower, on the way out: half a minute before the reporting point. */
+  'nearExitPoint',
+  /** Above that reporting point, or past it. */
+  'overPoint',
+  /** Past that point, and out of the zone by its side. */
+  'outPastPoint',
   /** With a tower, on the way to the reporting point: from here, there is still room to wait out of the zone. */
   'pointAhead',
   /** The last place to turn before that point, or already waiting there. */
@@ -611,6 +617,8 @@ export const exerciseSchema = z.strictObject({
         /** The exercise ends after this step, wherever it is in the file. */
         /** `here`: without going to `endsAt`, once everything is said. */
         ends: z.union([z.literal(true), z.literal('here')]).optional(),
+        /** With `here`, in real time: not before this place, even when everything is said. */
+        endsPast: z.enum(eventNames).optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
       }),

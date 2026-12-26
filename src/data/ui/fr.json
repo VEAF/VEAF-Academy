@@ -244,6 +244,7 @@
     "from": "Carte VAC de {airfield} (DCS) : zone jusqu'à {ceiling} ft MSL, arrivées et départs {transit} ft MSL au plus.",
     "showPoints": "Zone et points",
     "pointsFrom": "Zone et points de l'AIP, {airfield} : zone jusqu'à {ceiling} ft MSL, arrivées et départs {transit} ft MSL au plus.",
+    "initials": "Points initiaux placés par la VEAF.",
     "entry": "entrée piste {runways}",
     "summit": "{ft} ft"
   },

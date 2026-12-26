@@ -590,9 +590,9 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 | | pilote | « Sortie par OQIZO, 1 500 pieds maximum, Archer. » | p. 34 |
 | Envol | pilote | « Archer, airborne. » | usage de la VEAF |
 | | tour | « Archer, rappelez OQIZO. » | p. 149 et 179, adapté |
-| Sortie | pilote | « Kutaisi, Archer, OQIZO, pour quitter la fréquence. » | p. 179, adapté |
-| | tour | « Archer, vous pouvez quitter la fréquence. » | p. 225 |
-| | pilote | « Je quitte la fréquence, Archer. » | p. 228, adapté |
+| Sortie | pilote | « Kutaisi, Archer, OQIZO. » | VEAF |
+| | tour | « Archer, vous pouvez quitter la fréquence, au revoir. » | p. 225, adapté |
+| | pilote | « Je quitte la fréquence, Archer, au revoir. » | p. 228, adapté |
 | Avant la zone | pilote | « Kutaisi, Archer, bonjour. » | p. 149 |
 | | tour | « Archer, bonjour, j'écoute. » | p. 149 |
 | | pilote | « Archer, un A-10 au nord-est, à 4 minutes de vos installations, 1 500 pieds, pour un atterrissage par OQIZO. » | p. 149, adapté |
@@ -645,12 +645,22 @@ Ces choix restent à valider.
 | Message | Temps laissé |
 |---|---|
 | « Airborne » | 26 s |
-| Au point de sortie | 60 s |
+| Au point de sortie | 30 s, jusqu'à la verticale du point |
 | Premier appel, puis demande d'arrivée | 45 s chacun |
 | Au point d'entrée | 60 s, une minute avant le point |
 | Vent arrière, après l'entrée | 24 à 39 s |
 | Réponse à la piste, au vent et au QNH | 20 s |
 | Autres réponses à la tour | 12 s, puis 12 s de plus après la répétition |
+
+**La tour a dit « rappelez X » : dire X au bon moment suffit** (règle de la VEAF). L'indicatif reste obligatoire.
+
+- Au point de sortie : « Kutaisi, Archer, OQIZO. » « Pour quitter la fréquence » est un raccourci, juste aussi. « Je quitte la fréquence » reste une faute, car la tour n'a pas encore donné son accord.
+- « Rappelez prêt » : « Kutaisi, Archer, prêt au départ. » suffit. Le point d'attente est facultatif, mais l'app le dit toujours.
+- « Rappelez vent arrière » : « vent arrière » suffit, sans le côté ni la piste, que l'app dit toujours.
+- Les autres (base, finale, initial, dernier virage, point d'entrée) ne demandaient déjà rien de plus.
+- L'appel au parking ne répond pas à un « rappelez » : « pour couper et quitter » y reste obligatoire.
+
+**L'appel au point de sortie** est bon de 30 secondes de vol avant le point jusqu'à la verticale du point (règle de la VEAF). Le vent et la vitesse comptent. Si quelqu'un parle à la fin du délai, le pilote garde ses 5 secondes pour commencer. Le vol continue ensuite jusqu'à la limite de la zone, même si tout est déjà dit.
 
 ### La patrouille avec la tour
 
@@ -696,6 +706,10 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 - La même règle vaut pour une réponse à un autre avion : « Négatif Bengal, Archer leader sur la piste. »
 - **Le côté du break** est celui du circuit que la tour donne.
 - **L'initial est à 4 NM du seuil** (`initialNm`), pas à 3 : à 350 kt, l'échange avec la tour ne tient pas dans 3 NM.
+- **« Initial 07 » et « Initial 25 » sont sur la carte**, avec le même symbole et le même nom aux deux terrains, mais pas la même source.
+  - À Kobuleti, ils viennent de la carte VAC, et tous les vols les voient, comme sur la carte.
+  - À Kutaisi, aucun document ne les publie : c'est une décision de la VEAF. L'app calcule leur place avec `initialNm`, et le dit sous la carte. Seules les patrouilles à l'arrivée les voient, car elles seules peuvent faire un break.
+  - Les deux s'affichent toujours ensemble, donc ils ne donnent pas la piste en service. Quand un nom ne tient pas sous son point, il se place plus loin de la piste, à côté ou au-dessus.
 - **L'altitude de l'initial** ne dépasse pas celle des arrivées du terrain (`transitMaxFt`) : 1 500 ft MSL à Kutaisi.
 - **La vitesse** reste celle de l'arrivée jusqu'au break. L'appel au point s'ouvre un peu plus tôt pour un avion rapide, qui a ainsi autant de temps pour parler.
 - **Un virage de plus de 90° vers l'axe** se fait en deux fois, avec une branche qui coupe l'axe : OQIZO vers la 07, par exemple.

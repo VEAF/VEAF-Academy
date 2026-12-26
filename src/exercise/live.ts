@@ -444,6 +444,8 @@ const goTo = (session: LiveSession, lineIndex: number): LiveSession => ({
 function atTheEnd(s: Scenario, session: LiveSession): boolean {
   const step = session.route[session.stepIndex]!
   if (stepAfter(s, step, session.intent, session.route) !== undefined) return false
+  const { endsPast } = s.exercise.steps[step]!
+  if (endsPast && !reached(s, session.flight, session.orders, endsPast)) return false
   if (stepBack(s, step) !== undefined || endsHere(s, step)) return true
   return !s.exercise.endsAt || (session.ordered && flightDone(s, session))
 }

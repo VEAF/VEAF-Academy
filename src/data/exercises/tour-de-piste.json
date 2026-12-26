@@ -260,13 +260,14 @@
         { "id": "crosswind", "orders": [{ "do": "leg", "leg": "crosswind" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 50 },
         { "id": "too-high", "orders": [{ "do": "goTo", "place": "exitPoint" }, { "do": "climb", "abovePatternFt": 2000 }], "showForS": 50 }
       ],
-      "radioAt": "atPoint",
+      "radioAt": "nearExitPoint",
       "calls": [
-        { "opens": "atPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 0,8 NM avant le point, pendant 60 secondes. Avant, l'avion est encore loin dans la zone." } },
-        { "opens": "atPoint", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 0,8 NM avant le point, pendant 60 secondes. Avant, l'avion est encore loin dans la zone." } },
+        { "opens": "nearExitPoint", "closes": { "at": "overPoint" }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : de 30 secondes de vol avant le point jusqu'à la verticale du point." } },
+        { "opens": "nearExitPoint", "closes": { "at": "overPoint" }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : de 30 secondes de vol avant le point jusqu'à la verticale du point." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
-      "ends": "here"
+      "ends": "here",
+      "endsPast": "outPastPoint"
     },
     {
       "id": "lead-contact",

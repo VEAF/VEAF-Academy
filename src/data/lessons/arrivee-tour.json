@@ -167,8 +167,8 @@
       "at": "call",
       "message": 2,
       "mark": "threshold",
-      "gist": "Vous répétez l'autorisation, puis vous vous posez.",
-      "doing": "Vous dites la piste, « j'atterris », puis votre indicatif. Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur.",
+      "gist": "Vous répétez la piste, puis vous vous posez.",
+      "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites la piste, « j'atterris », puis votre indicatif.",
       "why": "Il faut cette autorisation pour se poser. Si elle ne vient pas à temps, vous remettez les gaz.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."

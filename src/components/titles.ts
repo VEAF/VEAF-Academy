@@ -1,9 +1,7 @@
 import type { PilotLine } from '../data/schema'
-import { shownText, type Message } from '../exercise/live'
-import { isEstablished } from '../exercise/events'
+import { script, shownText, type LiveSession, type Message } from '../exercise/live'
 import { choicesOf, laps, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
-import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
 
 /** Title of a step. After the first lap, it says which one: the same step comes back. */
@@ -12,10 +10,15 @@ export function titleOf(s: Scenario, step: number, lap: number): string {
   return lap > 1 ? format(ui.titleOfLap, { title, n: lap }) : title
 }
 
-/** Title of the present step while the aircraft turns: a leg has its name once the aircraft is on it. */
-export function turningTitle(s: Scenario, step: number, flight: FlightState): string | undefined {
-  const { turning } = s.texts.steps[s.exercise.steps[step]!.id]!
-  return turning && !isEstablished(s, s.exercise.steps[step]!, flight) ? turning : undefined
+/**
+ * Real-time mode: title of the present step. A leg has its name once its message is over, said or forgotten. Before, the
+ * title never changes: at the end of the turn, it would tell when to call.
+ */
+export function liveTitle(s: Scenario, session: Pick<LiveSession, 'route' | 'stepIndex' | 'lineIndex'>): string {
+  const { route, stepIndex, lineIndex } = session
+  const { next } = s.texts.steps[s.exercise.steps[route[stepIndex]!]!.id]!
+  if (next && script(s, route).findIndex((x) => x.stepIndex === stepIndex && x.who === 'pilot') >= lineIndex) return format(ui.nextMessage, { leg: next })
+  return titleOf(s, route[stepIndex]!, laps(route)[stepIndex]!)
 }
 
 /** The steps of the time bar. */

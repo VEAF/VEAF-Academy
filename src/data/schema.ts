@@ -789,8 +789,8 @@ export const exerciseTextsSchema = z.strictObject({
     text,
     z.strictObject({
       title: text,
-      /** The title while the aircraft still turns to the leg that this step announces. */
-      turning: text.optional(),
+      /** For a leg announced once on it: its name in the title until the message is over. The title must not change when the call becomes possible. */
+      next: text.optional(),
       situation: text,
       question: text,
       /** By option id. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Message } from '../exercise/live'
 import { shuffled } from '../exercise/session'
 import { keyName, keyOf, placeKeys, placeOf, withKeys } from '../settings/keys'
@@ -38,6 +38,8 @@ const pool = computed(() => {
 
 const { keys } = useSettings()
 const root = ref<HTMLElement>()
+/** The sentences to choose from. */
+const list = ref<HTMLElement>()
 const rate = computed(() => String(props.rate).replace('.', ','))
 
 const add = (label: string) => (chosen.value = [...chosen.value, label])
@@ -70,19 +72,24 @@ function onKey(event: KeyboardEvent) {
   else return
   event.preventDefault()
 }
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', onKey)
   root.value?.focus({ preventScroll: true })
-  root.value?.scrollIntoView({ block: 'nearest' })
+  // On a computer, the sentences matter more than the hint below them, and than what is above them when they are too long.
+  // The rest of the panel makes room first: it would scroll too far.
+  await nextTick()
+  if (window.matchMedia('(min-width: 64rem)').matches) (list.value ?? root.value)?.scrollIntoView({ block: 'nearest' })
+  // On a phone, the first one is right below the chart.
+  else root.value?.scrollIntoView({ block: 'start' })
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+12rem)]" :aria-label="ui.talk.button">
+  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+18.5rem)]" :aria-label="ui.talk.button">
     <p class="mb-2 font-bold lg:mb-1" :class="level === 'choose' && 'lg:sr-only'">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
 
-    <div v-if="level === 'choose'" class="grid gap-2 lg:gap-1">
+    <div v-if="level === 'choose'" ref="list" class="grid gap-2 lg:gap-1">
       <!-- Tighter on a computer: every sentence is in sight, without scrolling. -->
       <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3 lg:px-3 lg:py-1 lg:text-sm lg:leading-tight" @click="emit('ready', p)">
         <kbd class="digit">{{ i + 1 }}</kbd><span>{{ p.text }}</span>

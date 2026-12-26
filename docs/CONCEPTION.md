@@ -132,12 +132,14 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange. L'examen blanc n'a pas d'accélération : il ne change pas.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
   - « Envoyer » prend la place du gros bouton. « Fermer » est un petit bouton à côté.
-  - Tant que la radio est ouverte, la météo tient sur une ligne, et le journal et les cases à cocher sont cachés. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
+  - Tant que la radio est ouverte, la météo tient sur une ligne, et le journal et les cases à cocher sont cachés. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
   - Le message auquel il faut répondre est répété au-dessus des réponses, avec « Écouter ». En examen, il n'y a que « Écouter ».
   - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`). Les deux restent acceptées en composition.
 - **Qui parle** : une ligne au-dessus du bouton radio dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
 - **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
-- **Le nom de l'étape en virage** : « Virage en vent arrière » et « Virage en base » pendant le virage, puis « Vent arrière » et « Base » une fois l'avion établi (`turning`, dans les textes).
+- **Le titre ne dit pas quand appeler.** Pour le vent arrière, la base et la finale, il dit « Prochain message : base » dès le début de l'étape, puis « Base » une fois le message passé ou oublié (`next`, dans les textes).
+  - Il ne change donc jamais au moment où l'appel devient possible. Un test le vérifie.
+  - Le pas à pas garde le nom de l'étape : le schéma s'arrête de toute façon au bon moment. La barre de temps aussi.
 - **Quitter un vol** : « Retour » du navigateur ramène à l'accueil de l'app. Pendant un vol, « Retour » et « Changer de mode » demandent d'abord une confirmation. « Retour » ferme aussi la page du compte. Un lien d'inscription ouvert pendant un vol ne l'arrête pas : la page du compte s'affiche quand le pilote quitte le vol.
   - Le temps s'arrête pendant la question, sauf en examen : la fenêtre le dit.
   - Un vol fini et une leçon ne demandent rien : il n'y a rien à perdre.

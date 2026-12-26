@@ -3,7 +3,7 @@ import { aircraft, airfields, exercises, exerciseTexts, maps } from '../src/data
 import type { Aircraft, Airfield, Exercise } from '../src/data/schema'
 import { flyPerfectly } from '../src/exercise/reference'
 import { stepAt } from '../src/exercise/route'
-import { buildScenario, inCircuit, loadScenario, type Scenario } from '../src/exercise/scenario'
+import { buildScenario, inCircuit, loadScenario, newFlight, type Scenario } from '../src/exercise/scenario'
 import { cardOfStep } from '../src/exercise/lesson'
 import {
   backToDecision, chooseAction, currentLine, leaveRadio, lineOfStep, messageMissed, messagePassed, shuffled, skipAhead, startSession, tick, type Session,
@@ -170,13 +170,29 @@ describe('radio', () => {
     expect(session.phase).toBe('radio')
     expect(session.lineIndex).toBe(2)
   })
-  it('keeps flying while the pilot talks, on the same path, and waits at the next decision', () => {
+  it('waits while the pilot looks for a sentence, however long: Kobuleti, two aircraft, by Black Sea, runway 07', () => {
+    const windy = [0, 1, 2, 3, 4, 5].map((i) => newFlight('auto-information', () => (i + 0.5) / 6, { start: 'arrival', from: 'west', points: true, wingmen: 1, traffic: 'some' })).find((x) => x.runway === '07')!
+    let asked = skipAhead(windy, startSession(windy))
+    let messages = 0
+    while (asked.phase !== 'finished') {
+      if (asked.phase === 'decision') asked = skipAhead(windy, chooseAction(windy, asked, stepAt(windy, asked.route, asked.stepIndex).options.find((o) => o.correct)!.id))
+      else if (asked.phase === 'radioDone') asked = skipAhead(windy, leaveRadio(windy, asked))
+      else {
+        messages++
+        // Neither the aircraft, nor its wingman, nor the others, nor the time.
+        for (let i = 0; i < 100; i++) expect(tick(windy, asked)).toBe(asked)
+        asked = messagePassed(windy, asked)
+      }
+    }
+    expect(messages).toBeGreaterThan(4)
+  })
+  it('flies while the messages are heard, on the same path, and waits at the next decision', () => {
     const calling = skipAhead(s, chooseAction(s, at('downwind'), 'turn'))
     let talking = calling
-    for (let i = 0; i < 20; i++) talking = tick(s, talking)
+    for (let i = 0; i < 20; i++) talking = tick(s, talking, true)
     expect(talking.phase).toBe('radio')
     expect(talking.flight.t).toBeCloseTo(calling.flight.t + 2)
-    for (let i = 0; i < 5000; i++) talking = tick(s, talking)
+    for (let i = 0; i < 5000; i++) talking = tick(s, talking, true)
     // However long the message takes, the next step starts from the same place.
     expect(talking.flight).toEqual(at('abeam').flight)
   })

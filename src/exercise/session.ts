@@ -229,20 +229,21 @@ export const shownStep = ({ phase, next, stepIndex }: Session): number =>
 const onItsWay = (session: Session) => session.phase === 'flying' || session.phase === 'consequence'
 
 /**
- * Is the aircraft moving? In the air it keeps flying during the messages, up to the place of the next
- * decision. On the ground it waits: nobody rolls before the end of a clearance.
+ * Is the aircraft moving? It waits while the pilot looks for their sentence, however long that takes. In the air it
+ * flies during the messages that are heard, up to the place of the next decision. On the ground it waits: nobody
+ * rolls before the end of a clearance. `heard`: somebody is talking now.
  */
-export function isMoving(s: Scenario, session: Session): boolean {
+export function isMoving(s: Scenario, session: Session, heard = false): boolean {
   if (onItsWay(session)) return true
-  if (session.phase !== 'radio' && session.phase !== 'radioDone') return false
+  if (session.phase !== 'radioDone' && !(session.phase === 'radio' && heard)) return false
   const after = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   return !session.flight.onGround && !(next && reached(s, session.flight, session.orders, next.decideAt))
 }
 
-/** One step of the simulation. */
-export function tick(s: Scenario, session: Session): Session {
-  if (!isMoving(s, session)) return session
+/** One step of the simulation. `heard`: see `isMoving`. */
+export function tick(s: Scenario, session: Session, heard = false): Session {
+  if (!isMoving(s, session, heard)) return session
   const flight = fly(session.flight, session.orders, s.world)
   const flown = flyWing(s, session.wing, { flight, orders: session.orders, astray: session.phase === 'consequence', detours: session.detours })
   const { wing } = flown

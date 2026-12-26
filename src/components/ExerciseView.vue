@@ -80,6 +80,8 @@ const wide = useWideScreen()
 const mode = useStored('radio-mode', ['choose', 'say'])
 
 // --- The clock ---------------------------------------------------------------------------------
+/** A sentence of the exchange is being heard: the aircraft flies meanwhile. It waits again while the pilot chooses. */
+const heard = ref(false)
 /** A card of the lesson is open over the exercise: the aircraft waits. */
 const reading = ref(false)
 let frame = 0
@@ -89,13 +91,13 @@ let owed = 0
 const sinceStep = () => owed
 const advance = guard((now: number) => {
   const phase = session.value.phase
-  if (shown.value === undefined && !reading.value && !props.asking && engine.isMoving(s, session.value) && phase in PACE) {
+  if (shown.value === undefined && !reading.value && !props.asking && engine.isMoving(s, session.value, heard.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     // The wingmen answer in turn, in real time: faster, each one would cut the one before it.
     const { runUp, power } = session.value.orders
     owed += Math.min((now - last) / 1000, 0.25) * (runUp && power !== 'takeoff' ? 1 : PACE[phase as keyof typeof PACE])
     let next = session.value
-    for (; owed >= STEP_S && engine.isMoving(s, next); owed -= STEP_S) next = engine.tick(s, next)
+    for (; owed >= STEP_S && engine.isMoving(s, next, heard.value); owed -= STEP_S) next = engine.tick(s, next, heard.value)
     session.value = next
     // What is left when the aircraft has to stop: the picture stays where it is.
     owed = Math.min(owed, STEP_S)
@@ -184,6 +186,7 @@ function cardsAbout({ step, missed }: engine.Score): (number | undefined)[] {
 // The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
 // After the last line, the exercise goes on by itself.
 let sayAloudFirst = false
+let hearing = 0
 let leaving: ReturnType<typeof setTimeout> | undefined
 function leaveRadioSoon(delay = 600) {
   clearTimeout(leaving)
@@ -195,10 +198,13 @@ watch(said, async (now, before) => {
   if (jumping || now.length <= before.length) return
   const fresh = now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst)
   sayAloudFirst = false
-  const heard = await (fresh.some((x) => x.flight) ? flightRadio.say(fresh) : player.autoPlay(fresh.map((x) => soundOf(s, x))))
+  const mine = ++hearing
+  heard.value = player.voices.value && fresh.length > 0
+  const toTheEnd = await (fresh.some((x) => x.flight) ? flightRadio.say(fresh) : player.autoPlay(fresh.map((x) => soundOf(s, x))))
+  if (mine === hearing) heard.value = false
   if (shown.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
   // Only for a sound that could not be played: without the voices, the radio log is enough.
-  leaveRadioSoon(heard || !fresh.length || !player.voices.value ? 600 : readingTime(fresh))
+  leaveRadioSoon(toTheEnd || !fresh.length || !player.voices.value ? 600 : readingTime(fresh))
 })
 
 // --- Going back --------------------------------------------------------------------------------

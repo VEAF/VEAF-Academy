@@ -52,7 +52,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 | Mode | Déroulement | En cas d'erreur |
 |---|---|---|
 | Leçon | L'app vole et parle à la place du pilote. Elle s'arrête aux moments importants pour expliquer | Le pilote ne joue pas |
-| Entraînement | Schéma figé à chaque décision, ou sans arrêt. L'avion continue de voler pendant les messages radio | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
+| Entraînement | Schéma figé à chaque décision et pendant le choix d'une phrase, ou sans arrêt. L'avion vole pendant les messages radio qu'on entend | Montrer la conséquence et reprendre l'étape, ou vivre avec l'erreur, au choix |
 | Examen blanc | Sans arrêt | Bilan à la fin |
 | Examen | Sans arrêt | Réussi, il inscrit « théorie acquise » ; l'instructeur valide ensuite en vol |
 

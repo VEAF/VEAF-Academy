@@ -71,7 +71,7 @@ NOT_MEMBER = httpx.Response(404, json={"code": 10004})
 def test_a_member_has_a_place_even_when_the_public_ones_are_taken(browser, fake):
     someone = browser()
     assert come(someone) == "ok"
-    assert account(someone) == {"name": "Ninja", "admin": False, "discord": True, "settings": None}
+    assert account(someone) == {"id": 2, "name": "Ninja", "admin": False, "discord": True, "settings": None}
     assert origins() == {"Ninja": "veaf"}
     assert not someone.get("/api/session").json()["places"]
 

@@ -1,7 +1,7 @@
 import { ref, shallowRef, watch, type Ref } from 'vue'
 import { writeSettings } from '../settings/settings'
 import { replaceSettings, useSettings } from '../settings/useSettings'
-import { deleteAccount, logOut, readSession, Refusal, saveSettings, type Account, type Offer } from './client'
+import { deleteAccount, logOut, readSession, Refusal, saveSettings, setShown, type Account, type Offer } from './client'
 
 /** `undefined` until the service has answered: the app then shows nothing about accounts. */
 const offer = shallowRef<Offer>()
@@ -22,6 +22,7 @@ let isFlying = () => false
 
 const forget = () => {
   account.value = undefined
+  setShown()
   saved = undefined
   adopting = false
   unsaved.value = false
@@ -49,6 +50,7 @@ async function save() {
     if (saved === text) saved = before
     unsaved.value = true
     if (error instanceof Refusal && error.code === 'logged-out') forget()
+    await followOtherTab(error)
   }
 }
 
@@ -56,6 +58,7 @@ async function save() {
 function welcome(pilot: Account) {
   forget()
   account.value = pilot
+  setShown(pilot.id)
   if (pilot.settings === null) return void push()
   const adopt = () => {
     if (account.value !== pilot) return
@@ -70,6 +73,11 @@ function welcome(pilot: Account) {
     stop()
     adopt()
   })
+}
+
+/** Another tab has logged in to another account: shows this one, as after opening the page again. */
+async function followOtherTab(error: unknown) {
+  if (error instanceof Refusal && error.code === 'other-account') await connect()
 }
 
 /** Asks the service what it offers and who is logged in. Without a service, nothing happens. */
@@ -88,7 +96,12 @@ async function connect() {
 }
 
 async function leave(how: () => Promise<unknown>) {
-  await how()
+  try {
+    await how()
+  } catch (error) {
+    await followOtherTab(error)
+    throw error
+  }
   forget()
   await connect()
 }

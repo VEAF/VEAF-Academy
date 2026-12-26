@@ -9,11 +9,25 @@ from fastapi.testclient import TestClient
 from accounts import config as config_module
 from accounts import db as db_module
 from accounts.security import limiters
+from accounts.web import SHOWN
 
 SITE = "https://academy.example.org"
 ADMIN = {"name": "Chef", "password": "un mot de passe de test"}
 GOOD = "mot de passe de pilote"
 ROOT = Path(__file__).parent.parent
+
+
+class Browser(TestClient):
+    """Like the app, says which account it shows."""
+
+    def request(self, method, url, **more):
+        answer = super().request(method, url, **more)
+        if answer.is_success and answer.content and answer.headers.get("content-type") == "application/json":
+            body = answer.json()
+            shown = body.get("account") or body
+            if "settings" in shown:
+                self.headers[SHOWN] = str(shown["id"])
+        return answer
 
 
 @pytest.fixture
@@ -52,9 +66,11 @@ def browser(environment: pytest.MonkeyPatch) -> Iterator[Callable[[], TestClient
 
     forget()
     migrate()
+    # Made again for each test, with what counts the requests: it belongs to one event loop.
+    app.middleware_stack = None
     # The first one runs the start of the service.
     with TestClient(app):
-        yield lambda: TestClient(app, base_url=SITE, headers={"Origin": SITE}, follow_redirects=False)
+        yield lambda: Browser(app, base_url=SITE, headers={"Origin": SITE}, follow_redirects=False)
     forget()
 
 

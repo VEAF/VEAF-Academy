@@ -14,11 +14,11 @@ describe('the address', () => {
 })
 
 const ninja = { version: 1, ...defaultSettings(), callsign: { name: 'Ninja' }, voices: false }
-const pilot = (settings: unknown) => ({ name: 'Moi', admin: false, discord: false, settings })
+const pilot = (settings: unknown) => ({ id: 7, name: 'Moi', admin: false, discord: false, settings })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 describe('the account', () => {
-  const calls: { method: string; path: string; body: unknown }[] = []
+  const calls: { method: string; path: string; body: unknown; shown?: string }[] = []
   /** What the service answers to each path. */
   let service: Record<string, () => Response>
   const puts = () => calls.filter((x) => x.method === 'PUT').map((x) => x.body)
@@ -28,8 +28,8 @@ describe('the account', () => {
     vi.useFakeTimers()
     calls.length = 0
     service = {}
-    vi.stubGlobal('fetch', async (path: string, { method, body }: RequestInit) => {
-      calls.push({ method: method!, path, body: body && JSON.parse(body as string) })
+    vi.stubGlobal('fetch', async (path: string, { method, body, headers }: RequestInit) => {
+      calls.push({ method: method!, path, body: body && JSON.parse(body as string), shown: (headers as Record<string, string>)['X-Academy-Account'] })
       const answer = service[path]
       if (!answer) throw new TypeError('Failed to fetch')
       return answer()
@@ -157,6 +157,22 @@ describe('the account', () => {
     expect(calls.map((x) => x.path)).toEqual(['/api/session', '/api/account/settings', '/api/logout', '/api/session'])
     expect(account.value).toBeUndefined()
     expect(settings).toMatchObject({ callsign: { name: 'Ninja' }, beep: false })
+  })
+  it('says which account it shows, and shows the other one when another tab has changed it', async () => {
+    service['/api/session'] = session(pilot(ninja))
+    const { settings, account, deleteAccount } = await open()
+    const other = { ...pilot({ ...ninja, callsign: { name: 'Bengal' } }), id: 8, name: 'Autre' }
+    service['/api/session'] = session(other)
+    service['/api/account/settings'] = service['/api/account'] = () => json({ code: 'other-account' }, 409)
+    settings.beep = false
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(calls.slice(1).map((x) => [x.path, x.shown])).toEqual([['/api/account/settings', '7'], ['/api/session', '7']])
+    expect(account.value?.name).toBe('Autre')
+    expect(settings).toMatchObject({ callsign: { name: 'Bengal' }, beep: true })
+    service['/api/session'] = session(pilot(ninja))
+    await expect(deleteAccount()).rejects.toMatchObject({ code: 'other-account' })
+    expect(calls.at(-2)).toMatchObject({ method: 'DELETE', path: '/api/account', shown: '8' })
+    expect(account.value?.name).toBe('Moi')
   })
   it('is recognised by the shape of the answer', () => {
     expect(isSession({ discord: false, places: true, account: null })).toBe(true)

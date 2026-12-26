@@ -35,7 +35,7 @@ async function run(action: () => Promise<void>) {
     const code = error instanceof Refusal ? error.code : ''
     answer.value = { about: 'page', text: errors[code] ?? errors.other!, bad: true }
     // Says so on the page of the account.
-    if (code === 'logged-out') await connect()
+    if (code === 'logged-out' || code === 'other-account') await connect()
   } finally {
     busy.value = false
   }

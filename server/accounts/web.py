@@ -1,5 +1,6 @@
 """What all the routes share: the cookie, the pilot of a request, and the guard against forged requests."""
 
+import asyncio
 from typing import Annotated
 
 from fastapi import Depends, Request, Response
@@ -15,6 +16,14 @@ from .service import LOGIN_DAYS, Refused, read_login
 # `__Host-`: the browser only takes this cookie over HTTPS (or on localhost), for this very host.
 COOKIE = "__Host-academy"
 LARGEST_BODY = 16 * 1024
+# The account that the page shows. Another tab may have logged in to another one since: the cookie is shared.
+SHOWN = "X-Academy-Account"
+# The requests that run at the same time. Each one takes the lock of the database, and needs threads to give
+# it back: enough threads must stay free (there are 40), and enough connections (15, see `make_engine`).
+AT_ONCE = 10
+# These ones wait for Discord, so they are counted apart: they must not hold the others.
+SLOW_PATH = "/api/discord/callback"
+SLOW_AT_ONCE = 4
 
 Db = Annotated[Session, Depends(session)]
 
@@ -41,9 +50,11 @@ def maybe_pilot(request: Request, response: Response, db: Db) -> User | None:
 MaybePilot = Annotated[User | None, Depends(maybe_pilot)]
 
 
-def pilot(user: MaybePilot) -> User:
+def pilot(user: MaybePilot, request: Request) -> User:
     if not user:
         raise Refused("logged-out", 401)
+    if request.headers.get(SHOWN) != str(user.id):
+        raise Refused("other-account")
     return user
 
 
@@ -68,6 +79,7 @@ def network_of(request: Request) -> str:
 
 class Guard:
     """Refuses what another site may send with the cookie of the pilot, and the bodies that are too large.
+    Lets the others in a few at a time.
 
     A browser always writes the real origin of a request that changes something. Together with
     `SameSite=Lax`, it is enough: no token to carry in the forms.
@@ -75,6 +87,8 @@ class Guard:
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
+        self.turns = asyncio.Semaphore(AT_ONCE)
+        self.slow_turns = asyncio.Semaphore(SLOW_AT_ONCE)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -88,7 +102,8 @@ class Guard:
         if refused := self._refused(Request(scope)):
             code, status = refused
             return await JSONResponse({"code": code}, status)(scope, receive, send_private)
-        await self.app(scope, receive, send_private)
+        async with self.slow_turns if scope["path"] == SLOW_PATH else self.turns:
+            await self.app(scope, receive, send_private)
 
     @staticmethod
     def _refused(request: Request) -> tuple[str, int] | None:

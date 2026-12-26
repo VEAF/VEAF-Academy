@@ -1,5 +1,9 @@
+import io
+import os
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import timedelta
 from threading import Barrier
 
@@ -7,10 +11,10 @@ import pytest
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
-from accounts import backup, password_link, service
+from accounts import backup, password_link, restore, service
 from accounts.db import Base, Invite, Login, PasswordLink, User, engine, make_engine, now
 from accounts.security import Limiter
-from accounts.web import COOKIE
+from accounts.web import COOKIE, SHOWN
 from tests.conftest import ADMIN, GOOD, SITE
 
 
@@ -263,6 +267,75 @@ def test_a_pilot_deletes_the_account_and_nothing_stays(browser, admin, pilot):
         assert len(db.scalars(select(Login)).all()) == 1
         assert not db.scalars(select(PasswordLink)).all()
     assert other.post("/api/login", json={"name": "Archer", "password": GOOD}).status_code == 401
+
+
+def test_a_tab_that_shows_another_account_changes_nothing(browser, admin, pilot):
+    """Archer is on screen in one tab. Another tab of the same browser has logged in as Ninja."""
+    assert sign_up(browser(), "Ninja").status_code == 201
+    archer = pilot.headers[SHOWN]
+    pilot.post("/api/login", json={"name": "Ninja", "password": GOOD})
+    for shown in ({SHOWN: archer}, {SHOWN: ""}):
+        for method, path in [("DELETE", "/api/account"), ("PUT", "/api/account/settings")]:
+            answer = pilot.request(method, path, json={"version": 1}, headers=shown)
+            assert (answer.status_code, answer.json()) == (409, {"code": "other-account"})
+    assert account(pilot)["name"] == "Ninja"
+    assert account(pilot)["settings"] is None
+    assert {x["name"] for x in admin_view(admin)["users"]} == {"Chef", "Archer", "Ninja"}
+    assert pilot.delete("/api/account").status_code == 204
+    assert {x["name"] for x in admin_view(admin)["users"]} == {"Chef", "Archer"}
+
+
+def test_a_copy_made_after_a_deletion_no_longer_holds_the_account(admin, pilot):
+    pilot.put("/api/account/settings", json={"mark": "to-forget " * 100})
+    assert b"to-forget" in backup.copy()
+    pilot.put("/api/account/settings", json={"mark": "short"})
+    assert b"to-forget" not in backup.copy()
+    assert b"Archer" in backup.copy()
+    pilot.delete("/api/account")
+    left = backup.copy()
+    assert b"Archer" not in left and b"archer" not in left and b"short" not in left
+
+
+# --- Restoration ---
+
+
+def test_a_copy_is_put_back_and_the_old_database_is_kept(browser, admin, pilot):
+    copy = backup.copy()
+    pilot.delete("/api/account")
+    restore.check(io.BytesIO(copy))
+    assert account(pilot) is None
+    engine().dispose()
+    old = restore.swap()
+    assert pilot.post("/api/login", json={"name": "Archer", "password": GOOD}).status_code == 200
+    kept = make_engine(str(old))
+    with kept.connect() as db:
+        assert db.scalars(select(User.name)).all() == ["Chef"]
+    kept.dispose()
+    restore.forget_replaced()
+    assert old.exists()
+    os.utime(old, (0, 0))
+    restore.forget_replaced()
+    assert not old.exists()
+
+
+@pytest.mark.parametrize("damage", ["cut", "text", "empty", "other", "changed"])
+def test_a_copy_that_is_not_whole_changes_nothing(pilot, tmp_path, damage):
+    copy = backup.copy()
+    if damage == "other":
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.execute("CREATE TABLE x (y)")
+            copy = db.serialize()
+    half = len(copy) // 2
+    copy = {"cut": copy[:half], "text": b"hello " * 900, "empty": b"", "other": copy}.get(
+        damage, copy[:4096] + b"\xff" * 8192 + copy[12288:]
+    )
+    before = set(tmp_path.iterdir())
+    with pytest.raises(SystemExit, match="Nothing has changed"):
+        restore.check(io.BytesIO(copy))
+    assert set(tmp_path.iterdir()) == before
+    with pytest.raises(SystemExit):
+        restore.swap()
+    assert account(pilot)["name"] == "Archer"
 
 
 # --- Administrator ---

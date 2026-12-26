@@ -68,6 +68,7 @@ class PasswordChange(BaseModel):
 
 def describe(user: User) -> dict[str, Any]:
     return {
+        "id": user.id,
         "name": user.name,
         "admin": user.admin,
         "discord": user.discord_id is not None,

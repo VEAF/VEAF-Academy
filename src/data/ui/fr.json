@@ -268,6 +268,7 @@
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
       "Pas d'adresse mail, pas d'historique de vos vols, pas de publicité ni de mesure d'audience.",
       "Votre adresse IP sert à limiter les essais de mot de passe. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",
+      "Avec ou sans compte, le serveur web écrit aussi votre adresse IP dans son journal, comme la plupart des sites. Les anciennes lignes s'effacent au fur et à mesure.",
       "Avec Discord, l'app lit vos rôles sur le serveur de la VEAF au moment de la connexion, et ne les garde pas.",
       "Quand vous supprimez le compte, tout est effacé tout de suite. Une sauvegarde du serveur peut encore le contenir quelque temps."
     ],
@@ -283,6 +284,7 @@
       "bad-login": "Le pseudo ou le mot de passe est faux.",
       "too-many": "Trop d'essais. Réessayez dans un quart d'heure, ou dans une heure pour créer un compte.",
       "invalid": "Vérifiez ce que vous avez écrit : une valeur n'est pas acceptée.",
+      "other-account": "Ce navigateur est maintenant connecté à un autre compte, sans doute dans un autre onglet. Rien n'a changé. Vérifiez le pseudo, puis recommencez.",
       "logged-out": "Vous n'êtes plus connecté. Reconnectez-vous.",
       "unavailable": "Les comptes ne répondent pas pour l'instant. Réessayez plus tard.",
       "other": "Cela n'a pas marché. Réessayez plus tard."

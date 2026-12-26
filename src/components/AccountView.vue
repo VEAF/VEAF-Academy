@@ -31,6 +31,8 @@ const name = ref('')
 const password = ref('')
 const busy = ref(false)
 const asksDelete = ref(false)
+/** Another account comes on screen: nothing asked for the one before goes on. */
+watch(() => account.value?.id, () => (asksDelete.value = administration.value = false))
 const answer = ref<{ text: string; bad: boolean } | undefined>(
   props.arrival?.kind === 'discord' && props.arrival.result !== 'ok' ? { text: texts.discordResults[props.arrival.result], bad: true } : undefined,
 )

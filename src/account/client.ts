@@ -1,6 +1,7 @@
 /** The service that keeps the accounts. It is optional: see `server/`. */
 
 export interface Account {
+  id: number
   name: string
   admin: boolean
   /** Comes in with Discord: no password. */
@@ -35,6 +36,10 @@ export class Refusal extends Error {
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null
 
+/** The account on screen. Another tab may have logged in to another one: the service then refuses. */
+let shown: number | undefined
+export const setShown = (id?: number) => (shown = id)
+
 async function ask(method: string, path: string, body?: unknown): Promise<unknown> {
   let answer: Response
   let content: unknown
@@ -44,7 +49,11 @@ async function ask(method: string, path: string, body?: unknown): Promise<unknow
       signal: AbortSignal.timeout(10_000),
       // The last change of a pilot who closes the page is still sent.
       keepalive: method === 'PUT',
-      ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      headers: {
+        ...(shown !== undefined && { 'X-Academy-Account': String(shown) }),
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
     })
     content = answer.status === 204 ? undefined : await answer.json()
   } catch {
@@ -56,7 +65,7 @@ async function ask(method: string, path: string, body?: unknown): Promise<unknow
 
 /** Without the service, any web server may answer here, with a page or with nothing. */
 export function isSession(x: unknown): x is Session {
-  return isObject(x) && typeof x.discord === 'boolean' && typeof x.places === 'boolean' && (x.account === null || (isObject(x.account) && typeof x.account.name === 'string'))
+  return isObject(x) && typeof x.discord === 'boolean' && typeof x.places === 'boolean' && (x.account === null || (isObject(x.account) && typeof x.account.id === 'number' && typeof x.account.name === 'string'))
 }
 
 export async function readSession(): Promise<Session> {

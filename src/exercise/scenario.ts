@@ -156,6 +156,8 @@ function must<T>(value: T | undefined, what: string): T {
 const namesOf = (kind: 'plane' | 'helicopter') => callsigns.value.names.filter((x) => (x.kind ?? 'plane') === kind)
 export const planeNames = namesOf('plane')
 export const helicopterNames = namesOf('helicopter')
+/** What the flight of this name usually flies, if the exercise has it. */
+const typeOf = (name: string, types: readonly string[]): string | undefined => types.find((x) => x === planeNames.find((y) => y.short === name)?.aircraft)
 
 /** The callsign of an aeroplane as it is written and said. An unknown one gives the first of the list. */
 export function callsignOf(chosen?: ChosenCallsign, names = planeNames): Callsign {
@@ -679,10 +681,13 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
     const free = planeNames.filter((x) => x.short !== mine)
     others.push({ callsign: callsignOf({ name: pick(free).short }), before })
   }
-  const slips = traffic && wishes.slips ? drawSlips(traffic.value.slips, wishes, start, others, random) : undefined
+  const slips = traffic && wishes.slips ? drawSlips(traffic.value, wishes, start, others, random) : undefined
   const lands = helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined
-  // Drawn last: the rest of a flight does not depend on it.
-  const theirs = traffic && pick(traffic.value.aircraft)
+  // Drawn last: the rest of a flight does not depend on it. A flight that has its own type keeps it.
+  const types = traffic?.value.aircraft ?? []
+  const known = [...others, ...(slips?.visitor ? [slips.visitor] : [])].flatMap((x) => typeOf(x.callsign.short, types) ?? [])
+  const any = traffic && pick(types)
+  const theirs = known[0] ?? any
   return { start, from, weatherKnown, others, theirs, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: wishes.wingmen, together: wishes.together, slips, helicopter: lands }
 }
 
@@ -696,14 +701,16 @@ function drawHelicopter({ share, offDeg, withinS }: NonNullable<Exercise['helico
 /** More calls than in most flights. After that, they start again. */
 const DRAWN_CALLS = 40
 
-function drawSlips(shares: NonNullable<Exercise['traffic']>['value']['slips'], wishes: Wishes, start: Flight['start'], others: Other[], random: () => number): Slips {
+function drawSlips({ slips: shares, aircraft: types }: NonNullable<Exercise['traffic']>['value'], wishes: Wishes, start: Flight['start'], others: Other[], random: () => number): Slips {
   const calls = Array.from({ length: DRAWN_CALLS }, () => ({ runway: random() < shares.runway, turn: random() < shares.turn }))
   const comes = random() < shares.visitor
   // Nobody comes between the aircraft of a flight.
   if (!comes || wishes.traffic === 'none' || wishes.wingmen) return { calls }
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
   const taken = [callsignOf(wishes.callsign).short, ...others.map((x) => x.callsign.short)]
-  const free = planeNames.filter((x) => !taken.includes(x.short))
+  // The others all fly the same type: nobody comes whose flight has another one.
+  const [other] = others
+  const free = planeNames.filter((x) => !taken.includes(x.short) && (!other || [undefined, typeOf(other.callsign.short, types)].includes(typeOf(x.short, types))))
   // After going around it flies the circuit: two aircraft there would leave the pilot no room.
   const when = others.length ? 'holding' : pick(start === 'parking' ? (['takeoff', 'landing'] as const) : (['landing'] as const))
   return { calls, visitor: { callsign: callsignOf({ name: pick(free).short }), when } }

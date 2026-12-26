@@ -77,7 +77,7 @@ describe('what the tower asked for is enough', () => {
   })
 })
 
-describe.each(['a10c', 'f16c', 'fa18c', 'f14', 'm2000c'])('the call at the exit point, in %s', (aircraft) => {
+describe.each(['a10c', 'f16c', 'fa18c', 'f14', 'f15e', 'm2000c'])('the call at the exit point, in %s', (aircraft) => {
   it.each([[undefined, '07'], [3, '25']] as const)('with %s wingmen, runway %s: from 30 seconds before the point to the point', (wingmen, runway) => {
     const s = flight(aircraft, wingmen, runway)
     const opened = toExit(s, due(s))

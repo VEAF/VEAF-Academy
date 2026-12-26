@@ -80,7 +80,7 @@ describe('a flight comes for a break with the tower', () => {
 })
 
 describe('a flight takes off with the tower', () => {
-  it.each([['a10c', 3, false], ['f14', 1, true], ['f16c', 3, false], ['fa18c', 1, false], ['m2000c', 3, false]] as const)('%s, %i wingmen, together: %s', (plane, wingmen, together) => {
+  it.each([['a10c', 3, false], ['f14', 1, true], ['f16c', 3, false], ['fa18c', 1, false], ['f15e', 1, true], ['m2000c', 3, false]] as const)('%s, %i wingmen, together: %s', (plane, wingmen, together) => {
     const s = flight('07', { start: 'parking', gate: 'OQIZO', wingmen, together }, plane)
     const x = flyCase(s, {}, (now) => {
       for (const { flight: f } of [now, ...now.wing]) {
@@ -106,7 +106,7 @@ describe('a flight takes off with the tower', () => {
 })
 
 describe('two aircraft may land without a break', () => {
-  it.each(['a10c', 'f14', 'f16c', 'fa18c', 'm2000c'])('%s: in the circuit of a pilot alone, then together on the runway', (plane) => {
+  it.each(['a10c', 'f14', 'f15e', 'f16c', 'fa18c', 'm2000c'])('%s: in the circuit of a pilot alone, then together on the runway', (plane) => {
     const s = flight('07', { from: 'north', wingmen: 1 }, plane)
     const x = flyCase(s, { 'lead-arrival': 'point:land' }, (now) => {
       for (const { flight: f } of [now, ...now.wing]) expect(warnings(f, s.world.performance)).toEqual([])
@@ -129,7 +129,7 @@ describe('two aircraft may land without a break', () => {
 
 describe('at Kobuleti with a controller', () => {
   const kobuleti = (runway: '07' | '25', x: Partial<Flight>, plane = 'a10c') => scenarioOf({ name: '', exercise: 'tour-kobuleti', runway, flight: { start: 'arrival', ...x } }, plane)
-  it.each([['a10c', '07', 'south', 3], ['f14', '25', 'north', 3], ['f16c', '07', 'west', 1], ['fa18c', '25', 'east', 3], ['m2000c', '07', 'west', 3]] as const)('%s, runway %s from the %s, %i wingmen: a break', (plane, runway, from, wingmen) => {
+  it.each([['a10c', '07', 'south', 3], ['f14', '25', 'north', 3], ['f16c', '07', 'west', 1], ['fa18c', '25', 'east', 3], ['f15e', '07', 'north', 3], ['m2000c', '07', 'west', 3]] as const)('%s, runway %s from the %s, %i wingmen: a break', (plane, runway, from, wingmen) => {
     const s = kobuleti(runway, { from, wingmen }, plane)
     const x = flyCase(s, {}, (now) => expect(warnings(now.flight, s.world.performance)).toEqual([]))
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
@@ -226,7 +226,7 @@ describe('a wingman that goes around', () => {
 })
 
 describe('without an answer from the tower', () => {
-  it.each(['a10c', 'f14', 'f16c', 'fa18c', 'm2000c'])('%s: no break, a circuit above the runway, then the initial point again', (plane) => {
+  it.each(['a10c', 'f14', 'f15e', 'f16c', 'fa18c', 'm2000c'])('%s: no break, a circuit above the runway, then the initial point again', (plane) => {
     const s = flight('07', { from: 'north', wingmen: 3 }, plane)
     const x = fly(s, { 'tower-initial-call:1': 90 })
     const steps = stepsOf(s, x)
@@ -272,7 +272,7 @@ describe('the wingmen on the frequency of the tower', () => {
 })
 
 describe('the circuit above the runway', () => {
-  const every = ['a10c', 'f14', 'f16c', 'fa18c', 'm2000c'].flatMap((plane) => (['tour-de-piste', 'tour-kobuleti'] as const).flatMap((exercise) => (['07', '25'] as const).map((runway) => [plane, exercise, runway] as const)))
+  const every = ['a10c', 'f14', 'f15e', 'f16c', 'fa18c', 'm2000c'].flatMap((plane) => (['tour-de-piste', 'tour-kobuleti'] as const).flatMap((exercise) => (['07', '25'] as const).map((runway) => [plane, exercise, runway] as const)))
   it.each(every)('%s, %s, runway %s: above the legs of the circuit, in the control zone', (plane, exercise, runway) => {
     const s = scenarioOf({ name: '', exercise, runway, flight: { start: 'arrival', from: 'south', wingmen: 3, taken: true }, wind: { kt: 15, off: 40 } }, plane)
     const [upwind, , base] = circuitCorners(s).map((p) => inCircuit(s, p).along) as [number, number, number, number]

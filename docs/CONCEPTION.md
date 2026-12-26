@@ -810,33 +810,35 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 
 ### Les autres appareils : ce qui est décidé
 
-Demande de la VEAF : le F-16C, le F/A-18C, le F-14 et le M-2000C.
+Demande de la VEAF : le F-16C, le F/A-18C, le F-14, le M-2000C, puis le F-15E.
 
 - **Le choix** se fait à l'accueil. L'A-10C est l'avion par défaut.
 - **Tous les exercices** acceptent tous les avions, seul ou en patrouille, dans tous les modes.
 - **Le même circuit pour tous** : 1 000 ft, 3 NM d'écart, 45° d'inclinaison dans les virages rapides. L'initial est à 1 500 ft et l'écart du break à 1,7 NM.
 - **Ce qui change** : les vitesses, les volets, les aérofreins, l'inclinaison au break, et le nom dit à la radio.
-- **Les autres avions du circuit** ont un type tiré au hasard à chaque vol, parmi les cinq. Il est écrit à côté de leur indicatif sur la carte. Dans un même vol, ils ont tous le même. Les ailiers volent le même avion que le pilote.
+- **Les autres avions du circuit** ont le type de leur patrouille, donné par la VEAF : Archer vole en A-10C, Ninja en F-16C, Astro en F/A-18C et Bengal en F-15E. Le type d'Arctic, de Nickel et de Nitro n'est pas connu : il est tiré au hasard à chaque vol. Il est écrit à côté de leur indicatif sur la carte. Dans un même vol, ils ont tous le même : personne ne vient d'une patrouille qui vole autre chose. Les ailiers volent le même avion que le pilote.
+- **Le pilote choisit librement** son avion et son indicatif : la règle des patrouilles ne vaut que pour les autres.
 - **Les leçons** se volent avec l'avion choisi. Leurs fiches donnent ses vitesses, et ne parlent des volets et des aérofreins que si le pilote s'en sert. Pour un avion à postcombustion, la fiche du briefing demande de dire si on l'utilise.
 
-| | A-10C | F-16C | F/A-18C | F-14 | M-2000C |
-|---|---|---|---|---|---|
-| Rotation | 135 kt | 146 kt | 140 kt | 135 kt | 140 kt |
-| Initial | 250 kt | 300 kt | 350 kt | 300 kt | 300 kt |
-| Vent arrière | 220 kt | 220 kt | 250 kt | 250 kt | 250 kt |
-| Avant la base | 180 kt | 180 kt | 150 kt | 150 kt | 180 kt |
-| Base | 180 kt | 180 kt | 150 kt | 150 kt | 170 kt |
-| Finale | 140 kt | 150 kt | 140 kt | 135 kt | 145 kt |
-| Volets en finale | Plein, 20° | automatiques | FULL, 45° | DOWN, 35° | aucun |
-| Aérofreins en finale | 40 % | 70 % | rentrés | 100 % | rentrés |
-| Dit à la radio | « A dix » | « F seize » | « F dix-huit » | « F quatorze » | « Mirage deux mille » |
+| | A-10C | F-16C | F/A-18C | F-14 | F-15E | M-2000C |
+|---|---|---|---|---|---|---|
+| Rotation | 135 kt | 146 kt | 140 kt | 135 kt | 150 kt | 140 kt |
+| Initial | 250 kt | 300 kt | 350 kt | 300 kt | 300 kt | 300 kt |
+| Vent arrière | 220 kt | 220 kt | 250 kt | 250 kt | 250 kt | 250 kt |
+| Avant la base | 180 kt | 180 kt | 150 kt | 150 kt | 180 kt | 180 kt |
+| Base | 180 kt | 180 kt | 150 kt | 150 kt | 180 kt | 170 kt |
+| Finale | 140 kt | 150 kt | 140 kt | 135 kt | 155 kt | 145 kt |
+| Volets en finale | Plein, 20° | automatiques | FULL, 45° | DOWN, 35° | sortis, 30° | aucun |
+| Aérofreins en finale | 40 % | 70 % | rentrés | 100 % | 100 % | rentrés |
+| Dit à la radio | « A dix » | « F seize » | « F dix-huit » | « F quatorze » | « F quinze » | « Mirage deux mille » |
 
 La fiche de chaque avion dit d'où vient chaque valeur.
 Les sources sont les manuels livrés avec les modules : ceux d'Eagle Dynamics pour le F-16C et le F/A-18C, celui de Heatblur pour le F-14.
 Aucun manuel officiel n'a été trouvé pour le M-2000C : toutes ses valeurs sont à valider.
+Celui du F-15E n'est pas publié en accès libre, et le module n'était pas installé : ses valeurs viennent de deux listes de vérification de la communauté DCS, ou sont à valider.
 Les prononciations sont à valider aussi.
 
-Ces quatre avions volent la finale à une incidence, et la vitesse dépend de la masse.
+Ces cinq avions volent la finale à une incidence, et la vitesse dépend de la masse.
 L'app garde une vitesse, pour une masse écrite dans la fiche.
 Le pilote lit l'incidence dans les sources de l'exercice.
 
@@ -852,7 +854,7 @@ Le pilote lit l'incidence dans les sources de l'exercice.
   Un toucher garde les volets de décollage.
   La règle vaut aussi pour les ailiers et pour les autres avions.
   Rien ne change pour un avion sans volets, ou dont les volets bougent seuls.
-- **Rapide derrière lent, lent derrière rapide** : personne ne double dans le circuit. Celui qui est derrière attend avec un 360, quel que soit son type. Avant un break, le pilote compte aussi avec le temps qu'un avion rapide gagne en ralentissant plus tard. Les tests volent les 25 couples d'avions.
+- **Rapide derrière lent, lent derrière rapide** : personne ne double dans le circuit. Celui qui est derrière attend avec un 360, quel que soit son type. Avant un break, le pilote compte aussi avec le temps qu'un avion rapide gagne en ralentissant plus tard. Les tests volent les 36 couples d'avions.
 - **Les textes** sont communs. Un morceau entre crochets ne s'écrit que si l'avion a de quoi le faire : `[flaps:, volets sur {takeoff.flaps}]`, ou `[!flaps:…]` pour le contraire.
 - **Les mauvaises réponses** changent aussi. « Je sors les volets trop tôt » n'a pas de sens sans volets : l'option porte `for: "flaps"`, et une autre la remplace.
 - **Les sources** : un texte appuyé sur le manuel d'un autre avion devient « à valider » pour celui-ci. `aircraft`, dans `sources.json`, dit de quel avion parle une source.

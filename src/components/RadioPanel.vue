@@ -3,15 +3,16 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { closerEntry, closestIsBest, lineAt, offeredAt } from '../exercise/direction'
-import { judged, rightMessages, sentences, shownText, type Message } from '../exercise/live'
-import { choicesOf, usualIntent } from '../exercise/route'
+import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
+import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
+import { usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
-import { shuffled } from '../exercise/session'
+import { withClue } from '../exercise/clue'
+import { shuffled, type Said } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
-import { rightWords } from './titles'
+import { announcedText, rightWords } from './titles'
 
 const props = defineProps<{
   scenario: Scenario
@@ -19,6 +20,8 @@ const props = defineProps<{
   /** Where the aircraft is now: the place in the circuit depends on it. */
   flight: FlightState
   detours: readonly Detour[]
+  /** What the pilot has heard. */
+  log: readonly Said[]
   /** What the pilot has already announced. */
   intent?: string
   seed: number
@@ -47,20 +50,21 @@ const here = computed(() => lineAt(props.scenario, asked.value.line, asked.value
 const turn = computed(() => turnNow(props.scenario, props.line, props.flight, props.detours))
 /** Several, when the pilot decides here what comes next. */
 const rights = computed(() => rightMessages(props.scenario, here.value, turn.value))
-const phrases = computed(() => shuffled(sentences(props.scenario, offeredAt(props.scenario, asked.value.line, asked.value.flight)), props.seed))
+const phrases = computed(() => shuffled(shownSentences(props.scenario, offeredAt(props.scenario, asked.value.line, asked.value.flight)), props.seed))
 const lastWrong = computed(() => tried.value.at(-1))
 const wasTried = ({ text }: Message) => tried.value.some((x) => x.text === text)
 
 const soundOfLine = (intent?: string | null) => soundOf(props.scenario, lineText(props.scenario, here.value, intent, turn.value))
 const listen = (intent?: string | null) => props.player.play([soundOfLine(intent)])
-const intentText = (intent?: string | null) => choicesOf(props.line).find((x) => x.intent === intent)?.text
+const intentText = (intent?: string | null) => announcedText(props.scenario, props.line, intent)
 
-/** What the list tells about a part of the message: it may be left out, or said earlier. */
+/** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {
   const optional = ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional)
-  const all = [...(optional ? [ui.optional] : []), ...('swaps' in e && e.swaps ? [ui.swaps] : [])]
-  return all.length ? ` (${all.join(', ')})` : ''
+  return optional ? ` (${ui.optional})` : ''
 }
+/** The parts of the situation, when there are several: any order is right. */
+const free = computed(() => here.value.elements.filter((x) => x.block === 'situation').map((x) => x.role.toLowerCase()))
 
 function reveal() {
   revealed.value = true
@@ -78,9 +82,9 @@ function choose(message: Message) {
   if (aside) return void (advice.value = { text, why: useless })
   advice.value = undefined
   // Its own mistake first, then the place: the others have moved since the list appeared.
-  const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
+  const why = withClue(props.scenario, problems?.whys[0], props.log) ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return pass(false, intent, text)
-  tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, intent, closestIsBest(props.scenario, here.value)) }]
+  tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, { text, intent }) }]
   emit('missed', text)
 }
 </script>
@@ -117,6 +121,8 @@ function choose(message: Message) {
           </li>
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>
+        <p v-if="free.length > 1" class="mb-4 text-sm">{{ format(ui.anyOrder, { roles: free.join(', ') }) }}</p>
+        <p v-if="here.orders" class="mb-4 text-sm">{{ ui.orders }} <template v-for="(x, i) in here.orders" :key="x">{{ i ? ' ; ' : '' }}« {{ scenario.interpolate(x) }} »</template>.</p>
         <div class="grid gap-2">
           <button v-for="r in rights" :key="r.text" type="button" class="btn-main" @click="pass(true, r.intent, r.text)">
             {{ rights.length > 1 && intentText(r.intent) ? format(ui.sayGoodIntent, { intent: intentText(r.intent)! }) : ui.sayGood }}

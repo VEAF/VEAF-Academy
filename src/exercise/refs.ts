@@ -2,7 +2,7 @@ import { aircraft, callsigns, sources } from '../data'
 import type { Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
-import { breakBankDeg, flapsName, sentence, type Scenario } from './scenario'
+import { breakBankDeg, flapsName, sentence, type Scenario, wingmenOf } from './scenario'
 
 export interface NamedRef {
   /** What the reference is about, in words a pilot understands. */
@@ -93,26 +93,30 @@ function refsOf(s: Scenario): NamedRef[] {
     const { windKt, offRunwayDeg } = e.weather.value
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
   }
+  if (e.breakEveryS && f.initialNm) list.push({ about: `${f.name} : initial à ${f.initialNm.value} NM du seuil`, ref: f.initialNm.ref })
   if (e.arrival?.value.points?.tower) {
     list.push({ about: `Arrivée : premier appel à ${e.arrival.value.points.startNm} NM, par ${e.arrival.value.points.tower.gates.map((x) => `${x.point} (${x.by})`).join(', ')}`, ref: e.arrival.ref })
   } else if (e.arrival) {
-    const { startNm, nearNm, cruiseFt, overheadFt, descentFpm, besideM } = e.arrival.value
-    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${cruiseFt} ft au-dessus du circuit. Verticale ${overheadFt} ft au-dessus du circuit, à ${besideM} m à droite du milieu de la piste. Descente vers l'initial à ${descentFpm} ft/min`, ref: e.arrival.ref })
+    const { startNm, nearNm, aboveZoneFt, overheadFt, descentFpm, besideM } = e.arrival.value
+    list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${aboveZoneFt} ft au-dessus du plafond de la zone. Verticale ${overheadFt} ft au-dessus du circuit, à ${besideM} m à droite du milieu de la piste. Descente vers l'initial à ${descentFpm} ft/min`, ref: e.arrival.ref })
   }
   const byPoints = e.arrival?.value.points
-  if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })
+  if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus dès l'entrée dans la zone, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })
   if (e.flights) list.push({ about: `Patrouille : la taille au choix, et les règles du vol avec des ailiers`, ref: e.flights.ref })
   if (e.formationTakeoff) list.push({ about: `Patrouille : ${e.formationTakeoff.value.everyS} secondes entre deux décollages, ${e.formationTakeoff.value.gapM} m entre deux avions alignés, ${e.formationTakeoff.value.queueDeg}° au point d'attente, ${e.formationTakeoff.value.answerS} secondes entre deux réponses au run-up`, ref: e.formationTakeoff.ref })
   if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })
   if (s.texts.stationRule) list.push({ about: s.texts.stationRule.value, ref: s.texts.stationRule.ref })
   if (s.texts.noRunway) list.push({ about: s.texts.noRunway.value, ref: s.texts.noRunway.ref })
+  if (s.texts.runwayClue) list.push({ about: s.fill(s.texts.runwayClue.value, { who: '…', what: '…' }), ref: s.texts.runwayClue.ref })
   if (s.texts.closerPoint) list.push({ about: s.fill(s.texts.closerPoint.value, { point: '…' }), ref: s.texts.closerPoint.ref })
   if (s.texts.wingmen) {
     const { names, ...calls } = s.texts.wingmen
-    const said = ['break', 'lastTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
-    for (const { value, ref } of said.map((x) => calls[x])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
+    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
+    for (const { value, ref } of said.flatMap((x) => calls[x] ?? [])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
+    for (const { value, ref } of [calls.checkIn.ask, calls.checkIn.answer]) list.push({ about: `Au parking : « ${s.fill(value, { callsign: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }
+  if (e.landsFirst) list.push({ about: `Départ avec la tour : un autre avion qui se pose avant vous`, ref: e.landsFirst.ref })
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
   if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })
   if (s.texts.helicopter) for (const { value, ref } of Object.values(s.texts.helicopter)) list.push({ about: `Hélicoptère : « ${s.fill(value, { callsign: '…', from: 'au sud' })} »`, ref })
@@ -128,7 +132,7 @@ function refsOf(s: Scenario): NamedRef[] {
     if (e.runway && e.runway !== runway) continue
     list.push({ about: `${f.name} : circuit de la piste ${runway}, main ${circuit.value.side === 'right' ? 'droite' : 'gauche'}`, ref: circuit.ref })
   }
-  const flown = reachable(s)
+  const flown = [...reachable(s, false), ...(wingmenOf(e, a).length ? reachable(s, true) : [])]
   for (const step of e.steps.filter((x) => flown.includes(x.id))) {
     const texts = s.texts.steps[step.id]
     if (!texts) continue
@@ -137,9 +141,10 @@ function refsOf(s: Scenario): NamedRef[] {
     let calls = 0
     for (const line of texts.radio ?? []) {
       const intents = line.who === 'pilot' ? intentsOf(line) : []
-      const said = line.who === 'tower' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
+      const said = line.who !== 'pilot' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
       const words = said.map((x) => s.interpolate(anywhere(x))).join(' » ou « ')
-      list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
+      list.push({ about: `${({ tower: 'Tour', pilot: 'Pilote', other: 'Autre avion' })[line.who]} : « ${words} »`, ref: line.ref })
+      if (line.who === 'pilot' && line.waiting) list.push({ about: `Pilote, s'il attend : « ${line.waiting.elements.map((x) => x.text).join(', ')} »`, ref: line.waiting.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })
     }

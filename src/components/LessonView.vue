@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { soundOf } from '../audio/lines'
-import { usePlayer } from '../audio/player'
 import type { Lesson } from '../data/schema'
 import { marksOf, momentAt, places } from '../exercise/history'
 import * as engine from '../exercise/lesson'
-import { FAST_SPEEDS, type FastSpeed, type Transmission } from '../exercise/live'
+import { aircraftInCircuit } from '../exercise/holding'
+import { FAST_SPEEDS, TAXI_SPEED, taxiesHome, type FastSpeed, type Transmission } from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { hasWeather } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -18,6 +17,7 @@ import LessonCards from './LessonCards.vue'
 import LessonSpread from './LessonSpread.vue'
 import SoundBoxes from './SoundBoxes.vue'
 import { useStored } from './useStored'
+import { useVoices } from './useVoices'
 import RadioLog from './RadioLog.vue'
 import TimeBar from './TimeBar.vue'
 import { useChart } from './useChart'
@@ -39,7 +39,7 @@ const showReference = defineModel<boolean>('showReference', { required: true })
 const { lesson, scenario: s } = props
 const circuit = circuitCorners(s)
 const chart = useChart(s, () => session.value.route)
-const player = usePlayer()
+const player = useVoices(s)
 const { broken, guard } = useGuard()
 const { keys } = useSettings()
 const heading = ref<HTMLElement>()
@@ -55,6 +55,7 @@ const cardMarks = cards.map((x) => engine.markedAt(s, circuit, x.pause, x.sessio
 const parts = lesson.pauses.map(({ title }) => ({ title, lap: 1 }))
 
 const session = shallowRef(cards[props.from ?? -1]?.session ?? film[0]!.session)
+const ahead = computed(() => aircraftInCircuit(s, session.value))
 const present = computed(() => engine.placeInFilm(film, session.value))
 
 // --- The clock ---------------------------------------------------------------------------------
@@ -71,7 +72,7 @@ const advance = guard((now: number) => {
   if (moves.value) {
     const voices = player.voices.value
     // At most a quarter of a second: a tab left in the background must not jump ahead.
-    owed += Math.min((now - last) / 1000, 0.25) * engine.lessonRate(session.value, { fast: speed.value === 1 ? undefined : speed.value, voices })
+    owed += Math.min((now - last) / 1000, 0.25) * engine.lessonRate(session.value, { fast: speed.value !== 1 ? speed.value : taxiesHome(s, session.value) ? TAXI_SPEED : undefined, voices })
     ;({ session: session.value, owed } = engine.flyLessonFor(lesson, s, session.value, owed, voices))
   }
 })
@@ -105,22 +106,22 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 let hearing = 0
 /** Changes when the lesson jumps to another moment: what was on air there is heard again. */
 const jumps = ref(0)
-// After a pause, the sentence is heard again from its beginning. Without the voices, the clock does not wait for this.
-watch([() => (paused.value ? undefined : session.value.onAir), jumps], async ([said]) => {
+// One message at a time, on the two frequencies. After a pause, the sentence is heard again from its beginning. Without the voices, the clock does not wait for this.
+watch([() => (paused.value ? undefined : engine.saidNow(session.value)), jumps], async ([said]) => {
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
-  const heard = await player.autoPlay([soundOf(s, said)])
+  const heard = await player.hear(said, true)
   // Not heard: leave the time to read it.
   if (!heard) await wait(Math.max(1500 + 60 * said.text.length - (performance.now() - began), 0))
-  await wait(400)
+  await wait(said.flight ? 100 : 400)
   if (mine === hearing) session.value = engine.flyLesson(lesson, s, session.value, true)
 })
 /** Until the tower has given it, nobody knows it. */
 const weather = computed(() => hasWeather(s, session.value.log.filter((x) => x !== session.value.onAir)))
 /** Again, on demand: never over a sentence of the flight. */
 function listen(said: Transmission) {
-  if (!moves.value || !session.value.onAir) void player.play([soundOf(s, said)])
+  if (!moves.value || !engine.saidNow(session.value)) void player.hear(said)
 }
 
 // --- Going on, or elsewhere --------------------------------------------------------------------
@@ -173,7 +174,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <FlightBroken :broken="broken" @again="emit('again')" />
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
-      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked" :windsock-marked="session.explaining && pause.mark === 'windsock'"
+      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :ahead="ahead" :wing="session.wing" :circuit="circuit" :marked="marked" :windsock-marked="session.explaining && pause.mark === 'windsock'"
       :approach="chart.shown.value" :show-circuit="showReference" :weather="weather" :owed="sinceStep" lesson
     >
       <!-- On a phone, what to do next comes before all the cards. -->

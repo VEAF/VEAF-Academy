@@ -3,6 +3,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import AircraftChoice from './components/AircraftChoice.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
+import LeaveDialog from './components/LeaveDialog.vue'
 import LessonChoice from './components/LessonChoice.vue'
 import LessonView from './components/LessonView.vue'
 import LiveView from './components/LiveView.vue'
@@ -11,6 +12,7 @@ import PlaceChoice, { type Field } from './components/PlaceChoice.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import { exampleText } from './components/lessonCards'
+import { useBack } from './components/useBack'
 import { useStored } from './components/useStored'
 import { lessons } from './data'
 import type { Lesson } from './data/schema'
@@ -29,14 +31,21 @@ const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsig
 const chosen = () => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft })
 /** What the pilot asks for. */
 const from = useStored('start', ['parking', 'arrival'])
-const wantedField = useStored('field', ['free', 'controlled'])
-const exerciseOn = (x: Field) => exerciseFor(from.value, x === 'controlled')
+/** Two choices were saved once: the airfield, and a box for the controller. They still are, so everybody finds theirs again. */
+const savedField = useStored('field', ['free', 'controlled'])
+const manned = useStored('manned', ['off', 'on'])
+const wantedField = computed<Field>({
+  get: () => (savedField.value === 'free' && manned.value === 'on' ? 'manned' : savedField.value),
+  set: (x) => {
+    savedField.value = x === 'controlled' ? x : 'free'
+    manned.value = x === 'manned' ? 'on' : 'off'
+  },
+})
+const exerciseOn = (x: Field) => exerciseFor(from.value, x === 'controlled', x === 'manned')
 /** The choice is kept while it has no exercise: it comes back with the other beginning. */
 const field = computed<Field>({ get: () => (exerciseOn(wantedField.value) ? wantedField.value : 'free'), set: (x) => (wantedField.value = x) })
-const manned = useStored('manned', ['off', 'on'])
-const mannedId = computed(() => (field.value === 'free' ? exerciseFor(from.value, false, true) : undefined))
 const exercise = computed(() => {
-  const id = (manned.value === 'on' && mannedId.value) || exerciseOn(field.value)
+  const id = exerciseOn(field.value)
   if (!id) throw new Error(`No exercise: ${from.value}, ${field.value}`)
   return id
 })
@@ -56,7 +65,7 @@ const summaryOf = (id: string | undefined) => {
   const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen() })
   return s.interpolate(s.texts.summary)
 }
-const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), controlled: summaryOf(exerciseOn('controlled')) }))
+const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), manned: summaryOf(exerciseOn('manned')), controlled: summaryOf(exerciseOn('controlled')) }))
 /** The flight of a lesson that the pilot does in their turn, as an exercise. */
 const flown = shallowRef<Scenario>()
 /** The lesson seen again from a report, which waits behind it. */
@@ -113,16 +122,39 @@ function begin(next: Scenario) {
 function leave() {
   review.value = undefined
   started.value = false
+  running.value = false
 }
+/** The pilot flies, and would lose their flight. A lesson can be seen again from any moment: nothing to lose. */
+const running = ref(false)
+const asking = ref(false)
+const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
+const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
+const away = computed(() => started.value || settingsOpen.value)
+/** From a lesson seen again too: the way back to the report has its own button. */
+const toMenu = () => (started.value ? askToLeave() : void closeSettings())
+useBack(() => away.value, () => {
+  if (review.value) void backToReport()
+  else if (started.value) askToLeave()
+  else void closeSettings()
+})
 </script>
 
 <template>
   <header class="flex h-14 items-center justify-between px-3 sm:px-4">
-    <h1 class="font-bold">VEAF-Academy</h1>
-    <div class="flex gap-4 text-sm">
+    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+      <button
+        v-if="away" type="button" :aria-label="ui.toMenu" :title="ui.toMenu"
+        class="flex size-11 shrink-0 items-center justify-center gap-2 rounded-md border border-ink bg-paper font-bold hover:bg-desk sm:w-auto sm:px-3" @click="toMenu"
+      >
+        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        <span class="max-sm:hidden">{{ ui.menu }}</span>
+      </button>
+      <!-- The title does the same for the mouse. For the keyboard, the arrow is enough. -->
+      <h1 class="truncate font-bold" :class="away && 'cursor-pointer'" @click="away && toMenu()">VEAF-Academy</h1>
+    </div>
+    <div class="flex shrink-0 gap-4 text-sm">
       <button v-if="!started && !settingsOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
-      <button v-if="started" type="button" class="link" @click="leave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
@@ -133,7 +165,7 @@ function leave() {
     />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
-      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario"
+      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking" @flying="running = $event"
       @again="start" @home="leave" @lesson="openLesson"
     />
     <LessonView
@@ -142,7 +174,7 @@ function leave() {
     />
     <LiveView
       v-else-if="started" v-show="!review" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
+      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking" @flying="running = $event" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
@@ -155,11 +187,11 @@ function leave() {
         <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
         <template v-else>
           <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />
-          <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic)">
+          <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">
             <FlightChoice
-              v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips" v-model:manned="manned"
-              :live="mode === 'live'" :start="from" :has-traffic="Boolean(scenario.exercise.traffic)" :may-be-manned="Boolean(mannedId)" :has-wingmen="hasWingmen"
-              :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points && !scenario.exercise.controlled)"
+              v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips"
+              :live="mode === 'live'" :start="from" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen"
+              :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)"
             />
           </div>
           <div class="mb-5" :class="scenario.exercise.arrival && 'xl:col-span-2'">
@@ -168,9 +200,13 @@ function leave() {
           </div>
         </template>
       </div>
-      <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
+      <!-- Always in sight on a wide window, however many choices there are. -->
+      <div class="md:sticky md:-bottom-px md:-mx-8 md:border-t md:border-line md:bg-paper md:px-8 md:py-3">
+        <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
+      </div>
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>
     </section>
   </main>
+  <LeaveDialog ref="leaveDialog" v-model:open="asking" :exam="mode === 'live' && goal === 'exam' && !flown" @leave="leave" />
   <SourcesDialog ref="sourcesDialog" />
 </template>

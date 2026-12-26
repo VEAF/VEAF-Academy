@@ -31,14 +31,6 @@
         "entry-point"
       ],
       "cards": {}
-    },
-    "tour-kobuleti": {
-      "through": [
-        "arrival"
-      ],
-      "cards": {
-        "arrival:1": "entry-point"
-      }
     }
   },
   "pauses": [
@@ -61,7 +53,7 @@
       "at": "call",
       "mark": "point",
       "gist": "Vous êtes au point, et vous dites comment vous rejoignez le circuit.",
-      "doing": "Vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, le début de vent arrière.",
+      "doing": "Vous descendez à {transit} ft MSL avant la zone, et vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, le début de vent arrière.",
       "why": "Vous allez entrer dans la zone. Les autres savent maintenant où vous chercher.",
       "note": "D'autres entrées sont possibles, comme la finale ou la verticale terrain. La suite du vol est dans la leçon précédente.",
       "withWingmen": {
@@ -69,7 +61,7 @@
           "note": "À deux, vous pouvez aussi rejoindre l'initial, pour un break."
         },
         "3": {
-          "doing": "Vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, l'initial, pour un break.",
+          "doing": "Vous descendez à {transit} ft MSL avant la zone, et vous ralentissez vers {downwind.speed} kt. Vous annoncez la suite : ici, l'initial, pour un break.",
           "note": "À quatre, il faut un break. Sans break, deux avions au plus se posent ensemble."
         }
       },

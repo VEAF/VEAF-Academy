@@ -29,6 +29,8 @@ const props = defineProps<{
   /** The approach chart is shown. */
   approach: boolean
   mistakeFrom?: number
+  /** The aircraft that the pilot waits for, out of the zone. */
+  ahead?: OtherNow
   /** Where the others left their laps: real-time mode only. */
   detours?: readonly Detour[]
   wing?: readonly Wingman[]
@@ -65,7 +67,7 @@ watch(() => props.flight, () => {
 onBeforeUnmount(() => clearTimeout(later))
 
 const others = computed((): (OtherNow & { label?: string })[] => [
-  ...othersAt(props.scenario, props.flight.t, props.detours).map((x) => (x.helicopter ? x : { ...x, label: `${x.callsign} (${theirsOf(props.scenario).aircraft.name})` })),
+  ...[...othersAt(props.scenario, props.flight.t, props.detours), ...(props.ahead ? [props.ahead] : [])].map((x) => (x.helicopter ? x : { ...x, label: `${x.callsign} (${theirsOf(props.scenario).aircraft.name})` })),
   // Close to each other: only the number, and nothing at all beside the leader.
   ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, label: x.phase === 'formation' ? '' : String(x.n) })),
 ])
@@ -89,6 +91,7 @@ const watchesExit = computed(() => props.wing?.some((x) => x.pair && x.phase !==
         <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
         <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
           {{ scenario.interpolate(scenario.airfield.visualRoutes ? ui.vac.from : ui.vac.pointsFrom) }}
+          <template v-if="scenario.chart.initials.length && !scenario.airfield.visualRoutes">{{ ui.vac.initials }}</template>
         </p>
         <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="lesson" />
       </slot>

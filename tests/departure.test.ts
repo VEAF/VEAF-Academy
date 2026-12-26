@@ -5,7 +5,7 @@ import { compose, labels, lineNow, lineOver, readyToTalk, rightMessage, sentence
 import { cardNow, cardOfStep } from '../src/exercise/lesson'
 import { callsignOf, everyFlight, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
-import { blocker } from '../src/exercise/spacing'
+import { blocker, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { legNow } from '../src/exercise/turn'
 import { everyWingCall, isGathered, wingCallsign, type Wingman } from '../src/exercise/wingmen'
@@ -86,7 +86,7 @@ describe('a flight that takes off', () => {
       `Kobuleti, Archer, aligné ${runway}, on décolle.`,
       `${last}, airborne.`,
       `Kobuleti, Archer, airborne, on rappelle ${points ? `au point de sortie ${point}` : `en sortie de zone ${by}`}.`,
-      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, sortie de zone` : `sortie de zone ${by}`}, on quitte la fréquence.`,
+      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, on quitte la zone et la fréquence` : `on quitte la zone ${by}, on quitte la fréquence`}, au revoir.`,
     ])
   })
 
@@ -151,7 +151,9 @@ describe('a flight that takes off', () => {
     const s = flight('07')
     const line = raw(s, 'lead-run-up')
     expect(compose(s, line, ['run up']).problems).toBeUndefined()
-    for (const extra of ['Archer', 'green', 'aligné 07', 'on décolle']) expect(compose(s, line, [extra, 'run up']).problems?.whys, extra).toHaveLength(1)
+    for (const extra of ['Archer', 'green', 'aligné 25', 'on décolle']) expect(compose(s, line, [extra, 'run up']).problems?.whys, extra).toHaveLength(1)
+    // True, and useless.
+    expect(compose(s, line, ['aligné 07', 'run up']).problems).toBeUndefined()
   })
 
   it('has no run-up for an aircraft that is not a jet, and nobody waits for one', () => {
@@ -161,7 +163,7 @@ describe('a flight that takes off', () => {
     expect(ids(s, end)).not.toContain('lead-run-up')
     expect(end.faults).toEqual([])
     expect(end.log.filter((x) => x.flight).map((x) => x.text)).toEqual(['4, aligné.', '4, airborne.'])
-    expect(everyWingCall(s)).toEqual(['4, aligné.', '4, airborne.'])
+    expect(everyWingCall(s).map((x) => x.text)).toEqual(['Archer 2.', 'Archer 3.', 'Archer 4.', '4, aligné.', '4, airborne.'])
   })
 
   it('explains why « airborne » is too early before that signal, and « piste dégagée » wrong', () => {
@@ -237,8 +239,10 @@ describe('a flight that takes off, and the others', () => {
         known = x.detours.length
         if (!all(x).some((a) => onRunway(s, a))) return
         for (const o of othersAt(s, x.flight.t, x.detours)) {
-          expect(onRunway(s, o.flight)).toBe(false)
-          for (const a of all(x)) if (onRunway(s, a)) expect(apart(a, o.flight)).toBeGreaterThan(1500)
+          // They line up behind an aircraft that has passed, and nobody rolls while it is on the runway.
+          const passed = hasPassed(s, o.flight) && all(x).every((a) => inCircuit(s, a).along < inCircuit(s, o.flight).along)
+          if (!passed || all(x).some((a) => a.speedKt > 40)) expect(onRunway(s, o.flight)).toBe(false)
+          for (const a of all(x)) if (onRunway(s, a)) expect(apart(a, o.flight)).toBeGreaterThan(passed ? 500 : 1500)
         }
       })
       expect(end.faults).toEqual([])

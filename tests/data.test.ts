@@ -5,7 +5,7 @@ import { everyFlight, loadScenario, type Scenario } from '../src/exercise/scenar
 import { allRefs } from '../src/exercise/refs'
 
 /** The place in the circuit has its own values, known when it is said. */
-const allTexts = (s: Scenario) => s.fill(JSON.stringify(s.texts), { number: '2', ahead: 'Ninja', other: 'Bengal', where: 'en base', otherRunway: '25', leg: 'base', said: 'Négatif.', labels: '« négatif »', label: 'négatif', before: 'Bengal', turn: '', from: '', by: '', point: '', minutes: '', last: '4', numbers: '3, 4' })
+const allTexts = (s: Scenario) => s.fill(JSON.stringify(s.texts), { number: '2', ahead: 'Ninja', other: 'Bengal', where: 'en base', otherRunway: '25', leg: 'base', said: 'Négatif.', labels: '« négatif »', label: 'négatif', before: 'Bengal', turn: '', from: '', by: '', point: '', minutes: '', last: '4', numbers: '3, 4', who: 'Bengal', what: 'finale 25' })
 
 describe('data files', () => {
   it('have the expected shape', () => {
@@ -40,7 +40,7 @@ describe.each(Object.keys(exercises))('exercise %s', (id) => {
       expect(Object.keys(texts.options).sort()).toEqual(step.options.map((o) => o.id).sort())
       expect(Boolean(texts.radio), step.id).toBe(Boolean(step.radioAt))
       // Nothing to say there, or only when another aircraft has the place.
-      const usual = texts.radio?.some((x) => x.who === 'tower' || !x.optional)
+      const usual = texts.radio?.some((x) => x.who !== 'pilot' || !x.optional)
       if (!texts.radio) expect(texts.silence, step.id).toBeDefined()
       if (usual) expect(texts.silence, step.id).toBeUndefined()
     }

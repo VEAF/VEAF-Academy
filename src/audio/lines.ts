@@ -1,15 +1,18 @@
-import { callsigns } from '../data'
+import { aircraft, callsigns } from '../data'
 import { reachable } from '../exercise/route'
-import type { RadioLine } from '../data/schema'
-import { labels, rightMessages } from '../exercise/live'
+import type { PilotLine, RadioLine } from '../data/schema'
+import { alsoRight, labels, rightMessages } from '../exercise/live'
+import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { everywhere } from '../exercise/direction'
 import { everyBriefing } from '../exercise/lesson'
-import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
+import { callsignOf, isDeparting, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
+import { everyKeptPlace } from '../exercise/spacing'
 import { everyWingCall } from '../exercise/wingmen'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
 import { turnText, withTurn } from '../exercise/turn'
+import takeGroups from './takes.json'
 
 export interface SpokenLine {
   /** `other`: the pilot of another aircraft. */
@@ -51,18 +54,20 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. With « enne », or « QNH » as it is, the voice often says « ande » or « éne ». */
-const SAID_EVERYWHERE = { QNH: 'cu èn hache' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque' }
+
+const typesSpoken = Object.fromEntries(Object.values(aircraft).flatMap(({ radioName }) => (radioName ? [[radioName.value.short, radioName.value.spoken]] : [])))
 
 /** The words of a role, written for the voice. */
 function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
   const { callsign } = s.exercise
   const { station, stationSpoken = station } = s.airfield
-  const type = s.aircraft.radioName?.value
   // What the voice would read badly: names first, then the words of this exercise.
   const said = Object.entries({
     ...(callsign !== 'chosen' && { [callsign.value.short]: callsign.value.spoken }),
-    ...(type && { [type.short]: type.spoken }),
+    // Any type: the one of the pilot, and the one that they see.
+    ...typesSpoken,
     [station]: stationSpoken,
     ...SAID_EVERYWHERE,
     ...s.exercise.spoken,
@@ -106,7 +111,7 @@ export const soundOfLabels = (s: Scenario, labels: string[]): Sound => ({ parts:
 
 /** The words on screen. `intent`: what the pilot announces, for a message that lets them choose. `null`: nothing. `turn`: their place. */
 export const lineText = (s: Scenario, line: RadioLine, intent?: string | null, turn?: string): Pick<SpokenLine, 'who' | 'text'> =>
-  ({ who: line.who, text: withTurn(s.interpolate(line.who === 'tower' ? line.text : sentence(line, intent)), turn) })
+  ({ who: line.who, text: withTurn(s.interpolate(line.who === 'pilot' ? sentence(line, intent) : line.text), turn) })
 
 /** What the pilot answers to the others, and what they say about their mistakes. */
 function slipSounds(s: Scenario): Sound[] {
@@ -117,7 +122,15 @@ function slipSounds(s: Scenario): Sound[] {
     // The rest of the sentence is a call like the others.
     afterwards.correct(s, `${other}.`),
   ]
-  return [...replySentences(s).map(({ text }) => soundOf(s, { who: 'pilot', text })), soundOfLabels(s, replyLabels(s)), ...said.map((text) => soundOf(s, { who: 'other', text }))]
+  const answers = [false, ...(s.wingmen ? [true] : [])]
+  return [...answers.flatMap((alone) => replySentences(s, undefined, alone)).map(({ text }) => soundOf(s, { who: 'pilot', text })), ...answers.map((alone) => soundOfLabels(s, replyLabels(s, undefined, alone))), ...said.map((text) => soundOf(s, { who: 'other', text }))]
+}
+
+/** To say that the pilot waits, for every leg. */
+function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
+  if (!waiting) return []
+  const mine = { ...line, waiting }
+  return [...waitLegs.map((leg) => soundOf(s, { who: 'pilot', text: waitSentence(s, mine, leg).text })), soundOfLabels(s, waitLabels(s, mine))]
 }
 
 /** Everything that is heard: right sentences, wrong ones, and labels. Each callsign that may be chosen is there. */
@@ -125,22 +138,25 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
   const sounds: Sound[] = [
     ...slipSounds(s),
     ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
-    ...everyWingCall(s).map((text) => soundOf(s, { who: 'other', text })),
+    ...everyWingCall(s).map((x) => soundOf(s, x)),
+    ...(isDeparting(s) ? [soundOf(s, { who: 'pilot', text: s.texts.wingmen!.checkIn.ask.value })] : []),
     ...everyBriefing(s).map((text) => soundOf(s, { who: 'pilot', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
+    ...everyKeptPlace(s).map((text) => soundOf(s, { who: 'other', text })),
     ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => reachable(s).map((id) => x.steps[id]!)).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(s, x) : [x])).flatMap((line) =>
-        line.who === 'tower'
+        line.who !== 'pilot'
           ? [soundOf(s, lineText(s, line))]
           : [
-              ...rightMessages(s, line).map(({ text }) => soundOf(s, { who: 'pilot', text })),
+              ...[...rightMessages(s, line), ...alsoRight(s, line)].map(({ text }) => soundOf(s, { who: 'pilot', text })),
               ...line.wrong.map((w) => soundOf(s, { who: 'pilot', text: s.interpolate(w.text) })),
               soundOfLabels(s, labels(s, line)),
+              ...waitSounds(s, line),
             ],
       ),
     ),
   ]
-  const { callsign, traffic, flights } = s.exercise
+  const { callsign, traffic, flights, landsFirst } = s.exercise
   const tower = Object.values(s.texts.steps).some((step) => step.radio?.some((x) => x.who === 'tower'))
   return [
     ...everyWindOf(s).flatMap((x) => (['tower', 'pilot'] as const).flatMap((who) => cut(s, who, windText(x)))),
@@ -148,9 +164,9 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     // The pilot is alone, leads a flight, or names another aircraft.
     ...(callsign === 'chosen' ? planeNames.flatMap((x) => [x.short, ...(flights ? [memberOf(x.short, 1)] : [])]).map((x) => callsignPart('pilot', x)) : []),
     ...(callsign === 'chosen' && tower ? planeNames.map((x) => callsignPart('tower', x.short)) : []),
-    ...(traffic ? names.map((x) => callsignPart('other', x.short)) : []),
+    ...(traffic || landsFirst ? names.map((x) => callsignPart('other', x.short)) : []),
     // The wingmen of any flight.
-    ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [2, 3, 4].map((n) => callsignPart('other', memberOf(x.short, n)))) : []),
+    ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [2, 3, 4].flatMap((n) => (tower ? (['other', 'tower'] as const) : (['other'] as const)).map((who) => callsignPart(who, memberOf(x.short, n))))) : []),
     // Only the number 2: there is one other aircraft.
     ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [...cut(s, who, turnText(s, 2, callsignOf().short)), ...cut(s, who, turnText(s, 2))]) : []),
   ]
@@ -172,3 +188,11 @@ export function soundName(line: SpokenLine): string {
 }
 
 export const soundFile = (line: SpokenLine, effect: boolean) => `${soundName(line)}-${effect ? 'radio' : 'clean'}.mp3`
+
+/** Which take of the voice each file is, when it is not the first one. */
+const takes: Record<string, number> = Object.assign({}, ...takeGroups.map((x) => x.takes))
+/** Where the browser finds it. Another take has another address: a browser that keeps the old one asks for the new one. */
+export function soundAddress(line: SpokenLine, effect: boolean): string {
+  const take = takes[soundName(line)]
+  return `${soundFile(line, effect)}${take ? `?take=${take}` : ''}`
+}

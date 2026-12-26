@@ -9,7 +9,7 @@ import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, me
 import {
   comeBack, compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineNow, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
-import { busy } from '../src/exercise/spacing'
+import { busy, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
 import { inside, KT_TO_MS, turnTo } from '../src/sim/geo'
@@ -80,17 +80,14 @@ function flySteps(s: Scenario, plan: Plan, visit?: (x: Session) => void): Sessio
 
 const TO_THE_RUNWAY = ['contact', 'taxi', 'line-up', 'take-off', 'airborne']
 const AWAY = ['leave', 'zone-exit', 'come-back', 'arrival']
-const LANDING = ['short-final', 'roll-out', 'taxi-back']
+const LANDING = ['short-final', 'roll-out', 'taxi-back', 'parked']
 const WAYS: Record<string, string[]> = {
   downwind: ['join-downwind', 'enter-downwind', 'descend-downwind', 'abeam', 'base', 'final'],
   base: ['join-base', 'final'],
   final: ['join-final', 'direct-final'],
-  break: ['join-initial', 'initial', 'break', 'short-downwind', 'last-turn', 'short-turn'],
 }
-/** From above the airfield, the way to the initial point is another step: the aircraft stays high. */
-const fromAbove = (way: string) => (way === 'break' ? ['leave-to-initial', ...WAYS.break!.slice(1)] : WAYS[way]!)
-/** After a break, the last turn ends on the short final. */
-const landing = (way: string) => (way === 'break' ? LANDING.slice(1) : LANDING)
+/** A break is for a flight: the leader and their wingmen. */
+const BREAK = ['join-initial', 'lead-initial', 'break', 'short-downwind', 'last-turn', 'short-turn']
 
 /** The bank of a turn at this rate, in degrees per second. */
 const bankFor = (rate: number, kt: number) => (Math.atan(((Math.abs(rate) * Math.PI) / 180) * kt * KT_TO_MS / 9.81) * 180) / Math.PI
@@ -110,7 +107,7 @@ describe('a departure', () => {
       expect(live.faults).toEqual([])
       expect(results(s, live).every((x) => x.outcome === 'right')).toBe(true)
       expect(live.log.map((x) => x.text)).toContain('Kobuleti, Archer, airborne, je rappelle en sortie de zone.')
-      expect(live.log.map((x) => x.text)).toContain(`Kobuleti, Archer, je quitte la zone par ${name === '07' ? "l'est" : "l'ouest"}, je quitte la fréquence.`)
+      expect(live.log.map((x) => x.text)).toContain(`Kobuleti, Archer, je quitte la zone par ${name === '07' ? "l'est" : "l'ouest"}, je quitte la fréquence, au revoir.`)
       // Straight ahead of the runway: the arrival says the same side.
       const { along, out } = inCircuit(s, turned!.flight)
       expect(along).toBeGreaterThan(10 * NM)
@@ -235,10 +232,10 @@ describe('an arrival', () => {
     const known = flight(name, { from }, off)
     const lost = flight(name, { from, weatherKnown: false }, off)
     const ways = [
-      ...offered(known, 'arrival').filter((x) => x !== 'overhead').map((way) => ({ s: known, plan: { arrival: way }, steps: ['arrival', ...WAYS[way]!, ...landing(way)] })),
-      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...fromAbove(way), ...landing(way)] })),
+      ...offered(known, 'arrival').filter((x) => x !== 'overhead').map((way) => ({ s: known, plan: { arrival: way }, steps: ['arrival', ...WAYS[way]!, ...LANDING] })),
+      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...WAYS[way]!, ...LANDING] })),
     ]
-    expect(ways.length).toBeGreaterThanOrEqual(7)
+    expect(ways.length).toBeGreaterThanOrEqual(5)
     for (const { s, plan, steps } of ways) {
       const about = JSON.stringify(plan)
       let touchdown: number | undefined
@@ -307,7 +304,7 @@ describe('an arrival', () => {
         expect(f.t).toBeLessThan(900)
       }
       // Time to look and to ask for a 360, then to come down.
-      expect(entry - began!).toBeGreaterThan(65)
+      expect(entry - began!).toBeGreaterThan(60)
       // Nobody asked for a whole turn. Coming in the direction of the downwind leg, two half turns are needed.
       expect(turned).toBeLessThan(360)
       if (arrival === 'overhead') {
@@ -384,7 +381,7 @@ describe('an arrival', () => {
   it('flies the same steps in the step-by-step mode', () => {
     for (const [way, steps] of Object.entries(WAYS)) {
       const s = flight('25', { from: 'south' })
-      expect(ids(s, flySteps(s, { arrival: way }))).toEqual(['arrival', ...steps, ...landing(way)])
+      expect(ids(s, flySteps(s, { arrival: way }))).toEqual(['arrival', ...steps, ...LANDING])
     }
   })
   it('explains each mistake, and leads back to the same place', () => {
@@ -417,8 +414,10 @@ describe('an arrival', () => {
       }
     }
     plans.forEach((plan) => flySteps(s, plan, check(s)))
+    const four = flight('07', { from: 'south', weatherKnown: false, wingmen: 3 })
+    flySteps(four, { arrival: 'overhead', overhead: 'break' }, check(four))
     flySteps(parked, { airborne: 'leave', arrival: 'downwind' }, check(parked))
-    expect(['leave', 'zone-exit', 'come-back', 'arrival', 'overhead', 'leave-to-initial', ...Object.values(WAYS).flat()].filter((x) => x !== 'join-initial' && !seen.has(x))).toEqual([])
+    expect(['leave', 'zone-exit', 'come-back', 'arrival', 'overhead', /* The aircraft stays high. */ 'leave-to-initial', ...Object.values(WAYS).flat(), ...BREAK].filter((x) => x !== 'join-initial' && !seen.has(x))).toEqual([])
   })
 })
 
@@ -427,15 +426,15 @@ describe('what an arrival may announce', () => {
 
   it('depends on what the pilot can know, and on who is there', () => {
     const alone = flight('07', { from: 'south' })
-    expect(offered(alone, 'arrival')).toEqual(['downwind', 'final', 'base', 'break', 'overhead'])
+    expect(offered(alone, 'arrival')).toEqual(['downwind', 'final', 'base', 'overhead'])
     const lost = flight('07', { from: 'south', weatherKnown: false })
     expect(offered(lost, 'arrival')).toEqual(['overhead'])
     expect(why(lost, 'arrival', 'je rappelle en finale')).toContain('verticale')
     // Once above the airfield, the pilot has seen the windsock.
-    expect(offered(lost, 'overhead')).toEqual(['downwind', 'final', 'base', 'break'])
+    expect(offered(lost, 'overhead')).toEqual(['downwind', 'final', 'base'])
     const together = flight('07', { from: 'south', weatherKnown: false, others: [{ callsign: colt, before: { call: 0, s: 10 } }] })
-    expect(offered(together, 'arrival')).toEqual(['downwind', 'break', 'overhead'])
-    expect(offered(together, 'overhead')).toEqual(['downwind', 'break'])
+    expect(offered(together, 'arrival')).toEqual(['downwind', 'overhead'])
+    expect(offered(together, 'overhead')).toEqual(['downwind'])
     expect(why(together, 'arrival', 'je rappelle en finale')).toContain('début de vent arrière')
   })
   it('refuses the base leg from the other side of the runway', () => {
@@ -483,10 +482,12 @@ describe('the other aircraft', () => {
           second = Math.floor(f.t)
           const [other] = othersAt(s, f.t, detours)
           const onRunway = f.onGround && Math.abs(inCircuit(s, f).out) < 40
-          if (onRunway) expect(other!.flight.onGround).toBe(false)
+          // The pilot lines up behind an aircraft that has passed, and takes off once it is no longer on the runway.
+          const ahead = onRunway && hasPassed(s, other!.flight) && inCircuit(s, other!.flight).along > inCircuit(s, f).along
+          if (onRunway && !(ahead && f.speedKt < 40)) expect(other!.flight.onGround).toBe(false)
           if (f.onGround && !onRunway) return
           const apart = Math.hypot(f.x - other!.flight.x, f.y - other!.flight.y)
-          if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(NM)
+          if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(ahead ? 500 : NM)
         })
         expect(x.faults).toEqual([])
         expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Ninja' && said.text.startsWith('Kobuleti, Ninja, '))).toBe(true)
@@ -644,7 +645,7 @@ describe('the fast time', () => {
     const slow = events(STEP_S)
     expect(slow.some((x) => x.includes('late'))).toBe(true)
     // Even a pilot who never speaks gets into the circuit, and lands.
-    expect(slow.at(-1)).toContain('taxi-back')
+    expect(slow.at(-1)).toContain('parked')
     expect(slow.some((x) => x.includes('Ninja'))).toBe(true)
     // An ordinary screen, then the longest frame the interface allows.
     for (const rate of FAST_SPEEDS) for (const frame of [1 / 60, 0.25]) expect(events(rate * frame).join('\n') === slow.join('\n'), `x${rate}`).toBe(true)

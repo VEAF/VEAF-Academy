@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { boxOf, fitting } from '../src/components/labels'
+import { boxOf, firstFitting, fitting } from '../src/components/labels'
 import { WINDSOCK_PX, windsockAt } from '../src/components/shapes'
 import { airfields } from '../src/data'
 import { approachChart } from '../src/exercise/chart'
-import { loadScenario } from '../src/exercise/scenario'
+import { loadScenario, type Flight } from '../src/exercise/scenario'
 import { chartChoice, showsChart } from '../src/settings/settings'
 import { norm360, onAxis, type Point } from '../src/sim/geo'
 
@@ -38,6 +38,19 @@ describe('the approach chart', () => {
     const { chart } = loadScenario('tour-de-piste')
     expect(chart!.points.map((x) => x.name)).toEqual(['OQIZO', 'UMZEL', 'ZINDE'])
     expect([chart!.initials, chart!.entries, chart!.exits]).toEqual([[], [], []])
+  })
+  it('has both initial points of a flight that comes for a break, in line with the runway, where the data give only their distance', () => {
+    const arrival: Flight = { start: 'arrival', from: 'south', weatherKnown: true, others: [] }
+    const s = loadScenario('tour-de-piste', undefined, { ...arrival, wingmen: 3 })
+    expect(s.chart!.initials.map((x) => x.name).toSorted()).toEqual(['Initial 07', 'Initial 25'])
+    for (const p of s.chart!.initials) {
+      const { along, right } = onAxis(s.world.runway, p)
+      expect(Math.max(-along, along - s.runwayLengthM) / NM).toBeCloseTo(4, 2)
+      expect(Math.abs(right)).toBeLessThan(20)
+      if (p.runway === s.runway) expect(-along).toBeCloseTo(s.initialM, 0)
+    }
+    expect(loadScenario('tour-de-piste', undefined, arrival).chart!.initials).toEqual([])
+    expect(loadScenario('tour-de-piste', undefined, { ...arrival, start: 'parking', wingmen: 3 }).chart!.initials).toEqual([])
   })
   it('follows the flight until the pilot chooses, and follows it again when they agree with it', () => {
     expect([showsChart('auto', true), showsChart('auto', false), showsChart('shown', false), showsChart('hidden', true)]).toEqual([true, false, true, false])
@@ -76,5 +89,13 @@ describe('the names on the chart', () => {
     const names = [{ text: 'Ozurgeti', x: 100, y: 100 }, { text: 'Laituri', x: 110, y: 104 }, { text: 'Poti', x: 2, y: 50 }, { text: 'Ureki', x: 200, y: 100 }]
     expect(fitting(names, size).map((x) => x.text)).toEqual(['Ozurgeti', 'Ureki'])
     expect(fitting(names, size, [boxOf(names[0]!)]).map((x) => x.text)).toEqual(['Ureki'])
+  })
+  it('go to the first of their places that is free, and are left out without one', () => {
+    const size = { width: 300, height: 200 }
+    const before = [{ text: 'UMZEL', x: 100, y: 100 }]
+    const places = [104, 60, 150].map((y) => ({ text: 'Initial 07', x: 100, y }))
+    expect(firstFitting(places, before, size)).toBe(places[1])
+    expect(firstFitting(places, before, size, [boxOf(places[1]!)])).toBe(places[2])
+    expect(firstFitting(places.slice(0, 1), before, size)).toBeUndefined()
   })
 })

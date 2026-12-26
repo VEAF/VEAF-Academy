@@ -6,9 +6,9 @@
   "airfield": "kobuleti",
   "runway": "07",
   "station": {
-    "value": "Kobuleti Tour",
+    "value": "Kobuleti",
     "ref": {
-      "toValidate": "Un contrôleur est parfois en service à Kobuleti. Il répond « Kobuleti Tour » : phrase demandée par la VEAF, sans document publié."
+      "toValidate": "Un contrôleur est parfois en service à Kobuleti. On l'appelle « Kobuleti », sans « Tour » : règle donnée par la VEAF, sans document publié."
     }
   },
   "spoken": {
@@ -38,16 +38,16 @@
   "arrival": {
     "value": {
       "step": "arrival",
-      "startNm": 13,
+      "startNm": 16,
       "nearNm": 8,
       "farNm": 13,
-      "cruiseFt": 2000,
+      "aboveZoneFt": 2000,
       "overheadFt": 2000,
       "noWeather": 0,
       "descentFpm": 2500,
       "besideM": 500,
       "points": {
-        "startNm": 13,
+        "startNm": 16,
         "overZoneFt": 500,
         "instead": {},
         "tower": {
@@ -96,14 +96,21 @@
           "wait": {
             "share": 0.3,
             "instead": {
-              "to-point": "to-point-wait"
+              "to-point": "to-point-wait",
+              "lead-to-point": "lead-to-point-wait"
+            }
+          },
+          "taken": {
+            "share": 0.25,
+            "instead": {
+              "tower-initial": "tower-initial-taken"
             }
           }
         }
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Kobuleti. Chaque point mène à la piste que donne la carte VAC. Le contrôleur fait entrer en vent arrière : pas de break avec lui pour l'instant. Le circuit de Kobuleti est au sud : pour un point au nord, il donne un circuit de l'autre côté, pour que l'avion ne coupe pas l'axe de la piste."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Kobuleti. Chaque point mène à la piste que donne la carte VAC. Un avion seul entre en vent arrière ; une patrouille passe par l'initial de la carte VAC, pour un break. Le circuit de Kobuleti est au sud : pour un point au nord, il donne un circuit de l'autre côté, pour que l'avion ne coupe pas l'axe de la piste."
     }
   },
   "steps": {
@@ -115,7 +122,7 @@
             "afterS": 45
           },
           "ref": {
-            "toValidate": "Délai choisi pour l'exercice : 45 secondes pour annoncer votre arrivée."
+            "toValidate": "Délai choisi pour l'exercice : 45 secondes pour appeler le contrôleur."
           }
         },
         {
@@ -124,15 +131,6 @@
           },
           "ref": {
             "toValidate": "Délai choisi pour l'exercice : 45 secondes pour dire d'où vous arrivez, après la réponse de la tour."
-          }
-        },
-        {
-          "closes": {
-            "afterS": 20
-          },
-          "repeats": true,
-          "ref": {
-            "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres."
           }
         },
         {

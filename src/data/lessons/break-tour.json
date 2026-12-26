@@ -1,0 +1,242 @@
+{
+  "id": "break-tour",
+  "order": 11,
+  "group": "flight",
+  "exercise": "tour-de-piste",
+  "title": "Le break avec la tour",
+  "summary": "À {airfield}, vous menez quatre {aircraft}. La tour vous autorise à faire le break, puis à atterrir.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "north",
+    "wingmen": 3,
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "announces": {
+    "lead-arrival": "point:break"
+  },
+  "reviews": {
+    "tour-de-piste": {
+      "through": [
+        "lead-arrival"
+      ],
+      "cards": {
+        "tower-circuit-again": "tower-break",
+        "lead-to-point-wait": "lead-to-point",
+        "lead-wait-over-point": "lead-to-point",
+        "tower-taken-call": "tower-initial-call"
+      }
+    },
+    "tour-kobuleti": {
+      "here": true,
+      "through": [
+        "lead-arrival"
+      ],
+      "cards": {
+        "lead-arrival:1": "lead-arrival:1",
+        "lead-arrival:2": "lead-arrival:2",
+        "lead-arrival:3": "lead-arrival:3",
+        "tower-circuit-again": "tower-break",
+        "lead-to-point-wait": "lead-to-point",
+        "lead-wait-over-point": "lead-to-point",
+        "tower-taken-call": "tower-initial-call",
+        "lead-to-point": "lead-to-point",
+        "tower-initial": "tower-initial",
+        "tower-initial-call": "tower-initial-call",
+        "tower-break": "tower-break",
+        "tower-short-downwind": "tower-short-downwind",
+        "tower-last-turn": "tower-last-turn",
+        "tower-out": "tower-out",
+        "tower-runway-clear": "tower-runway-clear",
+        "taxi-back": "taxi-back"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Appeler avant la zone",
+      "step": "lead-arrival",
+      "at": "call",
+      "mark": "aircraft",
+      "close": true,
+      "gist": "Le leader appelle la tour pour toute la patrouille.",
+      "doing": "Vous appelez tôt, bien avant la zone. Vous dites bonjour, et vous attendez la réponse.",
+      "why": "Il faut l'accord de la tour pour entrer. « {callsign} » désigne ici la patrouille entière.",
+      "inExercise": {
+        "tour-kobuleti": {
+          "note": "Si personne ne vous répond, faites une seconde annonce, à tous : dites votre position et votre point d'entrée."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le leader parle pour tous : règle de la VEAF."
+      }
+    },
+    {
+      "title": "Demander un break",
+      "step": "lead-arrival",
+      "at": "call",
+      "message": 2,
+      "mark": "aircraft",
+      "gist": "Vous dites combien vous êtes, et que vous voulez un break.",
+      "doing": "Vous donnez le nombre d'avions, votre direction et votre altitude. Vous finissez par « pour un break par {gate} ».",
+      "why": "La tour prépare ainsi l'arrivée. À quatre, il faut un break : deux avions au plus se posent ensemble.",
+      "note": "La distance en minutes est facultative.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase validée par la VEAF."
+      }
+    },
+    {
+      "title": "Collationner",
+      "step": "lead-arrival",
+      "at": "call",
+      "message": 3,
+      "mark": "point",
+      "gist": "Vous répétez la piste, le QNH et le point de rappel.",
+      "doing": "Vous répétez ces trois informations, avec « on » pour la patrouille. Vous continuez vers {gate}.",
+      "why": "Vous n'avez pas encore le droit d'entrer. La tour vous a seulement demandé de la rappeler au point.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34 et 149."
+      }
+    },
+    {
+      "title": "Au point",
+      "step": "lead-to-point",
+      "at": "call",
+      "mark": "point",
+      "gist": "Vous rappelez la tour environ une minute avant le point.",
+      "doing": "Vous descendez à {transit} ft MSL avant la zone, vous gardez {arrival.speed} kt, et vous dites le nom du point. La tour vous donne la piste et le côté du break, et vous les répétez.",
+      "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, la patrouille attend devant.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF. Le moment de l'appel est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Rejoindre l'axe",
+      "step": "tower-initial",
+      "at": "atPoint",
+      "mark": "initial",
+      "gist": "Vous rejoignez l'axe de la piste, loin du seuil.",
+      "doing": "Vous entrez dans la zone à {initial} ft MSL, à {arrival.speed} kt. Vous gardez le train[flaps: et les volets] rentré[flaps:s].",
+      "why": "L'initial est dans l'axe, à {initialNm} NM du seuil. Cette distance vous laisse le temps de parler avec la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Les 4 NM sont une décision de la VEAF."
+      }
+    },
+    {
+      "title": "Initial",
+      "step": "tower-initial-call",
+      "at": "call",
+      "mark": "initial",
+      "close": true,
+      "gist": "Vous appelez la tour dès que vous êtes à l'initial.",
+      "doing": "Vos ailiers sont en échelon à {otherSide}, du côté opposé au break. Vous appelez sans attendre.",
+      "why": "Vous n'êtes pas encore autorisé à faire le break. La tour doit avoir le temps de vous répondre.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF."
+      }
+    },
+    {
+      "title": "Autorisé break",
+      "step": "tower-initial-call",
+      "at": "call",
+      "message": 2,
+      "mark": "threshold",
+      "gist": "Vous répétez le côté du break, puis vous attendez le seuil.",
+      "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites le côté du break et l'endroit où vous rappelez, puis vous gardez l'axe, l'altitude et la vitesse jusqu'au seuil.",
+      "why": "Il faut cette autorisation pour virer. Sans elle, la tour vous envoie faire un circuit blanc.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. « Autorisé break » et le circuit blanc sans autorisation sont des choix de la VEAF. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Break",
+      "step": "tower-break",
+      "at": "call",
+      "mark": "threshold",
+      "gist": "Au-dessus du seuil, vous virez serré.",
+      "doing": "Vous virez à {side}, en palier, et vous annoncez votre break sur la fréquence de la tour. Chaque ailier fait pareil, {breakEvery} secondes après l'avion précédent.",
+      "why": "À partir d'ici, chacun parle pour lui. La tour écoute, et ne répond pas.",
+      "note": "Circuit blanc : un tour sans break, à {initial} ft MSL, au-dessus du circuit. La patrouille groupée suit le vent traversier, tout le vent arrière, puis revient à l'initial.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Décisions de la VEAF. « Circuit blanc » : deux documents de simulation de la 3rd Wing pour la manœuvre, décision de la VEAF pour le trajet."
+      }
+    },
+    {
+      "title": "Vent arrière, en silence",
+      "step": "tower-short-downwind",
+      "at": "now",
+      "mark": "aircraft",
+      "gist": "Vous ralentissez, et vous ne dites rien.",
+      "doing": "Vous descendez à {patternFull} et vous ralentissez vers {approach.speed} kt. Vous sortez le train[flaps:, puis les volets sur {approach.flaps}].",
+      "why": "Après un break, on n'annonce pas le vent arrière. La tour vous attend au dernier virage.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Silence et valeurs donnés par la VEAF."
+      }
+    },
+    {
+      "title": "Dernier virage",
+      "step": "tower-last-turn",
+      "at": "call",
+      "mark": "behind",
+      "gist": "Vous rappelez la tour au début du dernier virage.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side} jusqu'à l'axe, en descendant. Vous appelez en même temps, pour votre avion seul : « {self} ».",
+      "why": "Vous n'êtes pas encore autorisé à atterrir. La tour doit avoir le temps de vous répondre.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8, étendu par la VEAF au dernier virage après un break."
+      }
+    },
+    {
+      "title": "Autorisé atterrissage",
+      "step": "tower-last-turn",
+      "at": "call",
+      "message": 2,
+      "mark": "threshold",
+      "gist": "Une seule autorisation vaut pour toute la patrouille.",
+      "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites la piste, « on atterrit », puis « {callsign} », le nom de la patrouille.",
+      "why": "Vos ailiers attendent la fin de cet échange. Puis chacun annonce son dernier virage, et la tour ne leur répond pas.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Une seule autorisation pour tous : décision de la VEAF. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Sorti",
+      "step": "tower-out",
+      "at": "call",
+      "mark": "lastExit",
+      "gist": "Vous le dites à vos ailiers, pas à la tour.",
+      "doing": "Vous freinez tard[flaps: en rentrant les volets], vous sortez à la dernière bretelle, et vous dites « Leader, sorti » sur la fréquence de la patrouille. Chaque ailier fera pareil, avec son numéro.",
+      "why": "La piste n'est pas libre : vos ailiers y sont encore. La tour ne doit pas le croire.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Fréquence et phrase : décisions de la VEAF. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Piste dégagée",
+      "step": "tower-runway-clear",
+      "at": "call",
+      "mark": "runway",
+      "gist": "Toute la patrouille est sortie : vous le dites à la tour.",
+      "doing": "Le dernier ailier a dit « sorti ». Vous parlez de nouveau pour tous, sur la fréquence de la tour.",
+      "why": "La tour peut maintenant donner la piste à un autre avion. Elle vous autorise à rouler, et vous le répétez.",
+      "note": "À la radio, on supprime les petits mots : « roulez parking », et non « roulez au parking ». « On roule au parking » reste juste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44 et 160. Le leader parle pour tous : règle de la VEAF."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "taxi-back",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Toute la patrouille est arrêtée : vous demandez à couper.",
+      "doing": "Vous attendez que toute la patrouille soit au parking, puis vous dites « au parking, pour couper et quitter », une fois pour tous. Vous attendez la réponse de la tour, puis vous la répétez.",
+      "why": "La tour sait alors que vous n'écoutez plus. Si vous partez sans rien dire, elle continue de vous appeler.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange donné par la VEAF, sans document publié."
+      }
+    }
+  ]
+}

@@ -15,8 +15,9 @@ const LONGEST = 1000
 
 const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
-  const id = (s.waits && s.exercise.arrival?.value.points?.tower?.wait.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
-  const index = s.exercise.steps.findIndex((x) => x.id === id)
+  const tower = s.exercise.arrival?.value.points?.tower
+  const id = (s.waits && tower?.wait.instead[named]) || (s.taken && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
+  const index = s.exercise.steps.findIndex((x) => x.id === ((s.first && s.exercise.landsFirst?.value.instead[id]) || id))
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
   return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index
@@ -36,7 +37,7 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
 }
 
 /** Where the exercise begins. */
-export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : 0)
+export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : indexOf(s, s.exercise.steps[0]!.id))
 
 /** Has the pilot seen the windsock? */
 export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
@@ -57,19 +58,32 @@ const TAXIING_KT = 40
 /** Above the airfield, in feet: it has taken off. */
 const FLOWN_FT = 50
 
+/** What was said on the frequency. `passed`: false for a message of the pilot that was wrong or too early; step by step, it is `refused`. `line`: -1 for an answer to another aircraft. */
+type Heard = readonly { who: string; text: string; passed?: boolean; refused?: true; line?: number }[]
+
+/** The tower has given the runway in use, or the pilot has said the right one in a message of their own. */
+function runwaySaid(s: Scenario, log: Heard): boolean {
+  if (s.exercise.controlled) return weatherLines(s).length > 0 && hasWeather(s, log)
+  const named = new RegExp(`\\b${s.runway}\\b`)
+  return log.some((x) => x.who === 'pilot' && x.passed !== false && !x.refused && x.line !== -1 && named.test(x.text))
+}
+
 /** Would the circuit tell the runway in use to a pilot who has to find it? Before the take-off too: the weather gives it, for the pilot to read. */
-export function circuitGivesRunway(s: Scenario, { route, flight, trail }: { route: Route; flight: FlightState; trail: readonly { altitudeFt: number }[] }): boolean {
+export function circuitGivesRunway(s: Scenario, { route, flight, trail, log }: { route: Route; flight: FlightState; trail: readonly { altitudeFt: number }[]; log: Heard }): boolean {
+  if (runwaySaid(s, log)) return false
   if (!knowsRunway(s, route)) return true
   if (!s.exercise.ground || !flight.onGround || flight.speedKt >= TAXIING_KT) return false
   return !trail.some((x) => x.altitudeFt > s.world.elevationFt + FLOWN_FT)
 }
+
+const weatherLines = (s: Scenario) => Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather))
 
 /**
  * Has the tower given the weather? `log`: what was said so far. An exercise where the tower never gives it hides
  * nothing: the wind is on the chart, or the pilot reads the weather in a message.
  */
 export function hasWeather(s: Scenario, log: readonly { who: string; text: string }[]): boolean {
-  const lines = Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather))
+  const lines = weatherLines(s)
   return !lines.length || lines.some((line) => 'text' in line && log.some((x) => x.who === 'tower' && x.text === s.interpolate(line.text)))
 }
 
@@ -81,6 +95,9 @@ export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[ste
 
 /** Another step takes the place of the present one, which never was. */
 export const insteadOf = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), indexOf(s, named)]
+
+/** This step comes after the present one, whatever the data say of what follows it. */
+export const thenGoTo = (s: Scenario, route: Route, named: string): Route => [...route, indexOf(s, named)]
 
 /** The step that follows this one. Nothing: the exercise is over. `before`: the steps already gone through. */
 export function stepAfter(s: Scenario, step: number, intent?: string, before: Route = []): number | undefined {
@@ -107,20 +124,30 @@ export const endsHere = (s: Scenario, step: number): boolean => s.exercise.steps
 export const isLeftOut = ({ unless = [] }: Pick<RadioLine, 'unless'>, intent?: string | null): boolean =>
   Boolean(intent) && [unless].flat().some((x) => x === intent || intent!.split(':').includes(x))
 
-/** The steps that a pilot may go through in this exercise, whatever they announce. */
-export function reachable({ exercise: { steps, arrival, only } }: Scenario): string[] {
-  if (!only) return steps.map((x) => x.id)
+/**
+ * The steps that a pilot may go through in this exercise, whatever they announce. With a tower, a pilot alone and a leader do not
+ * go through the same ones: `wingmen` tells which of them, or the pilot of this flight when it is absent.
+ */
+export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
+  const { steps, arrival, only, controlled, flights, landsFirst } = s.exercise
+  if (!only && !(controlled && flights)) return steps.map((x) => x.id)
   const { step: first, points } = arrival!.value
   const seen = new Set<string>()
-  const visit = (id: string | undefined) => {
+  const visit = (named: string | undefined) => {
+    const id = named && ((wingmen && flights?.value.instead[named]) || named)
     if (!id || seen.has(id)) return
     seen.add(id)
     const index = steps.findIndex((x) => x.id === id)
-    const { next = steps[index + 1]?.id, ends, comeBack } = steps[index]!
+    const { next = steps[index + 1]?.id, ends, comeBack, needsClearance } = steps[index]!
     visit(points?.tower?.wait.instead[id])
-    if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach(visit)
+    if (wingmen) visit(points?.tower?.taken?.instead[id])
+    visit(needsClearance?.instead)
+    visit(landsFirst?.value.instead[id])
+    const after = wingmen ? flights?.value.insteadAfter?.[id] : undefined
+    if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }
   visit(first)
+  if (!only) visit(steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }
 

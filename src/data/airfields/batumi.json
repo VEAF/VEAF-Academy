@@ -1,7 +1,7 @@
 {
   "id": "batumi",
   "name": "Batumi",
-  "station": "Batumi Tour",
+  "station": "Batumi",
   "elevationFt": { "value": 33, "ref": { "source": "vmct", "where": "elevation : 10 m", "match": "adapted", "note": "Converti en pieds. L'AIP donne 37 ft." } },
   "magneticVariationDeg": { "value": 7, "ref": { "source": "aip-ugsb", "where": "AD 2.2, ligne 5 (7° Est en 2023)", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
   "towerMhz": { "value": 131.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 118,600 (AIP, AD 2.18)." } },

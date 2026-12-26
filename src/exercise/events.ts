@@ -1,5 +1,5 @@
 import type { EventName, ExerciseStep } from '../data/schema'
-import { BRAKE_KT_S, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, turnRadius, usualBank, usualRadius, type FlightState, type Orders } from '../sim/flight'
+import { arcM, BRAKE_KT_S, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, turnRadius, usualBank, usualRadius, type FlightState, type Orders } from '../sim/flight'
 import { onAxis, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { AROUND_POINT_M, atInitial, atInitialDescent, atEntry, fromField, INITIAL_ASIDE_M, pointAhead, slopeHeightFt } from './arrival'
 import { crosswindM, TURNS_BELOW_FT } from './crosswind'
@@ -26,8 +26,20 @@ const SOON_S = 15
 const OVER_FIELD_M = 2500
 /** A pilot who leaves calls while reaching the limit of the control zone. */
 const NEAR_ZONE_S = SOON_S
-/** The tower has to answer before the point, which is on the limit of the zone: the pilot calls a little sooner. */
-const CALLS_TOWER_M = 2.2 * NM_TO_M
+/**
+ * The tower has to answer before the point, which is on the limit of the zone, and the pilot to repeat: one minute is enough, even
+ * if the tower says it twice. The texts for the pilot say the same.
+ */
+const CALLS_TOWER_S = 60
+/** A pilot who leaves calls the tower that long before the point: a decision of the VEAF. The texts for the pilot say the same. */
+const CALLS_EXIT_S = 30
+/** Just before that, the pilot slows down. */
+const SLOWS_S = 75
+/** Metres over the ground in that time. */
+function groundM(s: Scenario, state: FlightState, seconds: number): number {
+  const v = groundVelocity(state, s.world.wind)
+  return Math.hypot(v.x, v.y) * seconds
+}
 /** Without an answer, a tight circle from there stays out of the zone. */
 const TURNS_BACK_M = 0.8 * NM_TO_M
 /** With the wind behind, a turn needs more room over the ground: as the square of the speed there. */
@@ -111,6 +123,9 @@ function outOfZone(s: Scenario, state: FlightState, inS = 0): boolean {
 /** Room needed to turn onto a line, matching how the flight model joins it. */
 export const lead = (state: FlightState, bankDeg: number) => 1.6 * turnRadius(state.speedKt, bankDeg)
 
+/** How far from the downwind leg an aircraft on the crosswind leg turns to it: one turn, at the bank of the circuit. It may still be getting faster. */
+export const downwindLeadM = (s: Scenario, { speedKt }: FlightState) => arcM(Math.max(speedKt, phaseOf(s, 'downwind').speedKt), s.aircraft.circuitBankDeg.value, s.world.wind)
+
 const stoppedAt = (state: FlightState, place: Point) =>
   state.onGround && state.speedKt < 0.5 && Math.hypot(state.x - place.x, state.y - place.y) < 5
 
@@ -138,13 +153,6 @@ function slowsDownM(s: Scenario, state: FlightState): number {
   return (Math.hypot(v.x, v.y) - lost * KT_TO_MS) * (seconds + READY_S) + (lost * KT_TO_MS * seconds) / 2
 }
 
-/** Before the end of the control zone: room for the tight turn, with some of the time left for the pilot to talk. */
-const COME_BACK_ROOM_M = 5750
-/** Room for the tight turn only. */
-export const TIGHT_ROOM_M = 1800
-/** Waiting for their break, the pilot decides there whether they go on along the runway or come back to the initial point. */
-const breakLimitM = (s: Scenario) => Math.max(...(s.zone?.corners ?? []).map((p) => inCircuit(s, p).along)) - COME_BACK_ROOM_M
-
 /** The turn into the exit, slowed down like any turn of the taxi. */
 const EXIT_TURN_M = 150
 /** Metres left on the runway before the last exit. */
@@ -160,6 +168,9 @@ export function isTurningTo(s: Scenario, { calls }: ExerciseStep, state: FlightS
   const deg = CALLED[calls?.[0]?.opens ?? 'now']
   return deg !== undefined && !state.onGround && onLeg(s, state, deg, 90 - TURNING_DEG) && !onLeg(s, state, deg, CALLING_DEG)
 }
+
+/** Is its last turn over, or nearly? It may still be coming to the runway line. */
+export const isOutOfLastTurn = (s: Scenario, state: FlightState): boolean => state.onGround || (onLeg(s, state, 0, JOINING_DEG) && inCircuit(s, state).along < 0)
 
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
@@ -193,7 +204,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'crosswindEstablished':
       return onLeg(s, state, 90)
     case 'downwindTurn':
-      return onLeg(s, state, 90) && out >= s.spacingM - lead(state, s.aircraft.circuitBankDeg.value)
+      return onLeg(s, state, 90) && out >= s.spacingM - downwindLeadM(s, state)
     case 'downwindJoined':
       return onLeg(s, state, 180, JOINING_DEG)
     case 'downwindLevel':
@@ -259,12 +270,18 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'inbound':
       return !state.onGround && fromField(s, state).offDeg < JOINING_DEG
     case 'nearPoint':
-      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (s.gate ? -CALLS_TOWER_M : -AROUND_POINT_M)
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (s.gate ? -groundM(s, state, CALLS_TOWER_S) : -AROUND_POINT_M)
+    case 'nearExitPoint':
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= -groundM(s, state, CALLS_EXIT_S)
+    case 'overPoint':
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= 0
+    case 'outPastPoint':
+      return reached(s, state, orders, 'overPoint') && !(s.zone && inside(s.zone.corners, state))
     case 'pointAhead':
     case 'atPoint':
       // A circle is the way to wait there. Once it is over, the aircraft comes to that place as it did the first time.
       if (orders.lateral.mode === 'fullTurn') return state.turning?.sinceT === orders.lateral.sinceT && !isTurning(state)
-      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (event === 'atPoint' ? -turnsBackM(s, state) : -WAITS_M)
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (event === 'atPoint' ? -turnsBackM(s, state) : s.gate ? -groundM(s, state, SLOWS_S) : -WAITS_M)
     case 'nearField': {
       // The reporting points are closer than that: the aircraft first passes the one it goes to.
       const ahead = pointAhead(s, state, orders)
@@ -303,15 +320,16 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
     case 'nearBreak':
       return onLeg(s, state, 0, LANDING_DEG) && along >= -state.speedKt * KT_TO_MS * NEAR_BASE_S && Math.abs(out) < 300
-    case 'breakLimit':
-      return onLeg(s, state, 0, LANDING_DEG) && along >= breakLimitM(s)
     case 'lastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out)
     case 'nearLastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'flightClear':
+    case 'flightParked':
     case 'flightReady':
     case 'flightAirborne':
+    case 'firstPassed':
+    case 'firstClear':
       throw new Error('One aircraft does not tell for a whole flight: see `happened`')
   }
 }

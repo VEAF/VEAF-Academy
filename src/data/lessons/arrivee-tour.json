@@ -1,6 +1,6 @@
 {
   "id": "arrivee-tour",
-  "order": 7,
+  "order": 8,
   "group": "tower",
   "exercise": "tour-de-piste",
   "title": "L'arrivée avec la tour",
@@ -29,10 +29,12 @@
       }
     },
     "tour-kobuleti": {
+      "here": true,
       "through": [
         "arrival"
       ],
       "cards": {
+        "arrival:1": "arrival:1",
         "arrival:2": "arrival:2",
         "arrival:3": "arrival:3",
         "to-point": "to-point-wait",
@@ -42,7 +44,8 @@
         "enter-downwind": "enter-downwind",
         "base": "base",
         "final": "final",
-        "landing": "landing"
+        "landing": "landing",
+        "taxi-back": "taxi-back"
       }
     }
   },
@@ -53,10 +56,15 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous appelez la tour avant d'entrer dans la zone.",
-      "doing": "Vous appelez tôt : la zone commence environ 1 minute 30 plus loin. Vous dites bonjour, et vous attendez la réponse.",
+      "doing": "Vous appelez tôt, bien avant la zone. Vous dites bonjour, et vous attendez la réponse.",
       "why": "Il faut l'accord de la tour pour entrer. Elle peut aussi vous faire attendre dehors.",
+      "inExercise": {
+        "tour-kobuleti": {
+          "note": "Si personne ne vous répond, faites une seconde annonce, à tous : dites votre position et votre point d'entrée."
+        }
+      },
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le délai de 1 minute 30 est une demande de la VEAF. L'AIP de Géorgie (AD 2.22, § 3) demande 5 minutes."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. L'AIP de Géorgie (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée ; la VEAF préfère un vol plus court."
       }
     },
     {
@@ -82,6 +90,7 @@
       "gist": "Vous répétez la piste, le QNH et le point de rappel.",
       "doing": "Vous répétez ces trois informations, puis votre indicatif. Vous continuez vers {gate}.",
       "why": "Vous n'avez pas encore le droit d'entrer. La tour vous a seulement demandé de la rappeler au point.",
+      "note": "Même si vous avez demandé « par {gateBy} », la tour vous donne un point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34 et 149."
       }
@@ -91,9 +100,9 @@
       "step": "to-point-wait",
       "at": "call",
       "mark": "point",
-      "gist": "Vous rappelez la tour un peu avant le point.",
-      "doing": "Vous ralentissez vers {downwind.speed} kt, puis vous dites le nom du point.",
-      "why": "La tour doit vous répondre avant la limite de la zone. En appelant un peu avant, vous lui en laissez le temps.",
+      "gist": "Vous rappelez la tour environ une minute avant le point.",
+      "doing": "Vous descendez à {transit} ft MSL avant la zone, et vous ralentissez vers {downwind.speed} kt. Puis vous dites le nom du point.",
+      "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le moment de l'appel est un choix de l'exercice."
       }
@@ -105,8 +114,8 @@
       "message": 2,
       "mark": "point",
       "gist": "La tour vous fait attendre : vous tournez au-dessus du point.",
-      "doing": "Vous répétez, puis vous tournez à vue au-dessus de {gate}, hors de la zone.",
-      "why": "La tour vous rappellera quand vous pourrez entrer. N'entrez pas avant.",
+      "doing": "Vous répétez, puis vous tournez à vue au-dessus de {gate}, à {transit} ft MSL, hors de la zone.",
+      "why": "Un autre avion est dans le circuit. La tour vous rappellera quand vous pourrez entrer.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148 et 226."
       }
@@ -130,7 +139,7 @@
       "at": "call",
       "mark": "downwind",
       "gist": "Vous êtes dans le circuit, et vous rappelez la tour.",
-      "doing": "Vous descendez à {pattern} ft MSL, à {downwind.speed} kt. Finissez votre virage, puis appelez.",
+      "doing": "Vous descendez à {patternFull}, à {downwind.speed} kt. On n'appelle pas pendant le virage : attendez d'être sur la branche, ailes à plat.",
       "why": "La suite est la même que dans un tour de piste : un rappel en base, puis un en finale.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 151. Appel une fois établi sur la branche : règle de la VEAF."
@@ -142,7 +151,7 @@
       "at": "call",
       "mark": "base",
       "gist": "Vous êtes établi en base, et vous rappelez la tour.",
-      "doing": "Finissez votre virage, puis appelez. Vous restez à {pattern} ft MSL, à {base.speed} kt.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis appelez. Vous restez à {patternFull}, à {base.speed} kt.",
       "why": "Vous êtes à l'endroit demandé. La tour vous dit alors de la rappeler en finale, et vous répétez.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 151. Appel une fois établi sur la branche : règle de la VEAF."
@@ -154,7 +163,7 @@
       "at": "call",
       "mark": "final",
       "gist": "Vous êtes face à la piste, et vous appelez tout de suite.",
-      "doing": "Finissez votre virage, puis appelez sans attendre. Vous descendez ensuite à {final.speed} kt[flaps:, volets sur {final.flaps}].",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis appelez sans attendre. Vous descendez ensuite à {final.speed} kt[flaps:, volets sur {final.flaps}].",
       "why": "Vous n'êtes pas encore autorisé à atterrir. La tour doit avoir le temps de vous répondre.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 150 et 151. Vitesse et volets : fiche de l'avion."
@@ -166,11 +175,11 @@
       "at": "call",
       "message": 2,
       "mark": "threshold",
-      "gist": "Vous répétez l'autorisation, puis vous vous posez.",
-      "doing": "Vous répétez la piste, vous dites « j'atterris », puis votre indicatif.",
+      "gist": "Vous répétez la piste, puis vous vous posez.",
+      "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites la piste, « j'atterris », puis votre indicatif.",
       "why": "Il faut cette autorisation pour se poser. Si elle ne vient pas à temps, vous remettez les gaz.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {
@@ -179,10 +188,23 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous êtes sorti de la piste, et vous le dites.",
-      "doing": "Vous sortez de la piste, puis vous appelez. Vous attendez l'accord de la tour pour rouler vers le parking, et vous le répétez.",
+      "doing": "Vous freinez[flaps: en rentrant les volets], vous sortez de la piste, puis vous appelez. Vous attendez l'accord de la tour pour rouler vers le parking, et vous le répétez.",
       "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, la tour croirait la piste libre.",
+      "note": "À la radio, on supprime les petits mots : « roulez parking », et non « roulez au parking ». « Je roule au parking » reste juste.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44, 160 et 169."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44, 160 et 169. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "taxi-back",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous êtes arrêté, et vous demandez à couper et à quitter.",
+      "doing": "Vous dites « au parking, pour couper et quitter ». Vous attendez la réponse de la tour, puis vous la répétez.",
+      "why": "La tour sait alors que vous n'écoutez plus. Si vous partez sans rien dire, elle continue de vous appeler.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange donné par la VEAF, sans document publié."
       }
     }
   ]

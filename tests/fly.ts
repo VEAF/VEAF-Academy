@@ -64,11 +64,11 @@ export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: 
 }
 
 const runways = ['07', '25'] as const
-const ways = ['downwind', 'base', 'final', 'break'] as const
+const ways = ['downwind', 'base', 'final'] as const
 const somebody: Flight['others'] = [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 10 } }]
 const AUTO = 'auto-information'
-/** Straight in, two aircraft at most. By a reporting point, the ways depend on it: the usual ones are enough. */
-const waysFor = (wingmen: number) => (wingmen === 3 ? (['break'] as const) : ways)
+/** A break for a flight only. Straight in, two aircraft at most. By a reporting point, the ways depend on it: the usual ones are enough. */
+const waysFor = (wingmen: number) => (wingmen === 3 ? (['break'] as const) : wingmen ? ([...ways, 'break'] as const) : ways)
 
 const circuits: Case[] = runways.flatMap((runway) => [
   { name: `${runway}, a touch-and-go then a landing`, exercise: AUTO, runway, flight: {}, says: { firstLap: 'touch' } },
@@ -90,4 +90,14 @@ const towers: Case[] = runways.flatMap((runway) => [
 ])
 const kobuleti: Case[] = directions.map((from, i) => ({ name: `Kobuleti Tower, in from the ${from}`, exercise: 'tour-kobuleti', runway: '07', flight: { start: 'arrival', from, waits: i % 2 === 1 } }))
 
-export const cases = { circuits, departures, arrivals, towers: [...towers, ...kobuleti] }
+const towerFlights: Case[] = [
+  { name: '07, two aircraft out by OQIZO', exercise: 'tour-de-piste', runway: '07', flight: { gate: 'OQIZO', wingmen: 1, together: true } },
+  { name: '25, four aircraft out by ZINDE', exercise: 'tour-de-piste', runway: '25', flight: { gate: 'ZINDE', wingmen: 3 } },
+  { name: '07, two aircraft in for a break, from the south', exercise: 'tour-de-piste', runway: '07', flight: { start: 'arrival', from: 'south', wingmen: 1, taken: true } },
+  { name: '25, two aircraft in without a break, from the west', exercise: 'tour-de-piste', runway: '25', flight: { start: 'arrival', from: 'west', wingmen: 1 }, says: { 'lead-arrival': 'by:land' } },
+  { name: '25, four aircraft in for a break, from the west', exercise: 'tour-de-piste', runway: '25', flight: { start: 'arrival', from: 'west', wingmen: 3, waits: true } },
+  { name: 'Kobuleti Tower, two aircraft in for a break, from the north', exercise: 'tour-kobuleti', runway: '25', flight: { start: 'arrival', from: 'north', wingmen: 1, taken: true } },
+  { name: 'Kobuleti Tower, four aircraft in for a break, from the west', exercise: 'tour-kobuleti', runway: '07', flight: { start: 'arrival', from: 'west', wingmen: 3 }, says: { 'lead-arrival': 'by:break' } },
+]
+
+export const cases = { circuits, departures, arrivals, towers: [...towers, ...kobuleti], towerFlights }

@@ -34,10 +34,11 @@ const SECTOR_DEG = 360 / directions.length
 const TOLERANCE_DEG = 10
 /** The digits 1 to 9 choose a label or a sentence. */
 export const MOST_CHOICES = 9
-/** A message with the time to the airfield has one more label: the digit 0 chooses it. A polite word comes after all the others, with no digit if there is none left. */
+/** A message with the time to the airfield has one more label: the digit 0 chooses it. A polite word comes after all the others, with a letter if there is no digit left. */
 export const mostLabels = (line: PilotLine) => MOST_CHOICES + (line.direction?.minutesWhy ? 1 : 0) + politeExtras(line).length
-/** The polite words that the message does not have by itself. */
-export const politeExtras = ({ extra = [] }: PilotLine): string[] => extra.flatMap((x) => ('anywhere' in x ? [x.text] : []))
+/** What passes in the message, and that it does not have by itself: polite words, or the name of the airfield. An answer to the tower has no parts, and may name it too: see `isAnswer`. */
+export const politeExtras = ({ elements, extra = [] }: PilotLine): string[] =>
+  [...extra.flatMap((x) => ('why' in x ? [] : [x.text])), ...(elements.every((x) => !x.block) ? ['{station}'] : [])]
 
 /** No aircraft calls from farther away. The sounds stop there. */
 const MOST_MINUTES = 10
@@ -64,6 +65,8 @@ const sayMinutes = (text: string, n: number) => text.replaceAll('{minutes}', inM
 const saysMinutes = (text: string) => text.includes('{minutes}')
 
 const say = (text: string, { from, by, point = '…' }: Words) => text.replaceAll('{from}', from).replaceAll('{by}', by).replaceAll('{point}', point)
+/** What a message has, or may have: it is right if it is true. */
+const trueTexts = ({ elements, extra = [] }: PilotLine): string[] => [...elements.flatMap((x) => ('text' in x ? [x.text] : [])), ...extra.flatMap((x) => ('block' in x ? [x.text] : []))]
 const saysPlace = (text: string) => /\{(?:from|by|point)\}/.test(text)
 const byPoint = (line: PilotLine) => line.elements.some((x) => 'text' in x && x.text.includes('{point}'))
 const named = (point: string): Words => ({ from: '', by: '', point })
@@ -86,7 +89,7 @@ export const placeFrom = (s: Scenario, place: Point): string => closest(s, place
 
 /** This message, for an aircraft that far. The direction is still to say. */
 function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotLine {
-  const label = line.elements.flatMap((x) => ('text' in x && saysMinutes(x.text) ? [x.text] : []))[0]
+  const label = trueTexts(line).find(saysMinutes)
   if (!minutes || !label) return line
   const { right, wrong } = minutes
   const why = sayMinutes(line.direction!.minutesWhy!, right)
@@ -94,10 +97,11 @@ function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotL
   return {
     ...line,
     elements: line.elements.map((x) => ('text' in x ? { ...x, text: sayMinutes(x.text, right) } : x)),
+    ...(line.extra && { extra: line.extra.map((x) => ({ ...x, text: sayMinutes(x.text, right) })) }),
     traps: [...wrong.map((n) => ({ text: sayMinutes(label, n), why })), ...line.traps],
     wrong: [
       // In the list, only the number is wrong: `choice` keeps the right direction.
-      ...(every ? intents : [intents.at(-1)]).flatMap((intent) => wrong.map((n) => ({ text: sayMinutes(sentence(line, intent), n), why, choice: true as const }))),
+      ...(every ? intents : [intents.at(-1)]).filter((intent) => saysMinutes(sentence(line, intent))).flatMap((intent) => wrong.map((n) => ({ text: sayMinutes(sentence(line, intent), n), why, choice: true as const }))),
       ...line.wrong.map((w) => ({ ...w, text: sayMinutes(w.text, right) })),
     ],
   }
@@ -107,7 +111,7 @@ function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotL
 function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, every: boolean, minutes?: Minutes): PilotLine {
   const line = withMinutes(lineToday(raw, { runway: true, empty: true, pair: true, alone: true, entry: true, exit: true, baseSide: base }), every, minutes)
   const why = say(line.direction!.why, right)
-  const place = line.elements.flatMap((x) => ('text' in x && saysPlace(x.text) ? [x.text] : []))[0]!
+  const place = trueTexts(line).find(saysPlace)!
   const intents = intentsOf(line)
   // The first and the last one: only one of them names the runway, which must not be there too often. A wrong number takes the place of one.
   const some = every ? intents : [...new Set([intents[0], ...(minutes && raw.direction!.minutesWhy ? [] : [intents.at(-1)])])]
@@ -116,9 +120,12 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
   return {
     ...line,
     elements: line.elements.map((x) => ('text' in x ? { ...x, text: say(x.text, right) } : x)),
+    ...(line.extra && { extra: line.extra.map((x) => ({ ...x, text: say(x.text, right) })) }),
+    ...(line.also && { also: line.also.map((x) => say(x, right)) }),
+    ...(line.otherWay && { otherWay: { ...line.otherWay, elements: line.otherWay.elements.map((x) => ({ ...x, text: say(x.text, right) })) } }),
     traps: inOrder(line, away, minutes),
     wrong: [
-      ...said.flatMap((text) => wrong.map((x) => ({ text: say(text, x), why }))),
+      ...said.filter(saysPlace).flatMap((text) => wrong.map((x) => ({ text: say(text, x), why }))),
       ...line.wrong.flatMap((w, i) => {
         if (!saysPlace(w.text)) return [w]
         // In the list, a choice that is wrong today has the right direction, like the others. The rest makes
@@ -172,8 +179,11 @@ export function closerEntry(s: Scenario, line: PilotLine, flight: Point, intent?
   return s.fill(closerPoint.value, { point: best!.said })
 }
 
-/** This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose. */
-export function lineAt(s: Scenario, inData: PilotLine, flight: FlightState, said = ''): PilotLine {
+/**
+ * This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose.
+ * `begun`: where the aircraft was when the pilot began to prepare the message. What was right there still is.
+ */
+export function lineAt(s: Scenario, inData: PilotLine, flight: FlightState, said = '', begun = flight): PilotLine {
   const raw = closestFirst(s, inData, flight)
   if (!raw.direction) return raw
   if (byPoint(raw)) {
@@ -181,24 +191,26 @@ export function lineAt(s: Scenario, inData: PilotLine, flight: FlightState, said
     return lineFor(raw, right!, wrong, baseIsOnTheWay(s, flight), true)
   }
   const all = closest(s, flight)
-  const rights = all.filter((x) => x.right).map((x) => x.words)
+  const before = closest(s, begun).filter((x) => x.right).map((x) => x.words)
+  const isRight = (x: (typeof all)[number]) => x.right || before.includes(x.words)
+  const rights = all.filter(isRight).map((x) => x.words)
   const isSaid = (x: Words) => [x.from, x.by].some((words) => new RegExp(`${words}(?:[,.]|$)`, 'i').test(said))
-  return lineFor(raw, rights.find(isSaid) ?? rights[0]!, all.filter((x) => !x.right).map((x) => x.words), baseIsOnTheWay(s, flight), true, minutesAt(s, flight, said))
+  return lineFor(raw, rights.find(isSaid) ?? rights[0]!, all.filter((x) => !isRight(x)).map((x) => x.words), baseIsOnTheWay(s, flight), true, minutesAt(s, flight, said, begun))
 }
 
 /** `said`: a number close enough is the right one. */
-function minutesAt(s: Scenario, flight: FlightState, said: string): Minutes {
+function minutesAt(s: Scenario, flight: FlightState, said: string, begun: FlightState): Minutes {
   const now = minutesAway(s, flight)
-  const close = everyMinute.filter((n) => Math.abs(n - now) <= MINUTES_OFF)
+  const close = everyMinute.filter((n) => [now, minutesAway(s, begun)].some((x) => Math.abs(n - x) <= MINUTES_OFF))
   return { right: close.find((n) => said.includes(`${inMinutes(n)} `)) ?? now, wrong: everyMinute.filter((n) => !close.includes(n)) }
 }
 
 /**
  * The same, with only what the list offers. The list is not the judge: near a limit, a direction may be
- * among the wrong ones here and be accepted. See `judged` in `live.ts`.
+ * among the wrong ones here and be accepted. See `judged` in `live.ts`. `taken`: labels of another message in the same list.
  */
-export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): PilotLine {
-  if (!raw.direction) return shortened(s, raw)
+export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState, taken = 0): PilotLine {
+  if (!raw.direction) return shortened(s, raw, taken)
   const places = byPoint(raw) ? pointsFrom(s, flight) : closest(s, flight).map((x) => x.words)
   const [right, next] = places as [Words, Words]
   // Always with the opposite ones: the list only tells a line, not on which side of the airfield the aircraft is.
@@ -209,9 +221,9 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState): Pil
 }
 
 /** No more labels, nor sentences, than digits. Every way to arrive stays in the list, wrong today or not: the last wrong ones make room. */
-function shortened(s: Scenario, line: PilotLine): PilotLine {
-  const count = line.elements.length + line.elements.filter((x) => 'text' in x && x.or).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length
-  const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1)
+function shortened(s: Scenario, line: PilotLine, taken = 0): PilotLine {
+  const count = taken + line.elements.length + line.elements.filter((x) => 'text' in x && x.or).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length + (line.otherWay?.elements.length ?? 0)
+  const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1) - (line.also?.length ?? 0)
   return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(mostLabels(line) - politeExtras(line).length - count, 0) || undefined) }
 }
 

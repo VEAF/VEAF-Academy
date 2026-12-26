@@ -39,7 +39,7 @@ const flights = new WeakMap<Scenario, Point[]>()
 function lapOf(s: Scenario): Point[] {
   const known = flights.get(s)
   if (known) return known
-  const calm: Scenario = { ...s, start: 'parking', others: [], wingmen: 0, world: { ...s.world, wind: { ...s.world.wind, kt: 0 } } }
+  const calm: Scenario = { ...s, start: 'parking', others: [], first: undefined, wingmen: 0, world: { ...s.world, wind: { ...s.world.wind, kt: 0 } } }
   const { trail } = flyPerfectly(calm)
   const out = trail.map((p) => inCircuit(s, p).out)
   const downwind = out.findLastIndex((x) => x > s.spacingM / 2)
@@ -53,7 +53,8 @@ const ON_LINE_M = 5
 
 /**
  * The circuit, for the map, as on a chart: the straight legs that the aircraft flies, extended until they meet, with corners a
- * little round. It is a picture: no aircraft follows it, and the wind moves them away from it.
+ * little round. It is a picture: only the way back to the initial point is made
+ * from its corners. The other aircraft fly their own circuit, and the wind moves them away from it.
  */
 export function circuitOutline(corners: Point[]): Point[] {
   return corners.flatMap((corner, i) => {

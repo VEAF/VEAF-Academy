@@ -27,8 +27,7 @@ function flight(runway: string, other: Partial<Flight> = {}, kt = 15, off = 0): 
 const idOf = (s: Scenario, x: { route: readonly number[]; stepIndex: number }) => s.exercise.steps[x.route[x.stepIndex]!]!.id
 const ids = (s: Scenario, x: { route: readonly number[] }) => x.route.map((i) => s.exercise.steps[i]!.id)
 const raw = (s: Scenario, step: string) => s.texts.steps[step]!.radio![0] as PilotLine
-const BREAK = ['join-initial', 'lead-initial', 'break', 'short-downwind', 'last-turn', 'short-turn', 'lead-out', 'runway-clear', 'taxi-back']
-const ALONE = ['join-initial', 'initial', 'break', 'short-downwind', 'last-turn', 'short-turn', 'roll-out', 'taxi-back']
+const BREAK = ['join-initial', 'lead-initial', 'break', 'short-downwind', 'last-turn', 'short-turn', 'lead-out', 'runway-clear', 'taxi-back', 'parked']
 
 /** Flies in real time without a mistake. `way`: how the leader joins the circuit. */
 function flyLive(s: Scenario, way: string, visit?: (x: LiveSession) => void, entry = 'Black Sea'): LiveSession {
@@ -93,17 +92,20 @@ describe('a break', () => {
       `Kobuleti, Archer, initial ${runway}, pour un break main ${side}.`,
       ...names.map((x) => `${x}, break.`),
       ...names.map((x) => `Kobuleti, ${x}, dernier virage et finale, piste ${runway}, complet.`),
-      ...names.map((x) => `${x}, sorti.`),
+      ...names.map((x) => `${/\d$/.exec(x)?.[0] ?? 'Leader'}, sorti.`),
       'Kobuleti, Archer, piste dégagée.',
       'Kobuleti, Archer, on roule pour le parking.',
+      'Kobuleti, Archer, au parking, on coupe, on quitte la fréquence, au revoir.',
     ])
     expect(end.log[0]!.text).toMatch(new RegExp(`${wingmen === 1 ? 'deux' : 'quatre'} A-10 .*, on rappelle à l'initial ${runway} pour un break main ${side}\\.$`))
-    // Time for each one to speak.
-    end.log.slice(1).forEach((x, i) => expect(x.t - end.log[i]!.t).toBeGreaterThanOrEqual(4 - 1e-6))
+    // Time for each one to speak, on the common frequency. « Sorti » is for the flight only, on its own.
+    const common = end.log.filter((x) => !x.flight)
+    common.slice(1).forEach((x, i) => expect(x.t - common[i]!.t).toBeGreaterThanOrEqual(4 - 1e-6))
+    expect(end.log.filter((x) => x.flight).map((x) => x.text)).toEqual(names.map((_, i) => `${i ? i + 1 : 'Leader'}, sorti.`))
   })
   it.each(['07', '25'])('runway %s: turns with the bank that the speed and the distance of the downwind leg give, level, then lands from a short final', (runway) => {
     for (const kt of [5, 10, 15]) {
-      const s = flight(runway, { wingmen: 0 }, kt)
+      const s = flight(runway, { wingmen: 1 }, kt)
       expect(breakBankDeg(s.aircraft)).toBeGreaterThan(46)
       expect(breakBankDeg(s.aircraft)).toBeLessThan(48)
       let farthest = 0
@@ -112,12 +114,12 @@ describe('a break', () => {
         const step = idOf(s, x)
         const { along, out } = inCircuit(s, x.flight)
         const ft = heightFt(x.flight, s.world)
-        if (step === 'initial' || step === 'break') expect(Math.abs(x.flight.altitudeFt - 1500)).toBeLessThan(20)
+        if (step === 'lead-initial' || step === 'break') expect(Math.abs(x.flight.altitudeFt - 1500)).toBeLessThan(20)
         if (step === 'short-downwind' || step === 'last-turn') farthest = Math.max(farthest, out)
         if (step === 'short-turn') expect(x.orders.bankDeg).toBeUndefined()
         if (step === 'short-turn' && Math.abs(turnTo(s.world.runway.deg, x.flight.headingDeg)) < 5 && Math.abs(out) < 60) level ??= { nm: (TOUCHDOWN_M - along) / NM_TO_M, ft }
       })
-      expect(ids(s, end)).toEqual(['arrival', ...ALONE])
+      expect(ids(s, end)).toEqual(['arrival', ...BREAK])
       expect(end.faults).toEqual([])
       // 1.5 to 2 NM on the drawing of the VEAF, 1.7 here.
       expect(farthest / NM_TO_M).toBeGreaterThan(1.55)
@@ -126,14 +128,6 @@ describe('a break', () => {
       expect(level!.nm).toBeGreaterThan(1.25)
       expect(level!.nm).toBeLessThan(1.55)
       expect(Math.abs((Math.atan2(level!.ft * FT_TO_M, level!.nm * NM_TO_M) * 180) / Math.PI - 3)).toBeLessThan(0.2)
-      // Alone, the runway is free as soon as the pilot is out of it.
-      expect(end.log.slice(1).map((x) => x.text)).toEqual([
-        `Kobuleti, Archer, initial ${runway}, pour un break main ${runway === '07' ? 'droite' : 'gauche'}.`,
-        'Archer, break.',
-        `Kobuleti, Archer, dernier virage et finale, piste ${runway}, complet.`,
-        'Kobuleti, Archer, piste dégagée.',
-        'Kobuleti, Archer, je roule pour le parking.',
-      ])
     }
   })
   it('is flown step by step in the same way, and a mistake brings the wingmen back too', () => {
@@ -160,10 +154,10 @@ describe('a break', () => {
     }
     expect(ids(s, x)).toEqual(['arrival', ...BREAK])
     expect(wingDone(x.wing)).toBe(true)
-    expect(x.log.filter((l) => /^Archer [234], sorti\.$/.test(l.text))).toHaveLength(3)
+    expect(x.log.filter((l) => /^[234], sorti\.$/.test(l.text))).toHaveLength(3)
     // The leader says it for all, once the last one is out.
     const texts = x.log.map((l) => l.text)
-    expect(texts.indexOf('Kobuleti, Archer, piste dégagée.')).toBeGreaterThan(texts.indexOf('Archer 4, sorti.'))
+    expect(texts.indexOf('Kobuleti, Archer, piste dégagée.')).toBeGreaterThan(texts.indexOf('4, sorti.'))
   })
   it.each([['07', 1], ['07', 3], ['25', 1], ['25', 3]] as const)('runway %s, %i wingmen: goes on while a mistake of the leader is shown in the last turn', (runway, wingmen) => {
     const s = flight(runway, { wingmen })
@@ -232,10 +226,10 @@ function saying(s: Scenario, x: LiveSession, parts: string[]) {
 
 describe('the silence and the runway of a flight', () => {
   it('has no call between the break and the last turn', () => {
-    for (const wingmen of [0, 3] as const) {
+    for (const wingmen of [1, 3] as const) {
       const s = flight('07', { wingmen })
       const x = flyTo(s, 'short-downwind')
-      const who = wingmen ? 'Archer leader' : 'Archer'
+      const who = 'Archer leader'
       const said = saying(s, x, ['Kobuleti', who, 'vent arrière'])
       expect(['early', 'wrong']).toContain(said?.kind)
       const line = s.texts.steps['last-turn']!.radio![0] as PilotLine
@@ -257,7 +251,7 @@ describe('the silence and the runway of a flight', () => {
     expect((s.texts.steps['runway-clear']!.radio![0] as PilotLine).when).toContain('croirait la piste libre')
     // And the leader still has to say it, at the right time.
     const end = flyLive(s, 'break')
-    expect(end.log.at(-2)!.text).toBe('Kobuleti, Archer, piste dégagée.')
+    expect(end.log.at(-3)!.text).toBe('Kobuleti, Archer, piste dégagée.')
   })
   it.each([0, 1, 3] as const)('may say « piste dégagée » and the taxi in one message, and is not asked for it again: %i wingmen', (wingmen) => {
     const s = flight('07', { wingmen })
@@ -269,8 +263,8 @@ describe('the silence and the runway of a flight', () => {
     x = speak(s, x, x.lineIndex, compose(s, lineNow(s, x), both))
     expect(x.log.at(-1)).toMatchObject({ text: `Kobuleti, Archer, piste dégagée, ${taxi}.`, passed: true })
     x = flyLiveOn(s, x)
-    expect(ids(s, x).at(-1)).toBe('taxi-on')
-    expect(x.log.filter((l) => l.text.includes('parking'))).toHaveLength(1)
+    expect(ids(s, x).slice(-2)).toEqual(['taxi-on', 'parked'])
+    expect(x.log.filter((l) => l.text.includes('pour le parking'))).toHaveLength(1)
     expect(x.faults).toEqual([])
     expect(reached(s, x.flight, x.orders, 'parked') && wingDone(x.wing)).toBe(true)
   })
@@ -288,7 +282,7 @@ describe('the silence and the runway of a flight', () => {
       all.forEach((a, i) => {
         const { along, out } = inCircuit(s, a.flight)
         // Nobody leaves the runway before its end.
-        if (a.flight.onGround && Math.abs(out) > 40 && ids(s, { route }).at(-1) !== 'taxi-back') expect(along).toBeGreaterThan(exit - 250)
+        if (a.flight.onGround && Math.abs(out) > 40 && !['taxi-back', 'parked'].includes(ids(s, { route }).at(-1)!)) expect(along).toBeGreaterThan(exit - 250)
         for (const b of all.slice(i + 1)) if (a.flight.onGround && b.flight.onGround) closest = Math.min(closest, Math.hypot(a.flight.x - b.flight.x, a.flight.y - b.flight.y))
       })
       // On the taxiway, in order towards the parking.
@@ -314,7 +308,7 @@ describe('the silence and the runway of a flight', () => {
     let x = flyTo(s, 'runway-clear')
     while (x.phase === 'flying' && x.flight.t < 3000) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
     expect(x.phase).toBe('finished')
-    expect(x.faults.map((f) => f.kind)).toEqual(['late', 'late'])
+    expect(x.faults.map((f) => f.kind)).toEqual(['late', 'late', 'late'])
   })
 })
 
@@ -348,8 +342,9 @@ describe('the ordinary way in, with wingmen', () => {
       `Kobuleti, Archer, finale ${runway}, pour un complet.`,
       // Nobody says « sorti ».
       'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, on roule pour le parking.',
+      'Kobuleti, Archer, au parking, on coupe, on quitte la fréquence, au revoir.',
     ])
-    expect(ids(s, end).slice(-3)).toEqual(['pair-out', 'pair-clear', 'taxi-back'])
+    expect(ids(s, end).slice(-4)).toEqual(['pair-out', 'pair-clear', 'taxi-back', 'parked'])
   })
   /** The leader is off the runway, the wingman is not. */
   const watching = () => {
@@ -373,7 +368,7 @@ describe('the ordinary way in, with wingmen', () => {
     expect(later.wing[0]!.phase).toBe('clear')
     later = piece(s, later, ['Kobuleti', 'Archer', 'piste dégagée', 'on roule pour le parking'])
     expect(later.onAir!.passed).toBe(true)
-    expect(ids(s, flyLiveOn(s, later)).at(-1)).toBe('taxi-on')
+    expect(ids(s, flyLiveOn(s, later)).slice(-2)).toEqual(['taxi-on', 'parked'])
   })
   it('lets the leader say « sorti »: useless, not wrong, and « piste dégagée » is still to say', () => {
     const { s, x } = watching()
@@ -462,7 +457,7 @@ describe('the ordinary way in, with wingmen', () => {
       said.push(...next.says.map((x) => x.text))
     }
     // Alone in the usual circuit: the direct turn, and its words, are only for after a break.
-    expect(said).toEqual(['Archer 2, remise de gaz.', 'Kobuleti, Archer 2, vent arrière 07, pour un complet.', 'Kobuleti, Archer 2, base 07.', 'Kobuleti, Archer 2, finale 07, pour un complet.', 'Archer 2, sorti.'])
+    expect(said).toEqual(['Archer 2, remise de gaz.', 'Kobuleti, Archer 2, vent arrière 07, pour un complet.', 'Kobuleti, Archer 2, base 07.', 'Kobuleti, Archer 2, finale 07, pour un complet.', '2, sorti.'])
   })
 })
 
@@ -471,14 +466,14 @@ describe('what the pilot may say', () => {
     const found = sentences(s, offeredAt(s, raw(s, step), startState(s))).filter((x) => x.text.endsWith(end))
     return found.length ? (found[0]!.problems?.whys[0] ?? 'right') : 'absent'
   }
-  it('is a break on the side of the circuit, alone or with a flight', () => {
-    for (const wingmen of [0, 1, 3] as const) {
+  it('is a break on the side of the circuit, and only with a flight', () => {
+    expect(whyOf(flight('07', { wingmen: 0 }), "à l'initial 07 pour un break main droite.")).toBe('absent')
+    for (const wingmen of [1, 3] as const) {
       expect(whyOf(flight('07', { wingmen }), "à l'initial 07 pour un break main droite.")).toBe('right')
       expect(whyOf(flight('07', { wingmen }), "à l'initial 07 pour un break main gauche.")).toContain('main droite')
       expect(whyOf(flight('25', { wingmen }), "à l'initial 25 pour un break main gauche.")).toBe('right')
       expect(whyOf(flight('25', { wingmen }), "à l'initial 25 pour un break main droite.")).toContain('main gauche')
-      const step = wingmen ? 'lead-initial' : 'initial'
-      expect(whyOf(flight('25', { wingmen }), 'initial 25, pour un break main droite.', step)).toContain('main gauche')
+      expect(whyOf(flight('25', { wingmen }), 'initial 25, pour un break main droite.', 'lead-initial')).toContain('main gauche')
     }
   })
   it('may be a break with somebody in the circuit, and explains why a flight does not come straight in', () => {
@@ -489,7 +484,7 @@ describe('what the pilot may say', () => {
   })
   it('is said with the name of the flight, or with the one of the leader, and never the other', () => {
     const s = flight('07', { wingmen: 1 })
-    const own = ['break', 'last-turn', 'lead-out']
+    const own = ['break', 'last-turn']
     expect(labels(s, offeredAt(s, raw(s, 'arrival'), startState(s)))).toEqual(expect.arrayContaining(['Archer', 'Archer leader']))
     for (const step of ['overhead', 'lead-initial', 'back-to-initial', 'descend-downwind', 'base', 'final', 'runway-clear', 'taxi-back', ...own]) {
       const line = raw(s, step)
@@ -497,7 +492,7 @@ describe('what the pilot may say', () => {
       const words = labels(s, line)
       expect(words, step).toEqual(expect.arrayContaining([good, bad]))
       expect(rightMessages(s, line).every((x) => x.text.includes(`${good}, `)), step).toBe(true)
-      const why = own.includes(step) ? 'chacun parle pour lui' : 'vous parlez pour toute la patrouille'
+      const why = own.includes(step) ? 'vous parlez pour votre avion seul' : 'vous parlez pour toute la patrouille'
       expect(sentences(s, line).some((x) => x.text.includes(`${bad}, `) && x.problems?.whys[0]!.includes(why)), step).toBe(true)
       // Composed: only the name is wrong, and nothing is missing.
       const parts = wordsOf(line, intentsOf(line)[0]).map((x) => s.interpolate(x)).map((x) => (x === good ? bad : x))

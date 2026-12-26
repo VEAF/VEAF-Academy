@@ -830,8 +830,12 @@ Ces choix restent à valider.
 - **Liens** : le jeton est après « # » dans l'adresse. Aucun serveur ne le voit dans ses journaux, et la base n'en garde que l'empreinte.
 - **Connexion** : un jeton tiré au hasard, dans un cookie `HttpOnly`, `Secure`, `SameSite=Lax`. La base garde son empreinte, donc une déconnexion ou une suppression vaut tout de suite. Il n'y a pas de clé secrète à créer.
 - **Requêtes d'un autre site** : le service refuse toute requête qui change quelque chose si l'en-tête `Origin` n'est pas l'adresse de l'app.
-- **Un seul nom de domaine** : le conteneur de l'app passe `/api` au service des comptes, qui n'est joignable que par lui. Derrière le reverse proxy commun, l'app prend la dernière adresse non privée de `X-Forwarded-For` : ce que le visiteur y écrit ne compte pas. La CI le contrôle avec un vrai nginx-proxy.
+- **Un seul nom de domaine** : le conteneur de l'app passe `/api` au service des comptes, qui n'est joignable que par lui. Derrière le reverse proxy commun, l'app prend la dernière adresse de `X-Forwarded-For`, même privée : ce que le visiteur y écrit ne compte pas. La CI le contrôle avec un vrai nginx-proxy.
 - **Essais limités** : par adresse IP, et par adresse et pseudo. Le compte est en mémoire : le service tourne donc en un seul processus.
+- **Requêtes en même temps** : le service en traite quelques-unes à la fois, et les autres attendent leur tour. Celles qui attendent Discord ont leur propre file. Le serveur web limite aussi les demandes de chaque adresse.
+- **Deux onglets** : le cookie est commun aux onglets d'un navigateur. L'app envoie donc le numéro du compte affiché, et le service refuse un changement ou une suppression si le cookie est celui d'un autre compte. L'onglet montre alors le bon compte.
+- **Suppression** : SQLite efface vraiment ce qui est supprimé (`secure_delete`). Une sauvegarde faite après une suppression ne contient plus le compte.
+- **En-têtes** : aucun autre site ne peut afficher l'app dans un cadre, et la page ne charge rien d'ailleurs.
 - **Administrateur** : il n'y en a qu'un, créé au premier démarrage. Son compte ne peut pas être supprimé depuis l'app.
 
 ### L'erreur d'un autre avion : ce qui est décidé

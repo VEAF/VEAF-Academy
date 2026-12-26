@@ -72,7 +72,7 @@ Le conteneur n'ouvre aucun port sur le serveur.
 |---|---|
 | `./start.sh` | Lance l'app, ou applique un changement de `.env` |
 | `./stop.sh` | Arrête l'app |
-| `./update.sh` | Sauvegarde les comptes s'il y en a, met à jour les fichiers du dossier, puis les images |
+| `./update.sh` | Sauvegarde les comptes s'il y en a, met à jour les fichiers du dossier, puis les images. Si la sauvegarde échoue, rien n'est mis à jour |
 | `./backup.sh` | Sauvegarde les comptes |
 | `./restore.sh` | Remet une sauvegarde des comptes |
 
@@ -140,7 +140,7 @@ Toutes les commandes se lancent dans le dossier `deploy`.
    chmod 600 accounts.env
    ```
 
-2. Dans `accounts.env`, écrivez le pseudo et le mot de passe de l'administrateur. Laissez le mot de passe entre apostrophes.
+2. Dans `accounts.env`, écrivez le pseudo et le mot de passe de l'administrateur. Laissez le mot de passe entre apostrophes. **Prenez-le long, au moins 20 caractères tirés au hasard** : un gestionnaire de mots de passe le fait pour vous. L'app limite les essais par adresse IP, mais quelqu'un peut en avoir beaucoup.
 3. Remplissez les valeurs de Discord, ou laissez-les vides : voir plus bas.
 4. Dans `.env`, ajoutez cette ligne :
 
@@ -157,15 +157,26 @@ Toutes les commandes se lancent dans le dossier `deploy`.
 6. Ouvrez l'app, puis **Compte**, et connectez-vous.
 7. Retirez le pseudo et le mot de passe de l'administrateur de `accounts.env`. Ils ne servent qu'à créer le premier compte.
 8. Dans **Compte**, puis **Administration**, choisissez le nombre de places publiques. Il vaut 0 au départ : personne ne peut s'inscrire sans lien.
-9. Vérifiez que l'app voit la vraie adresse des visiteurs. Cherchez votre adresse IP publique au début des dernières lignes :
+9. Vérifiez que l'app voit la vraie adresse des visiteurs, en IPv4 puis en IPv6. Depuis un autre ordinateur que le serveur, avec votre nom de domaine :
 
    ```sh
-   docker compose logs --tail 20 academy-web
+   curl -4 -s -o /dev/null -w '%{http_code}\n' https://academy.example.org/api/session
+   curl -6 -s -o /dev/null -w '%{http_code}\n' https://academy.example.org/api/session
    ```
 
-Si l'étape 9 montre une adresse privée (`10.…`, `172.16.…` à `172.31.…`, `192.168.…`), n'ouvrez pas encore les inscriptions.
-Tous les visiteurs auraient alors la même adresse, et cinq mots de passe faux bloqueraient un pseudo pour tout le monde.
+   Si `curl -6` ne se connecte pas, refaites l'essai depuis une connexion qui a l'IPv6. Si votre nom de domaine n'a pas d'adresse IPv6 (enregistrement `AAAA`), il n'y a rien à vérifier en IPv6.
+
+10. Sur le serveur, cherchez vos deux adresses publiques au début des dernières lignes :
+
+    ```sh
+    docker compose logs --tail 20 academy-web
+    ```
+
+Si l'étape 10 montre une adresse privée (`10.…`, `172.16.…` à `172.31.…`, `192.168.…`, `fd…`), n'ouvrez pas encore les inscriptions.
+Tous ces visiteurs auraient la même adresse, et cinq mots de passe faux bloqueraient un pseudo pour eux tous.
 Il faut d'abord que le reverse proxy reçoive l'adresse des visiteurs.
+Si le problème n'existe qu'en IPv6, il vient en général du réseau Docker du reverse proxy, qui n'a pas l'IPv6.
+Activez l'IPv6 sur ce réseau, ou retirez l'enregistrement `AAAA` du nom de domaine.
 
 Si le service ne démarre pas, son journal dit quelle valeur manque :
 
@@ -180,7 +191,8 @@ Le reverse proxy envoie tout au conteneur de l'app, et celui-ci passe les adress
 Le service n'est pas sur le réseau `webproxy` : aucun autre conteneur du serveur ne peut lui parler.
 
 L'app ne lit l'adresse du visiteur que dans l'en-tête `X-Forwarded-For` d'un proxy qui vient d'un réseau privé.
-Une adresse inventée par le visiteur dans cet en-tête ne compte pas.
+Elle prend la dernière adresse, celle que le proxy a ajoutée. Une adresse inventée par le visiteur dans cet en-tête ne compte pas.
+Il ne faut donc qu'un seul proxy devant l'app.
 
 ### Les trois façons de créer un compte
 
@@ -228,7 +240,8 @@ L'app n'a pas besoin de bot.
 ```
 
 La copie va dans le dossier `backups`, sans arrêter le service.
-`./update.sh` en fait une avant chaque mise à jour.
+`./update.sh` en fait une avant chaque mise à jour, et s'arrête si elle échoue.
+Si le service ne peut plus démarrer et qu'il faut la mise à jour pour le réparer, lancez `./update.sh --without-backup`.
 Les copies de plus de 30 jours sont effacées, car elles contiennent les comptes que des pilotes ont supprimés depuis.
 
 Pour une sauvegarde chaque nuit, ajoutez cette ligne avec `crontab -e`, avec le vrai chemin du dossier :
@@ -239,12 +252,20 @@ Pour une sauvegarde chaque nuit, ajoutez cette ligne avec `crontab -e`, avec le 
 
 ### Remettre une sauvegarde
 
-Les comptes d'aujourd'hui sont remplacés par ceux de la copie.
-Faites d'abord un `./backup.sh` si vous voulez les garder.
+**Attention : tout redevient comme au jour de la copie.**
+
+- Les anciens mots de passe marchent de nouveau, même ceux que des pilotes ont changés depuis.
+- Les appareils déconnectés depuis peuvent être de nouveau connectés.
+- Les comptes supprimés depuis reviennent. Supprimez-les de nouveau dans **Administration**.
+- Les liens déjà utilisés ou annulés depuis peuvent marcher de nouveau. Annulez-les dans **Administration**.
 
 ```sh
 ./restore.sh backups/accounts-20270115-040000.db
 ```
+
+Le script contrôle d'abord la copie. Si elle est abîmée, il s'arrête et rien ne change.
+L'ancienne base reste à côté de la nouvelle, sous le nom `accounts-replaced-` suivi de la date.
+`./backup.sh` l'efface au bout de 30 jours.
 
 ### Un mot de passe oublié
 

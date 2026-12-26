@@ -74,7 +74,6 @@
       "radioAt": "now",
       "calls": [
         { "opens": "now", "ahead": "nearHoldingPoint", "closes": { "afterS": 30 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente." } },
-        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
@@ -105,7 +104,6 @@
       "radioAt": "now",
       "calls": [
         { "opens": "now", "ahead": "liftOff", "closes": { "at": "crosswindTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès que l'avion quitte le sol, jusqu'au premier virage. Cette annonce est un usage de la VEAF, comme à Kobuleti." } },
-        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "next": { "byIntent": { "circuit": "crosswind", "taxi:circuit": "crosswind", "leave": "to-exit" }, "otherwise": "leave", "keeps": true }
@@ -263,7 +261,6 @@
       "radioAt": "nearExitPoint",
       "calls": [
         { "opens": "nearExitPoint", "closes": { "at": "overPoint" }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : de 30 secondes de vol avant le point jusqu'à la verticale du point." } },
-        { "opens": "nearExitPoint", "closes": { "at": "overPoint" }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : de 30 secondes de vol avant le point jusqu'à la verticale du point." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "ends": "here",
@@ -297,7 +294,6 @@
       "radioAt": "now",
       "calls": [
         { "opens": "now", "ahead": "nearHoldingPoint", "closes": { "afterS": 30 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente." } },
-        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "next": "lead-line-up"
@@ -372,7 +368,6 @@
       "radioAt": "flightAirborne",
       "calls": [
         { "opens": "flightAirborne", "closes": { "afterS": 30 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès que le dernier ailier est en l'air, pendant 30 secondes." } },
-        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "next": "to-exit"
@@ -391,7 +386,6 @@
       "calls": [
         { "opens": "now", "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes pour appeler la tour. L'AIP (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée dans la zone. La VEAF préfère un vol plus court." } },
         { "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes pour dire d'où vous arrivez, après la réponse de la tour." } },
-        { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } },
         { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } }
       ],
       "next": "to-point"
@@ -407,7 +401,6 @@
       ],
       "radioAt": "nearPoint",
       "calls": [
-        { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
         { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
@@ -426,8 +419,6 @@
       "radioAt": "nearPoint",
       "calls": [
         { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
-        { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
-        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "needsClearance": { "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } }
@@ -487,7 +478,6 @@
       "calls": [
         { "opens": "now", "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes pour appeler la tour. L'AIP (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée dans la zone. La VEAF préfère un vol plus court." } },
         { "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes pour dire d'où vous arrivez, après la réponse de la tour." } },
-        { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } },
         { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } }
       ],
       "next": { "byIntent": { "point:break": "lead-to-point", "by:break": "lead-to-point", "point:land": "to-point", "by:land": "to-point" }, "otherwise": "point:break", "keeps": true }
@@ -503,7 +493,6 @@
       ],
       "radioAt": "nearPoint",
       "calls": [
-        { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
         { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
@@ -522,8 +511,6 @@
       "radioAt": "nearPoint",
       "calls": [
         { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
-        { "opens": "nearPoint", "ahead": "pointAhead", "closes": { "afterS": 60 }, "ref": { "toValidate": "Limites choisies pour l'exercice : une minute avant le point, pendant 60 secondes : le temps de tout l'échange, même si la tour répète une fois. Le message est accepté 15 secondes plus tôt. L'avion n'entre pas dans la zone avant la réponse de la tour." } },
-        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "needsClearance": { "from": "lead-arrival", "waitS": 120, "meanwhile": [{ "do": "waitOutside" }], "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation, l'avion tourne hors de la zone, et l'exercice s'arrête après 2 minutes." } },

@@ -141,15 +141,6 @@
           "ref": {
             "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres."
           }
-        },
-        {
-          "closes": {
-            "afterS": 20
-          },
-          "repeats": true,
-          "ref": {
-            "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres."
-          }
         }
       ]
     }

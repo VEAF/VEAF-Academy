@@ -48,9 +48,9 @@
       "gist": "Vous dites par quel point vous voulez sortir.",
       "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gate}, puis vous demandez le roulage.",
       "why": "La tour sait ainsi où vous allez avant votre départ.",
-      "note": "Vous pouvez aussi donner la direction : « pour une sortie par {gateBy} ».",
+      "note": "Vous pouvez aussi demander une direction : « pour une sortie par {gateBy} ». La tour vous répond avec le nom du point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Phrase composée avec le manuel de phraséologie de la DGAC, p. 44 et 45. Point : AIP de Géorgie, AD 2.22."
+        "toValidate": "Texte à relire par la VEAF. Phrase composée avec le manuel de phraséologie de la DGAC, p. 44 et 45. Point : AIP de Géorgie, AD 2.22. La tour répond avec le nom du point : règle donnée par la VEAF, sans document publié."
       }
     },
     {

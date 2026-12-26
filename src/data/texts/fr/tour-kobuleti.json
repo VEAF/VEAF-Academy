@@ -5,7 +5,7 @@
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. Faites votre première annonce en auto-information. Dès qu'on vous répond, passez aux échanges contrôlés.",
     "Quand un contrôleur est en service, la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
-    "La carte montre la zone et ses points. Vous pouvez nommer le point, ou la direction : « par {gate} » ou « par {gateBy} ». La tour reprend vos mots."
+    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gate} ». La tour répond toujours avec le nom du point, et vous le répétez."
   ],
   "steps": {
     "arrival": {
@@ -165,7 +165,6 @@
         },
         {
           "who": "tower",
-          "unless": "by",
           "givesWeather": true,
           "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.",
           "ref": {
@@ -175,19 +174,7 @@
           }
         },
         {
-          "who": "tower",
-          "unless": "point",
-          "givesWeather": true,
-          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez en entrée de zone par {gateBy}.",
-          "ref": {
-            "source": "dgac",
-            "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »",
-            "match": "adapted"
-          }
-        },
-        {
           "who": "pilot",
-          "unless": "by",
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
@@ -221,7 +208,8 @@
             {
               "text": "Reçu, {callsign}.",
               "why": "Répétez la piste, le QNH et l'endroit où rappeler."
-            }
+            },
+            { "text": "Piste {runway}, QNH {qnh}, je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             {
@@ -235,71 +223,8 @@
             {
               "text": "Reçu",
               "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit."
-            }
-          ],
-          "extra": [
-            {
-              "text": "{wind}",
-              "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne."
-            }
-          ],
-          "ref": {
-            "source": "dgac",
-            "where": "p. 34, éléments à collationner : calage altimétrique, piste ; p. 149, « Je rappelle E »",
-            "match": "adapted"
-          }
-        },
-        {
-          "who": "pilot",
-          "unless": "point",
-          "cue": "Répondez à la tour : répétez son instruction.",
-          "when": "On répond à la tour dès qu'elle a fini de parler.",
-          "elements": [
-            {
-              "role": "Piste",
-              "text": "Piste {runway}"
             },
-            {
-              "role": "QNH",
-              "text": "QNH {qnh}",
-              "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé."
-            },
-            {
-              "role": "Rappel",
-              "text": "je rappelle en entrée de zone par {gateBy}"
-            },
-            {
-              "role": "Indicatif",
-              "text": "{callsign}"
-            }
-          ],
-          "wrong": [
-            {
-              "text": "Je rappelle en entrée de zone par {gateBy}, {callsign}.",
-              "why": "Il manque la piste et le QNH. Ils se répètent toujours."
-            },
-            {
-              "text": "Piste {otherRunway}, QNH {qnh}, je rappelle en entrée de zone par {gateBy}, {callsign}.",
-              "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}."
-            },
-            {
-              "text": "Reçu, {callsign}.",
-              "why": "Répétez la piste, le QNH et l'endroit où rappeler."
-            }
-          ],
-          "traps": [
-            {
-              "text": "Piste {otherRunway}",
-              "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}."
-            },
-            {
-              "text": "Je rappelle vent arrière",
-              "why": "La tour vous attend d'abord à l'entrée de la zone."
-            },
-            {
-              "text": "Reçu",
-              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit."
-            }
+            { "text": "je rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
           ],
           "extra": [
             {
@@ -389,11 +314,9 @@
           "extra": [{ "text": "{station}", "block": "station" }],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
         },
-        { "who": "tower", "unless": "by", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
-        { "who": "tower", "unless": "point", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez en entrée de zone par {gateBy}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
+        { "who": "tower", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
         {
           "who": "pilot",
-          "unless": "by",
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
@@ -405,38 +328,14 @@
           "wrong": [
             { "text": "On rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
-            { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." }
+            { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." },
+            { "text": "Piste {runway}, QNH {qnh}, on rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
             { "text": "On rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
-            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
-          ],
-          "extra": [
-            { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
-          ],
-          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : calage altimétrique, piste ; p. 149, « Je rappelle E »", "match": "adapted" }
-        },
-        {
-          "who": "pilot",
-          "unless": "point",
-          "cue": "Répondez à la tour : répétez son instruction.",
-          "when": "On répond à la tour dès qu'elle a fini de parler.",
-          "elements": [
-            { "role": "Piste", "text": "Piste {runway}" },
-            { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
-            { "role": "Rappel", "text": "on rappelle en entrée de zone par {gateBy}" },
-            { "role": "Indicatif", "text": "{callsign}" }
-          ],
-          "wrong": [
-            { "text": "On rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
-            { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
-            { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." }
-          ],
-          "traps": [
-            { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
-            { "text": "On rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
-            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
+            { "text": "on rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
           ],
           "extra": [
             { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }

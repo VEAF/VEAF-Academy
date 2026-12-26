@@ -83,6 +83,7 @@
       "gist": "Vous répétez la piste, le QNH et le point de rappel.",
       "doing": "Vous répétez ces trois informations, puis votre indicatif. Vous continuez vers {gate}.",
       "why": "Vous n'avez pas encore le droit d'entrer. La tour vous a seulement demandé de la rappeler au point.",
+      "note": "Même si vous avez demandé « par {gateBy} », la tour vous donne un point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34 et 149."
       }

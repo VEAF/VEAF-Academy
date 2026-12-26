@@ -64,10 +64,11 @@ describe('a flight comes for a break with the tower', () => {
     expect(flyCase(s).log.map((l) => `${l.flight ? '(flight) ' : ''}${l.text}`)).toMatchSnapshot()
   })
 
-  it('names the direction instead of the point, and the tower answers in the same words', () => {
+  it('asks for a direction instead of the point, and the tower answers with the point', () => {
     const texts = said(flyCase(flight('07', { from: 'north', wingmen: 1 }), { 'lead-arrival': 'by:break' }))
     expect(texts.some((t) => t.startsWith('Archer, deux A-10') && t.endsWith('pour un break par le nord.'))).toBe(true)
-    expect(texts.some((t) => t.startsWith('Archer, piste en service') && t.endsWith('rappelez en entrée de zone par le nord.'))).toBe(true)
+    expect(texts.some((t) => t.startsWith('Archer, piste en service') && t.endsWith('rappelez OQIZO.'))).toBe(true)
+    expect(texts.filter((t) => t.includes('par le nord'))).toHaveLength(1)
   })
 
   it('calls the initial point 4 NM before the threshold', () => {

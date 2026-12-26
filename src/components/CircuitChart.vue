@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { FlightState } from '../sim/flight'
-import { clamp, fromAxis, onAxis, type Point } from '../sim/geo'
+import { clamp, fromAxis, NM_TO_M, onAxis, type Point } from '../sim/geo'
 import { neutralCorners } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
@@ -197,7 +197,8 @@ const { redraw } = useSmooth(() => moving.value, props.owed, (now) => {
 watch([view, () => props.trail], redraw, { flush: 'post' })
 
 /** The longest of these lengths that stays short on screen. */
-const RULERS = [{ m: 100, text: '100 m' }, { m: 500, text: '500 m' }, { m: 1852, text: '1 NM' }, { m: 5 * 1852, text: '5 NM' }, { m: 10 * 1852, text: '10 NM' }]
+/** In the air, always the unit of the pilot. The metres are for the taxiways only. */
+const RULERS = [{ m: 100, text: '100 m' }, ...[0.1, 0.2, 0.5, 1, 2, 5, 10].map((nm) => ({ m: nm * NM_TO_M, text: `${String(nm).replace('.', ',')} NM` }))]
 const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90) ?? RULERS[0]!)
 </script>
 

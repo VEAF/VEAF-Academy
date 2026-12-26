@@ -6,7 +6,7 @@ import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
-import { talksToFlight } from '../exercise/live'
+import { isAnswer, talksToFlight } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
@@ -22,17 +22,19 @@ import AfterFlight from './AfterFlight.vue'
 import CircuitBox from './CircuitBox.vue'
 import FlightDisplay from './FlightDisplay.vue'
 import LessonCardDialog from './LessonCardDialog.vue'
+import LastHeard from './LastHeard.vue'
 import LessonLink from './LessonLink.vue'
 import RadioLog from './RadioLog.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
-import { placesOf, titleOf } from './titles'
+import { placesOf, titleOf, turningTitle } from './titles'
 import { useWideScreen } from './useSize'
 import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
-const props = defineProps<{ scenario: Scenario }>()
-const emit = defineEmits<{ again: []; home: []; lesson: [place: LessonPlace] }>()
+/** `asking`: the app asks whether to leave this flight. */
+const props = defineProps<{ scenario: Scenario; asking?: boolean }>()
+const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
@@ -71,6 +73,7 @@ const seed = ref(Math.floor(Math.random() * 1e6))
 const player = usePlayer()
 const { broken, guard } = useGuard()
 const heading = ref<HTMLElement>()
+watch(() => session.value.phase !== 'finished' && !broken.value, (now) => emit('flying', now), { immediate: true })
 
 const wide = useWideScreen()
 
@@ -86,7 +89,7 @@ let owed = 0
 const sinceStep = () => owed
 const advance = guard((now: number) => {
   const phase = session.value.phase
-  if (shown.value === undefined && !reading.value && engine.isMoving(s, session.value) && phase in PACE) {
+  if (shown.value === undefined && !reading.value && !props.asking && engine.isMoving(s, session.value) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     // The wingmen answer in turn, in real time: faster, each one would cut the one before it.
     const { runUp, power } = session.value.orders
@@ -157,6 +160,8 @@ const log = computed(() => view.value.log)
 const weather = computed(() => hasWeather(s, log.value))
 const flightRadio = useFlightRadio(s, () => (shown.value === undefined ? { log: session.value.log.filter((x) => x.who !== 'pilot'), t: session.value.flight.t } : undefined))
 const listen = (said: engine.Said) => (said.flight ? flightRadio.play(said) : player.play([soundOf(s, said)]))
+/** What the tower said, when the message is an answer to it. */
+const toAnswer = computed(() => (line.value && isAnswer(s, line.value) ? session.value.log.findLast((x) => x.who === 'tower') : undefined))
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight, orders, detours } = session.value
@@ -289,7 +294,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">
-          {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
+          {{ view.phase === 'finished' ? ui.finishedTitle : (turningTitle(s, viewRoute[stepIndex]!, view.flight) ?? texts.title) }}
         </h2>
 
         <p v-if="remarkNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ remarkNow }}</p>
@@ -349,6 +354,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
+          <LastHeard v-if="toAnswer" :said="toAnswer" @listen="listen(toAnswer)" />
           <RadioPanel
             v-if="line"
             v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"

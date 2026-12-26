@@ -3,7 +3,7 @@ import { flapLimit, headingForTrack, stallSpeed, step as fly, STEP_S, trackOf, t
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt } from './arrival'
 import { reached } from './events'
-import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
+import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
 
 /** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
 function configured(before: Orders, { speedKt }: FlightState, p: Performance, phase: ReturnType<typeof phaseOf>): Orders {
@@ -352,6 +352,12 @@ function soonest(s: Scenario, state: FlightState, orders: Orders, ways: Way[], e
   return best
 }
 
+/** Rule of the VEAF: the flaps come up while braking on the runway, which puts more weight on the wheels. Not where they move by themselves. */
+const braking = (s: Scenario): Partial<Orders> => ({
+  speedBrake: s.aircraft.speedBrakes?.rollOut.value,
+  ...(traitsOf(s.aircraft).flaps && { flapsDeg: 0, whenSlow: undefined }),
+})
+
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData, intent?: string): Orders {
   const p = s.world.performance
@@ -474,11 +480,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'land':
       return { ...before, power: 'rollout', vertical: { mode: 'land' } }
     case 'brake':
-      return { ...before, power: 'brake', speedBrake: s.aircraft.speedBrakes?.rollOut.value }
+      return { ...before, ...braking(s), power: 'brake' }
     case 'rollOn':
       return { ...before, power: 'rollout', rollKt: state.speedKt }
     case 'slowToTaxi':
-      return { ...before, power: 'brake', rollKt: s.exercise.ground?.value.taxiKt, speedBrake: s.aircraft.speedBrakes?.rollOut.value }
+      return { ...before, ...braking(s), power: 'brake', rollKt: s.exercise.ground?.value.taxiKt }
     case 'touchAndGo': {
       const takeoff = giveOrder(s, state, before, { do: 'takeoff' })
       return { ...takeoff, flapsDeg: phaseOf(s, 'takeoff').flapsDeg, rotateKt: Math.max(p.rotateKt, state.speedKt + TOUCH_KT) }

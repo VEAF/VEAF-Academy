@@ -36,6 +36,11 @@ function onKey(event: KeyboardEvent, action: Action) {
   event.preventDefault()
   // The key that opened the choice may still be held.
   if (event.repeat) return
+  // It gives up, as everywhere else, unless the pilot wants it back to close the messages.
+  if (event.key === 'Escape' && action !== 'close') {
+    waiting.value = answer.value = undefined
+    return
+  }
   const key = usableKey(event)
   const owner = key && ownerOf(settings.keys, key, action)
   if (!key) answer.value = { action, text: texts.reserved, bad: true }

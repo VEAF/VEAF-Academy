@@ -421,6 +421,7 @@
     },
     "downwind": {
       "title": "Vent arrière",
+      "turning": "Virage en vent arrière",
       "situation": "Vous êtes en fin de vent traversier, à {climb.speed} kt.",
       "question": "Que faites-vous ?",
       "options": {
@@ -498,6 +499,7 @@
     },
     "base": {
       "title": "Base",
+      "turning": "Virage en base",
       "situation": "Vous êtes en vent arrière à {pattern} ft, train sorti[flaps:, volets sur {approach.flaps}]. Le seuil est maintenant loin derrière vous, à 45° environ, sur votre {side}.",
       "question": "Que faites-vous ?",
       "options": {
@@ -630,11 +632,11 @@
       "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. La tour vous a autorisé à atterrir.",
       "question": "Que faites-vous ?",
       "options": {
-        "flare": { "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.", "explain": "Exact. Une finale stable, puis un arrondi progressif. Une fois ralenti, dégagez la piste." },
+        "flare": { "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.", "explain": "Exact. Une finale stable, puis un arrondi progressif.[flaps: Au freinage, rentrez les volets : l'avion freine mieux.] Une fois ralenti, dégagez la piste." },
         "pull-up": { "text": "Je tire sur le manche pour allonger la trajectoire, sans toucher aux gaz.", "explain": "La vitesse chute et l'avion décroche. Trop court, on ajoute des gaz. Si l'approche n'est plus stable, on remet les gaz." },
         "dive": { "text": "Je pousse sur le manche pour toucher dès le début de la piste.", "explain": "L'avion accélère et arrive au sol avec une forte vitesse verticale. Le train peut casser. Gardez la même pente jusqu'à l'arrondi." }
       },
-      "ref": { "toValidate": "Principe général d'une finale stable. Il manque une source propre à cet avion." },
+      "ref": { "toValidate": "Principe général d'une finale stable. Il manque une source propre à cet avion. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié." },
       "noClearance": "Vous êtes en courte finale, et la tour ne vous a pas autorisé à atterrir. Sans autorisation, on ne se pose pas : il faut remettre les gaz. Appelez la tour dès que vous êtes en finale.",
       "radio": [
         {
@@ -700,7 +702,8 @@
         {
           "who": "pilot",
           "cue": "Vous êtes arrêté au parking. Demandez à couper les moteurs et à quitter la fréquence.",
-          "when": "Ce message se passe une fois arrêté au parking, jamais avant. En patrouille, attendez que tout le monde y soit.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant.",
+          "whenFlight": "En patrouille, attendez que tout le monde y soit.",
           "elements": [
             {
               "role": "Station appelée",
@@ -1665,6 +1668,7 @@
     },
     "enter-downwind": {
       "title": "Vent arrière",
+      "turning": "Virage en vent arrière",
       "situation": "Vous arrivez sur le vent arrière à {transit} ft et {downwind.speed} kt. Le circuit est à {pattern} ft.",
       "question": "Que faites-vous ?",
       "options": {
@@ -2354,11 +2358,11 @@
       "situation": "Vos roues sont sur la piste. Votre ailier se pose à côté de vous, sur l'autre moitié.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Votre ailier freine derrière vous. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible[flaps: en rentrant les volets], et je dégage à la dernière bretelle.", "explain": "Exact. Votre ailier freine derrière vous. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
         "go": { "text": "Plein gaz, et je redécolle.", "explain": "La tour vous a autorisés à atterrir, et votre ailier freine déjà. Vous le laisseriez seul sur la piste." },
         "stop": { "text": "Je m'arrête sur la piste pour attendre mon ailier.", "explain": "Votre ailier dégage derrière vous : vous lui barrez la sortie. Attendez-le après le point d'attente." }
       },
-      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle et freine le plus tard possible. Sans break, personne ne dit « sorti »." },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle et freine le plus tard possible. Sans break, personne ne dit « sorti ». Volets rentrés au freinage : règle donnée par la VEAF, sans document publié." },
       "silence": "Pas de message ici : votre ailier est encore sur la piste. Vous parlerez pour vous deux, une fois qu'il l'aura quittée."
     },
     "tower-out": {
@@ -2366,11 +2370,11 @@
       "situation": "Vos roues sont sur la piste. Vos ailiers sont encore en finale ou sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible[flaps: en rentrant les volets], et je dégage à la dernière bretelle.", "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
         "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers." },
         "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le après le point d'attente." }
       },
-      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet." },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié." },
       "radio": [
         {
           "who": "pilot",

@@ -125,12 +125,22 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Pause** (demande de la VEAF) : en exercice, un bouton arrête tout, et le même bouton fait repartir le temps. Au clavier, au départ : `P`. Il n'y a rien en examen blanc. La pause remplace les vitesses ×1, ×0,5 et ×0,25 : le temps normal est ×1.
   - Les avions, les délais du pilote et le message en cours s'arrêtent. À la reprise, ce message recommence à son début.
   - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. ×5 et ×10 sont inactifs.
-- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
+- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Les boutons disent « Maintenir ». Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
   - Le pilote peut accélérer pendant un message, quel que soit celui qui parle (demande de la VEAF). Le son s'arrête, et le message compte comme passé en entier. Il reste dans le journal radio, où « Écouter » joue toute la phrase. Il ne reprend pas au retour à ×1.
   - Un message d'un autre avion ne l'arrête pas (demande de la VEAF). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Bip » le coupe. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
   - **Sans les voix** (demande de la VEAF du 2026-12-24), aucun message n'arrête l'accélération, et aucun n'est coupé. Il va dans le journal radio. Il garde sa durée en temps de vol, donc la fréquence reste occupée aussi longtemps dans la simulation. L'ouverture du choix de la phrase, une erreur du pilote et l'erreur d'un autre avion qui attend une réponse arrêtent toujours l'accélération.
   - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange. L'examen blanc n'a pas d'accélération : il ne change pas.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
+  - « Envoyer » prend la place du gros bouton. « Fermer » est un petit bouton à côté.
+  - Tant que la radio est ouverte, la météo tient sur une ligne, et le journal et les cases à cocher sont cachés. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
+  - Le message auquel il faut répondre est répété au-dessus des réponses, avec « Écouter ». En examen, il n'y a que « Écouter ».
+  - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`). Les deux restent acceptées en composition.
+- **Qui parle** : une ligne au-dessus du bouton radio dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
+- **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
+- **Le nom de l'étape en virage** : « Virage en vent arrière » et « Virage en base » pendant le virage, puis « Vent arrière » et « Base » une fois l'avion établi (`turning`, dans les textes).
+- **Quitter un vol** : « Retour » du navigateur ramène à l'accueil de l'app. Pendant un vol, « Retour » et « Changer de mode » demandent d'abord une confirmation.
+  - Le temps s'arrête pendant la question, sauf en examen : la fenêtre le dit.
+  - Un vol fini et une leçon ne demandent rien : il n'y a rien à perdre.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
 - **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
@@ -192,6 +202,12 @@ Sans autorisation d'atterrir, l'exercice s'arrête à 200 ft du sol.
 **L'examen blanc.**
 Le nom de l'étape, le circuit et le texte des messages sont cachés.
 Le texte s'affiche seulement si le son est coupé ou en panne.
+À la fin, l'écran dit « Examen terminé » et propose « Refaire un examen ».
+
+**Le bilan.**
+Chaque message attendu a une seule carte.
+Elle contient tous les essais, numérotés, puis la bonne phrase une seule fois.
+Ce qui ne concerne qu'une patrouille (`whenFlight`) s'affiche seulement avec des ailiers.
 
 **Les étiquettes.**
 Le son d'une étiquette n'a pas de clic de micro.
@@ -287,7 +303,7 @@ Ils restent à valider.
 - **Intention facultative** : `optional`, dans les données, dit qu'un message est juste aussi sans son intention.
 - **Finale oubliée** : l'avion fait ce qui était annoncé en vent arrière. Si rien n'était annoncé, il fait un complet.
 - **Message faux ou trop tôt** : il n'annonce rien. L'avion garde l'intention d'avant.
-- **Barre de temps du pas à pas** : elle suit les étapes volées, puis la suite prévue. Quand les étapes sont trop étroites, elle montre les tours.
+- **Barre de temps du pas à pas** : elle suit les étapes volées, puis la suite prévue. Les noms des étapes s'affichent en entier, ou alors ce sont leurs numéros : jamais un nom coupé. Quand les étapes sont trop étroites, elle montre les tours.
 - **Reprise** : si le pilote revient en arrière et annonce autre chose, les tours suivants disparaissent. Leurs erreurs restent dans le bilan.
 - **Roulage** : taxiway parallèle et parking au milieu. C'est un tracé simplifié, pas le plan de Kobuleti.
 - **Écartement** : le plus grand des deux entre celui du terrain et un demi-tour de l'avion, avec 10 % de marge. À Kobuleti, le vent arrière passe à 3 NM : valeur proposée, à confirmer. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, marge comprise.
@@ -439,6 +455,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Quand elle s'affiche** : pendant un départ ou une arrivée, pas dans le circuit. La case « Carte VAC » la montre ou la cache, et les réglages gardent ce choix : pendant un départ ou une arrivée, toujours, ou jamais. Elle reste disponible en examen blanc, car le pilote l'a dans l'avion. Elle ne dit pas quel message passer.
 - **Seul le pilote bouge la carte** (demande de la VEAF, comme dans la SITAC) : il glisse à la souris et zoome avec la roulette, ou avec un ou deux doigts. Ni l'avion, ni une étape, ni la barre de temps ne changent la vue.
   - La première vue montre ce qui sert au vol : le circuit au départ du parking, la zone et les points avec l'avion en arrivée.
+  - L'échelle est en NM, de 0,1 à 10. Seul le roulage a une échelle en mètres.
   - Trois boutons : +, − et « Vue d'ensemble ». Le dernier recadre sur ce qui sert maintenant.
   - Le zoom et le déplacement ont des limites : le terrain reste toujours à portée.
 - **La carte reste fluide**, même zoomée. Elle a trois couches :
@@ -479,7 +496,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Dans les données, chaque élément d'un appel porte son bloc (`block`). Un élément dont les mots n'ont pas de sens séparés reste une seule étiquette : « un A-10 au nord-est ».
   - La place derrière un autre avion (« numéro 2 ») se dit avec la situation, ou à la fin.
   - Une erreur d'ordre nomme les deux blocs : « Dites d'abord votre situation, puis vos intentions. »
-  - Une fois que la tour a répondu, son nom n'est plus obligatoire. Le dire en premier reste juste : l'étiquette est proposée, sans chiffre s'il n'en reste pas.
+  - Une fois que la tour a répondu, son nom n'est plus obligatoire. Le dire en premier reste juste : l'étiquette est proposée, avec une lettre s'il ne reste pas de chiffre.
   - L'app dit toujours l'ordre habituel. Le journal et la voix gardent celui du pilote.
 - **Ce qui était juste quand le pilote a commencé à préparer son message le reste** : la direction et les minutes sont jugées à ce moment-là, et au moment de l'envoi.
 - **« Il fallait dire » ne montre qu'une phrase** : celle avec le choix du pilote, sinon la plus proche de ce qu'il a dit.
@@ -490,7 +507,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - « Break main gauche, on rappelle initial piste 07, Archer. » est donc juste aussi : le pilote répète des instructions, il ne raconte pas un trajet.
   - L'indicatif au milieu est refusé : « Tout y est, mais ça ne se dit pas dans cet ordre. »
   - `orders`, dans les données, ne sert plus qu'aux phrases qui s'écrivent sans virgule dans un autre ordre, comme « On atterrit piste 25 ».
-- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. « Bonjour » ou le nom du terrain s'y ajoutent, en dernier, donc parfois sans chiffre. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
+- **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. « Bonjour » ou le nom du terrain s'y ajoutent, en dernier. La onzième étiquette a donc une lettre : B, ou la première que le pilote n'utilise pas parmi N, V, C, X, W, Q, S et D. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
 - **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de la VEAF) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
   - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
   - Elles nomment la bonne piste. Sans la météo, le pilote doit trouver la piste : une façon fausse sur deux nomme donc l'autre.
@@ -809,6 +826,10 @@ Le pilote lit l'incidence dans les sources de l'exercice.
 - **Les temps** entre deux avions (base, break, dernier virage, courte finale) étaient écrits pour l'A-10C. L'app les mesure maintenant dans un vol sans vent, pour chaque avion : voir `src/exercise/timing.ts`. L'A-10C retrouve exactement les siens.
 - **La descente après le break** : les derniers d'une patrouille breakent parfois au-dessus d'un avion du circuit, surtout si le leader annonce son break un peu tard. Chaque ailier regarde donc où les autres avions seront vraiment pendant toute sa descente. Il reste à 1 500 ft tant qu'il passerait à moins de 1 000 m d'eux avec moins de 420 ft d'écart. Il compte aussi avec le 360 qu'un avion peut faire pour lui céder le passage. Sans cela, un avion du circuit passait parfois à moins de 100 m de lui.
 - **Les volets et le train attendent la bonne vitesse** : si l'avion vire en base encore trop vite, avec un fort vent arrière, ils ne sortent qu'une fois sous leur limite.
+- **Les volets rentrent au freinage**, sur la piste, après un complet : règle donnée par la VEAF en décembre 2026, sans document publié.
+  Un toucher garde les volets de décollage.
+  La règle vaut aussi pour les ailiers et pour les autres avions.
+  Rien ne change pour un avion sans volets, ou dont les volets bougent seuls.
 - **Rapide derrière lent, lent derrière rapide** : personne ne double dans le circuit. Celui qui est derrière attend avec un 360, quel que soit son type. Avant un break, le pilote compte aussi avec le temps qu'un avion rapide gagne en ralentissant plus tard. Les tests volent les 25 couples d'avions.
 - **Les textes** sont communs. Un morceau entre crochets ne s'écrit que si l'avion a de quoi le faire : `[flaps:, volets sur {takeoff.flaps}]`, ou `[!flaps:…]` pour le contraire.
 - **Les mauvaises réponses** changent aussi. « Je sors les volets trop tôt » n'a pas de sens sans volets : l'option porte `for: "flaps"`, et une autre la remplace.
@@ -857,6 +878,7 @@ Son adresse porte le numéro de l'essai (`?take=3`) : le navigateur demande donc
 - Une touche est repérée par ce qu'elle écrit, pas par sa place : `A` reste la lettre A sur un clavier AZERTY comme sur un QWERTY.
 - Sont refusés : les chiffres et leurs touches sur la rangée du haut, l'espace, Tab, les flèches, les touches F1 à F12, et les combinaisons avec Ctrl, Alt ou Maj.
 - Une touche déjà prise est refusée, et l'app dit à quoi elle sert.
+- Échap annule le changement, sauf pour l'action « Fermer », qui peut la reprendre.
 - Une action ajoutée plus tard ne change pas les touches du pilote. Si sa touche de départ est déjà prise, elle en reçoit une autre.
 - Sur un bouton, `Entrée` et l'espace appuient toujours sur ce bouton.
 
@@ -901,9 +923,10 @@ Il y a quatre situations.
 |---|---|---|---|
 | Le pilote est sur la piste, au décollage ou à l'atterrissage, et l'autre s'annonce en finale | « Négatif Bengal, Archer sur la piste. » | VEAF | il remet les gaz, puis refait un tour |
 | Le pilote est en finale, et l'autre annonce qu'il s'aligne | « Négatif Bengal, Archer en finale 07. » | à valider, sur le modèle de celle de la VEAF | il reste au point d'attente |
-| L'autre annonce la mauvaise piste | « Bengal, négatif, piste en service 07. » | à valider | il redit son message avec la bonne piste |
+| L'autre annonce la mauvaise piste | « Négatif Bengal, piste en service 07. » | « négatif » en premier : VEAF, le reste est à valider | il redit son message avec la bonne piste |
 | L'autre annonce sa vent arrière sans « numéro 2 », et le pilote est devant lui | « Bengal, Archer en base 07, numéro 2 derrière moi. » | la fin est de la VEAF, le début est à valider | il redit son message avec sa place |
 
+- « Négatif » se dit en premier : l'autre s'arrête dès le premier mot. Ailleurs dans la phrase, il est accepté, avec un conseil.
 - L'erreur arrive de temps en temps. Rien ne la signale à l'écran : il faut l'entendre.
 - Le pilote a quelques secondes. Il appuie sur « Répondre à un autre avion », puis sur « Envoyer ».
 - S'il se tait, l'app explique son erreur, avec un trait rouge sur la barre de temps.
@@ -1034,11 +1057,11 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - Il montre tous les messages du vol, avec l'heure de vol et l'indicatif. Le plus récent est en bas.
 - En temps réel aussi, il s'ouvre avec le dernier message de chaque avion déjà dans le circuit, sous « Avant le début de l'exercice » et sans heure (demande de la VEAF). Sinon, un avion déjà en finale resterait un mystère jusqu'à son « airborne ». Ces messages ne sont pas joués tout seuls : le pilote peut les écouter. Ils n'ont pas d'erreur et ne comptent pas dans le bilan.
 - Sans la météo, il s'ouvre vide : ces messages donneraient la piste en service, que le pilote doit trouver en écoutant.
-- Si le pilote remonte pour relire, un nouveau message ne le ramène pas en bas.
+- Si le pilote remonte pour relire, un nouveau message ne le ramène pas en bas. Un changement de taille ne compte pas comme un geste du pilote (`logScroll.ts`).
 - Un message du pilote qui était faux, trop tôt ou inutile est en rouge, avec le mot « Refusé ».
 - Un message sur la fréquence de la patrouille a un bord en pointillés et l'étiquette « Fréquence patrouille ».
 - Il suit la barre de temps et « Recommencer ce message ».
-- Il prend la place libre du panneau. Pendant le choix des mots, il se réduit aux derniers messages.
+- Il prend la place libre du panneau. Pendant le choix des mots, il est caché. Il reste, réduit, dans un examen sans les voix.
 - En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
 
 ### Le break avec du trafic

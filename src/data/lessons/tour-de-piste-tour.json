@@ -177,11 +177,11 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous êtes sorti de la piste, et vous le dites.",
-      "doing": "Vous sortez de la piste, puis vous appelez. Vous attendez l'accord de la tour pour rouler vers le parking, et vous le répétez.",
+      "doing": "Vous freinez[flaps: en rentrant les volets], vous sortez de la piste, puis vous appelez. Vous attendez l'accord de la tour pour rouler vers le parking, et vous le répétez.",
       "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, la tour croirait la piste libre.",
       "note": "À la radio, on supprime les petits mots : « roulez parking », et non « roulez au parking ». « Je roule au parking » reste juste.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44, 160 et 169."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44, 160 et 169. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
       }
     },
     {

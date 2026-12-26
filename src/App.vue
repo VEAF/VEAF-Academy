@@ -6,6 +6,7 @@ import AccountView from './components/AccountView.vue'
 import AircraftChoice from './components/AircraftChoice.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
+import LeaveDialog from './components/LeaveDialog.vue'
 import LessonChoice from './components/LessonChoice.vue'
 import LessonView from './components/LessonView.vue'
 import LiveView from './components/LiveView.vue'
@@ -14,6 +15,7 @@ import PlaceChoice, { type Field } from './components/PlaceChoice.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import { exampleText } from './components/lessonCards'
+import { useBack } from './components/useBack'
 import { useStored } from './components/useStored'
 import { lessons } from './data'
 import type { Lesson } from './data/schema'
@@ -149,7 +151,18 @@ function begin(next: Scenario) {
 function leave() {
   review.value = undefined
   started.value = false
+  running.value = false
 }
+/** The pilot flies, and would lose their flight. A lesson can be seen again from any moment: nothing to lose. */
+const running = ref(false)
+const asking = ref(false)
+const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
+const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
+useBack(() => started.value || settingsOpen.value, () => {
+  if (review.value) void backToReport()
+  else if (started.value) askToLeave()
+  else void closeSettings()
+})
 </script>
 
 <template>
@@ -159,7 +172,7 @@ function leave() {
       <button v-if="offer && !started && !settingsOpen && !accountOpen" ref="accountButton" type="button" class="link max-w-32 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
       <button v-if="!started && !settingsOpen && !accountOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
-      <button v-if="started" type="button" class="link" @click="leave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
+      <button v-if="started" type="button" class="link" @click="askToLeave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
@@ -170,7 +183,7 @@ function leave() {
     />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
-      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario"
+      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking" @flying="running = $event"
       @again="start" @home="leave" @lesson="openLesson"
     />
     <LessonView
@@ -179,7 +192,7 @@ function leave() {
     />
     <LiveView
       v-else-if="started" v-show="!review" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
+      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking" @flying="running = $event" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <AccountView v-else-if="accountOpen" :arrival="arrival" @close="closeAccount" />
@@ -213,5 +226,6 @@ function leave() {
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>
     </section>
   </main>
+  <LeaveDialog ref="leaveDialog" v-model:open="asking" :exam="mode === 'live' && goal === 'exam' && !flown" @leave="leave" />
   <SourcesDialog ref="sourcesDialog" />
 </template>

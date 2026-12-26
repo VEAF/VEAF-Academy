@@ -34,7 +34,7 @@ const SECTOR_DEG = 360 / directions.length
 const TOLERANCE_DEG = 10
 /** The digits 1 to 9 choose a label or a sentence. */
 export const MOST_CHOICES = 9
-/** A message with the time to the airfield has one more label: the digit 0 chooses it. A polite word comes after all the others, with no digit if there is none left. */
+/** A message with the time to the airfield has one more label: the digit 0 chooses it. A polite word comes after all the others, with a letter if there is no digit left. */
 export const mostLabels = (line: PilotLine) => MOST_CHOICES + (line.direction?.minutesWhy ? 1 : 0) + politeExtras(line).length
 /** What passes in the message, and that it does not have by itself: polite words, or the name of the airfield. An answer to the tower has no parts, and may name it too: see `isAnswer`. */
 export const politeExtras = ({ elements, extra = [] }: PilotLine): string[] =>

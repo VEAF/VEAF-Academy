@@ -31,6 +31,18 @@ export function usableKey(event: Pressed): string | undefined {
   return isUsable(key) ? key : undefined
 }
 
+/**
+ * The key of each label or sentence, in order: 1 to 9, 0 for the tenth one, then letters that the pilot does not
+ * use. Not « 11 »: one key press is one label.
+ */
+export const placeKeys = (keys: Keys): string[] => [...'1234567890', ...[...'bnvcxwqsd'].filter((x) => !actions.some((a) => keys[a] === x))]
+
+/** Which label does this key place? -1 for none. */
+export function placeOf(event: Pick<Pressed, 'key' | 'code'>, keys: Keys): number {
+  // `code` for the digits: on a French keyboard, one of the top row needs the shift key.
+  return placeKeys(keys).indexOf(/^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? keyOf(event))
+}
+
 /** Who already has this key? */
 export const ownerOf = (keys: Keys, key: string, besides: Action) => actions.find((x) => x !== besides && keys[x] === key)
 

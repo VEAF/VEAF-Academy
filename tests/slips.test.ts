@@ -70,7 +70,7 @@ const upTo = (kind: SlipKind) => {
 const texts: Record<SlipKind, [heard: string, answer: RegExp, after: string]> = {
   runway: ['Kobuleti, Nitro, finale 07, pour un toucher.', /^Négatif Nitro, Archer sur la piste\.$/, 'Kobuleti, Nitro, je remets les gaz.'],
   final: ["Kobuleti, Nitro, point d'attente 07, je m'aligne.", /^Négatif Nitro, Archer en finale 07\.$/, "Kobuleti, Nitro, je maintiens au point d'attente."],
-  wrongRunway: ['Kobuleti, Bengal, base 25.', /^Bengal, négatif, piste en service 07\.$/, 'Correction, Bengal, base 07.'],
+  wrongRunway: ['Kobuleti, Bengal, base 25.', /^Négatif Bengal, piste en service 07\.$/, 'Correction, Bengal, base 07.'],
   turn: ['Kobuleti, Bengal, vent arrière 07, pour un toucher.', /^Bengal, Archer en (vent arrière|base|finale) 07, numéro 2 derrière moi\.$/, 'Correction, Bengal, vent arrière 07, pour un toucher, numéro 2 derrière Archer.'],
 }
 describe('a message that the pilot cuts to go faster', () => {
@@ -230,8 +230,7 @@ describe('the list of answers', () => {
     expect(ok(['négatif', 'Nitro', 'sur la piste'])).toBe(false)
     expect(ok(['négatif', 'Nitro', 'Archer', 'sur la piste', 'en finale 07'])).toBe(false)
     const advice = (parts: string[]) => reply(s, x, composeReply(s, parts, 'Nitro')).slip?.advice
-    expect(advice(['Nitro', 'négatif', 'Archer', 'sur la piste'])).toBeUndefined()
-    for (const parts of [['Nitro', 'Archer', 'sur la piste', 'négatif'], ['Nitro', 'Archer', 'négatif', 'sur la piste']]) {
+    for (const parts of [['Nitro', 'négatif', 'Archer', 'sur la piste'], ['Nitro', 'Archer', 'sur la piste', 'négatif'], ['Nitro', 'Archer', 'négatif', 'sur la piste']]) {
       expect(ok(parts)).toBe(true)
       expect(advice(parts)).toContain('« négatif » en premier'.replaceAll(/« | »/g, (q) => q.replace(' ', '\u00a0')))
     }

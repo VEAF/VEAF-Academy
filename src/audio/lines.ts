@@ -5,7 +5,7 @@ import { alsoRight, labels, rightMessages } from '../exercise/live'
 import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { everywhere } from '../exercise/direction'
 import { everyBriefing } from '../exercise/lesson'
-import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
+import { callsignOf, isDeparting, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
 import { everyKeptPlace } from '../exercise/spacing'
@@ -54,8 +54,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». After « break », it says « main » in English. */
-const SAID_EVERYWHERE = { QNH: 'cuhènache', 'break main': 'brèque main' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque' }
 
 /** The words of a role, written for the voice. */
 function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
@@ -137,6 +137,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...slipSounds(s),
     ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyWingCall(s).map((x) => soundOf(s, x)),
+    ...(isDeparting(s) ? [soundOf(s, { who: 'pilot', text: s.texts.wingmen!.checkIn.ask.value })] : []),
     ...everyBriefing(s).map((text) => soundOf(s, { who: 'pilot', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...everyKeptPlace(s).map((text) => soundOf(s, { who: 'other', text })),

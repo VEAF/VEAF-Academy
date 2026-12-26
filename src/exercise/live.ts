@@ -13,12 +13,12 @@ import { announce, announcedAfter, choicesOf, endsHere, firstStep, insteadOf, in
 import { isDeparting, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { nextCall, turnNow, turnProblem } from './traffic'
+import { comesFirst, nextCall, stillLanding, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
-import { askCheckIn, flightDone, flyWing, happened, letLeaderTalk, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
+import { askCheckIn, flightDone, flyWing, happened, letLeaderTalk, reachedBy, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -173,7 +173,7 @@ export interface LiveSession extends OthersState, Announced {
 }
 
 export type ScriptLine = { stepIndex: number; id: LineId; opens?: EventName; ahead?: EventName } & (
-  | { who: 'tower'; line: Extract<RadioLine, { who: 'tower' }> }
+  | { who: 'tower' | 'other'; line: Exclude<RadioLine, PilotLine> }
   | { who: 'pilot'; line: PilotLine; call: Call }
 )
 
@@ -195,7 +195,7 @@ export function script(s: Scenario, route: Route = wholeRoute(s, [firstStep(s)])
     return (textsAt(s, route, stepIndex).radio ?? []).map((line, nth): ScriptLine => {
       const id = { step: stepId, lap: lap[stepIndex]!, nth }
       // `opens` is absent when a line answers the one before it.
-      if (line.who === 'tower') return { who: 'tower', line, id, stepIndex, opens: nth === 0 ? step.radioAt : undefined }
+      if (line.who !== 'pilot') return { who: line.who, line, id, stepIndex, opens: nth === 0 ? step.radioAt : undefined }
       const call = step.calls?.[calls++]
       if (!call) throw new Error(`Step ${step.id}: message ${calls} has no window`)
       return { who: 'pilot', line, call, id, stepIndex, opens: call.opens, ahead: call.ahead }
@@ -380,7 +380,7 @@ export function whyOutside(s: Scenario, session: LiveSession): { why: 'tower'; s
 function steer(s: Scenario, session: LiveSession): LiveSession {
   if (session.phase !== 'flying') return session
   const { flight, pending } = session
-  if (pending && reached(s, flight, session.orders, pending.at)) {
+  if (pending && reachedBy(s, session, pending.at)) {
     session = { ...session, orders: giveOrders(s, flight, session.orders, pending.orders), pending: pending.then }
   }
   const step = stepAt(s, session.route, session.stepIndex)
@@ -560,8 +560,11 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   const due = !now.opens || opened(s, session, now, now.opens)
   if (session.openSinceT === undefined) {
     if (!due && !seen && !nearly(s, session, now)) return session
-    if (now.who === 'tower') {
-      return transmit(session, { who: 'tower', text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t })
+    if (now.who !== 'pilot') {
+      if (stillLanding(s, now.line, t, session.detours)) return session
+      const about = now.who === 'other' && { callsign: s.first!.short }
+      const detours = comesFirst(s, now.line, t, session.detours)
+      return transmit({ ...session, detours }, { who: now.who, text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t, ...about })
     }
     session = { ...session, openSinceT: t }
   }

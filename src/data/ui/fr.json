@@ -100,7 +100,6 @@
         "arrival": "Avec la tour, vous passez toujours par un point : elle vous le donne.",
         "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne."
       },
-      "traffic": "Pas encore disponible au départ avec la tour.",
       "slipsLive": "En temps réel seulement.",
       "slipsTower": "Sans contrôleur seulement.",
       "slipsNobody": "Il faut d'autres avions."
@@ -115,6 +114,11 @@
     "takeoffs": { "apart": "L'un après l'autre, à 5 secondes d'écart", "together": "En même temps" },
     "traffic": "Autres avions",
     "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" },
+    "behindTower": {
+      "any": "Parfois, un avion se pose avant votre départ, et la tour vous fait passer derrière lui.",
+      "some": "À chaque vol, un avion se pose avant votre départ, et la tour vous fait passer derrière lui.",
+      "none": "Personne ne se pose avant votre départ."
+    },
     "byTower": {
       "alone": {
         "any": "La tour vous fait parfois attendre un autre avion.",

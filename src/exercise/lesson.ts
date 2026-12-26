@@ -224,6 +224,9 @@ export interface LessonCard {
   orders: Orders
 }
 
+/** What another aircraft says, or what the tower tells the one that lands first: no card explains it. */
+export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.first !== undefined && said.who === 'tower' && said.text.startsWith(`${s.first.short}, `)) || isOthers(said)
+
 /** One card for each pause, in order. They come from the film: the flight does not change them. */
 export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {
   const all = film.at(-1)!.session.log
@@ -246,7 +249,7 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const orders = nowOn && next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
     const briefing = pause.briefing && ({ who: 'pilot', text: briefingText(s, pause.briefing.value), line: -1, passed: true, t: session.flight.t, flight: true } as const)
     const said = briefing ?? after?.session.log.at(-1)
-    const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => !isOthers(x)) : said ? [said] : []
+    const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => !notForPilot(s, x)) : said ? [said] : []
     return { pause, session, said, exchange, orders }
   })
 }

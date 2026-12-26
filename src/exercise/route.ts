@@ -17,7 +17,7 @@ const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
   const tower = s.exercise.arrival?.value.points?.tower
   const id = (s.waits && tower?.wait.instead[named]) || (s.taken && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
-  const index = s.exercise.steps.findIndex((x) => x.id === id)
+  const index = s.exercise.steps.findIndex((x) => x.id === ((s.first && s.exercise.landsFirst?.value.instead[id]) || id))
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
   return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index
@@ -129,7 +129,7 @@ export const isLeftOut = ({ unless = [] }: Pick<RadioLine, 'unless'>, intent?: s
  * go through the same ones: `wingmen` tells which of them, or the pilot of this flight when it is absent.
  */
 export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
-  const { steps, arrival, only, controlled, flights } = s.exercise
+  const { steps, arrival, only, controlled, flights, landsFirst } = s.exercise
   if (!only && !(controlled && flights)) return steps.map((x) => x.id)
   const { step: first, points } = arrival!.value
   const seen = new Set<string>()
@@ -142,6 +142,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     visit(points?.tower?.wait.instead[id])
     if (wingmen) visit(points?.tower?.taken?.instead[id])
     visit(needsClearance?.instead)
+    visit(landsFirst?.value.instead[id])
     const after = wingmen ? flights?.value.insteadAfter?.[id] : undefined
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }

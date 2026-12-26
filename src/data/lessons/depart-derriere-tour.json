@@ -1,0 +1,162 @@
+{
+  "id": "depart-derriere-tour",
+  "order": 7,
+  "group": "tower",
+  "exercise": "tour-de-piste",
+  "title": "S'aligner derrière un avion",
+  "summary": "À {airfield}, en {aircraft}. Un avion se pose avant votre départ. La tour vous dit de vous aligner derrière lui.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "parking",
+    "gate": "OQIZO",
+    "first": "Bengal",
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "stopsEarly": true,
+  "announces": {
+    "contact": "point"
+  },
+  "reviews": {
+    "tour-de-piste": {
+      "through": [
+        "line-up-behind"
+      ],
+      "cards": {
+        "lead-holding-point-behind:1": "holding-point-behind:1",
+        "lead-holding-point-behind:2": "holding-point-behind:2",
+        "lead-holding-point-behind:3": "holding-point-behind:3"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Appeler la tour",
+      "step": "contact",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous appelez la tour, et vous attendez sa réponse.",
+      "doing": "Vous dites qui vous appelez, puis votre indicatif. Vous ne roulez pas encore.",
+      "why": "Sur un terrain contrôlé, il faut l'accord de la tour pour rouler. Elle doit d'abord savoir qui lui parle.",
+      "note": "Vous pouvez aussi faire votre demande dans ce premier message.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45."
+      }
+    },
+    {
+      "title": "Dire par où vous sortez",
+      "step": "contact",
+      "at": "call",
+      "message": 2,
+      "mark": "parking",
+      "gist": "Vous dites par quel point vous voulez sortir.",
+      "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gate}, puis vous demandez le roulage.",
+      "why": "La tour sait ainsi où vous allez avant votre départ.",
+      "note": "Vous pouvez aussi demander une direction : « pour une sortie par {gateBy} ». La tour vous répond avec le nom du point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase composée avec le manuel de phraséologie de la DGAC, p. 44 et 45. Point : AIP de Géorgie, AD 2.22. La tour répond avec le nom du point : règle donnée par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Collationner",
+      "step": "contact",
+      "at": "call",
+      "message": 3,
+      "mark": "holdingPoint",
+      "gist": "Vous répétez ce que la tour vient de vous donner.",
+      "doing": "Vous répétez le point d'attente, la piste et le QNH, puis votre indicatif. Ensuite, vous roulez.",
+      "why": "La tour vérifie ainsi que vous avez bien compris. Votre autorisation s'arrête au point d'attente.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34. « Je rappelle prêt » est facultatif dans l'exercice."
+      }
+    },
+    {
+      "title": "Prêt au départ",
+      "step": "holding-point-behind",
+      "at": "call",
+      "mark": "holdingPoint",
+      "gist": "Vous vous arrêtez avant la ligne jaune, et vous dites que vous êtes prêt.",
+      "doing": "Vous restez avant la ligne jaune peinte en travers du taxiway. Vous appelez quand votre avion est prêt à partir.",
+      "why": "Après cette ligne, vous êtes dans la zone de la piste. Il faut l'accord de la tour pour y entrer.",
+      "drawing": "holdingPoint",
+      "landmark": {
+        "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « {runways} ». À côté, un panneau noir et jaune donne la lettre du point.",
+        "ref": {
+          "source": "icao-an14",
+          "where": "§ 5.2.1.5 et 5.2.10 (marques), 5.4.2.6, 5.4.2.8, 5.4.2.12, 5.4.2.14, 5.4.3.21 et 5.4.3.26 (panneaux)",
+          "match": "adapted",
+          "note": "Près d'un bout de piste, le panneau rouge peut porter un seul numéro. Les panneaux de Kutaisi dans DCS ne sont pas vérifiés."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message composé avec les termes du manuel de phraséologie de la DGAC, p. 42, 44 et 50."
+      }
+    },
+    {
+      "title": "Collationner la sortie",
+      "step": "holding-point-behind",
+      "at": "call",
+      "message": 2,
+      "mark": "point",
+      "gist": "La tour fixe le point et l'altitude, et vous les répétez.",
+      "doing": "Vous répétez le point et l'altitude maximum, puis votre indicatif. Vous n'entrez pas encore sur la piste.",
+      "why": "Une altitude donnée par la tour se répète toujours. Ce message n'autorise pas le décollage : l'autorisation vient ensuite.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34. Phrase de la tour validée par la VEAF."
+      }
+    },
+    {
+      "title": "Dire que vous le voyez",
+      "step": "holding-point-behind",
+      "at": "call",
+      "message": 3,
+      "mark": "final",
+      "gist": "Vous restez avant la piste, et vous cherchez l'avion en finale.",
+      "doing": "Regardez dans l'axe de la piste, du côté de l'arrivée. Dites « je maintiens », puis « {firstType} en vue ».",
+      "why": "La tour vous fera passer derrière cet avion. Elle doit d'abord être sûre que vous voyez le bon.",
+      "note": "Vous ne le voyez pas ? Dites-le, et restez au point d'attente.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58."
+      }
+    },
+    {
+      "title": "L'alignement derrière un avion",
+      "step": "line-up-behind",
+      "at": "call",
+      "mark": "threshold",
+      "gist": "L'autorisation a une condition : attendre que l'avion soit passé.",
+      "doing": "Vous répétez la condition : « derrière {firstType} en finale ». Quand il est passé devant vous, vous vous alignez, puis vous vous arrêtez.",
+      "why": "La tour dit « derrière » deux fois, au début et à la fin : un pilote qui n'entend qu'une moitié de la phrase entend quand même la condition. S'aligner trop tôt, c'est entrer sur la piste devant un avion qui se pose.",
+      "note": "Vous pouvez aussi répéter comme la tour, avec « derrière » au début et à la fin.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58. La raison du mot répété est proposée pour la leçon."
+      }
+    },
+    {
+      "title": "Attendre sur la piste",
+      "step": "wait-behind",
+      "at": "now",
+      "mark": "runway",
+      "gist": "Vous êtes aligné et arrêté, et vous attendez la tour.",
+      "doing": "Gardez les freins, et regardez l'avion devant vous quitter la piste.",
+      "why": "La condition valait pour l'alignement seulement. Pour décoller, il faut une autre autorisation.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58."
+      }
+    },
+    {
+      "title": "Autorisé décollage",
+      "step": "take-off-behind",
+      "at": "call",
+      "mark": "runway",
+      "gist": "La piste est dégagée : la tour vous autorise à décoller.",
+      "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites la piste et « je décolle », puis vous mettez plein gaz.",
+      "why": "La tour a attendu que l'autre avion quitte la piste. La suite est la même que pour un départ sans autre avion.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
+      }
+    }
+  ]
+}

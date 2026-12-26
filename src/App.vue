@@ -190,7 +190,7 @@ useBack(() => away.value, () => {
           <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">
             <FlightChoice
               v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips"
-              :live="mode === 'live'" :start="from" :has-traffic="Boolean(scenario.exercise.traffic)" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen"
+              :live="mode === 'live'" :start="from" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen"
               :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)"
             />
           </div>

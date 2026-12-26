@@ -328,6 +328,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'flightParked':
     case 'flightReady':
     case 'flightAirborne':
+    case 'firstPassed':
+    case 'firstClear':
       throw new Error('One aircraft does not tell for a whole flight: see `happened`')
   }
 }

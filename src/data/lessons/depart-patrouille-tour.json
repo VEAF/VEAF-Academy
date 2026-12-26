@@ -1,6 +1,6 @@
 {
   "id": "depart-patrouille-tour",
-  "order": 11,
+  "order": 12,
   "group": "flight",
   "exercise": "tour-de-piste",
   "title": "Le départ en patrouille avec la tour",

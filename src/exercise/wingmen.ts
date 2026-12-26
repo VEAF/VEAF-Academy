@@ -11,7 +11,7 @@ import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from
 import { baseTurnM, lastTurnM, reached } from './events'
 import { giveOrders, halfOfRunway, isComingBack, LINE_UP_KT, lineUpPath, queuePath, STAND_M, takeoffLine, taxiPath, wingSide } from './orders'
 import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
-import { mayDelay, othersAt, type Detour } from './traffic'
+import { firstHas, mayDelay, othersAt, type Detour } from './traffic'
 import { legNow } from './turn'
 
 export type WingPhase =
@@ -108,7 +108,7 @@ export function wingCall(s: Scenario, what: (typeof calls)[number], n: number): 
   }
   // It talks with the tower for itself, up to its own clearance: in the words of a pilot alone.
   const [call, ...then] = s.rawTexts.steps[what]!.radio!.map((x) =>
-    ({ who: x.who === 'tower' ? 'tower' as const : 'other' as const, text: s.fill(x.who === 'tower' ? x.text : sentence(x), { callsign }) }))
+    ({ who: x.who === 'tower' ? 'tower' as const : 'other' as const, text: s.fill(x.who === 'pilot' ? sentence(x) : x.text, { callsign }) }))
   return { callsign, text: call!.text, then }
 }
 /** On the frequency of the flight. The last one tells the leader that everybody is in place, then off the ground. Each one answers to the run-up. */
@@ -544,11 +544,15 @@ const toTheEndM = ({ flight, orders: { lateral } }: Leader): number => {
 }
 const STOPPED_M = 5
 
+type Now = Leader & { detours?: readonly Detour[] }
+/** For one aircraft, the pilot's own. Some events are about another one, that lands first. */
+export const reachedBy = (s: Scenario, { flight, orders, detours }: Now, event: EventName): boolean =>
+  event === 'firstPassed' || event === 'firstClear' ? firstHas(s, event, flight.t, detours) : reached(s, flight, orders, event)
 /** Has this happened for the pilot, or for the whole flight? */
-export const happened = (s: Scenario, now: Leader & { wing: readonly Wingman[] }, event: EventName): boolean => takesOff(s, now, event) ?? landed(s, now, event)
+export const happened = (s: Scenario, now: Now & { wing: readonly Wingman[] }, event: EventName): boolean => takesOff(s, now, event) ?? landed(s, now, event)
 const ofLeader: Partial<Record<EventName, EventName>> = { flightClear: 'vacated', flightParked: 'parked' }
-const landed = (s: Scenario, { flight, orders, wing }: Leader & { wing: readonly Wingman[] }, event: EventName): boolean =>
-  reached(s, flight, orders, ofLeader[event] ?? event) &&
+const landed = (s: Scenario, { flight, orders, wing, detours }: Now & { wing: readonly Wingman[] }, event: EventName): boolean =>
+  reachedBy(s, { flight, orders, detours }, ofLeader[event] ?? event) &&
   (event !== 'flightClear' || wing.every(isOut)) &&
   (event !== 'flightParked' || wingDone(wing)) &&
   (event !== 'readyToTaxi' || !wing.length || (waits({ flight, orders }) && wing.every((x) => isOut(x) && waits(x))))

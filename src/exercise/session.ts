@@ -11,9 +11,9 @@ import { announce, announcedAfter, endsHere, firstStep, insteadOf, isLeftOut, la
 import { lineAt } from './direction'
 import { isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { nextCall, turnNow, type Detour, type OtherCall } from './traffic'
+import { comesFirst, nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
-import { flightDone, flyWing, happened, startWing, stillCheckingIn, wingDone, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -109,7 +109,7 @@ const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, 
  */
 export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: string | null): RadioLine[] {
   const waits = intent !== undefined && waitingIntent(s, route[stepIndex]!) === intent
-  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => !isLeftOut(x, intent) && (x.who === 'tower' || !x.optional || waits))
+  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => !isLeftOut(x, intent) && (x.who !== 'pilot' || !x.optional || waits))
 }
 
 export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
@@ -153,7 +153,7 @@ function settle(s: Scenario, session: Session): Session {
     return session.mistake && session.flight.t >= session.mistake.untilT ? { ...session, phase: 'correction' } : session
   }
   if (session.phase !== 'flying') return session
-  if (session.pending && reached(s, session.flight, session.orders, session.pending.at)) {
+  if (session.pending && reachedBy(s, session, session.pending.at)) {
     const orders = giveOrders(s, session.flight, session.orders, session.pending.orders)
     session = { ...session, orders, pending: session.pending.then }
   }
@@ -166,6 +166,8 @@ function settle(s: Scenario, session: Session): Session {
   }
   if (session.next === 'decision') {
     if (listensForRunway(s, session) || stillCheckingIn(session.wing)) return session
+    // Nor does the pilot call before the tower can answer.
+    if (radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) {
@@ -188,14 +190,15 @@ function startRadio(s: Scenario, session: Session): Session {
   return waitForPilot(s, { ...session, lineIndex: 0 })
 }
 
-/** Skips the lines of the tower: they are heard, not answered on their own. */
+/** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. */
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
-  let { lineIndex, log } = session
-  for (let line = lines[lineIndex]; line?.who === 'tower'; line = lines[++lineIndex]) {
-    log = [...log, { who: 'tower', text: s.interpolate(line.text), t: session.flight.t }]
+  let { lineIndex, log, detours } = session
+  for (let line = lines[lineIndex]; line && line.who !== 'pilot'; line = lines[++lineIndex]) {
+    log = [...log, { who: line.who, text: s.interpolate(line.text), t: session.flight.t, ...(line.who === 'other' && { callsign: s.first!.short }) }]
+    detours = comesFirst(s, line, session.flight.t, detours)
   }
-  return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
+  return { ...session, lineIndex, log, detours, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
 }
 
 function nextStep(s: Scenario, session: Session): Session {

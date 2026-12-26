@@ -32,6 +32,8 @@ export interface Flight {
   waits?: boolean
   /** The place is taken when the flight of the pilot is at the initial point: the tower sends it around. */
   taken?: boolean
+  /** With a tower: the name of who lands before a departure. */
+  first?: string
   /** For an exercise that draws it. Absent: a light wind on the first runway. */
   wind?: Wind
   /** How many aircraft follow the pilot. */
@@ -131,6 +133,8 @@ export interface Scenario {
   /** The tower makes the pilot wait above it. */
   waits: boolean
   taken: boolean
+  /** With a tower: who lands before this departure. */
+  first?: Callsign
   wingmen: Wingmen
   /** The two aircraft of the flight take off at the same time. */
   together: boolean
@@ -487,7 +491,11 @@ export function buildScenario(
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
   const callsign = exercise.callsign === 'chosen' ? callsignOf(flight.callsign) : exercise.callsign.value
 
+  // Named even in a flight without it, for the list of the sources.
+  const first = callsignOf({ name: flight.first ?? planeNames.find((x) => x.short !== callsign.short)!.short })
   const values: Record<string, string> = {
+    first: first.short,
+    firstType: must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name,
     station: field.station,
     callsign: callsign.short,
     // The aircraft of the pilot alone. Without wingmen, it is the same.
@@ -580,6 +588,7 @@ export function buildScenario(
     gate,
     waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
     taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
+    first: exercise.landsFirst && flight.start === 'parking' && flight.first ? first : undefined,
     wingmen,
     together,
     circuitSign: circuitSide === 'right' ? 1 : -1,
@@ -634,8 +643,9 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     flight,
   )
   const mine = aircraftFor(exercise, flight?.aircraft)
-  const types = exercise.traffic?.value.aircraft
-  const theirs = types?.find((x) => x === flight?.theirs) ?? types?.[0] ?? mine
+  const types = (exercise.traffic ?? (flight?.first ? exercise.landsFirst : undefined))?.value.aircraft
+  const theirs = types?.find((x) => x === flight?.theirs) ?? (flight?.first && types && typeOf(flight.first, types)) ?? types?.[0] ?? mine
+  if (flight && flight.first) flight = { ...flight, theirs }
   return { ...flownIn(mine), ...(theirs !== mine && { theirs: flownIn(theirs) }) }
 }
 
@@ -718,7 +728,7 @@ function drawSlips({ slips: shares, aircraft: types }: NonNullable<Exercise['tra
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */
 export function newFlight(id: string, random: () => number, wishes: Wishes = { start: 'parking', from: 'any', traffic: 'any' }): Scenario {
-  const { weather, wind, airfield, arrival } = must(exercises[id], `exercise ${id}`)
+  const { weather, wind, airfield, arrival, landsFirst } = must(exercises[id], `exercise ${id}`)
   const runways = runwayDirections(must(airfields[airfield], `airfield ${airfield}`)).map((x) => x.deg)
   const byTower = arrival?.value.points?.tower
   if (byTower) {
@@ -730,7 +740,12 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const from = wishes.from === 'any' ? drawn.from : wishes.from
     // Drawn for a flight only: the others stay as they were.
     const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits && wishes.traffic !== 'none') && (wishes.traffic === 'some' || random() < byTower.taken!.share)
-    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...(wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }) })
+    const blows = wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }
+    // Drawn last, and for a departure only.
+    const lands = landsFirst && wishes.start === 'parking' && wishes.traffic !== 'none' && (wishes.traffic === 'some' || random() < landsFirst.value.share)
+    const first = lands ? pick(planeNames.filter((x) => x.short !== callsignOf(wishes.callsign).short)).short : undefined
+    const theirs = first && (typeOf(first, landsFirst!.value.aircraft) ?? pick(landsFirst!.value.aircraft))
+    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs })
   }
   if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })
   const conditions = drawConditions(weather.value, runways, random)
@@ -776,6 +791,8 @@ export const everyFlight = (id: string): Scenario[] =>
 
 /** With a tower: out by each point, and in from each direction. */
 const towerFlights = (s: Scenario): Partial<Flight>[] => [
+  // Behind another aircraft: of the same type as the pilot, so that each type is there once.
+  ...(s.exercise.landsFirst ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: planeNames.find((x) => x.short !== callsignOf().short)!.short, theirs: s.aircraft.id })) : []),
   ...(s.exercise.only ? [] : s.exercise.arrival!.value.points!.tower!.gates.flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
   ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
 ]

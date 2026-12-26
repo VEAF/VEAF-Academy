@@ -185,6 +185,10 @@ export const eventNames = [
   /** On the ground, inside the edges of the runway. */
   'onRunway',
   'linedUp',
+  /** The aircraft that lands before a departure has passed in front of the holding point, on its way along the runway. */
+  'firstPassed',
+  /** It has left the runway. */
+  'firstClear',
   /** The wheels have just left the ground. */
   'liftOff',
   /** Off the ground, 50 ft above it. */
@@ -532,6 +536,11 @@ export const exerciseSchema = z.strictObject({
   ).optional(),
   /** The pilot may lead a flight. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. `insteadAfter`: the same, only after this step. */
   flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive, instead: z.record(text, text), insteadAfter: z.record(text, z.record(text, text)).optional() })).optional(),
+  /**
+   * With a tower, another aircraft may land while the pilot is at the holding point: they line up behind it. `share`: how often, from 0
+   * to 1. `aircraft`: its types. `instead`: the steps of such a flight, by the name of the usual one.
+   */
+  landsFirst: sourced(z.strictObject({ share, aircraft: z.array(text).min(1), instead: z.record(text, text) })).optional(),
   /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
   pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
   /**
@@ -683,7 +692,10 @@ const lineSchema = z.discriminatedUnion('who', [
    * `unless`: the line is left out when the pilot has announced this. `givesWeather`: the tower gives the runway in use,
    * the wind and the QNH. The app does not show them before.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), ref: refSchema }),
+  /** `onceClear`: behind an aircraft that lands first, the tower waits until it has left the runway. */
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), ref: refSchema }),
+  /** The aircraft that lands before a departure: see `landsFirst`. `comes`: it appears on the final as it says this. */
+  z.strictObject({ who: z.literal('other'), text, unless, comes: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
     unless,
@@ -856,6 +868,8 @@ export const lessonSchema = z.strictObject({
     /** With a tower: the reporting point of a departure, and an arrival that has to wait above its own. */
     gate: text.optional(),
     waits: z.literal(true).optional(),
+    /** With a tower: the callsign of the aircraft that lands before the departure. */
+    first: text.optional(),
     /** The wind is magnetic, and gives the runway in use. */
     conditions: z.strictObject({ wind: windSchema, temperatureC: z.number(), dewPointC: z.number(), qnhHpa: positive }).optional(),
     /** The same, where the tower gives the weather. */

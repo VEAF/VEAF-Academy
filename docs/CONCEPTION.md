@@ -610,7 +610,8 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
   - « Au hasard » garde les tirages d'avant : 30 % d'attente, et 25 % de circuits blancs pour une patrouille.
   - « Il y a quelqu'un » : la tour fait attendre à chaque vol. À quatre, elle envoie une fois sur deux faire un circuit blanc à la place.
   - « Personne » : la tour ne fait jamais attendre.
-  - Aucun autre avion ne vole vraiment dans ces exercices : la tour en parle, et le pilote attend.
+  - En arrivée, aucun autre avion ne vole vraiment : la tour en parle, et le pilote attend.
+  - Au départ de Kutaisi, l'autre avion vole et parle : voir « Un avion se pose avant le départ ». « Au hasard » : 3 vols sur 10.
 - Un choix qui ne s'applique pas à ce vol reste affiché, grisé, avec la raison en une ligne (demande de la VEAF) : « Erreurs des autres avions » et « Par les points de report » avec un contrôleur, par exemple. Le choix du pilote est gardé pour un autre vol. Le choix du décollage à deux n'apparaît qu'au sol, avec un seul ailier.
 - **Une erreur de l'application en vol** : le vol s'arrête, l'erreur va dans la console, et le pilote peut recommencer (`useGuard`).
 - **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. À partir de 768 px, « Commencer » reste collé au bas de la fenêtre : il se voit sans défiler, quels que soient les choix affichés.
@@ -739,6 +740,26 @@ Ces choix restent à valider.
 - L'appel au parking ne répond pas à un « rappelez » : « pour couper et quitter » y reste obligatoire.
 
 **L'appel au point de sortie** est bon de 30 secondes de vol avant le point jusqu'à la verticale du point (règle de la VEAF). Le vent et la vitesse comptent. Si quelqu'un parle à la fin du délai, le pilote garde ses 5 secondes pour commencer. Le vol continue ensuite jusqu'à la limite de la zone, même si tout est déjà dit.
+
+### Un avion se pose avant le départ
+
+À Kutaisi, un autre avion se pose parfois pendant que le pilote est au point d'attente.
+La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p. 54, 57 et 58.
+
+1. L'autre avion : « Kutaisi, Bengal, finale piste 25. » La tour l'autorise à atterrir, et il répète.
+2. La tour : « Archer, maintenez avant point d'attente, F-15E en finale, rappelez en vue. »
+3. Le pilote : « Je maintiens, F-15E en vue, Archer. »
+4. La tour : « Archer, derrière F-15E en finale, alignez-vous et attendez piste 25 derrière. »
+5. Le pilote : « Je m'aligne et j'attends piste 25, derrière F-15E en finale, Archer. »
+6. Une fois la piste dégagée, la tour autorise le décollage.
+
+- **La condition est obligatoire** dans le collationnement. L'ordre est libre, et la phrase du manuel, avec « derrière » deux fois, est juste aussi.
+- **S'aligner avant le passage de l'avion** est la faute la plus grave de l'étape, au pas à pas. En temps réel, l'avion du pilote attend tout seul.
+- **En patrouille**, la condition vaut pour tous : les ailiers s'alignent après le leader. Le « run up » et « prêt au départ » ne changent pas. La tour attend que la piste soit dégagée pour autoriser le décollage.
+- **L'autre avion vole vraiment** : il apparaît à 3,5 NM en finale, se pose, dégage la piste et roule au parking. Son type est celui de sa patrouille.
+- **Les données** : `landsFirst` dans l'exercice donne la part des vols, les types et les étapes qui en remplacent d'autres. Une ligne de radio `other` est dite par cet avion, et `comes` le fait apparaître. `onceClear` fait attendre la tour jusqu'à ce que la piste soit dégagée. Les événements `firstPassed` et `firstClear` parlent de lui.
+- **Mesuré** sur 138 vols, avec six types d'avion, seul ou en patrouille : tous finissent. La tour dit « derrière » 41 s au moins avant le passage de l'avion, même avec un pilote lent.
+- **La leçon** « S'aligner derrière un avion » explique la condition, et pourquoi la tour dit « derrière » deux fois. Les autres leçons gardent leur vol sans autre avion.
 
 ### La patrouille avec la tour
 
@@ -1391,14 +1412,14 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   - À Kobuleti avec un contrôleur, les fiches de la tour gardent leur exemple de Kutaisi, et l'écrivent.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a onze leçons, dans l'ordre où un débutant les suit.
+- Il y a douze leçons, dans l'ordre où un débutant les suit.
   L'accueil les numérote, les range en trois groupes, et marque la première « Commencez par ici ».
 
 | Groupe | Leçons |
 |---|---|
 | D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
-| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. L'arrivée |
-| Enfin en patrouille | Sans contrôleur, à Kobuleti : 8. Le départ, à quatre. 9. Le break à quatre. Avec la tour, à Kutaisi : 10. Le break à quatre. 11. Le départ, à quatre |
+| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. S'aligner derrière un avion. 8. L'arrivée |
+| Enfin en patrouille | Sans contrôleur, à Kobuleti : 9. Le départ, à quatre. 10. Le break à quatre. Avec la tour, à Kutaisi : 11. Le break à quatre. 12. Le départ, à quatre |
 
 - **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
   Un test échoue si un message n'en a pas.

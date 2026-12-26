@@ -13,11 +13,15 @@ const takeoff = defineModel<'apart' | 'together'>('takeoff', { required: true })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
 /** `live`: in real time, the only mode where the others make mistakes. */
-const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; hasTraffic: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
-const byTower = computed(() => props.controlled && props.start === 'arrival')
+const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
+/** What the choice changes with a tower. */
+const byTower = computed(() => {
+  if (!props.controlled) return undefined
+  const { behindTower, byTower: waits } = ui.flight
+  return (props.start === 'parking' ? behindTower : waits[wingmen.value === '0' ? 'alone' : 'flight'])[traffic.value]
+})
 // A choice that means nothing for this flight stays there, with the reason. What the pilot has chosen is kept.
 const { why } = ui.flight
-const noTraffic = computed(() => (props.hasTraffic || byTower.value ? undefined : why.traffic))
 const noSlips = computed(() => (props.controlled ? why.slipsTower : !props.live ? why.slipsLive : traffic.value === 'none' ? why.slipsNobody : undefined))
 /** With a controller, always by a point of the chart. */
 const noPoints = computed(() => (props.controlled ? why.points[props.start] : undefined))
@@ -32,17 +36,12 @@ const OFF = 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border
         <option v-for="(text, x) in ui.flight.directions" :key="x" :value="x">{{ text }}</option>
       </select>
     </label>
-    <label v-if="noTraffic" class="text-ink-soft">
-      <span class="mb-1 block font-bold">{{ ui.flight.traffic }}</span>
-      <select disabled class="field cursor-not-allowed border-dashed bg-desk"><option>{{ ui.flight.others.none }}</option></select>
-      <span class="mt-1 block text-sm">{{ noTraffic }}</span>
-    </label>
-    <label v-else>
+    <label>
       <span class="mb-1 block font-bold">{{ ui.flight.traffic }}</span>
       <select v-model="traffic" class="field">
         <option v-for="(text, x) in ui.flight.others" :key="x" :value="x">{{ text }}</option>
       </select>
-      <span v-if="byTower" class="mt-1 block text-sm text-ink-soft">{{ ui.flight.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic] }}</span>
+      <span v-if="byTower" class="mt-1 block text-sm text-ink-soft">{{ byTower }}</span>
     </label>
   </div>
   <label v-if="noSlips" class="option mb-5" :class="OFF">

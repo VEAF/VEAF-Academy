@@ -10,14 +10,14 @@ import { exerciseFor, loadScenario } from '../src/exercise/scenario'
 import { readSettings, savedSlips, writeSettings } from '../src/settings/settings'
 import { ui } from '../src/ui'
 
-const home = (props: { live?: boolean; traffic?: string; hasTraffic?: boolean; hasPoints?: boolean; controlled?: boolean; start?: string; wingmen?: string }) =>
-  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, hasTraffic: true, controlled: false, ...props })).then((x) => x.replaceAll('&#39;', "'"))
+const home = (props: { live?: boolean; traffic?: string; hasPoints?: boolean; controlled?: boolean; start?: string; wingmen?: string }) =>
+  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, controlled: false, ...props })).then((x) => x.replaceAll('&#39;', "'"))
 
 it('offers the mistakes of the others only where they change something', async () => {
   expect(await home({})).toContain(ui.flight.slipsHint)
   expect(await home({ traffic: 'some' })).toContain(ui.flight.slipsHint)
   // With a tower, the others only make the pilot wait.
-  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ live: false }, 'slipsLive'], [{ controlled: true, hasTraffic: false }, 'slipsTower']] as const) {
+  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ live: false }, 'slipsLive'], [{ controlled: true }, 'slipsTower']] as const) {
     const page = await home(props)
     expect(page).not.toContain(ui.flight.slipsHint)
     // Still there, with the reason.
@@ -27,25 +27,25 @@ it('offers the mistakes of the others only where they change something', async (
 })
 
 it('asks who else is there with a controller too, and says what it changes', async () => {
-  const text = (props: Parameters<typeof home>[0]) => home({ hasTraffic: false, controlled: true, start: 'arrival', ...props })
+  const text = (props: Parameters<typeof home>[0]) => home({ controlled: true, start: 'arrival', ...props })
   for (const traffic of ['any', 'some', 'none'] as const) {
     for (const wingmen of ['0', '1', '3']) {
       const page = await text({ traffic, wingmen })
       expect(page).toContain(ui.flight.traffic)
       expect(page).toContain(ui.flight.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic])
-      expect(page).not.toContain(ui.flight.why.traffic)
     }
   }
-  expect(await home({})).not.toContain(ui.flight.byTower.alone.any)
+  for (const traffic of ['any', 'some', 'none'] as const) expect(await text({ traffic, start: 'parking' })).toContain(ui.flight.behindTower[traffic])
+  const page = await home({})
+  for (const x of [ui.flight.byTower.alone.any, ui.flight.behindTower.any]) expect(page).not.toContain(x)
 })
 
 it('keeps the choices that mean nothing with the tower, off, with the reason', async () => {
   for (const start of ['arrival', 'parking'] as const) {
-    const page = await home({ start, controlled: true, hasTraffic: false })
+    const page = await home({ start, controlled: true })
     expect(page).toMatch(/<input type="checkbox" checked disabled/)
     expect(page).toContain(ui.flight.why.points[start])
     expect(page).not.toContain(ui.flight.pointsHint)
-    expect(page.includes(ui.flight.why.traffic)).toBe(start === 'parking')
   }
   const page = await home({})
   expect(page).toContain(ui.flight.pointsHint)

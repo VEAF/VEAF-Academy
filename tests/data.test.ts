@@ -40,7 +40,7 @@ describe.each(Object.keys(exercises))('exercise %s', (id) => {
       expect(Object.keys(texts.options).sort()).toEqual(step.options.map((o) => o.id).sort())
       expect(Boolean(texts.radio), step.id).toBe(Boolean(step.radioAt))
       // Nothing to say there, or only when another aircraft has the place.
-      const usual = texts.radio?.some((x) => x.who === 'tower' || !x.optional)
+      const usual = texts.radio?.some((x) => x.who !== 'pilot' || !x.optional)
       if (!texts.radio) expect(texts.silence, step.id).toBeDefined()
       if (usual) expect(texts.silence, step.id).toBeUndefined()
     }

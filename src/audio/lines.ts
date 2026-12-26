@@ -109,7 +109,7 @@ export const soundOfLabels = (s: Scenario, labels: string[]): Sound => ({ parts:
 
 /** The words on screen. `intent`: what the pilot announces, for a message that lets them choose. `null`: nothing. `turn`: their place. */
 export const lineText = (s: Scenario, line: RadioLine, intent?: string | null, turn?: string): Pick<SpokenLine, 'who' | 'text'> =>
-  ({ who: line.who, text: withTurn(s.interpolate(line.who === 'tower' ? line.text : sentence(line, intent)), turn) })
+  ({ who: line.who, text: withTurn(s.interpolate(line.who === 'pilot' ? sentence(line, intent) : line.text), turn) })
 
 /** What the pilot answers to the others, and what they say about their mistakes. */
 function slipSounds(s: Scenario): Sound[] {
@@ -143,7 +143,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...everyKeptPlace(s).map((text) => soundOf(s, { who: 'other', text })),
     ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => reachable(s).map((id) => x.steps[id]!)).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(s, x) : [x])).flatMap((line) =>
-        line.who === 'tower'
+        line.who !== 'pilot'
           ? [soundOf(s, lineText(s, line))]
           : [
               ...[...rightMessages(s, line), ...alsoRight(s, line)].map(({ text }) => soundOf(s, { who: 'pilot', text })),
@@ -154,7 +154,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
       ),
     ),
   ]
-  const { callsign, traffic, flights } = s.exercise
+  const { callsign, traffic, flights, landsFirst } = s.exercise
   const tower = Object.values(s.texts.steps).some((step) => step.radio?.some((x) => x.who === 'tower'))
   return [
     ...everyWindOf(s).flatMap((x) => (['tower', 'pilot'] as const).flatMap((who) => cut(s, who, windText(x)))),
@@ -162,7 +162,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     // The pilot is alone, leads a flight, or names another aircraft.
     ...(callsign === 'chosen' ? planeNames.flatMap((x) => [x.short, ...(flights ? [memberOf(x.short, 1)] : [])]).map((x) => callsignPart('pilot', x)) : []),
     ...(callsign === 'chosen' && tower ? planeNames.map((x) => callsignPart('tower', x.short)) : []),
-    ...(traffic ? names.map((x) => callsignPart('other', x.short)) : []),
+    ...(traffic || landsFirst ? names.map((x) => callsignPart('other', x.short)) : []),
     // The wingmen of any flight.
     ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [2, 3, 4].flatMap((n) => (tower ? (['other', 'tower'] as const) : (['other'] as const)).map((who) => callsignPart(who, memberOf(x.short, n))))) : []),
     // Only the number 2: there is one other aircraft.

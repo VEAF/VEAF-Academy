@@ -5,7 +5,7 @@ import { exercises, lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { exampleText } from '../src/components/lessonCards'
 import { places } from '../src/exercise/history'
-import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, isOver, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, isOver, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession, notForPilot } from '../src/exercise/lesson'
 import { flyLiveOn, readyToTalk, script, startLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { firstStep, knowsRunway, reachable, stepAt, wholeRoute } from '../src/exercise/route'
@@ -33,7 +33,7 @@ function fly(lesson: Lesson, s: ReturnType<typeof lessonScenario>, session: Less
 it('the list goes from the first lesson of a beginner to the flights of four', () => {
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
-    ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'arrivee-tour'],
+    ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'depart-derriere-tour'], ['tower', 'arrivee-tour'],
     ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'], ['flight', 'depart-patrouille-tour'],
   ])
   expect(all.map((x) => x.order)).toEqual(all.map((_, i) => i + 1))
@@ -142,7 +142,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
   it('stops at each message of the pilot, or explains it with the one before, in the same exchange with the tower', () => {
     const cards = cardsOf(lesson, s, film).filter((x) => !x.pause.briefing)
     const asks = s.texts.wingmen?.checkIn.ask.value
-    expect(cards.flatMap((x) => x.exchange)).toEqual(end.log.filter((x) => x.who !== 'other'))
+    expect(cards.flatMap((x) => x.exchange)).toEqual(end.log.filter((x) => !notForPilot(s, x)))
     expect(cards.some((x) => x.said?.text === asks)).toBe(lesson.pauses.some((x) => x.at === 'checkIn'))
     for (const { exchange, said, pause } of cards) {
       expect(exchange.length > 0).toBe(pause.at === 'call' || pause.at === 'checkIn')
@@ -296,7 +296,7 @@ it('says that « autorisé » belongs to the controller, on every card where the
       cards++
     }
   }
-  expect(cards).toBe(7)
+  expect(cards).toBe(8)
   for (const x of Object.values(lessons).flatMap((l) => l.pauses)) {
     if (x.title.startsWith('Autorisé')) expect(x.doing, x.title).toMatch(/^Ne répétez jamais « autorisé »/)
     expect([x.gist, x.doing].join(' '), x.title).not.toContain("répétez l'autorisation")
@@ -384,7 +384,7 @@ describe('from the report, the pilot sees the lesson again', () => {
     const { s, route } = flownAs(id)
     expect(lessonOfFlight(s, route)?.id).toBe(id)
     // Each message, and not only the first one of its step.
-    const lines = script(s, route)
+    const lines = script(s, wholeRouteOf(s, lessonFilm(lessons[id]!, s).at(-1)!.session))
     for (const { exchange, pause } of cardsOf(lessons[id]!, s, lessonFilm(lessons[id]!, s))) for (const { who, line } of exchange) {
       if (who !== 'pilot' || line < 0) continue
       const { step, nth } = lines[line]!.id

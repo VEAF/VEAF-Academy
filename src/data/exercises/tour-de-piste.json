@@ -30,8 +30,9 @@
     },
     "ref": { "toValidate": "L'arrivée commence 2 000 ft au-dessus du plafond de la zone : la VEAF demande qu'elle soit nettement au-dessus, et la valeur est choisie pour l'exercice. Elle commence à 16 NM du terrain, un peu plus de 2 minutes 30 avant la zone. La VEAF a demandé un vol court ; il faut pourtant le temps du premier échange, puis d'un appel une minute avant le point. L'AIP (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée. Le point dépend du côté d'où l'avion arrive. La tour fait attendre environ 3 arrivées sur 10, un choix fait pour l'exercice. La tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe de la piste : en 07, main gauche par OQIZO et UMZEL, main droite par ZINDE. En 25, c'est l'inverse. L'entrée en vent arrière se fait par le début de la branche, à 1 500 ft, puis l'avion descend dans le virage. Sans autorisation, l'avion tourne hors de la zone." }
   },
-  "flights": { "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "contact": "lead-contact", "holding-point": "lead-holding-point", "arrival": "lead-arrival" }, "insteadAfter": { "final": { "landing": "pair-landing" } } }, "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, en arrivée ou au départ du parking. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin. La VEAF demande une sortie tardive, à la dernière bretelle, une attente après le point d'attente, sur la bretelle, à 45° l'un derrière l'autre, puis un roulage ensemble. Sur la piste, chacun garde sa vitesse et freine le plus tard possible, demande de la VEAF. Les 200 m gardés avec l'avion de devant, les 26 m entre deux avions à l'arrêt, le côté du virage à 45° et les 45 m au roulage sont choisis pour l'exercice." } },
+  "flights": { "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "contact": "lead-contact", "holding-point": "lead-holding-point", "wait-behind": "lead-run-up", "arrival": "lead-arrival" }, "insteadAfter": { "final": { "landing": "pair-landing" } } }, "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, en arrivée ou au départ du parking. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin. La VEAF demande une sortie tardive, à la dernière bretelle, une attente après le point d'attente, sur la bretelle, à 45° l'un derrière l'autre, puis un roulage ensemble. Sur la piste, chacun garde sa vitesse et freine le plus tard possible, demande de la VEAF. Les 200 m gardés avec l'avion de devant, les 26 m entre deux avions à l'arrêt, le côté du virage à 45° et les 45 m au roulage sont choisis pour l'exercice." } },
   "formationTakeoff": { "value": { "everyS": 5, "gapM": 45, "queueDeg": 45, "answerS": 3, "checkInS": 8 }, "ref": { "toValidate": "Les 3 secondes entre deux réponses au run-up, ou au premier contact, sont choisies pour l'exercice, comme les 8 secondes au parking avant que les ailiers s'annoncent d'eux-mêmes. Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble, puis chacun décolle 5 secondes après le précédent. À deux, ils peuvent aussi décoller en même temps, au choix du leader. L'écart de 45 m entre deux avions alignés, l'un à gauche et l'autre à droite de l'axe, est choisi pour l'exercice, comme les 110 m du dernier avion après le début de la piste et les 15 kt pour s'aligner. Au point d'attente, les 45° sont ceux de l'attente à l'arrivée ; le côté est choisi pour que le souffle parte loin de la piste." } },
+  "landsFirst": { "value": { "share": 0.3, "aircraft": ["a10c", "f16c", "fa18c", "f14", "f15e", "m2000c"], "instead": { "holding-point": "holding-point-behind", "lead-holding-point": "lead-holding-point-behind" } }, "ref": { "toValidate": "Demandé par la VEAF : au départ avec la tour, un autre avion se pose parfois avant le pilote, et le pilote s'aligne derrière lui. Environ 3 départs sur 10, un choix fait pour l'exercice. L'autre avion s'annonce en finale à 3,5 NM, à la fin de l'échange sur la sortie : il lui reste environ 1 minute 30, le temps des derniers messages. Le type de chaque patrouille est donné par la VEAF." } },
   "pairLanding": { "value": { "windSideKt": 5, "wingtipFt": 10 }, "ref": { "source": "afman-a10c", "where": "§ 3.27 : atterrissage en patrouille", "match": "adapted", "note": "§ 3.27.3.3 : le leader vise le milieu de sa moitié de piste. § 3.27.4.1 : 10 ft au moins entre les bouts d'aile. § 3.27.3.2 : au-delà de 5 kt de vent traversier, l'ailier est du côté d'où vient le vent. § 3.27.2 : pas plus de 15 kt de vent traversier, et une piste de 140 ft de large au moins ; Kobuleti fait 60 m. Le texte prévoit une approche de précision ou une longue finale (§ 3.27.1.1). Le faire dans un circuit standard, à deux et sans break, est une décision de la VEAF." } },
   "breakEveryS": { "value": 10, "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : 10 secondes entre deux avions", "match": "exact", "note": "Décision de la VEAF. L'AFMAN 11-2A-10C, volume 3, § 3.23.4, demande 5 secondes au minimum." } },
   "endsAt": "parked",
@@ -91,7 +92,81 @@
       "calls": [
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
-      "needsClearance": { "from": "holding-point", "waitS": 90, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de décoller, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler." } }
+      "needsClearance": { "from": "holding-point", "waitS": 90, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de décoller, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler." } },
+      "next": "airborne"
+    },
+    {
+      "id": "holding-point-behind",
+      "decideAt": "holdingPoint",
+      "options": [
+        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
+        {"id": "line-up", "orders": [{"do": "lineUp"}], "showForS": 30},
+        {"id": "take-off", "orders": [{"do": "takeoff"}], "showForS": 45}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"opens": "now", "ahead": "nearHoldingPoint", "closes": {"afterS": 30}, "ref": {"toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "next": "line-up-behind"
+    },
+    {
+      "id": "lead-holding-point-behind",
+      "decideAt": "holdingPoint",
+      "options": [
+        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
+        {"id": "line-up", "orders": [{"do": "lineUp"}], "showForS": 30},
+        {"id": "take-off", "orders": [{"do": "takeoff"}], "showForS": 45}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"opens": "now", "ahead": "nearHoldingPoint", "closes": {"afterS": 30}, "ref": {"toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "next": "line-up-behind"
+    },
+    {
+      "id": "line-up-behind",
+      "decideAt": "now",
+      "options": [
+        {"id": "behind", "correct": true, "orders": [{"do": "hold"}], "then": {"at": "firstPassed", "orders": [{"do": "lineUp"}], "then": {"at": "linedUp", "orders": [{"do": "hold"}]}}},
+        {"id": "now", "orders": [{"do": "lineUp"}], "showForS": 40},
+        {"id": "stay", "orders": [{"do": "hold"}], "showForS": 10}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "needsClearance": {"waitS": 90, "ref": {"toValidate": "Durée choisie pour l'exercice : sans autorisation de s'aligner, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler."}},
+      "next": "wait-behind"
+    },
+    {
+      "id": "wait-behind",
+      "decideAt": "linedUp",
+      "options": [
+        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
+        {"id": "go", "orders": [{"do": "takeoff"}], "showForS": 25},
+        {"id": "ask-taxi", "orders": [{"do": "hold"}], "showForS": 10}
+      ],
+      "radioAt": "firstClear",
+      "next": "take-off-behind"
+    },
+    {
+      "id": "take-off-behind",
+      "decideAt": "now",
+      "options": [
+        {"id": "normal", "correct": true, "orders": [{"do": "takeoff"}]},
+        {"id": "wait", "orders": [{"do": "hold"}], "showForS": 10},
+        {"id": "pull-early", "orders": [{"do": "takeoff", "rotateFactor": 0.7}], "showForS": 55}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "needsClearance": {"waitS": 150, "ref": {"toValidate": "Durée choisie pour l'exercice : le temps que l'avion posé dégage la piste, avec de la marge."}},
+      "next": "airborne"
     },
     {
       "id": "airborne",

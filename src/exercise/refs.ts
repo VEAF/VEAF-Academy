@@ -116,6 +116,7 @@ function refsOf(s: Scenario): NamedRef[] {
     for (const { value, ref } of [calls.checkIn.ask, calls.checkIn.answer]) list.push({ about: `Au parking : « ${s.fill(value, { callsign: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }
+  if (e.landsFirst) list.push({ about: `Départ avec la tour : un autre avion qui se pose avant vous`, ref: e.landsFirst.ref })
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
   if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })
   if (s.texts.helicopter) for (const { value, ref } of Object.values(s.texts.helicopter)) list.push({ about: `Hélicoptère : « ${s.fill(value, { callsign: '…', from: 'au sud' })} »`, ref })
@@ -140,9 +141,9 @@ function refsOf(s: Scenario): NamedRef[] {
     let calls = 0
     for (const line of texts.radio ?? []) {
       const intents = line.who === 'pilot' ? intentsOf(line) : []
-      const said = line.who === 'tower' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
+      const said = line.who !== 'pilot' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
       const words = said.map((x) => s.interpolate(anywhere(x))).join(' » ou « ')
-      list.push({ about: `${line.who === 'tower' ? 'Tour' : 'Pilote'} : « ${words} »`, ref: line.ref })
+      list.push({ about: `${({ tower: 'Tour', pilot: 'Pilote', other: 'Autre avion' })[line.who]} : « ${words} »`, ref: line.ref })
       if (line.who === 'pilot' && line.waiting) list.push({ about: `Pilote, s'il attend : « ${line.waiting.elements.map((x) => x.text).join(', ')} »`, ref: line.waiting.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })

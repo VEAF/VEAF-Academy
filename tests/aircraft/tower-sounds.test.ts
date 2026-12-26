@@ -6,8 +6,8 @@ import { everyFlight } from '../../src/exercise/scenario'
 import { silentWords } from './checks'
 
 /** What the tower and the pilot say, by every way in and out: early or late, with a tower that makes them wait or not. */
-it.each(['tour-de-piste', 'tour-kobuleti'].flatMap((id) => Object.keys(aircraft).map((plane) => [id, plane] as const)))('has the sound of every sentence really said with a tower: %s, %s', (id, plane) => {
-  for (const flight of everyFlight(id).filter((x) => x.aircraft.id === plane)) for (const says of ['circuit', 'point', 'by']) for (const waits of [false, true]) {
+it.each(['tour-de-piste', 'tour-kobuleti'].flatMap((id) => Object.keys(aircraft).flatMap((plane) => ['circuit', 'point', 'by'].map((says) => [id, plane, says] as const))))('has the sound of every sentence really said with a tower: %s, %s, %s', (id, plane, says) => {
+  for (const flight of everyFlight(id).filter((x) => x.aircraft.id === plane)) for (const waits of [false, true]) {
     const s = { ...flight, waits }
     let x = startLive(s)
     while (x.phase === 'flying') {

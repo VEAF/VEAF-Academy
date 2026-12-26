@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On main, a run may be publishing the image: let it finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   app:
@@ -28,12 +29,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  accounts:
+    name: Accounts
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
   image:
-    name: Docker image
+    name: Docker images
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t veaf-academy .
+      - run: docker build --build-arg "COMMIT=$GITHUB_SHA" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy .
       - name: The image serves the page and a sound
         run: |
           docker run -d --name app -p 8080:80 veaf-academy
@@ -41,3 +56,67 @@ jobs:
           curl -fs http://localhost:8080/ | grep -q 'id="app"'
           sound=$(ls public/audio/*.mp3 | head -1 | xargs basename)
           curl -fsI "http://localhost:8080/audio/$sound" | grep -qi 'content-type: audio/mpeg'
+      - name: The app knows its version
+        run: |
+          script=$(curl -fs http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -1)
+          curl -fs "http://localhost:8080$script" | grep -c "${GITHUB_SHA::7}"
+      - name: Browsers keep the files that do not change, and ask for the page each time
+        run: |
+          cache() { curl -fsI "http://localhost:8080$1" | tr -d '\r' | grep -i '^cache-control:'; }
+          script=$(curl -fs http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -1)
+          sound=$(ls public/audio/*.mp3 | head -1 | xargs basename)
+          cache "$script" | grep 'max-age=31536000, immutable'
+          cache "/audio/$sound" | grep 'max-age=2592000'
+          cache "/audio/$sound?take=3" | grep 'max-age=2592000'
+          cache / | grep 'no-cache'
+          cache /index.html | grep 'no-cache'
+          curl -fsI -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "http://localhost:8080$script" | grep -i 'content-encoding: gzip'
+      - name: No other site may show the app in a frame, whatever the file
+        run: |
+          script=$(curl -fs http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -1)
+          for path in / "$script" /api/session; do
+            headers=$(curl -sI "http://localhost:8080$path" | tr -d '\r')
+            grep -i '^x-frame-options: DENY$' <<< "$headers"
+            grep -i "^content-security-policy: .*frame-ancestors 'none'" <<< "$headers"
+          done
+      - name: Without accounts, the app gets an empty answer
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/session)" = 204
+      - run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy-accounts server
+      - run: shellcheck deploy/*.sh .github/*.sh
+      - name: The deployment works behind a reverse proxy
+        run: .github/check-deploy.sh
+      # What is published is the image tested here, not another build of it.
+      - if: github.event_name == 'push'
+        run: docker save veaf-academy veaf-academy-accounts | gzip > image.tar.gz
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    name: Publish the images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [app, accounts, image]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+      - run: docker load -i image.tar.gz
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Push the tag of the commit, then latest
+        run: |
+          for tag in "sha-${GITHUB_SHA::7}" latest; do
+            for image in veaf-academy veaf-academy-accounts; do
+              docker tag "$image" "ghcr.io/veaf/$image:$tag"
+              docker push "ghcr.io/veaf/$image:$tag"
+            done
+          done

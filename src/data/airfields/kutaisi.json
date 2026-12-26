@@ -1,8 +1,9 @@
 {
   "id": "kutaisi",
   "name": "Kutaisi",
-  "station": "Kutaisi Tour",
-  "stationSpoken": "Koutaïssi Tour",
+  "station": "Kutaisi",
+  "stationSpoken": "Koutaïssi",
+  "runwaysSpoken": { "value": { "25": "vingt-cinq" }, "ref": { "toValidate": "Usage de la VEAF, sans document publié : la 25 se dit « vingt-cinq » partout, tour comprise." } },
   "elevationFt": { "value": 148, "ref": { "source": "vmct", "where": "elevation : 45 m", "match": "adapted", "note": "Converti en pieds. L'AIP donne 160 ft." } },
   "magneticVariationDeg": { "value": 7, "ref": { "source": "aip-ugko", "where": "AD 2.2, ligne 5 (7° Est en 2021)", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
   "towerMhz": { "value": 134.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 125,500 (AIP, AD 2.18)." } },
@@ -51,5 +52,6 @@
     "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : points de report de la CTR", "match": "exact", "note": "Coordonnées converties en degrés décimaux. GOLTI et KRESA ne sont pas là : au départ comme à l'arrivée, l'AIP les relie au terrain par des points intermédiaires." }
   },
   "transitMaxFt": { "value": 1500, "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : en vol à vue, 1 500 ft MSL au plus dans la CTR, sauf autorisation de la tour", "match": "exact" } },
+  "initialNm": { "value": 4, "ref": { "toValidate": "Kutaisi n'a pas d'initial publié. 4 NM est une décision de la VEAF : à 350 kt, l'échange avec la tour ne tient pas dans les 3 NM habituels." } },
   "map": "kutaisi"
 }

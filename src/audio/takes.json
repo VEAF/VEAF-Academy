@@ -1,0 +1,211 @@
+[
+  { "why": "« break main gauche »: a phoneme recogniser did not hear « cinq ».", "takes": {
+    "4296d39dfbc94d23": 4
+  } },
+  { "why": "« Archer » said by the tower: the recogniser heard « aqchar ».", "takes": {
+    "df098ea7315d3459": 4
+  } },
+  { "why": "« run up »: not « raïne op ».", "takes": {
+    "a302b1892cd806ff": 3,
+    "f8de39a079d038f6": 3,
+    "7237b0dffa6e11fd": 3
+  } },
+  { "why": "« vent 050 degrés » and « 250 »: the zero after « cinq » was often heard as « mille ».", "takes": {
+    "51573dccadd976ae": 7,
+    "b5acc59b4ebd8e5d": 2,
+    "8fb44fa786e5818d": 5,
+    "f22b225a6e1575e0": 2
+  } },
+  { "why": "The speed of the wind, a very short sound.", "takes": {
+    "056d2cbb2880eb6d": 2,
+    "0f72ef483505d68a": 2,
+    "2d8b050cc76218e2": 2,
+    "5aa891a154d7bbdf": 2,
+    "622e304dcc7a4feb": 2,
+    "aa84cf8485255a4e": 2,
+    "bcc3c50e83e00654": 2,
+    "eb58fa0dfb09c433": 2,
+    "aefcf3166bf7a664": 3
+  } },
+  { "why": "« main », « ZINDE » and « vingt-cinq »: the clearest of several.", "takes": {
+    "0c383ae4dc25f4ae": 3,
+    "3bc19122065c8530": 3,
+    "3f0ec4339d753295": 7
+  } },
+  { "why": "The type of the aircraft: « F quatorze » and « deux mille » were not heard as such.", "takes": {
+    "a3aba38964aa4563": 3,
+    "f83d079b08934711": 3,
+    "a2defe22d41d513c": 3,
+    "1c42e6ccb817cd0e": 3
+  } },
+  { "why": "A flight with the tower: « Archer 4 », « on rappelle » and « main » were not always heard.", "takes": {
+    "9bd2d8a3a11caa6d": 3,
+    "c84359bd20573b5f": 2,
+    "ca3bfb439432ab69": 3
+  } },
+  { "why": "« main » after « break », and « vingt-cinq »: a phoneme recogniser heard an English vowel.", "takes": {
+    "cd5980d4e15cb626": 6,
+    "656463783bb53506": 5,
+    "3a76e60794dee271": 5
+  } },
+  { "why": "Downwind at Kobuleti: the recogniser did not hear the end of « main », nor of « cinq ».", "takes": {
+    "4b3b17f50dbaa5b3": 2,
+    "f8fd920cc3d71942": 6
+  } },
+  { "why": "« vingt-cinq » at the end: a phoneme recogniser heard « sac », or no « k ».", "takes": {
+    "a0e7cee2656bde88": 6,
+    "7cdd7d68541358b6": 6,
+    "f86f75a9a989099f": 6,
+    "7351f9c36fb8b0bd": 5,
+    "6eead7ab29e96c05": 6,
+    "f2e55ca2e9158168": 6,
+    "31b855e7a333e705": 5,
+    "c10e1e3a4b83c1e8": 5,
+    "26cd8209faca1daf": 2,
+    "53c96e6168da0747": 6,
+    "888afd4828195926": 8
+  } },
+  { "why": "« par l'est et la fréquence »: the recogniser heard « l'est de la fréquence ».", "takes": {
+    "a206a81b333e0cc5": 3
+  } },
+  { "why": "« QNH » without its end, « treize » or « vingt-cinq » not heard as such.", "takes": {
+    "e6d8ec52d03344d4": 2,
+    "a6650f0c3daecb16": 2,
+    "e1ef913b52231f6d": 3,
+    "4aabc65d4ae8ae9f": 3,
+    "c3c3e8532e650705": 2,
+    "41c09c3bbd2f3981": 2
+  } },
+  { "why": "« un A-10 »: the voice swallowed the A. Take chosen by ear.", "takes": {
+    "07882b8c42cb8966": 2
+  } },
+  { "why": "« deux » or « quatre », then « F »: a phoneme recogniser did not hear « è », or heard one sound too many before it.", "takes": {
+    "0faeddd6c0628cf0": 5,
+    "127ae4d6fdfe84ec": 3,
+    "1f6de11349ee2299": 5,
+    "2130043b6a6e6f8d": 5,
+    "24dad885747a5743": 2,
+    "3ef51042417fc968": 2,
+    "42cf2d22dee712ac": 2,
+    "4f04a4aea33f4ed0": 5,
+    "6c2e9656f4810da4": 4,
+    "73876ebcd0548a9e": 5,
+    "7e6f46e97a72b0a7": 5,
+    "89ae1c7bf5bbe635": 3,
+    "977acc2215c55ea8": 2,
+    "99b048c9fc44adfb": 2,
+    "9bb8122661781918": 3,
+    "b89f3df8bdd0fc02": 3,
+    "d8b9700fc1d10a39": 2,
+    "f78a9d22b5b58da8": 2,
+    "fb4bb742d98ef5b4": 2
+  } },
+  { "why": "« au revoir »: the clearest of three.", "takes": {
+    "1c7bca2a6bd28940": 3,
+    "86814be417c6da36": 3
+  } },
+  { "why": "« break » said the French way: the clearest of several.", "takes": {
+    "1866cb7919515b0b": 4,
+    "2a46516024c97ef2": 9,
+    "44011944f0625706": 2,
+    "60bf3e397b4218db": 4,
+    "9730196919384a17": 3,
+    "9a3191e87fd9957e": 2,
+    "9d564e1c96b6f002": 11,
+    "b340aa722f9b560c": 3,
+    "b9f9c6f5aac2fa33": 11
+  } },
+  { "why": "The arrival with the altitude, or with a break: a phoneme recogniser did not hear the number or « break » in the first take.", "takes": {
+    "065530dbd958a2d1": 3,
+    "0ed5e67dee63b323": 2,
+    "14105c8740d8d3e9": 5,
+    "23c5251d0eb5592f": 3,
+    "2abdd7489e6b0e26": 4,
+    "4281c7643a9d91a2": 3,
+    "4fad712a21298c80": 3,
+    "536e7454053130de": 10,
+    "5f2b073f8a99e5ed": 3,
+    "5ffe4d222afa79c0": 5,
+    "6e03ca2fc82f42dd": 3,
+    "759f544df16b456b": 10,
+    "78d7aec0071106de": 4,
+    "89658d8e6b002770": 4,
+    "8e25bf7c662c9d56": 3,
+    "a38d23ddb08f3147": 3,
+    "aea7e28d55052227": 2,
+    "bd99d93696c2cec8": 5,
+    "c9b43db82149e9d2": 5,
+    "d1c4c894120a3976": 3,
+    "d2a65a38feade7e6": 5,
+    "d59f627545adc6eb": 5,
+    "d6100746f55a6bdc": 3,
+    "d7a09c31204a7083": 3,
+    "d813a5b7dc8729bd": 2,
+    "def4db9427c0f292": 5,
+    "e02c0377c7075ba5": 4,
+    "e97abfbed720a2dc": 3,
+    "ef9da02a81667320": 4,
+    "efc6bcb5a255193f": 3,
+    "f24ca3ec1053a4ce": 5,
+    "f5bd360ab66e2dec": 11,
+    "f8548661e98b419b": 3,
+    "fc6f2e1a11e9f0bc": 3,
+    "ff4b43c2d5db8834": 3,
+    "ffb10395792fc953": 2
+  } },
+  { "why": "« F quinze »: the first take lost the « F », or a word next to it.", "takes": {
+    "052eeb72dced3780": 2,
+    "1251aca710256109": 3,
+    "21f4979ab87ff9b4": 3,
+    "27e2ae615d0a565b": 3,
+    "5aa2d40386bbef0d": 2,
+    "5c63b1d21d26343c": 2,
+    "6877860f46fa8405": 3,
+    "6b7863ee00032658": 2,
+    "6e6f3c2fa477bcf9": 3,
+    "731666c679f2f120": 3,
+    "7a18f0bc69b96416": 3,
+    "7bfa813a61177960": 3,
+    "82a54712747be2e8": 3,
+    "953881551a65ca03": 2,
+    "9ab62cf30f8e1281": 3,
+    "9b8f224c91565d26": 3,
+    "a3ec868cb7fc517a": 3,
+    "a3f914423daffd94": 2,
+    "a6b941586e447d5e": 2,
+    "a72ca061079e0373": 3,
+    "b335f4d66f6a7218": 2,
+    "b4e3e9ae457a582c": 3,
+    "b67b477df826417b": 2,
+    "b94fe3574ee8f5a1": 3,
+    "c2a2fc4669f3945c": 3,
+    "ccbb5d137db8f031": 3,
+    "d19200066116bc28": 2,
+    "d303421b2f5f46e9": 3,
+    "dbc3382aaaddf1fc": 2,
+    "ec149d2e3f7d89e4": 10,
+    "ec3774a0e9193d6a": 3
+  } },
+  { "why": "Behind an aircraft on final, and the briefing before the departure: « vingt-cinq », « quinze » or a small word was not heard in the first take.", "takes": {
+    "2edd07058de99983": 4,
+    "3112917864a11eae": 4,
+    "478ef19253bb2b28": 3,
+    "4cba4b9c88d3cf42": 3,
+    "4edbaaf2801a81d8": 3,
+    "5370f45b59f115bd": 2,
+    "5aa127fd7c257da3": 3,
+    "651dade91fea715b": 4,
+    "8b0d52eee67a98ec": 3,
+    "912612e08434336e": 2,
+    "9918c2fe93ed9754": 5,
+    "b15ae94bbd9b6239": 4,
+    "b35bc5fb08c07351": 6,
+    "c3f0424714b9070d": 5,
+    "d11887aa6d06fc64": 7,
+    "d3810e5bae883fa5": 3,
+    "dc2b999f19c0c0ad": 2,
+    "e13a02a7f77ed421": 3,
+    "e93048e742ac3155": 3,
+    "f0789842fc7ce628": 3
+  } }
+]

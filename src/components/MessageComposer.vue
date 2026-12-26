@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Message } from '../exercise/live'
 import { shuffled } from '../exercise/session'
-import { keyOf, withKeys } from '../settings/keys'
+import { keyName, keyOf, placeKeys, placeOf, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 
@@ -38,6 +38,8 @@ const pool = computed(() => {
 
 const { keys } = useSettings()
 const root = ref<HTMLElement>()
+/** The sentences to choose from. */
+const list = ref<HTMLElement>()
 const rate = computed(() => String(props.rate).replace('.', ','))
 
 const add = (label: string) => (chosen.value = [...chosen.value, label])
@@ -57,10 +59,7 @@ function onKey(event: KeyboardEvent) {
     event.preventDefault()
     return emit('close')
   }
-  // `code` too: on a French keyboard, a digit of the top row needs the shift key.
-  const digit = Number(/^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? NaN)
-  // The digit 0 is the tenth one, as on the keyboard.
-  const place = digit === 0 ? 9 : digit - 1
+  const place = placeOf(event, keys)
   if (props.level === 'choose') {
     const phrase = phrases.value[place]
     if (phrase) emit('ready', phrase)
@@ -73,20 +72,26 @@ function onKey(event: KeyboardEvent) {
   else return
   event.preventDefault()
 }
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', onKey)
   root.value?.focus({ preventScroll: true })
-  root.value?.scrollIntoView({ block: 'nearest' })
+  // On a computer, the sentences matter more than the hint below them, and than what is above them when they are too long.
+  // The rest of the panel makes room first: it would scroll too far.
+  await nextTick()
+  if (window.matchMedia('(min-width: 64rem)').matches) (list.value ?? root.value)?.scrollIntoView({ block: 'nearest' })
+  // On a phone, the first one is right below the chart.
+  else root.value?.scrollIntoView({ block: 'start' })
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+12rem)]" :aria-label="ui.talk.button">
-    <p class="mb-2 font-bold">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
+  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+18.5rem)]" :aria-label="ui.talk.button">
+    <p class="mb-2 font-bold lg:mb-1" :class="level === 'choose' && 'lg:sr-only'">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
 
-    <div v-if="level === 'choose'" class="grid gap-2">
-      <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3" @click="emit('ready', p)">
+    <div v-if="level === 'choose'" ref="list" class="grid gap-2 lg:gap-1">
+      <!-- Tighter on a computer: every sentence is in sight, without scrolling. -->
+      <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3 lg:px-3 lg:py-1 lg:text-sm lg:leading-tight" @click="emit('ready', p)">
         <kbd class="digit">{{ i + 1 }}</kbd><span>{{ p.text }}</span>
       </button>
     </div>
@@ -105,14 +110,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           v-for="(label, i) in pool" :key="label" type="button" class="tag border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
           :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
         >
-          <kbd v-if="i < 10" class="digit mr-2">{{ (i + 1) % 10 }}</kbd>{{ label }}
+          <kbd class="digit mr-2">{{ keyName(placeKeys(keys)[i] ?? '') }}</kbd>{{ label }}
         </button>
       </div>
-      <!-- On a phone, just above the radio button: no need to scroll to send. -->
-      <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-16 max-lg:py-2">
-        <button type="button" class="btn-main flex-1 disabled:opacity-50" :disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
+      <!-- « Envoyer » is the big button of the panel, always in sight. -->
+      <div class="flex gap-2">
         <button type="button" class="btn-second px-3 disabled:opacity-50" :disabled="!chosen.length" @click="emit('ready', composed())">{{ ui.talk.keep }}</button>
-        <button type="button" class="btn-second px-3" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
+        <button type="button" class="btn-second px-3 disabled:opacity-50" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
       </div>
     </template>
     <p class="mt-2 text-sm text-ink-soft">

@@ -1,9 +1,23 @@
+import { execFileSync } from 'node:child_process'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
+/** The commit, as in the tags of the images. The Dockerfile gives it: there is no Git there. */
+function commit(): string {
+  if (process.env.COMMIT) return process.env.COMMIT.slice(0, 7)
+  try {
+    return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return '?'
+  }
+}
+
 export default defineConfig({
+  define: { __COMMIT__: JSON.stringify(commit()) },
   plugins: [vue(), tailwindcss()],
+  // The accounts are a service apart, in `server/`. Without this address, the app runs without them.
+  server: { proxy: process.env.ACADEMY_ACCOUNTS ? { '/api': process.env.ACADEMY_ACCOUNTS } : undefined },
   // Some tests fly dozens of exercises: the machine of the CI is sometimes three times slower than usual.
   test: { environment: 'node', include: ['tests/**/*.test.ts'], setupFiles: ['tests/setup.ts'], testTimeout: 30_000 },
 })

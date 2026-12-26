@@ -2,10 +2,10 @@
   "id": "auto-information",
   "order": 1,
   "controlled": false,
-  "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"],
+  "aircraft": ["a10c", "f16c", "fa18c", "f14", "f15e", "m2000c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
-  "spoken": { "break main": "brèque main", "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
+  "spoken": { "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
@@ -17,13 +17,13 @@
     "ref": { "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kobuleti. La vitesse de roulage est estimée." }
   },
   "arrival": {
-    "value": { "step": "arrival", "startNm": 10, "nearNm": 8, "farNm": 10, "cruiseFt": 2000, "overheadFt": 2000, "noWeather": 0.35, "descentFpm": 2500, "besideM": 500, "points": { "startNm": 13, "overZoneFt": 500, "instead": { "arrival": "entry-point", "leave": "exit-point", "lead-airborne": "lead-airborne-point" } } },
+    "value": { "step": "arrival", "startNm": 12, "nearNm": 8, "farNm": 12, "aboveZoneFt": 2000, "overheadFt": 2000, "noWeather": 0.35, "descentFpm": 2500, "besideM": 500, "points": { "startNm": 13, "overZoneFt": 500, "instead": { "arrival": "entry-point", "leave": "exit-point", "lead-airborne": "lead-airborne-point" } } },
     "ref": {
-      "toValidate": "Distances choisies pour l'exercice. La verticale à 3 000 ft MSL est donnée par la VEAF, et l'arrivée commence à la même altitude. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 13 NM et ne dépasse pas l'altitude de la carte. La verticale se fait à 3 000 ft MSL, au-dessus du plafond de la zone : altitude donnée par la VEAF. La descente vers l'initial, à 2 500 ft/min, est calculée pour finir à l'initial. En arrivée directe, elle se fait à 2 000 ft/min : 3 000 ft aux abords de la zone, 2 000 ft à son entrée, puis l'altitude de l'initial, demandés par la VEAF. L'avion passe à droite du milieu de la piste, à 500 m : la VEAF demande d'avoir le terrain à gauche, du côté du pilote, et la distance est estimée. Pour le vent arrière, la base et la finale, l'avion descend le plus tard possible : demande de la VEAF. Il est à la hauteur du circuit environ 5 secondes avant la branche, une marge estimée. Pour un break par les points de report, l'avion suit la route de la carte VAC jusqu'à l'axe : demande de la VEAF. Le virage vers l'axe, à 45° d'inclinaison, est choisi pour l'exercice."
+      "toValidate": "Distances choisies pour l'exercice. L'arrivée commence 2 000 ft au-dessus du plafond de la zone : la VEAF demande qu'elle soit nettement au-dessus, et la valeur est choisie pour l'exercice. La verticale à 3 000 ft MSL est donnée par la VEAF. La DGAC place la reconnaissance du terrain « au-dessus du circuit », sans donner de marge. Par les points de report, l'arrivée commence à 13 NM, à la même altitude. L'avion est descendu à l'altitude maximale de la carte avant d'entrer dans la zone. La verticale se fait à 3 000 ft MSL, au-dessus du plafond de la zone : altitude donnée par la VEAF. La descente vers l'initial, à 2 500 ft/min, est calculée pour finir à l'initial. En arrivée directe, elle se fait à 2 000 ft/min : 3 000 ft aux abords de la zone, 2 000 ft à son entrée, puis l'altitude de l'initial, demandés par la VEAF. L'avion passe à droite du milieu de la piste, à 500 m : la VEAF demande d'avoir le terrain à gauche, du côté du pilote, et la distance est estimée. Pour le vent arrière, la base et la finale, l'avion descend le plus tard possible : demande de la VEAF. Il est à la hauteur du circuit environ 5 secondes avant la branche, une marge estimée. Pour un break par les points de report, l'avion suit la route de la carte VAC jusqu'à l'axe : demande de la VEAF. Le virage vers l'axe, à 45° d'inclinaison, est choisi pour l'exercice."
     }
   },
   "flights": {
-    "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "initial": "lead-initial", "roll-out": "lead-out", "take-off": "lead-run-up" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
+    "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "roll-out": "lead-out", "take-off": "lead-run-up" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
     "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, en arrivée ou au départ du parking. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin. La VEAF demande une sortie tardive, à la dernière bretelle, une attente après le point d'attente, sur la bretelle, à 45° l'un derrière l'autre, puis un roulage ensemble. Sur la piste, chacun garde sa vitesse et freine le plus tard possible, demande de la VEAF. Les 200 m gardés avec l'avion de devant, les 26 m entre deux avions à l'arrêt, le côté du virage à 45° et les 45 m au roulage sont choisis pour l'exercice." }
   },
   "pairLanding": {
@@ -34,15 +34,15 @@
     }
   },
   "formationTakeoff": {
-    "value": { "everyS": 5, "gapM": 45, "queueDeg": 45, "answerS": 3 },
-    "ref": { "toValidate": "Les 3 secondes entre deux réponses au run-up sont choisies pour l'exercice. Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble, puis chacun décolle 5 secondes après le précédent. À deux, ils peuvent aussi décoller en même temps, au choix du leader. L'écart de 45 m entre deux avions alignés, l'un à gauche et l'autre à droite de l'axe, est choisi pour l'exercice, comme les 110 m du dernier avion après le début de la piste et les 15 kt pour s'aligner. Au point d'attente, les 45° sont ceux de l'attente à l'arrivée ; le côté est choisi pour que le souffle parte loin de la piste." }
+    "value": { "everyS": 5, "gapM": 45, "queueDeg": 45, "answerS": 3, "checkInS": 8 },
+    "ref": { "toValidate": "Les 3 secondes entre deux réponses au run-up, ou au premier contact, sont choisies pour l'exercice, comme les 8 secondes au parking avant que les ailiers s'annoncent d'eux-mêmes. Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble, puis chacun décolle 5 secondes après le précédent. À deux, ils peuvent aussi décoller en même temps, au choix du leader. L'écart de 45 m entre deux avions alignés, l'un à gauche et l'autre à droite de l'axe, est choisi pour l'exercice, comme les 110 m du dernier avion après le début de la piste et les 15 kt pour s'aligner. Au point d'attente, les 45° sont ceux de l'attente à l'arrivée ; le côté est choisi pour que le souffle parte loin de la piste." }
   },
   "breakEveryS": {
     "value": 10,
     "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : 10 secondes entre deux avions", "match": "exact", "note": "Décision de la VEAF. L'AFMAN 11-2A-10C, volume 3, § 3.23.4, demande 5 secondes au minimum." }
   },
   "traffic": {
-    "value": { "share": 0.5, "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"], "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
+    "value": { "share": 0.5, "aircraft": ["a10c", "f16c", "fa18c", "f14", "f15e", "m2000c"], "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
     "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Leur type est tiré au hasard à chaque vol, parmi les avions de l'app, quel que soit celui du pilote. Ils volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
   },
   "helicopter": {
@@ -116,7 +116,7 @@
           "opens": "now",
           "ahead": "onRunway",
           "closes": { "afterS": 20 },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès l'entrée sur la piste, jusqu'à 20 secondes une fois aligné." }
+          "ref": { "toValidate": "Limites choisies pour l'exercice : dès l'entrée sur la piste, jusqu'à 20 secondes une fois aligné et la piste libre. Le décollage attend que l'avion devant ait quitté le sol ou la piste, sans autre écart : à valider par la VEAF." }
         }
       ]
     },
@@ -352,7 +352,7 @@
       "chart": true,
       "decideAt": "now",
       "options": [
-        { "id": "away", "correct": true, "orders": [{ "do": "climbToTransit" }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
+        { "id": "away", "correct": true, "orders": [{ "do": "climbToArrival" }], "then": { "at": "farAway", "orders": [{ "do": "goTo", "place": "field" }] } },
         { "id": "straight-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 },
         { "id": "low", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
@@ -363,7 +363,7 @@
       "chart": true,
       "decideAt": "inbound",
       "options": [
-        { "id": "listen", "correct": true, "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "listen", "correct": true, "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "arrival" }, { "do": "descendToZone" }] },
         { "id": "silent", "orders": [{ "do": "goTo", "place": "final" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 90 },
         { "id": "wait", "orders": [{ "do": "turn", "towards": "circuit", "byDeg": 180 }], "showForS": 60 }
       ],
@@ -380,7 +380,7 @@
       "beforeRunway": true,
       "decideAt": "inbound",
       "options": [
-        { "id": "listen", "correct": true, "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "arrival" }, { "do": "climb", "abovePatternFt": 2000 }] },
+        { "id": "listen", "correct": true, "orders": [{ "do": "goTo", "place": "field" }, { "do": "configure", "phase": "arrival" }, { "do": "keepAltitude" }] },
         { "id": "silent", "orders": [{ "do": "goTo", "place": "final" }, { "do": "climb", "abovePatternFt": 0 }], "showForS": 90 },
         { "id": "wait", "orders": [{ "do": "turn", "towards": "circuit", "byDeg": 180 }], "showForS": 60 }
       ],
@@ -394,7 +394,7 @@
       "beforeRunway": true,
       "decideAt": "now",
       "options": [
-        { "id": "by-the-point", "correct": true, "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "climb", "abovePatternFt": 2000 }], "then": { "at": "nearPoint", "orders": [{ "do": "speed", "phase": "downwind" }] } },
+        { "id": "by-the-point", "correct": true, "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "descendToZone" }], "then": { "at": "nearPoint", "orders": [{ "do": "speed", "phase": "downwind" }] } },
         { "id": "direct", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 90 },
         { "id": "low", "orders": [{ "do": "goTo", "place": "entryPoint" }, { "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
@@ -476,8 +476,8 @@
         { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 50 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes à partir du moment où le break n'est plus possible." } }],
-      "next": "initial"
+      "calls": [{ "opens": "now", "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes à partir du moment où le break n'est plus possible, soit à peu près jusqu'au virage en vent arrière." } }],
+      "next": "lead-initial"
     },
     {
       "id": "delay-crosswind",
@@ -598,7 +598,7 @@
     {
       "id": "join-initial",
       "chart": true,
-      "onTheWay": [{ "do": "followEntry" }],
+      "onTheWay": [{ "do": "followEntry" }, { "do": "climb", "abovePatternFt": 2000 }],
       "decideAt": "nearField",
       "options": [
         { "id": "line-up", "correct": true, "orders": [{ "do": "goTo", "place": "initial", "timed": true, "descentFpm": 2000 }, { "do": "configure", "phase": "arrival" }, { "do": "keepAltitude" }], "then": { "at": "initialDescent", "orders": [{ "do": "descendToInitial" }] } },
@@ -606,7 +606,7 @@
         { "id": "flaps-first", "for": "flaps", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
       ],
-      "next": "initial"
+      "next": "lead-initial"
     },
     {
       "id": "leave-to-initial",
@@ -617,20 +617,7 @@
         { "id": "down-now", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }], "showForS": 45 },
         { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
       ],
-      "next": "initial"
-    },
-    {
-      "id": "initial",
-      "chart": true,
-      "decideAt": "initial",
-      "options": [
-        { "id": "hold", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
-        { "id": "break-now", "orders": [{ "do": "break" }], "showForS": 40 },
-        { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 30 }
-      ],
-      "radioAt": "now",
-      "calls": [{ "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } }],
-      "next": "break"
+      "next": "lead-initial"
     },
     {
       "id": "lead-initial",
@@ -648,7 +635,7 @@
     {
       "id": "break",
       "waitsFor": "break",
-      "givesUp": { "at": "breakLimit", "flightAt": "breakPoint", "next": "back-to-initial" },
+      "givesUp": { "at": "breakPoint", "next": "back-to-initial" },
       "decideAt": "breakPoint",
       "options": [
         {
@@ -793,7 +780,7 @@
           "ref": { "toValidate": "Limites choisies pour l'exercice : dès que l'avion passe le bord de la piste, jusqu'à 30 secondes après l'avoir dégagée." }
         }
       ],
-      "ends": true
+      "next": "parked"
     },
     {
       "id": "taxi-on",
@@ -802,6 +789,24 @@
         { "id": "parking", "correct": true, "orders": [{ "do": "taxi", "to": "parking" }] },
         { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 },
         { "id": "runway", "orders": [{ "do": "lineUp" }], "showForS": 35 }
+      ],
+      "next": "parked"
+    },
+    {
+      "id": "parked",
+      "decideAt": "flightParked",
+      "options": [
+        { "id": "tell", "correct": true, "orders": [{ "do": "hold" }] },
+        { "id": "silent", "orders": [{ "do": "hold" }], "showForS": 10 },
+        { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 }
+      ],
+      "radioAt": "now",
+      "calls": [
+        {
+          "opens": "now",
+          "closes": { "afterS": 45 },
+          "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes dès que toute la patrouille est arrêtée au parking, comme avec la tour." }
+        }
       ],
       "ends": true
     },
@@ -838,7 +843,7 @@
         {
           "opens": "now",
           "closes": { "afterS": 20 },
-          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes, une fois toute la patrouille alignée, et les réponses au run-up données." }
+          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes, une fois toute la patrouille alignée, les réponses au run-up données et la piste libre. Le décollage attend que l'avion devant ait quitté le sol ou la piste, sans autre écart : à valider par la VEAF." }
         }
       ],
       "next": "lead-airborne"

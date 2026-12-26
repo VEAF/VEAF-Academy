@@ -1,0 +1,313 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { exercises } from '../src/data'
+import { offeredAt } from '../src/exercise/direction'
+import { everyLesson, lessonScenario, type LessonSession } from '../src/exercise/lesson'
+import { stepAt } from '../src/exercise/route'
+import { exerciseIds, newFlight, type Scenario, type Wishes } from '../src/exercise/scenario'
+import { drawnFor, FORMAT, scenarioOf, type Journal, type JournalMode } from '../src/journal/format'
+import * as history from '../src/journal/history'
+import * as lesson from '../src/journal/lesson'
+import * as live from '../src/journal/live'
+import { LONGEST, noteError, noteNoSound, onScreen, opened, startRecorder, type Recorder } from '../src/journal/record'
+import { replay } from '../src/journal/replay'
+import { fitting, forgetFlights, keep, kept, LARGEST, MOST, saveNow } from '../src/journal/store'
+import { linesOf, tell } from '../src/journal/tell'
+import * as steps from '../src/journal/session'
+
+function numbers(seed: number) {
+  let state = seed
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 2 ** 32
+  }
+}
+const WISHES: [string, Partial<Wishes>][] = [
+  ['auto-information', { slips: true, traffic: 'some' }],
+  ['auto-information', { start: 'arrival', slips: true, wingmen: 1 }],
+]
+const flightOf = (seed: number, [id, wishes]: [string, Partial<Wishes>]): Scenario => newFlight(id, numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes })
+
+function recorderOf(mode: JournalMode, s: Scenario, first: Parameters<typeof startRecorder>[1], lessonId?: string): Recorder {
+  let now = 0
+  return startRecorder({ format: FORMAT, id: 'test', version: 'test', date: '', mode, exam: false, lesson: lessonId, ...drawnFor(s), settings: {} }, first, () => now++)
+}
+/** As it is once saved, or sent. */
+const saved = ({ journal }: Recorder): Journal => JSON.parse(JSON.stringify(journal)) as Journal
+
+describe('what was drawn', () => {
+  const seen = (s: Scenario): unknown => JSON.parse(JSON.stringify(s))
+  it('gives the same flight again, for every exercise', () => {
+    for (const id of exerciseIds) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const s = newFlight(id, numbers(seed), {
+          start: exercises[id]!.arrival && seed % 2 ? 'arrival' : 'parking', from: 'any', traffic: seed % 3 ? 'some' : 'any', slips: seed % 4 < 2, points: seed % 5 === 0,
+          wingmen: ([0, 1, 3] as const)[seed % 3], together: seed % 4 === 0, aircraft: ['f16c', 'fa18c', undefined][seed % 3], callsign: seed % 2 ? undefined : { name: 'Rafale' },
+        })
+        expect(seen(scenarioOf(JSON.parse(JSON.stringify(drawnFor(s))) as Journal)), `${id} ${seed}`).toEqual(seen(s))
+      }
+    }
+  })
+  it('gives the same lesson again', () => {
+    for (const x of everyLesson) {
+      const s = lessonScenario(x, { slips: true })
+      expect(seen(scenarioOf(JSON.parse(JSON.stringify(drawnFor(s))) as Journal)), x.id).toEqual(seen(s))
+    }
+  })
+})
+
+/** The same flight to the last decimal, all that was said and every mistake included. */
+function expectSame(recorder: Recorder, session: object) {
+  const again = replay(saved(recorder))
+  expect(recorder.journal.full).toBeUndefined()
+  expect(again.same).toBe(true)
+  expect(JSON.stringify(again.end)).toBe(JSON.stringify(session))
+}
+
+describe('in real time', () => {
+  it.each(WISHES.map((x, i) => [i + 1, x] as const))('flies the same flight again, flight %i', (seed, wishes) => {
+    const s = flightOf(seed, wishes)
+    const random = numbers(100 + seed)
+    let session: live.LiveSession = live.startLive(s)
+    let film = history.liveFilm.record([], session)
+    const recorder = recorderOf('live', s, session)
+    const show = (now: live.LiveSession) => {
+      session = now
+      film = history.liveFilm.record(film, now)
+    }
+    let tries = 0
+    let saidT = 0
+    for (let frame = 0; frame < 6000 && session.phase === 'flying'; frame++) {
+      const fast = frame % 400 < 150
+      const voices = frame % 900 < 600
+      live.flyFor(s, session, 0.1 + random(), show, fast, voices)
+      if (session.onAir !== undefined && voices && random() < 0.3) show(random() < 0.3 ? live.cutShort(s, session, show) : live.lineOver(s, session))
+      const index = live.nextMessage(s, session)
+      if (index !== undefined && session.flight.t - saidT > 8 && !session.onAir && random() < (session.openSinceT === undefined ? 0.004 : 0.2)) {
+        const line = live.pilotLine(s, index, live.wholeRouteOf(s, session))
+        const list = live.shownSentences(s, offeredAt(s, line, session.flight))
+        const message = random() < 0.25 ? list[Math.floor(random() * list.length)]! : live.nextWords(s, session)
+        saidT = session.flight.t
+        show(live.speak(s, session, index, { ...message, flight: line.flight, begun: session.flight }))
+      }
+      if (s.slips && !session.onAir && random() < 0.002) show(live.reply(s, session, { text: 'Test.' }))
+      if ((session.phase as string) === 'stopped' || (tries < 3 && frame % 1500 === 1499)) {
+        if (tries++ > 6) break
+        film = history.liveFilm.resumeFrom(film, Math.floor(film.length * 0.7))
+        session = film.at(-1)!.session
+        saidT = session.flight.t
+      }
+    }
+    expect(tries).toBeGreaterThan(0)
+    expect(session.log.filter((x) => x.who === 'pilot').length).toBeGreaterThan(3)
+    expectSame(recorder, session)
+  })
+})
+
+describe('step by step', () => {
+  it.each(WISHES.map((x, i) => [i + 1, x] as const))('flies the same flight again, flight %i', (seed, wishes) => {
+    const s = flightOf(seed, wishes)
+    const random = numbers(200 + seed)
+    let session = steps.startSession(s)
+    let film = history.record([], session)
+    const recorder = recorderOf('steps', s, session)
+    const show = (now: steps.Session) => {
+      session = now
+      film = history.record(film, now)
+    }
+    let moves = 0
+    for (let i = 0; i < 200_000 && session.phase !== 'finished'; i++) {
+      if (session.phase === 'decision') {
+        const { options } = stepAt(s, session.route, session.stepIndex)
+        const right = options.find((x) => x.correct)!
+        show(steps.chooseAction(s, session, (random() < 0.3 ? options[Math.floor(random() * options.length)]! : right).id))
+      } else if (session.phase === 'correction') show(steps.backToDecision(session))
+      else if (session.phase === 'radio') {
+        if (random() < 0.3) show(steps.messageMissed(session, 'Test.', undefined, steps.lineOfStep(s, session)))
+        else show(steps.messagePassed(s, session, undefined))
+      } else if (session.phase === 'radioDone') show(steps.leaveRadio(s, session))
+      else if (random() < 0.002) show(steps.skipAhead(s, session, (now) => (film = history.record(film, now))))
+      else show(steps.tick(s, session))
+      // Back to the past, then ahead to what the app would do.
+      if (moves < 4 && i % 1500 === 1499) {
+        const whole = history.toTheEnd(s, film)
+        const index = moves++ % 2 ? Math.min(film.length + 40, whole.length - 1) : Math.floor(film.length / 2)
+        film = history.resumeFrom(whole, index)
+        session = film.at(-1)!.session
+      }
+    }
+    expect(session.phase).toBe('finished')
+    expect(moves).toBeGreaterThan(1)
+    expectSame(recorder, session)
+  })
+})
+
+describe('in a lesson', () => {
+  it('flies the lesson again on the airfield of another exercise', () => {
+    let seen = 0
+    for (const course of everyLesson) {
+      for (const exercise of Object.keys(course.reviews).filter((id) => course.reviews[id]!.here)) {
+        const s = lessonScenario(course, { exercise })
+        let session: LessonSession = lesson.cardsOf(course, s, lesson.lessonFilm(course, s))[0]!.session
+        const recorder = recorderOf('lesson', s, session, course.id)
+        for (let i = 0; i < 40; i++) session = session.explaining ? lesson.goOn(session) : lesson.flyLessonFor(course, s, session, 5, false).session
+        const again = replay(saved(recorder))
+        expect(again.s.exercise.id).toBe(exercise)
+        expect(again.end).toEqual(session)
+        expect(session.log.length).toBeGreaterThan(0)
+        seen++
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+  it('flies the same lesson again, from any moment', () => {
+    const course = everyLesson[0]!
+    const s = lessonScenario(course)
+    const random = numbers(7)
+    const film = lesson.lessonFilm(course, s)
+    let session: LessonSession = lesson.cardsOf(course, s, film)[1]!.session
+    const recorder = recorderOf('lesson', s, session, course.id)
+    const close = opened(recorder)
+    let jumps = 0
+    let owed = 0
+    for (let i = 0; i < 20_000 && session.phase === 'flying'; i++) {
+      const voices = i % 500 < 300
+      if (session.explaining) session = lesson.goOn(session)
+      else if (voices && lesson.saidNow(session) && random() < 0.2) session = lesson.flyLesson(course, s, session, true)
+      else ({ session, owed } = lesson.flyLessonFor(course, s, session, owed + random(), voices))
+      if (i % 400 === 399 && jumps++ < 3) recorder.follow((session = film[Math.floor(film.length / (jumps + 1))]!.session))
+    }
+    close()
+    expect(session.phase).toBe('finished')
+    expect(jumps).toBeGreaterThan(0)
+    expectSame(recorder, session)
+  })
+})
+
+describe('the journal', () => {
+  const s = flightOf(1, WISHES[0]!)
+  it('keeps the errors and the sounds that were not played, without an address', () => {
+    const recorder = recorderOf('live', s, live.startLive(s))
+    const close = opened(recorder)
+    const error = new TypeError('no way')
+    error.stack = 'TypeError: no way\n    at f (https://site.example.org/assets/index-abc.js:12:34)'
+    noteError(error)
+    noteNoSound(['a.mp3'], new Error('404'))
+    close()
+    noteError(error)
+    expect(recorder.journal.entries).toEqual([
+      expect.objectContaining({ do: 'error', error: 'TypeError: no way', where: ['index-abc.js:12:34'] }),
+      expect.objectContaining({ do: 'noSound', files: ['a.mp3'], error: 'Error: 404' }),
+    ])
+  })
+  it('keeps only the place where the pilot stops on the time bar', () => {
+    const recorder = recorderOf('live', s, live.startLive(s))
+    for (const to of [3, 2, 1]) recorder.note({ do: 'look', to })
+    expect(recorder.journal.entries).toEqual([expect.objectContaining({ do: 'look', to: 1 })])
+  })
+  it('stops before it is too long, and can still be flown again', () => {
+    const recorder = recorderOf('live', s, live.startLive(s))
+    for (let i = 0; i < 20_000; i++) recorder.note({ do: 'pause', on: true })
+    expect(recorder.journal.full).toBe(true)
+    expect(JSON.stringify(recorder.journal).length).toBeLessThan(LONGEST + 100)
+    expect(replay(saved(recorder)).same).toBe(true)
+  })
+  it('leaves alone a flight that has none', () => {
+    const session = live.startLive(s)
+    let last = session
+    live.flyFor(s, session, 1, (now) => (last = now))
+    expect(last.flight.t).toBeCloseTo(1)
+  })
+})
+
+describe('the last flights', () => {
+  const one = (id: string, more: Partial<Journal> = {}): Journal => ({ ...recorderOf('live', flightOf(1, WISHES[0]!), live.startLive(flightOf(1, WISHES[0]!))).journal, id, ...more })
+  afterEach(() => {
+    forgetFlights()
+    vi.unstubAllGlobals()
+  })
+  function storage(limit = Infinity) {
+    const all = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => all.get(k) ?? null,
+      removeItem: (k: string) => all.delete(k),
+      setItem(k: string, v: string) {
+        if (v.length > limit) throw new Error('full')
+        all.set(k, v)
+      },
+    })
+  }
+  it('are ten at most, from the newest one, each of them once', () => {
+    storage()
+    for (let i = 0; i < 13; i++) keep(one(`flight-${i}`))
+    keep(one('flight-12', { exam: true }))
+    saveNow()
+    expect(kept().map((x) => x.id)).toEqual(Array.from({ length: MOST }, (_, i) => `flight-${12 - i}`))
+    expect(kept()[0]!.exam).toBe(true)
+    forgetFlights()
+    expect(kept()).toEqual([])
+  })
+  it('leave the oldest ones when they are too long', () => {
+    const long = Array.from({ length: 9 }, (_, i) => one(`flight-${i}`, { settings: { x: 'x'.repeat(200_000) } }))
+    expect(fitting(long).length).toBeLessThanOrEqual(LARGEST)
+    expect((JSON.parse(fitting(long)) as Journal[]).map((x) => x.id)).toEqual(long.slice(0, 7).map((x) => x.id))
+  })
+  it('never stop a flight: no storage, a full one, or something else in it', () => {
+    keep(one('a'))
+    expect(saveNow).not.toThrow()
+    storage(10)
+    keep(one('a'))
+    expect(saveNow).not.toThrow()
+    storage()
+    localStorage.setItem('veaf-academy.flights', '{"a": 1}')
+    expect(kept()).toEqual([])
+  })
+})
+
+describe('in words', () => {
+  const s = newFlight('auto-information', numbers(2), { start: 'parking', from: 'any', traffic: 'some' })
+  it('tells what everybody says, once, and keeps the secrets of a flight that goes on', () => {
+    let session = live.startLive(s)
+    const recorder = recorderOf('live', s, session)
+    const close = opened(recorder)
+    expect(onScreen()).toBe(recorder.journal)
+    live.flyFor(s, session, 5, (now) => (session = now), true, false)
+    const index = live.nextMessage(s, session)!
+    session = live.speak(s, session, index, live.nextWords(s, session))
+    recorder.note({ do: 'pause', on: true })
+    close()
+    const told = tell(saved(recorder))
+    expect(told.same).toBe(true)
+    const [own] = session.log.filter((x) => x.who === 'pilot')
+    expect(linesOf(told).filter((x) => x.includes(own!.text))).toHaveLength(1)
+    expect(linesOf(told).at(-1)).toContain('Pause')
+    const others = s.others[0]!.callsign.short
+    expect(told.about.join()).not.toContain(others)
+    expect(tell(saved(recorder), true).about.join()).toContain(others)
+  })
+  it('still tells what the pilot did, when the flight cannot be flown again', () => {
+    const recorder = recorderOf('live', s, live.startLive(s))
+    recorder.note({ do: 'card', on: true })
+    const told = tell({ ...saved(recorder), exercise: 'gone' })
+    expect(told).toMatchObject({ same: false, lines: [{ text: 'Ouvre une fiche' }] })
+  })
+})
+
+describe('the first call to the tower of Kobuleti', () => {
+  it.each(['south', 'west'] as const)('is the same again, right or wrong: %s', (from) => {
+    const s = newFlight('tour-kobuleti', numbers(4), { start: 'arrival', from, traffic: 'none' })
+    for (const right of [true, false]) {
+      let session = live.startLive(s)
+      const recorder = recorderOf('live', s, session)
+      const fly = (seconds: number) => live.flyFor(s, session, seconds, (now) => (session = now), true, false)
+      fly(5)
+      const index = live.nextMessage(s, session)!
+      const words = live.nextWords(s, session)
+      session = live.speak(s, session, index, right ? words : { ...words, intent: null })
+      fly(60)
+      expect(session.log.some((x) => x.who === 'pilot')).toBe(true)
+      const again = replay(saved(recorder))
+      expect(again.same).toBe(true)
+      expect(again.end).toEqual(session)
+    }
+  })
+})

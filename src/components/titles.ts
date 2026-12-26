@@ -1,6 +1,6 @@
 import type { PilotLine } from '../data/schema'
-import { shownText, type Message } from '../exercise/live'
-import { laps, type Route } from '../exercise/route'
+import { script, shownText, type LiveSession, type Message } from '../exercise/live'
+import { choicesOf, laps, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
@@ -10,14 +10,38 @@ export function titleOf(s: Scenario, step: number, lap: number): string {
   return lap > 1 ? format(ui.titleOfLap, { title, n: lap }) : title
 }
 
+/**
+ * Real-time mode: title of the present step. A leg has its name once its message is over, said or forgotten. Before, the
+ * title never changes: at the end of the turn, it would tell when to call.
+ */
+export function liveTitle(s: Scenario, session: Pick<LiveSession, 'route' | 'stepIndex' | 'lineIndex'>): string {
+  const { route, stepIndex, lineIndex } = session
+  const { next } = s.texts.steps[s.exercise.steps[route[stepIndex]!]!.id]!
+  if (next && script(s, route).findIndex((x) => x.stepIndex === stepIndex && x.who === 'pilot') >= lineIndex) return format(ui.nextMessage, { leg: next })
+  return titleOf(s, route[stepIndex]!, laps(route)[stepIndex]!)
+}
+
 /** The steps of the time bar. */
 export function placesOf(s: Scenario, route: Route): { title: string; lap: number }[] {
   const lap = laps(route)
   return route.map((step, i) => ({ title: titleOf(s, step, lap[i]!), lap: lap[i]! }))
 }
 
-/** The right sentences of a message, in one text. Only the one with what the pilot announced, if it is one of them. `best`: only the first one. */
-export function rightWords(s: Scenario, line: PilotLine, rights: Message[], intent?: string | null, best = false): string {
-  const meant = rights.filter((x) => x.intent === intent)
-  return (meant.length ? meant : best ? rights.slice(0, 1) : rights).map((x) => shownText(s, line, x.text)).join(` » ${ui.or} « `)
+/** What this message announces, in words. */
+export function announcedText(s: Scenario, line: PilotLine, intent?: string | null): string | undefined {
+  const said = choicesOf(line).find((x) => x.intent === intent)
+  return said && s.interpolate(said.text)
+}
+
+const wordsIn = (text: string) => text.toLowerCase().split(/[\s,.]+/).filter(Boolean)
+/**
+ * One right sentence for this message: with what the pilot announced, if it is one of them, and else the closest to
+ * what they said. They said nothing: the first one.
+ */
+export function rightWords(s: Scenario, line: PilotLine, rights: Message[], { text = '', intent }: Partial<Message> = {}): string {
+  const heard = wordsIn(text)
+  const inCommon = (x: Message) => wordsIn(x.text).filter((word) => heard.includes(word)).length
+  const meant = rights.filter((x) => intent !== undefined && x.intent === intent)
+  const [best] = (meant.length ? meant : rights).toSorted((a, b) => inCommon(b) - inCommon(a))
+  return shownText(s, line, best!.text)
 }

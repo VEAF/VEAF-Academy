@@ -4,3 +4,7 @@ dist
 .claude
 .cache
 docs
+deploy
+server
+.github
+trial-flights/

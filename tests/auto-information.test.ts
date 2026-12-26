@@ -135,7 +135,7 @@ describe('the aircraft', () => {
       }
     }
     const end = flySteps(sc, ['touch', 'touch', 'stop', 'stop'], watch)
-    expect(idsOf(sc, end.route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'touch-and-go', ...LAP, 'roll-out', 'taxi-back'])
+    expect(idsOf(sc, end.route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'touch-and-go', ...LAP, 'roll-out', 'taxi-back', 'parked'])
     expect(end.scores).toEqual([])
     expect(touchdowns).toBe(2)
     expect([...warned]).toEqual([])
@@ -236,6 +236,7 @@ describe('the messages', () => {
         // Both in one message, or one after the other.
         ['Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, piste dégagée, je roule pour le parking.'],
         ['Kobuleti, Archer, je roule pour le parking.'],
+        ['Kobuleti, Archer, au parking, je coupe, je quitte la fréquence, au revoir.'],
       ])
     }
   })
@@ -271,7 +272,7 @@ describe('the messages', () => {
     }
     expect(session.log.filter((x) => x.text === 'Kobuleti, Archer, airborne.')).toHaveLength(2)
     expect(session.faults).toEqual([])
-    expect(idsOf(s, session.route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'touch-and-go', ...LAP, 'roll-out', 'taxi-back'])
+    expect(idsOf(s, session.route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'touch-and-go', ...LAP, 'roll-out', 'taxi-back', 'parked'])
   })
   it('« airborne » alone is kept as said, step by step', () => {
     let session = startSession(s)
@@ -281,7 +282,7 @@ describe('the messages', () => {
       else if (session.phase === 'radioDone') session = leaveRadio(s, session)
       else session = tick(s, session)
     }
-    expect(session.announced[TO_THE_CIRCUIT.indexOf('airborne')]).toBeNull()
+    expect(session.log.at(-1)).toMatchObject({ who: 'pilot', text: 'Kobuleti, Archer, airborne.' })
     expect(session.intent).toBeUndefined()
   })
   it('have no tower to answer them', () => {
@@ -493,7 +494,7 @@ describe('another try after a wrong message', () => {
     expect(said.faults).toEqual(x.faults)
   }
 
-  it.each(['contact', 'taxi', 'roll-out', 'taxi-back'].flatMap((id) => [0, 0.5, 3].map((delay) => [id, delay] as const)))(
+  it.each(['contact', 'taxi', 'roll-out', 'taxi-back', 'parked'].flatMap((id) => [0, 0.5, 3].map((delay) => [id, delay] as const)))(
     '%s, wrong %s s after its window opens: the right one is accepted at once',
     (id, delay) => {
       const flown = wrongAtOnce(id, delay)
@@ -523,7 +524,7 @@ describe('the ground', () => {
     const live = flyLive(s, () => undefined)
     expect(live.phase).toBe('finished')
     expect(live.faults.every((x) => x.kind === 'late')).toBe(true)
-    expect(live.faults).toHaveLength(10)
+    expect(live.faults).toHaveLength(11)
   })
   it('lets the pilot read the results once everything is said', () => {
     let first: LiveSession | undefined
@@ -623,7 +624,7 @@ describe('the film of several laps', () => {
     session = skipAhead(s, leaveRadio(s, messagePassed(s, session, 'stop')))
     const whole = toTheEnd(s, record(resumeFrom(flown, index), session))
     expect(laps(whole.at(-1)!.session.route).at(-1)).toBe(1)
-    expect(idsOf(s, whole.at(-1)!.session.route).slice(-2)).toEqual(['roll-out', 'taxi-back'])
+    expect(idsOf(s, whole.at(-1)!.session.route).slice(-3)).toEqual(['roll-out', 'taxi-back', 'parked'])
   })
   it('keeps a mistake made in a lap that no longer exists', () => {
     let all: Moment<LiveSession>[] = []
@@ -641,6 +642,6 @@ describe('the film of several laps', () => {
     expect(faulty[0]!.line).toBeUndefined()
   })
   it('flies the reference to a full stop', () => {
-    expect(idsOf(s, flyPerfectly(s).route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'roll-out', 'taxi-back'])
+    expect(idsOf(s, flyPerfectly(s).route)).toEqual([...TO_THE_CIRCUIT, ...LAP, 'roll-out', 'taxi-back', 'parked'])
   })
 })

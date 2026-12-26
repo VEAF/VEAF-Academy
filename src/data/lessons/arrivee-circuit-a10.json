@@ -94,7 +94,7 @@
       "at": "now",
       "mark": "entry",
       "gist": "La place est libre : vous descendez à la hauteur du circuit.",
-      "doing": "Il y a la place. Vous descendez jusqu'à {pattern} ft MSL, en finissant le virage large.",
+      "doing": "Il y a la place. Vous descendez jusqu'à {patternFull}, en finissant le virage large.",
       "why": "Vous entrez ainsi dans le circuit à la bonne hauteur, derrière ceux qui y sont déjà.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Intégration en début de vent arrière, à la hauteur du circuit : l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 7.1. Descente en fin de virage : méthode donnée par la VEAF."
@@ -106,7 +106,7 @@
       "at": "call",
       "mark": "entry",
       "gist": "Vous êtes dans le circuit, et vous le dites.",
-      "doing": "Finissez votre virage, puis annoncez-vous. Vous dites aussi ce que vous ferez sur la piste : un complet ou un toucher.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis annoncez-vous. Vous dites aussi ce que vous ferez sur la piste : un complet ou un toucher.",
       "why": "Vous êtes maintenant dans le circuit. La suite est la même que pour un tour de piste.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Phrase donnée par la VEAF."
@@ -119,7 +119,7 @@
       "mark": "aircraft",
       "gist": "Vous ralentissez au dernier moment, puis vous sortez le train[flaps: et les volets].",
       "doing": "Vous avez gardé {downwind.speed} kt, et vous ralentissez maintenant vers {approach.speed} kt. Vous sortez le train sous {gear.limit} kt[flaps:, puis les volets sur {approach.flaps} sous {flaps.fullLimit} kt].",
-      "why": "Si vous ralentissez plus tôt, ceux de derrière vous rattrapent. Vous gardez {pattern} ft MSL : la descente viendra en finale.",
+      "why": "Si vous ralentissez plus tôt, ceux de derrière vous rattrapent. Vous gardez {patternFull} : la descente viendra en finale.",
       "note": "Sans contrôleur, si la place n'est pas libre en base, vous annoncez un 360 de retardement avant de virer.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Vitesses et ralentissement tardif donnés par la VEAF. Limites du train et des volets : manuel de l'A-10C de DCS. 360 de retardement : règle de l'exercice, à valider."
@@ -131,7 +131,7 @@
       "at": "now",
       "mark": "behind",
       "gist": "Le seuil est à 45° derrière vous : c'est le moment de virer.",
-      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side}. Vous restez à {pattern} ft MSL, à {base.speed} kt.",
+      "doing": "Quand le seuil est à 45° derrière vous, vous virez à {side}. Vous restez à {patternFull}, à {base.speed} kt.",
       "why": "Le bon moment se voit dehors : c'est cet angle, pas une distance.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Virage à 45° : FAA, Airplane Flying Handbook, chapitre 8. Vitesse et altitude : VEAF."
@@ -143,7 +143,7 @@
       "at": "call",
       "mark": "base",
       "gist": "Vous êtes établi en base, et vous le dites.",
-      "doing": "Finissez votre virage, puis annoncez-vous. C'est vrai pour chaque branche : on s'annonce une fois établi, pas en entamant le virage.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis annoncez-vous. C'est vrai pour chaque branche : on ne s'annonce pas pendant le virage.",
       "why": "On n'est jamais deux en base, ni deux en finale. Votre message dit que la place est prise.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Un seul avion par branche : règle de la VEAF."
@@ -155,7 +155,7 @@
       "at": "call",
       "mark": "final",
       "gist": "Vous êtes face à la piste, et vous redites votre intention.",
-      "doing": "Finissez votre virage, puis annoncez-vous. À {final.speed} kt[flaps:, volets sur {final.flaps}][brakes:, aérofreins à {brakes} %], vous descendez ensuite sur une pente d'environ 3°.",
+      "doing": "Attendez d'être sur la branche, ailes à plat, puis annoncez-vous. À {final.speed} kt[flaps:, volets sur {final.flaps}][brakes:, aérofreins à {brakes} %], vous descendez ensuite sur une pente d'environ 3°.",
       "why": "[brakes:Avec les aérofreins ouverts, vous gardez plus de gaz. Quand vous les rentrez, la puissance est disponible tout de suite.][!brakes:Une vitesse et une pente régulières rendent l'atterrissage plus facile. Vous les tenez dès le début de la finale.]",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Vitesse et volets : VEAF. Aérofreins à 40 % : manuel de l'A-10C de DCS. Leur raison est donnée par la VEAF."
@@ -167,11 +167,11 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous êtes sorti : la piste est libre.",
-      "doing": "Vous avez freiné, puis vous êtes sorti de la piste.",
+      "doing": "Vous avez freiné[flaps: en rentrant les volets], puis vous êtes sorti de la piste.",
       "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, un autre avion croirait la piste libre.",
       "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Usage de la VEAF pour la phrase. Roulage dans le même message : usage donné par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Usage de la VEAF pour la phrase. Roulage dans le même message : usage donné par la VEAF. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
       }
     },
     {
@@ -185,6 +185,19 @@
       "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Roulage dans le même message : usage donné par la VEAF."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "parked",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous êtes arrêté, et vous dites que vous quittez la fréquence.",
+      "doing": "Vous dites que vous êtes au parking, que vous coupez, et que vous quittez la fréquence.",
+      "why": "Les autres savent ainsi que vous ne bougez plus, et que vous ne les entendez plus.",
+      "note": "Sans contrôleur, vous ne demandez rien. « Pour couper et quitter » est une demande : elle se fait à la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message donné par la VEAF, sans document publié."
       }
     }
   ]

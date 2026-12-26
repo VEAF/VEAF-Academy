@@ -43,7 +43,7 @@ describe('a circuit without a mistake', () => {
   it('ends at the parking, every message passed', () => {
     expect(end.phase).toBe('finished')
     expect(end.faults).toEqual([])
-    expect(results(s, end)).toHaveLength(15)
+    expect(results(s, end)).toHaveLength(17)
     // Every message of a circuit, in order: nothing about the way out of the zone.
     expect(end.log.map((x) => x.line)).toEqual(end.log.map((x) => x.line).toSorted((a, b) => a - b))
     expect(end.log.map((x) => x.text).join()).not.toMatch(/OQIZO|sortie/)
@@ -117,6 +117,36 @@ describe('the windows', () => {
     session = speak(s, session, old, right(old))
     expect(session.onAir!.passed).toBe(false)
     expect(session.faults).toMatchObject([{ kind: 'late', line: old, saidLate: true }])
+  })
+})
+
+describe('a window while somebody else talks', () => {
+  const somebody = (x: LiveSession): LiveSession => ({ ...x, onAir: { who: 'other', callsign: 'Ninja', text: 'Ninja, break.', line: -1, passed: false, t: x.flight.t } })
+  /** The last second of the time to talk, for this message. */
+  const lastSecond = (index: number) => {
+    const { t } = wait(due(index), (x) => x.faults.length > 0).flight
+    return wait(due(index), (x) => x.flight.t >= t - 1)
+  }
+  it.each([['a place', messageOf('base')], ['a time', messageOf('base', 1)]])('does not end, and leaves five seconds after them: %s', (_, index) => {
+    const free = wait(somebody(lastSecond(index)), (x) => !x.onAir)
+    expect(free.late).toBe(false)
+    const said = speak(s, wait(free, (x) => x.flight.t > free.flight.t + 4.5), index, right(index))
+    expect(said.onAir?.passed).toBe(true)
+    expect(said.faults).toEqual([])
+    const forgotten = wait(free, (x) => x.faults.length > 0)
+    expect(forgotten.flight.t - free.flight.t).toBeCloseTo(5, 0)
+    expect(forgotten.faults.map((x) => x.kind)).toEqual(['late'])
+  })
+  it('is not longer when they talked in the middle of it', () => {
+    const index = messageOf('base', 1)
+    const alone = wait(due(index), (x) => x.faults.length > 0).flight.t
+    expect(wait(somebody(due(index)), (x) => x.faults.length > 0).flight.t).toBeCloseTo(alone, 0)
+  })
+  it('still stops an aircraft without a clearance to land', () => {
+    const talking = wait(due(messageOf('final')), () => false).flight.t - 3
+    const stopped = wait(somebody(wait(due(messageOf('final')), (x) => x.flight.t >= talking)), () => false)
+    expect(stopped.phase).toBe('stopped')
+    expect(stopped.flight.onGround).toBe(false)
   })
 })
 
@@ -200,8 +230,8 @@ describe('at the parking', () => {
 
   it('takes the first contact and the request in one message: the tower then answers both', () => {
     const [plain, all] = rightMessages(s, pilotLine(s, contact))
-    expect(plain!.text).toBe('Kutaisi Tour, Archer, bonjour.')
-    expect(all!.text).toBe('Kutaisi Tour, Archer, bonjour, un A-10 au parking, pour un tour de piste, demande roulage.')
+    expect(plain!.text).toBe('Kutaisi, Archer, bonjour.')
+    expect(all!.text).toBe('Kutaisi, Archer, bonjour, un A-10 au parking, pour un tour de piste, demande roulage.')
     let session = speak(s, startLive(s), contact, all!)
     expect(nextMessage(s, session)).toBe(readback)
     session = wait(session, (x) => x.lineIndex === readback && x.openSinceT !== undefined)
@@ -209,7 +239,7 @@ describe('at the parking', () => {
     const end = flyLiveOn(s, session)
     expect(end.faults).toEqual([])
     expect(results(s, end).map((x) => x.line)).not.toContain(request)
-    expect(results(s, end)).toHaveLength(14)
+    expect(results(s, end)).toHaveLength(16)
   })
   it('hides the weather until the tower gives it', () => {
     const before = due(request)
@@ -275,7 +305,7 @@ describe('composing', () => {
     const problems = (...parts: string[]) => compose(s, line, parts).problems
     expect(problems(runway, landing, trap, callsign)).toEqual({ whys: [s.interpolate(line.traps[0]!.why)], missing: [], order: false })
     expect(problems(runway, landing)).toEqual({ whys: [], missing: ['Indicatif'], order: false })
-    expect(problems(landing, runway, callsign)).toEqual({ whys: [], missing: [], order: true })
+    expect(problems(landing, callsign, runway)).toEqual({ whys: [], missing: [], order: true })
     expect(problems()?.missing).toHaveLength(3)
   })
   it('keeps the capital letters of the names only', () => {

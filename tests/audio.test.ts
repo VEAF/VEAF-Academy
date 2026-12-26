@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { allSpokenLines, CLICKS, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
+import { allSpokenLines, CLICKS, soundAddress, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
+import takes from '../src/audio/takes.json'
 import { callsigns, exercises } from '../src/data'
 import { directions } from '../src/exercise/arrival'
 import { offeredAt } from '../src/exercise/direction'
@@ -20,6 +21,23 @@ describe('sounds', () => {
   it('has a file for everything that may be heard', () => {
     expect(wanted.size).toBeGreaterThan(400)
     expect([...wanted].filter(([file]) => !existsSync(`public/audio/${file}`))).toEqual([])
+  })
+  // The voice would leave out the end of « break », and say « main » as in English.
+  it('never writes « break » as it is for the voice', () => {
+    const spoken = Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id))).map((x) => x.spoken).filter((x) => /br(eak|èque)/i.test(x))
+    expect(spoken.length).toBeGreaterThan(10)
+    expect(spoken.filter((x) => /break/i.test(x))).toEqual([])
+    expect(spoken).toContain('brèque.')
+  })
+  it('has another address for each take of the voice, so that no browser keeps the old one', () => {
+    const chosen = new Map(takes.flatMap((x) => Object.entries(x.takes)))
+    for (const line of Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id)))) for (const effect of [true, false]) {
+      const file = soundFile(line, effect)
+      const take = chosen.get(file.split('-')[0]!)
+      expect(soundAddress(line, effect)).toBe(take ? `${file}?take=${take}` : file)
+    }
+    // No take for a sound that is no longer used.
+    expect([...chosen.keys()].filter((name) => !wanted.has(`${name}-radio.mp3`))).toEqual([])
   })
   it('has no file left over', () => {
     const files = readdirSync('public/audio').filter((f) => f.endsWith('.mp3'))
@@ -44,10 +62,10 @@ describe('the minutes to the airfield', () => {
     for (const { conditions } of everyRunway('auto-information')) for (const from of directions) {
       const s = loadScenario('auto-information', conditions, { start: 'arrival', from, weatherKnown: true, others: [], wingmen, callsign: { name: 'Archer' } })
       const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, startState(s))
-      const { text } = rightMessage(s, line, 'break')
-      expect(text).toContain('à 2 minutes de')
-      for (const minutes of ['1 minute', '2 minutes', '3 minutes']) {
-        const sound = soundOf(s, { who: 'pilot', text: text.replace('2 minutes', minutes) })
+      const { text } = rightMessage(s, line, wingmen ? 'break' : 'downwind')
+      expect(text).toContain('à 3 minutes de')
+      for (const minutes of ['2 minutes', '3 minutes', '4 minutes']) {
+        const sound = soundOf(s, { who: 'pilot', text: text.replace('3 minutes', minutes) })
         for (const part of 'parts' in sound ? sound.parts : [sound]) expect(wanted.has(soundFile(part, true)), part.text).toBe(true)
       }
     }
@@ -103,7 +121,7 @@ it('writes QNH for the voice in every exercise, and leaves the words on screen',
   for (const id of ['tour-de-piste', 'tour-kobuleti']) {
     const lines = everyRunway(id).flatMap(allSpokenLines)
     expect(lines.filter((line) => line.text.includes('QNH')).map((line) => line.spoken)).not.toHaveLength(0)
-    expect(lines.filter((line) => line.text.includes('QNH') && !line.spoken.includes('cu èn hache'))).toEqual([])
+    expect(lines.filter((line) => line.text.includes('QNH') && !line.spoken.includes('cuhènache'))).toEqual([])
     expect(lines.filter((line) => /QNH|\d nœuds/.test(line.spoken))).toEqual([])
   }
 })
@@ -117,9 +135,12 @@ it('has every announcement of both runways, written for the voice', () => {
   }
   expect(spoken).toContain('Un A dix au parking, bonjour.')
   expect(spoken).toContain('Vent arrière vingt-cinq, pour un toucher.')
-  // The use of this airfield only: elsewhere, digit by digit.
-  expect(spoken.filter((text) => /deux cinq/i.test(text))).toEqual([])
-  expect(soundOf(loadScenario('tour-de-piste'), { who: 'pilot', text: 'Piste 25.' })).toMatchObject({ spoken: 'Piste deux cinq.' })
+  // With a tower too.
+  for (const id of ['auto-information', 'tour-de-piste', 'tour-kobuleti']) {
+    const all = everyRunway(id).flatMap(allSpokenLines).map((line) => line.spoken)
+    expect(all.filter((text) => /deux cinq(?! zéro degrés)/i.test(text))).toEqual([])
+    expect(all.filter((text) => /piste vingt-cinq/i.test(text))).not.toHaveLength(0)
+  }
   expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
 })
 

@@ -4,15 +4,16 @@
  */
 import type { Later, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
+import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
-import { sentence, startState, type Scenario } from './scenario'
-import { busy, forcedIntent, giveWay, givesUp } from './spacing'
-import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
+import { isDeparting, sentence, startState, type Scenario } from './scenario'
+import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
+import { comesFirst, nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
-import { flightDone, flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -29,7 +30,7 @@ export interface Said {
   /** Of the one who talks. The pilot, or the tower, when it is not there. */
   callsign?: string
   text: string
-  /** Second of flight. Before 0: heard before the exercise began. */
+  /** Second of flight. */
   t: number
   /** A message of the pilot that was wrong, or not at the right time. */
   refused?: true
@@ -76,10 +77,6 @@ export interface Session extends Announced {
   route: Route
   /** Place of the present step in the route: always the last one. */
   stepIndex: number
-  /** The intention announced in each step, by place in the route. `null`: the pilot announced none. */
-  announced: Record<number, string | null>
-  /** The words of the pilot, by place in the route, then by line: they depend on where the aircraft was. */
-  said: Record<string, string>
   /** Everything said on the frequency. */
   log: readonly Said[]
   /** What the others do because of the pilot. */
@@ -101,8 +98,6 @@ export interface Session extends Announced {
   scores: Score[]
 }
 
-export const saidKey = (stepIndex: number, lineIndex: number) => `${stepIndex}/${lineIndex}`
-
 const TRAIL_EVERY_S = 1
 
 const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, session.stepIndex)
@@ -114,7 +109,7 @@ const currentStep = (s: Scenario, session: Session) => stepAt(s, session.route, 
  */
 export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: string | null): RadioLine[] {
   const waits = intent !== undefined && waitingIntent(s, route[stepIndex]!) === intent
-  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => !isLeftOut(x, intent) && (x.who === 'tower' || !x.optional || waits))
+  return (textsAt(s, route, stepIndex).radio ?? []).filter((x) => !isLeftOut(x, intent) && (x.who !== 'pilot' || !x.optional || waits))
 }
 
 export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
@@ -126,9 +121,8 @@ export function startSession(s: Scenario): Session {
   return settle(s, {
     route: [firstStep(s)],
     stepIndex: 0,
-    announced: {},
-    said: {},
-    log: callsBefore(s).map(ofOther),
+    // The pilot has just taken the frequency: they have heard nobody yet.
+    log: [],
     detours: [],
     wing: startWing(s, flight, startOrders(s)),
     phase: 'flying',
@@ -149,26 +143,38 @@ export function extendTrail(trail: TrailPoint[], before: FlightState, after: Fli
   return [...trail, { x: after.x, y: after.y, altitudeFt: after.altitudeFt, distance: (last?.distance ?? 0) + gone }]
 }
 
+/** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. */
+export const listensForRunway = (s: Scenario, { stepIndex, phase, next, log }: Session): boolean =>
+  stepIndex === 0 && phase === 'flying' && next === 'decision' && !s.weatherKnown && s.others.length > 0 && !runwayClue(s, log)
+
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
 function settle(s: Scenario, session: Session): Session {
   if (session.phase === 'consequence') {
     return session.mistake && session.flight.t >= session.mistake.untilT ? { ...session, phase: 'correction' } : session
   }
   if (session.phase !== 'flying') return session
-  if (session.pending && reached(s, session.flight, session.orders, session.pending.at)) {
+  if (session.pending && reachedBy(s, session, session.pending.at)) {
     const orders = giveOrders(s, session.flight, session.orders, session.pending.orders)
     session = { ...session, orders, pending: session.pending.then }
   }
   const step = currentStep(s, session)
   if (session.next === 'end') {
     const present = session.route[session.stepIndex]!
-    const over = stepBack(s, present) !== undefined || endsHere(s, present) ? wingDone(session.wing) : flightDone(s, session)
+    const anywhere = stepBack(s, present) !== undefined || endsHere(s, present)
+    const over = anywhere && !isDeparting(s) ? wingDone(session.wing) : flightDone(s, session)
     return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
+    if (listensForRunway(s, session) || stillCheckingIn(session.wing)) return session
+    // Nor does the pilot call before the tower can answer.
+    if (radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
-    if (instead) return settle(s, { ...session, route: insteadOf(s, session.route, instead) })
+    if (instead) {
+      const { callsign, where } = blockerAhead(s, step, session.flight, session.orders, session.detours)!
+      const text = keepsPlace(s, { callsign, where })
+      return settle(s, { ...session, route: insteadOf(s, session.route, instead), ...(text && { log: [...session.log, { who: 'other', callsign, text, t: session.flight.t }] }) })
+    }
     const waits = step.waitsFor && busy(s, step.waitsFor, session.flight, session.orders, session.detours)
     return happened(s, session, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }
@@ -184,14 +190,15 @@ function startRadio(s: Scenario, session: Session): Session {
   return waitForPilot(s, { ...session, lineIndex: 0 })
 }
 
-/** Skips the lines of the tower: they are heard, not answered on their own. */
+/** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. */
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
-  let { lineIndex, log } = session
-  for (let line = lines[lineIndex]; line?.who === 'tower'; line = lines[++lineIndex]) {
-    log = [...log, { who: 'tower', text: s.interpolate(line.text), t: session.flight.t }]
+  let { lineIndex, log, detours } = session
+  for (let line = lines[lineIndex]; line && line.who !== 'pilot'; line = lines[++lineIndex]) {
+    log = [...log, { who: line.who, text: s.interpolate(line.text), t: session.flight.t, ...(line.who === 'other' && { callsign: s.first!.short }) }]
+    detours = comesFirst(s, line, session.flight.t, detours)
   }
-  return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
+  return { ...session, lineIndex, log, detours, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
 }
 
 function nextStep(s: Scenario, session: Session): Session {
@@ -224,20 +231,21 @@ export const shownStep = ({ phase, next, stepIndex }: Session): number =>
 const onItsWay = (session: Session) => session.phase === 'flying' || session.phase === 'consequence'
 
 /**
- * Is the aircraft moving? In the air it keeps flying during the messages, up to the place of the next
- * decision. On the ground it waits: nobody rolls before the end of a clearance.
+ * Is the aircraft moving? It waits while the pilot looks for their sentence, however long that takes. In the air it
+ * flies during the messages that are heard, up to the place of the next decision. On the ground it waits: nobody
+ * rolls before the end of a clearance. `heard`: somebody is talking now.
  */
-export function isMoving(s: Scenario, session: Session): boolean {
+export function isMoving(s: Scenario, session: Session, heard = false): boolean {
   if (onItsWay(session)) return true
-  if (session.phase !== 'radio' && session.phase !== 'radioDone') return false
+  if (session.phase !== 'radioDone' && !(session.phase === 'radio' && heard)) return false
   const after = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   return !session.flight.onGround && !(next && reached(s, session.flight, session.orders, next.decideAt))
 }
 
-/** One step of the simulation. */
-export function tick(s: Scenario, session: Session): Session {
-  if (!isMoving(s, session)) return session
+/** One step of the simulation. `heard`: see `isMoving`. */
+export function tick(s: Scenario, session: Session, heard = false): Session {
+  if (!isMoving(s, session, heard)) return session
   const flight = fly(session.flight, session.orders, s.world)
   const flown = flyWing(s, session.wing, { flight, orders: session.orders, astray: session.phase === 'consequence', detours: session.detours })
   const { wing } = flown
@@ -331,9 +339,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
     ...session,
     lineIndex: session.lineIndex + 1,
     ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!))),
-    ...(said !== undefined && { announced: { ...session.announced, [session.stepIndex]: said } }),
     log: [...session.log, { who: 'pilot', text, t: session.flight.t, ...(line.flight && { flight: line.flight }) }],
-    said: { ...session.said, [saidKey(session.stepIndex, session.lineIndex)]: text },
   })
 }
 

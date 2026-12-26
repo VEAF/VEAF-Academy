@@ -8,17 +8,18 @@ Il y a trois façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis passe le message radio qui va avec.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio, et doit savoir quand parler et quoi dire. Il choisit une phrase (niveau 1) ou la compose avec des étiquettes (niveau 2).
 
-Dans les **réglages**, le pilote choisit son indicatif, ses touches et l'affichage de la carte VAC.
+À l'accueil, le pilote choisit son avion et son indicatif. Dans les **réglages**, il choisit ses touches et l'affichage de la carte VAC.
 Ils restent dans son navigateur.
+S'il le souhaite, un compte facultatif les garde d'un appareil à l'autre.
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
 
-**État : essai jouable.** Les exercices se volent en A-10C, F-16C, F/A-18C, F-14 ou M-2000C, au choix du pilote. Les leçons se volent aussi avec l'avion choisi.
+**État : essai jouable.** Les exercices se volent en A-10C, F-16C, F/A-18C, F-14, F-15E ou M-2000C, au choix du pilote. Les leçons se volent aussi avec l'avion choisi.
 Le pilote choisit aussi sa position initiale, au sol ou en arrivée, et le terrain :
 
-- **Non contrôlé** : circuit et arrivée en auto-information, à Kobuleti. Personne n'autorise le pilote : il annonce ce qu'il fait, et l'avion le fait. Il part du parking ou arrive de l'extérieur, de la direction de son choix. Il vole seul, ou il mène une patrouille de deux ou de quatre. Depuis le parking, la patrouille décolle, se rassemble et sort de la zone. Il trouve la piste en service, puis choisit comment rejoindre le circuit : vent arrière, base, finale, verticale terrain ou break. Un autre avion est parfois là : on le voit, on l'entend, et il faut attendre son tour. En temps réel, un autre avion se trompe de temps en temps à la radio : le pilote doit l'entendre et lui répondre. Il peut supprimer ces erreurs à l'accueil. Un hélicoptère vient parfois se poser au parking. Le journal radio garde tous les messages du vol.
-- **Contrôlé** : tour de piste, départ et arrivée à Kutaisi, seul. La tour répond au pilote, lui donne la météo et l'autorise. Le pilote sort de la zone ou y entre par un point de report.
-- **Un contrôleur est en service** : une option des arrivées à Kobuleti. Le pilote commence en auto-information, puis passe aux échanges contrôlés dès que la tour lui répond.
+- **Kobuleti, sans contrôleur** : circuit et arrivée en auto-information. Personne n'autorise le pilote : il annonce ce qu'il fait, et l'avion le fait. Il part du parking ou arrive de l'extérieur, de la direction de son choix. Il vole seul, ou il mène une patrouille de deux ou de quatre. Depuis le parking, la patrouille décolle, se rassemble et sort de la zone. Il trouve la piste en service, puis choisit comment rejoindre le circuit : vent arrière, base, finale ou verticale terrain, et break pour une patrouille. Un autre avion est parfois là : on le voit, on l'entend, et il faut attendre son tour. En temps réel, un autre avion se trompe de temps en temps à la radio : le pilote doit l'entendre et lui répondre. Il peut supprimer ces erreurs à l'accueil. Un hélicoptère vient parfois se poser au parking. Le journal radio garde tous les messages du vol.
+- **Kutaisi, avec la tour** : tour de piste, départ et arrivée, seul ou à la tête d'une patrouille de deux ou de quatre. La tour répond au pilote, lui donne la météo et l'autorise. Le pilote sort de la zone ou y entre par un point de report. Une patrouille se pose après un break autorisé par la tour ; à deux, elle peut aussi se poser sans break.
+- **Kobuleti, avec un contrôleur** : pour les arrivées seulement. Le pilote commence en auto-information, puis passe aux échanges contrôlés dès que la tour lui répond.
 
 ![Une erreur en vent traversier : l'avion a viré du mauvais côté, et l'app explique ce qui ne va pas](docs/images/essai-grand-ecran.jpg)
 
@@ -48,6 +49,44 @@ docker run --rm -p 8080:80 veaf-academy
 ```
 
 L'app répond alors sur <http://localhost:8080>.
+
+Pour la mettre en ligne sur un serveur : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+
+Les comptes facultatifs sont un service à part, dans [`server`](server).
+Sans lui, l'app marche, et ne parle pas de compte.
+Pour les essayer en local, il faut aussi [uv](https://docs.astral.sh/uv/) :
+
+```powershell
+uv run --project server python tools/try_accounts.py
+```
+
+La commande construit l'app, puis la sert avec les comptes sur `http://localhost:5226`.
+Elle affiche le pseudo de l'administrateur et le fichier où lire son mot de passe.
+Ce fichier et les comptes sont dans un dossier temporaire, hors du dépôt : supprimez-le pour repartir de zéro.
+Avec `--without-accounts`, l'app est servie seule, comme quand le service est arrêté.
+Chaque vol est écrit dans le dossier `trial-flights`, ignoré par Git. `npm run flight` raconte le dernier, et `npm run flight -- --list` donne la liste.
+Discord n'est pas configuré : son bouton n'apparaît pas, et « Suggérer / signaler » propose de copier la remarque.
+
+Pour modifier le code, lancez plutôt le service dans un premier terminal, avec un pseudo et un mot de passe de votre choix :
+
+```powershell
+cd server
+$env:ACADEMY_PUBLIC_URL = "http://localhost:5173"
+$env:ACADEMY_DATABASE = "accounts.db"
+$env:ACADEMY_ADMIN_NAME = "votre pseudo"
+$env:ACADEMY_ADMIN_PASSWORD = "votre mot de passe"
+uv run alembic upgrade head
+uv run uvicorn accounts.main:app
+```
+
+Lancez l'app dans un second terminal :
+
+```powershell
+$env:ACADEMY_ACCOUNTS = "http://127.0.0.1:8000"
+npm run dev -- --open
+```
+
+Les tests du service se lancent dans le dossier `server`, avec `uv run pytest`.
 
 ## Corriger ou compléter le contenu
 
@@ -91,6 +130,9 @@ La première fois, la commande télécharge les voix (plusieurs Go) et [VEAF-SRS
 ```powershell
 uv run tools/audio/make_audio.py
 ```
+
+Une phrase est mal dite ? Donnez-lui un autre numéro d'essai dans `src/audio/takes.json`, puis refaites les sons.
+L'adresse du son change aussi : aucun navigateur ne garde l'ancien.
 
 ## Conception et licences
 

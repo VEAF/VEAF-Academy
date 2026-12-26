@@ -5,7 +5,7 @@ import type { Scenario } from '../exercise/scenario'
 import { NM_TO_M, type Point } from '../sim/geo'
 import { format, ui } from '../ui'
 import type { ChartMap } from './chartView'
-import { fitting, type Box, type Label } from './labels'
+import { firstFitting, fitting, type Box, type Label } from './labels'
 
 /** The approach chart of the airfield, under the circuit and the aircraft. All of it is drawn from the data. */
 const props = defineProps<{
@@ -50,7 +50,18 @@ const zoneNames = computed((): Label[] => {
 const labels = computed(() => {
   const { chart } = props
   const points = chart.points.map((p): Label => ({ text: p.said === p.name ? p.name : `${p.said} (${p.name})`, ...at(p, 16), kind: 'zone' }))
-  const zone = zoneNames.value.find((x) => fitting([...points, x], props.size, props.taken).includes(x))
+  const zone = firstFitting(zoneNames.value, points, props.size, props.taken)
+  const marks: Label[] = []
+  const middleX = chart.initials.reduce((sum, p) => sum + at(p).x, 0) / chart.initials.length
+  // Always in the same order: the one in use must not have the best place.
+  for (const p of chart.initials.toSorted((a, b) => a.name.localeCompare(b.name))) {
+    const { x, y } = at(p)
+    // Seen from far away, the number of the runway is close: further out, beside or above.
+    const side = Math.sign(x - middleX)
+    const places = [[x, y + 15], [x + side * 26, y + 15], [x + side * 42, y], [x + side * 26, y - 15]].map(([x, y]): Label => ({ text: p.name, x: x!, y: y!, px: 11, kind: 'zone' }))
+    const place = firstFitting(places, [...points, ...(zone ? [zone] : []), ...marks], props.size, props.taken)
+    if (place) marks.push(place)
+  }
   const courses = [...chart.entries.map((x) => ({ ...x, kind: 'zone' })), ...chart.exits.map((x) => ({ ...x, kind: 'exit' }))]
   const names = (small: boolean) =>
     shownTowns.value.filter((p) => Boolean(p.small) === small).map((p): Label => ({ text: p.name, ...at(p, -10), px: small ? 10 : 12, kind: 'town' }))
@@ -58,7 +69,7 @@ const labels = computed(() => {
     [
       ...points,
       ...(zone ? [zone] : []),
-      ...chart.initials.map((p) => ({ text: p.name, ...at(p, 15), px: 11, kind: 'zone' })),
+      ...marks,
       ...names(false),
       ...(zoom.value >= DETAIL.courses
         ? [

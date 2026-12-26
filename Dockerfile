@@ -3,7 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build
+# The app shows it: the copy above leaves the history of Git out.
+ARG COMMIT=
+RUN COMMIT="$COMMIT" npm run build
 
 FROM nginx:alpine
 LABEL org.opencontainers.image.source="https://github.com/VEAF/VEAF-Academy"

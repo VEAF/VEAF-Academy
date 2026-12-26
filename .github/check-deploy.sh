@@ -105,8 +105,8 @@ expect 'another visitor' "$(status 14 "$site/api/session")" 200
 expect 'the page, for the first one' "$(status 13 "$site/")" 200
 
 echo '--- A copy, put back in a new container'
-places() { visitor 10 "$site/api/admin" -H "Cookie: $cookie" | grep -o '"places":[0-9]*'; }
-set_places() { status 10 "$site/api/admin/places" -X PUT -H "Origin: $site" -H "Cookie: $cookie" -H 'Content-Type: application/json' -d "{\"places\": $1}"; }
+places() { visitor 10 "$site/api/admin" -H "Cookie: $cookie" -H "X-Academy-Account: 1" | grep -o '"places":[0-9]*'; }
+set_places() { status 10 "$site/api/admin/places" -X PUT -H "Origin: $site" -H "Cookie: $cookie" -H "X-Academy-Account: 1" -H 'Content-Type: application/json' -d "{\"places\": $1}"; }
 expect 'set 5 places' "$(set_places 5)" 204
 copy=$(./backup.sh)
 expect 'set 9 places' "$(set_places 9)" 204

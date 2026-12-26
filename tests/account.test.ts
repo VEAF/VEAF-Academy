@@ -85,6 +85,23 @@ describe('the account', () => {
     await vi.advanceTimersByTimeAsync(5000)
     expect(puts()).toEqual([{ ...ninja, beep: false, keys: { ...ninja.keys, talk: 'n' } }])
   })
+  it('replaces a choice that no longer exists, keeps the others, and saves what is right at the next change', async () => {
+    const old = { ...ninja, callsign: { name: 'Gone', number: 2 }, aircraft: 'gone', chart: 'gone', keys: { ...ninja.keys, talk: 'n', gone: 'x' }, slips: true, gone: { break: 'alone' } }
+    service['/api/session'] = session(pilot(old))
+    service['/api/account/settings'] = () => new Response(null, { status: 204 })
+    const { settings, account } = await open()
+    const right = { ...defaultSettings(), keys: { ...ninja.keys, talk: 'n' }, voices: false }
+    expect(account.value?.name).toBe('Moi')
+    expect(settings).toEqual(right)
+    settings.beep = false
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(puts()).toEqual([{ version: 1, ...right, beep: false }])
+  })
+  it.each([[[]], ['text'], [3], [{}], [{ keys: 'x', callsign: null, voices: 'yes', aircraft: 'toString' }]])('starts with the default settings when the account holds %j', async (strange) => {
+    service['/api/session'] = session(pilot(strange))
+    const { settings } = await open()
+    expect(settings).toEqual(defaultSettings())
+  })
   it('leaves the flight in progress alone', async () => {
     service['/api/session'] = session(pilot(ninja))
     const flying = ref(true)

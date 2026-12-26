@@ -8,7 +8,7 @@ import { isTurning, step as fly, STEP_S, TOUCHDOWN_M, usualRadius, type FlightSt
 import { fromAxis, KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
-import { lastTurnM, lead, reached } from './events'
+import { downwindLeadM, lastTurnM, reached } from './events'
 import { giveOrders, isComingBack, TURN_ROOM } from './orders'
 import { callsignOf, HOLDING_ALONG_M, inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf, type Scenario } from './scenario'
 import { timingOf } from './timing'
@@ -42,7 +42,7 @@ const COMMITTED_S = 60
 /** The others look at who is on the leg this long before they turn to it. */
 const LOOK_S = 1
 /** They see an arrival from further: its wide turn ends where they are about to turn. */
-const LOOK_ARRIVAL_S = 26
+const LOOK_ARRIVAL_S = 32
 /** On the downwind leg this far past the place where the others leave the runway line, it is still coming towards their turn. */
 const BEYOND_M = 1500
 
@@ -60,7 +60,7 @@ function turnLeft(s: Scenario, flight: FlightState): number {
 /** Seconds before an aircraft turns to this leg, from the one before. */
 function beforeTurn(s: Scenario, leg: SharedLeg, flight: FlightState): number {
   const here = inPlace(flight)
-  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - lead(here, s.aircraft.circuitBankDeg.value) - inCircuit(s, here).out, 0)
+  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - downwindLeadM(s, here) - inCircuit(s, here).out, 0)
   return turnLeft(s, flight) + m / speedOf(flight)
 }
 

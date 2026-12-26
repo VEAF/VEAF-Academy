@@ -66,7 +66,8 @@ export interface Orders {
     | { mode: 'track'; deg: number; turn?: 'left' | 'right' }
     /** The nose there, whatever the wind: beside another aircraft, in the same air. */
     | { mode: 'heading'; deg: number }
-    | { mode: 'line'; axis: Axis }
+    /** `arcM`: from across it, in one turn of this radius. Absent: the closer, the smaller the angle. */
+    | { mode: 'line'; axis: Axis; arcM?: number }
     /** Along these points. On the ground, at `speedKt` at most, then stop at the last one. */
     | { mode: 'path'; points: Point[]; /** The second when it brings the aircraft to the place it was made for. */ arriveT?: number; /** The rate of the descent on the way there. */ descentFpm?: number; /** In the air, the pilot looks this far ahead. Absent: the radius of a turn. */ aheadM?: number; /** To the final, by the way of the chart. The aircraft itself does nothing with it. */ toFinal?: true; /** On the ground, once stopped at the last point, the aircraft turns there to this heading. */ standDeg?: number }
     /** In the air: go there, then turn around that place. */
@@ -247,6 +248,19 @@ function aroundPlace(state: FlightState, { turn, first, ...last }: Omit<Orbit, '
   return norm360(towards + aside * (turn === 'right' ? -1 : 1))
 }
 
+/** An arc is planned a little wider than the aircraft can turn: it never has to come back to the line. */
+const ARC_ROOM = 1.05
+/** The end of an arc is flown as if the line were that much further, in radii: without it, the heading would have to stop turning at once. */
+const ARC_END = 0.004
+const angleAt = (radii: number): number => (Math.acos(clamp(1 - radii, -1, 1)) * 180) / Math.PI
+/** The radius of an arc to a line, and so how far before it the turn begins: at this bank, with the wind behind. */
+export const arcM = (speedKt: number, bankDeg: number, wind: Wind): number => ARC_ROOM * turnRadius(speedKt, bankDeg) * (1 + wind.kt / Math.max(speedKt, 1))
+/** What is left to turn, that far from the line. A whole quarter turn at the beginning. */
+function arcAngle(m: number, plannedM: number): number {
+  const end = angleAt(ARC_END)
+  return ((angleAt(Math.min(Math.abs(m) / plannedM, 1 - ARC_END) + ARC_END) - end) * 90) / (90 - end) * Math.sign(m)
+}
+
 function wantedTrack(state: FlightState, orders: Orders, radius: number): number {
   if (orders.lateral.mode === 'track' || orders.lateral.mode === 'heading') return orders.lateral.deg
   if (orders.lateral.mode === 'path') return alongPath(state, orders.lateral.points, state.onGround ? LOOK_AHEAD_M : (orders.lateral.aheadM ?? radius)).deg
@@ -257,6 +271,7 @@ function wantedTrack(state: FlightState, orders: Orders, radius: number): number
   }
   const { axis } = orders.lateral
   const { right } = onAxis(axis, state)
+  if (orders.lateral.arcM) return axis.deg - arcAngle(right, orders.lateral.arcM)
   // The closer to the line, the smaller the angle towards it. Perpendicular beyond 1.6 turn radii.
   return axis.deg - clamp((right / (1.6 * radius)) * 90, -90, 90)
 }

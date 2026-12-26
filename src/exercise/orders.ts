@@ -2,7 +2,7 @@ import type { OrderData } from '../data/schema'
 import { flapLimit, headingForTrack, stallSpeed, step as fly, STEP_S, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt } from './arrival'
-import { reached } from './events'
+import { downwindLeadM, reached } from './events'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
 
 /** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
@@ -55,6 +55,16 @@ export function wingSide(s: Scenario): 1 | -1 {
   if (Math.abs(fromRightKt) > s.exercise.pairLanding!.value.windSideKt) return fromRightKt > 0 ? 1 : -1
   return s.circuitSign === 1 ? -1 : 1
 }
+
+/** From the crosswind leg, one turn at a constant bank. An arrival is already nearly along the leg. */
+function toDownwindLine(s: Scenario, state: FlightState): Orders['lateral'] {
+  const line = downwindLine(s, s.spacingM)
+  const turned = turnTo(s.world.runway.deg, state.headingDeg) * s.circuitSign
+  return line.mode === 'line' && Math.abs(turned - 90) < ACROSS_DEG && inCircuit(s, state).out < s.spacingM ? { ...line, arcM: downwindLeadM(s, state) } : line
+}
+/** That close to the direction of the crosswind leg, with the wind. */
+const ACROSS_DEG = 30
+
 export function halfOfRunway(s: Scenario, who: 'leader' | 'wingman'): Extract<Orders['lateral'], { mode: 'line' }> {
   const { runway } = s.world
   return { mode: 'line', axis: { ...fromAxis(runway, 0, (who === 'leader' ? -1 : 1) * wingSide(s) * halfM(s)), deg: runway.deg } }
@@ -384,7 +394,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'tighten':
       return { ...before, bankDeg: tightDeg(s), toInitial: 'back' }
     case 'leg':
-      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
+      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : order.leg === 'downwind' ? toDownwindLine(s, state) : legOrder(s, order.leg) }
     case 'followEntry': {
       if (order.to === 'final') {
         if (before.lateral.mode === 'path' && before.lateral.toFinal) return before

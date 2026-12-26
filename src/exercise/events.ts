@@ -1,5 +1,5 @@
 import type { EventName, ExerciseStep } from '../data/schema'
-import { BRAKE_KT_S, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, turnRadius, usualBank, usualRadius, type FlightState, type Orders } from '../sim/flight'
+import { arcM, BRAKE_KT_S, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, turnRadius, usualBank, usualRadius, type FlightState, type Orders } from '../sim/flight'
 import { onAxis, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { AROUND_POINT_M, atInitial, atInitialDescent, atEntry, fromField, INITIAL_ASIDE_M, pointAhead, slopeHeightFt } from './arrival'
 import { crosswindM, TURNS_BELOW_FT } from './crosswind'
@@ -123,6 +123,9 @@ function outOfZone(s: Scenario, state: FlightState, inS = 0): boolean {
 /** Room needed to turn onto a line, matching how the flight model joins it. */
 export const lead = (state: FlightState, bankDeg: number) => 1.6 * turnRadius(state.speedKt, bankDeg)
 
+/** How far from the downwind leg an aircraft on the crosswind leg turns to it: one turn, at the bank of the circuit. It may still be getting faster. */
+export const downwindLeadM = (s: Scenario, { speedKt }: FlightState) => arcM(Math.max(speedKt, phaseOf(s, 'downwind').speedKt), s.aircraft.circuitBankDeg.value, s.world.wind)
+
 const stoppedAt = (state: FlightState, place: Point) =>
   state.onGround && state.speedKt < 0.5 && Math.hypot(state.x - place.x, state.y - place.y) < 5
 
@@ -201,7 +204,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'crosswindEstablished':
       return onLeg(s, state, 90)
     case 'downwindTurn':
-      return onLeg(s, state, 90) && out >= s.spacingM - lead(state, s.aircraft.circuitBankDeg.value)
+      return onLeg(s, state, 90) && out >= s.spacingM - downwindLeadM(s, state)
     case 'downwindJoined':
       return onLeg(s, state, 180, JOINING_DEG)
     case 'downwindLevel':

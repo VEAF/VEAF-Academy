@@ -240,7 +240,10 @@ describe('the bank', () => {
       }
       before = x
     })
-    for (const id of ['crosswind', 'downwind']) expect(most[id], id).toBeCloseTo(45, 0)
+    expect(most.crosswind).toBeCloseTo(45, 0)
+    // The arc to the downwind leg is planned a little wider than the tightest turn.
+    expect(most.downwind).toBeGreaterThan(42)
+    expect(most.downwind).toBeLessThan(45.5)
     for (const id of ['base', 'final']) expect(most[id], id).toBeCloseTo(30, 0)
   })
 })

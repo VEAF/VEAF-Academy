@@ -235,6 +235,11 @@ C'est l'exercice par défaut.
   Les textes donnent d'abord la hauteur AGL, à retenir, puis l'altitude à lire : « 1 000 ft AGL (1 150 ft MSL ici) » (demande de la VEAF). La forme complète apparaît une fois par écran, puis la hauteur AGL seule suffit.
 - **Altitudes rondes** (demande de la VEAF) : sous 100 ft, l'altitude du terrain ne compte pas. Au-dessus, le résultat s'arrondit à 50 ft. Kobuleti donne 1 000 ft en circuit, 1 500 ft à l'initial et 3 000 ft à la verticale. Kutaisi donne 1 150 ft en circuit. L'avion vole ces altitudes-là, et l'altimètre les montre.
 - **Inclinaison** : 45° dans les virages rapides, vers le vent traversier et vers le vent arrière, à l'arrivée aussi. La VEAF les veut plus serrés ; les 45° sont à valider. À 220 kt, le rayon passe de 1,2 à 0,7 NM. Pour la base, la finale et le dernier virage après un break, 30° au maximum (VEAF).
+- **La fin du vent traversier** (demande de la VEAF) : l'avion attend, puis vire en un seul arc, à 45° d'inclinaison ou presque.
+  - Il commence à un rayon de virage du vent arrière, avec 5 % de marge, plus la part du vent (`arcM`, dans `flight.ts`).
+  - Avant, il virait à 1,6 rayon, puis ouvrait son virage : il mettait 45 à 63 secondes à s'établir. Il en met maintenant 20 à 26.
+  - Il dépasse la branche de 20 m au plus, avec 15 kt de vent.
+  - Les autres avions font pareil. Ce virage-là seulement : le virage après un break, le virage de base en finale et le dernier virage ne changent pas.
 - **Les autres virages gardent 30°** : le virage large, au-dessus du circuit, et les 360 de retardement. À 45°, un 360 durerait environ 40 % de moins, et l'avion de devant serait souvent encore là.
 - **Le vent traversier commence toujours au même endroit** : là où un décollage sans vent arrive à 300 ft sous la hauteur du circuit. Après un toucher, l'avion y est plus tôt, et il attend ce point. Sinon, il virerait 600 m avant. C'est un choix de l'app, à valider.
 - **Vent** : il change à chaque exercice, et il décide de la piste. Les deux sens se jouent.
@@ -300,7 +305,9 @@ Ils restent à valider.
   - Les coins ont un rayon de 500 m, une valeur à valider.
   - L'avion ne suit pas ce tracé : son vrai trajet se dessine par-dessus.
   - Sur les branches, l'écart est de 185 m au plus sans vent, et de 250 m au plus avec 15 kt.
-  - Dans les coins, l'avion coupe : l'écart va jusqu'à 730 m sans vent, et 765 m avec 15 kt. Ces chiffres valent pour les deux pistes, à Kobuleti comme à Kutaisi.
+  - Dans les coins, l'avion coupe. Ces chiffres valent pour les cinq avions, les deux pistes, Kobuleti et Kutaisi.
+    - À la fin du vent traversier : 530 m au plus sans vent, et 675 m avec 15 kt. Un A-10C reste à 375 m sans vent.
+    - Au virage de base en finale : 730 m au plus, avec ou sans vent.
 - **Descente** : seulement en finale, sur une pente de 3°. À 3 NM de la piste, l'avion garde 1 000 ft en vent arrière et en base : s'il descendait avant, la finale serait trop plate.
 - **Suite des étapes** : dans le fichier de l'exercice, `next` donne l'étape suivante selon l'intention annoncée. Un message porte plusieurs intentions possibles dans `choices`.
 - **Intention facultative** : `optional`, dans les données, dit qu'un message est juste aussi sans son intention.
@@ -330,8 +337,8 @@ Ils restent à valider.
 
 - **On annonce une branche une fois établi, pas en virage** (règle de la VEAF). La fenêtre s'ouvre quand il reste 10° à tourner : cette tolérance est à valider. Avant, l'app répond : « Vous virez encore. Annoncez-vous une fois en base. » Les autres avions et les ailiers font pareil.
 - **La branche est prise dès le virage**, même si l'annonce vient après. La piste aussi, dès le virage en base.
-- **Le temps pour parler**, avec 5 à 15 kt de vent : 18 à 22 secondes en vent arrière, 17 à 24 en base (jusqu'à 44 pour un avion plus rapide), une minute en finale. Avec la tour, l'autorisation d'atterrir arrive à plus de 2 NM du seuil, même si le pilote attend 8 secondes avant chaque appel.
-- **Le temps pour parler ne dépend pas de l'avion.** À 250 kt, le travers du seuil arrive 7 à 11 secondes après la sortie du virage. La fenêtre du vent arrière dure donc 18 secondes au moins (`leastS`, dans les données). Elle finit alors après le travers. Ces 18 secondes sont à valider.
+- **Le temps pour parler**, avec 5 à 15 kt de vent : 24 à 29 secondes en vent arrière, 17 à 24 en base (jusqu'à 44 pour un avion plus rapide), une minute en finale. Avec la tour, l'autorisation d'atterrir arrive à plus de 2 NM du seuil, même si le pilote attend 8 secondes avant chaque appel.
+- **Le temps pour parler ne dépend pas de l'avion.** À 250 kt, le travers du seuil arrive 17 à 23 secondes après la sortie du virage. La fenêtre du vent arrière dure 18 secondes au moins (`leastS`, dans les données). Avec un fort vent, elle finit donc parfois juste après le travers. Ces 18 secondes sont à valider.
 - **Les autres fenêtres** durent 12 secondes au moins avec chaque avion, sans correction. `tests/aircraft/windows.test.ts` compare les cinq avions. Il vérifie aussi qu'un message de vent arrière dit au dernier moment laisse le temps du suivant.
 - **La marge de 15 secondes** vaut pour les autres annonces liées à un endroit. Elle est à valider. Pour l'initial, l'app vole le virage d'avance pour connaître sa fin, vent compris.
 - **Un fait accompli** garde sa limite : « airborne », « sorti », « piste dégagée ».
@@ -561,7 +568,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - **Avant le vent arrière**, on attend si un avion y est encore. S'il en sort dans les 10 secondes, on y va.
   - **Avant la base**, on regarde aussi la finale : elle doit être libre au moment d'y arriver. Un pilote qui a bien attendu avant le vent arrière n'a presque jamais à attendre là. Ce 360 sert surtout à rattraper un premier oubli.
   - **En arrivée**, le premier au début de vent arrière passe. S'ils y arrivent ensemble, l'avion du circuit passe et le pilote fait le 360. Un avion qui vient d'annoncer « airborne » en est à 80 secondes : il attend derrière un pilote qui commence sa descente.
-  - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 26 secondes avant, pour ne pas s'approcher d'elle. Il fait de même tant qu'elle est en vent arrière et n'a pas passé l'endroit où il vire.
+  - L'autre avion regarde une seconde avant de virer. Face à une arrivée, il regarde 32 secondes avant, pour ne pas s'approcher d'elle. Il fait de même tant qu'elle est en vent arrière et n'a pas passé l'endroit où il vire.
   - Un avion de passage qui quitte la zone par les points de report annonce le premier point de sortie de la carte qui sert sa piste, et y va.
   - En arrivée, l'autre avion parle dans les 10 premières secondes : le pilote entend la piste avant de devoir annoncer.
   - Le 360 se fait vers l'extérieur du circuit, à la hauteur du circuit, en un peu moins de 2 minutes. Ce côté et ces durées sont des choix de l'app, à valider.

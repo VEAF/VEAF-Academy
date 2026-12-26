@@ -95,6 +95,16 @@
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de la carte VAC, à l'altitude qu'elle autorise. À vous de trouver ceux de la piste en service.",
+    "why": {
+      "points": {
+        "arrival": "Avec la tour, vous passez toujours par un point : elle vous le donne.",
+        "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne."
+      },
+      "traffic": "Pas encore disponible au départ avec la tour.",
+      "slipsLive": "En temps réel seulement.",
+      "slipsTower": "Sans contrôleur seulement.",
+      "slipsNobody": "Il faut d'autres avions."
+    },
     "wingmen": "Vos ailiers",
     "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",

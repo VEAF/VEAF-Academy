@@ -2,7 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { Lesson } from '../data/schema'
 import { marksOf, momentAt, places } from '../exercise/history'
-import * as engine from '../exercise/lesson'
+import * as engine from '../journal/lesson'
+import { useJournal } from '../journal/useJournal'
 import { aircraftInCircuit } from '../exercise/holding'
 import { FAST_SPEEDS, TAXI_SPEED, taxiesHome, type FastSpeed, type Transmission } from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
@@ -63,6 +64,7 @@ const present = computed(() => engine.placeInFilm(film, session.value))
 
 // --- The clock ---------------------------------------------------------------------------------
 const paused = ref(false)
+useJournal(s, session, { mode: 'lesson', lesson: lesson.id }, { pause: () => paused.value })
 const speed = ref<1 | FastSpeed>(1)
 const flying = computed(() => session.value.phase === 'flying')
 const moves = computed(() => flying.value && !session.value.explaining && !paused.value && !props.asking)

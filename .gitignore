@@ -4,3 +4,4 @@ dist/
 .cache/
 .claude/
 __pycache__/
+trial-flights/

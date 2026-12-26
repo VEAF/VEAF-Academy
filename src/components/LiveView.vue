@@ -3,9 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
-import * as history from '../exercise/history'
+import * as history from '../journal/history'
 import { aircraftInCircuit } from '../exercise/holding'
-import * as engine from '../exercise/live'
+import * as engine from '../journal/live'
+import { useJournal } from '../journal/useJournal'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { closerEntry, offeredAt, politeExtras } from '../exercise/direction'
@@ -472,6 +473,10 @@ function see(place: LessonPlace) {
   emit('lesson', place)
 }
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
+
+useJournal(s, session, { mode: 'live', exam: props.exam, settings: { level: props.level, seed: seed.value } }, {
+  pause: () => paused.value, compose: () => composing.value, card: () => reading.value, looks: () => (shown.value === undefined ? undefined : view.value.flight.t),
+})
 
 // --- What is on screen -------------------------------------------------------------------------
 const ahead = computed(() => aircraftInCircuit(s, view.value))

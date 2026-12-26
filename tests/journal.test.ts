@@ -88,7 +88,7 @@ describe('in real time', () => {
         show(live.speak(s, session, index, { ...message, flight: line.flight, begun: session.flight }))
       }
       if (s.slips && !session.onAir && random() < 0.002) show(live.reply(s, session, { text: 'Test.' }))
-      if (session.phase === 'stopped' || (tries < 3 && frame % 1500 === 1499)) {
+      if ((session.phase as string) === 'stopped' || (tries < 3 && frame % 1500 === 1499)) {
         if (tries++ > 6) break
         film = history.liveFilm.resumeFrom(film, Math.floor(film.length * 0.7))
         session = film.at(-1)!.session

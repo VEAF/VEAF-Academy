@@ -1,4 +1,5 @@
 import { ref, toRefs, watch } from 'vue'
+import { noteNoSound } from '../journal/record'
 import { useSettings } from '../settings/useSettings'
 import { soundAddress, type Sound, type SpokenLine } from './lines'
 import { playBeep, playParts, type Beep } from './parts'
@@ -55,6 +56,7 @@ export function usePlayer({ clean = false } = {}) {
         if (mine === run) {
           failed.value = true
           console.warn('Sound not played', error)
+          noteNoSound(('parts' in sound ? sound.parts : [sound]).map((x) => soundAddress(x, radio())), error)
         }
         return false
       }

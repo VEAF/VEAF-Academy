@@ -92,7 +92,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
     conditions: s.conditions,
     flight: {
       start: s.start,
-      from: s.start === 'arrival' ? s.from : undefined,
+      from: s.from,
       weatherKnown: s.weatherKnown,
       others: s.others,
       theirs: (s.theirs ?? s).aircraft.id,

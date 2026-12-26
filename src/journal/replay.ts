@@ -12,6 +12,7 @@ type Flown = live.LiveSession | steps.Session
 
 export interface Replay {
   s: Scenario
+  start: Flown
   /** The flight after each entry. */
   after: Flown[]
   end: Flown
@@ -95,7 +96,7 @@ export function replay(journal: Journal): Replay {
 
   entries.forEach((_, i) => after.push(run(i)))
   const end = after.at(-1) ?? start
-  return { s, after, end, same: isSame(lastOf(end), journal.last) }
+  return { s, start, after, end, same: isSame(lastOf(end), journal.last) }
 }
 
 /** A browser may count the last decimals otherwise. */

@@ -2,11 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
-import * as history from '../exercise/history'
+import * as history from '../journal/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
 import { isAnswer, talksToFlight } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
-import * as engine from '../exercise/session'
+import * as engine from '../journal/session'
+import { useJournal } from '../journal/useJournal'
 import { busy } from '../exercise/spacing'
 import { momentOf } from '../feedback'
 import { stillCheckingIn } from '../exercise/wingmen'
@@ -245,6 +246,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
   if (alreadyHeard) exchange.saidAloud()
   session.value = engine.messagePassed(s, session.value, intent, text)
 }
+useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: seed.value } }, { card: () => reading.value, looks: () => (shown.value === undefined ? undefined : view.value.flight.t) })
 </script>
 
 <template>

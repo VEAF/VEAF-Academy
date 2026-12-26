@@ -1,0 +1,110 @@
+/** A journal in plain words: for the pilot before they send it, and for who reads it. */
+import { lessons } from '../data'
+import { titleOf } from '../components/titles'
+import { laps, stepAt, textsAt } from '../exercise/route'
+import { clock, format, ui } from '../ui'
+import type { Entry, Journal } from './format'
+import { replay, type Replay } from './replay'
+
+const texts = ui.journal
+
+export interface TellingLine {
+  /** Second of flight, and second on the clock of the pilot. */
+  t: number
+  at: number
+  text: string
+}
+export interface Telling {
+  about: string[]
+  lines: TellingLine[]
+  /** Flown again without a trouble, up to the same place. Otherwise, only what the pilot did is told. */
+  same: boolean
+}
+const flownAgain = (journal: Journal): Replay | undefined => {
+  try {
+    return replay(journal)
+  } catch {
+    return undefined
+  }
+}
+
+function aboutOf(journal: Journal, { s }: Replay): string[] {
+  const { flight, callsign } = { flight: s, callsign: s.callsign.short }
+  const mode = journal.exam ? ui.feedback.exam : ui.modes[journal.mode]
+  const { conditions } = journal
+  return [
+    `${mode} : ${(journal.lesson && lessons[journal.lesson]?.title) ?? s.texts.title}`,
+    format(texts.plane, { aircraft: s.aircraft.name, callsign, wingmen: ui.flight.wing[String(s.wingmen) as '0' | '1' | '3'] }),
+    format(texts.place, { airfield: s.airfield.name, start: ui.flight.starts[flight.start], runway: s.runway }) + (s.start === 'arrival' ? ` ${ui.flight.directions[s.from]}.` : ''),
+    format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (conditions ? `, QNH ${conditions.qnhHpa}` : '') + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`),
+    ...(s.gate ? [format(texts.gate, { gate: s.gate.name })] : []),
+    ...(s.others.length || s.first || s.slips?.visitor || s.helicopter
+      ? [format(texts.others, { others: [...s.others.map((x) => x.callsign.short), s.first?.short, s.slips?.visitor?.callsign.short, s.helicopter?.callsign.short].filter(Boolean).join(', ') })]
+      : []),
+    format(texts.version, { version: journal.version, date: journal.date }),
+  ]
+}
+
+export function tell(journal: Journal): Telling {
+  const again = flownAgain(journal)
+  const lines: TellingLine[] = []
+  let known = new Set<string>()
+  let place = ''
+  let speed = ''
+  const add = ({ at }: Entry, t: number, text: string) => void lines.push({ t, at, text })
+
+  journal.entries.forEach((entry, i) => {
+    const s = again?.s
+    const before = i ? again?.after[i - 1] : again?.start
+    const now = again?.after[i]
+    /** What was said during this entry. */
+    const fresh = (now?.log ?? []).filter((x) => !known.has(`${x.t} ${x.text}`))
+    if (now) known = new Set(now.log.map((x) => `${x.t} ${x.text}`))
+    const own = ownWords(entry)
+    if (own) add(entry, entry.t, own)
+    if (entry.do !== 'go') {
+      for (const x of fresh) {
+        const who = x.who === 'pilot' ? ('byApp' in x && x.byApp ? texts.byApp : texts.pilot) : (x.callsign ?? s!.interpolate('{station}'))
+        add(entry, x.t, format(x.flight ? texts.saidToFlight : texts.said, { who, text: x.text }))
+      }
+      if ((entry.do === 'say' || entry.do === 'answer') && now && !fresh.some((x) => x.who === 'pilot')) add(entry, entry.t, format(texts.notHeard, { text: entry.message.text }))
+    }
+    if (now && s) {
+      const title = titleOf(s, now.route[now.stepIndex]!, laps(now.route)[now.stepIndex]!)
+      if (`${now.stepIndex} ${title}` !== place) add(entry, place ? now.flight.t : 0, format(texts.step, { title }))
+      place = `${now.stepIndex} ${title}`
+    }
+
+    function ownWords(entry: Entry): string | undefined {
+      switch (entry.do) {
+        case 'fly': {
+          const before = speed
+          speed = entry.fast ? texts.fast : texts.normal
+          return before && before !== speed ? speed : undefined
+        }
+        case 'choose': {
+          const option = again && before && 'scores' in before ? textsAt(again.s, before.route, before.stepIndex).options[entry.option]?.text : undefined
+          const step = again && before && stepAt(again.s, before.route, before.stepIndex)
+          return format(entry.wrong ? texts.wrongChoice : texts.choice, { option: option ? again!.s.interpolate(option) : `${step?.id ?? ''} ${entry.option}` })
+        }
+        case 'missed': return format(texts.missed, { text: entry.text ?? '?' })
+        case 'go': return format(texts.go, { time: clock(now?.flight.t ?? entry.t) })
+        case 'say': case 'answer': return again ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
+        case 'passed': return again || !entry.text ? undefined : format(texts.said, { who: texts.pilot, text: entry.text })
+        case 'skip': case 'retry': case 'comeBack': case 'toReport': case 'goOn': case 'cut': case 'left': return texts[entry.do]
+        case 'pause': case 'compose': case 'card': case 'voices': return texts[entry.do][entry.on ? 'on' : 'off']
+        case 'look': return entry.to === undefined ? texts.present : format(texts.look, { time: clock(entry.to) })
+        case 'fault': return format(texts.fault, { kind: entry.kind === 'late' && !entry.said ? ui.faults.late : ui.faults[entry.kind as 'wrong'], why: (entry.why ?? []).join(' ') }).trim()
+        case 'noSound': return format(texts.noSound, { files: entry.files.join(', '), error: entry.error })
+        case 'error': return format(texts.error, { error: [entry.error, ...(entry.where ?? [])].join(' < ') })
+        case 'over': return entry.phase === 'stopped' ? texts.stopped : texts.over
+        case 'heard': case 'next': return undefined
+      }
+    }
+  })
+  if (journal.full) lines.push({ ...(lines.at(-1) ?? { t: 0, at: 0 }), text: texts.full })
+  return { about: again ? aboutOf(journal, again) : [format(texts.version, { version: journal.version, date: journal.date })], lines, same: again?.same ?? false }
+}
+
+/** One line each: the second of flight, then what happened. */
+export const linesOf = ({ lines }: Telling): string[] => lines.map((x) => `${clock(x.t).padStart(5)}  ${x.text}`)

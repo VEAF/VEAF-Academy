@@ -76,7 +76,7 @@ L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/V
 Donc :
 
 - les phrases sont préparées d'avance : la voix de synthèse, puis l'effet de la passerelle, qui sert d'outil. Son code n'entre pas dans l'app ;
-- les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cu èn hache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken` ;
+- les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cuhènache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken` ;
 - les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
 - chaque phrase existe aussi sans effet, pour qui la comprend mal.
 
@@ -380,7 +380,7 @@ Un choix qui ne convient pas ce jour-là devient une phrase fausse, avec son exp
 Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 
 - **Sources** : le début de vent arrière et la priorité viennent de l'arrêté du 12 juillet 2019, § 7.1, cité par l'info sécurité DGAC 2022/02. « Je rappelle en finale » et « je rappelle en début de vent arrière » viennent d'une présentation de la DSAC de 2024. Les autres phrases sont à valider.
-- **Le break**, seul ou en patrouille : 250 kt à l'initial, à 3 NM du seuil et 1 500 ft MSL (par les points de report, à l'initial de la carte), puis un virage au-dessus du seuil. La partie « Les ailiers et le break » le décrit.
+- **Le break**, en patrouille seulement : 250 kt à l'initial, à 3 NM du seuil et 1 500 ft MSL (par les points de report, à l'initial de la carte), puis un virage au-dessus du seuil. La partie « Les ailiers et le break » le décrit.
 - **Le côté du break** se dit : « main droite » en 07, « main gauche » en 25. Il vient du sens du circuit du terrain. Se tromper de côté est une erreur expliquée.
 - **Le fan break est hors du lot.** La VEAF le juge expérimental : l'app ne fait que le break classique.
 - **Verticale terrain**, l'avion continue tout droit, à 220 kt, tant que le pilote n'a pas annoncé la piste. S'il virait avant, le sens du virage donnerait la réponse. L'appel s'ouvre 2 500 m avant le milieu du terrain, et dure 40 secondes.
@@ -464,7 +464,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Les minutes avant les installations** (demande de la VEAF) se disent au premier appel de toutes les arrivées, par les points de report aussi (demande de la VEAF du 2026-12-25). Au point d'entrée, le nom du point suffit. L'app divise la distance au terrain par la vitesse sol au moment du message, et arrondit. Une minute d'écart est acceptée. Oublier les minutes n'est pas une faute, se tromper en est une.
 - **Ce qui est vrai et en trop n'est pas une faute** (demande de la VEAF du 2026-12-26), avec et sans tour.
   - Le pilote peut dire une intention plus tôt : « initial 07, pour un break main droite, pour un complet ». « Et un complet » est juste aussi.
-  - Il peut répéter une situation vraie : l'altitude du circuit en vent arrière, ou « piste dégagée » au roulage.
+  - Il peut répéter une situation vraie : l'altitude du circuit en vent arrière, ou « piste dégagée » au roulage. « Airborne » à la sortie de la zone, « aligné 07 » avant « run up », « sorti » avant « piste dégagée » et « point d'attente 07 » avant « je maintiens » sont justes aussi.
   - Il faut redire l'intention là où elle est obligatoire, par exemple au dernier virage. Changer d'avis entre-temps n'est pas une faute.
   - Restent faux : un fait faux, une position où l'avion n'est pas encore, et une demande qui change l'échange, comme « je quitte la fréquence » avant l'accord de la tour.
   - Dans les données, c'est `extra` avec `block`. `one` dit pourquoi deux de ces étiquettes ne vont pas ensemble : toucher et complet.
@@ -528,6 +528,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Dire qu'on attend** (demande de la VEAF du 2026-12-26), en temps réel et sans contrôleur : « Kobuleti, Archer, on a visuel sur un appareil en base, on maintient point d'attente 25. »
   - Ce message est facultatif : l'oublier n'est jamais une faute. Il ne remplace pas « point d'attente 25, on s'aligne ».
   - La branche est celle où se trouve l'autre avion. Une autre branche est une erreur, avec l'explication. Si l'avion a changé de branche pendant que le pilote préparait sa phrase, la phrase reste juste.
+  - Dit après avoir quitté le point d'attente, il est faux. Il ne compte jamais comme l'alignement, même si celui-ci est en retard.
   - Dit alors que la place est libre, ou deux fois pour le même avion, il donne une remarque, pas une faute.
   - Le bilan le note comme un plus.
   - Il est toujours dans la liste dès qu'un autre avion vole, place prise ou libre : sa présence ne dit donc rien au pilote.
@@ -695,8 +696,8 @@ Ces choix restent à valider.
 
 - Au point de sortie : « Kutaisi, Archer, OQIZO. » « Pour quitter la fréquence » est un raccourci, juste aussi. « Je quitte la fréquence » reste une faute, car la tour n'a pas encore donné son accord.
 - « Rappelez prêt » : « Kutaisi, Archer, prêt au départ. » suffit. Le point d'attente est facultatif, mais l'app le dit toujours.
-- « Rappelez vent arrière » : « vent arrière » suffit, sans le côté ni la piste, que l'app dit toujours.
-- Les autres (base, finale, initial, dernier virage, point d'entrée) ne demandaient déjà rien de plus.
+- « Rappelez vent arrière », « base », « finale » ou « initial » : la position suffit, sans le côté ni la piste, que l'app dit toujours. Dire un mauvais côté ou une mauvaise piste reste une erreur.
+- Le dernier virage et le point d'entrée ne demandaient déjà rien de plus.
 - L'appel au parking ne répond pas à un « rappelez » : « pour couper et quitter » y reste obligatoire.
 
 **L'appel au point de sortie** est bon de 30 secondes de vol avant le point jusqu'à la verticale du point (règle de la VEAF). Le vent et la vitesse comptent. Si quelqu'un parle à la fin du délai, le pilote garde ses 5 secondes pour commencer. Le vol continue ensuite jusqu'à la limite de la zone, même si tout est déjà dit.
@@ -813,7 +814,7 @@ Le pilote lit l'incidence dans les sources de l'exercice.
 - **Les mauvaises réponses** changent aussi. « Je sors les volets trop tôt » n'a pas de sens sans volets : l'option porte `for: "flaps"`, et une autre la remplace.
 - **Les sources** : un texte appuyé sur le manuel d'un autre avion devient « à valider » pour celui-ci. `aircraft`, dans `sources.json`, dit de quel avion parle une source.
 - **Les sons** : les phrases qui disent le type de l'avion sont enregistrées pour chaque avion. Il y en a 69 par avion, soit 10 Mo pour les quatre.
-- **Les tests** : `tests/aircraft` vole 166 exercices sans faute avec chaque avion, seul, à deux et à quatre. Ils vérifient les limites, le toucher, les virages et la distance entre les avions. D'autres vols placent un avion partout dans le circuit : jamais deux en finale, et plus d'un mille entre eux. Un break à quatre annoncé de 0 à 14 s après l'ouverture de sa fenêtre garde aussi 900 m, ou 400 ft d'écart. Les 166 vols de l'A-10C sont restés identiques, au chiffre près : seule la descente d'un ailier au-dessus d'un avion du circuit a changé.
+- **Les tests** : `tests/aircraft` vole 157 exercices sans faute avec chaque avion, seul, à deux et à quatre. Ils vérifient les limites, le toucher, les virages et la distance entre les avions. D'autres vols placent un avion partout dans le circuit : jamais deux en finale, et plus d'un mille entre eux. Un break à quatre annoncé de 0 à 14 s après l'ouverture de sa fenêtre garde aussi 900 m, ou 400 ft d'écart. Les vols de l'A-10C sont restés identiques, au chiffre près : seule la descente d'un ailier au-dessus d'un avion du circuit a changé.
 
 ### Les réglages du pilote : ce qui est décidé
 
@@ -1042,14 +1043,14 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 
 ### Le break avec du trafic
 
-La VEAF accepte le break d'un avion seul quand un autre avion est dans le circuit.
+Seule une patrouille fait un break (décision de la VEAF du 2026-12-26) : il sert à espacer ses avions.
+L'app ne le propose donc jamais à un pilote seul, ni comme bonne réponse, ni comme piège.
 La règle reste la même : un seul avion dans chaque phase du circuit, et jamais deux avions en finale.
 
-- **Au seuil**, si la place est libre, le pilote vire.
-- **Si la place est prise** et qu'il est seul, il continue dans l'axe à la même altitude, et il vire dès qu'elle est libre. Virer quand même est une erreur expliquée.
+- **Au seuil**, si la place est libre, le leader vire.
+- **Si la place est prise**, toute la patrouille fait un circuit blanc. Virer quand même est une erreur expliquée. Une patrouille ne prolonge pas dans l'axe.
 - **La place** couvre tout le circuit court du break : le vent arrière à son arrivée, puis la base et la finale à son dernier virage, puis la piste. `spacing.ts` calcule où sera l'autre avion à ces moments.
 - **L'autre avion** applique la même règle. Du break au dernier virage, il voit le pilote en vent arrière. Au dernier virage, il le voit en base, puis en finale. Il attend avec un 360, comme d'habitude.
-- **Si la place ne peut pas se libérer avant la limite de la zone de contrôle**, il fait un circuit blanc. Prolonger dans l'axe n'a pas de message.
 
 **Le circuit blanc.**
 C'est un tour sans break, qui laisse à la place le temps de se libérer.
@@ -1060,7 +1061,8 @@ La phrase est donnée par la VEAF, sans document publié.
 - **L'altitude est facultative**, mais si le pilote la dit, c'est celle de l'initial. La manœuvre, la piste et l'altitude se disent dans n'importe quel ordre.
 - **« Je rappelle à l'initial 07 »** en plus est juste aussi, sans remarque. Au retour, le pilote annonce l'initial de nouveau.
 - **Il a 45 secondes** à partir du moment où le break n'est plus possible, soit à peu près jusqu'au virage en vent arrière. Cette durée est à valider. Avec 20 secondes, un pilote surpris ne trouvait déjà plus que les étiquettes de l'initial.
-- **L'autre avion ne dit pas encore qu'il ne peut pas céder** : la VEAF n'a pas choisi la phrase.
+- **L'autre avion dit d'abord qu'il garde la place** : « Négatif Archer, Bengal en base 07. » La phrase est choisie par la VEAF, sans document publié. Il la dit une fois, au moment où la patrouille passe en circuit blanc.
+- **Ce cas est une sécurité** : dans les mesures plus bas, les autres cèdent toujours à temps. Les tests le provoquent en plaçant un avion sur le chemin, juste avant le seuil.
 - **Annoncer un circuit blanc quand la place est libre** n'est pas prévu : le vol suit l'étape, pas ce message.
 
 La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3rd-wing.net/public/Bureau_4thMEG/Procedures_communes/procedure_circuit_aerodrome_et_arrivee.pdf), § 3.5.1, et la VEAF l'a validée.
@@ -1069,11 +1071,10 @@ La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3
 - **Les sources** sont deux documents de simulation de la 3rd Wing, pas des textes officiels. Le premier décrit un retour de l'initial à l'initial par un « circuit large », sans changer d'altitude. Le second, [JTS, contenu théorique 0.94](https://server.3rd-wing.net/public/Photun/JTS%20-%20contenu%20theorique%200.94.pdf), lignes 511 à 515, dit que la patrouille ne se sépare pas et revient groupée.
 - **Suivre le tracé du circuit** est une décision de la VEAF : aucun des deux documents ne dit par où passe le circuit large. Avant, l'avion revenait entre la piste et le vent arrière.
 - **L'écart au tracé**, mesuré pour les cinq avions, à Kutaisi et à Kobuleti, sur les deux pistes, avec 5 et 15 kt de vent : environ 500 m à l'intérieur de chaque coin, le temps du virage. En vent arrière, 200 m au plus à la sortie du virage, puis environ 50 m au plus après le travers du seuil.
-- **Un avion seul** qui a d'abord prolongé l'axe est déjà au-delà du premier coin. Il fait le vent traversier plus loin, puis rejoint le tracé en vent arrière.
 - **Avec la tour**, « Reçu » est accepté au début de la réponse, comme dans le premier document.
 - Au deuxième initial, les autres laissent passer le pilote : il ne recommence pas sans fin.
 
-**Une patrouille ne prolonge pas l'axe.** Au seuil, le leader vire si la place est libre. Sinon, toute la patrouille fait un circuit blanc.
+**La patrouille a la priorité.**
 
 - **Les autres la laissent passer** à partir de 60 secondes avant l'initial, jusqu'à ce que son dernier avion ait quitté le vent arrière. Ensuite, elle est un avion comme un autre.
 - **Un 360 a toujours une raison.** Avant le break, l'autre avion calcule où il sera quand le leader arrivera en vent arrière, puis à son dernier virage. S'il n'est plus sur le chemin, il continue. Celui qui est en base ou en finale se pose d'abord.
@@ -1087,22 +1088,16 @@ La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3
 **Un break refusé se voit toujours.** Une phrase préparée avant le circuit blanc, et envoyée après, garde son sens : c'est le break qui est refusé, dans le journal et dans le bilan.
 L'écran dit aussi ce que fait l'avion : « La place est prise par Bengal, en vent arrière : la patrouille fait un circuit blanc. »
 
-Prolonger dans l'axe est un choix de l'app, sans source : il est à valider.
-En temps réel, l'avion prolonge ou passe seul. L'écran ne dit pas quand annoncer le break, ni le circuit blanc.
+En temps réel, l'avion passe sans virer. L'écran ne dit pas quand annoncer le break, ni le circuit blanc.
 
-| Mesure, avec un autre avion, sur 192 arrivées par ligne | Circuits blancs | Autre avion, à moins de 400 ft de hauteur d'écart | De l'initial à « piste dégagée », médiane et maximum |
-|---|---|---|---|
-| Seul, avec break | 4 | 3,1 km au moins | 5 min 19 s, 9 min 17 s |
-| À deux, sans break | aucun | 1,9 km au moins | non comparable : mesuré depuis le vent arrière |
-
-La ligne avec break est mesurée en A-10C. La dernière est plus ancienne.
-Aucune arrivée n'a eu deux circuits blancs, et personne n'est sorti de la zone de contrôle.
+À deux et sans break, sur 192 arrivées avec un autre avion : aucun circuit blanc, et l'autre avion reste à 1,9 km au moins, à moins de 400 ft de hauteur d'écart.
 
 Avec une patrouille de deux ou quatre, et un break, aucun circuit blanc :
 
 - 1 440 arrivées avec un avion dans le circuit, contre 297 circuits blancs avant ;
 - 2 400 arrivées avec deux avions dans le circuit, et les 25 couples de types ;
-- 4 320 arrivées où l'initial et le break sont dits 0, 4 ou 8 secondes plus tard, avec ou sans un premier message refusé.
+- 4 320 arrivées où l'initial et le break sont dits 0, 4 ou 8 secondes plus tard, avec ou sans un premier message refusé ;
+- 768 arrivées où le leader parle 0, 6, 14 ou 25 secondes trop tard à chaque message.
 
 L'autre avion reste à 980 m au moins, à moins de 400 ft de hauteur d'écart.
 
@@ -1122,7 +1117,7 @@ Sur les 2 016 arrivées en patrouille pour un break, avec les sept couples, aucu
 
 Le pilote choisit s'il a des ailiers : ce n'est jamais tiré au hasard (décision de la VEAF).
 Il vole seul par défaut, ou il mène une patrouille de deux ou de quatre.
-Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
+Pour un avion seul, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
 
 | | Sans break | Avec break |
 |---|---|---|
@@ -1216,7 +1211,7 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 - **Au départ du parking** aussi, le pilote peut mener une patrouille : voir « Le départ en patrouille ».
 
 **Les valeurs** sont dans le fichier de l'avion.
-Un avion qui ne les a pas ne propose pas le break.
+Un avion qui ne les a pas ne propose pas le break, ni les ailiers.
 
 - **L'écart du vent arrière** est la seule valeur donnée : 1,7 NM. L'app en déduit l'inclinaison, avec la vitesse. En A-10C à 250 kt, elle obtient 47° et 1,5 G. La limite est de 70°.
 - **Les sources** : le manuel de l'US Air Force [AFMAN 11-2A-10C, volume 3](https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2a-10cv3/afman11-2a-10cv3.pdf) donne les 3 000 ft au moins entre deux avions au toucher (§ 3.22.1). Le manuel de l'A-10C de DCS donne 250 à 300 kt, mais 2 000 ft.

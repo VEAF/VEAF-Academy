@@ -92,9 +92,9 @@ describe('the four parts of a call', () => {
         const message = compose(s, line, parts)
         expect(message.problems, `${step}: ${parts.join(', ')}`).toBeUndefined()
         expect(message.advice, step).toBeUndefined()
-        // The rest is still due.
-        const [first] = said.filter((x) => x.block === 'self')
-        expect(compose(s, line, parts.filter((x) => x !== s.interpolate(first!.word))).problems, step).toBeDefined()
+        // The rest is still due. « Run up » has no callsign.
+        const first = said.find((x) => x.block === 'self') ?? said[0]!
+        expect(compose(s, line, parts.filter((x) => x !== s.interpolate(first.word))).problems, step).toBeDefined()
       }
       const [one, two] = (line.extra ?? []).flatMap((x) => ('one' in x && x.one ? [x] : []))
       if (one && two) expect(compose(s, line, [...said.map((x) => x.word), one.text, two.text].map(s.interpolate)).problems?.whys, step).toEqual([s.interpolate(one.one!)])

@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { compose, dueIntent, flyLiveOn, labels, isRefused, lineIdAt, lineNow, nextMessage, lineOver, readyToTalk, rightMessage, script, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { compose, dueIntent, labels, isRefused, lineIdAt, lineNow, nextMessage, lineOver, readyToTalk, rightMessage, script, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { directions } from '../src/exercise/arrival'
 import { callsignOf, inCircuit, initialFt, loadScenario, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { legNow } from '../src/exercise/turn'
 import { warnings } from '../src/sim/flight'
-import { inside, NM_TO_M } from '../src/sim/geo'
+import { inside } from '../src/sim/geo'
 
 const field = loadScenario('auto-information').airfield
 type Case = [runway: string, from: NonNullable<Flight['from']>, kt: number, call: number, s: number]
 
-function flight([runway, from, kt, call, s]: Case, wingmen: Flight['wingmen'] = 0): Scenario {
+function flight([runway, from, kt, call, s]: Case, wingmen: Flight['wingmen']): Scenario {
   const { deg } = runwayDirections(field).find((x) => x.name === runway)!
   return loadScenario('auto-information', { wind: { fromDeg: Math.round(deg), kt }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { start: 'arrival', from, wingmen, weatherKnown: true, others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call, s } }] })
 }
 const stepOf = (s: Scenario, x: { route: readonly number[] }) => s.exercise.steps[x.route.at(-1)!]!.id
 
-/** The pilot joins by the break and makes no mistake, or stops at the first moment `until` is true. */
+/** The leader joins by the break and makes no mistake, or stops at the first moment `until` is true. */
 function flyLive(s: Scenario, visit?: (x: LiveSession) => void, until: (x: LiveSession) => boolean = () => false, from = startLive(s)): LiveSession {
   let x = from
   while (x.phase === 'flying' && !until(x)) {
@@ -33,68 +33,23 @@ function flyLive(s: Scenario, visit?: (x: LiveSession) => void, until: (x: LiveS
   }
   return x
 }
-/** The leg that the pilot has for themself. Their last turn is a base leg, then a final. */
-function legOfPilot(s: Scenario, x: LiveSession): string | undefined {
-  const id = stepOf(s, x)
-  if (id === 'short-downwind' && x.ordered) return 'downwind'
-  if (id === 'last-turn' && x.ordered) return 'base'
-  if (id === 'short-turn' || id === 'roll-out') return x.flight.onGround ? 'runway' : (legNow(s, x.flight) ?? 'base')
-  return undefined
+/**
+ * The others always give way in time, wherever they are: the flights below say so. So here one is put on the way just before
+ * the threshold, too late for its 360.
+ */
+function around(runway: '07' | '25' = '25', wingmen: 1 | 3 = 3): { s: Scenario; before: LiveSession; x: LiveSession } {
+  const alone = flight([runway, 'south', 5, 0, 25], wingmen)
+  const near = { ...flyLive(alone, undefined, (x) => stepOf(alone, x) === 'lead-initial' && inCircuit(alone, x.flight).along > -1500 && readyToTalk(alone, x)), detours: [] }
+  for (const call of [0, 1, 2]) for (let sec = 5; sec < 90; sec += 10) {
+    const s = flight([runway, 'south', 5, call, sec], wingmen)
+    let x: LiveSession = near
+    while (x.phase === 'flying' && !x.wing.some((w) => w.phase === 'break') && ['lead-initial', 'break'].includes(stepOf(s, x)) && inCircuit(s, x.flight).along < 500) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
+    if (stepOf(s, x) === 'back-to-initial') return { s, before: near, x }
+  }
+  throw new Error('Never taken')
 }
 
 describe('a break with somebody in the circuit', () => {
-  // The other aircraft is before one of its calls, at several moments: some have the place free, others wait.
-  const cases = ['07', '25'].flatMap((runway, r) => directions.flatMap((from, d) => [0, 1, 2].map((call): Case => [runway, from, (d + call) % 2 ? 5 : 15, call, [5, 30, 55, 80][(d + call + r) % 4]!])))
-  // This one cannot wait long enough inside the control zone.
-  cases.push(['25', 'south', 5, 0, 25])
-  const seen = { atOnce: 0, waited: 0, around: 0 }
-
-  it.each(cases)('has one aircraft on each leg: runway %s, from %s, wind %i kt, call %i in %i s', (...of) => {
-    const s = flight(of)
-    let overThreshold = 0
-    let broke = 0
-    let around = 0
-    const x = flyLive(s, (x) => {
-      const id = stepOf(s, x)
-      if (id === 'break' && inCircuit(s, x.flight).along >= 0) overThreshold ||= x.flight.t
-      if (id === 'break' && x.ordered) broke ||= x.flight.t
-      if (id === 'back-to-initial') around ||= x.flight.t
-      if (!overThreshold && id !== 'break') return
-      expect(warnings(x.flight, s.world.performance)).toEqual([])
-      if (!x.flight.onGround) expect(inside(s.zone!.corners, x.flight), `${id} t ${x.flight.t}`).toBe(true)
-      const mine = broke ? legOfPilot(s, x) : undefined
-      for (const { flight: f } of othersAt(s, x.flight.t, x.detours)) {
-        if (mine) expect(f.onGround ? 'runway' : legNow(s, f), `t ${x.flight.t}`).not.toBe(mine)
-        const apart = Math.hypot(f.x - x.flight.x, f.y - x.flight.y)
-        if (!x.flight.onGround && Math.abs(f.altitudeFt - x.flight.altitudeFt) < 400) expect(apart).toBeGreaterThan(1.5 * NM_TO_M)
-      }
-    })
-    expect(x.phase).toBe('finished')
-    expect(x.faults).toEqual([])
-    expect(broke).toBeGreaterThan(0)
-    if (around) seen.around++
-    else if (broke - overThreshold > 1) seen.waited++
-    else seen.atOnce++
-    // Never more than a minute and a half along the runway.
-    expect((around || broke) - overThreshold).toBeLessThan(90)
-    expect(x.route.filter((i) => s.exercise.steps[i]!.id === 'back-to-initial').length).toBeLessThan(2)
-  })
-  it('goes through the three cases: at the threshold, later, or after a « circuit blanc »', () => {
-    expect(seen.waited).toBeGreaterThan(5)
-    expect(seen.atOnce).toBeGreaterThan(5)
-    expect(seen.around).toBeGreaterThan(0)
-  })
-
-  const WAITS: Case = ['07', 'north', 5, 1, 80]
-  it('explains why the pilot had to go on along the runway', () => {
-    const s = flight(WAITS)
-    const x = flyLive(s, undefined, (x) => stepOf(s, x) === 'break' && !x.onAir && inCircuit(s, x.flight).along > 200)
-    const said = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), 'stop'))
-    expect(said.faults.at(-1)).toMatchObject({ kind: 'busy', blocker: { callsign: 'Ninja' } })
-    // Saying nothing is right: nobody has to announce that they go on.
-    const later = flyLiveOn(s, x)
-    expect(later.faults).toEqual([])
-  })
   /** Step by step: where the aircraft was at each decision. */
   function flySteps(s: Scenario) {
     const at = new Map<string, number>()
@@ -110,19 +65,6 @@ describe('a break with somebody in the circuit', () => {
     }
     return at
   }
-  it('waits in the step by step mode too', () => {
-    const at = flySteps(flight(WAITS))
-    expect(at.get('break')).toBeGreaterThan(1000)
-    expect([...at.keys()]).toContain('last-turn')
-    expect([...at.keys()]).not.toContain('back-to-initial')
-  })
-  it('comes back to the initial point when the place cannot be free before the end of the control zone', () => {
-    const at = flySteps(flight(['25', 'south', 5, 0, 25]))
-    expect(at.get('back-to-initial')).toBeGreaterThan(4900)
-    expect(at.get('back-to-initial')).toBeLessThan(6000)
-    expect([...at.keys()].indexOf('break')).toBeGreaterThan([...at.keys()].indexOf('back-to-initial'))
-  })
-
   const flights = ['07', '25'].flatMap((runway, r) => ([1, 3] as const).flatMap((wingmen) => directions.map((from, d) => [wingmen, runway, from, d % 2 ? 5 : 15, (d + r) % 3, [5, 30, 55, 80][(d + wingmen) % 4]!] as const)))
   // The other one is on its base leg when the leader is above the threshold.
   const TAKEN = [3, '07', 'south', 15, 2, 45] as const
@@ -185,12 +127,9 @@ describe('a break with somebody in the circuit', () => {
     }
   })
   it('« break », prepared before the aircraft had to go around, does not pass for « circuit blanc »', () => {
-    const s = flight(['25', 'south', 5, 0, 25])
-    const before = flyLive(s, undefined, (x) => stepOf(s, x) === 'break')
+    const { s, before, x } = around()
     const index = nextMessage(s, before)!
     const message = { ...rightMessage(s, lineNow(s, before, index), 'stop'), about: lineIdAt(s, before, index)! }
-    let x = before
-    while (stepOf(s, x) !== 'back-to-initial' || x.onAir) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
     expect(x.around).toMatchObject({ callsign: 'Ninja' })
     const said = speak(s, x, index, message)
     expect(said.faults.at(-1)).toMatchObject({ kind: 'busy', id: message.about, blocker: { callsign: 'Ninja' } })
@@ -201,10 +140,10 @@ describe('a break with somebody in the circuit', () => {
 })
 
 describe('« circuit blanc », without a controller', () => {
-  /** The place is taken, and cannot be free before the end of the control zone. */
-  const around = () => {
-    const s = flight(['25', 'south', 5, 0, 25])
-    return { s, x: flyLive(s, undefined, (x) => stepOf(s, x) === 'back-to-initial' && readyToTalk(s, x)) }
+  /** The pilot may say it. */
+  const mayTalk = () => {
+    const { s, x } = around()
+    return { s, x: flyLive(s, undefined, (y) => readyToTalk(s, y), x) }
   }
   /** With the spaces of a number as the label has them. */
   const says = (s: Scenario, x: LiveSession, said: string[]) => {
@@ -215,11 +154,24 @@ describe('« circuit blanc », without a controller', () => {
     return speak(s, x, x.lineIndex, compose(s, line, real))
   }
 
+  it.each([['07', 1], ['07', 3], ['25', 1], ['25', 3]] as const)('comes after the refusal of who has the place: runway %s, %i wingmen', (runway, wingmen) => {
+    const { s, x } = around(runway, wingmen)
+    const where = { downwind: 'en vent arrière', base: 'en base', final: 'en finale', runway: 'sur la piste' } as Record<string, string>
+    const refusal = `Négatif Archer, ${x.around!.callsign} ${where[x.around!.where]} ${runway}.`
+    const end = flyLive(s, undefined, undefined, x)
+    const texts = end.log.map((l) => l.text)
+    // Once, by the other pilot, and before the pilot talks.
+    expect(texts.filter((l) => l.startsWith('Négatif'))).toEqual([refusal])
+    expect(end.log.find((l) => l.text === refusal)).toMatchObject({ who: 'other', callsign: x.around!.callsign })
+    expect(texts.indexOf(refusal)).toBeLessThan(texts.findIndex((l) => l.includes('circuit blanc')))
+    expect(end.faults).toEqual([])
+    expect(end.phase).toBe('finished')
+  })
   it.each([
     ['circuit blanc', 'piste 25', '1 500 ft'], ['circuit blanc', 'piste 25'], ['piste 25', '1 500 ft', 'circuit blanc'],
-    ['circuit blanc', 'piste 25', 'je rappelle à l\'initial 25'],
+    ['circuit blanc', 'piste 25', 'on rappelle à l\'initial 25'],
   ])('is right with: %s, %s, %s', (...parts) => {
-    const { s, x } = around()
+    const { s, x } = mayTalk()
     const said = says(s, x, ['Kobuleti', 'Archer', ...parts.filter(Boolean)])
     expect(said.log.at(-1)).toMatchObject({ passed: true })
     expect(said.faults).toEqual([])
@@ -230,15 +182,15 @@ describe('« circuit blanc », without a controller', () => {
     expect(texts.slice(texts.findIndex((l) => l.includes('circuit blanc')))[1]).toBe('Kobuleti, Archer, initial 25, pour un break main gauche.')
   })
   it.each([['circuit blanc'], ['circuit blanc', 'piste 25', '1 000 ft'], ['piste 25', '1 500 ft']])('is wrong with: %s %s %s', (...parts) => {
-    const { s, x } = around()
+    const { s, x } = mayTalk()
     expect(says(s, x, ['Kobuleti', 'Archer', ...parts.filter(Boolean)]).faults.map((f) => f.kind)).toEqual(['wrong'])
   })
   it('stays on offer for 45 seconds, then it is a mistake', () => {
-    const { s, x } = around()
+    const { s, x } = mayTalk()
     let y = x
     while (!y.faults.length) {
       expect(lineNow(s, y).elements.some((e) => 'text' in e && e.text === 'circuit blanc'), `t ${y.flight.t}`).toBe(true)
-      y = tickLive(s, y)
+      y = y.onAir && y.flight.t - y.onAir.t >= 4 ? lineOver(s, y) : tickLive(s, y)
     }
     expect(y.faults[0]).toMatchObject({ kind: 'late' })
     expect(y.flight.t - x.flight.t).toBeGreaterThan(44)

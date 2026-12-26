@@ -3,8 +3,9 @@ import { ref } from 'vue'
 import { useCircuit } from '../src/components/useCircuit'
 import { circuitCorners, circuitOutline, flyPerfectly, neutralCorners } from '../src/exercise/reference'
 import { lineNow, lineOver, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
-import { circuitGivesRunway, knowsRunway } from '../src/exercise/route'
+import { circuitGivesRunway, knowsRunway, stepAt } from '../src/exercise/route'
 import { inCircuit, loadScenario } from '../src/exercise/scenario'
+import { chooseAction, leaveRadio, messageMissed, messagePassed, startSession, tick } from '../src/exercise/session'
 import { ui } from '../src/ui'
 
 describe('the box of the circuit, in an exercise', () => {
@@ -106,6 +107,19 @@ describe('the circuit gives the runway in use', () => {
     expect(circuitGivesRunway(s, x)).toBe(false)
     // Back to an earlier moment: what was said then.
     expect(circuitGivesRunway(s, before)).toBe(true)
+  })
+  it('step by step, a refused message tells nothing either', () => {
+    const s = loadScenario('auto-information')
+    let x = startSession(s)
+    while (x.phase !== 'radio' || stepAt(s, x.route, x.stepIndex).id !== 'taxi') {
+      if (x.phase === 'decision') x = chooseAction(s, x, stepAt(s, x.route, x.stepIndex).options.find((o) => o.correct)!.id)
+      else if (x.phase === 'radio') x = messagePassed(s, x)
+      else x = x.phase === 'radioDone' ? leaveRadio(s, x) : tick(s, x)
+    }
+    const refused = messageMissed(x, `Kobuleti, Archer, demande roulage pour la ${s.runway}.`)
+    expect(refused.log.at(-1)).toMatchObject({ who: 'pilot', refused: true })
+    expect(circuitGivesRunway(s, refused)).toBe(true)
+    expect(circuitGivesRunway(s, messagePassed(s, refused))).toBe(false)
   })
   it('before the take-off only, when the pilot leaves the parking', () => {
     const s = loadScenario('auto-information')

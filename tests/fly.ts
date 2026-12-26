@@ -64,11 +64,11 @@ export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: 
 }
 
 const runways = ['07', '25'] as const
-const ways = ['downwind', 'base', 'final', 'break'] as const
+const ways = ['downwind', 'base', 'final'] as const
 const somebody: Flight['others'] = [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 10 } }]
 const AUTO = 'auto-information'
-/** Straight in, two aircraft at most. By a reporting point, the ways depend on it: the usual ones are enough. */
-const waysFor = (wingmen: number) => (wingmen === 3 ? (['break'] as const) : ways)
+/** A break for a flight only. Straight in, two aircraft at most. By a reporting point, the ways depend on it: the usual ones are enough. */
+const waysFor = (wingmen: number) => (wingmen === 3 ? (['break'] as const) : wingmen ? ([...ways, 'break'] as const) : ways)
 
 const circuits: Case[] = runways.flatMap((runway) => [
   { name: `${runway}, a touch-and-go then a landing`, exercise: AUTO, runway, flight: {}, says: { firstLap: 'touch' } },

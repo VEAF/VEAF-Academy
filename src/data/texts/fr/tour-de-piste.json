@@ -438,8 +438,9 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}" }
+            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}", "or": { "text": "vent arrière", "twice": "Dites « vent arrière » une seule fois." } }
           ],
+          "also": ["{station}, {callsign}, vent arrière."],
           "wrong": [
             { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
             { "text": "{station}, {callsign}, je suis à {pattern} ft.", "why": "La tour attend votre position dans le circuit, pas votre altitude." },
@@ -515,8 +516,9 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "block": "situation", "text": "base main {side} piste {runway}" }
+            { "role": "Position, côté et piste", "block": "situation", "text": "base main {side} piste {runway}", "or": { "text": "base", "twice": "Dites « base » une seule fois." } }
           ],
+          "also": ["{station}, {callsign}, base."],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez perpendiculaire à la piste." },
             { "text": "{station}, {callsign}, base main {otherSide} piste {runway}.", "why": "Vous êtes main {side}. La tour vous chercherait de l'autre côté." },
@@ -577,8 +579,9 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "finale piste {runway}" }
+            { "role": "Position et piste", "block": "situation", "text": "finale piste {runway}", "or": { "text": "finale", "twice": "Dites « finale » une seule fois." } }
           ],
+          "also": ["{station}, {callsign}, finale."],
           "wrong": [
             { "text": "Piste {runway}, j'atterris, {callsign}.", "why": "C'est le collationnement de l'autorisation d'atterrir. Vous ne l'avez pas encore reçue." },
             { "text": "{station}, {callsign}, piste dégagée.", "why": "« Piste dégagée » se dit après l'atterrissage, une fois sorti de la piste." },
@@ -827,7 +830,7 @@
             { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
           "also": ["{station}, {callsign}, {gate}, pour quitter la fréquence."],
-          "extra": [{ "text": "pour quitter la fréquence", "block": "intentions" }],
+          "extra": [{ "text": "pour quitter la fréquence", "block": "intentions" }, { "text": "airborne", "block": "situation" }],
           "wrong": [
             { "text": "{station}, {callsign}, {gate}, je quitte la fréquence.", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
             { "text": "{station}, {gate}.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." },
@@ -835,7 +838,6 @@
           ],
           "traps": [
             { "text": "je quitte la fréquence", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
-            { "text": "airborne", "why": "Vous l'avez déjà dit après le décollage. Donnez votre position." },
             { "text": "vent arrière", "why": "Vous n'êtes plus dans le circuit." }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la tour a dit « rappelez », donc dire où l'on est suffit. « Pour quitter la fréquence » est un raccourci, juste aussi (manuel de la DGAC, p. 179, « rappelez EN pour quitter »). La direction à la place du point est à valider." }
@@ -851,7 +853,7 @@
             { "role": "Position", "block": "situation", "text": "sortie de zone par {gateBy}" }
           ],
           "also": ["{station}, {callsign}, sortie de zone par {gateBy}, pour quitter la fréquence."],
-          "extra": [{ "text": "pour quitter la fréquence", "block": "intentions" }],
+          "extra": [{ "text": "pour quitter la fréquence", "block": "intentions" }, { "text": "airborne", "block": "situation" }],
           "wrong": [
             { "text": "{station}, {callsign}, sortie de zone par {gateBy}, je quitte la fréquence.", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
             { "text": "{station}, sortie de zone par {gateBy}.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." },
@@ -859,7 +861,6 @@
           ],
           "traps": [
             { "text": "je quitte la fréquence", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
-            { "text": "airborne", "why": "Vous l'avez déjà dit après le décollage. Donnez votre position." },
             { "text": "vent arrière", "why": "Vous n'êtes plus dans le circuit." }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la tour a dit « rappelez », donc dire où l'on est suffit. « Pour quitter la fréquence » est un raccourci, juste aussi (manuel de la DGAC, p. 179, « rappelez EN pour quitter »). La direction à la place du point est à valider." }
@@ -1120,8 +1121,11 @@
           "traps": [
             { "text": "{callsign}", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
             { "text": "green", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
-            { "text": "aligné {runway}", "why": "Vos ailiers le savent : ils sont alignés avec vous." },
+            { "text": "aligné {otherRunway}", "why": "Vous êtes alignés sur la {runway}." },
             { "text": "prêt au départ", "why": "C'est pour la tour, et pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
+          ],
+          "extra": [
+            { "text": "aligné {runway}", "block": "situation" }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." }
         }
@@ -2096,8 +2100,9 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}" }
+            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}", "or": { "text": "initial", "twice": "Dites « initial » une seule fois." } }
           ],
+          "also": ["{station}, {callsign}, initial."],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "{station}, {callsign}, initial piste {otherRunway}.", "why": "Vous êtes dans l'axe de la {runway}." },
@@ -2152,8 +2157,9 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}" }
+            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}", "or": { "text": "initial", "twice": "Dites « initial » une seule fois." } }
           ],
+          "also": ["{station}, {callsign}, initial."],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "{station}, {callsign}, initial piste {otherRunway}.", "why": "Vous êtes dans l'axe de la {runway}." },
@@ -2422,8 +2428,10 @@
             { "text": "{station}, {callsign}, on roule parking.", "why": "La tour ne vous a pas encore autorisé à rouler. Dites d'abord « piste dégagée »." }
           ],
           "traps": [
-            { "text": "sorti", "why": "« Sorti » est pour vos ailiers. Dites à la tour que la piste est libre pour tous." },
             { "text": "on roule parking", "why": "La tour ne vous a pas encore autorisé à rouler. Dites d'abord « piste dégagée »." }
+          ],
+          "extra": [
+            { "text": "sorti", "block": "situation" }
           ],
           "ref": { "toValidate": "Le leader parle pour tous, une fois le dernier ailier sorti : règle de la VEAF. « Piste dégagée » vient du manuel de la DGAC (p. 160)." }
         },

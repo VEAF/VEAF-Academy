@@ -398,7 +398,7 @@ describe('from the report, the pilot sees the lesson again', () => {
     const arrival = flownAs('arrivee-circuit-a10')
     expect(about(arrival.s, arrival.route, 'direct-final')).toEqual(['arrivee-circuit-a10', 'Finale'])
     const inBreak = flownAs('break-a-quatre-a10')
-    expect(about(inBreak.s, inBreak.route, 'initial')).toEqual(['break-a-quatre-a10', 'Initial'])
+    expect(about(inBreak.s, inBreak.route, 'lead-initial')).toEqual(['break-a-quatre-a10', 'Initial'])
     expect(about(inBreak.s, inBreak.route, 'roll-out')).toEqual(['tour-de-piste-a10', 'Piste dégagée'])
   })
   it('« airborne », on the ground run or after a touch: the card about what the pilot did next', () => {

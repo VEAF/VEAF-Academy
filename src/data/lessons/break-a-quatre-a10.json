@@ -30,7 +30,6 @@
       ],
       "cards": {
         "leave-to-initial": "join-initial",
-        "initial": "lead-initial",
         "back-to-initial": "break",
         "pair-clear": "runway-clear"
       }

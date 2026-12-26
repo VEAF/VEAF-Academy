@@ -30,7 +30,6 @@ describe('a pilot who never talks', () => {
   const flights: [string, Partial<Flight>, string?][] = [
     ['the circuit, from the parking', { start: 'parking' }],
     ['an arrival', { from: 'south' }],
-    ['a break, alone', { from: 'south' }, 'break'],
     ['a break of two aircraft, by the reporting points', { from: 'south', wingmen: 1, points: true }, 'break'],
     ['a break of four aircraft', { from: 'west', wingmen: 3 }, 'break'],
   ]

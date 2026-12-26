@@ -123,7 +123,7 @@ describe('an arrival by the reporting points', () => {
     expect(Math.hypot(entered!.x - at(s, point).x, entered!.y - at(s, point).y)).toBeLessThan(5 * NM)
     expect(end.log.map((x) => x.text)).toContain(`Kobuleti, Archer, un A-10 au point d'entrée ${SAID[point]}, je rappelle en début de vent arrière ${runway}.`)
   })
-  const toInitial = RUNWAYS.flatMap((runway) => ENTRIES[runway].flatMap((point) => ([0, 3] as const).map((wingmen) => [runway, point, wingmen] as const)))
+  const toInitial = RUNWAYS.flatMap((runway) => ENTRIES[runway].flatMap((point) => ([1, 3] as const).map((wingmen) => [runway, point, wingmen] as const)))
   it.each(toInitial)('runway %s by %s, then a break with %i wingmen: along the way of the chart, to its initial point', (runway, point, wingmen) => {
     const s = flight(runway, { from: 'south', wingmen })
     const [corner, initial] = s.chart!.entries[field.visualRoutes!.entries.value.findIndex((x) => x.point === point && x.runway === runway)]!.points.slice(1) as [{ x: number; y: number }, { x: number; y: number }]
@@ -156,14 +156,14 @@ describe('an arrival by the reporting points', () => {
   })
   it('goes away from the circuit after the look at the airfield, and comes down before the initial point', () => {
     for (const runway of RUNWAYS) for (const point of ENTRIES[runway]) {
-      const s = flight(runway, { from: 'south', others: ninja })
+      const s = flight(runway, { from: 'south', others: ninja, wingmen: 1 })
       let overCircuitS = 0
       let initialAt = 0
       flyLive(s, { 'entry-point': point, 'to-point': 'overhead', overhead: 'break' }, (x) => {
         // Far out, it only comes back to the runway line.
         const { along, out } = inCircuit(s, x.flight)
         if (idOf(s, x) === 'leave-to-initial' && along > -8000 && out > 300) overCircuitS += 0.1
-        if (!initialAt && idOf(s, x) === 'initial') initialAt = x.flight.altitudeFt
+        if (!initialAt && idOf(s, x) === 'lead-initial') initialAt = x.flight.altitudeFt
       })
       // It passes beside the runway, sometimes on the side of the circuit.
       expect(overCircuitS, `${runway} ${point}`).toBeLessThan(30)
@@ -174,7 +174,7 @@ describe('an arrival by the reporting points', () => {
     for (const runway of RUNWAYS) for (const point of ENTRIES[runway]) for (const way of ['base', 'final', 'break', 'overhead']) {
       // The base leg is on the side of the circuit: the other way is a mistake, explained.
       if (way === 'base' && ['Black Sea', 'North-East'].includes(point)) continue
-      const s = flight(runway, { from: 'south' })
+      const s = flight(runway, { from: 'south', ...(way === 'break' && { wingmen: 1 }) })
       const plan = { 'entry-point': point, 'to-point': way, overhead: 'downwind' }
       const end = flyLive(s, plan, (x) => expect(warnings(x.flight, s.world.performance), `${runway} ${point} ${way}`).toEqual([]))
       expect(end.faults, `${runway} ${point} ${way}`).toEqual([])
@@ -322,7 +322,7 @@ describe('an arrival by the reporting points, when nothing gives the runway', ()
 })
 
 describe('from above the airfield to the initial point', () => {
-  const ways = RUNWAYS.flatMap((runway) => [true, false].flatMap((points) => ([0, 3] as const).map((wingmen) => [runway, points, wingmen] as const)))
+  const ways = RUNWAYS.flatMap((runway) => [true, false].flatMap((points) => ([1, 3] as const).map((wingmen) => [runway, points, wingmen] as const)))
   it.each(ways)('stays above the zone, then comes down in time: runway %s, by the points: %s, %i wingmen', (runway, points, wingmen) => {
     for (const from of directions) {
       const s = flight(runway, { points, wingmen, from })

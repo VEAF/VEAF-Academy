@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { offeredAt } from '../src/exercise/direction'
-import { compose, labels, lineNow, lineOver, nextMessage, pilotLine, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { compose, labels, lineIdAt, lineNow, lineOver, nextMessage, pilotLine, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { callsignOf, loadScenario, type Flight, type Scenario } from '../src/exercise/scenario'
 import { waitsOnGroundFor } from '../src/exercise/spacing'
 import { judgeWait, waitOffer, waitSentence, type waitLegs } from '../src/exercise/waiting'
@@ -65,6 +65,27 @@ describe('telling the others that the pilot waits', () => {
     const before = waiting(s, x, 'base')
     expect(speak(s, y, y.lineIndex, { ...before, begun: x.flight }).faults).toEqual([])
     expect(speak(s, y, y.lineIndex, before).faults).toHaveLength(1)
+  })
+  it('may name the holding point too', () => {
+    const { s, x } = met('base')
+    const said = ['Kobuleti', 'Archer', `point d'attente ${s.runway}`, `j'ai visuel sur un appareil en base`, `je maintiens point d'attente ${s.runway}`]
+    expect(compose(s, lineAt(s, x), said).problems).toBeUndefined()
+    expect(compose(s, lineAt(s, x), said.with(2, `point d'attente ${s.otherRunway}`)).problems).toBeDefined()
+  })
+  it.each([0, 3] as const)('never takes the place of the line-up, once that one is late: %i wingmen', (wingmen) => {
+    const { s, x: held } = met('base', wingmen)
+    const index = held.lineIndex
+    const message = { ...waiting(s, held, 'base'), about: lineIdAt(s, held, index)! }
+    let x = held
+    while (x.lineIndex === index || x.onAir) x = tick(s, x)
+    expect(x.faults.map((f) => f.kind)).toEqual(['late'])
+    const said = speak(s, x, index, message)
+    expect(said.faults).toMatchObject([{ kind: 'late' }, { kind: 'wrong' }])
+    expect(said.faults[0]!.saidLate).toBeUndefined()
+    expect(said.faults[1]!.message!.problems!.whys).toEqual([lineAt(s, held).waiting!.gone])
+    expect(said.log.at(-1)).toMatchObject({ passed: false })
+    // The usual message, late, still counts.
+    expect(speak(s, x, index, { ...rightMessage(s, lineAt(s, held)), about: message.about }).faults).toMatchObject([{ kind: 'late', saidLate: true }])
   })
   it('is only useless when the runway is free, and too early before the holding point', () => {
     const s = flight()

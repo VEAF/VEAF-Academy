@@ -85,12 +85,9 @@ const WAYS: Record<string, string[]> = {
   downwind: ['join-downwind', 'enter-downwind', 'descend-downwind', 'abeam', 'base', 'final'],
   base: ['join-base', 'final'],
   final: ['join-final', 'direct-final'],
-  break: ['join-initial', 'initial', 'break', 'short-downwind', 'last-turn', 'short-turn'],
 }
-/** From above the airfield, the way to the initial point is another step: the aircraft stays high. */
-const fromAbove = (way: string) => (way === 'break' ? ['leave-to-initial', ...WAYS.break!.slice(1)] : WAYS[way]!)
-/** After a break, the last turn ends on the short final. */
-const landing = (way: string) => (way === 'break' ? LANDING.slice(1) : LANDING)
+/** A break is for a flight: the leader and their wingmen. */
+const BREAK = ['join-initial', 'lead-initial', 'break', 'short-downwind', 'last-turn', 'short-turn']
 
 /** The bank of a turn at this rate, in degrees per second. */
 const bankFor = (rate: number, kt: number) => (Math.atan(((Math.abs(rate) * Math.PI) / 180) * kt * KT_TO_MS / 9.81) * 180) / Math.PI
@@ -235,10 +232,10 @@ describe('an arrival', () => {
     const known = flight(name, { from }, off)
     const lost = flight(name, { from, weatherKnown: false }, off)
     const ways = [
-      ...offered(known, 'arrival').filter((x) => x !== 'overhead').map((way) => ({ s: known, plan: { arrival: way }, steps: ['arrival', ...WAYS[way]!, ...landing(way)] })),
-      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...fromAbove(way), ...landing(way)] })),
+      ...offered(known, 'arrival').filter((x) => x !== 'overhead').map((way) => ({ s: known, plan: { arrival: way }, steps: ['arrival', ...WAYS[way]!, ...LANDING] })),
+      ...offered(lost, 'overhead').map((way) => ({ s: lost, plan: { arrival: 'overhead', overhead: way }, steps: ['arrival', 'overhead', ...WAYS[way]!, ...LANDING] })),
     ]
-    expect(ways.length).toBeGreaterThanOrEqual(7)
+    expect(ways.length).toBeGreaterThanOrEqual(5)
     for (const { s, plan, steps } of ways) {
       const about = JSON.stringify(plan)
       let touchdown: number | undefined
@@ -384,7 +381,7 @@ describe('an arrival', () => {
   it('flies the same steps in the step-by-step mode', () => {
     for (const [way, steps] of Object.entries(WAYS)) {
       const s = flight('25', { from: 'south' })
-      expect(ids(s, flySteps(s, { arrival: way }))).toEqual(['arrival', ...steps, ...landing(way)])
+      expect(ids(s, flySteps(s, { arrival: way }))).toEqual(['arrival', ...steps, ...LANDING])
     }
   })
   it('explains each mistake, and leads back to the same place', () => {
@@ -417,8 +414,10 @@ describe('an arrival', () => {
       }
     }
     plans.forEach((plan) => flySteps(s, plan, check(s)))
+    const four = flight('07', { from: 'south', weatherKnown: false, wingmen: 3 })
+    flySteps(four, { arrival: 'overhead', overhead: 'break' }, check(four))
     flySteps(parked, { airborne: 'leave', arrival: 'downwind' }, check(parked))
-    expect(['leave', 'zone-exit', 'come-back', 'arrival', 'overhead', 'leave-to-initial', ...Object.values(WAYS).flat()].filter((x) => x !== 'join-initial' && !seen.has(x))).toEqual([])
+    expect(['leave', 'zone-exit', 'come-back', 'arrival', 'overhead', /* The aircraft stays high. */ 'leave-to-initial', ...Object.values(WAYS).flat(), ...BREAK].filter((x) => x !== 'join-initial' && !seen.has(x))).toEqual([])
   })
 })
 
@@ -427,15 +426,15 @@ describe('what an arrival may announce', () => {
 
   it('depends on what the pilot can know, and on who is there', () => {
     const alone = flight('07', { from: 'south' })
-    expect(offered(alone, 'arrival')).toEqual(['downwind', 'final', 'base', 'break', 'overhead'])
+    expect(offered(alone, 'arrival')).toEqual(['downwind', 'final', 'base', 'overhead'])
     const lost = flight('07', { from: 'south', weatherKnown: false })
     expect(offered(lost, 'arrival')).toEqual(['overhead'])
     expect(why(lost, 'arrival', 'je rappelle en finale')).toContain('verticale')
     // Once above the airfield, the pilot has seen the windsock.
-    expect(offered(lost, 'overhead')).toEqual(['downwind', 'final', 'base', 'break'])
+    expect(offered(lost, 'overhead')).toEqual(['downwind', 'final', 'base'])
     const together = flight('07', { from: 'south', weatherKnown: false, others: [{ callsign: colt, before: { call: 0, s: 10 } }] })
-    expect(offered(together, 'arrival')).toEqual(['downwind', 'break', 'overhead'])
-    expect(offered(together, 'overhead')).toEqual(['downwind', 'break'])
+    expect(offered(together, 'arrival')).toEqual(['downwind', 'overhead'])
+    expect(offered(together, 'overhead')).toEqual(['downwind'])
     expect(why(together, 'arrival', 'je rappelle en finale')).toContain('début de vent arrière')
   })
   it('refuses the base leg from the other side of the runway', () => {

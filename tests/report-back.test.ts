@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { pointAhead } from '../src/exercise/arrival'
 import { compose, lineNow, lineOver, nextMessage, rightMessage, script, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
-import type { Scenario } from '../src/exercise/scenario'
+import { offeredAt } from '../src/exercise/direction'
+import { startState, type Scenario } from '../src/exercise/scenario'
 import { inside } from '../src/sim/geo'
 import { scenarioOf } from './fly'
 
@@ -40,6 +41,32 @@ describe('what the tower asked for is enough', () => {
     expect(compose(s, lineOf(s, 'holding-point'), ['Kutaisi', 'Archer', 'prêt au départ']).problems).toBeUndefined()
     expect(compose(s, lineOf(s, 'enter-downwind'), ['Kutaisi', 'Archer', 'vent arrière']).problems).toBeUndefined()
     expect(compose(s, lineOf(s, 'holding-point'), ['Kutaisi', 'prêt au départ']).problems).toBeDefined()
+  })
+  it('the place alone is enough for every « rappelez », but not a wrong one', () => {
+    const break4 = scenarioOf({ name: '', exercise: 'tour-de-piste', runway: '07', flight: { start: 'arrival', wingmen: 3 } }, 'a10c')
+    for (const [x, step, place, wrong] of [
+      [s, 'downwind', 'vent arrière', 'vent arrière main {otherSide} piste 07'], [s, 'enter-downwind', 'vent arrière', 'vent arrière main {otherSide} piste 07'],
+      [s, 'base', 'base', 'base main {otherSide} piste 07'], [s, 'final', 'finale', 'j\'atterris'],
+      [break4, 'tower-initial-call', 'initial', 'initial piste 25'], [break4, 'tower-taken-call', 'initial', 'initial piste 25'],
+    ] as const) {
+      const line = lineOf(x, step)
+      expect(compose(x, line, ['Kutaisi', 'Archer', place]).problems, step).toBeUndefined()
+      expect(sentences(x, line).filter((m) => !m.problems).map((m) => m.text), step).toContain(`Kutaisi, Archer, ${place}.`)
+      expect(compose(x, line, ['Kutaisi', 'Archer', x.interpolate(wrong)]).problems, wrong).toBeDefined()
+      expect(compose(x, line, ['Kutaisi', 'Archer', place, x.interpolate(wrong)]).problems, wrong).toBeDefined()
+      expect(compose(x, line, ['Kutaisi', place]).problems, step).toBeDefined()
+      expect(compose(x, line, ['Kutaisi', place, 'Archer']).problems, step).toBeDefined()
+    }
+  })
+  it('« airborne » and « sorti » are true there, so they are no mistake', () => {
+    expect(compose(s, lineOf(s, 'to-exit'), ['Kutaisi', 'Archer', 'UMZEL', 'airborne']).problems).toBeUndefined()
+    const x = scenarioOf({ name: '', exercise: 'tour-de-piste', runway: '07', flight: { start: 'arrival', wingmen: 3 } }, 'a10c')
+    expect(compose(x, lineOf(x, 'tower-runway-clear'), ['Kutaisi', 'Archer', 'sorti', 'piste dégagée']).problems).toBeUndefined()
+    expect(compose(x, lineOf(x, 'tower-runway-clear'), ['Kutaisi', 'Archer', 'sorti']).problems).toBeDefined()
+    const y = scenarioOf({ name: '', exercise: 'auto-information', runway: '07', flight: { start: 'parking' } }, 'a10c')
+    const line = offeredAt(y, lineOf(y, 'zone-exit'), startState(y))
+    const [station, me, ...rest] = line.elements.map((e) => y.interpolate('text' in e ? e.text : e.choices[0]!.text))
+    expect(compose(y, line, [station!, me!, 'airborne', ...rest]).problems).toBeUndefined()
   })
   it('« au revoir » may be left out of the last answer', () => {
     for (const [wingmen, leave] of [[undefined, 'Je quitte la fréquence'], [3, 'On quitte la fréquence']] as const) {

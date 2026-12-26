@@ -9,7 +9,7 @@ import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
 import { isDeparting, sentence, startState, type Scenario } from './scenario'
-import { busy, forcedIntent, giveWay, givesUp } from './spacing'
+import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
 import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
@@ -169,7 +169,11 @@ function settle(s: Scenario, session: Session): Session {
   if (session.next === 'decision') {
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
-    if (instead) return settle(s, { ...session, route: insteadOf(s, session.route, instead) })
+    if (instead) {
+      const { callsign, where } = blockerAhead(s, step, session.flight, session.orders, session.detours)!
+      const text = keepsPlace(s, { callsign, where })
+      return settle(s, { ...session, route: insteadOf(s, session.route, instead), ...(text && { log: [...session.log, { who: 'other', callsign, text, t: session.flight.t }] }) })
+    }
     const waits = step.waitsFor && busy(s, step.waitsFor, session.flight, session.orders, session.detours)
     return happened(s, session, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }

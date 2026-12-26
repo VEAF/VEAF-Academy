@@ -5,7 +5,7 @@
 import type { PilotLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
 import { compose, type LiveSession, type Message } from './live'
-import type { Scenario } from './scenario'
+import { HOLDING_POINT_M, inCircuit, type Scenario } from './scenario'
 import { legsTaken, waitsOnGroundFor, type Blocker, type Where } from './spacing'
 
 /** The legs that a pilot may name. Once on the runway, an aircraft has already passed. */
@@ -26,7 +26,7 @@ export const waitLabels = (s: Scenario, line: PilotLine & { waiting: Waiting }, 
 /** This message, as a line of its own. The labels of the other one do not belong in it. */
 function asLine(s: Scenario, { waiting, ...line }: PilotLine & { waiting: Waiting }, leg: Where): PilotLine {
   const known = line.elements.filter((x) => x.block === 'station' || x.block === 'self')
-  return { ...line, elements: [...known, ...elementsOn(s, { waiting }, leg)], traps: [...waiting.traps, ...line.traps] }
+  return { ...line, elements: [...known, ...elementsOn(s, { waiting }, leg)], traps: [...waiting.traps, ...line.traps], ...(waiting.extra && { extra: [...waiting.extra, ...(line.extra ?? [])] }) }
 }
 
 /** The message made of these labels, if it is this one. */
@@ -56,11 +56,12 @@ export function waitOffer(s: Scenario, line: PilotLine, session: LiveSession, at
   return { sentences: legs.map((x) => waitSentence(s, line, x)), labels: waitLabels(s, line, legs) }
 }
 
-/** Is it true, now or when the pilot began to prepare it? `blocker`: who has the runway. `why`: the leg is wrong. `advice`: useless, but not wrong. */
+/** Is it true, now or when the pilot began to prepare it? `blocker`: who has the runway. `why`: the leg is wrong, or the aircraft has left the holding point. `advice`: useless, but not wrong. */
 export function judgeWait(s: Scenario, session: LiveSession, { waiting }: PilotLine, { waits, begun, problems }: Message): { blocker?: Blocker; why?: string; advice?: string } {
   if (!waiting || !waits) return {}
   const { flight, detours, log } = session
   const moments = [flight, ...(begun ? [begun] : [])]
+  if (!moments.some((x) => x.onGround && Math.abs(inCircuit(s, x).out) >= HOLDING_POINT_M)) return { why: waiting.gone }
   const blocker = moments.flatMap((x) => waitsOnGroundFor(s, x, detours))[0]
   if (!blocker) return { advice: waiting.free }
   if (!moments.some((x) => legsTaken(s, x, detours).includes(waits))) return { blocker, why: s.fill(waiting.wrongLeg, { other: blocker.callsign, where: s.texts.where![blocker.where]! }) }

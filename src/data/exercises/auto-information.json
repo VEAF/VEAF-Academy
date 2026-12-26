@@ -23,7 +23,7 @@
     }
   },
   "flights": {
-    "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "initial": "lead-initial", "roll-out": "lead-out", "take-off": "lead-run-up" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
+    "value": { "wingmen": [1, 3], "offsetM": 90, "instead": { "roll-out": "lead-out", "take-off": "lead-run-up" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
     "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, en arrivée ou au départ du parking. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin. La VEAF demande une sortie tardive, à la dernière bretelle, une attente après le point d'attente, sur la bretelle, à 45° l'un derrière l'autre, puis un roulage ensemble. Sur la piste, chacun garde sa vitesse et freine le plus tard possible, demande de la VEAF. Les 200 m gardés avec l'avion de devant, les 26 m entre deux avions à l'arrêt, le côté du virage à 45° et les 45 m au roulage sont choisis pour l'exercice." }
   },
   "pairLanding": {
@@ -477,7 +477,7 @@
       ],
       "radioAt": "now",
       "calls": [{ "opens": "now", "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes à partir du moment où le break n'est plus possible, soit à peu près jusqu'au virage en vent arrière." } }],
-      "next": "initial"
+      "next": "lead-initial"
     },
     {
       "id": "delay-crosswind",
@@ -606,7 +606,7 @@
         { "id": "flaps-first", "for": "flaps", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
       ],
-      "next": "initial"
+      "next": "lead-initial"
     },
     {
       "id": "leave-to-initial",
@@ -617,20 +617,7 @@
         { "id": "down-now", "orders": [{ "do": "goTo", "place": "initial" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }], "showForS": 45 },
         { "id": "to-downwind", "orders": [{ "do": "configure", "phase": "downwind" }, { "do": "orbit", "place": "entry" }], "showForS": 60 }
       ],
-      "next": "initial"
-    },
-    {
-      "id": "initial",
-      "chart": true,
-      "decideAt": "initial",
-      "options": [
-        { "id": "hold", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "arrival" }, { "do": "climbToInitial" }] },
-        { "id": "break-now", "orders": [{ "do": "break" }], "showForS": 40 },
-        { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 30 }
-      ],
-      "radioAt": "now",
-      "calls": [{ "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } }],
-      "next": "break"
+      "next": "lead-initial"
     },
     {
       "id": "lead-initial",
@@ -648,7 +635,7 @@
     {
       "id": "break",
       "waitsFor": "break",
-      "givesUp": { "at": "breakLimit", "flightAt": "breakPoint", "next": "back-to-initial" },
+      "givesUp": { "at": "breakPoint", "next": "back-to-initial" },
       "decideAt": "breakPoint",
       "options": [
         {

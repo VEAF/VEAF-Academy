@@ -5,6 +5,7 @@ import { startAccount, useAccount } from './account/useAccount'
 import AccountView from './components/AccountView.vue'
 import AircraftChoice from './components/AircraftChoice.vue'
 import ExerciseView from './components/ExerciseView.vue'
+import FeedbackDialog from './components/FeedbackDialog.vue'
 import FlightChoice from './components/FlightChoice.vue'
 import LeaveDialog from './components/LeaveDialog.vue'
 import LessonChoice from './components/LessonChoice.vue'
@@ -21,6 +22,7 @@ import { lessons } from './data'
 import type { Lesson } from './data/schema'
 import { everyLesson, lessonScenario, lessonSeen, type LessonPlace } from './exercise/lesson'
 import { exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf, type Scenario } from './exercise/scenario'
+import type { Context, Moment } from './feedback'
 import { slipsBefore, useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
@@ -156,8 +158,31 @@ const running = ref(false)
 const asking = ref(false)
 const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
 const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
-useBack(() => started.value || settingsOpen.value || accountOpen.value, () => {
-  if (review.value) void backToReport()
+/** A mock exam never stops: the pilot tells it once it is over. */
+const inExam = computed(() => running.value && mode.value === 'live' && goal.value === 'exam' && !flown.value)
+const feedbackOpen = ref(false)
+const feedbackDialog = ref<InstanceType<typeof FeedbackDialog>>()
+type Shown = { moment: () => Moment } | null
+const flightShown = shallowRef<Shown>(null)
+const reviewShown = shallowRef<Shown>(null)
+/** What is on screen, for who reads the remark. */
+function context(): Context {
+  const { modes, feedback: { exam, screens } } = ui
+  const seen = review.value?.scenario ?? (started.value || mode.value !== 'lesson' ? scenario.value : drawLesson(lesson.value))
+  const inLesson = review.value?.lesson ?? (mode.value === 'lesson' && !(started.value && flown.value) ? lesson.value : undefined)
+  const flies = started.value && flown.value ? 'live' : mode.value
+  return {
+    mode: inLesson ? modes.lesson : flies === 'live' && goal.value === 'exam' && !flown.value ? exam : modes[flies],
+    exercise: inLesson?.title ?? seen.texts.title,
+    aircraft: seen.aircraft.name,
+    airfield: seen.airfield.name,
+    version: __COMMIT__,
+    ...((review.value ? reviewShown : flightShown).value?.moment() ?? { step: settingsOpen.value ? screens.settings : accountOpen.value ? screens.account : screens.home }),
+  }
+}
+useBack(() => started.value || settingsOpen.value || accountOpen.value || feedbackOpen.value, () => {
+  if (feedbackOpen.value) feedbackDialog.value?.close()
+  else if (review.value) void backToReport()
   else if (started.value) askToLeave()
   else if (settingsOpen.value) void closeSettings()
   else void closeAccount()
@@ -172,26 +197,30 @@ useBack(() => started.value || settingsOpen.value || accountOpen.value, () => {
       <button v-if="!started && !settingsOpen && !accountOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
       <button v-if="started" type="button" class="link" @click="askToLeave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
+      <button v-if="!inExam" type="button" class="link gap-1.5" :title="ui.feedback.title" @click="feedbackDialog?.open(context())">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="sm:hidden"><path d="M3 3.5 H17 V13.5 H9 L5 17 V13.5 H3 Z M10 6 V9 M10 11 V11.6" class="fill-none stroke-ink" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg>
+        <span class="max-sm:sr-only">{{ ui.feedback.title }}</span>
+      </button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">
     <LessonView
-      v-if="review" :key="`review ${reviews}`" v-model:show-reference="showReference" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
+      v-if="review" ref="reviewShown" :key="`review ${reviews}`" v-model:show-reference="showReference" :asking="feedbackOpen" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
       @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.scenario)"
     />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
-      v-if="started && mode === 'steps' && !flown" v-show="!review" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking" @flying="running = $event"
+      v-if="started && mode === 'steps' && !flown" v-show="!review" ref="flightShown" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking || feedbackOpen" @flying="running = $event"
       @again="start" @home="leave" @lesson="openLesson"
     />
     <LessonView
-      v-else-if="started && mode === 'lesson' && !flown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :lesson="lesson" :scenario="scenario"
+      v-else-if="started && mode === 'lesson' && !flown" ref="flightShown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :asking="feedbackOpen" :lesson="lesson" :scenario="scenario"
       @again="start" @yours="flyLesson(scenario)"
     />
     <LiveView
-      v-else-if="started" v-show="!review" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking" @flying="running = $event" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
+      v-else-if="started" v-show="!review" ref="flightShown" :key="-flight" v-model:show-reference="showReference"
+      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking || feedbackOpen" @flying="running = $event" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <AccountView v-else-if="accountOpen" :arrival="arrival" @close="closeAccount" />
@@ -226,5 +255,6 @@ useBack(() => started.value || settingsOpen.value || accountOpen.value, () => {
     </section>
   </main>
   <LeaveDialog ref="leaveDialog" v-model:open="asking" :exam="mode === 'live' && goal === 'exam' && !flown" @leave="leave" />
+  <FeedbackDialog ref="feedbackDialog" v-model:open="feedbackOpen" />
   <SourcesDialog ref="sourcesDialog" />
 </template>

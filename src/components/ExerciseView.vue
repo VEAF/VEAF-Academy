@@ -10,6 +10,7 @@ import { isAnswer, talksToFlight } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
+import { momentOf } from '../feedback'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
@@ -32,7 +33,7 @@ import { useWideScreen } from './useSize'
 import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
-/** `asking`: the app asks whether to leave this flight. */
+/** `asking`: the app asks the pilot something, over this flight. */
 const props = defineProps<{ scenario: Scenario; asking?: boolean }>()
 const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
@@ -125,6 +126,12 @@ const texts = computed(() => textsAt(s, viewRoute.value, stepIndex.value))
 /** All the steps, up to the end of the exercise if the pilot announces nothing new. */
 const wholeRoute = computed(() => whole.value.at(-1)!.session.route)
 const steps = computed(() => placesOf(s, wholeRoute.value))
+defineExpose({
+  moment() {
+    const over = view.value.phase === 'finished'
+    return momentOf(s, view.value, over ? ui.feedback.screens.report : steps.value[stepIndex.value]!.title, over)
+  },
+})
 const options = computed(() => engine.shuffled(step.value.options, seed.value + stepIndex.value))
 const mistake = computed(() => {
   const id = view.value.mistake?.optionId

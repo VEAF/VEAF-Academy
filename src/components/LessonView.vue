@@ -12,6 +12,7 @@ import { hasWeather } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
+import { momentOf } from '../feedback'
 import { format, ui } from '../ui'
 import FlightDisplay from './FlightDisplay.vue'
 import CircuitBox from './CircuitBox.vue'
@@ -34,6 +35,8 @@ const props = defineProps<{
   from?: number
   /** Seen from an exercise, when it is not the flight of the pilot: what it is. */
   example?: string
+  /** The app asks the pilot something, over the lesson: it waits. */
+  asking?: boolean
 }>()
 const emit = defineEmits<{ again: []; yours: [] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
@@ -63,7 +66,7 @@ const present = computed(() => engine.placeInFilm(film, session.value))
 const paused = ref(false)
 const speed = ref<1 | FastSpeed>(1)
 const flying = computed(() => session.value.phase === 'flying')
-const moves = computed(() => flying.value && !session.value.explaining && !paused.value)
+const moves = computed(() => flying.value && !session.value.explaining && !paused.value && !props.asking)
 let frame = 0
 let last = 0
 let owed = 0
@@ -108,7 +111,7 @@ let hearing = 0
 /** Changes when the lesson jumps to another moment: what was on air there is heard again. */
 const jumps = ref(0)
 // After a pause, the sentence is heard again from its beginning. Without the voices, the clock does not wait for this.
-watch([() => (paused.value ? undefined : session.value.onAir), jumps], async ([said]) => {
+watch([() => (paused.value || props.asking ? undefined : session.value.onAir), jumps], async ([said]) => {
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
@@ -161,6 +164,8 @@ function onKey(event: KeyboardEvent) {
 const count = computed(() => format(ui.lesson.count, { n: Math.max(session.value.reached, 1), total: lesson.pauses.length }))
 const state = computed(() => (session.value.explaining ? count.value : paused.value ? ui.pause.on : ui.lesson.flying))
 const title = computed(() => (flying.value ? `${count.value} : ${pause.value.title}` : ui.lesson.over))
+// A lesson hides nothing: its runway is known from the beginning.
+defineExpose({ moment: () => momentOf(s, session.value, title.value, true) })
 // Whoever uses the keyboard or a screen reader follows the lesson: the new explanation. On the time bar, they stay there.
 watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value}`, async () => {
   await nextTick()

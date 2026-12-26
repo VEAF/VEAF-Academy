@@ -16,6 +16,7 @@ import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
+import { momentOf } from '../feedback'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import { useChart } from './useChart'
@@ -39,7 +40,7 @@ import RadioLog from './RadioLog.vue'
 import { liveTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
-/** `asking`: the app asks whether to leave this flight. */
+/** `asking`: the app asks the pilot something, over this flight. */
 const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose'; asking?: boolean }>()
 const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
@@ -58,6 +59,12 @@ const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
 watch(() => session.value.phase === 'flying' && !broken.value, (now) => emit('flying', now), { immediate: true })
 const talkButton = ref<HTMLButtonElement>()
+defineExpose({
+  moment() {
+    const over = view.value.phase !== 'flying'
+    return momentOf(s, view.value, over ? ui.feedback.screens.report : liveTitle(s, view.value), over)
+  },
+})
 
 // --- The film: practice only -------------------------------------------------------------------
 const film = shallowRef(history.liveFilm.record([], session.value))

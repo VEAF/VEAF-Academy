@@ -32,14 +32,21 @@ const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: settings.callsig
 const chosen = () => ({ callsign: { ...settings.callsign }, aircraft: settings.aircraft })
 /** What the pilot asks for. */
 const from = useStored('start', ['parking', 'arrival'])
-const wantedField = useStored('field', ['free', 'controlled'])
-const exerciseOn = (x: Field) => exerciseFor(from.value, x === 'controlled')
+/** Two choices were saved once: the airfield, and a box for the controller. They still are, so everybody finds theirs again. */
+const savedField = useStored('field', ['free', 'controlled'])
+const manned = useStored('manned', ['off', 'on'])
+const wantedField = computed<Field>({
+  get: () => (savedField.value === 'free' && manned.value === 'on' ? 'manned' : savedField.value),
+  set: (x) => {
+    savedField.value = x === 'controlled' ? x : 'free'
+    manned.value = x === 'manned' ? 'on' : 'off'
+  },
+})
+const exerciseOn = (x: Field) => exerciseFor(from.value, x === 'controlled', x === 'manned')
 /** The choice is kept while it has no exercise: it comes back with the other beginning. */
 const field = computed<Field>({ get: () => (exerciseOn(wantedField.value) ? wantedField.value : 'free'), set: (x) => (wantedField.value = x) })
-const manned = useStored('manned', ['off', 'on'])
-const mannedId = computed(() => (field.value === 'free' ? exerciseFor(from.value, false, true) : undefined))
 const exercise = computed(() => {
-  const id = (manned.value === 'on' && mannedId.value) || exerciseOn(field.value)
+  const id = exerciseOn(field.value)
   if (!id) throw new Error(`No exercise: ${from.value}, ${field.value}`)
   return id
 })
@@ -59,7 +66,7 @@ const summaryOf = (id: string | undefined) => {
   const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen() })
   return s.interpolate(s.texts.summary)
 }
-const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), controlled: summaryOf(exerciseOn('controlled')) }))
+const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), manned: summaryOf(exerciseOn('manned')), controlled: summaryOf(exerciseOn('controlled')) }))
 /** The flight of a lesson that the pilot does in their turn, as an exercise. */
 const flown = shallowRef<Scenario>()
 /** The lesson seen again from a report, which waits behind it. */
@@ -188,8 +195,8 @@ function leave() {
           <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />
           <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">
             <FlightChoice
-              v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips" v-model:manned="manned"
-              :live="mode === 'live'" :start="from" :has-traffic="Boolean(scenario.exercise.traffic)" :may-be-manned="Boolean(mannedId)" :has-wingmen="hasWingmen"
+              v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips"
+              :live="mode === 'live'" :start="from" :has-traffic="Boolean(scenario.exercise.traffic)" :by-tower="scenario.exercise.controlled && from === 'arrival'" :has-wingmen="hasWingmen"
               :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points && !scenario.exercise.controlled)"
             />
           </div>
@@ -199,7 +206,10 @@ function leave() {
           </div>
         </template>
       </div>
-      <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
+      <!-- Always in sight on a wide window, however many choices there are. -->
+      <div class="md:sticky md:-bottom-px md:-mx-8 md:border-t md:border-line md:bg-paper md:px-8 md:py-3">
+        <button type="button" class="btn-main w-full sm:w-auto" @click="start">{{ ui.start }}</button>
+      </div>
       <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>
     </section>
   </main>

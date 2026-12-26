@@ -81,8 +81,9 @@
       "at": "call",
       "mark": "holdingPoint",
       "gist": "Vous vous arrêtez avant la ligne jaune, et vous regardez.",
-      "doing": "Vous vous arrêtez avant la ligne jaune peinte en travers du taxiway : c'est le point d'attente. Vous vérifiez que la piste et la finale sont libres, puis vous vous annoncez.",
-      "why": "Après cette ligne, vous êtes dans la zone de la piste. Personne ne la surveille pour vous.",
+      "doing": "Vous vous arrêtez avant la ligne jaune peinte en travers du taxiway. Si un avion est en base ou en finale, vous attendez qu'il soit passé devant vous, puis vous vous annoncez.",
+      "why": "Après cette ligne, vous êtes dans la zone de la piste, et personne ne la surveille pour vous. Pour décoller, il faut encore que l'avion devant ait quitté la piste.",
+      "note": "Vous pouvez dire que vous attendez : « j'ai visuel sur un appareil en base, je maintiens point d'attente {runway} ». Les autres savent alors que vous les avez vus, et que vous n'entrez pas sur la piste.",
       "drawing": "holdingPoint",
       "landmark": {
         "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « {runways} ». À côté, un panneau noir et jaune donne la lettre du point.",
@@ -106,7 +107,7 @@
       "doing": "Vous annoncez votre décollage. Puis vous mettez plein gaz, et vous tirez sur le manche à {rotate} kt.",
       "why": "Les autres savent ainsi que la piste est occupée.",
       "builds": [
-        { "name": "Un appel", "parts": ["qui j'appelle", "qui je suis", "ma situation", "mes intentions"], "example": "{station}, {callsign}, au parking, pour couper et quitter." },
+        { "name": "Un appel", "parts": ["qui j'appelle", "qui je suis", "ma situation", "mes intentions"], "example": "{station}, {callsign}, au parking, je quitte la fréquence." },
         { "name": "Une réponse à la tour", "parts": ["ce que je répète", "qui je suis"], "example": "Piste {runway}, j'atterris, {callsign}." }
       ],
       "ref": {
@@ -222,6 +223,19 @@
       "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Roulage dans le même message : usage donné par la VEAF."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "parked",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous êtes arrêté, et vous dites que vous quittez la fréquence.",
+      "doing": "Vous dites que vous êtes au parking, que vous coupez, et que vous quittez la fréquence.",
+      "why": "Les autres savent ainsi que vous ne bougez plus, et que vous ne les entendez plus.",
+      "note": "Sans contrôleur, vous ne demandez rien. « Pour couper et quitter » est une demande : elle se fait à la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message donné par la VEAF, sans document publié."
       }
     }
   ]

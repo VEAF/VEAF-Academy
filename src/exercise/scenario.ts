@@ -385,6 +385,8 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
     elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: words(x.or) }) })),
     ...(line.orders && { orders: line.orders.map(say) }),
     ...(line.also && { also: line.also.map(say) }),
+    ...(line.waiting && { waiting: { ...line.waiting, elements: line.waiting.elements.map(words), traps: line.waiting.traps.map(words) } }),
+    ...(line.otherWay && { otherWay: { ...line.otherWay, elements: line.otherWay.elements.map(words) } }),
     wrong: line.wrong.map(words),
     traps: line.traps.map(words),
     ...(line.extra && { extra: line.extra.map(words) }),
@@ -448,7 +450,8 @@ export function buildScenario(
   const otherName = must(ends.find((e) => e !== used), `other end of runway ${runwayName}`).name
   const runway = used.axis
 
-  const chart = approachChart(field, placeOn(field), ends)
+  const wingmen = wingmenOf(exercise, plane).find((x) => x === flight.wingmen) ?? 0
+  const chart = approachChart(field, placeOn(field), ends, flight.start === 'arrival' && wingmen > 0)
   const gate = way && must(chart?.points.find((x) => x.name === way.point), `${way.point} on the chart of ${field.id}`)
   const usualSide = must(field.circuits[runwayName], `circuit of runway ${runwayName}`).value.side
   // Nobody crosses the runway to join the circuit: from the other side, the tower gives the circuit of that side.
@@ -472,7 +475,6 @@ export function buildScenario(
   const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
-  const wingmen = wingmenOf(exercise, plane).find((x) => x === flight.wingmen) ?? 0
   const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
@@ -633,6 +635,7 @@ export const theirsOf = (s: Scenario): Scenario => s.theirs ?? s
 export interface Wishes {
   start: Flight['start']
   from: Direction | 'any'
+  /** With a tower, nobody is drawn: it makes the pilot wait for somebody, or not. */
   traffic: 'any' | 'none' | 'some'
   /** The others may make mistakes. */
   slips?: boolean
@@ -705,9 +708,12 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
   if (byTower) {
     const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
     const drawn = { gate: pick(byTower.gates).point, from: pick(directions), waits: random() < byTower.wait.share }
+    if (wishes.traffic === 'none') drawn.waits = false
+    // Four aircraft always come for a break. The others may not: the tower makes them wait before the zone, or they would see nobody.
+    if (wishes.traffic === 'some') drawn.waits = !byTower.taken || wishes.wingmen !== 3 || random() < 0.5
     const from = wishes.from === 'any' ? drawn.from : wishes.from
     // Drawn for a flight only: the others stay as they were.
-    const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits) && random() < byTower.taken!.share
+    const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits && wishes.traffic !== 'none') && (wishes.traffic === 'some' || random() < byTower.taken!.share)
     return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...(wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }) })
   }
   if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })

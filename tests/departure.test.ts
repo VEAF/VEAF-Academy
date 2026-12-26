@@ -5,7 +5,7 @@ import { compose, labels, lineNow, lineOver, readyToTalk, rightMessage, sentence
 import { cardNow, cardOfStep } from '../src/exercise/lesson'
 import { callsignOf, everyFlight, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
-import { blocker } from '../src/exercise/spacing'
+import { blocker, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { legNow } from '../src/exercise/turn'
 import { everyWingCall, isGathered, wingCallsign, type Wingman } from '../src/exercise/wingmen'
@@ -86,7 +86,7 @@ describe('a flight that takes off', () => {
       `Kobuleti, Archer, aligné ${runway}, on décolle.`,
       `${last}, airborne.`,
       `Kobuleti, Archer, airborne, on rappelle ${points ? `au point de sortie ${point}` : `en sortie de zone ${by}`}.`,
-      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, sortie de zone` : `sortie de zone ${by}`}, on quitte la fréquence.`,
+      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, on quitte la zone et la fréquence` : `on quitte la zone ${by}, on quitte la fréquence`}.`,
     ])
   })
 
@@ -237,8 +237,10 @@ describe('a flight that takes off, and the others', () => {
         known = x.detours.length
         if (!all(x).some((a) => onRunway(s, a))) return
         for (const o of othersAt(s, x.flight.t, x.detours)) {
-          expect(onRunway(s, o.flight)).toBe(false)
-          for (const a of all(x)) if (onRunway(s, a)) expect(apart(a, o.flight)).toBeGreaterThan(1500)
+          // They line up behind an aircraft that has passed, and nobody rolls while it is on the runway.
+          const passed = hasPassed(s, o.flight) && all(x).every((a) => inCircuit(s, a).along < inCircuit(s, o.flight).along)
+          if (!passed || all(x).some((a) => a.speedKt > 40)) expect(onRunway(s, o.flight)).toBe(false)
+          for (const a of all(x)) if (onRunway(s, a)) expect(apart(a, o.flight)).toBeGreaterThan(passed ? 500 : 1500)
         }
       })
       expect(end.faults).toEqual([])

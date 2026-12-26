@@ -96,9 +96,9 @@
       "gist": "Au-dessus du seuil, vous virez serré.",
       "doing": "Au-dessus du seuil, vous virez serré à {side}, en palier, et vous réduisez les gaz.",
       "why": "À partir d'ici, chacun parle pour lui. « {self} » désigne votre avion seul.",
-      "note": "Si la place n'est pas libre, vous ne virez pas. Vous annoncez « circuit blanc », et vous revenez à l'initial.",
+      "note": "Place occupée ? Annoncez « {station}, {callsign}, circuit blanc, piste {runway}, {initial} ft » : un tour sans break, au-dessus du circuit. L'altitude est facultative. La patrouille groupée suit le vent traversier, tout le vent arrière, puis revient à l'initial.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF. « Circuit blanc » : règle de l'exercice, à valider."
+        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF. « Circuit blanc » : deux documents de simulation de la 3rd Wing pour la manœuvre, la VEAF pour la phrase et le trajet."
       }
     },
     {
@@ -154,9 +154,9 @@
       "step": "lead-out",
       "at": "call",
       "mark": "lastExit",
-      "gist": "Vous êtes sorti, mais pas encore vos ailiers.",
-      "doing": "Vous êtes sorti de la piste, et vous le dites. Chaque ailier fera pareil.",
-      "why": "Vous ne dites pas encore « piste dégagée » : vos ailiers sont en finale ou sur la piste.",
+      "gist": "Vous le dites à vos ailiers, pas aux autres avions.",
+      "doing": "Vous sortez à la dernière bretelle, et vous dites « Leader, sorti » sur la fréquence de la patrouille. Chaque ailier fera pareil, avec son numéro.",
+      "why": "La piste n'est pas libre : vos ailiers y sont encore. Les autres avions ne doivent pas le croire.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrases données par la VEAF."
       }
@@ -179,7 +179,7 @@
       "at": "call",
       "mark": "runway",
       "gist": "Toute la patrouille est sortie : la piste est libre.",
-      "doing": "Le dernier ailier est sorti. Vous parlez de nouveau pour toute la patrouille.",
+      "doing": "Le dernier ailier a dit « sorti ». Vous parlez de nouveau pour tous, sur la fréquence du terrain.",
       "why": "Après ce message, les autres peuvent utiliser la piste. Il ne faut donc pas le dire plus tôt.",
       "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
       "ref": {
@@ -197,6 +197,19 @@
       "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Roulage ensemble : demande de la VEAF. Roulage dans le même message : usage donné par la VEAF."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "parked",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Tout le monde est arrêté, et vous dites que vous quittez la fréquence.",
+      "doing": "Vous attendez que toute la patrouille soit arrêtée. Puis vous l'annoncez une fois, pour tous.",
+      "why": "Les autres savent ainsi que vous ne bougez plus, et que vous ne les entendez plus.",
+      "note": "Sans contrôleur, vous ne demandez rien. « Pour couper et quitter » est une demande : elle se fait à la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message donné par la VEAF, sans document publié."
       }
     }
   ]

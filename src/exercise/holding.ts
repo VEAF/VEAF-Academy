@@ -1,5 +1,5 @@
 import type { FlightState } from '../sim/flight'
-import { whyOutside, type LiveSession } from './live'
+import { toldToWait, type LiveSession } from './live'
 import { flyOn } from './reference'
 import { callsignOf, inCircuit, planeNames, type Scenario } from './scenario'
 import { startSession } from './session'
@@ -27,13 +27,13 @@ const OUT_M = 60
 
 /**
  * The aircraft that the pilot waits for out of the zone: when the tower tells them to, it ends its downwind leg. It only shows
- * the reason: it says nothing, and nothing depends on it. Nothing: it has left the runway, or the pilot may go in.
+ * the reason: it says nothing, and nothing depends on it. It stays there after the clearance, until it has left the runway.
  */
 export function aircraftInCircuit(s: Scenario, session: LiveSession): OtherNow | undefined {
-  const outside = whyOutside(s, session)
-  if (outside?.why !== 'tower') return undefined
+  const told = toldToWait(s, session)
+  if (!told) return undefined
   const lap = endOfLap(s)
-  const at = Math.max(session.flight.t - outside.sinceT, 0)
+  const at = Math.max(session.flight.t - told.sinceT, 0)
   const flight = at < lap.length - 1 ? between(lap, at) : undefined
   const callsign = callsignOf({ name: planeNames.find((x) => x.short !== s.callsign.short)!.short }).short
   return flight && { callsign, flight: { ...flight, t: session.flight.t }, laps: true }

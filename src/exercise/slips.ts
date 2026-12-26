@@ -12,7 +12,7 @@ import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { startOrders } from './orders'
 import { inCircuit, planeNames, theirsOf, type Scenario } from './scenario'
-import { busy, giveWay } from './spacing'
+import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
 import type { Route } from './route'
@@ -254,6 +254,7 @@ export const visitorCalls = {
   straightIn: (s: Scenario, callsign: string) => callOf(s, callsign, (x) => x.do === 'leg' && x.leg === 'final', 'touch'),
   taxi: (s: Scenario, callsign: string) => callOf(s, callsign, (x) => x.do === 'taxi' && x.to === 'holdingPoint'),
   lineUp: (s: Scenario, callsign: string) => callOf(s, callsign, (x) => x.do === 'lineUp'),
+  takeOff: (s: Scenario, callsign: string) => callOf(s, callsign, (x) => x.do === 'takeoff'),
 }
 
 /** What the others say once they know. */
@@ -328,12 +329,19 @@ export function moveOthers<T extends OthersState & { orders: Orders; wing: reado
   // Early enough to be at the holding point before the pilot lands: they never meet on the taxiway.
   const comes = knows && m !== undefined && m > TIME_TO_TAXI_M
   if (!last) return comes ? go(callsign, 'taxi', visitorCalls.taxi(s, callsign)) : state
+  // Lined up: takes off by the rule of the pilot too.
+  if (last.path === 'lineUp') {
+    const it = othersAt(s, t, state.detours).find((x) => x.callsign === callsign)
+    const ready = it && it.flight.speedKt < 0.5 && onRunway(s, it.flight)
+    const free = [flight, ...state.wing.map((x) => x.flight)].every((x) => !keepsOnGround(s, x)) && !blocker(s, 'climbOut', flight, state.orders, state.detours, callsign)
+    return ready && free ? go(callsign, 'depart', visitorCalls.takeOff(s, callsign)) : state
+  }
   // Kept at the holding point by the pilot: goes by the rule that the pilot follows there, and gives way to them too.
   if (last.path !== 'taxi' || !state.slips.some((x) => x.callsign === callsign)) return state
   const leg = legNow(s, flight)
-  const pilotAway = flight.onGround ? reached(s, flight, startOrders(s), 'vacated') : leg !== 'base' && leg !== 'final'
-  const free = pilotAway && !(['runway', 'climbOut'] as const).some((zone) => busy(s, zone, flight, state.orders, state.detours))
-  return free ? go(callsign, 'depart', visitorCalls.lineUp(s, callsign)) : state
+  const passed = hasPassed(s, flight) || (flight.onGround ? reached(s, flight, startOrders(s), 'vacated') : leg !== 'base' && leg !== 'final')
+  const pilotAway = passed && !(state.wing.length && holdsRunway(s, flight, state.orders, state.wing, state.route))
+  return pilotAway && !busy(s, 'runway', flight, state.orders, state.detours) ? go(callsign, 'lineUp', visitorCalls.lineUp(s, callsign)) : state
 }
 
 /** What the others said that was wrong, what became of it, and the answers that nobody needed. */

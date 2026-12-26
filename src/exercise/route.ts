@@ -58,19 +58,32 @@ const TAXIING_KT = 40
 /** Above the airfield, in feet: it has taken off. */
 const FLOWN_FT = 50
 
+/** What was said on the frequency. `passed`: false for a message of the pilot that was wrong or too early. `line`: -1 for an answer to another aircraft. */
+type Heard = readonly { who: string; text: string; passed?: boolean; line?: number }[]
+
+/** The tower has given the runway in use, or the pilot has said the right one in a message of their own. */
+function runwaySaid(s: Scenario, log: Heard): boolean {
+  if (s.exercise.controlled) return weatherLines(s).length > 0 && hasWeather(s, log)
+  const named = new RegExp(`\\b${s.runway}\\b`)
+  return log.some((x) => x.who === 'pilot' && x.passed !== false && x.line !== -1 && named.test(x.text))
+}
+
 /** Would the circuit tell the runway in use to a pilot who has to find it? Before the take-off too: the weather gives it, for the pilot to read. */
-export function circuitGivesRunway(s: Scenario, { route, flight, trail }: { route: Route; flight: FlightState; trail: readonly { altitudeFt: number }[] }): boolean {
+export function circuitGivesRunway(s: Scenario, { route, flight, trail, log }: { route: Route; flight: FlightState; trail: readonly { altitudeFt: number }[]; log: Heard }): boolean {
+  if (runwaySaid(s, log)) return false
   if (!knowsRunway(s, route)) return true
   if (!s.exercise.ground || !flight.onGround || flight.speedKt >= TAXIING_KT) return false
   return !trail.some((x) => x.altitudeFt > s.world.elevationFt + FLOWN_FT)
 }
+
+const weatherLines = (s: Scenario) => Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather))
 
 /**
  * Has the tower given the weather? `log`: what was said so far. An exercise where the tower never gives it hides
  * nothing: the wind is on the chart, or the pilot reads the weather in a message.
  */
 export function hasWeather(s: Scenario, log: readonly { who: string; text: string }[]): boolean {
-  const lines = Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather))
+  const lines = weatherLines(s)
   return !lines.length || lines.some((line) => 'text' in line && log.some((x) => x.who === 'tower' && x.text === s.interpolate(line.text)))
 }
 

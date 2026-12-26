@@ -53,7 +53,8 @@ const ON_LINE_M = 5
 
 /**
  * The circuit, for the map, as on a chart: the straight legs that the aircraft flies, extended until they meet, with corners a
- * little round. It is a picture: no aircraft follows it, and the wind moves them away from it.
+ * little round. It is a picture: only the way back to the initial point is made
+ * from its corners. The other aircraft fly their own circuit, and the wind moves them away from it.
  */
 export function circuitOutline(corners: Point[]): Point[] {
   return corners.flatMap((corner, i) => {

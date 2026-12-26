@@ -134,9 +134,12 @@ it('has every announcement of both runways, written for the voice', () => {
   }
   expect(spoken).toContain('Un A dix au parking, bonjour.')
   expect(spoken).toContain('Vent arrière vingt-cinq, pour un toucher.')
-  // The use of this airfield only: elsewhere, digit by digit.
-  expect(spoken.filter((text) => /deux cinq/i.test(text))).toEqual([])
-  expect(soundOf(loadScenario('tour-de-piste'), { who: 'pilot', text: 'Piste 25.' })).toMatchObject({ spoken: 'Piste deux cinq.' })
+  // With a tower too.
+  for (const id of ['auto-information', 'tour-de-piste', 'tour-kobuleti']) {
+    const all = everyRunway(id).flatMap(allSpokenLines).map((line) => line.spoken)
+    expect(all.filter((text) => /deux cinq(?! zéro degrés)/i.test(text))).toEqual([])
+    expect(all.filter((text) => /piste vingt-cinq/i.test(text))).not.toHaveLength(0)
+  }
   expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
 })
 

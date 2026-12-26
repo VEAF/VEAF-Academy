@@ -97,6 +97,7 @@ describe('waiting out of the zone', () => {
     for (const exercise of ['tour-de-piste', 'tour-kobuleti']) for (const wingmen of [undefined, 1] as const) {
       const s = arrival('a10c', exercise, '07', { from: 'north', waits: true, ...(wingmen && { wingmen }) })
       let seen = 0
+      let told: number | undefined
       const x = flyIn(s, 0, 3, (now) => {
         const why = whyOutside(s, now)?.why
         expect(why).not.toBe('clearance')
@@ -105,11 +106,18 @@ describe('waiting out of the zone', () => {
           seen++
           expect(other.callsign).not.toBe(s.callsign.short)
           expect(inside(s.zone!.corners, other.flight)).toBe(true)
-        } else expect(other).toBeUndefined()
+          told ??= now.flight.t
+        }
+        // It stays there until the end of its flight, and never comes close to the flight that goes in.
+        if (told !== undefined && now.flight.t < told + 240) {
+          expect(other, `${exercise}, ${now.flight.t}`).toBeDefined()
+          for (const { x: px, y, altitudeFt } of [now.flight, ...now.wing.map((w) => w.flight)]) {
+            expect(Math.hypot(px - other!.flight.x, y - other!.flight.y) > 900 || Math.abs(altitudeFt - other!.flight.altitudeFt) >= 400).toBe(true)
+          }
+        }
       })
       expect(seen).toBeGreaterThan(200)
       expect(stepOf(s, x)).toBe('abeam')
-      expect(aircraftInCircuit(s, x)).toBeUndefined()
     }
   })
 })

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { useCircuit } from '../src/components/useCircuit'
 import { circuitCorners, circuitOutline, flyPerfectly, neutralCorners } from '../src/exercise/reference'
+import { lineNow, lineOver, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
 import { circuitGivesRunway, knowsRunway } from '../src/exercise/route'
 import { inCircuit, loadScenario } from '../src/exercise/scenario'
 import { ui } from '../src/ui'
@@ -83,6 +84,29 @@ describe('the neutral circuit', () => {
 })
 
 describe('the circuit gives the runway in use', () => {
+  it('until the pilot has said the right one, step by step and in real time', () => {
+    const s = loadScenario('auto-information')
+    flyPerfectly(s, (x) => expect(circuitGivesRunway(s, x)).toBe(!x.log.some((l) => l.who === 'pilot' && l.text.includes(s.runway))))
+    let x = startLive(s)
+    const say = (text?: string) => {
+      const line = lineNow(s, x)
+      const right = rightMessage(s, line)
+      x = lineOver(s, speak(s, x, x.lineIndex, text ? { text, problems: { whys: ['no'], missing: [], order: false } } : right))
+    }
+    const wait = () => { while (x.openSinceT === undefined || x.onAir) x = x.onAir ? lineOver(s, x) : tickLive(s, x) }
+    wait(); say(); wait()
+    expect(circuitGivesRunway(s, x)).toBe(true)
+    // Refused: it tells nothing, though the right runway is in it.
+    say(`Kobuleti, Archer, demande roulage pour la ${s.runway}.`)
+    expect(x.log.at(-1)).toMatchObject({ who: 'pilot', passed: false })
+    expect(circuitGivesRunway(s, x)).toBe(true)
+    const before = x
+    say()
+    expect(x.flight.onGround).toBe(true)
+    expect(circuitGivesRunway(s, x)).toBe(false)
+    // Back to an earlier moment: what was said then.
+    expect(circuitGivesRunway(s, before)).toBe(true)
+  })
   it('before the take-off only, when the pilot leaves the parking', () => {
     const s = loadScenario('auto-information')
     const seen: boolean[] = []

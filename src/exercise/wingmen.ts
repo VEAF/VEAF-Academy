@@ -92,8 +92,8 @@ export function wingCall(s: Scenario, what: (typeof calls)[number], n: number): 
     return {
       callsign, text: s.fill(s.texts.wingmen![what].value, { callsign, number: String(n) }),
       ...(what === 'lastTurn' && lateTurn && { onceTurned: { n, text: s.fill(lateTurn.value, { callsign }) } }),
-      // A tower only hears that the runway is free: the leader says it, for all.
-      ...(what === 'clear' && s.exercise.controlled && { flight: true }),
+      // The others, and the tower, only hear that the runway is free: the leader says it, for all.
+      ...(what === 'clear' && { flight: true }),
     }
   }
   if (!s.exercise.controlled) {

@@ -3,21 +3,48 @@ import { createSSRApp, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import AircraftChoice from '../src/components/AircraftChoice.vue'
 import FlightChoice from '../src/components/FlightChoice.vue'
+import PlaceChoice from '../src/components/PlaceChoice.vue'
 import { useStored } from '../src/components/useStored'
 import { exercises } from '../src/data'
+import { exerciseFor, loadScenario } from '../src/exercise/scenario'
 import { readSettings, savedSlips, writeSettings } from '../src/settings/settings'
 import { ui } from '../src/ui'
 
-const home = (props: { live?: boolean; traffic?: string; hasTraffic?: boolean }) =>
-  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, hasTraffic: true, manned: 'off', mayBeManned: false, ...props }))
+const home = (props: { live?: boolean; traffic?: string; hasTraffic?: boolean; hasPoints?: boolean; byTower?: boolean; wingmen?: string }) =>
+  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, hasTraffic: true, byTower: false, ...props }))
 
 it('offers the mistakes of the others only where they change something', async () => {
   expect(await home({})).toContain(ui.flight.slips)
   expect(await home({ traffic: 'some' })).toContain(ui.flight.slips)
   expect(await home({ traffic: 'none' })).not.toContain(ui.flight.slips)
   expect(await home({ live: false })).not.toContain(ui.flight.slips)
-  // With a tower, the pilot is alone.
+  // With a tower, the others only make the pilot wait.
   expect(await home({ hasTraffic: false })).not.toContain(ui.flight.slips)
+})
+
+it('asks who else is there with a controller too, and says what it changes', async () => {
+  const text = async (props: Parameters<typeof home>[0]) => (await home({ hasTraffic: false, hasPoints: false, byTower: true, ...props })).replaceAll('&#39;', "'")
+  for (const traffic of ['any', 'some', 'none'] as const) {
+    for (const wingmen of ['0', '1', '3']) {
+      const page = await text({ traffic, wingmen })
+      expect(page).toContain(ui.flight.traffic)
+      expect(page).toContain(ui.flight.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic])
+      expect(page).not.toContain(ui.flight.slips)
+      expect(page).not.toContain(ui.flight.points)
+    }
+  }
+  expect(await home({})).not.toContain(ui.flight.byTower.alone.any)
+})
+
+it('has three airfields, and one of them only for an arrival', async () => {
+  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c' } }))).replaceAll('&#39;', "'")
+  for (const x of Object.values(ui.flight.fields)) expect(page).toContain(x)
+  expect(page).toContain(ui.flight.arrivalOnly)
+  expect(page.match(/disabled/g)).toHaveLength(1)
+  expect([exerciseFor('parking', false, true), exerciseFor('arrival', false, true)]).toEqual([undefined, 'tour-kobuleti'])
+  // The exercise has the name of the choice.
+  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste'] as const).map((id) => loadScenario(id).texts.title)
+  expect(titles).toEqual(Object.values(ui.flight.fields))
 })
 
 afterEach(() => vi.unstubAllGlobals())

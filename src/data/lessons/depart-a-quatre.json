@@ -91,11 +91,12 @@
       "at": "call",
       "mark": "holdingPoint",
       "gist": "Vous regardez la piste et la finale, puis vous parlez pour tous.",
-      "doing": "Vous vous arrêtez avant la ligne jaune, et vos ailiers attendent derrière vous. Si la piste et la finale sont libres, vous annoncez l'alignement.",
+      "doing": "Vous vous arrêtez avant la ligne jaune, et vos ailiers attendent derrière vous. Si un avion est en base ou en finale, vous attendez qu'il soit passé, puis vous annoncez l'alignement.",
       "why": "« On s'aligne » vaut pour toute la patrouille. Les autres savent que la piste est prise.",
+      "note": "Vous pouvez dire que vous attendez : « on a visuel sur un appareil en base, on maintient point d'attente {runway} ». Les autres savent alors que vous les avez vus, et que vous n'entrez pas sur la piste.",
       "withWingmen": {
         "1": {
-          "doing": "Vous vous arrêtez avant la ligne jaune, et votre ailier attend derrière vous. Si la piste et la finale sont libres, vous annoncez l'alignement."
+          "doing": "Vous vous arrêtez avant la ligne jaune, et votre ailier attend derrière vous. Si un avion est en base ou en finale, vous attendez qu'il soit passé, puis vous annoncez l'alignement."
         }
       },
       "ref": {

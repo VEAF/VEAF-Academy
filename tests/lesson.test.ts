@@ -150,12 +150,14 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     }
   })
   it('says each message at its place, not in the seconds before, and in full', () => {
+    // On their own frequency, nobody waits for the end of a message.
+    const onFlight = (step: string) => s.texts.steps[step]!.radio?.some((x) => x.who === 'pilot' && x.flight)
     const talks = film.filter(({ session: x }, i) => x.onAir?.who === 'pilot' && x.onAir !== film[i - 1]?.session.onAir)
-    expect(talks.length).toBeGreaterThanOrEqual(lesson.pauses.filter((x) => x.at === 'call' && x.step !== 'lead-run-up').length)
+    expect(talks.length).toBeGreaterThanOrEqual(lesson.pauses.filter((x) => x.at === 'call' && !onFlight(x.step)).length)
     for (const { session: x } of talks) {
       const { opens } = script(s, wholeRouteOf(s, x))[x.onAir!.line]!
       if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
-      expect(opens ?? '').not.toMatch(/^near(?!Point)/)
+      expect(opens ?? '').not.toMatch(/^near(?!Point|ExitPoint)/)
       expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi, )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
     }
   })
@@ -501,7 +503,7 @@ describe('a lesson in the flight of the pilot', () => {
       const out = cardsOf(lessons['depart-tour']!, s, film).find((x) => x.pause.title === 'Au point de sortie')!
       expect(out.said!.text).toContain(s.gate!.said)
       expect(markedAt(s, circuitCorners(s), out.pause, out.session)).toEqual([s.gate])
-      expect(Math.hypot(out.session.flight.x - s.gate!.x, out.session.flight.y - s.gate!.y)).toBeLessThan(1.5 * NM)
+      expect(Math.hypot(out.session.flight.x - s.gate!.x, out.session.flight.y - s.gate!.y)).toBeLessThan(2.3 * NM)
       expect(s.gate!.name).toBe(gate)
     }
   })

@@ -16,8 +16,8 @@
     "legend": "Quelle leçon ?",
     "listHint": "Vous débutez ? Suivez l'ordre de la liste : chaque leçon s'appuie sur les précédentes.",
     "groups": {
-      "alone": "D'abord seul, sans contrôleur",
-      "tower": "Ensuite avec la tour",
+      "alone": "D'abord seul : Kobuleti, sans contrôleur",
+      "tower": "Ensuite : Kutaisi, avec la tour",
       "flight": "Enfin en patrouille"
     },
     "first": "Commencez par ici",
@@ -82,8 +82,8 @@
       "arrivalHint": "Vous êtes en l'air, loin du terrain. Sans tour, vous choisissez comment rejoindre le circuit. Avec une tour, elle vous le dit."
     },
     "field": "Terrain",
-    "fields": { "free": "Non contrôlé", "controlled": "Contrôlé" },
-    "soon": "Bientôt.",
+    "fields": { "free": "Kobuleti, sans contrôleur", "manned": "Kobuleti, avec un contrôleur", "controlled": "Kutaisi, avec la tour" },
+    "arrivalOnly": "En arrivée seulement : ce contrôleur répond à votre première annonce en vol.",
     "from": "Vous arrivez",
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",
@@ -91,15 +91,25 @@
     "wingmen": "Vos ailiers",
     "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
-    "manned": "Un contrôleur est en service",
-    "mannedHint": "Kobuleti n'est pas toujours contrôlé. Ici, un contrôleur vous répond, et vous attendez ses autorisations, seul ou en patrouille.",
     "departureHint": "Vous êtes le leader, et vous parlez pour la patrouille. Avec des ailiers, l'exercice est un départ : il finit hors de la zone, une fois tout le monde rassemblé.",
     "slips": "Erreurs des autres avions",
     "slipsHint": "De temps en temps, l'un d'eux se trompe à la radio ou vous gêne. À vous de l'entendre et de lui répondre.",
     "takeoff": "Décollage à deux",
     "takeoffs": { "apart": "L'un après l'autre, à 5 secondes d'écart", "together": "En même temps" },
     "traffic": "Autres avions",
-    "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" }
+    "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" },
+    "byTower": {
+      "alone": {
+        "any": "La tour vous fait parfois attendre un autre avion.",
+        "some": "À chaque vol, la tour vous fait attendre un autre avion.",
+        "none": "La tour ne vous fait jamais attendre."
+      },
+      "flight": {
+        "any": "La tour vous fait parfois attendre un autre avion, ou faire un circuit blanc.",
+        "some": "À chaque vol, la tour vous fait attendre un autre avion, ou faire un circuit blanc.",
+        "none": "La tour ne vous fait jamais attendre, ni faire un circuit blanc."
+      }
+    }
   },
   "goals": {
     "legend": "Pour vous entraîner, ou pour vous tester ?",
@@ -154,6 +164,10 @@
     "clearance": "Vous n'êtes pas encore autorisé à entrer : l'avion attend devant la zone.",
     "tower": "La tour vous fait attendre devant la zone : un autre avion est dans le circuit."
   },
+  "around": {
+    "flight": "La place est prise par {other}, {where} : la patrouille fait un circuit blanc.",
+    "alone": "La place est prise par {other}, {where} : votre avion fait un circuit blanc."
+  },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",
   "nothingLeft": "Vous avez passé tous vos messages.",
@@ -180,7 +194,9 @@
     "said": "Vous avez dit : « {text} »",
     "expected": "Il fallait dire : « {text} »",
     "expectedThen": "Au bon moment, dites : « {text} »",
+    "expectedAround": "Faites un circuit blanc, et dites : « {text} »",
     "expectedLater": "Attendez que la place soit libre, puis dites : « {text} »",
+    "mayWait": "Vous pouvez dire que vous attendez : « {text} »",
     "retry": "Recommencer ce message",
     "goOn": "Continuer le vol"
   },
@@ -191,6 +207,7 @@
     "skipped": "Sauté",
     "unsaid": "Pas passé",
     "unsaidWhy": "L'échange n'est pas allé jusque-là.",
+    "waited": "Un plus : vous avez dit que vous attendiez. « {text} »",
     "replies": "Réponses aux autres avions",
     "reply": "Réponse à {callsign}",
     "needless": "Message à un autre avion"
@@ -338,7 +355,7 @@
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
   "circuitHidden": "Circuit masqué : c'est la tour qui donne la piste et le côté.",
-  "circuitNeutral": "Les noms des branches apparaîtront quand vous aurez trouvé la piste en service, ou au décollage.",
+  "circuitNeutral": "Les noms des branches apparaîtront quand vous aurez trouvé la piste en service, ou quand vous l'annoncerez à la radio.",
   "left": { "text": "Vous avez quitté la zone. Vous pouvez en rester là, ou revenir vous poser.", "end": "Terminer", "back": "Revenir au terrain" },
   "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },
   "vac": {
@@ -346,6 +363,7 @@
     "from": "Carte VAC de {airfield} (DCS) : zone jusqu'à {ceiling} ft MSL, arrivées et départs {transit} ft MSL au plus.",
     "showPoints": "Zone et points",
     "pointsFrom": "Zone et points de l'AIP, {airfield} : zone jusqu'à {ceiling} ft MSL, arrivées et départs {transit} ft MSL au plus.",
+    "initials": "Points initiaux placés par la VEAF.",
     "entry": "entrée piste {runways}",
     "summit": "{ft} ft"
   },

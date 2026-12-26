@@ -24,6 +24,8 @@ const right = computed(() => [...all.value, ...replies.value].filter((x) => x.ou
 const words = ({ id, line }: Result) =>
   props.session.log.find((x) => x.line === line && x.who === 'pilot' && x.passed)?.text ??
   rightWords(s, lineOf(s, id), rightMessages(s, unplaced(lineOf(s, id))))
+/** Never due, so it does not count: the pilot told the others that they waited. */
+const waited = ({ line }: Result) => props.session.log.filter((x) => x.waitsFor && x.line === line)
 </script>
 
 <template>
@@ -38,6 +40,7 @@ const words = ({ id, line }: Result) =>
         « {{ words(r) }} »
         <span v-if="r.outcome === 'unsaid'" class="block text-ink-soft">{{ ui.report.unsaidWhy }}</span>
       </p>
+      <p v-for="x in waited(r)" :key="x.t" class="mt-1 text-sm text-good">{{ format(ui.report.waited, { text: x.text }) }}</p>
       <FaultNote v-for="(f, i) in r.faults" :key="i" :scenario="s" :fault="f" answer class="mt-2 text-sm">
         <!-- Nowhere to go back to, for a part of the flight that the pilot did again otherwise. -->
         <div class="flex flex-wrap gap-x-4">

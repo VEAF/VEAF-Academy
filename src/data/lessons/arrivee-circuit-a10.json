@@ -186,6 +186,19 @@
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Roulage dans le même message : usage donné par la VEAF."
       }
+    },
+    {
+      "title": "Au parking",
+      "step": "parked",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous êtes arrêté, et vous dites que vous quittez la fréquence.",
+      "doing": "Vous dites que vous êtes au parking, que vous coupez, et que vous quittez la fréquence.",
+      "why": "Les autres savent ainsi que vous ne bougez plus, et que vous ne les entendez plus.",
+      "note": "Sans contrôleur, vous ne demandez rien. « Pour couper et quitter » est une demande : elle se fait à la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message donné par la VEAF, sans document publié."
+      }
     }
   ]
 }

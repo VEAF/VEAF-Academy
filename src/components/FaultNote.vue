@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { lineOf, rightMessages, type Fault } from '../exercise/live'
+import { lineOf, rightMessages, shownText, type Fault } from '../exercise/live'
 import { closestIsBest, lineAt } from '../exercise/direction'
 import { isTurningTo } from '../exercise/events'
 import { busyWhy } from '../exercise/spacing'
+import { mayWait, waitSentence } from '../exercise/waiting'
 import { needlessWhy, rightReply, whySlip } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
@@ -16,8 +17,25 @@ const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }
 const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight, props.fault.message?.text, props.fault.message?.begun))
 /** How to choose, when nothing gives the runway in use. */
 const advice = computed(() => (line.value && closestIsBest(props.scenario, line.value) ? props.scenario.texts.noRunway?.value : undefined))
+/** A flight does not wait along the runway: it goes around, and says so. */
+const around = computed(() => {
+  const { kind, id } = props.fault
+  const { exercise, texts, wingmen } = props.scenario
+  const next = kind === 'busy' && id && wingmen ? exercise.steps[id.step]!.givesUp?.next : undefined
+  const said = next && texts.steps[next]?.radio?.[0]
+  return said && said.who === 'pilot' ? said : undefined
+})
+/** The pilot could have told the others that they wait. */
+const waits = computed(() => {
+  const { kind, blocker, message } = props.fault
+  if (!blocker || !line.value || !(kind === 'busy' || message?.waits) || !mayWait(props.scenario, line.value)) return undefined
+  const { text } = waitSentence(props.scenario, line.value, blocker.where)
+  return shownText(props.scenario, line.value, text)
+})
 const expected = computed(() => {
   const { slip, turn, flight, message } = props.fault
+  if (waits.value && message?.waits) return waits.value
+  if (around.value) return rightWords(props.scenario, around.value, rightMessages(props.scenario, around.value))
   if (line.value) return rightWords(props.scenario, line.value, rightMessages(props.scenario, line.value, turn), message)
   return slip && rightReply(props.scenario, slip, flight).text
 })
@@ -25,6 +43,7 @@ const expectedAs = computed(() => {
   const { kind, id } = props.fault
   // The words were right, or may have been: only the moment was wrong.
   if (kind === 'early' || kind === 'over') return ui.faults.expectedThen
+  if (around.value) return ui.faults.expectedAround
   const waits = kind === 'busy' && id && props.scenario.exercise.steps[id.step]!.waitsFor
   return waits ? ui.faults.expectedLater : ui.faults.expected
 })
@@ -63,6 +82,7 @@ const mistakes = computed(() => {
     <p class="mb-1 font-bold">{{ title }}</p>
     <p v-if="answer && fault.message" class="mb-1">{{ scenario.interpolate(format(ui.faults.said, { text: fault.message.text })) }}</p>
     <p v-for="reason in reasons" :key="reason">{{ reason }}</p>
+    <p v-if="waits && fault.kind === 'busy'" class="mt-1">{{ format(ui.faults.mayWait, { text: waits }) }}</p>
     <p v-if="expected" class="mt-1 font-bold">{{ scenario.interpolate(format(expectedAs, { text: expected })) }}</p>
     <slot></slot>
   </div>

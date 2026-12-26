@@ -1,6 +1,6 @@
 {
-  "title": "Circuit et arrivée en auto-information",
-  "summary": "{airfield}, en {aircraft}. Personne ne vous autorise : vous annoncez ce que vous faites.",
+  "title": "Kobuleti, sans contrôleur",
+  "summary": "Personne ne vous autorise : vous annoncez ce que vous faites.",
   "intro": [
     "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec votre indicatif. Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
@@ -37,7 +37,10 @@
       "je rappelle": "on rappelle",
       "je reste": "on reste",
       "je remets": "on remet",
-      "je quitte": "on quitte"
+      "je quitte": "on quitte",
+      "je coupe": "on coupe",
+      "j'ai visuel": "on a visuel",
+      "je maintiens": "on maintient"
     },
     "names": {
       "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
@@ -58,7 +61,7 @@
       "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : choisissez « Mon annonce », puis dites-le."
     },
     "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
-    "clear": { "value": "{callsign}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact", "note": "« Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
+    "clear": { "value": "{number}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "adapted", "note": "Le document donne la phrase avec l'indicatif. Le numéro seul, sur la fréquence de la patrouille, est une décision de la VEAF. « Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
   },
   "where": {
     "upwind": "dans l'axe, après son décollage",
@@ -263,6 +266,21 @@
             { "role": "Position et piste", "block": "situation", "text": "point d'attente {runway}" },
             { "role": "Intention", "block": "intentions", "text": "je m'aligne" }
           ],
+          "waiting": {
+            "elements": [
+              { "role": "Avion en vue", "block": "situation", "text": "j'ai visuel sur un appareil {where}" },
+              { "role": "Attente", "block": "intentions", "text": "je maintiens point d'attente {runway}" }
+            ],
+            "traps": [
+              { "text": "je m'aligne", "why": "Vous attendez, ou vous vous alignez : dites l'un ou l'autre." },
+              { "text": "point d'attente {runway}", "why": "« Je maintiens point d'attente » le dit déjà." }
+            ],
+            "oneLeg": "Un appareil est à un seul endroit : gardez une seule position.",
+            "wrongLeg": "Ce n'est pas là qu'est l'autre appareil : {other} est {where}.",
+            "free": "Ce n'est pas une faute, mais la place est libre : vous pouvez vous aligner.",
+            "again": "Ce n'est pas une faute, mais vous l'avez déjà dit. Une fois suffit pour {other}.",
+            "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : « on a visuel sur un appareil en base, on maintient point d'attente 25 ». Les autres branches sont ajoutées pour l'exercice." }
+          },
           "wrong": [
             {
               "text": "{station}, {callsign}, point d'attente {runway}, prêt au départ.",
@@ -282,7 +300,7 @@
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
       ],
-      "busy": "{other} est {where}. La piste est à lui de son annonce en base jusqu'à son « airborne ». Attendez qu'il soit reparti."
+      "busy": "{other} est {where}. Attendez qu'il soit passé devant vous. Vous vous alignez ensuite, si personne d'autre n'est en base ni en finale."
     },
     "take-off": {
       "title": "Décollage",
@@ -325,7 +343,10 @@
           "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 b) : une fois aligné, avant de décoller." }
         }
       ],
-      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
+      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller.",
+      "busyOn": {
+        "runway": "{other} est encore sur la piste. Attendez son « airborne », ou qu'il ait dégagé la piste. Vous pouvez rester aligné."
+      }
     },
     "airborne": {
       "title": "Après le décollage",
@@ -448,9 +469,11 @@
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position." },
-            { "text": "pour un complet", "why": "Vous le direz en vent arrière." },
-            { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
+            { "text": "pour un toucher", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
@@ -780,10 +803,19 @@
           "cue": "Annoncez que vous sortez.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+          "also": [
+            "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
+            "{station}, {callsign}, je quitte la zone et la fréquence {by}.",
+            "{station}, {callsign}, sortie de zone {by}, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
-            { "text": "{station}, {callsign}, je quitte la zone {by}.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, {callsign}, je quitte la zone {by}.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
             { "text": "{station}, je quitte la zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
@@ -863,16 +895,23 @@
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Position", "block": "situation", "text": "au point de sortie {point}" },
-            { "role": "Sortie", "block": "intentions", "text": "je quitte la zone" },
-            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }
+            { "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }
           ],
-          "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
+          "also": [
+            "{station}, {callsign}, au point de sortie {point}, je quitte la zone, je quitte la fréquence.",
+            "{station}, {callsign}, au point de sortie {point}, sortie de zone, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie", "block": "intentions", "text": "je quitte la zone" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
+          "direction": { "offered": 3, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [
-            { "text": "{station}, {callsign}, au point de sortie {point}, je quitte la zone.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
-            { "text": "{station}, au point de sortie {point}, je quitte la zone, je quitte la fréquence.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, au point de sortie {point}, je quitte la zone.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, au point de sortie {point}, je quitte la zone et la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." }],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, à partir de celle donnée par la VEAF pour la sortie de zone. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par la VEAF." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui de la carte VAC." }
         }
       ]
     },
@@ -1259,9 +1298,11 @@
           ],
           "traps": [
             { "text": "début de vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position." },
-            { "text": "pour un complet", "why": "Vous le direz en début de vent arrière." },
-            { "text": "pour un toucher", "why": "Vous le direz en début de vent arrière." },
             { "text": "début de vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
+            { "text": "pour un toucher", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." }
           ],
           "ref": {
             "toValidate": "Phrase composée pour l'exercice. « 360 de retardement en vent arrière » est proposée et pas encore confirmée par la VEAF. La priorité vient de l'arrêté du 12 juillet 2019, § 7.1."
@@ -1294,34 +1335,38 @@
       "situation": "Vous êtes dans l'axe de la piste {runway}, à {initial} ft et {arrival.speed} kt. La place n'est pas libre pour votre break, et vous ne pouvez plus attendre.",
       "question": "Que faites-vous ?",
       "options": {
-        "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous vous annoncez de nouveau." },
+        "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, je suis le tracé du circuit, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous vous annoncez de nouveau." },
         "break-anyway": { "text": "Je fais quand même mon break.", "explain": "Vous arrivez sur l'autre avion. Un seul avion dans chaque phase du circuit : si la place n'est pas libre, faites un circuit blanc." },
         "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la place soit libre.", "explain": "Vous allez sortir de la zone de contrôle. Seul, on prolonge un moment dans l'axe. En patrouille, on ne prolonge pas. Faites un circuit blanc." }
       },
-      "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Manœuvre validée par la VEAF. Dans la source, c'est la tour qui la demande. Le trajet du retour, du côté du circuit et entre la piste et le vent arrière, est un choix de l'app." },
+      "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Document de simulation, pas un texte officiel. La manœuvre est validée par la VEAF. Dans la source, c'est la tour qui la demande. Un autre document de simulation de la 3rd Wing, « JTS, contenu théorique 0.94 », lignes 511 à 515, dit que la patrouille garde l'altitude de l'initial, ne se sépare pas, et revient groupée. La source parle d'un « circuit large » : suivre le tracé du circuit est une décision de la VEAF." },
       "radio": [
         {
           "who": "pilot",
-          "cue": "Votre break n'est pas possible. Annoncez que vous passez, et où vous rappelez.",
+          "cue": "Votre break n'est pas possible. Dites aux autres que vous passez au-dessus du circuit.",
           "when": "Ce message se passe dès que le break n'est plus possible : au seuil en patrouille, plus loin dans l'axe pour un avion seul.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Manœuvre", "block": "intentions", "text": "circuit blanc" },
-            { "role": "Intention", "block": "intentions", "text": "je rappelle à l'initial {runway}" }
+            { "role": "Manœuvre", "block": "situation", "text": "circuit blanc" },
+            { "role": "Piste", "block": "situation", "text": "piste {runway}" },
+            { "role": "Altitude", "block": "situation", "text": "{initial} ft", "spare": true }
           ],
           "wrong": [
             { "text": "{callsign}, break.", "why": "Un autre avion a la place. Passez la piste sans virer au break : c'est un circuit blanc." },
             { "text": "{station}, {callsign}, remise de gaz.", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
-            { "text": "{station}, {callsign}, circuit blanc.", "why": "Il manque où vous rappelez : les autres ne savent pas que vous revenez à l'initial." },
-            { "text": "{station}, {callsign}, circuit blanc, je rappelle à l'initial {otherRunway}.", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
+            { "text": "{station}, {callsign}, circuit blanc, piste {runway}, {pattern} ft.", "why": "C'est l'altitude du circuit, où volent les autres. Vous restez à celle de l'initial : {initial} ft." },
+            { "text": "{station}, {callsign}, circuit blanc, piste {otherRunway}, {initial} ft.", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
           ],
           "traps": [
             { "text": "break", "why": "Un autre avion a la place. Passez la piste sans virer au break : c'est un circuit blanc." },
             { "text": "remise de gaz", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
-            { "text": "je rappelle à l'initial {otherRunway}", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
+            { "text": "{pattern} ft", "why": "C'est l'altitude du circuit, où volent les autres. Vous restez à celle de l'initial : {initial} ft." }
           ],
-          "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : « Mamba A, reçu, on rappelle initial 04 »", "match": "adapted", "note": "Phrase adaptée à l'auto-information : le terrain, l'indicatif, la manœuvre, puis où le pilote rappelle." }
+          "extra": [
+            { "text": "je rappelle à l'initial {runway}", "block": "intentions" }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la manœuvre, la piste, et l'altitude si on veut. Le pilote annonce ensuite l'initial de nouveau." }
         }
       ]
     },
@@ -1364,9 +1409,11 @@
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
-            { "text": "pour un complet", "why": "Vous le direz en vent arrière." },
-            { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
+            { "text": "pour un toucher", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
@@ -1619,6 +1666,7 @@
             { "role": "Position et piste", "block": "situation", "text": "initial {runway}" },
             { "role": "Intention", "block": "intentions", "text": "pour un break main {side}" }
           ],
+          "also": ["{station}, {callsign}, initial {runway}, pour un break main {side} et un complet."],
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}, pour un break main {side}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "{station}, {callsign}, initial {runway}, pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
@@ -1628,8 +1676,10 @@
           "traps": [
             { "text": "finale {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "pour un break main {otherSide}", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
-            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." },
-            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage, après le break." }
+            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break : annonce à l'initial, avec le côté du circuit", "match": "exact" }
         }
@@ -1656,6 +1706,7 @@
             { "role": "Position et piste", "block": "situation", "text": "initial {runway}" },
             { "role": "Intention", "block": "intentions", "text": "pour un break main {side}" }
           ],
+          "also": ["{station}, {callsign}, initial {runway}, pour un break main {side} et un complet."],
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}, pour un break main {side}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "{station}, {callsign}, initial {runway}, pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
@@ -1665,8 +1716,10 @@
           "traps": [
             { "text": "finale {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "pour un break main {otherSide}", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
-            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." },
-            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage, après le break." }
+            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break : annonce à l'initial, avec le côté du circuit", "match": "exact" }
         }
@@ -1700,8 +1753,10 @@
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien." },
-            { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." },
-            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage." }
+            { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break : chaque avion annonce son break", "match": "exact", "note": "La même phrase sert à un avion seul : à valider." }
         }
@@ -1775,32 +1830,88 @@
       "situation": "Vos roues sont sur la piste. Vos ailiers sont encore en finale ou sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
-        "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers." },
-        "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le après le point d'attente." }
+        "brake": {
+          "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.",
+          "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant."
+        },
+        "go": {
+          "text": "Plein gaz, et je redécolle.",
+          "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers."
+        },
+        "stop": {
+          "text": "Je m'arrête sur la piste pour attendre mes ailiers.",
+          "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le après le point d'attente."
+        }
       },
-      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet." },
+      "ref": {
+        "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet."
+      },
       "radio": [
         {
           "who": "pilot",
-          "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers.",
-          "when": "Ce message se passe une fois sorti de la piste, jamais avant.",
+          "flight": true,
+          "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers, sur la fréquence de la patrouille.",
+          "when": "Ce message se passe une fois sorti de la piste, jamais avant. Il est pour vos ailiers : les autres attendent « piste dégagée », quand tout le monde est sorti.",
           "elements": [
-            { "role": "Indicatif", "block": "self", "text": "{self}" },
-            { "role": "Position", "block": "situation", "text": "sorti" }
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "Leader",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites « Leader » une seule fois, sans « {callsign} ».",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « Leader » suffit."
+              }
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "sorti"
+            }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
-            { "text": "{station}, {callsign}, piste dégagée, je roule pour le parking.", "why": "Vos ailiers sont encore en finale ou sur la piste. Dites seulement « sorti », puis attendez-les sur le taxiway." },
-            { "text": "Sorti.", "why": "Il manque votre indicatif : chacun annonce sa sortie." },
-            { "text": "{self}, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
+            {
+              "text": "{station}, {callsign}, piste dégagée.",
+              "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »."
+            },
+            {
+              "text": "{callsign}, sorti.",
+              "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader »."
+            },
+            {
+              "text": "Sorti.",
+              "why": "Il manque qui parle. Dites « Leader », et vos ailiers disent leur numéro."
+            },
+            {
+              "text": "Leader, atterrissage terminé.",
+              "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste."
+            }
           ],
           "traps": [
-            { "text": "piste dégagée", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
-            { "text": "atterrissage terminé", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." },
-            { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
+            {
+              "text": "{callsign}",
+              "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader ».",
+              "instead": "Qui parle"
+            },
+            {
+              "text": "piste dégagée",
+              "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »."
+            },
+            {
+              "text": "atterrissage terminé",
+              "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste."
+            },
+            {
+              "text": "je m'aligne",
+              "why": "Vous quittez la piste, vous n'y entrez pas."
+            }
           ],
-          "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" }
+          "ref": {
+            "source": "veaf-radio",
+            "where": "Break d'une patrouille : messages de chaque avion",
+            "match": "adapted",
+            "note": "Le document donne la phrase avec l'indicatif. « Leader » seul, sur la fréquence de la patrouille, est une décision de la VEAF."
+          }
         }
       ]
     },
@@ -1831,8 +1942,10 @@
             { "text": "{station}, {callsign}, je roule pour le parking.", "why": "Les autres attendent d'abord que la piste soit libre. Dites « piste dégagée »." }
           ],
           "traps": [
-            { "text": "sorti", "why": "Vous l'avez déjà dit pour vous. Dites maintenant que la piste est libre pour tous." },
             { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
+          ],
+          "extra": [
+            { "text": "sorti", "block": "situation" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : le leader annonce « piste dégagée » après la sortie du dernier ailier", "match": "exact", "note": "Le roulage peut s'annoncer dans le même message : usage donné par la VEAF." }
         }
@@ -1941,8 +2054,10 @@
           ],
           "traps": [
             { "text": "demande roulage", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
-            { "text": "je roule pour la {runway}", "why": "Vous ne repartez pas : dites que vous allez au parking." },
-            { "text": "piste dégagée", "why": "Vous l'avez déjà dit." }
+            { "text": "je roule pour la {runway}", "why": "Vous ne repartez pas : dites que vous allez au parking." }
+          ],
+          "extra": [
+            { "text": "piste dégagée", "block": "situation" }
           ],
           "ref": { "source": "veaf-radio", "where": "Après l'atterrissage", "match": "exact", "note": "Moment prévu par l'arrêté du 12 juillet 2019, § 8.2 a)." }
         }
@@ -1959,6 +2074,45 @@
       },
       "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, sur l'aire de trafic", "match": "adapted" },
       "silence": "Vous avez annoncé votre roulage avec « piste dégagée ». Il n'y a rien à redire."
+    },
+    "parked": {
+      "title": "Au parking",
+      "situation": "Vous êtes arrêté au parking, moteurs en marche. Aucun contrôleur n'est sur la fréquence.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "tell": { "text": "J'annonce que je coupe et que je quitte la fréquence.", "explain": "Exact. Les autres savent que vous ne bougez plus, et que vous ne les entendez plus." },
+        "silent": { "text": "Je coupe les moteurs sans rien dire.", "explain": "Les autres vous croient encore sur la fréquence. Annoncez que vous la quittez." },
+        "wait": { "text": "J'attends qu'on m'autorise à couper.", "explain": "Personne ne vous répondra : il n'y a pas de contrôleur. Annoncez ce que vous faites." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : sans contrôleur aussi, on annonce son arrivée au parking, puis qu'on coupe et qu'on quitte la fréquence." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes arrêté au parking. Dites-le aux autres, avant de quitter la fréquence.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant. En patrouille, attendez que tout le monde y soit.",
+          "elements": [
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "au parking" },
+            { "role": "Moteurs", "block": "intentions", "text": "je coupe", "spare": true },
+            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" },
+            { "role": "Politesse", "text": "au revoir", "anywhere": true }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, au parking, pour couper et quitter.", "why": "C'est une demande à la tour. Ici, aucun contrôleur ne vous répondra : dites ce que vous faites." },
+            { "text": "{station}, {callsign}, au parking.", "why": "Il manque que vous quittez la fréquence : les autres croient que vous les entendez encore." },
+            { "text": "{station}, au parking, je coupe, je quitte la fréquence, au revoir.", "why": "Il manque votre indicatif : on ne sait pas qui quitte la fréquence." }
+          ],
+          "traps": [
+            { "text": "pour couper et quitter", "why": "C'est une demande à la tour. Ici, aucun contrôleur ne vous répondra : dites ce que vous faites." },
+            { "text": "je roule pour le parking", "why": "Vous y êtes déjà, à l'arrêt." }
+          ],
+          "extra": [
+            { "text": "piste dégagée", "block": "situation" }
+          ],
+          "ref": { "toValidate": "Message donné par la VEAF, sans document publié. « Je coupe » et « au revoir » sont facultatifs : choix de l'app. En patrouille, le leader le dit une fois, quand tout le monde est arrêté." }
+        }
+      ]
     },
     "lead-run-up": {
       "title": "Patrouille alignée",
@@ -2026,7 +2180,10 @@
           "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. C'est celle d'un avion seul." }
         }
       ],
-      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller."
+      "busy": "{other} remet les gaz au-dessus de la piste. Laissez-le passer avant de décoller.",
+      "busyOn": {
+        "runway": "{other} est encore sur la piste. Attendez son « airborne », ou qu'il ait dégagé la piste. Vous pouvez rester aligné."
+      }
     },
     "lead-airborne": {
       "title": "Après le décollage",
@@ -2077,18 +2234,27 @@
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "sortie de zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+          "also": [
+            "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
+            "{station}, {callsign}, je quitte la zone et la fréquence {by}.",
+            "{station}, {callsign}, sortie de zone {by}, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous sortez, et par où." },
-            { "text": "{station}, {callsign}, sortie de zone {by}.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
-            { "text": "{station}, sortie de zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, je quitte la zone {by}.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, je quitte la zone {by}, je quitte la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
             { "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez, et par où." },
             { "text": "airborne", "why": "Vous l'avez dit au décollage." }
           ],
-          "ref": { "toValidate": "Phrase donnée par la VEAF pour une patrouille, sans document publié. Comme un avion seul, elle dit aussi qu'elle quitte la fréquence." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, la même que pour un avion seul. Les autres formes sont justes aussi, d'après la VEAF." }
         }
       ]
     },
@@ -2156,17 +2322,24 @@
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Position", "block": "situation", "text": "au point de sortie {point}" },
-            { "role": "Sortie", "block": "intentions", "text": "sortie de zone" },
-            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }
+            { "role": "Sortie et fréquence", "block": "intentions", "text": "je quitte la zone et la fréquence" }
           ],
-          "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
+          "also": [
+            "{station}, {callsign}, au point de sortie {point}, je quitte la zone, je quitte la fréquence.",
+            "{station}, {callsign}, au point de sortie {point}, sortie de zone, je quitte la fréquence."
+          ],
+          "otherWay": {
+            "elements": [{ "role": "Sortie", "block": "intentions", "text": "je quitte la zone" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
+            "twice": "« et la fréquence » dit déjà que vous partez : une seule des deux formes suffit."
+          },
+          "direction": { "offered": 3, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle au point de sortie {point}.", "why": "Vous y êtes : dites que vous sortez." },
-            { "text": "{station}, {callsign}, au point de sortie {point}, sortie de zone.", "why": "Il manque « je quitte la fréquence » : les autres doivent savoir que vous ne les écoutez plus." },
-            { "text": "{station}, au point de sortie {point}, sortie de zone, je quitte la fréquence.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, au point de sortie {point}, je quitte la zone.", "why": "Il manque la sortie de la fréquence : les autres doivent savoir que vous ne les écoutez plus." },
+            { "text": "{station}, au point de sortie {point}, je quitte la zone et la fréquence.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez." }],
-          "ref": { "toValidate": "Phrase composée pour l'exercice : « sortie de zone » et la sortie de la fréquence, données par la VEAF pour une patrouille, avec le point de la carte VAC à la place de la direction." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui de la carte VAC." }
         }
       ]
     }

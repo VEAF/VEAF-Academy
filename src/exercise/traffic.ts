@@ -43,6 +43,8 @@ interface Film {
   /** The orders it had then. */
   orders: Orders[]
   calls: { t: number; step: string; text: string }[]
+  /** The step it was in then, for who flies them. */
+  steps?: number[]
   /** The turns to a leg where only one aircraft may be. `from`: the step before. */
   turns: { t: number; leg: SharedLeg; from: number }[]
   /** Flies up to this second. */
@@ -67,7 +69,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
   let { index, flight, orders } = from
   let pending: Later | undefined
   let toSay: number | undefined
-  const film: Film = { states: [flight], orders: [orders], calls: [], turns: [], upTo }
+  const film: Film = { states: [flight], orders: [orders], calls: [], steps: [index], turns: [], upTo }
   function upTo(t: number) {
     while (film.states.length <= t + 1) {
       for (let i = 0; i < 1 / STEP_S; i++) {
@@ -101,6 +103,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
       }
       film.states.push(flight)
       film.orders.push(orders)
+      film.steps!.push(index)
     }
   }
   return film
@@ -144,13 +147,14 @@ function startOf(mine: Scenario, other: Other): number {
  * Another aircraft leaves its laps, or somebody new comes, because of what happens in the exercise: see `slips.ts`.
  * `straightIn`: on a long final. `taxi`: from the parking to the holding point. `goAround`: climbs along the
  * runway, straight on. `delay`: a 360 on the outside of the circuit, before a leg where somebody else is.
- * `lap`: from there, flies the circuit again. `depart`: takes off, and leaves the zone.
+ * `lap`: from there, flies the circuit again. `lineUp`: from the holding point, and waits on the runway. `depart`: takes off from
+ * there, and leaves the zone.
  */
 export interface Detour {
   callsign: string
   /** Second of the exercise when it begins. */
   t: number
-  path: 'straightIn' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'depart'
+  path: 'straightIn' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart'
   /** For a 360, and for the lap after it: the turn that the aircraft was about to make. */
   before?: { leg: SharedLeg; from: number }
 }
@@ -177,10 +181,11 @@ function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[
       return [{ at: 'now', orders: [{ do: 'taxi', to: 'holdingPoint' }] }]
     case 'goAround':
       return [{ at: 'now', orders: CLIMB }]
+    case 'lineUp':
+      return [{ at: 'now', orders: [{ do: 'lineUp' }] }, { at: 'linedUp', orders: [{ do: 'hold' }] }]
     case 'depart':
       return [
-        { at: 'now', orders: [{ do: 'lineUp' }] },
-        { at: 'linedUp', orders: [{ do: 'takeoff' }] },
+        { at: 'now', orders: [{ do: 'takeoff' }] },
         { at: 'airborne', orders: [{ do: 'configure', phase: 'climb' }] },
         { at: 'crosswindTurn', orders: AWAY },
       ]

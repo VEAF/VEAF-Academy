@@ -28,8 +28,6 @@
     "aefcf3166bf7a664": 3
   } },
   { "why": "« main », « ZINDE » and « vingt-cinq »: the clearest of several.", "takes": {
-    "3426fdafbc215245": 4,
-    "adf317580b331d9a": 3,
     "0c383ae4dc25f4ae": 3,
     "3bc19122065c8530": 3,
     "3f0ec4339d753295": 7
@@ -42,11 +40,8 @@
     "598883ee063777f8": 3
   } },
   { "why": "A flight with the tower: « Archer 4 », « on rappelle » and « main » were not always heard.", "takes": {
-    "0b072e94c63847ce": 2,
     "368bfaae3b1db39c": 2,
-    "3a15fc9bbbf49835": 2,
     "9bd2d8a3a11caa6d": 3,
-    "c4485e3fb00d8b79": 2,
     "c84359bd20573b5f": 2,
     "ca3bfb439432ab69": 3
   } },
@@ -55,12 +50,24 @@
     "656463783bb53506": 5,
     "3a76e60794dee271": 5
   } },
-  { "why": "« piste deux cinq »: a phoneme recogniser heard « sac ».", "takes": {
-    "aa9bf91f19dab181": 6,
-    "b9f65a345027e6fa": 6
-  } },
   { "why": "Downwind at Kobuleti: the recogniser did not hear the end of « main », nor of « cinq ».", "takes": {
     "4b3b17f50dbaa5b3": 2,
     "f8fd920cc3d71942": 6
+  } },
+  { "why": "« vingt-cinq » at the end: a phoneme recogniser heard « sac », or no « k ».", "takes": {
+    "a0e7cee2656bde88": 6,
+    "7cdd7d68541358b6": 6,
+    "f86f75a9a989099f": 6,
+    "7351f9c36fb8b0bd": 5,
+    "6eead7ab29e96c05": 6,
+    "f2e55ca2e9158168": 6,
+    "31b855e7a333e705": 5,
+    "c10e1e3a4b83c1e8": 5,
+    "26cd8209faca1daf": 2,
+    "53c96e6168da0747": 6,
+    "888afd4828195926": 8
+  } },
+  { "why": "« par l'est et la fréquence »: the recogniser heard « l'est de la fréquence ».", "takes": {
+    "a206a81b333e0cc5": 3
   } }
 ]

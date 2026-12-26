@@ -1,7 +1,8 @@
 import { callsigns } from '../data'
 import { reachable } from '../exercise/route'
-import type { RadioLine } from '../data/schema'
+import type { PilotLine, RadioLine } from '../data/schema'
 import { alsoRight, labels, rightMessages } from '../exercise/live'
+import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { everywhere } from '../exercise/direction'
 import { everyBriefing } from '../exercise/lesson'
 import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
@@ -122,6 +123,13 @@ function slipSounds(s: Scenario): Sound[] {
   return [...answers.flatMap((alone) => replySentences(s, undefined, alone)).map(({ text }) => soundOf(s, { who: 'pilot', text })), ...answers.map((alone) => soundOfLabels(s, replyLabels(s, undefined, alone))), ...said.map((text) => soundOf(s, { who: 'other', text }))]
 }
 
+/** To say that the pilot waits, for every leg. */
+function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
+  if (!waiting) return []
+  const mine = { ...line, waiting }
+  return [...waitLegs.map((leg) => soundOf(s, { who: 'pilot', text: waitSentence(s, mine, leg).text })), soundOfLabels(s, waitLabels(s, mine))]
+}
+
 /** Everything that is heard: right sentences, wrong ones, and labels. Each callsign that may be chosen is there. */
 export function allSpokenLines(s: Scenario): SpokenLine[] {
   const sounds: Sound[] = [
@@ -138,6 +146,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
               ...[...rightMessages(s, line), ...alsoRight(s, line)].map(({ text }) => soundOf(s, { who: 'pilot', text })),
               ...line.wrong.map((w) => soundOf(s, { who: 'pilot', text: s.interpolate(w.text) })),
               soundOfLabels(s, labels(s, line)),
+              ...waitSounds(s, line),
             ],
       ),
     ),

@@ -7,6 +7,7 @@ import type { Direction, OrderData } from '../data/schema'
 import { bankFor, headingForTrack, step as fly, TOUCHDOWN_M, turnRadius, usualBank, usualRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
 import { clamp, fromAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
 import type { Named } from './chart'
+import { circuitCorners } from './reference'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
 
 type Place = Exclude<Extract<OrderData, { do: 'goTo' }>['place'], 'downwind'>
@@ -403,19 +404,15 @@ export function wayTo(s: Scenario, state: FlightState, place: Place, named?: str
   return ways.toSorted((a, b) => lengthOf(a) - lengthOf(b)).find((points) => linesUp(s, state, points)) ?? usual
 }
 
-/** The way back to the initial point turns after the end of the runway, then this far before the threshold: there is time to line up. */
-const PAST_END_M = 500
+/** The way back to the initial point turns this far before the threshold, or before the initial point: there is time to line up. */
 const BACK_M = 6800
-/** Before the initial point, when it is further than usual. */
 const BACK_BEFORE_M = 1244
-/** The control zone ends 8 km before the threshold: this leg stays inside, between the runway and the downwind leg. */
-const AROUND_M = 3500
-/** Around again above the circuit, on its side, without leaving the control zone. */
+/** Around again above the legs of the circuit, then past its base leg, without leaving the control zone. */
 function wayAround(s: Scenario, state: FlightState): Point[] {
   const { along } = inCircuit(s, state)
-  const far = Math.max(along + 200, s.runwayLengthM + PAST_END_M)
+  const crosswind = Math.max(along + 200, inCircuit(s, circuitCorners(s)[0]).along)
   const back = Math.max(BACK_M, Math.round(s.initialM) + BACK_BEFORE_M)
-  return [{ x: state.x, y: state.y }, at(s, far, 0), at(s, far, AROUND_M), at(s, -back, AROUND_M), at(s, -back, 0), at(s, -LINE_END_M, 0)]
+  return [{ x: state.x, y: state.y }, at(s, crosswind, 0), at(s, crosswind, s.spacingM), at(s, -back, s.spacingM), at(s, -back, 0), at(s, -LINE_END_M, 0)]
 }
 
 /**

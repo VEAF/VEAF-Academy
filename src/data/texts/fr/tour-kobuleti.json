@@ -1,7 +1,7 @@
 {
   "base": "tour-de-piste",
-  "title": "Kobuleti, un contrôleur en service",
-  "summary": "Kobuleti, en {aircraft}, seul ou en patrouille. Un contrôleur est en service : il vous répond, et il vous autorise à entrer.",
+  "title": "Kobuleti, avec un contrôleur",
+  "summary": "Vous vous annoncez comme d'habitude. Un contrôleur vous répond, et vous attendez ses autorisations.",
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. Faites votre première annonce en auto-information. Dès qu'on vous répond, passez aux échanges contrôlés.",
     "Quand un contrôleur est en service, la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
@@ -209,13 +209,6 @@
               "text": "{callsign}"
             }
           ],
-          "orders": [
-            "QNH {qnh}, piste {runway}, je rappelle {gate}",
-            "Piste {runway}, je rappelle {gate}, QNH {qnh}",
-            "QNH {qnh}, je rappelle {gate}, piste {runway}",
-            "Je rappelle {gate}, piste {runway}, QNH {qnh}",
-            "Je rappelle {gate}, QNH {qnh}, piste {runway}"
-          ],
           "wrong": [
             {
               "text": "Je rappelle {gate}, {callsign}.",
@@ -279,13 +272,6 @@
               "role": "Indicatif",
               "text": "{callsign}"
             }
-          ],
-          "orders": [
-            "QNH {qnh}, piste {runway}, je rappelle en entrée de zone par {gateBy}",
-            "Piste {runway}, je rappelle en entrée de zone par {gateBy}, QNH {qnh}",
-            "QNH {qnh}, je rappelle en entrée de zone par {gateBy}, piste {runway}",
-            "Je rappelle en entrée de zone par {gateBy}, piste {runway}, QNH {qnh}",
-            "Je rappelle en entrée de zone par {gateBy}, QNH {qnh}, piste {runway}"
           ],
           "wrong": [
             {
@@ -416,13 +402,6 @@
             { "role": "Rappel", "text": "on rappelle {gate}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
-          "orders": [
-            "QNH {qnh}, piste {runway}, on rappelle {gate}",
-            "Piste {runway}, on rappelle {gate}, QNH {qnh}",
-            "QNH {qnh}, on rappelle {gate}, piste {runway}",
-            "On rappelle {gate}, piste {runway}, QNH {qnh}",
-            "On rappelle {gate}, QNH {qnh}, piste {runway}"
-          ],
           "wrong": [
             { "text": "On rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -448,13 +427,6 @@
             { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "role": "Rappel", "text": "on rappelle en entrée de zone par {gateBy}" },
             { "role": "Indicatif", "text": "{callsign}" }
-          ],
-          "orders": [
-            "QNH {qnh}, piste {runway}, on rappelle en entrée de zone par {gateBy}",
-            "Piste {runway}, on rappelle en entrée de zone par {gateBy}, QNH {qnh}",
-            "QNH {qnh}, on rappelle en entrée de zone par {gateBy}, piste {runway}",
-            "On rappelle en entrée de zone par {gateBy}, piste {runway}, QNH {qnh}",
-            "On rappelle en entrée de zone par {gateBy}, QNH {qnh}, piste {runway}"
           ],
           "wrong": [
             { "text": "On rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },

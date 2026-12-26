@@ -116,7 +116,7 @@
           "opens": "now",
           "ahead": "onRunway",
           "closes": { "afterS": 20 },
-          "ref": { "toValidate": "Limites choisies pour l'exercice : dès l'entrée sur la piste, jusqu'à 20 secondes une fois aligné." }
+          "ref": { "toValidate": "Limites choisies pour l'exercice : dès l'entrée sur la piste, jusqu'à 20 secondes une fois aligné et la piste libre. Le décollage attend que l'avion devant ait quitté le sol ou la piste, sans autre écart : à valider par la VEAF." }
         }
       ]
     },
@@ -476,7 +476,7 @@
         { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 50 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "afterS": 20 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes à partir du moment où le break n'est plus possible." } }],
+      "calls": [{ "opens": "now", "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes à partir du moment où le break n'est plus possible, soit à peu près jusqu'au virage en vent arrière." } }],
       "next": "initial"
     },
     {
@@ -793,7 +793,7 @@
           "ref": { "toValidate": "Limites choisies pour l'exercice : dès que l'avion passe le bord de la piste, jusqu'à 30 secondes après l'avoir dégagée." }
         }
       ],
-      "ends": true
+      "next": "parked"
     },
     {
       "id": "taxi-on",
@@ -802,6 +802,24 @@
         { "id": "parking", "correct": true, "orders": [{ "do": "taxi", "to": "parking" }] },
         { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 },
         { "id": "runway", "orders": [{ "do": "lineUp" }], "showForS": 35 }
+      ],
+      "next": "parked"
+    },
+    {
+      "id": "parked",
+      "decideAt": "flightParked",
+      "options": [
+        { "id": "tell", "correct": true, "orders": [{ "do": "hold" }] },
+        { "id": "silent", "orders": [{ "do": "hold" }], "showForS": 10 },
+        { "id": "wait", "orders": [{ "do": "hold" }], "showForS": 10 }
+      ],
+      "radioAt": "now",
+      "calls": [
+        {
+          "opens": "now",
+          "closes": { "afterS": 45 },
+          "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes dès que toute la patrouille est arrêtée au parking, comme avec la tour." }
+        }
       ],
       "ends": true
     },
@@ -838,7 +856,7 @@
         {
           "opens": "now",
           "closes": { "afterS": 20 },
-          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes, une fois toute la patrouille alignée, et les réponses au run-up données." }
+          "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes, une fois toute la patrouille alignée, les réponses au run-up données et la piste libre. Le décollage attend que l'avion devant ait quitté le sol ou la piste, sans autre écart : à valider par la VEAF." }
         }
       ],
       "next": "lead-airborne"

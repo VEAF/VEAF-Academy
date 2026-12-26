@@ -143,11 +143,12 @@
       "step": "to-exit",
       "at": "call",
       "mark": "point",
-      "gist": "Vous êtes au point, et vous demandez à quitter la fréquence.",
-      "doing": "Vous dites où vous êtes, puis « pour quitter la fréquence ».",
-      "why": "La tour vous a demandé de la rappeler ici. Elle doit savoir que vous n'écouterez plus.",
+      "gist": "Un peu avant le point, vous dites à la tour où vous êtes.",
+      "doing": "Appelez un peu avant le point, environ 30 secondes : la tour doit vous répondre. Dites seulement le nom du point.",
+      "why": "La tour vous a dit « rappelez {gate} ». Elle sait donc ce que vous attendez : son accord pour quitter la fréquence.",
+      "note": "Vous pouvez ajouter « pour quitter la fréquence ». Mais ne dites pas « je quitte la fréquence » : la tour n'a pas encore donné son accord.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 179."
+        "toValidate": "Texte à relire par la VEAF. Phrase et délai donnés par la VEAF, sans document publié. « Pour quitter la fréquence » : manuel de phraséologie de la DGAC, p. 179."
       }
     },
     {
@@ -157,10 +158,10 @@
       "message": 2,
       "mark": "aircraft",
       "gist": "La tour est d'accord, et vous répétez avant de partir.",
-      "doing": "Vous répétez, puis vous changez de fréquence.",
+      "doing": "Vous répétez, vous dites « au revoir », puis vous changez de fréquence.",
       "why": "Sans son accord, vous restez à l'écoute. Elle a peut-être encore quelque chose à vous dire.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 225 et 228. La raison est proposée pour la leçon."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 225 et 228. « Au revoir » : choix de la VEAF. La raison est proposée pour la leçon."
       }
     }
   ]

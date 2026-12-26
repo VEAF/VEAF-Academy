@@ -31,6 +31,8 @@ const NEAR_ZONE_S = SOON_S
  * if the tower says it twice. The texts for the pilot say the same.
  */
 const CALLS_TOWER_S = 60
+/** A pilot who leaves calls the tower that long before the point: a decision of the VEAF. The texts for the pilot say the same. */
+const CALLS_EXIT_S = 30
 /** Just before that, the pilot slows down. */
 const SLOWS_S = 75
 /** Metres over the ground in that time. */
@@ -273,6 +275,12 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return !state.onGround && fromField(s, state).offDeg < JOINING_DEG
     case 'nearPoint':
       return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (s.gate ? -groundM(s, state, CALLS_TOWER_S) : -AROUND_POINT_M)
+    case 'nearExitPoint':
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= -groundM(s, state, CALLS_EXIT_S)
+    case 'overPoint':
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= 0
+    case 'outPastPoint':
+      return reached(s, state, orders, 'overPoint') && !(s.zone && inside(s.zone.corners, state))
     case 'pointAhead':
     case 'atPoint':
       // A circle is the way to wait there. Once it is over, the aircraft comes to that place as it did the first time.

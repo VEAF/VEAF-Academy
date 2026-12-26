@@ -9,7 +9,7 @@ import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, me
 import {
   comeBack, compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineNow, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
 } from '../src/exercise/live'
-import { busy } from '../src/exercise/spacing'
+import { busy, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
 import { inside, KT_TO_MS, turnTo } from '../src/sim/geo'
@@ -80,7 +80,7 @@ function flySteps(s: Scenario, plan: Plan, visit?: (x: Session) => void): Sessio
 
 const TO_THE_RUNWAY = ['contact', 'taxi', 'line-up', 'take-off', 'airborne']
 const AWAY = ['leave', 'zone-exit', 'come-back', 'arrival']
-const LANDING = ['short-final', 'roll-out', 'taxi-back']
+const LANDING = ['short-final', 'roll-out', 'taxi-back', 'parked']
 const WAYS: Record<string, string[]> = {
   downwind: ['join-downwind', 'enter-downwind', 'descend-downwind', 'abeam', 'base', 'final'],
   base: ['join-base', 'final'],
@@ -483,10 +483,12 @@ describe('the other aircraft', () => {
           second = Math.floor(f.t)
           const [other] = othersAt(s, f.t, detours)
           const onRunway = f.onGround && Math.abs(inCircuit(s, f).out) < 40
-          if (onRunway) expect(other!.flight.onGround).toBe(false)
+          // The pilot lines up behind an aircraft that has passed, and takes off once it is no longer on the runway.
+          const ahead = onRunway && hasPassed(s, other!.flight) && inCircuit(s, other!.flight).along > inCircuit(s, f).along
+          if (onRunway && !(ahead && f.speedKt < 40)) expect(other!.flight.onGround).toBe(false)
           if (f.onGround && !onRunway) return
           const apart = Math.hypot(f.x - other!.flight.x, f.y - other!.flight.y)
-          if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(NM)
+          if (Math.abs(f.altitudeFt - other!.flight.altitudeFt) < 400) expect(apart, `${JSON.stringify(plan)} t ${f.t}`).toBeGreaterThan(ahead ? 500 : NM)
         })
         expect(x.faults).toEqual([])
         expect(x.log.some((said) => said.who === 'other' && said.callsign === 'Ninja' && said.text.startsWith('Kobuleti, Ninja, '))).toBe(true)
@@ -644,7 +646,7 @@ describe('the fast time', () => {
     const slow = events(STEP_S)
     expect(slow.some((x) => x.includes('late'))).toBe(true)
     // Even a pilot who never speaks gets into the circuit, and lands.
-    expect(slow.at(-1)).toContain('taxi-back')
+    expect(slow.at(-1)).toContain('parked')
     expect(slow.some((x) => x.includes('Ninja'))).toBe(true)
     // An ordinary screen, then the longest frame the interface allows.
     for (const rate of FAST_SPEEDS) for (const frame of [1 / 60, 0.25]) expect(events(rate * frame).join('\n') === slow.join('\n'), `x${rate}`).toBe(true)

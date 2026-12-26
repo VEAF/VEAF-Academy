@@ -406,14 +406,16 @@ describe('from the report, the pilot sees the lesson again', () => {
     const titles = lines.map((x) => cardOfStep(s, route, x.step, x.nth)!).map((x) => x.lesson.pauses[x.card!]!.title)
     expect([...new Set(titles)]).toEqual(['Rappeler au point', 'Entrer dans la zone'])
   })
-  it('at Kobuleti with a controller: first the entry point, then the tower', () => {
+  it('at Kobuleti with a controller: the tower from the first call, and the lesson flies there', () => {
     const s = loadScenario('tour-kobuleti', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [] })
     const { route } = flyLiveOn(s, startLive(s))
     expect(lessonOfFlight(s, route)?.id).toBe('arrivee-tour')
     const lines = script(s, route).filter((x) => x.who === 'pilot' && x.stepIndex === 0).map((x) => x.id)
     const titles = lines.map((x) => cardOfStep(s, route, x.step, x.nth)!).map((x) => x.lesson.pauses[x.card!]!.title)
-    expect([...new Set(titles)]).toEqual(["Choisir son point d'entrée", "Dire d'où vous venez", 'Collationner'])
-    expect(lessonSeen(lessons['arrivee-tour']!, s, true)).toMatchObject({ example: 'tower', scenario: { airfield: { id: 'kutaisi' } } })
+    expect([...new Set(titles)]).toEqual(['Appeler avant la zone', "Dire d'où vous venez", 'Collationner'])
+    const seen = lessonSeen(lessons['arrivee-tour']!, s, true)
+    expect(seen.example).toBeUndefined()
+    expect(seen.scenario).toMatchObject({ airfield: { id: 'kobuleti' }, gate: s.gate })
   })
   it('a step under another name, or in another lesson', () => {
     const arrival = flownAs('arrivee-circuit-a10')
@@ -684,9 +686,9 @@ describe('during a pause, the cards open at the one of now', () => {
     // The cards that go with no message are only read in the exercise of their lesson.
     it('at Kobuleti, a flight for a break', () => {
       const s = loadScenario('tour-kobuleti', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [], wingmen: 3 })
-      expect(read(s)).toEqual(["Choisir son point d'entrée", ...titlesOf("break-tour", ["Appeler avant la zone", "Rejoindre l'axe", "Vent arrière, en silence"])])
+      expect(read(s)).toEqual(titlesOf("break-tour", ["Rejoindre l'axe", "Vent arrière, en silence"]))
     })
-    it('at Kobuleti', () => expect(read(arrival('tour-kobuleti', false))).toEqual(["Choisir son point d'entrée", ...titlesOf('arrivee-tour', ['Appeler avant la zone', 'Attendre au point'])]))
+    it('at Kobuleti', () => expect(read(arrival('tour-kobuleti', false))).toEqual(titlesOf('arrivee-tour', ['Attendre au point'])))
   })
   it('for a departure, and with the tower', () => {
     const s = loadScenario('auto-information')

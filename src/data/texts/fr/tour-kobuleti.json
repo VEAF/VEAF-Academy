@@ -1,85 +1,50 @@
 {
   "base": "tour-de-piste",
   "title": "Kobuleti, avec un contrôleur",
-  "summary": "Vous vous annoncez comme d'habitude. Un contrôleur vous répond, et vous attendez ses autorisations.",
+  "summary": "Un contrôleur est en service. Vous l'appelez avant la zone, et vous attendez ses autorisations.",
   "intro": [
-    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. Faites votre première annonce en auto-information. Dès qu'on vous répond, passez aux échanges contrôlés.",
-    "Quand un contrôleur est en service, la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
+    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Un contrôleur est en service : appelez-le avant d'entrer dans la zone.",
+    "Il répond sur {tower}. Écoutez-le bien : c'est lui qui donne la piste en service, le vent et le QNH.",
     "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gate} ». La tour répond toujours avec le nom du point, et vous le répétez."
   ],
   "steps": {
     "arrival": {
-      "title": "Première annonce",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
+      "title": "Premier appel",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. Un contrôleur est en service : il vous donnera la piste.",
       "question": "Que faites-vous d'abord ?",
       "options": {
-        "call": {
-          "text": "J'annonce mon arrivée en auto-information, et j'écoute si un contrôleur répond.",
-          "explain": "Exact. Sans réponse, vous continueriez en auto-information. Si un contrôleur répond, c'est lui qui donne les autorisations."
-        },
-        "later": {
-          "text": "Je continue vers le terrain, et je parlerai une fois en vue de la piste.",
-          "explain": "Vous entrez dans la zone sans avoir rien dit. Personne ne sait que vous êtes là."
-        },
-        "announce": {
-          "text": "Je vais en vent arrière, puis j'annonce chaque branche.",
-          "explain": "On annonce son arrivée avant d'entrer dans la zone. Et si un contrôleur est en service, il doit d'abord vous autoriser à entrer."
-        }
+        "call": { "text": "J'appelle le contrôleur maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : il peut vous demander d'attendre." },
+        "later": { "text": "Je continue vers le terrain, et j'appellerai une fois en vue de la piste.", "explain": "Vous entrez dans la zone sans autorisation. Le contrôleur ne sait pas que vous êtes là." },
+        "announce": { "text": "J'annonce mon arrivée à tous, puis je m'intègre dans le circuit.", "explain": "C'est ce qu'on fait en auto-information. Ici, un contrôleur est en service : on lui demande, et on attend sa réponse." }
       },
-      "ref": {
-        "toValidate": "Étape écrite pour l'exercice : un contrôleur en service par moments à Kobuleti est un usage de la VEAF."
-      },
+      "ref": { "toValidate": "Étape écrite pour l'exercice, sur le modèle de l'arrivée à Kutaisi : un contrôleur en service à Kobuleti est un usage de la VEAF." },
       "radio": [
         {
           "who": "pilot",
-          "cue": "Annoncez votre arrivée à tous.",
-          "when": "Ce message se passe avant d'entrer dans la zone.",
+          "cue": "Premier contact : appelez le contrôleur, dites qui vous êtes et saluez.",
+          "when": "Cet appel se fait avant d'entrer dans la zone, assez tôt pour que le contrôleur puisse répondre.",
           "elements": [
-            {
-              "role": "Terrain",
-              "block": "station",
-              "text": "{airfield}"
-            },
-            {
-              "role": "Indicatif",
-              "block": "self",
-              "text": "{callsign}"
-            },
-            {
-              "role": "Appareil",
-              "block": "situation",
-              "text": "un {type} en arrivée"
-            },
-            {
-              "role": "Point d'entrée",
-              "block": "intentions",
-              "text": "je rappelle au point d'entrée {gate}"
-            }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
+          "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
-            {
-              "text": "{airfield}, {callsign}, un {type} en arrivée, demande l'intégration.",
-              "why": "Pour l'instant, vous ne savez pas si un contrôleur est en service. Dites par quel point vous entrez."
-            },
-            {
-              "text": "{airfield}, un {type} en arrivée, je rappelle au point d'entrée {gate}.",
-              "why": "Il manque votre indicatif : personne ne sait qui parle."
-            }
+            { "text": "{station}, bonjour.", "why": "Il manque votre indicatif : le contrôleur ne sait pas qui l'appelle." },
+            { "text": "{station}, {callsign}, un {type} en arrivée, je rappelle au point d'entrée {gate}.", "why": "C'est le contrôleur qui vous donne le point où rappeler. Dites qui vous êtes, et attendez sa réponse." },
+            { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Le contrôleur ne vous a pas encore autorisé à entrer." }
           ],
           "traps": [
-            {
-              "text": "demande l'intégration",
-              "why": "Pour l'instant, vous ne savez pas si un contrôleur est en service. Dites par quel point vous entrez."
-            },
-            {
-              "text": "je rappelle en sortie de zone",
-              "why": "Vous arrivez : dites par quel point vous entrez."
-            }
+            { "text": "je rappelle au point d'entrée {gate}", "why": "C'est le contrôleur qui vous donne le point où rappeler. Dites qui vous êtes, et attendez sa réponse." },
+            { "text": "j'entre dans la zone", "why": "Le contrôleur ne vous a pas encore autorisé à entrer." }
           ],
-          "extra": [{ "text": "bonjour", "anywhere": true }],
-          "ref": {
-            "toValidate": "Phrase composée pour l'exercice, la même qu'en auto-information par les points de report."
-          }
+          "extra": [
+            { "text": "un {type} {from}", "block": "situation" },
+            { "text": "un {type} en arrivée", "block": "situation" },
+            { "text": "à {minutes} de vos installations", "block": "situation" },
+            { "text": "{cruise} pieds", "block": "situation" }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, bonjour, FBX »", "match": "adapted", "note": "Le premier appel est le même qu'à Kutaisi : demande de la VEAF. Dire tout de suite ses avions, sa position, la distance ou l'altitude n'est pas une faute. Le point où rappeler, c'est le contrôleur qui le donne." }
         },
         {
           "who": "tower",
@@ -90,7 +55,7 @@
         },
         {
           "who": "pilot",
-          "cue": "Un contrôleur vous répond. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
+          "cue": "Le contrôleur vous répond. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
           "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
           "elements": [
             {
@@ -138,7 +103,7 @@
           "wrong": [
             {
               "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {cruise} pieds, je rappelle en début de vent arrière.",
-              "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
+              "why": "Un contrôleur est en service : on ne fait pas d'auto-information. Dites ce que vous voulez, et attendez son autorisation."
             },
             {
               "text": "{callsign}, un {type} {from}, {cruise} pieds, j'entre dans la zone.",
@@ -152,7 +117,7 @@
             },
             {
               "text": "je rappelle en début de vent arrière",
-              "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
+              "why": "Un contrôleur est en service : on ne fait pas d'auto-information. Dites ce que vous voulez, et attendez son autorisation."
             }
           ],
           "extra": [{ "text": "{station}", "block": "station" }],
@@ -253,43 +218,47 @@
       }
     },
     "lead-arrival": {
-      "title": "Première annonce de la patrouille",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
+      "title": "Premier appel de la patrouille",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. Un contrôleur est en service : il vous donnera la piste.",
       "question": "Que faites-vous d'abord ?",
       "options": {
-        "call": { "text": "J'annonce mon arrivée en auto-information, et j'écoute si un contrôleur répond.", "explain": "Exact. Sans réponse, vous continueriez en auto-information. Si un contrôleur répond, c'est lui qui donne les autorisations." },
-        "later": { "text": "Je continue vers le terrain, et je parlerai une fois en vue de la piste.", "explain": "Vous entrez dans la zone sans avoir rien dit. Personne ne sait que vous êtes là." },
-        "announce": { "text": "Je vais en vent arrière avec mes ailiers, puis j'annonce chaque branche.", "explain": "On annonce son arrivée avant d'entrer dans la zone. Et si un contrôleur est en service, il doit d'abord vous autoriser à entrer." }
+        "call": { "text": "J'appelle le contrôleur maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : il peut vous demander d'attendre." },
+        "later": { "text": "Je continue vers le terrain, et j'appellerai une fois en vue de la piste.", "explain": "Vous entrez dans la zone sans autorisation. Le contrôleur ne sait pas que vous êtes là." },
+        "announce": { "text": "J'annonce mon arrivée à tous, puis je m'intègre dans le circuit.", "explain": "C'est ce qu'on fait en auto-information. Ici, un contrôleur est en service : on lui demande, et on attend sa réponse." }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice : un contrôleur en service par moments à Kobuleti est un usage de la VEAF." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice, sur le modèle de l'arrivée à Kutaisi : un contrôleur en service à Kobuleti est un usage de la VEAF." },
       "radio": [
         {
           "who": "pilot",
-          "cue": "Annoncez l'arrivée de la patrouille à tous.",
-          "when": "Ce message se passe avant d'entrer dans la zone.",
+          "cue": "Premier contact : appelez le contrôleur, dites qui vous êtes et saluez.",
+          "when": "Cet appel se fait avant d'entrer dans la zone, assez tôt pour que le contrôleur puisse répondre.",
           "elements": [
-            { "role": "Terrain", "block": "station", "text": "{airfield}" },
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Avions", "block": "situation", "text": "{planes} en arrivée" },
-            { "role": "Point d'entrée", "block": "intentions", "text": "on rappelle au point d'entrée {gate}" }
+            { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
+          "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
-            { "text": "{airfield}, {callsign}, {planes} en arrivée, demande l'intégration.", "why": "Pour l'instant, vous ne savez pas si un contrôleur est en service. Dites par quel point vous entrez." },
-            { "text": "{airfield}, {planes} en arrivée, on rappelle au point d'entrée {gate}.", "why": "Il manque votre indicatif : personne ne sait qui parle." }
+            { "text": "{station}, bonjour.", "why": "Il manque votre indicatif : le contrôleur ne sait pas qui l'appelle." },
+            { "text": "{station}, {callsign}, {planes} en arrivée, on rappelle au point d'entrée {gate}.", "why": "C'est le contrôleur qui vous donne le point où rappeler. Dites qui vous êtes, et attendez sa réponse." },
+            { "text": "{station}, {callsign}, on entre dans la zone.", "why": "Le contrôleur ne vous a pas encore autorisé à entrer." }
           ],
           "traps": [
-            { "text": "demande l'intégration", "why": "Pour l'instant, vous ne savez pas si un contrôleur est en service. Dites par quel point vous entrez." },
-            { "text": "on rappelle en sortie de zone", "why": "Vous arrivez : dites par quel point vous entrez." }
+            { "text": "on rappelle au point d'entrée {gate}", "why": "C'est le contrôleur qui vous donne le point où rappeler. Dites qui vous êtes, et attendez sa réponse." },
+            { "text": "on entre dans la zone", "why": "Le contrôleur ne vous a pas encore autorisé à entrer." }
           ],
           "extra": [
-            { "text": "bonjour", "anywhere": true }
+            { "text": "{planes} {from}", "block": "situation" },
+            { "text": "{planes} en arrivée", "block": "situation" },
+            { "text": "à {minutes} de vos installations", "block": "situation" },
+            { "text": "{cruise} pieds", "block": "situation" }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'en auto-information par les points de report, pour une patrouille." }
+          "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, bonjour, FBX »", "match": "adapted", "note": "Le premier appel est le même qu'à Kutaisi : demande de la VEAF. Dire tout de suite ses avions, sa position, la distance ou l'altitude n'est pas une faute. Le point où rappeler, c'est le contrôleur qui le donne." }
         },
         { "who": "tower", "text": "{callsign}, {station}, bonjour, j'écoute.", "ref": { "toValidate": "Phrase demandée par la VEAF, quand un contrôleur est en service à Kobuleti. Le modèle « bonjour, j'écoute » vient du manuel de la DGAC, p. 149." } },
         {
           "who": "pilot",
-          "cue": "Un contrôleur vous répond. Dites combien vous êtes, vos avions, où vous êtes, votre altitude et ce que vous voulez faire.",
+          "cue": "Le contrôleur vous répond. Dites combien vous êtes, vos avions, où vous êtes, votre altitude et ce que vous voulez faire.",
           "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
           "elements": [
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
@@ -300,12 +269,12 @@
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
-            { "text": "{callsign}, {planes} {from}, à {minutes} de vos installations, {cruise} pieds, on rappelle en début de vent arrière.", "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation." },
+            { "text": "{callsign}, {planes} {from}, à {minutes} de vos installations, {cruise} pieds, on rappelle en début de vent arrière.", "why": "Un contrôleur est en service : on ne fait pas d'auto-information. Dites ce que vous voulez, et attendez son autorisation." },
             { "text": "{callsign}, {planes} {from}, {cruise} pieds, on entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
           ],
           "traps": [
             { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
-            { "text": "on rappelle en début de vent arrière", "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation." }
+            { "text": "on rappelle en début de vent arrière", "why": "Un contrôleur est en service : on ne fait pas d'auto-information. Dites ce que vous voulez, et attendez son autorisation." }
           ],
           "extra": [{ "text": "{station}", "block": "station" }],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }

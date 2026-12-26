@@ -31,15 +31,6 @@
         "entry-point"
       ],
       "cards": {}
-    },
-    "tour-kobuleti": {
-      "through": [
-        "arrival"
-      ],
-      "cards": {
-        "arrival:1": "entry-point",
-        "lead-arrival:1": "entry-point"
-      }
     }
   },
   "pauses": [

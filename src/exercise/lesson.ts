@@ -25,9 +25,10 @@ export const lessonsOf = (exercise: string): Lesson[] =>
 /**
  * The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make
  * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
- * the callsign and the direction from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size.
+ * the callsign and the direction from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size. `exercise`: elsewhere, with the same steps.
  */
-export function lessonScenario({ exercise, flight, anySize }: Lesson, own: { callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
+export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own: { exercise?: string; callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
+  const exercise = own.exercise ?? usual
   const { conditions, ...rest } = flight
   const size = anySize && own.wingmen !== undefined && { wingmen: own.wingmen, together: own.together }
   const shape: Flight = { weatherKnown: true, ...rest, ...size, others: [], callsign: own.callsign, ...(own.aircraft && { aircraft: own.aircraft }), ...(own.slips && { slips: { calls: [] } }) }
@@ -237,8 +238,8 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     return log.length - (pauses[i]!.at === 'call' && log.at(-1)?.who === 'tower' ? 1 : 0)
   }
   return pauses.map((usual, i) => {
-    const mine = s.wingmen ? usual.withWingmen?.[s.wingmen] : undefined
-    const pause = mine ? { ...usual, ...mine } : usual
+    const mine = { ...(s.wingmen && usual.withWingmen?.[s.wingmen]), ...usual.inExercise?.[s.exercise.id] }
+    const pause = Object.keys(mine).length ? { ...usual, ...mine } : usual
     const index = first[i]!
     const { session } = film[index]!
     const after = pause.at === 'call' || pause.at === 'checkIn' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
@@ -277,11 +278,12 @@ export interface LessonSeen {
 
 /**
  * The lesson in the flight of the pilot. `knows`: they know the runway in use. Until then the lesson would give it away, so
- * it stays the example. An exercise elsewhere has only the example too.
+ * it stays the example. An exercise elsewhere has only the example too, unless the lesson can fly there.
  */
 export function lessonSeen(lesson: Lesson, s: Scenario, knows: boolean, slips = false): LessonSeen {
-  const own = { callsign: { name: s.callsign.short }, aircraft: s.aircraft.id, slips, wingmen: s.wingmen, together: s.together }
-  const elsewhere = lesson.exercise !== s.exercise.id
+  const here = lesson.reviews[s.exercise.id]?.here && s.exercise.id
+  const own = { ...(here && { exercise: here }), callsign: { name: s.callsign.short }, aircraft: s.aircraft.id, slips, wingmen: s.wingmen, together: s.together }
+  const elsewhere = !here && lesson.exercise !== s.exercise.id
   const scenario = lessonScenario(lesson, own, knows && !elsewhere ? s : undefined)
   const example = elsewhere ? (scenario.exercise.controlled ? 'tower' : 'field') : knows ? undefined : 'runway'
   return { scenario, ...(example && { example }), ...(scenario.wingmen !== s.wingmen && { planes: scenario.wingmen }) }

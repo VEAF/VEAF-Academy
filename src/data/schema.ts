@@ -894,6 +894,8 @@ export const lessonSchema = z.strictObject({
        * « step:2 » is about the second message of the pilot in a step, on both sides: see `message` below.
        */
       cards: z.record(text, text),
+      /** This exercise has the same steps, elsewhere: beside it, the lesson flies there. */
+      here: z.literal(true).optional(),
     }),
   ),
   /** In the order of the flight. The first one is at its very beginning. */
@@ -928,6 +930,8 @@ export const lessonSchema = z.strictObject({
         builds: z.array(z.strictObject({ name: text, parts: z.array(text).min(2), example: text })).length(2).optional(),
         /** What the card says instead, for a leader with one wingman, or with three. */
         withWingmen: z.strictObject({ 1: otherWords.optional(), 3: otherWords.optional() }).optional(),
+        /** What the card says instead beside another exercise, by its name. */
+        inExercise: z.record(text, otherWords).optional(),
         /** What to look for outside. */
         landmark: sourced(text).optional(),
         /** After the message of this pause, seconds of silence before the next one: somebody may answer. */

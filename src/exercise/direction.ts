@@ -65,6 +65,8 @@ const sayMinutes = (text: string, n: number) => text.replaceAll('{minutes}', inM
 const saysMinutes = (text: string) => text.includes('{minutes}')
 
 const say = (text: string, { from, by, point = '…' }: Words) => text.replaceAll('{from}', from).replaceAll('{by}', by).replaceAll('{point}', point)
+/** What a message has, or may have: it is right if it is true. */
+const trueTexts = ({ elements, extra = [] }: PilotLine): string[] => [...elements.flatMap((x) => ('text' in x ? [x.text] : [])), ...extra.flatMap((x) => ('block' in x ? [x.text] : []))]
 const saysPlace = (text: string) => /\{(?:from|by|point)\}/.test(text)
 const byPoint = (line: PilotLine) => line.elements.some((x) => 'text' in x && x.text.includes('{point}'))
 const named = (point: string): Words => ({ from: '', by: '', point })
@@ -87,7 +89,7 @@ export const placeFrom = (s: Scenario, place: Point): string => closest(s, place
 
 /** This message, for an aircraft that far. The direction is still to say. */
 function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotLine {
-  const label = line.elements.flatMap((x) => ('text' in x && saysMinutes(x.text) ? [x.text] : []))[0]
+  const label = trueTexts(line).find(saysMinutes)
   if (!minutes || !label) return line
   const { right, wrong } = minutes
   const why = sayMinutes(line.direction!.minutesWhy!, right)
@@ -95,10 +97,11 @@ function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotL
   return {
     ...line,
     elements: line.elements.map((x) => ('text' in x ? { ...x, text: sayMinutes(x.text, right) } : x)),
+    ...(line.extra && { extra: line.extra.map((x) => ({ ...x, text: sayMinutes(x.text, right) })) }),
     traps: [...wrong.map((n) => ({ text: sayMinutes(label, n), why })), ...line.traps],
     wrong: [
       // In the list, only the number is wrong: `choice` keeps the right direction.
-      ...(every ? intents : [intents.at(-1)]).flatMap((intent) => wrong.map((n) => ({ text: sayMinutes(sentence(line, intent), n), why, choice: true as const }))),
+      ...(every ? intents : [intents.at(-1)]).filter((intent) => saysMinutes(sentence(line, intent))).flatMap((intent) => wrong.map((n) => ({ text: sayMinutes(sentence(line, intent), n), why, choice: true as const }))),
       ...line.wrong.map((w) => ({ ...w, text: sayMinutes(w.text, right) })),
     ],
   }
@@ -108,7 +111,7 @@ function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotL
 function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, every: boolean, minutes?: Minutes): PilotLine {
   const line = withMinutes(lineToday(raw, { runway: true, empty: true, pair: true, alone: true, entry: true, exit: true, baseSide: base }), every, minutes)
   const why = say(line.direction!.why, right)
-  const place = line.elements.flatMap((x) => ('text' in x && saysPlace(x.text) ? [x.text] : []))[0]!
+  const place = trueTexts(line).find(saysPlace)!
   const intents = intentsOf(line)
   // The first and the last one: only one of them names the runway, which must not be there too often. A wrong number takes the place of one.
   const some = every ? intents : [...new Set([intents[0], ...(minutes && raw.direction!.minutesWhy ? [] : [intents.at(-1)])])]
@@ -117,11 +120,12 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
   return {
     ...line,
     elements: line.elements.map((x) => ('text' in x ? { ...x, text: say(x.text, right) } : x)),
+    ...(line.extra && { extra: line.extra.map((x) => ({ ...x, text: say(x.text, right) })) }),
     ...(line.also && { also: line.also.map((x) => say(x, right)) }),
     ...(line.otherWay && { otherWay: { ...line.otherWay, elements: line.otherWay.elements.map((x) => ({ ...x, text: say(x.text, right) })) } }),
     traps: inOrder(line, away, minutes),
     wrong: [
-      ...said.flatMap((text) => wrong.map((x) => ({ text: say(text, x), why }))),
+      ...said.filter(saysPlace).flatMap((text) => wrong.map((x) => ({ text: say(text, x), why }))),
       ...line.wrong.flatMap((w, i) => {
         if (!saysPlace(w.text)) return [w]
         // In the list, a choice that is wrong today has the right direction, like the others. The rest makes

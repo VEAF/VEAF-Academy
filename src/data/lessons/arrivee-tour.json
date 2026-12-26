@@ -29,10 +29,12 @@
       }
     },
     "tour-kobuleti": {
+      "here": true,
       "through": [
         "arrival"
       ],
       "cards": {
+        "arrival:1": "arrival:1",
         "arrival:2": "arrival:2",
         "arrival:3": "arrival:3",
         "to-point": "to-point-wait",
@@ -56,6 +58,11 @@
       "gist": "Vous appelez la tour avant d'entrer dans la zone.",
       "doing": "Vous appelez tôt, bien avant la zone. Vous dites bonjour, et vous attendez la réponse.",
       "why": "Il faut l'accord de la tour pour entrer. Elle peut aussi vous faire attendre dehors.",
+      "inExercise": {
+        "tour-kobuleti": {
+          "note": "Si personne ne vous répond, faites une seconde annonce, à tous : dites votre position et votre point d'entrée."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. L'AIP de Géorgie (AD 2.22, § 3) demande d'appeler au moins 5 minutes avant l'entrée ; la VEAF préfère un vol plus court."
       }

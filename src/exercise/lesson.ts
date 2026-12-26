@@ -44,12 +44,14 @@ export interface LessonSession extends LiveSession {
   reached: number
   /** At the last one of them: nothing moves until the pilot goes on. */
   explaining: boolean
+  /** The messages on the frequency of the flight that are not heard to their end yet: they are never on air. */
+  between: readonly Transmission[]
 }
 
 /** The pause that is being explained, or the last one. */
 export const pauseOf = ({ pauses }: Lesson, { reached }: LessonSession): LessonPause => pauses[Math.max(reached - 1, 0)]!
 
-export const startLesson = (lesson: Lesson, s: Scenario): LessonSession => atPause(lesson, s, { ...startLive(s), reached: 0, explaining: false })
+export const startLesson = (lesson: Lesson, s: Scenario): LessonSession => atPause(lesson, s, { ...startLive(s), reached: 0, explaining: false, between: [] })
 
 export const goOn = (session: LessonSession): LessonSession => ({ ...session, explaining: false })
 
@@ -81,6 +83,10 @@ function isDue(s: Scenario, session: LiveSession, { step, at, message = 1 }: Les
   return at === 'call' && isAbout(session.lineIndex) && talks(s, session)
 }
 
+/** Who talks now, on either frequency. The other messages wait for their turn: only one is heard at a time. */
+export const saidNow = ({ onAir, between: [first] }: LessonSession): Transmission | undefined =>
+  onAir && first && first.t < onAir.t ? first : (onAir ?? first)
+
 /** The pilot has just talked, and listens for an answer. */
 const listens = ({ pauses }: Lesson, { reached, onAir, quietSinceT, flight }: LessonSession): boolean =>
   !onAir && quietSinceT !== undefined && flight.t - quietSinceT < (pauses[reached - 1]?.quietS ?? 0)
@@ -88,7 +94,7 @@ const listens = ({ pauses }: Lesson, { reached, onAir, quietSinceT, flight }: Le
 /** Stops the flight if the next pause is due. Never in the middle of a sentence. */
 function atPause(lesson: Lesson, s: Scenario, session: LessonSession): LessonSession {
   const next = lesson.pauses[session.reached]
-  if (!next || session.onAir || listens(lesson, session) || session.explaining || !isDue(s, session, next)) return session
+  if (!next || saidNow(session) || listens(lesson, session) || session.explaining || !isDue(s, session, next)) return session
   return { ...session, reached: session.reached + 1, explaining: true }
 }
 
@@ -103,25 +109,27 @@ function ownWords({ announces }: Lesson, s: Scenario, session: LessonSession) {
   return nextWords(s, session, announces[stepAt(s, route, line.stepIndex).id])
 }
 
-/** The next instant: the app talks if it is time to, and the aircraft flies. `heard`: the sentence on air is over. */
+/** The next instant: the app talks if it is time to, and the aircraft flies. `heard`: the sentence of `saidNow` is over. */
 export function flyLesson(lesson: Lesson, s: Scenario, session: LessonSession, heard = false): LessonSession {
   if (session.explaining || session.phase !== 'flying') return session
   // Two explanations may follow each other at the same moment.
   const stopped = atPause(lesson, s, session)
   if (stopped !== session) return stopped
-  const { reached, explaining } = session
+  const { reached, explaining, between } = session
+  if (heard && between.length && saidNow(session) === between[0]) return atPause(lesson, s, { ...session, between: between.slice(1) })
   if (heard && lesson.stopsEarly && reached === lesson.pauses.length && session.onAir?.who === 'pilot') return { ...session, onAir: undefined, phase: 'finished' }
   const next = heard
     ? lineOver(s, session)
-    : !session.onAir && !listens(lesson, session) && talks(s, session)
+    : !saidNow(session) && !listens(lesson, session) && talks(s, session)
       ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
       : tickLive(s, session)
-  return atPause(lesson, s, { ...next, reached, explaining })
+  const fresh = next.log.slice(session.log.length).filter((x) => x.flight)
+  return atPause(lesson, s, { ...next, reached, explaining, between: fresh.length ? [...between, ...fresh] : between })
 }
 
 /** Seconds of flight in one real second. Only a voice that is heard needs its own time. */
-export const lessonRate = ({ onAir }: LessonSession, { fast, voices }: { fast?: FastSpeed; voices: boolean }): number =>
-  timeRate({ fast, talking: voices && onAir !== undefined })
+export const lessonRate = (session: LessonSession, { fast, voices }: { fast?: FastSpeed; voices: boolean }): number =>
+  timeRate({ fast, talking: voices && saidNow(session) !== undefined })
 
 /**
  * Flies for that many seconds. `owed`: what is left of them. Without the voices, a message goes to the radio log at
@@ -129,16 +137,17 @@ export const lessonRate = ({ onAir }: LessonSession, { fast, voices }: { fast?: 
  */
 export function flyLessonFor(lesson: Lesson, s: Scenario, session: LessonSession, owed: number, voices: boolean): { session: LessonSession; owed: number } {
   while (owed >= STEP_S && session.phase === 'flying' && !session.explaining) {
-    if (session.onAir && !voices) {
+    const before = saidNow(session)
+    if (before && !voices) {
       session = flyLesson(lesson, s, session, true)
       continue
     }
-    const { onAir: before, flight } = session
+    const { flight } = session
     session = flyLesson(lesson, s, session)
     // To begin a message takes no time.
     if (session.flight !== flight) owed -= STEP_S
     // What is left of a fast image must not go by under the first words.
-    if (voices && session.onAir && !before) return { session, owed: 0 }
+    if (voices && saidNow(session) && !before) return { session, owed: 0 }
   }
   // Nor under an explanation.
   return { session, owed: session.explaining || session.phase !== 'flying' ? 0 : owed }
@@ -146,7 +155,15 @@ export function flyLessonFor(lesson: Lesson, s: Scenario, session: LessonSession
 
 // --- The film, for the time bar --------------------------------------------------------------------
 
-export const sameLessonEvent = (a: LessonSession, b: LessonSession) => sameLiveEvent(a, b) && a.reached === b.reached && a.explaining === b.explaining
+export const sameLessonEvent = (a: LessonSession, b: LessonSession) => sameLiveEvent(a, b) && a.reached === b.reached && a.explaining === b.explaining && a.between === b.between
+
+/** How long a message of the flight lasts there, in seconds: « 4, airborne » is short. */
+const BETWEEN_S = 2
+/** Has the sentence of `saidNow` lasted its time in the film? */
+export function isOver(session: LessonSession, sentenceS = SENTENCE_S): boolean {
+  const said = saidNow(session)
+  return said !== undefined && session.flight.t - said.t >= (said.flight ? BETWEEN_S : sentenceS)
+}
 
 /** The whole lesson from its beginning. Each pause begins a part of the bar. A sentence lasts the same time there, whatever its sound. */
 export function lessonFilm(lesson: Lesson, s: Scenario): Moment<LessonSession>[] {
@@ -162,8 +179,7 @@ export function lessonFilm(lesson: Lesson, s: Scenario): Moment<LessonSession>[]
   let film = record([], session)
   while (session.phase === 'flying') {
     if (session.flight.t > PATIENCE_S) throw new Error(`The lesson ${lesson.id} never ends`)
-    const { onAir, flight } = session
-    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, onAir && flight.t - onAir.t >= SENTENCE_S)
+    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, isOver(session))
     film = record(film, session)
   }
   return film

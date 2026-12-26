@@ -168,7 +168,7 @@ describe('the end of a flight out of the zone', () => {
     }
     const end = flyOn(s, steps.messagePassed(s, x, 'leave'))
     expect(stepOf(s, end)).toBe('zone-exit')
-    expect(Object.values(end.said).at(-1)).toMatch(/je quitte la zone par l'ouest|par le sud-ouest/)
+    expect(end.log.findLast((x) => x.who === 'pilot')!.text).toMatch(/je quitte la zone par l'ouest|par le sud-ouest/)
     const back = steps.comeBack(s, end)
     expect(back).toMatchObject({ phase: 'decision', flight: end.flight })
     expect(stepOf(s, flyOn(s, back))).toBe('parked')

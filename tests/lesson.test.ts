@@ -5,7 +5,7 @@ import { exercises, lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { exampleText } from '../src/components/lessonCards'
 import { places } from '../src/exercise/history'
-import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, isOver, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
 import { flyLiveOn, readyToTalk, script, startLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { firstStep, knowsRunway, reachable, stepAt, wholeRoute } from '../src/exercise/route'
@@ -23,7 +23,7 @@ const stepOf = (s: ReturnType<typeof lessonScenario>, x: LessonSession) => stepA
 function fly(lesson: Lesson, s: ReturnType<typeof lessonScenario>, session: LessonSession, sentenceS: number, visit?: (x: LessonSession) => void): LessonSession {
   visit?.(session)
   while (session.phase === 'flying') {
-    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, session.onAir && session.flight.t - session.onAir.t >= sentenceS)
+    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, isOver(session, sentenceS))
     visit?.(session)
     if (session.flight.t > 3000) throw new Error(`Never ends: ${stepOf(s, session)}`)
   }

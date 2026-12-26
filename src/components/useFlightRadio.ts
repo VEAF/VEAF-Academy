@@ -32,11 +32,5 @@ export function useFlightRadio(s: Scenario, now: () => { log: readonly (Said & {
     },
   )
   onBeforeUnmount(stop)
-  /** What the pilot says there, in the step by step mode. Resolves to true once it has been heard. */
-  async function say(said: Pick<Said, 'who' | 'text'>[]): Promise<boolean> {
-    const mine = ++hearing
-    await player.beep('flight')
-    return mine === hearing && player.autoPlay(said.map((x) => soundOf(s, x)))
-  }
-  return { play, say, stop }
+  return { play, stop }
 }

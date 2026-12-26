@@ -76,10 +76,6 @@ export interface Session extends Announced {
   route: Route
   /** Place of the present step in the route: always the last one. */
   stepIndex: number
-  /** The intention announced in each step, by place in the route. `null`: the pilot announced none. */
-  announced: Record<number, string | null>
-  /** The words of the pilot, by place in the route, then by line: they depend on where the aircraft was. */
-  said: Record<string, string>
   /** Everything said on the frequency. */
   log: readonly Said[]
   /** What the others do because of the pilot. */
@@ -100,8 +96,6 @@ export interface Session extends Announced {
   mistake?: { optionId: string; untilT: number; resume: Checkpoint }
   scores: Score[]
 }
-
-export const saidKey = (stepIndex: number, lineIndex: number) => `${stepIndex}/${lineIndex}`
 
 const TRAIL_EVERY_S = 1
 
@@ -126,8 +120,6 @@ export function startSession(s: Scenario): Session {
   return settle(s, {
     route: [firstStep(s)],
     stepIndex: 0,
-    announced: {},
-    said: {},
     log: callsBefore(s).map(ofOther),
     detours: [],
     wing: startWing(s, flight, startOrders(s)),
@@ -337,9 +329,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
     ...session,
     lineIndex: session.lineIndex + 1,
     ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!))),
-    ...(said !== undefined && { announced: { ...session.announced, [session.stepIndex]: said } }),
     log: [...session.log, { who: 'pilot', text, t: session.flight.t, ...(line.flight && { flight: line.flight }) }],
-    said: { ...session.said, [saidKey(session.stepIndex, session.lineIndex)]: text },
   })
 }
 

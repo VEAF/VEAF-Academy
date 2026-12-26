@@ -8,6 +8,7 @@ import sys
 from contextlib import closing
 
 from .config import config
+from .restore import forget_replaced
 
 
 def copy() -> bytes:
@@ -21,3 +22,4 @@ def copy() -> bytes:
 
 if __name__ == "__main__":
     sys.stdout.buffer.write(copy())
+    forget_replaced()

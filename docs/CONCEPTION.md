@@ -456,7 +456,9 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - « Kobuleti, bonjour, Archer… », « Kobuleti, Archer, bonjour, quatre A-10 au parking », ou à la fin : tout est juste. Elle ne vient seulement pas en premier : on dit d'abord qui on appelle.
   - Dans les données, `anywhere` marque l'étiquette. C'est vrai pour une partie du message (`elements`) comme pour une étiquette que l'app ne dit pas d'elle-même (`extra`), par exemple au premier appel d'une arrivée.
   - Le journal et la voix gardent l'ordre du pilote.
-- **Un appel a quatre blocs, toujours dans le même ordre** (décision de la VEAF), avec ou sans tour : qui j'appelle, qui je suis, ma situation, mes intentions.
+- **Un appel a quatre blocs, toujours dans le même ordre** (décision de la VEAF) : qui j'appelle, qui je suis, ma situation, mes intentions.
+  - La règle vaut pour tous les messages du pilote : seul ou en patrouille, avec ou sans tour, à un autre avion, et sur la fréquence de la patrouille. Un bloc absent ne change pas l'ordre des autres.
+  - « Négatif », dit à un autre avion, n'a pas de bloc : il est juste partout, et c'est mieux en premier.
   - Dans un bloc, tout ordre est juste : « un A-10 au nord-est, 1 500 pieds, à 3 minutes de vos installations », ou « à 3 minutes de vos installations, 1 500 pieds, un A-10 au nord-est ». De même, « je quitte la zone, je quitte la fréquence », ou l'inverse.
   - Dans les données, chaque élément d'un appel porte son bloc (`block`). Un élément dont les mots n'ont pas de sens séparés reste une seule étiquette : « un A-10 au nord-est ».
   - La place derrière un autre avion (« numéro 2 ») se dit avec la situation, ou à la fin.
@@ -465,8 +467,11 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - L'app dit toujours l'ordre habituel. Le journal et la voix gardent celui du pilote.
 - **Ce qui était juste quand le pilote a commencé à préparer son message le reste** : la direction et les minutes sont jugées à ce moment-là, et au moment de l'envoi.
 - **« Il fallait dire » ne montre qu'une phrase** : celle avec le choix du pilote, sinon la plus proche de ce qu'il a dit.
+- **Une réponse à la tour a une autre construction** (décision de la VEAF) : ce que je répète, puis qui je suis. On n'y nomme pas la tour.
+  - L'indicatif au début, ou le nom de la tour au début ou à la fin, donne une remarque, pas une faute. En examen blanc, l'app ne dit rien.
+  - Une fiche de la première leçon montre les deux constructions côte à côte (`builds`).
 - **Un collationnement est juste dans tout ordre qui se dit en bon français** (décision de la VEAF). « Piste 25, on atterrit, Archer. » et « On atterrit piste 25, Archer. » sont justes toutes les deux, sans remarque.
-  - Les ordres acceptés sont écrits dans les données, en phrases (`orders`). L'indicatif vient au début ou à la fin, jamais au milieu.
+  - Les ordres acceptés sont écrits dans les données, en phrases (`orders`). L'indicatif vient à la fin, jamais au milieu.
   - Un autre ordre est refusé : « Tout y est, mais ça ne se dit pas dans cet ordre. »
   - Un ordre qui change le sens est refusé aussi : « break main gauche, on rappelle initial » annoncerait le break avant l'initial.
 - **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. « Bonjour » ou le nom du terrain s'y ajoutent, en dernier, donc parfois sans chiffre. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
@@ -552,7 +557,7 @@ Demande de la VEAF du 2026-12-24 : deux choix remplacent la liste des exercices.
 | | pilote | « (Kutaisi,) Archer, un A-10 au parking, pour un tour de piste, demande roulage. » | p. 44 et 45, adapté |
 | | tour | « Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, roulez point d'attente piste 07, rappelez prêt. » | p. 44, 45 et 148, adapté |
 | | pilote | « Je roule point d'attente piste 07, QNH 1013, je rappelle prêt, Archer. » | p. 34, 44 et 45, adapté |
-| Piste dégagée | pilote | « Piste dégagée, Archer. » | p. 160 et 169 |
+| Piste dégagée | pilote | « Kutaisi, Archer, piste dégagée. » | p. 160 et 169, dans l'ordre des blocs |
 | | tour | « Archer, roulez parking. » | p. 44 et 160 |
 | | pilote | « Je roule parking, Archer. » | p. 160, adapté |
 | Au parking | pilote | « Kutaisi, Archer, au parking, pour couper et quitter. » | VEAF |

@@ -81,12 +81,7 @@
     "right": {
       "runway": {
         "text": "Négatif {other}, {callsign} sur la piste.",
-        "labels": [
-          "négatif",
-          "{other}",
-          "{callsign}",
-          "sur la piste"
-        ],
+        "labels": [{ "text": "négatif" }, { "text": "{other}", "block": "station" }, { "text": "{callsign}", "block": "self" }, { "text": "sur la piste", "block": "situation" }],
         "why": "{other} s'annonce en finale, et vous êtes sur la piste. Il faut le lui dire tout de suite.",
         "ref": {
           "source": "veaf-radio",
@@ -97,12 +92,7 @@
       },
       "final": {
         "text": "Négatif {other}, {callsign} en finale {runway}.",
-        "labels": [
-          "négatif",
-          "{other}",
-          "{callsign}",
-          "en finale {runway}"
-        ],
+        "labels": [{ "text": "négatif" }, { "text": "{other}", "block": "station" }, { "text": "{callsign}", "block": "self" }, { "text": "en finale {runway}", "block": "situation" }],
         "why": "{other} veut s'aligner, et vous êtes en finale. Il doit rester au point d'attente.",
         "ref": {
           "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par la VEAF."
@@ -110,11 +100,7 @@
       },
       "wrongRunway": {
         "text": "{other}, négatif, piste en service {runway}.",
-        "labels": [
-          "{other}",
-          "négatif",
-          "piste en service {runway}"
-        ],
+        "labels": [{ "text": "{other}", "block": "station" }, { "text": "négatif" }, { "text": "piste en service {runway}", "block": "situation" }],
         "why": "{other} annonce la {otherRunway}. La piste en service est la {runway}.",
         "ref": {
           "toValidate": "Phrase proposée pour l'exercice."
@@ -122,12 +108,7 @@
       },
       "turn": {
         "text": "{other}, {callsign} en {leg} {runway}, numéro 2 derrière moi.",
-        "labels": [
-          "{other}",
-          "{callsign}",
-          "en {leg} {runway}",
-          "numéro 2 derrière moi"
-        ],
+        "labels": [{ "text": "{other}", "block": "station" }, { "text": "{callsign}", "block": "self" }, { "text": "en {leg} {runway}", "block": "situation" }, { "text": "numéro 2 derrière moi", "block": "intentions" }],
         "why": "{other} annonce sa vent arrière sans donner sa place. Vous êtes devant lui : il est numéro 2.",
         "ref": {
           "toValidate": "« Numéro 2 derrière moi » est donné par la VEAF. Le début de la phrase est proposé pour l'exercice."

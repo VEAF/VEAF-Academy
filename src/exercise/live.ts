@@ -871,7 +871,15 @@ export const alsoRight = (s: Scenario, { also = [] }: PilotLine): Message[] => a
 
 /** Level 2: the labels, the right ones first and in order, then the traps, then what is only useless. */
 export const labels = (s: Scenario, line: PilotLine): string[] =>
-  [...[...elementTexts(line), ...line.traps.map((x) => x.text), ...(line.extra ?? []).map((x) => x.text)].map((x) => s.interpolate(x)), ...offeredTurns(s, line)]
+  [...[...elementTexts(line), ...line.traps.map((x) => x.text), ...(line.extra ?? []).map((x) => x.text), ...(isAnswer(s, line) ? ['{station}'] : [])].map((x) => s.interpolate(x)), ...offeredTurns(s, line)]
+
+/** An answer to the tower: what the pilot repeats, then who they are. Any other message is a call, made of `blocks`. */
+export function isAnswer(s: Scenario, { elements }: PilotLine): boolean {
+  const last = elements.findLast((x) => !('anywhere' in x && x.anywhere))
+  return Boolean(s.exercise.controlled && last && 'text' in last && ['{callsign}', '{self}'].includes(last.text)) && elements.every((x) => !x.block)
+}
+/** Several remarks on the same message. */
+const remarks = (...all: (string | undefined)[]) => all.filter(Boolean).join(' ')
 
 const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' in x ? [x.text, ...(x.or ? [x.or.text] : [])] : x.choices.map((c) => c.text)))
 
@@ -896,6 +904,15 @@ function misplaced(s: Scenario, { elements }: PilotLine, parts: string[], places
 
 /** The message made of these labels, in this order. */
 export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
+  const station = s.interpolate('{station}')
+  if (isAnswer(s, line) && parts.length > 1 && parts.includes(station)) {
+    // Judged without it: the tower knows that the pilot answers. In the middle, nobody says it.
+    const rest = compose(s, line, parts.filter((x) => x !== station))
+    const outside = [parts[0], parts.at(-1)].includes(station)
+    const text = asSentence(s, line, parts)
+    if (rest.problems || !outside) return { ...rest, text, parts, advice: undefined, problems: rest.problems ?? { whys: [], missing: [], order: true } }
+    return { ...rest, text, parts, advice: remarks(rest.advice, s.interpolate(s.texts.answers!.station)) }
+  }
   const polite = politeWords(s, line)
   const said = parts.filter((x) => !polite.includes(x))
   // « Kutaisi » is right in its place, though the app does not say it here.
@@ -921,7 +938,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   if (useless.length) {
     // Judged without it. The sentence is still the one of the pilot.
     const rest = composed(s, line, parts.filter((x) => useless.every((u) => u.label !== x)))
-    return { ...rest, text: asSentence(s, line, parts), parts, ...(!rest.problems && { advice: useless.map((x) => s.interpolate(x.why)).join(' ') }) }
+    return { ...rest, text: asSentence(s, line, parts), parts, ...(!rest.problems && { advice: remarks(rest.advice, ...useless.map((x) => s.interpolate(x.why))) }) }
   }
   const has = (text: string) => parts.includes(s.interpolate(text))
   const other = line.elements.find((x) => 'text' in x && x.or && has(x.or.text) && !has(x.text))
@@ -930,7 +947,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
     const elements = line.elements.map((x) => (x === other && 'text' in x ? { ...x, text: x.or!.text, or: undefined } : x))
     const said = composed(s, { ...line, elements }, parts)
     const why = 'text' in other && other.or?.why
-    return { ...said, parts, ...(why && !said.problems && { advice: s.interpolate(why) }) }
+    return { ...said, parts, ...(why && !said.problems && { advice: remarks(said.advice, s.interpolate(why)) }) }
   }
   // Whether the place itself is right depends on where the others are: see `turnProblem`.
   const offered = offeredTurns(s, line)
@@ -954,18 +971,19 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   if (line.optional && whys.length) missing.length = 0
   const isUsual = parts.every((x, i) => x === usual[i])
   const isCall = line.elements.some((x) => x.block)
+  const answers = isAnswer(s, line)
   const wrongBlock = isCall ? misplaced(s, line, parts, turns) : undefined
   const isWanted = (said: string[]) => (isCall ? !wrongBlock : said.every((x, i) => x === usual[i]))
-  // An answer to the tower ends with the callsign. At the beginning, it is right too.
-  const last = line.elements.at(-1)
-  const endsWithName = s.exercise.controlled && last && 'text' in last && ['{callsign}', '{self}'].includes(last.text)
-  const nameFirst = !isCall && endsWithName && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
-  const otherOrder = endsWithName ? inOtherOrder(s, line, parts, s.interpolate(last.text)) : undefined
+  // An answer to the tower ends with the callsign. At the beginning, it is only a remark.
+  const name = usual.at(-1)!
+  const nameFirst = answers && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
+  const otherOrder = answers ? inOtherOrder(s, line, parts, name) : undefined
+  const advice = answers && parts.length > 1 && parts[0] === name ? s.interpolate(s.texts.answers!.nameFirst) : undefined
   const order = !whys.length && !missing.length && !nameFirst && !otherOrder && !isWanted(parts)
   if (!whys.length && !missing.length && !order) {
     const right = rightMessage(s, line, intent, turn)
     // In another order, the sentence is the one of the pilot, to read and to hear.
-    if (!isUsual) return { ...right, text: otherOrder ?? asSentence(s, line, parts), parts }
+    if (!isUsual) return { ...right, text: otherOrder ?? asSentence(s, line, parts), parts, ...(advice && { advice }) }
     if (!left.length) return right
     // Without the first words, the sentence is cut like the whole one. Without others, each label is a sound.
     const text = withoutSpare(s, line, right.text)
@@ -989,7 +1007,7 @@ function inOtherOrder(s: Scenario, { orders = [] }: PilotLine, parts: string[], 
 
 function asSentence(s: Scenario, line: PilotLine, parts: string[]): string {
   // Only a name keeps its capital letter inside the sentence, and names come from the variables.
-  const names = [...elementTexts(line), ...line.traps.map((x) => x.text)].filter((x) => x.startsWith('{')).map(s.interpolate)
+  const names = ['{station}', ...elementTexts(line), ...line.traps.map((x) => x.text)].filter((x) => x.startsWith('{')).map(s.interpolate)
   // « QNH » keeps its own too.
   const inside = parts.map((x) => (names.includes(x) || /^[A-Z]{2}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1))).join(', ') + '.'
   return inside.charAt(0).toUpperCase() + inside.slice(1)

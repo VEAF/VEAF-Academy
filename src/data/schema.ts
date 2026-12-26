@@ -682,7 +682,7 @@ const lineSchema = z.discriminatedUnion('who', [
     /** For a leg, called once out of the turn: where, after « une fois ». */
     once: text.optional(),
     elements: z.array(elementSchema).min(1),
-    /** An answer to the tower: the other ways to say it that are good French, without the callsign, which comes first or last. They have the same words, in another order. Any other order is refused. */
+    /** An answer to the tower: the other ways to say it that are good French, without the callsign, which comes last. They have the same words, in another order. Any other order is refused. */
     orders: z.array(text).min(1).optional(),
     /** The same message with other words, as right as the usual ones: only in the list of the sentences. */
     also: z.array(text).min(1).optional(),
@@ -713,6 +713,8 @@ export const exerciseTextsSchema = z.strictObject({
   intro: z.array(text).min(1),
   /** The place in the circuit, at the end of a call on the downwind leg, and what is wrong with it. */
   turn: z.strictObject({ role: text, text, short: text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
+  /** With a tower: a remark, not a mistake, on an answer that begins with the callsign, or that names the station. */
+  answers: z.strictObject({ nameFirst: text, station: text }).optional(),
   /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
@@ -740,8 +742,8 @@ export const exerciseTextsSchema = z.strictObject({
   /** What the pilot answers to the mistake of another one. {other}: the one who made it. {leg}: where the pilot is, one of `legs`. */
   replies: z.strictObject({
     legs: z.strictObject({ downwind: text, base: text, final: text }),
-    /** By mistake. `text`: the sentence. `labels`: its pieces, for who composes it. `why`: what the other one did wrong. */
-    right: z.record(z.enum(slipKinds), z.strictObject({ text, labels: z.array(text).min(1), why: text, ref: refSchema })),
+    /** By mistake. `text`: the sentence. `labels`: its pieces, for who composes it, with their part of the call. Without a `block`: right at any place. `why`: what the other one did wrong. */
+    right: z.record(z.enum(slipKinds), z.strictObject({ text, labels: z.array(z.strictObject({ text, block: z.enum(blocks).optional() })).min(1), why: text, ref: refSchema })),
     wrong: z.array(z.strictObject({ text, why: text })).min(1),
     needless: text,
     /** The labels do not make the right sentence. {labels}: a list of them. {label} comes too early, {before} is due there. */
@@ -868,6 +870,8 @@ export const lessonSchema = z.strictObject({
         why: text,
         /** Another way to do it, also right. */
         note: text.optional(),
+        /** The ways to build a message, side by side: the parts in their order, and an example. */
+        builds: z.array(z.strictObject({ name: text, parts: z.array(text).min(2), example: text })).length(2).optional(),
         /** What the card says instead, for a leader with one wingman, or with three. */
         withWingmen: z.strictObject({ 1: otherWords.optional(), 3: otherWords.optional() }).optional(),
         /** What to look for outside. */

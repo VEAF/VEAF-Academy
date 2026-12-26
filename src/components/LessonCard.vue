@@ -75,6 +75,16 @@ watch(turned, async () => {
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.why }}</dt>
             <dd>{{ interpolate(card.pause.why) }}</dd>
           </div>
+          <div v-if="card.pause.builds">
+            <dt class="text-sm font-bold text-magenta">{{ ui.lesson.builds }}</dt>
+            <dd class="mt-1 grid grid-cols-2 gap-2">
+              <div v-for="build in card.pause.builds" :key="build.name" class="border-l-4 border-line pl-2">
+                <p class="font-bold">{{ build.name }}</p>
+                <ol class="list-decimal pl-5"><li v-for="part in build.parts" :key="part">{{ part }}</li></ol>
+                <p class="mt-1">« {{ interpolate(build.example) }} »</p>
+              </div>
+            </dd>
+          </div>
           <div v-if="card.pause.note">
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.note }}</dt>
             <dd>{{ interpolate(card.pause.note) }}</dd>

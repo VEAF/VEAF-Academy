@@ -6,6 +6,10 @@
     "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
     "La carte montre la zone et ses points. Vous pouvez nommer le point, ou la direction : « par {gate} » ou « par {gateBy} ». La tour reprend vos mots."
   ],
+  "answers": {
+    "nameFirst": "Dans une réponse, votre indicatif se dit à la fin.",
+    "station": "Dans une réponse, ne dites pas « {station} » : la tour sait que vous lui parlez."
+  },
   "wingmen": {
     "we": { "je m'aligne": "on s'aligne", "je roule": "on roule", "je décolle": "on décolle", "je rappelle": "on rappelle", "je reste": "on reste", "je remets": "on remet", "je quitte": "on quitte", "j'atterris": "on atterrit", "j'attends": "on attend", "j'entre": "on entre" },
     "names": { "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } }, "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } } },
@@ -645,8 +649,9 @@
           "cue": "Vous avez quitté la piste par la bretelle. Prévenez la tour.",
           "when": "Cet appel se fait dès que vous êtes sorti de la piste.",
           "elements": [
-            { "role": "Position", "text": "Piste dégagée" },
-            { "role": "Indicatif", "text": "{callsign}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "piste dégagée" }
           ],
           "wrong": [
             { "text": "{callsign}, atterrissage terminé, merci et au revoir.", "why": "La tour doit savoir si la piste est libre. C'est ce que dit « piste dégagée »." },

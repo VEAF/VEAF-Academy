@@ -5,7 +5,7 @@
  * What may happen is drawn by the interface, in `Slips`. Everything here is a pure function of it and of the
  * flight, so the same past always gives the same mistake.
  */
-import { slipKinds, type ExerciseStep, type OrderData, type SlipKind } from '../data/schema'
+import { blocks, slipKinds, type Block, type ExerciseStep, type OrderData, type SlipKind } from '../data/schema'
 import type { FlightState, Orders } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
@@ -139,13 +139,15 @@ export function replySentences(s: Scenario, other = replyName(s), alone?: boolea
   ]
 }
 
-const labelsFor = (s: Scenario, { kind, leg }: { kind: SlipKind; leg?: Leg }, other: string, alone?: boolean) =>
-  textsOf(s).right[kind].labels.map((x) => fillReply(s, x, leg, other, alone))
+/** A piece of an answer, with its part of the call. */
+interface Piece { text: string; block?: Block }
+const labelsFor = (s: Scenario, { kind, leg }: { kind: SlipKind; leg?: Leg }, other: string, alone?: boolean): Piece[] =>
+  textsOf(s).right[kind].labels.map((x) => ({ ...x, text: fillReply(s, x.text, leg, other, alone) }))
 
 /** Level 2: every piece of every right answer. */
-export const replyLabels = (s: Scenario, other = replyName(s), alone?: boolean): string[] => [...new Set(everyRight.flatMap((x) => labelsFor(s, x, other, alone)))]
+export const replyLabels = (s: Scenario, other = replyName(s), alone?: boolean): string[] => [...new Set(everyRight.flatMap((x) => labelsFor(s, x, other, alone).map(({ text }) => text)))]
 
-const noOf = (s: Scenario) => textsOf(s).right.runway.labels[0]!
+const noOf = (s: Scenario) => textsOf(s).right.runway.labels.find((x) => !x.block)!.text
 
 /** The answer made of these labels. « Négatif » is right anywhere, but it stops the other one sooner in the first words. */
 export function composeReply(s: Scenario, parts: string[], other = replyName(s), alone?: boolean): Reply {
@@ -160,8 +162,9 @@ export function composeReply(s: Scenario, parts: string[], other = replyName(s),
   return { ...said, says: { ...says, name: other }, ...(parts.includes(no) && late && { advice: s.interpolate(textsOf(s).noFirst) }) }
 }
 
-/** What keeps these labels from being this answer: something missing, something too many, or something too early. */
-function partsProblems(s: Scenario, parts: string[], words: string[]): string[] {
+/** What keeps these labels from being this answer: something missing, something too many, or a part of the call too early. */
+function partsProblems(s: Scenario, parts: string[], pieces: Piece[]): string[] {
+  const words = pieces.map((x) => x.text)
   const { missing, extra, misplaced } = textsOf(s)
   const no = noOf(s)
   const list = (x: string[]) => x.map((label) => `«\u00a0${label}\u00a0»`).join(', ')
@@ -170,9 +173,12 @@ function partsProblems(s: Scenario, parts: string[], words: string[]): string[] 
   if (lacks.length || more.length) {
     return [...(lacks.length ? [s.fill(missing, { labels: list(lacks) })] : []), ...(more.length ? [s.fill(extra, { labels: list(more) })] : [])]
   }
-  const [mine, theirs] = [parts, words].map((x) => x.filter((label) => label !== no)) as [string[], string[]]
-  const at = mine.findIndex((x, i) => x !== theirs[i])
-  return at < 0 ? [] : [s.fill(misplaced, { label: mine[at]!, before: theirs[at]! })]
+  // Inside a part, any order is right.
+  const mine = parts.flatMap((label) => pieces.filter((x) => x.text === label && x.block).map((x) => ({ label, at: blocks.indexOf(x.block!) })))
+  const early = mine.find((x, i) => mine.slice(i + 1).some((y) => y.at < x.at))
+  if (!early) return []
+  const before = mine.filter((x) => x.at < early.at && mine.indexOf(x) > mine.indexOf(early)).toSorted((a, b) => a.at - b.at)[0]!
+  return [s.fill(misplaced, { label: early.label, before: before.label })]
 }
 
 /** What the pilot has to say. Their place is the one they have now, or had when the other one talked. */

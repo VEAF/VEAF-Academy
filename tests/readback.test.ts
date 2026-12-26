@@ -20,7 +20,7 @@ const answers = TOWERS.flatMap((id) => everyFlight(id).flatMap((s) => reachable(
 })))
 
 describe('an answer to the tower', () => {
-  it('is right in every order of the data, with the callsign first or last, and says nothing more', () => {
+  it('is right in every order of the data, with the callsign last, and there is a remark when it is first', () => {
     let count = 0
     for (const { s, step, line } of answers) for (const order of line.orders ?? []) {
       const all = wordsOf(line).map(s.interpolate)
@@ -31,7 +31,7 @@ describe('an answer to the tower', () => {
       for (const said of [[...parts!, name], [name, ...parts!]]) {
         const message = compose(s, line, said)
         expect(message.problems, said.join(', ')).toBeUndefined()
-        expect(message.advice).toBeUndefined()
+        expect(message.advice).toBe(said[0] === name ? s.texts.answers!.nameFirst : undefined)
         expect(words(message.text)).toBe(words(said.join(' ')))
         const sound = soundOfLabels(s, message.parts!)
         for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
@@ -39,6 +39,23 @@ describe('an answer to the tower', () => {
       }
     }
     expect(count).toBeGreaterThan(100)
+  })
+  it('does not name the tower: at the beginning or at the end, it is only a remark', () => {
+    for (const { s, step, line } of answers) {
+      const station = s.interpolate('{station}')
+      const all = wordsOf(line).map(s.interpolate)
+      const why = s.interpolate(s.texts.answers!.station)
+      expect(labels(s, line), step).toContain(station)
+      for (const said of [[station, ...all], [...all, station]]) {
+        expect(compose(s, line, said)).toMatchObject({ text: expect.stringContaining(station), parts: said, advice: why })
+        expect(compose(s, line, said).problems).toBeUndefined()
+        const sound = soundOfLabels(s, said)
+        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+      }
+      expect(compose(s, line, [station, all.at(-1)!, ...all.slice(0, -1)]).advice).toBe(`${s.texts.answers!.nameFirst} ${why}`)
+      expect(compose(s, line, [all[0]!, station, ...all.slice(1)]).problems, step).toMatchObject({ order: true })
+      expect(compose(s, line, [station, ...all.slice(0, -1)]).problems!.missing, step).toEqual(['Indicatif'])
+    }
   })
   it('is refused in any other order, and with the callsign inside', () => {
     for (const { s, line } of answers) {

@@ -2,14 +2,16 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { soundFile, soundOfLabels } from '../src/audio/lines'
 import { rightWords } from '../src/components/titles'
-import { blocks, type Block, type PilotLine } from '../src/data/schema'
+import { exercises } from '../src/data'
+import { blocks, slipKinds, type Block, type PilotLine } from '../src/data/schema'
 import { minutesAway, offeredAt } from '../src/exercise/direction'
-import { compose, judged, labels, lineNow, lineOver, rightMessage, rightMessages, silentS, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
+import { compose, isAnswer, judged, labels, lineNow, lineOver, rightMessage, rightMessages, silentS, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { intentsOf, reachable } from '../src/exercise/route'
 import { everyFlight, loadScenario, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 
 const permutations = <T>(all: T[]): T[][] => (all.length < 2 ? [all] : all.flatMap((x, i) => permutations(all.toSpliced(i, 1)).map((rest) => [x, ...rest])))
-const pilotLines = ['auto-information', 'tour-de-piste', 'tour-kobuleti'].flatMap((id) =>
+/** Every message of every exercise: a new one follows the rule without a change here. */
+const pilotLines = Object.keys(exercises).flatMap((id) =>
   everyFlight(id).flatMap((s) => reachable(s).flatMap((step) =>
     (s.texts.steps[step]!.radio ?? []).flatMap((x) => (x.who === 'pilot' ? [{ id, s, step, raw: x, line: offeredAt(s, x, startState(s)) }] : [])),
   )),
@@ -26,13 +28,15 @@ const situation = blocks.indexOf('situation')
 
 describe('the four parts of a call', () => {
   it('are in the data for each call, in their order, and an answer to the tower has its own list', () => {
-    for (const { step, raw } of pilotLines) {
+    for (const { s, step, raw } of pilotLines) {
       const asked = raw.elements.filter((x) => !('anywhere' in x && x.anywhere))
       const mine = asked.map((x) => x.block)
       const first = asked[0]!
       const isCall = 'text' in first && ['{station}', '{airfield}'].includes(first.text)
       if (isCall) expect(mine, step).not.toContain(undefined)
       expect(new Set(mine.map((x) => x === undefined)).size, step).toBe(1)
+      // Without parts, it is an answer to the tower, and nothing else.
+      expect(mine[0] === undefined, step).toBe(isAnswer(s, raw))
       if (mine[0] === undefined) continue
       expect(raw.orders, step).toBeUndefined()
       const places = mine.map((x) => blocks.indexOf(x as Block))
@@ -68,6 +72,14 @@ describe('the four parts of a call', () => {
         const said = there.toSpliced(i - 1, 2, there[i]!, there[i - 1]!).flatMap((x) => x.words)
         expect(compose(s, line, said).problems, `${step}: ${said.join(', ')}`).toEqual({ whys: [], missing: [], order: true, misplaced: { first: there[i - 1]!.block, then: there[i]!.block } })
       }
+    }
+  })
+  it('are the same for an answer to another aircraft', () => {
+    for (const s of pilotLines.map((x) => x.s).filter((x, i, all) => x.texts.replies && all.indexOf(x) === i)) for (const kind of slipKinds) {
+      const { labels: pieces } = s.texts.replies!.right[kind]
+      const places = pieces.flatMap((x) => (x.block ? [blocks.indexOf(x.block)] : []))
+      expect(places, kind).toEqual(places.toSorted((a, b) => a - b))
+      expect(pieces.filter((x) => !x.block).every((x) => x.text === 'négatif'), kind).toBe(true)
     }
   })
   it('do not hide a wrong word, nor a missing one', () => {

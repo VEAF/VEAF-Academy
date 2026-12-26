@@ -104,9 +104,13 @@
       "mark": "runway",
       "gist": "Vous annoncez le décollage, puis vous mettez plein gaz.",
       "doing": "Vous annoncez votre décollage. Puis vous mettez plein gaz, et vous tirez sur le manche à {rotate} kt.",
-      "why": "Les autres savent ainsi que la piste est occupée. Tous vos appels suivent cet ordre : qui vous appelez, qui vous êtes, votre situation, puis vos intentions.",
+      "why": "Les autres savent ainsi que la piste est occupée.",
+      "builds": [
+        { "name": "Un appel", "parts": ["qui j'appelle", "qui je suis", "ma situation", "mes intentions"], "example": "{station}, {callsign}, au parking, pour couper et quitter." },
+        { "name": "Une réponse à la tour", "parts": ["ce que je répète", "qui je suis"], "example": "Piste {runway}, j'atterris, {callsign}." }
+      ],
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Ordre des quatre parties d'un appel : décision de la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b). Vitesse de rotation : manuel de l'A-10C de DCS."
+        "toValidate": "Texte à relire par la VEAF. Ordre des parties d'un appel et d'une réponse : décision de la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b). Vitesse de rotation : manuel de l'A-10C de DCS."
       }
     },
     {

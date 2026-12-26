@@ -36,8 +36,9 @@ const TOLERANCE_DEG = 10
 export const MOST_CHOICES = 9
 /** A message with the time to the airfield has one more label: the digit 0 chooses it. A polite word comes after all the others, with no digit if there is none left. */
 export const mostLabels = (line: PilotLine) => MOST_CHOICES + (line.direction?.minutesWhy ? 1 : 0) + politeExtras(line).length
-/** What is right in the message, and that it does not have by itself: polite words, or the name of the airfield. */
-export const politeExtras = ({ extra = [] }: PilotLine): string[] => extra.flatMap((x) => ('why' in x ? [] : [x.text]))
+/** What passes in the message, and that it does not have by itself: polite words, or the name of the airfield. An answer to the tower has no parts, and may name it too: see `isAnswer`. */
+export const politeExtras = ({ elements, extra = [] }: PilotLine): string[] =>
+  [...extra.flatMap((x) => ('why' in x ? [] : [x.text])), ...(elements.every((x) => !x.block) ? ['{station}'] : [])]
 
 /** No aircraft calls from farther away. The sounds stop there. */
 const MOST_MINUTES = 10

@@ -809,6 +809,10 @@ Le pilote lit l'incidence dans les sources de l'exercice.
 - **Les temps** entre deux avions (base, break, dernier virage, courte finale) étaient écrits pour l'A-10C. L'app les mesure maintenant dans un vol sans vent, pour chaque avion : voir `src/exercise/timing.ts`. L'A-10C retrouve exactement les siens.
 - **La descente après le break** : les derniers d'une patrouille breakent parfois au-dessus d'un avion du circuit, surtout si le leader annonce son break un peu tard. Chaque ailier regarde donc où les autres avions seront vraiment pendant toute sa descente. Il reste à 1 500 ft tant qu'il passerait à moins de 1 000 m d'eux avec moins de 420 ft d'écart. Il compte aussi avec le 360 qu'un avion peut faire pour lui céder le passage. Sans cela, un avion du circuit passait parfois à moins de 100 m de lui.
 - **Les volets et le train attendent la bonne vitesse** : si l'avion vire en base encore trop vite, avec un fort vent arrière, ils ne sortent qu'une fois sous leur limite.
+- **Les volets rentrent au freinage**, sur la piste, après un complet : règle donnée par la VEAF en décembre 2026, sans document publié.
+  Un toucher garde les volets de décollage.
+  La règle vaut aussi pour les ailiers et pour les autres avions.
+  Rien ne change pour un avion sans volets, ou dont les volets bougent seuls.
 - **Rapide derrière lent, lent derrière rapide** : personne ne double dans le circuit. Celui qui est derrière attend avec un 360, quel que soit son type. Avant un break, le pilote compte aussi avec le temps qu'un avion rapide gagne en ralentissant plus tard. Les tests volent les 25 couples d'avions.
 - **Les textes** sont communs. Un morceau entre crochets ne s'écrit que si l'avion a de quoi le faire : `[flaps:, volets sur {takeoff.flaps}]`, ou `[!flaps:…]` pour le contraire.
 - **Les mauvaises réponses** changent aussi. « Je sors les volets trop tôt » n'a pas de sens sans volets : l'option porte `for: "flaps"`, et une autre la remplace.
@@ -874,9 +878,10 @@ Il y a quatre situations.
 |---|---|---|---|
 | Le pilote est sur la piste, au décollage ou à l'atterrissage, et l'autre s'annonce en finale | « Négatif Bengal, Archer sur la piste. » | VEAF | il remet les gaz, puis refait un tour |
 | Le pilote est en finale, et l'autre annonce qu'il s'aligne | « Négatif Bengal, Archer en finale 07. » | à valider, sur le modèle de celle de la VEAF | il reste au point d'attente |
-| L'autre annonce la mauvaise piste | « Bengal, négatif, piste en service 07. » | à valider | il redit son message avec la bonne piste |
+| L'autre annonce la mauvaise piste | « Négatif Bengal, piste en service 07. » | « négatif » en premier : VEAF, le reste est à valider | il redit son message avec la bonne piste |
 | L'autre annonce sa vent arrière sans « numéro 2 », et le pilote est devant lui | « Bengal, Archer en base 07, numéro 2 derrière moi. » | la fin est de la VEAF, le début est à valider | il redit son message avec sa place |
 
+- « Négatif » se dit en premier : l'autre s'arrête dès le premier mot. Ailleurs dans la phrase, il est accepté, avec un conseil.
 - L'erreur arrive de temps en temps. Rien ne la signale à l'écran : il faut l'entendre.
 - Le pilote a quelques secondes. Il appuie sur « Répondre à un autre avion », puis sur « Envoyer ».
 - S'il se tait, l'app explique son erreur, avec un trait rouge sur la barre de temps.

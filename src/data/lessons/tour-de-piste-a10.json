@@ -205,11 +205,11 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous êtes sorti : la piste est libre.",
-      "doing": "Vous avez freiné, puis vous êtes sorti de la piste.",
+      "doing": "Vous avez freiné[flaps: en rentrant les volets], puis vous êtes sorti de la piste.",
       "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, un autre avion croirait la piste libre.",
       "note": "Vous pouvez annoncer le roulage dans le même message : « {station}, {callsign}, piste dégagée, je roule pour le parking. »",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Usage de la VEAF pour la phrase. Roulage dans le même message : usage donné par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Usage de la VEAF pour la phrase. Roulage dans le même message : usage donné par la VEAF. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
       }
     },
     {

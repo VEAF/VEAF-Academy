@@ -103,11 +103,11 @@
         }
       },
       "wrongRunway": {
-        "text": "{other}, négatif, piste en service {runway}.",
-        "labels": [{ "text": "{other}", "block": "station" }, { "text": "négatif" }, { "text": "piste en service {runway}", "block": "situation" }],
+        "text": "Négatif {other}, piste en service {runway}.",
+        "labels": [{ "text": "négatif" }, { "text": "{other}", "block": "station" }, { "text": "piste en service {runway}", "block": "situation" }],
         "why": "{other} annonce la {otherRunway}. La piste en service est la {runway}.",
         "ref": {
-          "toValidate": "Phrase proposée pour l'exercice."
+          "toValidate": "Phrase proposée pour l'exercice. « Négatif » en premier : règle donnée par la VEAF, sans document publié."
         }
       },
       "turn": {
@@ -121,7 +121,7 @@
     },
     "wrong": [
       {
-        "text": "{other}, négatif, piste en service {otherRunway}.",
+        "text": "Négatif {other}, piste en service {otherRunway}.",
         "why": "La piste en service est la {runway}."
       },
       {
@@ -1799,7 +1799,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "brake": {
-          "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.",
+          "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible[flaps: en rentrant les volets], et je dégage à la dernière bretelle.",
           "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant."
         },
         "go": {
@@ -1812,7 +1812,7 @@
         }
       },
       "ref": {
-        "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet."
+        "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
       },
       "radio": [
         {
@@ -1924,11 +1924,11 @@
       "situation": "Vos roues sont sur la piste. Votre ailier se pose à côté de vous, sur l'autre moitié.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Votre ailier freine derrière vous. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible[flaps: en rentrant les volets], et je dégage à la dernière bretelle.", "explain": "Exact. Votre ailier freine derrière vous. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
         "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et votre ailier freine déjà. Vous le laisseriez seul sur la piste." },
         "stop": { "text": "Je m'arrête sur la piste pour attendre mon ailier.", "explain": "Votre ailier dégage derrière vous : vous lui barrez la sortie. Attendez-le après le point d'attente." }
       },
-      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle et freine le plus tard possible. Sans break, personne ne dit « sorti »." },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle et freine le plus tard possible. Sans break, personne ne dit « sorti ». Volets rentrés au freinage : règle donnée par la VEAF, sans document publié." },
       "silence": "Pas de message ici : votre ailier est encore sur la piste. Vous parlerez pour vous deux, une fois qu'il l'aura quittée."
     },
     "pair-clear": {
@@ -1968,11 +1968,12 @@
       "situation": "Vous avez annoncé un complet. Les roues sont sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
-        "brake": { "text": "Je garde l'axe, je freine, puis je dégage la piste.", "explain": "Exact. Une fois ralenti, libérez la piste sans traîner." },
+        "brake": { "text": "Je garde l'axe, je freine[flaps: en rentrant les volets], puis je dégage la piste.", "explain": "Exact.[flaps: Les volets rentrés, l'avion pèse plus sur ses roues et freine mieux.] Une fois ralenti, libérez la piste sans traîner." },
         "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet. Un avion au point d'attente s'attend à vous voir dégager la piste. Faites ce que vous avez dit." },
         "stop": { "text": "Je m'arrête sur la piste pour m'annoncer.", "explain": "Vous occupez la piste. Dégagez-la d'abord, puis annoncez qu'elle est libre." }
       },
-      "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, lorsque la piste est dégagée", "match": "adapted" },
+      "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, lorsque la piste est dégagée", "match": "adapted",
+        "note": "Volets rentrés au freinage : règle donnée par la VEAF, sans document publié." },
       "radio": [
         {
           "who": "pilot",

@@ -200,10 +200,10 @@
       "at": "call",
       "mark": "lastExit",
       "gist": "Vous le dites à vos ailiers, pas à la tour.",
-      "doing": "Vous sortez à la dernière bretelle, et vous dites « Leader, sorti » sur la fréquence de la patrouille. Chaque ailier fera pareil, avec son numéro.",
+      "doing": "Vous freinez tard[flaps: en rentrant les volets], vous sortez à la dernière bretelle, et vous dites « Leader, sorti » sur la fréquence de la patrouille. Chaque ailier fera pareil, avec son numéro.",
       "why": "La piste n'est pas libre : vos ailiers y sont encore. La tour ne doit pas le croire.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Fréquence et phrase : décisions de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Fréquence et phrase : décisions de la VEAF. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
       }
     },
     {

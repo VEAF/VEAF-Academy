@@ -142,10 +142,10 @@
       "at": "now",
       "mark": "lastExit",
       "gist": "Vous roulez jusqu'à la dernière bretelle, et vous freinez tard.",
-      "doing": "Vous laissez rouler l'avion, et vous freinez le plus tard possible, pour sortir à la dernière bretelle.",
+      "doing": "Vous laissez rouler l'avion, et vous freinez le plus tard possible[flaps: en rentrant les volets], pour sortir à la dernière bretelle.",
       "why": "Vous laissez ainsi de la place à ceux qui se posent derrière vous.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Sortie à la dernière bretelle et freinage tardif : demandes de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Sortie à la dernière bretelle et freinage tardif : demandes de la VEAF. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
       }
     },
     {

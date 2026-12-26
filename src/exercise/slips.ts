@@ -149,7 +149,7 @@ export const replyLabels = (s: Scenario, other = replyName(s), alone?: boolean):
 
 const noOf = (s: Scenario) => textsOf(s).right.runway.labels.find((x) => !x.block)!.text
 
-/** The answer made of these labels. « Négatif » is right anywhere, but it stops the other one sooner in the first words. */
+/** The answer made of these labels. « Négatif » is right anywhere, but it stops the other one sooner as the first word. */
 export function composeReply(s: Scenario, parts: string[], other = replyName(s), alone?: boolean): Reply {
   const no = noOf(s)
   const says = everyRight.find((x) => !partsProblems(s, parts, labelsFor(s, x, other, alone)).length)
@@ -158,8 +158,7 @@ export function composeReply(s: Scenario, parts: string[], other = replyName(s),
   const said = { text: text.charAt(0).toUpperCase() + text.slice(1), parts }
   // What exactly is wrong depends on the mistake of the other one: see `replyProblems`.
   if (!says) return { ...said, problems: { whys: [], missing: [], order: false } }
-  const late = parts.slice(0, parts.indexOf(no)).some((x) => x !== other)
-  return { ...said, says: { ...says, name: other }, ...(parts.includes(no) && late && { advice: s.interpolate(textsOf(s).noFirst) }) }
+  return { ...said, says: { ...says, name: other }, ...(parts.indexOf(no) > 0 && { advice: s.interpolate(textsOf(s).noFirst) }) }
 }
 
 /** What keeps these labels from being this answer: something missing, something too many, or a part of the call too early. */

@@ -9,7 +9,7 @@ import { clamp, fromAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, norm360, offSegmen
 import type { Named } from './chart'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
 
-type Place = Extract<OrderData, { do: 'goTo' }>['place']
+type Place = Exclude<Extract<OrderData, { do: 'goTo' }>['place'], 'downwind'>
 
 /** The usual slope of a final. */
 const SLOPE_DEG = 3
@@ -44,6 +44,8 @@ export function bearingFromField(s: Scenario, p: Point): number {
 
 /** The downwind leg begins at least this far past the end of the runway, for an arrival. */
 const ENTRY_PAST_M = 2600
+/** Where it begins, along the runway from its threshold. */
+export const downwindStart = (s: Scenario): number => s.runwayLengthM + ENTRY_PAST_M
 /** The entry may move away by such steps, up to that many, to leave the pilot enough time. */
 const FURTHER_M = 250
 const FURTHER_MOST = 18
@@ -59,8 +61,6 @@ const EARLY_S = 5
 const THERE_FT = 50
 /** Wings almost level: on the leg. */
 const LEVEL_DEG = 10
-/** To meet the downwind leg from its side: this much along the leg for each metre towards it. */
-const STEEPEST_ENTRY = 0.4
 /** That close to the beginning of the leg, in radii of the wide turn, the aircraft is there. */
 const NEAR_ENTRY = 0.6
 /** Around the place where the pilot waits: a little wider than the tightest turn, for the wind. */
@@ -210,9 +210,12 @@ export const servingPoints = ({ chart, airfield, runway }: Scenario, ways: 'entr
 export const metresTo = ({ zone }: Scenario, { x, y }: Point, point: Point): number =>
   lengthOf(zone ? aroundZone(zone.corners, { x, y }, point) : [{ x, y }, point])
 
-/** The way in that is the shortest from here, for who names none. */
+/**
+ * The way in that is the shortest from here, for who names none. Among all the points of the chart when nothing gives the runway
+ * in use: the way of the aircraft would tell it.
+ */
 export function usualEntry(s: Scenario, from: Point) {
-  const points = servingPoints(s, 'entries').map((point) => ({ point, m: metresTo(s, from, point) }))
+  const points = (s.runwayKnown ? servingPoints(s, 'entries') : (s.chart?.points ?? [])).map((point) => ({ point, m: metresTo(s, from, point) }))
   return points.toSorted((a, b) => a.m - b.m)[0]?.point
 }
 /** The first way out of the list: from the runway, the pilot goes where they want. */
@@ -270,23 +273,31 @@ export function entryTurn(s: Scenario, state: FlightState, orders: Orders): Poin
  * point that serves this runway, or it has already looked at the airfield from above.
  */
 export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Extract<Orders['lateral'], { mode: 'path' }> | undefined {
-  const ahead = pointAhead(s, state, orders)
+  // Who waited there has turned beside the point, and still goes in by it.
+  const waited = orders.lateral.mode === 'fullTurn' && s.gate
+  const ahead = waited ? { point: waited, pastM: -1 } : pointAhead(s, state, orders)
   if (!ahead) return undefined
-  const turn = entryTurn(s, state, orders)
+  const turn = entryTurn(s, state, orders) ?? (s.gate && !s.airfield.visualRoutes ? at(s, -s.initialM - MEETS_BEFORE_M, 0) : undefined)
   if (!turn) return undefined
   const { x, y } = ahead.point
   const angle = Math.abs(turnTo((Math.atan2(turn.x - x, turn.y - y) * 180) / Math.PI, s.world.runway.deg))
+  const radius = turnRadius(phaseOf(s, 'arrival').speedKt, tightDeg(s))
+  // Almost the other way round: two turns, with a leg across the runway line between them, on the side of the point.
+  const { along, out } = inCircuit(s, turn)
+  const across = angle > 90 ? [at(s, along, Math.sign(inCircuit(s, ahead.point).out - out) * 2.2 * radius)] : []
   const way = {
     mode: 'path' as const,
-    points: [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }, turn, at(s, 0, 0)],
+    points: [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }, ...across, turn, at(s, 0, 0)],
     // Just what this turn needs: earlier, the aircraft would still be coming to the line at the initial point.
-    aheadM: turnRadius(phaseOf(s, 'arrival').speedKt, tightDeg(s)) * Math.tan((angle * Math.PI) / 360),
+    aheadM: radius * Math.tan((Math.min(angle, 90) * Math.PI) / 360),
   }
   const flown = { ...levelAlong(s, state, way.points, tightDeg(s)), lateral: way }
   return { ...way, arriveT: firstAtInitial(s, state, flown) }
 }
 /** A pilot calls a reporting point from that far, and has as much again to say it. Then the aircraft leaves for the circuit. */
 export const AROUND_POINT_M = 1.5 * NM_TO_M
+/** Without a way on the chart, the aircraft meets the runway line this far before the initial point. */
+const MEETS_BEFORE_M = 2 * NM_TO_M
 /** Along the runway line before the initial point: that close to it, and to its direction. */
 const LINED_UP = { m: 100, deg: 5 }
 /** Where a way to the initial point may meet the runway line, and how far aside it may begin. */
@@ -395,13 +406,16 @@ export function wayTo(s: Scenario, state: FlightState, place: Place, named?: str
 /** The way back to the initial point turns after the end of the runway, then this far before the threshold: there is time to line up. */
 const PAST_END_M = 500
 const BACK_M = 6800
+/** Before the initial point, when it is further than usual. */
+const BACK_BEFORE_M = 1244
 /** The control zone ends 8 km before the threshold: this leg stays inside, between the runway and the downwind leg. */
 const AROUND_M = 3500
 /** Around again above the circuit, on its side, without leaving the control zone. */
 function wayAround(s: Scenario, state: FlightState): Point[] {
   const { along } = inCircuit(s, state)
   const far = Math.max(along + 200, s.runwayLengthM + PAST_END_M)
-  return [{ x: state.x, y: state.y }, at(s, far, 0), at(s, far, AROUND_M), at(s, -BACK_M, AROUND_M), at(s, -BACK_M, 0), at(s, -LINE_END_M, 0)]
+  const back = Math.max(BACK_M, Math.round(s.initialM) + BACK_BEFORE_M)
+  return [{ x: state.x, y: state.y }, at(s, far, 0), at(s, far, AROUND_M), at(s, -back, AROUND_M), at(s, -back, 0), at(s, -LINE_END_M, 0)]
 }
 
 /**
@@ -420,13 +434,6 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
   const here = { x: state.x, y: state.y }
   const wide = s.spacingM + OUTSIDE_M
   switch (place) {
-    case 'downwind': {
-      const start = s.runwayLengthM + ENTRY_PAST_M
-      const leg = [at(s, start, s.spacingM), at(s, -OUTSIDE_M, s.spacingM)]
-      // From behind the beginning of the leg: along it first, far enough to turn back.
-      const beside = s.spacingM + 2 * WAITING_ROOM * usualRadius(phaseOf(s, 'downwind').speedKt, s.world.performance)
-      return along - start > (out - s.spacingM) * STEEPEST_ENTRY ? [here, ...leg] : [here, at(s, start, beside), ...leg]
-    }
     case 'entryPoint':
     case 'exitPoint':
       return wayThrough(s, state, place, named)

@@ -5,7 +5,8 @@ import { usePlayer } from '../audio/player'
 import type { Lesson } from '../data/schema'
 import { marksOf, momentAt, places } from '../exercise/history'
 import * as engine from '../exercise/lesson'
-import { FAST_SPEEDS, type FastSpeed, type Transmission } from '../exercise/live'
+import { aircraftInCircuit } from '../exercise/holding'
+import { FAST_SPEEDS, TAXI_SPEED, taxiesHome, type FastSpeed, type Transmission } from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { hasWeather } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -55,6 +56,7 @@ const cardMarks = cards.map((x) => engine.markedAt(s, circuit, x.pause, x.sessio
 const parts = lesson.pauses.map(({ title }) => ({ title, lap: 1 }))
 
 const session = shallowRef(cards[props.from ?? -1]?.session ?? film[0]!.session)
+const ahead = computed(() => aircraftInCircuit(s, session.value))
 const present = computed(() => engine.placeInFilm(film, session.value))
 
 // --- The clock ---------------------------------------------------------------------------------
@@ -71,7 +73,7 @@ const advance = guard((now: number) => {
   if (moves.value) {
     const voices = player.voices.value
     // At most a quarter of a second: a tab left in the background must not jump ahead.
-    owed += Math.min((now - last) / 1000, 0.25) * engine.lessonRate(session.value, { fast: speed.value === 1 ? undefined : speed.value, voices })
+    owed += Math.min((now - last) / 1000, 0.25) * engine.lessonRate(session.value, { fast: speed.value !== 1 ? speed.value : taxiesHome(s, session.value) ? TAXI_SPEED : undefined, voices })
     ;({ session: session.value, owed } = engine.flyLessonFor(lesson, s, session.value, owed, voices))
   }
 })
@@ -173,7 +175,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <FlightBroken :broken="broken" @again="emit('again')" />
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
-      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked" :windsock-marked="session.explaining && pause.mark === 'windsock'"
+      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :ahead="ahead" :wing="session.wing" :circuit="circuit" :marked="marked" :windsock-marked="session.explaining && pause.mark === 'windsock'"
       :approach="chart.shown.value" :show-circuit="showReference" :weather="weather" :owed="sinceStep" lesson
     >
       <!-- On a phone, what to do next comes before all the cards. -->

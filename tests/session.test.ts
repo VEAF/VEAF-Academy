@@ -83,13 +83,15 @@ describe('a perfect circuit', () => {
 describe('mistakes', () => {
   it('flies every wrong option, explains it, and comes back to the same place', () => {
     const arrival = (waits: boolean) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', waits })
-    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point']] as const
+    const four = (x: { waits?: true; taken?: true; wingmen?: 1 } = {}) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', wingmen: 3, ...x })
+    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point'], [four(), 'point:break'], [four({ waits: true }), 'point:break'], [four({ taken: true }), 'point:break'], [four({ wingmen: 1 }), 'point:land'], [loadScenario(ID, undefined, { start: 'parking', weatherKnown: true, others: [], gate: 'OQIZO', wingmen: 3 }), 'point']] as const
     const flown = flights.map(([sc, says]) => {
       const steps = new Set<string>()
       flyPerfectly(sc, (x) => steps.add(stepAt(sc, x.route, x.stepIndex).id), says)
       return steps
     })
-    for (const step of s.exercise.steps) {
+    // Without a clearance only: here, the pilot always has it.
+    for (const step of s.exercise.steps.filter((x) => x.id !== 'tower-circuit-again')) {
       const [sc, says] = flights[flown.findIndex((x) => x.has(step.id))]!
       for (const option of step.options.filter((o) => !o.correct)) {
         const { before, after } = mistake(step.id, option.id, sc, says)
@@ -152,7 +154,7 @@ describe('radio', () => {
   it('takes the first contact and the request to taxi in one message, or in two', () => {
     const calling = chooseAction(s, skipAhead(s, startSession(s)), 'call')
     const two = messagePassed(s, calling, null)
-    expect(two.log.map((x) => x.text)).toEqual(['Kutaisi Tour, Archer, bonjour.', 'Archer, Kutaisi Tour, bonjour.'])
+    expect(two.log.map((x) => x.text)).toEqual(['Kutaisi, Archer, bonjour.', 'Archer, Kutaisi, bonjour.'])
     const weather = 'Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, roulez point d\'attente piste 07, rappelez prêt.'
     for (const told of [messagePassed(s, two), messagePassed(s, calling, 'taxi:circuit')]) {
       expect(told.log.at(-1)!.text).toBe(weather)

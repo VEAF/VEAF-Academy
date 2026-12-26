@@ -4,13 +4,14 @@ import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
+import { aircraftInCircuit } from '../exercise/holding'
 import * as engine from '../exercise/live'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
-import { isDeparting, type Scenario } from '../exercise/scenario'
+import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
@@ -84,7 +85,7 @@ const speeding = computed(() => fast.value !== undefined && !session.value.slip)
 const silent = computed(() => !props.exam && !player.voices.value)
 const rate = computed(() =>
   engine.timeRate({
-    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : undefined, talking: !silent.value && Boolean(session.value.onAir),
+    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : engine.taxiesHome(s, session.value) ? engine.TAXI_SPEED : undefined, talking: !silent.value && Boolean(session.value.onAir),
   }),
 )
 let frame = 0
@@ -99,7 +100,7 @@ const advance = guard((now: number) => {
     let next = session.value
     owed = engine.flyFor(s, next, owed, (now) => {
       // Straight to the radio log: no voice, and the time goes on.
-      if (speeding.value && now.onAir?.who === 'other' && now.onAir !== next.onAir) void player.beep()
+      if (speeding.value && engine.isOthers(now.onAir) && now.onAir !== next.onAir) void player.beep()
       next = now
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
@@ -156,7 +157,7 @@ function listen(said: engine.Transmission) {
 // --- The pilot talks ---------------------------------------------------------------------------
 const onAir = computed(() => (shown.value === undefined ? session.value.onAir : undefined))
 /** The answer of the tower cannot be cut. Another pilot can: it is a mistake, and the message is kept. */
-const held = computed(() => onAir.value !== undefined && onAir.value.who !== 'other')
+const held = computed(() => onAir.value !== undefined && !engine.isOthers(onAir.value))
 const flying = computed(() => shown.value === undefined && session.value.phase === 'flying')
 /** Opens the choice of the words, at any time: even while somebody talks. Again: back to a sentence already prepared. */
 function openTalk() {
@@ -184,8 +185,9 @@ function openReply() {
   draft.value = { index, at, chosen, reply, toOther: true, toFlight, replyT: (begun ? replyT : undefined) ?? session.value.flight.t, own: (toOther ? undefined : message) ?? own }
 }
 type Recipient = 'toAll' | 'toOther' | 'toFlight'
-/** The wingmen listen on their own frequency, up to the end of a flight that takes off. */
-const recipients: Recipient[] = isDeparting(s) ? ['toAll', 'toOther', 'toFlight'] : ['toAll', 'toOther']
+/** The wingmen have their own frequency: the choice is there during the whole flight, so it never tells when to use it. */
+const hasFlightRadio = engine.talksToFlight(s)
+const recipients: Recipient[] = ['toAll', ...(s.texts.replies ? ['toOther' as const] : []), ...(hasFlightRadio ? ['toFlight' as const] : [])]
 const mayTalkTo = (to: Recipient) => (to === 'toOther' ? canAnswer.value : draft.value?.index !== undefined)
 const recipient = computed((): Recipient => (draft.value?.toOther ? 'toOther' : draft.value?.toFlight ? 'toFlight' : 'toAll'))
 function talkTo(to: Recipient) {
@@ -194,6 +196,7 @@ function talkTo(to: Recipient) {
   // The answer to somebody else is apart: the pilot's own message keeps its frequency meanwhile.
   draft.value = { ...draft.value, toOther, ...(!toOther && { toFlight: to === 'toFlight' || undefined }), ...(toOther && !draft.value.reply.length && { replyT: session.value.flight.t }) }
 }
+const frequency = computed(() => (recipient.value === 'toFlight' ? ui.talk.onFlight : s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon))
 const nextRecipient = () => {
   const now = recipients.indexOf(recipient.value)
   return [...recipients.slice(now + 1), ...recipients.slice(0, now)].find(mayTalkTo)
@@ -204,11 +207,14 @@ const rawLine = computed(() =>
 const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at))
 /** Who the answers name: the last one that talked. */
 const answered = computed(() => replyName(s, session.value.log))
-watch(answered, (now, before) => {
-  if (draft.value) draft.value = { ...draft.value, reply: draft.value.reply.map((x) => (x === before ? now : x)) }
+/** The callsign of the pilot in the answers: their own aircraft once they have left their flight for a break. */
+const alone = computed(() => session.value.slip?.alone ?? (!session.value.slip && engine.talksAlone(s, session.value)))
+const myName = computed(() => s.interpolate(alone.value ? '{self}' : '{callsign}'))
+watch([answered, myName], (now, before) => {
+  if (draft.value) draft.value = { ...draft.value, reply: draft.value.reply.map((x) => now[before.indexOf(x)] ?? x) }
 })
 const answers = computed((): Offer | undefined =>
-  s.slips && { sentences: replySentences(s, answered.value), labels: replyLabels(s, answered.value), compose: (parts) => composeReply(s, parts, answered.value) },
+  s.slips && { sentences: replySentences(s, answered.value, alone.value), labels: replyLabels(s, answered.value, alone.value), compose: (parts) => composeReply(s, parts, answered.value, alone.value) },
 )
 const offer = computed((): Offer | undefined => {
   if (!composing.value) return undefined
@@ -243,7 +249,7 @@ function send(message = draft.value?.message) {
     if (!props.exam) advice.value = session.value.slip?.advice
   }
   else if (index !== undefined) {
-    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight })
+    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
     if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice ?? closerEntry(s, engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value)), flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
@@ -284,10 +290,10 @@ function onKey(event: KeyboardEvent) {
   if (key === keys.talk) {
     if (composing.value) closeTalk()
     else openTalk()
-  } else if (key === keys.other && s.texts.replies) {
+  } else if (key === keys.other && recipients.length > 1) {
     const next = composing.value && nextRecipient()
     if (next) talkTo(next)
-    else openReply()
+    else if (s.texts.replies) openReply()
   }
   else if (key === keys.pause && canPause.value) togglePause()
   else if (key === keys.send && draft.value?.message) send()
@@ -391,6 +397,12 @@ const pile = computed(() => {
   const place = cardAt(s, session.value)
   return place && { ...cardsBeside(s, place.lesson, knows.value), now: place.card! }
 })
+/** On a low screen, the card may be under the edge of the panel: the pilot sees it at once. */
+const pileBox = ref<HTMLElement>()
+watch(() => pile.value !== undefined, async (now) => {
+  await nextTick()
+  if (now) pileBox.value?.scrollIntoView({ block: 'nearest' })
+})
 const hear = (scenario: Scenario, said: engine.Transmission) => void player.play([soundOf(scenario, said)])
 /** The lesson that shows such a flight. The report stays there, for the pilot to come back to it. */
 const lesson = computed(() => (over.value ? lessonOfFlight(s, session.value.route) : undefined))
@@ -401,6 +413,9 @@ function see(place: LessonPlace) {
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
+const ahead = computed(() => aircraftInCircuit(s, view.value))
+/** Why the aircraft turns out of the zone. */
+const outside = computed(() => (props.exam ? undefined : engine.whyOutside(s, view.value)?.why))
 const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
@@ -427,7 +442,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
+    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :ahead="ahead" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -467,13 +482,13 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <section v-if="draft?.message" :aria-label="ui.talk.ready" class="mb-4 rounded-md border-2 border-magenta p-3">
             <p class="text-sm text-ink-soft">{{ ui.talk.ready }}</p>
             <p class="mb-2 font-bold">« {{ draft.message.text }} »</p>
-            <p v-if="isDeparting(s)" class="mb-2 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ recipient === 'toFlight' ? ui.talk.onFlight : ui.talk.onCommon }}</p>
+            <p v-if="hasFlightRadio" class="mb-2 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
             <div class="flex gap-2">
               <button type="button" class="btn-second flex-1 px-3" @click="openTalk">{{ ui.talk.edit }}</button>
               <button type="button" class="btn-second flex-1 px-3" @click="closeTalk">{{ ui.talk.drop }}</button>
             </div>
           </section>
-          <fieldset v-if="composing && (canAnswer || isDeparting(s))" class="mb-3">
+          <fieldset v-if="composing && (canAnswer || hasFlightRadio)" class="mb-3">
             <legend class="mb-1 text-sm">{{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span></legend>
             <div class="grid rounded-md border border-ink p-0.5" :class="recipients.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
               <button
@@ -483,8 +498,9 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
                 {{ ui.talk[to] }}
               </button>
             </div>
-            <p v-if="recipients.length > 2" role="status" class="mt-1 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ recipient === 'toFlight' ? ui.talk.onFlight : ui.talk.onCommon }}</p>
+            <p v-if="hasFlightRadio" role="status" class="mt-1 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
           </fieldset>
+          <p v-if="outside" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ ui.outside[outside] }}</p>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <MessageComposer
             v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :paused="paused" :rate="rate"
@@ -506,10 +522,13 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           </template>
           <p v-else-if="!pile" class="text-ink-soft">{{ exam ? ui.examFlying : ui.liveFlying }}</p>
           <!-- The flight does not move: the pilot reads the lesson again. -->
-          <LessonCards
-            v-if="pile" :scenario="pile.scenario" :cards="pile.cards" :circuit="pile.circuit" :marks="pile.marks" :now="pile.now" :example="pile.example" apart
-            class="-mx-3 -mt-3 h-96" @listen="hear(pile.scenario, $event)"
-          />
+          <!-- Its margins are the two bars of the panel, which cover its edges. -->
+          <div v-if="pile" ref="pileBox" class="-mx-3 -mt-3 scroll-mt-20 scroll-mb-24">
+            <LessonCards
+              :scenario="pile.scenario" :cards="pile.cards" :circuit="pile.circuit" :marks="pile.marks" :now="pile.now" :example="pile.example" apart
+              class="h-96" @listen="hear(pile.scenario, $event)"
+            />
+          </div>
         </template>
       </div>
 
@@ -540,7 +559,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
-        <SoundBoxes :beep="!exam || isDeparting(s)" />
+        <SoundBoxes :beep="!exam || hasFlightRadio" />
         <CircuitBox v-model="circuitShown" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>

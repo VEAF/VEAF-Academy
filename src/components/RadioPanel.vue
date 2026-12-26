@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { closerEntry, closestIsBest, lineAt, offeredAt } from '../exercise/direction'
+import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, sentences, shownText, type Message } from '../exercise/live'
 import { choicesOf, usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -55,12 +55,13 @@ const soundOfLine = (intent?: string | null) => soundOf(props.scenario, lineText
 const listen = (intent?: string | null) => props.player.play([soundOfLine(intent)])
 const intentText = (intent?: string | null) => choicesOf(props.line).find((x) => x.intent === intent)?.text
 
-/** What the list tells about a part of the message: it may be left out, or said earlier. */
+/** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {
   const optional = ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional)
-  const all = [...(optional ? [ui.optional] : []), ...('swaps' in e && e.swaps ? [ui.swaps] : [])]
-  return all.length ? ` (${all.join(', ')})` : ''
+  return optional ? ` (${ui.optional})` : ''
 }
+/** The parts of the situation, when there are several: any order is right. */
+const free = computed(() => here.value.elements.filter((x) => x.block === 'situation').map((x) => x.role.toLowerCase()))
 
 function reveal() {
   revealed.value = true
@@ -80,7 +81,7 @@ function choose(message: Message) {
   // Its own mistake first, then the place: the others have moved since the list appeared.
   const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return pass(false, intent, text)
-  tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, intent, closestIsBest(props.scenario, here.value)) }]
+  tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, { text, intent }) }]
   emit('missed', text)
 }
 </script>
@@ -117,6 +118,8 @@ function choose(message: Message) {
           </li>
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>
+        <p v-if="free.length > 1" class="mb-4 text-sm">{{ format(ui.anyOrder, { roles: free.join(', ') }) }}</p>
+        <p v-if="here.orders" class="mb-4 text-sm">{{ ui.orders }} <template v-for="(x, i) in here.orders" :key="x">{{ i ? ' ; ' : '' }}« {{ scenario.interpolate(x) }} »</template>.</p>
         <div class="grid gap-2">
           <button v-for="r in rights" :key="r.text" type="button" class="btn-main" @click="pass(true, r.intent, r.text)">
             {{ rights.length > 1 && intentText(r.intent) ? format(ui.sayGoodIntent, { intent: intentText(r.intent)! }) : ui.sayGood }}

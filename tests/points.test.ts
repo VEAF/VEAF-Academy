@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { soundFile, soundOf } from '../src/audio/lines'
-import { directions, fromField, metresTo, usualEntry } from '../src/exercise/arrival'
+import { directions, fromField, metresTo, pointAhead, usualEntry } from '../src/exercise/arrival'
 import { rightWords } from '../src/components/titles'
 import { closerEntry, closestIsBest, lineAt, minutesAway, MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
 import { comeBack, compose, dueIntent, judged, labels, lineNow, lineOver, nextWords, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
@@ -243,6 +243,16 @@ describe('an arrival by the reporting points', () => {
     expect(x.faults.map((f) => f.kind)).toEqual(['late', 'late'])
     expect(closest(x, at(s, 'South'))).toBeLessThan(NM)
   })
+  it.each(directions)('from the %s, does not give the runway away when nobody knows it and the pilot says nothing', (from) => {
+    const [a, b] = RUNWAYS.map((runway) => {
+      const s = flight(runway, { from, weatherKnown: false })
+      let x = startLive(s)
+      while (idOf(s, x) === 'entry-point') x = tickLive(s, x)
+      for (let i = 0; i < 100; i++) x = tickLive(s, x)
+      return pointAhead(s, x.flight, x.orders)!.point.name
+    })
+    expect(a).toBe(b)
+  })
   it('works with somebody in the circuit', () => {
     for (const runway of RUNWAYS) {
       const s = flight(runway, { others: ninja })
@@ -295,9 +305,9 @@ describe('an arrival by the reporting points, when nothing gives the runway', ()
     const away = rights.map((m) => at(s, m.intent!)).map((p) => Math.hypot(p.x - x.flight.x, p.y - x.flight.y))
     expect(away).toEqual(away.toSorted((a, b) => a - b))
     expect(rights[0]!.intent).toBe(point)
-    expect(rightWords(s, line, rights, undefined, true)).toBe(rights[0]!.text)
+    expect(rightWords(s, line, rights)).toBe(rights[0]!.text)
     // A pilot who has chosen another one sees their own.
-    expect(rightWords(s, line, rights, rights[2]!.intent, true)).toBe(rights[2]!.text)
+    expect(rightWords(s, line, rights, rights[2])).toBe(rights[2]!.text)
     for (const m of rights) expect(speak(s, x, x.lineIndex, m).faults).toEqual([])
     // Step by step, the app takes the closest one too.
     expect(flySteps(s, {}).log.map((l) => l.text)).toContain(rights[0]!.text)

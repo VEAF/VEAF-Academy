@@ -140,6 +140,8 @@ export const airfieldSchema = z.strictObject({
   reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
+  /** From the threshold to the initial point, where the chart has none. */
+  initialNm: sourced(positive).optional(),
   /** The ways in and out of the approach chart. Courses are magnetic. */
   visualRoutes: z
     .strictObject({
@@ -274,6 +276,8 @@ export const eventNames = [
   'nearLastTurn',
   /** All the wingmen of the pilot are out of the runway. */
   'flightClear',
+  /** Stopped on the apron. In a flight: everybody is. */
+  'flightParked',
   /** Lined up, and all the wingmen of the pilot have said that their engines are good, for an aircraft with a run-up. */
   'flightReady',
   /** The last wingman of the pilot has just said, on the frequency of the flight, that it is off the ground. */
@@ -505,6 +509,8 @@ export const exerciseSchema = z.strictObject({
           gates: z.array(z.strictObject({ point: text, by: text, from: z.array(z.enum(['north', 'east', 'south', 'west'])), runway: text.optional(), wind: windSchema.optional() })).min(1),
           /** How often the pilot has to wait above the point, from 0 to 1, and the steps that take the place of others then. */
           wait: z.strictObject({ share, instead: z.record(text, text) }),
+          /** The same for a flight that comes for a break, and finds the place taken: the tower sends it around once. Never both. */
+          taken: z.strictObject({ share, instead: z.record(text, text) }).optional(),
         }).optional(),
       }).optional(),
       /** From above the airfield down to the initial point. */
@@ -592,7 +598,7 @@ export const exerciseSchema = z.strictObject({
          * Real-time mode: this step needs the answer of the tower at the step `from`. Without it, the
          * exercise stops once the aircraft has been at the place of the decision for `waitS` seconds.
          */
-        needsClearance: z.strictObject({ /** Absent: the step before, whichever it is. */ from: text.optional(), waitS: z.number().min(0), /** What the aircraft does while it waits in the air. */ meanwhile: z.array(orderSchema).min(1).optional(), ref: refSchema }).optional(),
+        needsClearance: z.strictObject({ /** Absent: the step before, whichever it is. */ from: text.optional(), waitS: z.number().min(0), /** What the aircraft does while it waits in the air. */ meanwhile: z.array(orderSchema).min(1).optional(), /** Without it, this other step takes the place of this one, once: nobody waits. The next time, the exercise stops. */ instead: text.optional(), ref: refSchema }).optional(),
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
@@ -621,16 +627,21 @@ export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
  * the pilot has no wingmen. `pair`: they are two aircraft at most. */
 export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit'] as const
 
+/** The parts of a call, in the only right order: whom the pilot calls, who they are, their situation, what they want or will do. Inside a part, any order is right. */
+export const blocks = ['station', 'self', 'situation', 'intentions'] as const
+export type Block = (typeof blocks)[number]
+
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
   /** `needed`: why it cannot be left out, told to a pilot who composed the message without it. */
-  /** `or`: other words that are right in its place. `twice`: why the message does not have both. */
+  /** `or`: other words that are right in its place. `twice`: why the message does not have both. `why`: right, but the usual ones are better. */
   /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
-  /** `swaps`: right just before the element that comes before it, too. */
-  z.strictObject({ role: text, text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text }).optional(), swaps: z.literal(true).optional() }),
+  /** `block`: its part of the call. An answer to the tower has none: see `orders`. */
+  z.strictObject({ role: text, block: z.enum(blocks).optional(), text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text, why: text.optional() }).optional() }),
   z.strictObject({
     role: text,
+    block: z.enum(blocks).optional(),
     /** The first one is what the app says in place of the pilot. */
     choices: z.array(z.strictObject({
       intent: text,
@@ -671,6 +682,10 @@ const lineSchema = z.discriminatedUnion('who', [
     /** For a leg, called once out of the turn: where, after « une fois ». */
     once: text.optional(),
     elements: z.array(elementSchema).min(1),
+    /** An answer to the tower: the other ways to say it that are good French, without the callsign, which comes last. They have the same words, in another order. Any other order is refused. */
+    orders: z.array(text).min(1).optional(),
+    /** The same message with other words, as right as the usual ones: only in the list of the sentences. */
+    also: z.array(text).min(1).optional(),
     /** `turn`: the same sentence is also offered with the place of the pilot. */
     wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.
@@ -681,8 +696,8 @@ const lineSchema = z.discriminatedUnion('who', [
     /** Real-time mode: labels that do not belong in this message. */
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
-    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. */
-    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) })])).min(1).optional(),
+    /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. `block`: right in its part of the call, but the app never says it. */
+    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks) })])).min(1).optional(),
     /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
@@ -698,6 +713,8 @@ export const exerciseTextsSchema = z.strictObject({
   intro: z.array(text).min(1),
   /** The place in the circuit, at the end of a call on the downwind leg, and what is wrong with it. */
   turn: z.strictObject({ role: text, text, short: text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
+  /** With a tower: a remark, not a mistake, on an answer that begins with the callsign, or that names the station. */
+  answers: z.strictObject({ nameFirst: text, station: text }).optional(),
   /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
@@ -717,7 +734,7 @@ export const exerciseTextsSchema = z.strictObject({
    */
   wingmen: z.strictObject({
     we: z.record(text, text),
-    names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), goAround: sourced(text), clear: sourced(text),
+    names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
     linedUp: sourced(text), runUp: sourced(text), runUpNext: sourced(text), airborne: sourced(text),
     waits: z.strictObject({ linedUp: text, runUp: text }),
     wrongFrequency: z.strictObject({ common: text, flight: text }),
@@ -725,8 +742,8 @@ export const exerciseTextsSchema = z.strictObject({
   /** What the pilot answers to the mistake of another one. {other}: the one who made it. {leg}: where the pilot is, one of `legs`. */
   replies: z.strictObject({
     legs: z.strictObject({ downwind: text, base: text, final: text }),
-    /** By mistake. `text`: the sentence. `labels`: its pieces, for who composes it. `why`: what the other one did wrong. */
-    right: z.record(z.enum(slipKinds), z.strictObject({ text, labels: z.array(text).min(1), why: text, ref: refSchema })),
+    /** By mistake. `text`: the sentence. `labels`: its pieces, for who composes it, with their part of the call. Without a `block`: right at any place. `why`: what the other one did wrong. */
+    right: z.record(z.enum(slipKinds), z.strictObject({ text, labels: z.array(z.strictObject({ text, block: z.enum(blocks).optional() })).min(1), why: text, ref: refSchema })),
     wrong: z.array(z.strictObject({ text, why: text })).min(1),
     needless: text,
     /** The labels do not make the right sentence. {labels}: a list of them. {label} comes too early, {before} is due there. */
@@ -853,6 +870,8 @@ export const lessonSchema = z.strictObject({
         why: text,
         /** Another way to do it, also right. */
         note: text.optional(),
+        /** The ways to build a message, side by side: the parts in their order, and an example. */
+        builds: z.array(z.strictObject({ name: text, parts: z.array(text).min(2), example: text })).length(2).optional(),
         /** What the card says instead, for a leader with one wingman, or with three. */
         withWingmen: z.strictObject({ 1: otherWords.optional(), 3: otherWords.optional() }).optional(),
         /** What to look for outside. */

@@ -16,8 +16,15 @@ export function placesOf(s: Scenario, route: Route): { title: string; lap: numbe
   return route.map((step, i) => ({ title: titleOf(s, step, lap[i]!), lap: lap[i]! }))
 }
 
-/** The right sentences of a message, in one text. Only the one with what the pilot announced, if it is one of them. `best`: only the first one. */
-export function rightWords(s: Scenario, line: PilotLine, rights: Message[], intent?: string | null, best = false): string {
-  const meant = rights.filter((x) => x.intent === intent)
-  return (meant.length ? meant : best ? rights.slice(0, 1) : rights).map((x) => shownText(s, line, x.text)).join(` » ${ui.or} « `)
+const wordsIn = (text: string) => text.toLowerCase().split(/[\s,.]+/).filter(Boolean)
+/**
+ * One right sentence for this message: with what the pilot announced, if it is one of them, and else the closest to
+ * what they said. They said nothing: the first one.
+ */
+export function rightWords(s: Scenario, line: PilotLine, rights: Message[], { text = '', intent }: Partial<Message> = {}): string {
+  const heard = wordsIn(text)
+  const inCommon = (x: Message) => wordsIn(x.text).filter((word) => heard.includes(word)).length
+  const meant = rights.filter((x) => intent !== undefined && x.intent === intent)
+  const [best] = (meant.length ? meant : rights).toSorted((a, b) => inCommon(b) - inCommon(a))
+  return shownText(s, line, best!.text)
 }

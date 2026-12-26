@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
-import { flapLimit, headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
+import { flapLimit, headingForTrack, stallSpeed, step as fly, STEP_S, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt } from './arrival'
+import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt } from './arrival'
 import { reached } from './events'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
 
@@ -263,6 +263,76 @@ function settles(s: Scenario, state: FlightState, orders: Orders, most = Infinit
   return undefined
 }
 
+/** On the downwind leg: that close to its line, and to its direction. */
+const ON_DOWNWIND = { m: 250, deg: 10 }
+/** Rolled out this close to the beginning of the leg, the aircraft flies all of it. */
+const NEAR_BEGINNING_M = 300
+/** The aim moves towards the right place at each try. */
+const TRIES = 6
+/** Beside the leg, further than a half turn by that much: room for the wind. */
+const HALF_TURN_ROOM = [2.1, 2.4, 2.8]
+/** A second out of the control zone, once in it, is worth that many. */
+const OUT_AGAIN = 3
+/** Nobody flies that far inside the line of the leg before its beginning. */
+const INSIDE_M = 250
+/** The base leg is that much further before the threshold than the downwind leg is aside. */
+const BASE_PAST_M = 1500
+/** Nobody takes longer to join the downwind leg. */
+const TO_DOWNWIND_S = 400
+
+/**
+ * From a reporting point to the downwind leg: the shortest way that never goes inside the circuit, and ends where the leg
+ * begins, at the corner of the crosswind leg. The flight itself says where the turn ends, wind included: the aim moves until it
+ * is the right place. An aircraft that comes from behind flies along the leg first, then turns back, tighter if the zone is narrow.
+ */
+function toDownwind(s: Scenario, state: FlightState, before: Orders): Pick<Orders, 'lateral' | 'bankDeg'> {
+  const start = downwindStart(s)
+  const here = { x: state.x, y: state.y }
+  const { speedKt } = phaseOf(s, 'downwind')
+  const end = at(s, start - 2 * LINE_AFTER_M, s.spacingM)
+  let best: { way: Pick<Orders, 'lateral' | 'bankDeg'>; cost: number; off: number } | undefined
+  // From behind the base leg, closer to the runway line than the downwind leg: around the corner first, if no other way works.
+  const around = at(s, -s.spacingM - 2 * BASE_PAST_M, s.spacingM + BASE_PAST_M)
+  for (const first of [[], [around]]) for (const bankDeg of best ? [] : [undefined, tightDeg(s)]) {
+    const radius = bankDeg ? turnRadius(speedKt, bankDeg) : usualRadius(speedKt, s.world.performance)
+    for (const beside of [undefined, ...HALF_TURN_ROOM.map((x) => x * radius)]) {
+      let along = start + radius
+      for (let i = 0; i < TRIES; i++) {
+        const way = { bankDeg, lateral: { mode: 'path' as const, points: [here, ...first, ...(beside ? [at(s, along, s.spacingM + beside)] : []), at(s, along, s.spacingM), end] } }
+        const flown = joinsDownwind(s, state, { ...before, ...way, speedKt })
+        if (!flown) break
+        const off = Math.max(Math.abs(flown.along - start) - NEAR_BEGINNING_M, 0)
+        if (!best || off < best.off || (off === best.off && flown.cost < best.cost)) best = { way, cost: flown.cost, off }
+        if (!off) break
+        along += start - flown.along
+      }
+    }
+  }
+  if (!best) throw new Error('No way gets to the downwind leg')
+  return best.way
+}
+/** The path goes on along the leg for this long, twice. */
+const LINE_AFTER_M = 4000
+
+/** Where this way joins the downwind leg, and its cost in seconds. Nothing: it goes inside the circuit, or never gets there. */
+function joinsDownwind(s: Scenario, state: FlightState, orders: Orders): { along: number; cost: number } | undefined {
+  const start = downwindStart(s)
+  const leg: Orders = { ...orders, bankDeg: bankOf(s, 'downwind'), lateral: legOrder(s, 'downwind') }
+  let cost = 0
+  let entered = false
+  for (let now = state, given = orders; now.t < state.t + TO_DOWNWIND_S; now = fly(now, given, s.world)) {
+    const { along, out } = inCircuit(s, now)
+    if (out < s.spacingM - INSIDE_M && along < start + INSIDE_M && along > -s.spacingM - BASE_PAST_M) return undefined
+    const off = Math.abs(turnTo(now.headingDeg, headingForTrack(s.world.runway.deg + 180, now.speedKt, s.world.wind)))
+    if (Math.abs(out - s.spacingM) < ON_DOWNWIND.m && off < ON_DOWNWIND.deg) return { along, cost }
+    if (given === orders && reached(s, now, orders, 'downwindEntry')) given = leg
+    const within = !s.zone || inside(s.zone.corners, now)
+    entered ||= within
+    cost += STEP_S * (entered && !within ? OUT_AGAIN : 1)
+  }
+  return undefined
+}
+
 /** Nobody takes longer to get to the base leg or to the final. */
 const JOIN_S = 900
 /** The second when this way brings the aircraft there. */
@@ -329,9 +399,10 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       }
       // Already on the way of the chart.
       const onFinal = order.place === 'final' && before.lateral.mode === 'path' && before.lateral.toFinal ? before.lateral : undefined
+      if (order.place === 'downwind') return { ...before, ...toDownwind(s, state, before) }
       const points = onFinal?.points ?? wayTo(s, state, order.place, intent)
       // It may come from a tight circle, out of the zone.
-      if (s.gate) return { ...before, bankDeg: undefined, lateral: { mode: 'path', points } }
+      if (s.gate && order.place !== 'initialAgain') return { ...before, bankDeg: undefined, lateral: { mode: 'path', points } }
       if (order.timed && (order.place === 'base' || order.place === 'final')) {
         const ways = order.place === 'final' && !onFinal ? waysToFinal(s, state) : [points]
         return { ...before, lateral: soonest(s, state, before, ways.map((x): Way => ({ ...onFinal, mode: 'path', points: x })), order.place === 'base' ? 'baseEntry' : 'longFinal') }

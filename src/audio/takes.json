@@ -1,0 +1,66 @@
+[
+  { "why": "« break main gauche »: a phoneme recogniser did not hear « cinq ».", "takes": {
+    "4296d39dfbc94d23": 4
+  } },
+  { "why": "« Archer » said by the tower: the recogniser heard « aqchar ».", "takes": {
+    "df098ea7315d3459": 4
+  } },
+  { "why": "« run up »: not « raïne op ».", "takes": {
+    "a302b1892cd806ff": 3,
+    "f8de39a079d038f6": 3,
+    "7237b0dffa6e11fd": 3
+  } },
+  { "why": "« vent 050 degrés » and « 250 »: the zero after « cinq » was often heard as « mille ».", "takes": {
+    "51573dccadd976ae": 7,
+    "b5acc59b4ebd8e5d": 2,
+    "8fb44fa786e5818d": 5,
+    "f22b225a6e1575e0": 2
+  } },
+  { "why": "The speed of the wind, a very short sound.", "takes": {
+    "056d2cbb2880eb6d": 2,
+    "0f72ef483505d68a": 2,
+    "2d8b050cc76218e2": 2,
+    "5aa891a154d7bbdf": 2,
+    "622e304dcc7a4feb": 2,
+    "aa84cf8485255a4e": 2,
+    "bcc3c50e83e00654": 2,
+    "eb58fa0dfb09c433": 2,
+    "aefcf3166bf7a664": 3
+  } },
+  { "why": "« main », « ZINDE » and « vingt-cinq »: the clearest of several.", "takes": {
+    "3426fdafbc215245": 4,
+    "adf317580b331d9a": 3,
+    "0c383ae4dc25f4ae": 3,
+    "3bc19122065c8530": 3,
+    "3f0ec4339d753295": 7
+  } },
+  { "why": "The type of the aircraft: « F quatorze » and « deux mille » were not heard as such.", "takes": {
+    "a3aba38964aa4563": 3,
+    "f83d079b08934711": 3,
+    "a2defe22d41d513c": 3,
+    "1c42e6ccb817cd0e": 3,
+    "598883ee063777f8": 3
+  } },
+  { "why": "A flight with the tower: « Archer 4 », « on rappelle » and « main » were not always heard.", "takes": {
+    "0b072e94c63847ce": 2,
+    "368bfaae3b1db39c": 2,
+    "3a15fc9bbbf49835": 2,
+    "9bd2d8a3a11caa6d": 3,
+    "c4485e3fb00d8b79": 2,
+    "c84359bd20573b5f": 2,
+    "ca3bfb439432ab69": 3
+  } },
+  { "why": "« main » after « break », and « vingt-cinq »: a phoneme recogniser heard an English vowel.", "takes": {
+    "cd5980d4e15cb626": 6,
+    "656463783bb53506": 5,
+    "3a76e60794dee271": 5
+  } },
+  { "why": "« piste deux cinq »: a phoneme recogniser heard « sac ».", "takes": {
+    "aa9bf91f19dab181": 6,
+    "b9f65a345027e6fa": 6
+  } },
+  { "why": "Downwind at Kobuleti: the recogniser did not hear the end of « main », nor of « cinq ».", "takes": {
+    "4b3b17f50dbaa5b3": 2,
+    "f8fd920cc3d71942": 6
+  } }
+]

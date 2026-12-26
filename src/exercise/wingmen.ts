@@ -75,6 +75,10 @@ export interface WingCall {
   text: string
   /** On the frequency of the flight: nobody else hears it, and it keeps nobody from talking. */
   flight?: true
+  /** What this wingman says instead, once out of its turn: see `lateTurn` in the data. */
+  onceTurned?: { n: number; text: string }
+  /** Then, the answer of the tower to this wingman, and its read-back. */
+  then?: readonly { who: 'tower' | 'other'; text: string }[]
 }
 
 export const wingCallsign = (s: Scenario, n: number) => memberOf(s.callsign.short, n)
@@ -83,9 +87,23 @@ export const wingCallsign = (s: Scenario, n: number) => memberOf(s.callsign.shor
 const calls = ['break', 'lastTurn', 'goAround', 'downwind', 'base', 'final', 'clear'] as const
 export function wingCall(s: Scenario, what: (typeof calls)[number], n: number): WingCall {
   const callsign = wingCallsign(s, n)
-  if (what !== 'downwind' && what !== 'base' && what !== 'final') return { callsign, text: s.fill(s.texts.wingmen![what].value, { callsign }) }
-  const line = s.texts.steps[what]!.radio!.find((x) => x.who === 'pilot')!
-  return { callsign, text: s.fill(sentence(line, 'stop'), { callsign }) }
+  const { lateTurn } = s.texts.wingmen!
+  if (what !== 'downwind' && what !== 'base' && what !== 'final') {
+    return {
+      callsign, text: s.fill(s.texts.wingmen![what].value, { callsign, number: String(n) }),
+      ...(what === 'lastTurn' && lateTurn && { onceTurned: { n, text: s.fill(lateTurn.value, { callsign }) } }),
+      // A tower only hears that the runway is free: the leader says it, for all.
+      ...(what === 'clear' && s.exercise.controlled && { flight: true }),
+    }
+  }
+  if (!s.exercise.controlled) {
+    const line = s.texts.steps[what]!.radio!.find((x) => x.who === 'pilot')!
+    return { callsign, text: s.fill(sentence(line, 'stop'), { callsign }) }
+  }
+  // It talks with the tower for itself, up to its own clearance: in the words of a pilot alone.
+  const [call, ...then] = s.rawTexts.steps[what]!.radio!.map((x) =>
+    ({ who: x.who === 'tower' ? 'tower' as const : 'other' as const, text: s.fill(x.who === 'tower' ? x.text : sentence(x), { callsign }) }))
+  return { callsign, text: call!.text, then }
 }
 /** On the frequency of the flight. The last one tells the leader that everybody is in place, then off the ground. Each one answers to the run-up. */
 const flightCall = (s: Scenario, what: 'linedUp' | 'runUp' | 'airborne', n = s.wingmen + 1): WingCall =>
@@ -93,8 +111,10 @@ const flightCall = (s: Scenario, what: 'linedUp' | 'runUp' | 'airborne', n = s.w
 const everyFlightCall = (s: Scenario): WingCall[] =>
   [flightCall(s, 'linedUp'), ...(s.aircraft.runUp ? [2, 3, 4].slice(0, s.wingmen).map((n) => flightCall(s, 'runUp', n)) : []), flightCall(s, 'airborne')]
 /** All of it, for the sounds. */
-export const everyWingCall = (s: Scenario): string[] =>
-  isDeparting(s) ? everyFlightCall(s).map((x) => x.text) : s.wingmen ? [2, 3, 4].slice(0, s.wingmen).flatMap((n) => calls.map((x) => wingCall(s, x, n).text)) : []
+export const everyWingCall = (s: Scenario): { who: 'tower' | 'other'; text: string }[] => {
+  const said = isDeparting(s) ? everyFlightCall(s) : [2, 3, 4].slice(0, s.wingmen).flatMap((n) => calls.map((x) => wingCall(s, x, n)))
+  return said.flatMap(({ text, onceTurned, then = [] }) => [{ who: 'other' as const, text }, ...(onceTurned ? [{ who: 'other' as const, text: onceTurned.text }] : []), ...then])
+}
 
 // --- In formation ----------------------------------------------------------------------------------
 
@@ -504,9 +524,11 @@ const STOPPED_M = 5
 
 /** Has this happened for the pilot, or for the whole flight? */
 export const happened = (s: Scenario, now: Leader & { wing: readonly Wingman[] }, event: EventName): boolean => takesOff(s, now, event) ?? landed(s, now, event)
+const ofLeader: Partial<Record<EventName, EventName>> = { flightClear: 'vacated', flightParked: 'parked' }
 const landed = (s: Scenario, { flight, orders, wing }: Leader & { wing: readonly Wingman[] }, event: EventName): boolean =>
-  reached(s, flight, orders, event === 'flightClear' ? 'vacated' : event) &&
+  reached(s, flight, orders, ofLeader[event] ?? event) &&
   (event !== 'flightClear' || wing.every(isOut)) &&
+  (event !== 'flightParked' || wingDone(wing)) &&
   (event !== 'readyToTaxi' || !wing.length || (waits({ flight, orders }) && wing.every((x) => isOut(x) && waits(x))))
 /** Stopped, and turned aside from the one before it. */
 const waits = ({ flight, orders: { lateral } }: Leader) =>

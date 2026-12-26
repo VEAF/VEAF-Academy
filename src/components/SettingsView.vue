@@ -2,7 +2,6 @@
 import SoundBoxes from './SoundBoxes.vue'
 import { nextTick, onMounted, ref } from 'vue'
 import { useAccount } from '../account/useAccount'
-import { planeNames } from '../exercise/scenario'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
 import { chartChoices } from '../settings/settings'
 import { useSettings } from '../settings/useSettings'
@@ -60,17 +59,6 @@ async function resetKeys() {
   <section class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8">
     <h2 ref="heading" tabindex="-1" class="mb-1 text-2xl font-bold">{{ texts.title }}</h2>
     <p class="mb-6 text-sm text-ink-soft">{{ account ? texts.savedInAccount : texts.saved }}</p>
-
-    <fieldset class="mb-7">
-      <legend class="mb-1 font-bold">{{ texts.callsign }}</legend>
-      <p class="mb-3 text-sm text-ink-soft">{{ texts.callsignHint }}</p>
-      <label>
-        <span class="mb-1 block text-sm">{{ texts.name }}</span>
-        <select v-model="settings.callsign.name" class="field">
-          <option v-for="x in planeNames" :key="x.short">{{ x.short }}</option>
-        </select>
-      </label>
-    </fieldset>
 
     <section class="mb-7">
       <h3 class="mb-1 font-bold">{{ texts.keys }}</h3>

@@ -44,7 +44,7 @@ it('takes the old setting of the pilot, and loses nothing else', async () => {
 it('offers the same aircraft for every exercise, the A-10C first', async () => {
   for (const exercise of Object.values(exercises)) {
     const page = await renderToString(createSSRApp(AircraftChoice, { exercise }))
-    expect([...page.matchAll(/<option[^>]*>([^<]*)</g)].map((x) => x[1])).toEqual(['A-10C', 'F-16C', 'F/A-18C', 'F-14', 'M-2000C'])
+    expect([...page.matchAll(/<option value[^>]*>([^<]*)</g)].map((x) => x[1])).toEqual(['A-10C', 'F-16C', 'F/A-18C', 'F-14', 'M-2000C'])
     expect(page).toMatch(/<option value="a10c" selected/)
   }
 })

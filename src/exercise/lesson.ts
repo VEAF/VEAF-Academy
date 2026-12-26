@@ -9,7 +9,7 @@ import { STEP_S, type Orders } from '../sim/flight'
 import { fromAxis, onAxis, type Point } from '../sim/geo'
 import { entryPlace, pointAhead, usualEntry, usualExit } from './arrival'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
+import { isOthers, lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import { wingSide } from './orders'
 import type { NamedRef } from './refs'
 import { stepAt, type Route } from './route'
@@ -224,7 +224,7 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const orders = nowOn && next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
     const briefing = pause.briefing && ({ who: 'pilot', text: briefingText(s, pause.briefing.value), line: -1, passed: true, t: session.flight.t, flight: true } as const)
     const said = briefing ?? after?.session.log.at(-1)
-    const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => x.who !== 'other') : said ? [said] : []
+    const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => !isOthers(x)) : said ? [said] : []
     return { pause, session, said, exchange, orders }
   })
 }

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { allSpokenLines, CLICKS, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
+import { allSpokenLines, CLICKS, soundAddress, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
+import takes from '../src/audio/takes.json'
 import { callsigns, exercises } from '../src/data'
 import { directions } from '../src/exercise/arrival'
 import { offeredAt } from '../src/exercise/direction'
@@ -20,6 +21,22 @@ describe('sounds', () => {
   it('has a file for everything that may be heard', () => {
     expect(wanted.size).toBeGreaterThan(400)
     expect([...wanted].filter(([file]) => !existsSync(`public/audio/${file}`))).toEqual([])
+  })
+  // The voice would say « main » as in English.
+  it('never writes « break main » as it is for the voice', () => {
+    const spoken = Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id))).map((x) => x.spoken).filter((x) => /br\S+ main/i.test(x))
+    expect(spoken.length).toBeGreaterThan(5)
+    for (const x of spoken) expect(x).toMatch(/brèque main (gauche|droite)/)
+  })
+  it('has another address for each take of the voice, so that no browser keeps the old one', () => {
+    const chosen = new Map(takes.flatMap((x) => Object.entries(x.takes)))
+    for (const line of Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id)))) for (const effect of [true, false]) {
+      const file = soundFile(line, effect)
+      const take = chosen.get(file.split('-')[0]!)
+      expect(soundAddress(line, effect)).toBe(take ? `${file}?take=${take}` : file)
+    }
+    // No take for a sound that is no longer used.
+    expect([...chosen.keys()].filter((name) => !wanted.has(`${name}-radio.mp3`))).toEqual([])
   })
   it('has no file left over', () => {
     const files = readdirSync('public/audio').filter((f) => f.endsWith('.mp3'))

@@ -60,7 +60,7 @@ describe('an arrival with the tower', () => {
       const told = now.log.some((l) => l.who === 'tower' && /entrez vent arrière/.test(l.text))
       if (!told) expect(inside(s.zone!.corners, now.flight)).toBe(false)
       // « Vent arrière » is said on that leg.
-      if (now.log.at(-1)?.text.startsWith('Kutaisi Tour, Archer, vent arrière')) expect(inCircuit(s, now.flight).out).toBeLessThan(s.spacingM + 1200)
+      if (now.log.at(-1)?.text.startsWith('Kutaisi, Archer, vent arrière')) expect(inCircuit(s, now.flight).out).toBeLessThan(s.spacingM + 1200)
     })
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
@@ -128,7 +128,8 @@ describe('the wind that the tower gives', () => {
 })
 
 describe('a pilot who takes their time', () => {
-  const delays = Array.from({ length: 41 }, (_, i) => i)
+  // The window opens more than a minute before the point.
+  const delays = Array.from({ length: 41 }, (_, i) => 2 * i)
   const asked = (['north', 'south', 'west'] as const).flatMap((from) => [false, true].map((waits) => [from, waits] as const))
   // The strongest wind too, from both sides of each runway: with it behind, the turn needs more room.
   const blown = [...Object.values(winds), ...[40, 110, 220, 290].map((fromDeg) => ({ fromDeg, kt: 15 }))]
@@ -159,7 +160,7 @@ describe('a controller on duty at Kobuleti', () => {
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
     expect(x.log[0]!.text).toMatch(/^Kobuleti, Archer, un A-10 en arrivée, je rappelle au point d'entrée/)
-    expect(x.log[1]!.text).toBe('Archer, Kobuleti Tour, bonjour, j\'écoute.')
+    expect(x.log[1]!.text).toBe('Archer, Kobuleti, bonjour, j\'écoute.')
   })
   it('stays out of the zone without an answer, and always ends', () => {
     for (const from of ['north', 'east', 'south', 'west'] as const) for (const waits of [false, true]) {
@@ -173,7 +174,7 @@ describe('a controller on duty at Kobuleti', () => {
   }, 60_000)
   it('explains that the self-information is over', () => {
     const s = manned('south', false)
-    expect(flyPerfectly(s).log.at(-1)!.text).toBe('Je roule parking, Archer.')
+    expect(flyPerfectly(s).log.at(-1)!.text).toBe('Je quitte la fréquence, Archer, au revoir.')
     const request = s.texts.steps.arrival!.radio![2]!
     expect(request.who === 'pilot' && request.wrong[0]!.why).toMatch(/l'auto-information est finie/)
   })
@@ -191,7 +192,7 @@ describe('a pilot who stops talking', () => {
 
 describe('step by step', () => {
   it.each([['OQIZO'], ['ZINDE']])('flies a circuit from the parking, whatever the point of the day: %s', (gate) => {
-    expect(flyPerfectly(flight({ gate })).log.at(-1)!.text).toBe('Je roule parking, Archer.')
+    expect(flyPerfectly(flight({ gate })).log.at(-1)!.text).toBe('Je quitte la fréquence, Archer, au revoir.')
   })
   it.each(['point', 'by'])('leaves the zone, and ends there: named by its %s', (says) => {
     const x = flyPerfectly(flight({ gate: 'OQIZO' }), undefined, says)
@@ -200,7 +201,7 @@ describe('step by step', () => {
   })
   it.each([[false], [true]])('flies an arrival, waits: %s', (waits) => {
     const x = flyPerfectly(flight({ start: 'arrival', from: 'north', waits }))
-    expect(x.log.at(-1)!.text).toBe('Je roule parking, Archer.')
+    expect(x.log.at(-1)!.text).toBe('Je quitte la fréquence, Archer, au revoir.')
     expect(x.log.filter((l) => /verticale OQIZO/.test(l.text))).toHaveLength(waits ? 2 : 0)
   })
 })

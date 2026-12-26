@@ -2,7 +2,7 @@ import { aircraft, callsigns, sources } from '../data'
 import type { Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
-import { breakBankDeg, flapsName, sentence, type Scenario } from './scenario'
+import { breakBankDeg, flapsName, sentence, type Scenario, wingmenOf } from './scenario'
 
 export interface NamedRef {
   /** What the reference is about, in words a pilot understands. */
@@ -93,6 +93,7 @@ function refsOf(s: Scenario): NamedRef[] {
     const { windKt, offRunwayDeg } = e.weather.value
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
   }
+  if (e.breakEveryS && f.initialNm) list.push({ about: `${f.name} : initial à ${f.initialNm.value} NM du seuil`, ref: f.initialNm.ref })
   if (e.arrival?.value.points?.tower) {
     list.push({ about: `Arrivée : premier appel à ${e.arrival.value.points.startNm} NM, par ${e.arrival.value.points.tower.gates.map((x) => `${x.point} (${x.by})`).join(', ')}`, ref: e.arrival.ref })
   } else if (e.arrival) {
@@ -109,8 +110,8 @@ function refsOf(s: Scenario): NamedRef[] {
   if (s.texts.closerPoint) list.push({ about: s.fill(s.texts.closerPoint.value, { point: '…' }), ref: s.texts.closerPoint.ref })
   if (s.texts.wingmen) {
     const { names, ...calls } = s.texts.wingmen
-    const said = ['break', 'lastTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
-    for (const { value, ref } of said.map((x) => calls[x])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
+    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
+    for (const { value, ref } of said.flatMap((x) => calls[x] ?? [])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
@@ -128,7 +129,7 @@ function refsOf(s: Scenario): NamedRef[] {
     if (e.runway && e.runway !== runway) continue
     list.push({ about: `${f.name} : circuit de la piste ${runway}, main ${circuit.value.side === 'right' ? 'droite' : 'gauche'}`, ref: circuit.ref })
   }
-  const flown = reachable(s)
+  const flown = [...reachable(s, false), ...(wingmenOf(e, a).length ? reachable(s, true) : [])]
   for (const step of e.steps.filter((x) => flown.includes(x.id))) {
     const texts = s.texts.steps[step.id]
     if (!texts) continue

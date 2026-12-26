@@ -40,7 +40,7 @@
       "je quitte": "on quitte"
     },
     "names": {
-      "self": { "value": "« {callsign} » désigne toute la patrouille. Ici, chacun parle pour lui : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
+      "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
       "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } }
     },
     "break": { "value": "{callsign}, break.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
@@ -54,8 +54,8 @@
       "runUp": "Il manque encore des réponses au run-up : {numbers}."
     },
     "wrongFrequency": {
-      "common": "Vous avez parlé sur la fréquence du terrain. Ce message est pour vos ailiers : dites-le à votre patrouille.",
-      "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : dites-le sur la fréquence du terrain."
+      "common": "Vous avez parlé sur la fréquence du terrain. Ce message est pour vos ailiers : choisissez « Ma patrouille », puis dites-le.",
+      "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : choisissez « Mon annonce », puis dites-le."
     },
     "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
     "clear": { "value": "{callsign}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact", "note": "« Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
@@ -81,12 +81,7 @@
     "right": {
       "runway": {
         "text": "Négatif {other}, {callsign} sur la piste.",
-        "labels": [
-          "négatif",
-          "{other}",
-          "{callsign}",
-          "sur la piste"
-        ],
+        "labels": [{ "text": "négatif" }, { "text": "{other}", "block": "station" }, { "text": "{callsign}", "block": "self" }, { "text": "sur la piste", "block": "situation" }],
         "why": "{other} s'annonce en finale, et vous êtes sur la piste. Il faut le lui dire tout de suite.",
         "ref": {
           "source": "veaf-radio",
@@ -97,12 +92,7 @@
       },
       "final": {
         "text": "Négatif {other}, {callsign} en finale {runway}.",
-        "labels": [
-          "négatif",
-          "{other}",
-          "{callsign}",
-          "en finale {runway}"
-        ],
+        "labels": [{ "text": "négatif" }, { "text": "{other}", "block": "station" }, { "text": "{callsign}", "block": "self" }, { "text": "en finale {runway}", "block": "situation" }],
         "why": "{other} veut s'aligner, et vous êtes en finale. Il doit rester au point d'attente.",
         "ref": {
           "toValidate": "Phrase proposée pour l'exercice, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par la VEAF."
@@ -110,11 +100,7 @@
       },
       "wrongRunway": {
         "text": "{other}, négatif, piste en service {runway}.",
-        "labels": [
-          "{other}",
-          "négatif",
-          "piste en service {runway}"
-        ],
+        "labels": [{ "text": "{other}", "block": "station" }, { "text": "négatif" }, { "text": "piste en service {runway}", "block": "situation" }],
         "why": "{other} annonce la {otherRunway}. La piste en service est la {runway}.",
         "ref": {
           "toValidate": "Phrase proposée pour l'exercice."
@@ -122,12 +108,7 @@
       },
       "turn": {
         "text": "{other}, {callsign} en {leg} {runway}, numéro 2 derrière moi.",
-        "labels": [
-          "{other}",
-          "{callsign}",
-          "en {leg} {runway}",
-          "numéro 2 derrière moi"
-        ],
+        "labels": [{ "text": "{other}", "block": "station" }, { "text": "{callsign}", "block": "self" }, { "text": "en {leg} {runway}", "block": "situation" }, { "text": "numéro 2 derrière moi", "block": "intentions" }],
         "why": "{other} annonce sa vent arrière sans donner sa place. Vous êtes devant lui : il est numéro 2.",
         "ref": {
           "toValidate": "« Numéro 2 derrière moi » est donné par la VEAF. Le début de la phrase est proposé pour l'exercice."
@@ -194,9 +175,9 @@
           "cue": "Dites qui vous êtes et où vous êtes.",
           "when": "Ce message se passe au parking, avant de rouler.",
           "elements": [
-            { "role": "Terrain", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "{planes} au parking" },
+            { "role": "Terrain", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avion et position", "block": "situation", "text": "{planes} au parking" },
             { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
           "wrong": [
@@ -234,7 +215,7 @@
           "who": "pilot",
           "cue": "Annoncez votre roulage, avec la piste.",
           "when": "Ce message se passe au parking, juste avant de rouler.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Intention et piste", "text": "je roule pour la {runway}" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Intention et piste", "block": "intentions", "text": "je roule pour la {runway}" }],
           "wrong": [
             {
               "text": "{station}, {callsign}, je roule pour la {otherRunway}.",
@@ -277,10 +258,10 @@
           "cue": "Annoncez votre position et ce que vous allez faire.",
           "when": "Ce message se passe au point d'attente, avant d'entrer sur la piste.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "point d'attente {runway}" },
-            { "role": "Intention", "text": "je m'aligne" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "point d'attente {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "je m'aligne" }
           ],
           "wrong": [
             {
@@ -326,10 +307,10 @@
           "cue": "Annoncez votre décollage.",
           "when": "Ce message se passe une fois aligné, avant de mettre les gaz.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "aligné {runway}" },
-            { "role": "Intention", "text": "je décolle" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "aligné {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "je décolle" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, aligné {runway}, prêt au décollage.", "why": "Personne ne va vous autoriser. Dites ce que vous faites : « je décolle »." },
@@ -362,11 +343,12 @@
           "cue": "Annoncez que vous êtes en l'air. Vous pouvez aussi dire ce que vous allez faire.",
           "when": "Ce message se passe dès que vous avez quitté le sol, avant le premier virage.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "airborne" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
               "whyOne": "Annoncez une seule intention.",
               "optional": true
@@ -389,10 +371,11 @@
           "cue": "Vous n'avez pas encore dit ce que vous allez faire. Vous pouvez l'annoncer avant le premier virage.",
           "when": "Ce message se passe après « airborne », avant le premier virage. Il est facultatif.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
               "whyOne": "Annoncez une seule intention."
             }
@@ -447,10 +430,11 @@
           "when": "Ce message se passe en vent traversier, avant de virer en vent arrière.",
           "optional": true,
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Manœuvre",
+              "block": "intentions",
               "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
               "whyOne": "Une seule manœuvre par message."
             }
@@ -498,11 +482,12 @@
           "when": "Ce message se passe dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "vent arrière {runway}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "vent arrière {runway}" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [{ "intent": "stop", "text": "pour un complet" }, { "intent": "touch", "text": "pour un toucher", "needs": { "alone": "Vous avez des ailiers. En patrouille, chacun finit par un complet : un toucher vous remettrait au milieu de vos ailiers." } }],
               "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
             }
@@ -551,10 +536,11 @@
           "when": "Ce message se passe en vent arrière, avant de virer en base.",
           "optional": true,
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Manœuvre",
+              "block": "intentions",
               "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
               "whyOne": "Une seule manœuvre par message."
             }
@@ -601,7 +587,7 @@
           "cue": "Vous êtes en base. Annoncez votre position.",
           "when": "Ce message se passe une fois établi en base, à la sortie du virage, avant le dernier virage.",
           "once": "en base",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position et piste", "text": "base {runway}" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Position et piste", "block": "situation", "text": "base {runway}" }],
           "turn": "short",
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
@@ -646,11 +632,12 @@
           "when": "Ce message se passe une fois établi en finale, à la sortie du virage, avant la courte finale.",
           "once": "en finale",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "finale {runway}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "finale {runway}" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [{ "intent": "stop", "text": "pour un complet" }, { "intent": "touch", "text": "pour un toucher", "needs": { "alone": "Vous avez des ailiers. En patrouille, chacun finit par un complet : un toucher vous remettrait au milieu de vos ailiers." } }],
               "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
             }
@@ -712,11 +699,12 @@
           "cue": "Vous avez redécollé. Annoncez que vous êtes en l'air. Vous pouvez aussi dire ce que vous allez faire.",
           "when": "Ce message se passe après le toucher, dès que vous avez quitté le sol, avant le premier virage.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "airborne" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
               "whyOne": "Annoncez une seule intention.",
               "optional": true
@@ -739,10 +727,11 @@
           "cue": "Vous n'avez pas encore dit ce que vous allez faire. Vous pouvez l'annoncer avant le premier virage.",
           "when": "Ce message se passe après « airborne », avant le premier virage. Il est facultatif.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [{ "intent": "stay", "text": "je reste dans le circuit" }, { "intent": "leave", "text": "je rappelle en sortie de zone" }],
               "whyOne": "Annoncez une seule intention."
             }
@@ -790,7 +779,7 @@
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous quittez la zone, et par où." },
@@ -827,10 +816,11 @@
           "cue": "Annoncez par quel point vous sortez.",
           "when": "Ce message se passe dès que vous quittez le circuit, avant de virer vers le point.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Point de sortie",
+              "block": "intentions",
               "choices": [
                 {
                   "intent": "leave",
@@ -870,11 +860,11 @@
           "cue": "Annoncez que vous sortez.",
           "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "au point de sortie {point}" },
-            { "role": "Sortie", "text": "je quitte la zone" },
-            { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "au point de sortie {point}" },
+            { "role": "Sortie", "block": "intentions", "text": "je quitte la zone" },
+            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }
           ],
           "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [
@@ -928,12 +918,13 @@
           "cue": "Annoncez d'où vous arrivez, et où vous rappellerez.",
           "when": "Ce message se passe avant d'entrer dans la zone, à plus de 8 NM du terrain.",
           "elements": [
-            { "role": "Terrain", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{planes} {from}" },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
+            { "role": "Terrain", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{planes} {from}" },
+            { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 {
                   "intent": "downwind",
@@ -1015,12 +1006,13 @@
           "cue": "Annoncez d'où vous arrivez, et votre point d'entrée.",
           "when": "Ce message se passe loin du terrain, avant de prendre le cap du point d'entrée.",
           "elements": [
-            { "role": "Terrain", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{planes} {from}", "or": { "text": "{planes} en arrivée", "twice": "Dites d'où vous arrivez, ou seulement « en arrivée » : pas les deux." } },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
+            { "role": "Terrain", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{planes} {from}", "or": { "text": "{planes} en arrivée", "twice": "Dites d'où vous arrivez, ou seulement « en arrivée » : pas les deux." } },
+            { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
             {
               "role": "Point d'entrée",
+              "block": "intentions",
               "choices": [
                 {
                   "intent": "arrive",
@@ -1065,11 +1057,12 @@
           "cue": "Annoncez où vous êtes, et où vous rappellerez.",
           "when": "Ce message se passe au point d'entrée, un peu avant ou un peu après.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{planes} au point d'entrée {point}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{planes} au point d'entrée {point}" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 {
                   "intent": "downwind",
@@ -1149,11 +1142,12 @@
           "cue": "Vous êtes verticale terrain. Annoncez-le, et dites où vous rappellerez.",
           "when": "Ce message se passe au-dessus du terrain, une fois la manche à air lue.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "verticale terrain" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "verticale terrain" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 { "intent": "downwind", "text": "je rappelle en début de vent arrière {runway}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } },
                 {
@@ -1247,10 +1241,11 @@
           "when": "Ce message se passe dans le virage large, avant de descendre.",
           "optional": true,
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Manœuvre",
+              "block": "intentions",
               "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
               "whyOne": "Une seule manœuvre par message."
             }
@@ -1310,10 +1305,10 @@
           "cue": "Votre break n'est pas possible. Annoncez que vous passez, et où vous rappelez.",
           "when": "Ce message se passe dès que le break n'est plus possible : au seuil en patrouille, plus loin dans l'axe pour un avion seul.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Manœuvre", "text": "circuit blanc" },
-            { "role": "Intention", "text": "je rappelle à l'initial {runway}" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Manœuvre", "block": "intentions", "text": "circuit blanc" },
+            { "role": "Intention", "block": "intentions", "text": "je rappelle à l'initial {runway}" }
           ],
           "wrong": [
             { "text": "{callsign}, break.", "why": "Un autre avion a la place. Passez la piste sans virer au break : c'est un circuit blanc." },
@@ -1351,10 +1346,11 @@
           "when": "Ce message se passe à la fin du 360, avant de virer en vent arrière.",
           "optional": true,
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Manœuvre",
+              "block": "intentions",
               "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
               "whyOne": "Une seule manœuvre par message."
             }
@@ -1397,10 +1393,11 @@
           "when": "Ce message se passe à la fin du 360, avant de virer en base.",
           "optional": true,
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             {
               "role": "Manœuvre",
+              "block": "intentions",
               "choices": [{ "intent": "delay", "text": "360 de retardement en vent arrière {runway}" }],
               "whyOne": "Une seule manœuvre par message."
             }
@@ -1446,11 +1443,12 @@
           "when": "Ce message se passe une fois établi en vent arrière, à la sortie du virage large.",
           "once": "en vent arrière",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "début de vent arrière {runway}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "début de vent arrière {runway}" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 { "intent": "stop", "text": "pour un complet" },
                 { "intent": "touch", "text": "pour un toucher", "needs": { "alone": "Vous avez des ailiers. En patrouille, chacun finit par un complet : un toucher vous remettrait au milieu de vos ailiers." } }
@@ -1493,7 +1491,7 @@
           "who": "pilot",
           "cue": "Vous êtes en base. Annoncez votre position.",
           "when": "Ce message se passe en base, avant le dernier virage.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Position et piste", "text": "base {runway}" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Position et piste", "block": "situation", "text": "base {runway}" }],
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
             { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes en base de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
@@ -1546,11 +1544,12 @@
           "cue": "Vous êtes en finale. Annoncez votre position, et ce que vous allez faire.",
           "when": "Ce message se passe en finale, dans l'axe, avant la courte finale.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "finale {runway}" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "finale {runway}" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [{ "intent": "stop", "text": "pour un complet" }, { "intent": "touch", "text": "pour un toucher", "needs": { "alone": "Vous avez des ailiers. En patrouille, chacun finit par un complet : un toucher vous remettrait au milieu de vos ailiers." } }],
               "whyOne": "Un toucher ou un complet : annoncez seulement ce que vous allez faire."
             }
@@ -1615,10 +1614,10 @@
           "cue": "Vous êtes à l'initial. Annoncez-le, avec ce que vous allez faire.",
           "when": "Ce message se passe dans l'axe, en arrivant à l'initial, à {initialNm} NM du seuil. Il faut l'avoir passé avant le break.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "initial {runway}" },
-            { "role": "Intention", "text": "pour un break main {side}" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "initial {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "pour un break main {side}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}, pour un break main {side}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
@@ -1652,10 +1651,10 @@
           "cue": "La patrouille est à l'initial. Annoncez-le pour tous, avec ce que vous allez faire.",
           "when": "Ce message se passe dans l'axe, en arrivant à l'initial, à {initialNm} NM du seuil. Il faut l'avoir passé avant le break.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "initial {runway}" },
-            { "role": "Intention", "text": "pour un break main {side}" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "initial {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "pour un break main {side}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}, pour un break main {side}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
@@ -1691,8 +1690,8 @@
           "cue": "Vous virez. Annoncez votre break.",
           "when": "Ce message se passe au moment de virer : au seuil, ou plus loin dans l'axe si la place était prise.",
           "elements": [
-            { "role": "Indicatif", "text": "{self}" },
-            { "role": "Manœuvre", "text": "break" }
+            { "role": "Indicatif", "block": "self", "text": "{self}" },
+            { "role": "Manœuvre", "block": "intentions", "text": "break" }
           ],
           "wrong": [
             { "text": "Break.", "why": "Il manque votre indicatif : on ne sait pas qui vire." },
@@ -1736,11 +1735,11 @@
           "cue": "Vous finissez la vent arrière. Annoncez la suite, jusqu'à la piste.",
           "when": "Ce message se passe à la fin de la vent arrière, au moment du dernier virage. Entre le break et le dernier virage, on ne dit rien.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{self}" },
-            { "role": "Position", "text": "dernier virage et finale" },
-            { "role": "Piste", "text": "piste {runway}" },
-            { "role": "Intention", "text": "complet" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{self}" },
+            { "role": "Position", "block": "situation", "text": "dernier virage et finale" },
+            { "role": "Piste", "block": "situation", "text": "piste {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "complet" }
           ],
           "wrong": [
             { "text": "{station}, {self}, vent arrière {runway}, pour un complet.", "why": "Après un break, la vent arrière ne s'annonce pas. Annoncez le dernier virage et la finale." },
@@ -1787,8 +1786,8 @@
           "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers.",
           "when": "Ce message se passe une fois sorti de la piste, jamais avant.",
           "elements": [
-            { "role": "Indicatif", "text": "{self}" },
-            { "role": "Position", "text": "sorti" }
+            { "role": "Indicatif", "block": "self", "text": "{self}" },
+            { "role": "Position", "block": "situation", "text": "sorti" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
@@ -1821,10 +1820,10 @@
           "cue": "Toute la patrouille est sortie. Dites aux autres que la piste est libre.",
           "when": "Ce message se passe après « sorti » du dernier ailier. Avant, un autre avion croirait la piste libre, et vos ailiers y sont encore.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "piste dégagée" },
-            { "role": "Intention", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "piste dégagée" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
           ],
           "wrong": [
             { "text": "{self}, sorti.", "why": "Vous l'avez déjà dit pour vous. Dites maintenant que la piste est libre pour tous." },
@@ -1867,10 +1866,10 @@
           "cue": "Votre ailier a quitté la piste. Dites aux autres qu'elle est libre.",
           "when": "Ce message se passe une fois votre ailier sorti lui aussi. Avant, il est encore sur la piste, et un autre avion la croirait libre. Il ne dit rien : regardez-le.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "piste dégagée" },
-            { "role": "Intention", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "piste dégagée" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
           ],
           "wrong": [
             { "text": "Piste dégagée.", "why": "Il manque votre indicatif : on ne sait pas qui a quitté la piste." },
@@ -1899,10 +1898,10 @@
           "cue": "Vous êtes sorti de la piste. Dites-le aux autres.",
           "when": "Ce message se passe une fois sorti de la piste, jamais avant.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "piste dégagée" },
-            { "role": "Intention", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "piste dégagée" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "parking", "text": "je roule pour le parking" }], "whyOne": "Annoncez une seule intention.", "optional": "rare" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, atterrissage terminé, au revoir.", "why": "Les autres doivent savoir si la piste est libre. C'est ce que dit « piste dégagée »." },
@@ -1934,7 +1933,7 @@
           "who": "pilot",
           "cue": "Annoncez votre retour au parking.",
           "when": "Ce message se passe après « piste dégagée », avant de rouler.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Intention", "text": "je roule pour le parking" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Intention", "block": "intentions", "text": "je roule pour le parking" }],
           "wrong": [
             { "text": "{station}, {callsign}, demande roulage pour le parking.", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
             { "text": "{station}, je roule pour le parking.", "why": "Il manque votre indicatif." },
@@ -1977,7 +1976,7 @@
           "flight": true,
           "cue": "Demandez le run-up à vos ailiers.",
           "when": "Ce message se passe une fois que le dernier ailier s'est dit aligné, avant d'annoncer le décollage.",
-          "elements": [{ "role": "Demande", "text": "run up" }],
+          "elements": [{ "role": "Demande", "block": "intentions", "text": "run up" }],
           "wrong": [
             { "text": "{callsign}, run up.", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
             { "text": "Run up, green.", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
@@ -2009,10 +2008,10 @@
           "cue": "Annoncez le décollage de la patrouille.",
           "when": "Ce message se passe une fois toute la patrouille prête, avant de mettre les gaz.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "aligné {runway}" },
-            { "role": "Intention", "text": "je décolle" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "aligné {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "je décolle" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, aligné {runway}, prêt au décollage.", "why": "Personne ne va vous autoriser. Dites ce que vous faites : « je décolle »." },
@@ -2045,10 +2044,10 @@
           "cue": "Toute la patrouille est en l'air. Annoncez-le, et dites par où vous sortez.",
           "when": "Ce message se passe après le « airborne » du dernier ailier, sur la fréquence de la patrouille. Avant, un ailier est peut-être encore sur la piste.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "airborne" },
-            { "role": "Intention", "text": "je rappelle en sortie de zone {by}" }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" },
+            { "role": "Intention", "block": "intentions", "text": "je rappelle en sortie de zone {by}" }
           ],
           "direction": { "offered": 4, "why": "Vous ne sortez pas de ce côté : en montant dans l'axe, vous partez {by}." },
           "wrong": [
@@ -2078,7 +2077,7 @@
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
           "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
-          "elements": [{ "role": "Terrain", "text": "{station}", "spare": true }, { "role": "Indicatif", "text": "{callsign}" }, { "role": "Sortie", "text": "sortie de zone {by}" }, { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "sortie de zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }],
           "direction": { "offered": 4, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}." },
           "wrong": [
             { "text": "{station}, {callsign}, je rappelle en sortie de zone.", "why": "Vous y êtes : dites que vous sortez, et par où." },
@@ -2109,11 +2108,12 @@
           "cue": "Toute la patrouille est en l'air. Annoncez-le, et dites par quel point vous sortez.",
           "when": "Ce message se passe après le « airborne » du dernier ailier, sur la fréquence de la patrouille. Avant, un ailier est peut-être encore sur la piste.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "airborne" },
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" },
             {
               "role": "Point de sortie",
+              "block": "intentions",
               "choices": [
                 {
                   "intent": "leave",
@@ -2153,11 +2153,11 @@
           "cue": "Annoncez que la patrouille sort.",
           "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
           "elements": [
-            { "role": "Terrain", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "au point de sortie {point}" },
-            { "role": "Sortie", "text": "sortie de zone" },
-            { "role": "Fréquence", "text": "je quitte la fréquence", "swaps": true }
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "au point de sortie {point}" },
+            { "role": "Sortie", "block": "intentions", "text": "sortie de zone" },
+            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }
           ],
           "direction": { "offered": 4, "why": "Vous n'êtes pas là. Regardez la carte : vous êtes au point de sortie {point}." },
           "wrong": [

@@ -26,8 +26,18 @@ const SOON_S = 15
 const OVER_FIELD_M = 2500
 /** A pilot who leaves calls while reaching the limit of the control zone. */
 const NEAR_ZONE_S = SOON_S
-/** The tower has to answer before the point, which is on the limit of the zone: the pilot calls a little sooner. */
-const CALLS_TOWER_M = 2.2 * NM_TO_M
+/**
+ * The tower has to answer before the point, which is on the limit of the zone, and the pilot to repeat: one minute is enough, even
+ * if the tower says it twice. The texts for the pilot say the same.
+ */
+const CALLS_TOWER_S = 60
+/** Just before that, the pilot slows down. */
+const SLOWS_S = 75
+/** Metres over the ground in that time. */
+function groundM(s: Scenario, state: FlightState, seconds: number): number {
+  const v = groundVelocity(state, s.world.wind)
+  return Math.hypot(v.x, v.y) * seconds
+}
 /** Without an answer, a tight circle from there stays out of the zone. */
 const TURNS_BACK_M = 0.8 * NM_TO_M
 /** With the wind behind, a turn needs more room over the ground: as the square of the speed there. */
@@ -161,6 +171,9 @@ export function isTurningTo(s: Scenario, { calls }: ExerciseStep, state: FlightS
   return deg !== undefined && !state.onGround && onLeg(s, state, deg, 90 - TURNING_DEG) && !onLeg(s, state, deg, CALLING_DEG)
 }
 
+/** Is its last turn over, or nearly? It may still be coming to the runway line. */
+export const isOutOfLastTurn = (s: Scenario, state: FlightState): boolean => state.onGround || (onLeg(s, state, 0, JOINING_DEG) && inCircuit(s, state).along < 0)
+
 /** Has the aircraft reached this point of the circuit? */
 export function reached(s: Scenario, state: FlightState, orders: Orders, event: EventName): boolean {
   if (inFullTurn(state, orders) && legEvents.includes(event)) return false
@@ -259,12 +272,12 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'inbound':
       return !state.onGround && fromField(s, state).offDeg < JOINING_DEG
     case 'nearPoint':
-      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (s.gate ? -CALLS_TOWER_M : -AROUND_POINT_M)
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (s.gate ? -groundM(s, state, CALLS_TOWER_S) : -AROUND_POINT_M)
     case 'pointAhead':
     case 'atPoint':
       // A circle is the way to wait there. Once it is over, the aircraft comes to that place as it did the first time.
       if (orders.lateral.mode === 'fullTurn') return state.turning?.sinceT === orders.lateral.sinceT && !isTurning(state)
-      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (event === 'atPoint' ? -turnsBackM(s, state) : -WAITS_M)
+      return (pointAhead(s, state, orders)?.pastM ?? -Infinity) >= (event === 'atPoint' ? -turnsBackM(s, state) : s.gate ? -groundM(s, state, SLOWS_S) : -WAITS_M)
     case 'nearField': {
       // The reporting points are closer than that: the aircraft first passes the one it goes to.
       const ahead = pointAhead(s, state, orders)
@@ -310,6 +323,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'nearLastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'flightClear':
+    case 'flightParked':
     case 'flightReady':
     case 'flightAirborne':
       throw new Error('One aircraft does not tell for a whole flight: see `happened`')

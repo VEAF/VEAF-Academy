@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a flight comes for a break with the tower > says the sentences that the VEAF has chosen 1`] = `
+[
+  "Kutaisi, Archer, bonjour.",
+  "Archer, bonjour, j'écoute.",
+  "Archer, quatre A-10 au nord-est, à 4 minutes de vos installations, 1 500 pieds, pour un break par OQIZO.",
+  "Archer, piste en service 07, vent 090 degrés 10 nœuds, QNH 1013, rappelez OQIZO.",
+  "Piste 07, QNH 1013, on rappelle OQIZO, Archer.",
+  "Kutaisi, Archer, OQIZO.",
+  "Archer, rappelez initial piste 07, break main gauche.",
+  "On rappelle initial piste 07, break main gauche, Archer.",
+  "Kutaisi, Archer, initial piste 07.",
+  "Archer, autorisé break main gauche, rappelez dernier virage.",
+  "Break main gauche, on rappelle dernier virage, Archer.",
+  "Archer leader, break.",
+  "Archer 2, break.",
+  "Archer 3, break.",
+  "Archer 4, break.",
+  "Kutaisi, Archer leader, dernier virage.",
+  "Archer, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.",
+  "Piste 07, on atterrit, Archer.",
+  "Archer 2, dernier virage.",
+  "Archer 3, dernier virage.",
+  "Archer 4, dernier virage.",
+  "(flight) Leader, sorti.",
+  "(flight) 2, sorti.",
+  "(flight) 3, sorti.",
+  "(flight) 4, sorti.",
+  "Kutaisi, Archer, piste dégagée.",
+  "Archer, roulez parking.",
+  "On roule parking, Archer.",
+  "Kutaisi, Archer, au parking, pour couper et quitter.",
+  "Archer, vous pouvez couper et quitter la fréquence, au revoir.",
+  "On quitte la fréquence, Archer, au revoir.",
+]
+`;

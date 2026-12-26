@@ -30,6 +30,8 @@ export interface Flight {
   gate?: string
   /** The tower makes the pilot wait above that point. */
   waits?: boolean
+  /** The place is taken when the flight of the pilot is at the initial point: the tower sends it around. */
+  taken?: boolean
   /** For an exercise that draws it. Absent: a light wind on the first runway. */
   wind?: Wind
   /** How many aircraft follow the pilot. */
@@ -126,6 +128,7 @@ export interface Scenario {
   gate?: ApproachChart['points'][number]
   /** The tower makes the pilot wait above it. */
   waits: boolean
+  taken: boolean
   wingmen: Wingmen
   /** The two aircraft of the flight take off at the same time. */
   together: boolean
@@ -189,7 +192,8 @@ const roundMsl = ({ elevationFt: { value } }: Airfield, heightFt: number): numbe
 
 export const initialFt = (s: Pick<Scenario, 'aircraft' | 'airfield'>): number => {
   if (!s.aircraft.initialHeightFt) throw new Error(`No initial point for ${s.aircraft.id}`)
-  return roundMsl(s.airfield, s.aircraft.initialHeightFt.value)
+  // Nobody flies higher than that in the control zone.
+  return Math.min(roundMsl(s.airfield, s.aircraft.initialHeightFt.value), s.airfield.transitMaxFt?.value ?? Infinity)
 }
 
 /** One aircraft of a flight, from the leader, who is the first one: « Archer leader », « Archer 2 ». The name alone is the whole flight. */
@@ -359,7 +363,8 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
 /** For a leader: the name of the flight where their own is due, or the other way round, is one more mistake. */
 function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingmen']>['names']): PilotLine {
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
-  if (!role || !('text' in role)) return line
+  // These data already say what the other name means there.
+  if (!role || !('text' in role) || role.or) return line
   const [text, why] = role.text === '{self}' ? ['{callsign}', names.self.value] : ['{self}', names.flight.value]
   return {
     ...line,
@@ -378,6 +383,8 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
   return {
     ...line,
     elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: words(x.or) }) })),
+    ...(line.orders && { orders: line.orders.map(say) }),
+    ...(line.also && { also: line.also.map(say) }),
     wrong: line.wrong.map(words),
     traps: line.traps.map(words),
     ...(line.extra && { extra: line.extra.map(words) }),
@@ -391,7 +398,11 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
   const say = forAll(holds.alone ? {} : (texts.wingmen?.we ?? {}))
   const mine = (line: PilotLine): PilotLine => ({
     ...line,
-    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.filter((c) => (!c.breaks || breaks) && !(c.alone && names)) } : x)),
+    elements: line.elements.map((x) => {
+      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => (!c.breaks || breaks) && !(c.alone && names)) }
+      // A pilot alone has only one name.
+      return !names && x.or?.text === '{self}' ? { ...x, or: undefined } : x
+    }),
   })
   const steps = Object.entries(texts.steps).map(([id, step]) => {
     const radio = step.radio?.map((line) => {
@@ -455,7 +466,7 @@ export function buildScenario(
   const arrival = exercise.arrival?.value
   const points = Boolean((flight.points || gate) && chart && arrival?.points)
   const mark = points ? chart!.initials.find((x) => x.runway === runwayName) : undefined
-  const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : INITIAL_M
+  const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : gate && field.initialNm ? field.initialNm.value * NM_TO_M : INITIAL_M
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
   const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
@@ -555,6 +566,7 @@ export function buildScenario(
     points,
     gate,
     waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
+    taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
     wingmen,
     together,
     circuitSign: circuitSide === 'right' ? 1 : -1,
@@ -694,7 +706,9 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
     const drawn = { gate: pick(byTower.gates).point, from: pick(directions), waits: random() < byTower.wait.share }
     const from = wishes.from === 'any' ? drawn.from : wishes.from
-    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, from, ...(wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }) })
+    // Drawn for a flight only: the others stay as they were.
+    const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits) && random() < byTower.taken!.share
+    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...(wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }) })
   }
   if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })
   const conditions = drawConditions(weather.value, runways, random)
@@ -740,8 +754,8 @@ export const everyFlight = (id: string): Scenario[] =>
 
 /** With a tower: out by each point, and in from each direction. */
 const towerFlights = (s: Scenario): Partial<Flight>[] => [
-  ...(s.exercise.only ? [] : s.exercise.arrival!.value.points!.tower!.gates.map(({ point }) => ({ gate: point }))),
-  ...directions.map((from) => ({ start: 'arrival' as const, from })),
+  ...(s.exercise.only ? [] : s.exercise.arrival!.value.points!.tower!.gates.flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
+  ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
 ]
 
 /** The exercises, in the order of the list. */

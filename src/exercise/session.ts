@@ -8,7 +8,7 @@ import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
-import { sentence, startState, type Scenario } from './scenario'
+import { isDeparting, sentence, startState, type Scenario } from './scenario'
 import { busy, forcedIntent, giveWay, givesUp } from './spacing'
 import { callsBefore, nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
@@ -162,7 +162,8 @@ function settle(s: Scenario, session: Session): Session {
   const step = currentStep(s, session)
   if (session.next === 'end') {
     const present = session.route[session.stepIndex]!
-    const over = stepBack(s, present) !== undefined || endsHere(s, present) ? wingDone(session.wing) : flightDone(s, session)
+    const anywhere = stepBack(s, present) !== undefined || endsHere(s, present)
+    const over = anywhere && !isDeparting(s) ? wingDone(session.wing) : flightDone(s, session)
     return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {

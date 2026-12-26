@@ -37,7 +37,8 @@
         "arrival"
       ],
       "cards": {
-        "arrival:1": "entry-point"
+        "arrival:1": "entry-point",
+        "lead-arrival:1": "entry-point"
       }
     }
   },

@@ -9,14 +9,14 @@ import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLes
 import { flyLiveOn, readyToTalk, script, startLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { firstStep, knowsRunway, reachable, stepAt, wholeRoute } from '../src/exercise/route'
-import { inCircuit, loadScenario, runwayDirections } from '../src/exercise/scenario'
+import { inCircuit, loadScenario, runwayDirections, wingmenOf } from '../src/exercise/scenario'
 import { happened } from '../src/exercise/wingmen'
 import { cosDeg, inside, onAxis, turnTo } from '../src/sim/geo'
 import { heightFt, isTurning, warnings } from '../src/sim/flight'
 
 const all = everyLesson
 /** These ones stop in the air. The others go back to the parking. */
-const endsInFlight = ['depart', 'arrivee-points', 'depart-tour', 'depart-a-quatre']
+const endsInFlight = ['depart', 'arrivee-points', 'depart-tour', 'depart-a-quatre', 'depart-patrouille-tour']
 const stepOf = (s: ReturnType<typeof lessonScenario>, x: LessonSession) => stepAt(s, x.route, x.stepIndex).id
 
 /** Flies to the end, going on after each pause. `sentenceS`: how long the sentences last. */
@@ -34,10 +34,10 @@ it('the list goes from the first lesson of a beginner to the flights of four', (
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
     ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'arrivee-tour'],
-    ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'],
+    ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'], ['flight', 'depart-patrouille-tour'],
   ])
   expect(all.map((x) => x.order)).toEqual(all.map((_, i) => i + 1))
-  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower'))
+  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower' || x.id === 'break-tour' || x.id === 'depart-patrouille-tour'))
 })
 
 describe('each message of the pilot has its card', () => {
@@ -45,7 +45,7 @@ describe('each message of the pilot has its card', () => {
   it.each(Object.keys(exercises))('%s', (id) => {
     const s = loadScenario(id)
     const missing = s.exercise.steps.flatMap(({ id: step }, i) =>
-      (reachable(s).includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
+      ([...reachable(s, false), ...(wingmenOf(s.exercise, s.aircraft).length ? reachable(s, true) : [])].includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
     expect(missing).toEqual([])
   })
 })
@@ -120,7 +120,9 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     expect(last.phase).toBe('finished')
     expect(last.faults).toEqual([])
     expect(last.flight.onGround).toBe(!endsInFlight.includes(id))
-    expect(last.log.map((x) => x.text)).toEqual(end.log.map((x) => x.text))
+    // With slow sentences, the aircraft is closer when the pilot says how far it is.
+    const words = (x: LessonSession) => x.log.map(({ text }) => text.replace(/à \d minutes?/, 'à … minutes'))
+    expect(words(last)).toEqual(words(end))
     expect(last.log.some((x) => x.text.includes('remise de gaz'))).toBe(false)
   })
   it('begins with its first explanation, before anything moves', () => {
@@ -154,7 +156,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
       const { opens } = script(s, wholeRouteOf(s, x))[x.onAir!.line]!
       if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
       expect(opens ?? '').not.toMatch(/^near(?!Point)/)
-      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi Tour, )?Archer|, Archer\.$/ : /^(Kobuleti, )?Archer/)
+      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi, )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
     }
   })
 
@@ -212,7 +214,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     }
   })
   it('tells that one message is enough for the runway and the way to the parking', () => {
-    if (!lesson.pauses.some((x) => x.step === 'taxi-back')) return
+    if (s.exercise.controlled || !lesson.pauses.some((x) => x.step === 'taxi-back')) return
     const texts = lesson.pauses.filter((x) => x.note && ['roll-out', 'runway-clear', 'taxi-back'].includes(x.step)).map((x) => [x.step, s.interpolate(x.note!).replaceAll('\u00a0', ' ')])
     expect(texts).toHaveLength(2)
     expect(texts[0]![1]).toContain(`« Kobuleti, Archer, piste dégagée, ${s.wingmen ? 'on' : 'je'} roule pour le parking. »`)
@@ -655,6 +657,11 @@ describe('during a pause, the cards open at the one of now', () => {
     it('a departure', () => expect(read(loadScenario('tour-de-piste'), 'point')).toEqual(titlesOf('depart-tour', ['Vers le point de sortie'])))
     it('an arrival that waits', () => expect(read(arrival('tour-de-piste', true))).toEqual(titlesOf('arrivee-tour')))
     it('an arrival that goes in', () => expect(read(arrival('tour-de-piste', false))).toEqual(titlesOf('arrivee-tour', ['Attendre au point'])))
+    // The cards that go with no message are only read in the exercise of their lesson.
+    it('at Kobuleti, a flight for a break', () => {
+      const s = loadScenario('tour-kobuleti', undefined, { start: 'arrival', from: 'south', weatherKnown: true, others: [], wingmen: 3 })
+      expect(read(s)).toEqual(["Choisir son point d'entrée", ...titlesOf("break-tour", ["Appeler avant la zone", "Rejoindre l'axe", "Vent arrière, en silence"])])
+    })
     it('at Kobuleti', () => expect(read(arrival('tour-kobuleti', false))).toEqual(["Choisir son point d'entrée", ...titlesOf('arrivee-tour', ['Appeler avant la zone', 'Attendre au point'])]))
   })
   it('for a departure, and with the tower', () => {

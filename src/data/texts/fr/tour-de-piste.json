@@ -1,11 +1,30 @@
 {
   "title": "Kutaisi avec la tour",
-  "summary": "Kutaisi, en {aircraft}, seul. La tour vous répond et vous autorise. Du parking : tour de piste (environ 12 minutes en temps réel) ou sortie de zone. En arrivée : du premier appel au parking.",
+  "summary": "Kutaisi, en {aircraft}, seul ou en patrouille. La tour vous répond et vous autorise. Du parking : tour de piste (environ 12 minutes en temps réel) ou sortie de zone. En arrivée : du premier appel au parking.",
   "intro": [
-    "Vous êtes en {aircraft}, indicatif {callsign}, seul autour de {airfield}. Au parking, vous choisissez dans votre demande de roulage : un tour de piste, ou une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
+    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Au parking, vous choisissez dans votre demande de roulage : un tour de piste, ou une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
     "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
     "La carte montre la zone et ses points. Vous pouvez nommer le point, ou la direction : « par {gate} » ou « par {gateBy} ». La tour reprend vos mots."
   ],
+  "answers": {
+    "nameFirst": "Dans une réponse, votre indicatif se dit à la fin.",
+    "station": "Dans une réponse, ne dites pas « {station} » : la tour sait que vous lui parlez."
+  },
+  "wingmen": {
+    "we": { "je m'aligne": "on s'aligne", "je roule": "on roule", "je décolle": "on décolle", "je rappelle": "on rappelle", "je reste": "on reste", "je remets": "on remet", "je quitte": "on quitte", "j'atterris": "on atterrit", "j'attends": "on attend", "j'entre": "on entre" },
+    "names": { "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } }, "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } } },
+    "break": { "value": "{callsign}, break.", "ref": { "toValidate": "« Break » vient de la VEAF, pour une patrouille en auto-information. Le dire sur la fréquence de la tour, sans réponse de sa part, est une décision de la VEAF." } },
+    "lastTurn": { "value": "{callsign}, dernier virage.", "ref": { "toValidate": "Décision de la VEAF : chaque ailier annonce son dernier virage à la tour, qui ne répond pas. L'autorisation d'atterrir a été donnée au leader pour tous." } },
+    "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
+    "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
+    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
+    "runUpNext": { "value": "{number}.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après le premier ailier, chacun donne seulement son numéro : ses moteurs sont bons aussi." } },
+    "waits": { "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.", "runUp": "Il manque encore des réponses au run-up : {numbers}." },
+    "wrongFrequency": { "common": "Vous avez parlé sur la fréquence de la tour. Ce message est pour vos ailiers : choisissez « Ma patrouille », puis dites-le.", "flight": "Vous avez parlé sur la fréquence de la patrouille. La tour ne vous a pas entendu : choisissez « Mon annonce », puis dites-le." },
+    "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
+    "clear": { "value": "{number}, sorti.", "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille, avec le numéro seul : décisions de la VEAF." } },
+    "lateTurn": { "value": "{callsign}, finale.", "ref": { "toValidate": "Proposée pour l'exercice et acceptée par la VEAF : la fréquence était occupée pendant tout le dernier virage de l'ailier." } }
+  },
   "steps": {
     "contact": {
       "title": "Premier contact",
@@ -23,11 +42,12 @@
           "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez. Vous pouvez aussi demander à rouler dans le même message.",
           "when": "Cet appel se fait au parking, avant de rouler.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Salutation", "text": "bonjour", "anywhere": true },
             {
               "role": "Demande",
+              "block": "intentions",
               "choices": [
                 { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage" },
                 { "intent": "taxi:point", "text": "un {type} au parking, pour une sortie par {gate}, demande roulage" },
@@ -61,11 +81,12 @@
           "cue": "La tour vous écoute. Dites-lui votre avion, où vous êtes et ce que vous voulez faire : un tour de piste, ou une sortie de zone. Demandez à rouler.",
           "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "un {type} au parking" },
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avion et position", "block": "situation", "text": "un {type} au parking" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 { "intent": "circuit", "text": "pour un tour de piste" },
                 { "intent": "point", "text": "pour une sortie par {gate}" },
@@ -73,7 +94,7 @@
               ],
               "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle."
             },
-            { "role": "Demande", "text": "demande roulage" }
+            { "role": "Demande", "block": "intentions", "text": "demande roulage" }
           ],
           "wrong": [
             { "text": "{callsign}, demande décollage.", "why": "Vous êtes au parking. Demandez d'abord à rouler, et dites où vous êtes. Le mot « décollage » est réservé à l'autorisation de la tour." },
@@ -106,6 +127,12 @@
             { "role": "Rappel", "text": "je rappelle prêt", "spare": true },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "Je roule point d'attente piste {runway}, je rappelle prêt, QNH {qnh}",
+            "QNH {qnh}, je roule point d'attente piste {runway}, je rappelle prêt",
+            "QNH {qnh}, je roule point d'attente piste {runway}"
+          ],
+          "also": ["Je roule au point d'attente piste {runway}, QNH {qnh}, je rappelle prêt, {callsign}."],
           "wrong": [
             { "text": "Je roule point d'attente piste {runway}, je rappelle prêt, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, je rappelle prêt, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -152,10 +179,10 @@
           "cue": "Dites à la tour où vous êtes et que vous êtes prêt à partir.",
           "when": "Cet appel se fait dès que vous êtes prêt, au point d'attente.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "point d'attente piste {runway}" },
-            { "role": "Intention", "text": "prêt au départ" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "point d'attente piste {runway}" },
+            { "role": "Intention", "block": "intentions", "text": "prêt au départ" }
           ],
           "wrong": [
             { "text": "{callsign}, je m'aligne piste {runway} et je décolle.", "why": "C'est le collationnement d'une autorisation de décollage. Vous ne l'avez pas encore reçue." },
@@ -191,6 +218,9 @@
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gate}"
+          ],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
             { "text": "Sortie par {gate}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
@@ -212,6 +242,9 @@
             { "role": "Sortie", "text": "Sortie par {gateBy}" },
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gateBy}"
           ],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
@@ -284,9 +317,9 @@
           "cue": "Annoncez à la tour que vous êtes en l'air.",
           "when": "Ce message se passe dès que vous avez quitté le sol, avant le premier virage.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "airborne" }
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" }
           ],
           "wrong": [
             { "text": "{callsign}, je décolle.", "why": "Vous avez déjà décollé." },
@@ -413,9 +446,9 @@
           "when": "Cet appel se fait dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "text": "vent arrière main {side} piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
@@ -488,9 +521,9 @@
           "when": "Cet appel se fait une fois établi en base, à la sortie du virage, avant le dernier virage.",
           "once": "en base",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "text": "base main {side} piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "base main {side} piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez perpendiculaire à la piste." },
@@ -550,9 +583,9 @@
           "when": "Cet appel se fait une fois établi en finale, à la sortie du virage. N'attendez pas : la tour doit encore vous autoriser à atterrir.",
           "once": "en finale",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position et piste", "text": "finale piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "finale piste {runway}" }
           ],
           "wrong": [
             { "text": "Piste {runway}, j'atterris, {callsign}.", "why": "C'est le collationnement de l'autorisation d'atterrir. Vous ne l'avez pas encore reçue." },
@@ -579,6 +612,9 @@
             { "role": "Piste", "text": "Piste {runway}" },
             { "role": "Clairance", "text": "j'atterris" },
             { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "J'atterris piste {runway}"
           ],
           "wrong": [
             { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023." },
@@ -613,8 +649,9 @@
           "cue": "Vous avez quitté la piste par la bretelle. Prévenez la tour.",
           "when": "Cet appel se fait dès que vous êtes sorti de la piste.",
           "elements": [
-            { "role": "Position", "text": "Piste dégagée" },
-            { "role": "Indicatif", "text": "{callsign}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "piste dégagée" }
           ],
           "wrong": [
             { "text": "{callsign}, atterrissage terminé, merci et au revoir.", "why": "La tour doit savoir si la piste est libre. C'est ce que dit « piste dégagée »." },
@@ -641,6 +678,7 @@
             { "role": "Clairance", "text": "Je roule parking" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "also": ["Je roule au parking, {callsign}."],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez où vous allez : « je roule parking ». « Reçu » ne prouve pas que vous avez bien compris." },
             { "text": "Je roule parking.", "why": "Il manque votre indicatif." },
@@ -665,7 +703,117 @@
         "runway": { "text": "Je reprends la piste pour rejoindre le parking.", "explain": "Vous venez de dire que la piste est dégagée, et vous y retournez sans autorisation. Prenez le taxiway." }
       },
       "ref": { "source": "dgac", "where": "p. 160, Après atterrissage", "match": "adapted" },
-      "silence": "Vous avez déjà collationné. Il n'y a plus rien à dire.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes arrêté au parking. Demandez à couper les moteurs et à quitter la fréquence.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant. En patrouille, attendez que tout le monde y soit.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}",
+              "spare": true
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "au parking"
+            },
+            {
+              "role": "Demande",
+              "block": "intentions",
+              "text": "pour couper et quitter"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, au parking, je quitte la fréquence.",
+              "why": "Quitter la fréquence est une demande : attendez l'accord de la tour."
+            },
+            {
+              "text": "{station}, {callsign}, au parking.",
+              "why": "Il manque votre demande : la tour ne sait pas que vous voulez couper et quitter."
+            },
+            {
+              "text": "{station}, au parking, pour couper et quitter.",
+              "why": "Il manque votre indicatif. La tour ne sait pas qui veut quitter."
+            }
+          ],
+          "traps": [
+            {
+              "text": "je quitte la fréquence",
+              "why": "Quitter la fréquence est une demande : attendez l'accord de la tour."
+            },
+            {
+              "text": "piste dégagée",
+              "why": "Vous l'avez déjà dit en sortant de la piste. Dites où vous êtes maintenant."
+            }
+          ],
+          "ref": {
+            "toValidate": "Règle donnée par la VEAF, sans document publié : une fois au parking, on demande à couper et à quitter, et on attend la réponse de la tour. En patrouille, le leader le dit une fois pour tous."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, vous pouvez couper et quitter la fréquence, au revoir.",
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié."
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, avant de quitter la fréquence.",
+          "elements": [
+            {
+              "role": "Ce que vous allez faire",
+              "text": "Je quitte la fréquence"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Politesse",
+              "text": "au revoir",
+              "anywhere": true
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Dites ce que vous faites : « je quitte la fréquence »."
+            },
+            {
+              "text": "Je quitte la fréquence.",
+              "why": "Il manque votre indicatif."
+            },
+            {
+              "text": "Je roule parking, {callsign}.",
+              "why": "Vous y êtes déjà. La tour vous laisse couper et quitter la fréquence."
+            }
+          ],
+          "traps": [
+            {
+              "text": "Demande à quitter la fréquence",
+              "why": "La tour vient de vous donner son accord."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié. « Au revoir » est facultatif."
+          }
+        }
+      ],
       "noClearance": "La tour ne vous a pas autorisé à rouler au parking. Dites-lui d'abord que la piste est dégagée : elle attend ce message."
     },
     "to-exit": {
@@ -685,10 +833,10 @@
           "cue": "Dites à la tour où vous êtes, et demandez à quitter la fréquence.",
           "when": "Ce message se passe à la sortie de la zone, un peu avant le point ou juste après.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" },
-            { "role": "Demande", "text": "pour quitter la fréquence" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" },
+            { "role": "Demande", "block": "intentions", "text": "pour quitter la fréquence" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, {gate}, je quitte la fréquence.", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
@@ -708,10 +856,10 @@
           "cue": "Dites à la tour où vous êtes, et demandez à quitter la fréquence.",
           "when": "Ce message se passe à la sortie de la zone, un peu avant le point ou juste après.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "sortie de zone par {gateBy}" },
-            { "role": "Demande", "text": "pour quitter la fréquence" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "sortie de zone par {gateBy}" },
+            { "role": "Demande", "block": "intentions", "text": "pour quitter la fréquence" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, sortie de zone par {gateBy}, je quitte la fréquence.", "why": "Quitter la fréquence est une demande : attendez l'accord de la tour." },
@@ -752,9 +900,404 @@
         }
       ]
     },
+    "lead-contact": {
+      "title": "Premier contact de la patrouille",
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche, prêts à rouler. Le terrain a une tour. Vous ne connaissez pas encore la piste en service.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "call": { "text": "J'appelle la tour, puis je lui demande à rouler.", "explain": "Exact. La tour doit savoir qui vous êtes et ce que vous voulez faire. Elle vous donnera la piste, le vent et le QNH." },
+        "roll": { "text": "Je roule vers la piste, et j'appellerai la tour au point d'attente.", "explain": "Vous roulez sans autorisation, et vous ne savez même pas vers quelle piste. La tour doit d'abord vous autoriser à rouler." },
+        "announce": { "text": "J'annonce mon roulage à tous, sans attendre de réponse.", "explain": "C'est ce qu'on fait en auto-information, sans contrôleur. Ici, il y a une tour : on lui demande, et on attend sa réponse." }
+      },
+      "ref": { "source": "dgac", "where": "p. 45, Roulage : cas d'un vol VFR", "match": "adapted" },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez.",
+          "when": "Cet appel se fait au parking, avant de rouler.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Salutation", "text": "bonjour", "anywhere": true }
+          ],
+          "wrong": [
+            { "text": "{station}, bonjour.", "why": "Il manque votre indicatif : la tour ne sait pas qui l'appelle." },
+            { "text": "{station}, {callsign}, bonjour, je roule vers la piste.", "why": "La tour ne vous a pas encore autorisé à rouler. Demandez-le : « demande roulage »." },
+            { "text": "{callsign}, bonjour à tous.", "why": "Au premier appel, on nomme la station qu'on appelle : « {station} »." }
+          ],
+          "traps": [
+            { "text": "je roule vers la piste", "why": "La tour ne vous a pas encore autorisé à rouler." },
+            { "text": "prêt au départ", "why": "« Prêt au départ » se dit au point d'attente. Vous êtes encore au parking." },
+            { "text": "bonjour à tous", "why": "Vous parlez à la tour, pas à tout le monde. Dites seulement « bonjour »." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 45, « Chavenay tour, F B X, bonjour »", "match": "exact" }
+        },
+        { "who": "tower", "text": "{callsign}, {station}, bonjour.", "ref": { "source": "dgac", "where": "p. 45, « F B X, Chavenay tour, bonjour »", "match": "exact" } },
+        {
+          "who": "pilot",
+          "cue": "La tour vous écoute. Dites-lui combien vous êtes, vos avions, où vous êtes et par où vous voulez sortir. Demandez à rouler.",
+          "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avion et position", "block": "situation", "text": "{planes} au parking" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point", "text": "pour une sortie par {gate}" }, { "intent": "by", "text": "pour une sortie par {gateBy}" }], "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle." },
+            { "role": "Demande", "block": "intentions", "text": "demande roulage" }
+          ],
+          "wrong": [
+            { "text": "{callsign}, demande décollage.", "why": "Vous êtes au parking. Demandez d'abord à rouler, et dites où vous êtes. Le mot « décollage » est réservé à l'autorisation de la tour." },
+            { "text": "{station}, demande roulage.", "why": "Il manque votre indicatif, votre avion, votre position et ce que vous voulez faire." },
+            { "text": "{callsign}, on roule vers la piste.", "why": "La tour ne vous a pas encore autorisé à rouler. Demandez-le : « demande roulage »." }
+          ],
+          "traps": [
+            { "text": "demande décollage", "why": "Vous êtes au parking : demandez d'abord à rouler. Le mot « décollage » est réservé à l'autorisation de la tour." },
+            { "text": "je roule vers la piste", "why": "La tour ne vous a pas encore autorisé à rouler." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 45, « F B G B X, T B 10, parking club, demande consignes de roulage pour vol à destination de Guéret », et p. 44, « Demande roulage »", "match": "adapted", "note": "« Quatre A-10 au parking » et « pour une sortie par OQIZO » : phrases validées par la VEAF. Le nom de la station est facultatif ici. Nommer le point ou la direction est accepté." }
+        },
+        { "who": "tower", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, roulez point d'attente piste {runway}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 44, « Roulez point d'attente piste 27 » ; p. 45, « rappelez prêt »", "match": "adapted", "note": "La page 148 parle d'un avion qui entre dans le circuit, sans ATIS. Le même ordre est repris au départ." } },
+        {
+          "who": "pilot",
+          "cue": "Collationnez : répétez ce que la tour doit vérifier avant de vous laisser rouler.",
+          "when": "On collationne dès que la tour a fini de parler, avant de rouler.",
+          "elements": [
+            { "role": "Clairance et piste", "text": "Je roule point d'attente piste {runway}", "needed": "Le point d'attente et sa piste se répètent toujours." },
+            { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "QNH {qnh}, je roule point d'attente piste {runway}"
+          ],
+          "also": ["Je roule au point d'attente piste {runway}, QNH {qnh}, {callsign}."],
+          "wrong": [
+            { "text": "Je roule point d'attente piste {runway}, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
+            { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Reçu, je roule, {callsign}.", "why": "Il faut répéter la piste et le QNH. « Reçu » ne prouve pas que vous avez bien compris." }
+          ],
+          "traps": [
+            { "text": "Je roule point d'attente piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}.", "instead": "Clairance et piste" },
+            { "text": "Je m'aligne piste {runway}", "why": "La tour vous envoie au point d'attente. Elle ne vous a pas autorisé à entrer sur la piste.", "instead": "Clairance et piste" },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "extra": [
+            { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : calage altimétrique, piste ; p. 44, « Je roule point d'attente piste 27 » ; p. 45, « et rappelle prêt »", "match": "adapted", "note": "Le vent n'est pas dans la liste de la page 34 : le répéter est inutile, mais le manuel n'en fait pas une faute. « Je rappelle prêt » n'y est pas non plus : il est dit dans l'exemple de la page 45, et facultatif ici." }
+        }
+      ]
+    },
+    "lead-holding-point": {
+      "title": "Point d'attente de la patrouille",
+      "situation": "Vous êtes au point d'attente de la piste {runway}, avec vos ailiers derrière vous. La tour ne vous a pas encore autorisés à entrer sur la piste.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "wait": { "text": "Je reste au point d'attente, et je dis à la tour que nous y sommes.", "explain": "Exact. Sans autorisation, on n'entre pas sur la piste." },
+        "line-up": { "text": "Je m'aligne sur la piste pour gagner du temps.", "explain": "Vous voilà sur la piste sans autorisation. Un avion en finale devrait remettre les gaz. Attendez l'accord de la tour avant de passer le point d'attente." },
+        "take-off": { "text": "La piste est libre : je m'aligne et je décolle.", "explain": "Vous décollez sans autorisation. La tour ne vous attend pas là, et un autre avion peut être en approche. Sur un terrain contrôlé, c'est elle qui autorise le décollage." }
+      },
+      "ref": { "source": "sera", "where": "SERA.8015 e) 1) ii) : clairances pour entrer sur une piste et en décoller", "match": "adapted" },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Dites à la tour où est la patrouille.",
+          "when": "Cet appel se fait au point d'attente, avant d'entrer sur la piste.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "point d'attente piste {runway}" }
+          ],
+          "wrong": [
+            { "text": "{callsign}, je m'aligne piste {runway} et je décolle.", "why": "C'est le collationnement d'une autorisation de décollage. Vous ne l'avez pas encore reçue." },
+            { "text": "{station}, {callsign}, point d'attente piste {runway}, prêt au décollage.", "why": "Le mot « décollage » est réservé à l'autorisation. Vous direz « prêt au départ » une fois tous alignés." },
+            { "text": "{station}, point d'attente piste {runway}.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "je m'aligne piste {runway}", "why": "La tour ne vous a pas encore autorisés à entrer sur la piste." },
+            { "text": "prêt au décollage", "why": "Le mot « décollage » est réservé à l'autorisation. Vous direz « prêt au départ » une fois tous alignés." },
+            { "text": "piste dégagée", "why": "« Piste dégagée » se dit après l'atterrissage, une fois sorti de la piste." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. « Point d'attente piste » est dans le manuel de la DGAC (p. 44)." },
+          "extra": [
+            { "text": "prêt au départ", "why": "Ce n'est pas faux, mais c'est tôt : une patrouille s'aligne d'abord, puis se dit prête une fois tout le monde aligné." }
+          ]
+        },
+        { "who": "tower", "unless": ["circuit", "by"], "text": "{callsign}, après décollage, sortie par {gate}, {transit} pieds maximum.", "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)." } },
+        { "who": "tower", "unless": ["circuit", "point"], "text": "{callsign}, après décollage, sortie par {gateBy}, {transit} pieds maximum.", "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)." } },
+        {
+          "who": "pilot",
+          "unless": ["circuit", "by"],
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Sortie", "text": "Sortie par {gate}" },
+            { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gate}"
+          ],
+          "wrong": [
+            { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
+            { "text": "Sortie par {gate}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
+            { "text": "Je décolle, sortie par {gate}, {callsign}.", "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller." }
+          ],
+          "traps": [
+            { "text": "Je décolle", "why": "La tour ne vous a pas encore autorisé à décoller." },
+            { "text": "{pattern} pieds maximum", "why": "C'est l'altitude du circuit. La tour a donné {transit} pieds." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : niveaux et instructions de la clairance", "match": "adapted" }
+        },
+        {
+          "who": "pilot",
+          "unless": ["circuit", "point"],
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Sortie", "text": "Sortie par {gateBy}" },
+            { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "{transit} pieds maximum, sortie par {gateBy}"
+          ],
+          "wrong": [
+            { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
+            { "text": "Sortie par {gateBy}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
+            { "text": "Je décolle, sortie par {gateBy}, {callsign}.", "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller." }
+          ],
+          "traps": [
+            { "text": "Je décolle", "why": "La tour ne vous a pas encore autorisé à décoller." },
+            { "text": "{pattern} pieds maximum", "why": "C'est l'altitude du circuit. La tour a donné {transit} pieds." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : niveaux et instructions de la clairance", "match": "adapted" }
+        },
+        { "who": "tower", "text": "{callsign}, alignez-vous et attendez piste {runway}.", "ref": { "source": "dgac", "where": "p. 53, « Alignez-vous et attendez piste 33 »", "match": "adapted" } }
+      ]
+    },
+    "lead-line-up": {
+      "title": "S'aligner et attendre",
+      "situation": "La tour vient de dire à la patrouille de s'aligner piste {runway}, et d'attendre.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "line-up": { "text": "Je m'aligne avec mes ailiers, je m'arrête, et j'attends.", "explain": "Exact. Toute la patrouille a le temps de se placer. La tour vous autorisera à décoller ensuite." },
+        "take-off": { "text": "Je m'aligne et je décolle : la piste est à nous.", "explain": "« Alignez-vous et attendez » n'est pas une autorisation de décoller. C'est l'erreur la plus grave : un autre avion peut croiser la piste." },
+        "stay": { "text": "Je reste au point d'attente jusqu'à l'autorisation de décoller.", "explain": "La tour vous a dit de vous aligner. Si vous restez là, elle perd la place qu'elle vous avait gardée." }
+      },
+      "ref": { "source": "dgac", "where": "p. 53, « Alignez-vous et attendez piste 33 »", "match": "adapted" },
+      "noClearance": "La tour ne vous a pas autorisés à entrer sur la piste. Sans son accord, on reste au point d'attente : dites-lui que vous y êtes.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'instruction de la tour avant de bouger.",
+          "when": "On collationne dès que la tour a fini de parler, avant d'entrer sur la piste.",
+          "elements": [
+            { "role": "Manœuvre et piste", "text": "On s'aligne et on attend piste {runway}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "On s'aligne piste {runway} et on décolle, {callsign}.", "why": "La tour n'a pas autorisé le décollage. Elle a dit d'attendre sur la piste." },
+            { "text": "On s'aligne piste {runway}, {callsign}.", "why": "Il manque « on attend » : la tour doit entendre que vous ne décollerez pas." },
+            { "text": "Reçu, {callsign}.", "why": "Entrer sur une piste se collationne toujours, avec la piste." }
+          ],
+          "traps": [
+            { "text": "On décolle", "why": "La tour n'a pas autorisé le décollage. Elle a dit d'attendre sur la piste." },
+            { "text": "On s'aligne et on attend piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 54, « Je m'aligne et j'attends piste 33 »", "match": "adapted", "note": "« On » vient de la VEAF." }
+        }
+      ]
+    },
+    "lead-run-up": {
+      "title": "Patrouille alignée",
+      "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt.",
+      "question": "Que faites-vous avant de décoller ?",
+      "options": {
+        "ask": { "text": "Je demande le run-up à mes ailiers, sur la fréquence de la patrouille.", "explain": "Exact. Chaque ailier essaie ses moteurs, puis répond à son tour." },
+        "go": { "text": "Je mets plein gaz tout de suite : tout le monde est aligné.", "explain": "La tour ne vous a pas autorisés à décoller, et un ailier a peut-être un problème de moteur. Demandez le run-up, et attendez toutes les réponses." },
+        "common": { "text": "Je demande le run-up à mes ailiers, sur la fréquence de la tour.", "explain": "La tour n'a pas besoin de l'entendre. Entre vous, parlez sur la fréquence de la patrouille." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en patrouille, les jets font un run-up une fois alignés, avant de décoller." },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Demandez le run-up à vos ailiers.",
+          "when": "Ce message se passe une fois que le dernier ailier s'est dit aligné, avant de vous dire prêts à la tour.",
+          "elements": [
+            { "role": "Demande", "block": "intentions", "text": "run up" }
+          ],
+          "wrong": [
+            { "text": "{callsign}, run up.", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "Run up, green.", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
+            { "text": "Prêt au départ.", "why": "C'est pour la tour, et pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
+          ],
+          "traps": [
+            { "text": "{callsign}", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "green", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
+            { "text": "aligné {runway}", "why": "Vos ailiers le savent : ils sont alignés avec vous." },
+            { "text": "prêt au départ", "why": "C'est pour la tour, et pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." }
+        }
+      ]
+    },
+    "lead-ready": {
+      "title": "Prêts au départ",
+      "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt, et prête à décoller. La tour vous a dit d'attendre.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "wait": { "text": "Je dis à la tour que nous sommes prêts, et j'attends son autorisation.", "explain": "Exact. Le leader parle pour tous, et personne ne bouge avant l'autorisation." },
+        "go": { "text": "Je mets plein gaz : tout le monde est prêt.", "explain": "La tour n'a pas autorisé le décollage. Un autre avion peut encore croiser la piste. Dites que vous êtes prêts, et attendez." },
+        "silent": { "text": "J'attends sans rien dire : la tour nous voit.", "explain": "La tour ne sait pas que vos ailiers sont prêts. Vous occupez la piste pour rien : dites-le-lui." }
+      },
+      "ref": { "source": "sera", "where": "SERA.8015 e) 1) ii) : clairances pour entrer sur une piste et en décoller", "match": "adapted" },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Toute la patrouille est prête. Dites-le à la tour.",
+          "when": "Ce message se passe une fois toute la patrouille alignée et prête.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Intention", "block": "intentions", "text": "prêt au départ" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, prêt au décollage.", "why": "Le mot « décollage » est réservé à l'autorisation. On se dit prêt « au départ »." },
+            { "text": "{station}, {callsign}, aligné {runway}, je décolle.", "why": "C'est une annonce d'auto-information. Ici, la tour doit d'abord vous autoriser." },
+            { "text": "{station}, prêt au départ.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "prêt au décollage", "why": "Le mot « décollage » est réservé à l'autorisation. On se dit prêt « au départ »." },
+            { "text": "je décolle", "why": "La tour ne vous a pas encore autorisés à décoller." },
+            { "text": "point d'attente piste {runway}", "why": "Vous n'y êtes plus : vous êtes alignés sur la piste." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. « Prêt au départ » est dans le manuel de la DGAC (p. 42 et 50)." }
+        },
+        { "who": "tower", "text": "{callsign}, piste {runway}, autorisé décollage, {wind}.", "ref": { "source": "dgac", "where": "p. 59, Autorisation de décollage", "match": "adapted" } }
+      ]
+    },
+    "lead-take-off": {
+      "title": "Décollage de la patrouille",
+      "situation": "La tour vient d'autoriser la patrouille à décoller piste {runway}. Tout le monde est aligné et prêt.",
+      "question": "Comment décollez-vous ?",
+      "options": {
+        "normal": { "text": "Je répète l'autorisation, puis nous décollons {departure}.", "explain": "Exact. {departureWhy}" },
+        "wait": { "text": "J'attends que la tour autorise chaque ailier.", "explain": "Une seule autorisation vaut pour toute la patrouille. Vous bloquez la piste pour rien." },
+        "pull-early": { "text": "Plein gaz, et je tire sur le manche dès que possible pour quitter le sol plus tôt.", "explain": "Nez haut trop tôt, l'avion traîne et n'accélère presque plus. Vous avez roulé bien plus loin que nécessaire. Attendez {rotate} kt pour tirer." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : tous alignés ensemble, puis 5 secondes entre deux décollages, ou en même temps à deux. C'est le leader qui choisit." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'autorisation de la tour avant de mettre les gaz.",
+          "when": "On collationne l'autorisation dès que la tour a fini de parler, avant de bouger.",
+          "elements": [
+            { "role": "Piste", "text": "Piste {runway}" },
+            { "role": "Clairance", "text": "on décolle" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "On décolle piste {runway}"
+          ],
+          "wrong": [
+            { "text": "Autorisé décollage piste {runway}, {callsign}.", "why": "« Autorisé décollage » est réservé au contrôleur. Le pilote dit « on décolle »." },
+            { "text": "Reçu, {callsign}.", "why": "Une autorisation de décoller se répète toujours, avec la piste." },
+            { "text": "On s'aligne et on attend piste {runway}, {callsign}.", "why": "Vous êtes déjà alignés, et la tour vient d'autoriser le décollage." }
+          ],
+          "traps": [
+            { "text": "Autorisé décollage", "why": "« Autorisé décollage » est réservé au contrôleur. Le pilote dit « on décolle »." },
+            { "text": "Piste {otherRunway}", "why": "Vous êtes alignés sur la {runway}." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 59, Autorisation de décollage", "match": "adapted", "note": "« Piste 07, on décolle » : phrase validée par la VEAF." }
+        }
+      ],
+      "noClearance": "La tour ne vous a pas autorisés à décoller. Sans son accord, on reste aligné, à l'arrêt : dites-lui que vous êtes prêts au départ."
+    },
+    "lead-airborne": {
+      "title": "Après le décollage",
+      "situation": "Vous venez de quitter le sol. Vos ailiers décollent derrière vous.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "clean": { "text": "Je rentre le train[flaps: et les volets], je monte dans l'axe, et j'attends le signal du dernier ailier.", "explain": "Exact. Le dernier ailier vous dira « airborne » sur la fréquence de la patrouille." },
+        "early-turn": { "text": "Je vire tout de suite vers mon cap de départ.", "explain": "Vous virez très bas, lent, train[flaps: et volets] sorti[flaps:s], devant vos ailiers qui décollent. Montez d'abord dans l'axe." },
+        "call": { "text": "Je rentre le train[flaps: et les volets], et j'annonce « airborne » tout de suite.", "explain": "C'est trop tôt : un ailier est peut-être encore sur la piste. Le dernier vous dit « airborne » sur la fréquence de la patrouille. Vous l'annoncez ensuite pour tout le monde." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le dernier ailier annonce « airborne » au leader, sur la fréquence de la patrouille, puis le leader l'annonce pour tous." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Toute la patrouille est en l'air. Dites-le à la tour.",
+          "when": "Ce message se passe après le « airborne » du dernier ailier, sur la fréquence de la patrouille. Avant, un ailier est peut-être encore sur la piste.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "airborne" }
+          ],
+          "wrong": [
+            { "text": "{callsign}, je décolle.", "why": "Vous avez déjà décollé." },
+            { "text": "{callsign}, vent arrière piste {runway}.", "why": "Vous montez encore dans l'axe de la piste." },
+            { "text": "Airborne.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "je décolle", "why": "Vous avez déjà décollé." },
+            { "text": "vent arrière piste {runway}", "why": "Vous montez encore dans l'axe de la piste." },
+            { "text": "piste dégagée", "why": "« Piste dégagée » se dit après l'atterrissage, une fois sorti de la piste." }
+          ],
+          "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié : le leader l'annonce pour tous, après le dernier ailier." }
+        },
+        { "who": "tower", "unless": "by", "text": "{callsign}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 149, « rappelez E », et p. 179, « rappelez EN pour quitter »", "match": "adapted" } },
+        { "who": "tower", "unless": "point", "text": "{callsign}, rappelez en sortie de zone par {gateBy}.", "ref": { "source": "dgac", "where": "p. 149, « rappelez E », et p. 179, « rappelez EN pour quitter »", "match": "adapted" } },
+        {
+          "who": "pilot",
+          "unless": "by",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Ce que vous allez faire", "text": "Je rappelle {gate}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, {gate}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
+            { "text": "Reçu, {callsign}.", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
+            { "text": "Je quitte la fréquence, {callsign}.", "why": "La tour attend encore un message de vous, à la sortie de la zone." }
+          ],
+          "traps": [
+            { "text": "{gate}", "why": "Vous annoncez une position où vous n'êtes pas encore. Dites « je rappelle »." },
+            { "text": "Je quitte la fréquence", "why": "La tour attend encore un message de vous, à la sortie de la zone." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Je rappelle E »", "match": "adapted" }
+        },
+        {
+          "who": "pilot",
+          "unless": "point",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Ce que vous allez faire", "text": "Je rappelle en sortie de zone par {gateBy}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, sortie de zone par {gateBy}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
+            { "text": "Reçu, {callsign}.", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
+            { "text": "Je quitte la fréquence, {callsign}.", "why": "La tour attend encore un message de vous, à la sortie de la zone." }
+          ],
+          "traps": [
+            { "text": "Sortie de zone par {gateBy}", "why": "Vous annoncez une position où vous n'êtes pas encore. Dites « je rappelle »." },
+            { "text": "Je quitte la fréquence", "why": "La tour attend encore un message de vous, à la sortie de la zone." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Je rappelle E »", "match": "adapted" }
+        }
+      ]
+    },
     "arrival": {
       "title": "Premier appel",
-      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée commence à environ 1 minute 30 devant vous. Vous ne connaissez pas encore la piste en service.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": { "text": "J'appelle la tour maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : elle peut vous demander d'attendre." },
@@ -768,8 +1311,8 @@
           "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez.",
           "when": "Cet appel se fait avant d'entrer dans la zone, assez tôt pour que la tour puisse répondre.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Salutation", "text": "bonjour", "anywhere": true }
           ],
           "wrong": [
@@ -794,12 +1337,13 @@
           "cue": "La tour vous écoute. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
           "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
           "elements": [
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Avion et position", "text": "un {type} {from}" },
-            { "role": "Distance", "text": "à {minutes} de vos installations", "spare": true, "swaps": true },
-            { "role": "Altitude", "text": "{transit} pieds" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avion et position", "block": "situation", "text": "un {type} {from}" },
+            { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
             {
               "role": "Intention",
+              "block": "intentions",
               "choices": [
                 { "intent": "point", "text": "pour un atterrissage par {gate}" },
                 { "intent": "by", "text": "pour un atterrissage par {gateBy}" }
@@ -816,6 +1360,7 @@
             { "text": "j'entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
             { "text": "je rappelle en début de vent arrière", "why": "C'est une annonce d'auto-information. Ici, la tour vous donne le chemin." }
           ],
+          "extra": [{ "text": "{station}", "block": "station" }],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
         },
         {
@@ -843,6 +1388,13 @@
             { "role": "Rappel", "text": "je rappelle {gate}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, je rappelle {gate}",
+            "Piste {runway}, je rappelle {gate}, QNH {qnh}",
+            "QNH {qnh}, je rappelle {gate}, piste {runway}",
+            "Je rappelle {gate}, piste {runway}, QNH {qnh}",
+            "Je rappelle {gate}, QNH {qnh}, piste {runway}"
+          ],
           "wrong": [
             { "text": "Je rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, je rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -869,6 +1421,13 @@
             { "role": "Rappel", "text": "je rappelle en entrée de zone par {gateBy}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, je rappelle en entrée de zone par {gateBy}",
+            "Piste {runway}, je rappelle en entrée de zone par {gateBy}, QNH {qnh}",
+            "QNH {qnh}, je rappelle en entrée de zone par {gateBy}, piste {runway}",
+            "Je rappelle en entrée de zone par {gateBy}, piste {runway}, QNH {qnh}",
+            "Je rappelle en entrée de zone par {gateBy}, QNH {qnh}, piste {runway}"
+          ],
           "wrong": [
             { "text": "Je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
@@ -891,7 +1450,7 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
@@ -902,11 +1461,11 @@
           "who": "pilot",
           "unless": "by",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -924,11 +1483,11 @@
           "who": "pilot",
           "unless": "point",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "en entrée de zone par {gateBy}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -974,7 +1533,7 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle un peu avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
       },
@@ -985,11 +1544,11 @@
           "who": "pilot",
           "unless": "by",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "{gate}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1007,11 +1566,11 @@
           "who": "pilot",
           "unless": "point",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe un peu avant le point : la tour doit vous répondre avant que vous n'entriez dans la zone.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position", "text": "en entrée de zone par {gateBy}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
@@ -1083,7 +1642,7 @@
     },
     "wait-over-point": {
       "title": "Attente",
-      "situation": "La tour vous fait attendre à {gate}. Elle vous rappellera.",
+      "situation": "La tour vous fait attendre à {gate} : un autre avion est dans le circuit. Elle vous rappellera.",
       "question": "Que faites-vous ?",
       "options": {
         "circle": { "text": "Je tourne à {gate}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },
@@ -1150,9 +1709,9 @@
           "when": "Cet appel se fait dès que l'avion est établi en vent arrière, à la sortie du virage.",
           "once": "en vent arrière",
           "elements": [
-            { "role": "Station appelée", "text": "{station}" },
-            { "role": "Indicatif", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "text": "vent arrière main {side} piste {runway}" }
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
@@ -1192,6 +1751,801 @@
           "ref": { "source": "dgac", "where": "p. 151, « je rappelle base main droite piste 33 droite »", "match": "adapted" }
         }
       ]
+    },
+    "lead-arrival": {
+      "title": "Premier appel de la patrouille",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "call": { "text": "J'appelle la tour maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : elle peut vous demander d'attendre." },
+        "later": { "text": "Je continue vers le terrain, et j'appellerai une fois en vue de la piste.", "explain": "Vous entrez dans la zone sans autorisation. La tour ne sait pas que vous êtes là." },
+        "announce": { "text": "J'annonce mon arrivée à tous, puis je m'intègre dans le circuit.", "explain": "C'est ce qu'on fait en auto-information. Ici, il y a une tour : on lui demande, et on attend sa réponse." }
+      },
+      "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : contact radio avec la tour avant d'entrer dans la CTR", "match": "adapted", "note": "L'AIP demande d'appeler au moins 5 minutes avant l'entrée. L'exercice commence plus près : demande de la VEAF." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Premier contact : appelez la tour, dites qui vous êtes et saluez.",
+          "when": "Cet appel se fait avant d'entrer dans la zone, assez tôt pour que la tour puisse répondre.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Salutation", "text": "bonjour", "anywhere": true }
+          ],
+          "wrong": [
+            { "text": "{station}, bonjour.", "why": "Il manque votre indicatif : la tour ne sait pas qui l'appelle." },
+            { "text": "{callsign}, bonjour à tous.", "why": "Au premier appel, on nomme la station qu'on appelle : « {station} »." },
+            { "text": "{station}, {callsign}, on entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
+          ],
+          "traps": [
+            { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
+            { "text": "bonjour à tous", "why": "Vous parlez à la tour, pas à tout le monde. Dites seulement « bonjour »." },
+            { "text": "airborne", "why": "« Airborne » se dit après le décollage." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, bonjour, FBX »", "match": "adapted" }
+        },
+        { "who": "tower", "text": "{callsign}, bonjour, j'écoute.", "ref": { "source": "dgac", "where": "p. 149, « F B X, bonjour, j'écoute »", "match": "exact" } },
+        {
+          "who": "pilot",
+          "cue": "La tour vous écoute. Dites combien vous êtes, vos avions, où vous êtes, votre altitude et ce que vous voulez faire.",
+          "when": "Ce message se passe dès que la tour vous a répondu, avant d'entrer dans la zone.",
+          "elements": [
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
+            { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
+            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
+          ],
+          "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
+          "wrong": [
+            { "text": "{callsign}, {planes} {from}, à {minutes} de vos installations, {transit} pieds, on rappelle en début de vent arrière.", "why": "C'est une annonce d'auto-information. Ici, dites ce que vous voulez : la tour vous donnera le chemin." },
+            { "text": "{callsign}, {planes} {from}, {transit} pieds, on entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
+          ],
+          "traps": [
+            { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
+            { "text": "on rappelle en début de vent arrière", "why": "C'est une annonce d'auto-information. Ici, la tour vous donne le chemin." }
+          ],
+          "extra": [{ "text": "{station}", "block": "station" }],
+          "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
+        },
+        { "who": "tower", "unless": "by", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
+        { "who": "tower", "unless": "point", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez en entrée de zone par {gateBy}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
+        {
+          "who": "pilot",
+          "unless": "by",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Piste", "text": "Piste {runway}" },
+            { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
+            { "role": "Rappel", "text": "on rappelle {gate}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, on rappelle {gate}",
+            "Piste {runway}, on rappelle {gate}, QNH {qnh}",
+            "QNH {qnh}, on rappelle {gate}, piste {runway}",
+            "On rappelle {gate}, piste {runway}, QNH {qnh}",
+            "On rappelle {gate}, QNH {qnh}, piste {runway}"
+          ],
+          "wrong": [
+            { "text": "On rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
+            { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." }
+          ],
+          "traps": [
+            { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "On rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "extra": [
+            { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : calage altimétrique, piste ; p. 149, « Je rappelle E »", "match": "adapted" }
+        },
+        {
+          "who": "pilot",
+          "unless": "point",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Piste", "text": "Piste {runway}" },
+            { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
+            { "role": "Rappel", "text": "on rappelle en entrée de zone par {gateBy}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "QNH {qnh}, piste {runway}, on rappelle en entrée de zone par {gateBy}",
+            "Piste {runway}, on rappelle en entrée de zone par {gateBy}, QNH {qnh}",
+            "QNH {qnh}, on rappelle en entrée de zone par {gateBy}, piste {runway}",
+            "On rappelle en entrée de zone par {gateBy}, piste {runway}, QNH {qnh}",
+            "On rappelle en entrée de zone par {gateBy}, QNH {qnh}, piste {runway}"
+          ],
+          "wrong": [
+            { "text": "On rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
+            { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." }
+          ],
+          "traps": [
+            { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "On rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "extra": [
+            { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : calage altimétrique, piste ; p. 149, « Je rappelle E »", "match": "adapted" }
+        }
+      ]
+    },
+    "lead-to-point": {
+      "title": "Entrée de zone",
+      "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
+        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
+      },
+      "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice." },
+      "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",
+      "radio": [
+        {
+          "who": "pilot",
+          "unless": "by",
+          "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
+        },
+        {
+          "who": "pilot",
+          "unless": "point",
+          "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "{station}, en entrée de zone par {gateBy}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
+        },
+        { "who": "tower", "text": "{callsign}, rappelez initial piste {runway}, break main {side}.", "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. La FAA donne le même ordre (7110.65, § 3-10-12) : la tour demande de rappeler à l'initial, puis au break." } },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Ce que vous allez faire", "text": "On rappelle initial piste {runway}" },
+            { "role": "Sens du break", "text": "break main {side}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, initial piste {runway}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
+            { "text": "On rappelle initial piste {runway}, break main {otherSide}, {callsign}.", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." },
+            { "text": "On rappelle vent arrière main {side} piste {runway}, {callsign}.", "why": "La tour vous attend à l'initial : après un break, on n'annonce pas le vent arrière." }
+          ],
+          "traps": [
+            { "text": "break main {otherSide}", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." },
+            { "text": "On rappelle vent arrière", "why": "La tour vous attend à l'initial : après un break, on n'annonce pas le vent arrière." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
+        }
+      ]
+    },
+    "lead-to-point-wait": {
+      "title": "Entrée de zone",
+      "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
+        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
+      },
+      "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice." },
+      "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",
+      "radio": [
+        {
+          "who": "pilot",
+          "unless": "by",
+          "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "{gate}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
+        },
+        {
+          "who": "pilot",
+          "unless": "point",
+          "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
+          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "en entrée de zone par {gateBy}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "{station}, en entrée de zone par {gateBy}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
+            { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
+        },
+        { "who": "tower", "unless": "by", "text": "{callsign}, attendez à vue verticale {gate}, je vous rappelle.", "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" } },
+        { "who": "tower", "unless": "point", "text": "{callsign}, attendez à vue à l'entrée de la zone, je vous rappelle.", "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" } },
+        {
+          "who": "pilot",
+          "unless": "by",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Attente", "text": "On attend verticale {gate}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "Je rappelle vent arrière, {callsign}.", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
+            { "text": "Reçu, {callsign}.", "why": "Répétez où vous attendez : la tour doit savoir où vous êtes." },
+            { "text": "On attend verticale {gate}.", "why": "Il manque votre indicatif." }
+          ],
+          "traps": [
+            { "text": "Je rappelle vent arrière", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
+            { "text": "On attend verticale terrain", "why": "La tour vous fait attendre à l'entrée de la zone, pas au-dessus de la piste." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 148, « On attend verticale SA »", "match": "adapted" }
+        },
+        {
+          "who": "pilot",
+          "unless": "point",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Attente", "text": "On attend à l'entrée de la zone" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "Je rappelle vent arrière, {callsign}.", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
+            { "text": "Reçu, {callsign}.", "why": "Répétez où vous attendez : la tour doit savoir où vous êtes." },
+            { "text": "On attend à l'entrée de la zone.", "why": "Il manque votre indicatif." }
+          ],
+          "traps": [
+            { "text": "Je rappelle vent arrière", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
+            { "text": "On attend verticale terrain", "why": "La tour vous fait attendre à l'entrée de la zone, pas au-dessus de la piste." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 148, « On attend verticale SA »", "match": "adapted" }
+        }
+      ]
+    },
+    "lead-wait-over-point": {
+      "title": "Attente",
+      "situation": "La tour vous fait attendre à {gate} : un autre avion est dans le circuit. Elle vous rappellera.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "circle": { "text": "Je tourne avec mes ailiers à {gate}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },
+        "go-in": { "text": "J'entre en vent arrière : elle m'a vu.", "explain": "Vous entrez dans le circuit sans autorisation. La tour vous a fait attendre pour une raison." },
+        "go-away": { "text": "Je m'éloigne, et je reviendrai plus tard.", "explain": "La tour vous cherche à {gate}. Restez-y : elle va vous rappeler." }
+      },
+      "ref": { "source": "dgac", "where": "p. 148, attente à vue", "match": "adapted" },
+      "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : rappelez-la quand vous arrivez au point.",
+      "radio": [
+        { "who": "tower", "text": "{callsign}, rappelez initial piste {runway}, break main {side}.", "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. La FAA donne le même ordre (7110.65, § 3-10-12) : la tour demande de rappeler à l'initial, puis au break." } },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Ce que vous allez faire", "text": "On rappelle initial piste {runway}" },
+            { "role": "Sens du break", "text": "break main {side}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, initial piste {runway}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
+            { "text": "On rappelle initial piste {runway}, break main {otherSide}, {callsign}.", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." },
+            { "text": "On rappelle vent arrière main {side} piste {runway}, {callsign}.", "why": "La tour vous attend à l'initial : après un break, on n'annonce pas le vent arrière." }
+          ],
+          "traps": [
+            { "text": "break main {otherSide}", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." },
+            { "text": "On rappelle vent arrière", "why": "La tour vous attend à l'initial : après un break, on n'annonce pas le vent arrière." },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
+        }
+      ]
+    },
+    "tower-initial": {
+      "title": "Vers l'initial",
+      "situation": "La tour vous attend à l'initial de la piste {runway}, pour un break main {side}. Vous êtes à l'entrée de la zone.",
+      "question": "Comment rejoignez-vous l'initial ?",
+      "options": {
+        "line-up": { "text": "Je rejoins l'axe de la piste loin du seuil, et je passe l'initial à {initial} ft et {arrival.speed} kt, train[flaps: et volets] rentré[flaps:s].", "explain": "Exact. L'initial est dans l'axe, à {initialNm} NM du seuil. À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL." },
+        "gear-first": { "text": "Je sors déjà le train pour me préparer.", "explain": "C'est trop tôt pour le train : à l'initial, l'avion garde sa vitesse. On sort tout après le break." },
+        "to-downwind": { "text": "Je vais vers le début de vent arrière.", "explain": "C'est l'entrée normale du circuit, pas celle d'un break. La tour vous attend à l'initial." }
+      },
+      "ref": { "source": "veaf-a10", "where": "Break : initial dans l'axe, 240 à 250 kt, 1 500 ft au-dessus du sol, train et volets rentrés", "match": "adapted" },
+      "silence": "Vous avez déjà répondu à la tour. Le prochain appel se fait à l'initial.",
+      "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : dites-lui que vous êtes à l'entrée de la zone."
+    },
+    "tower-initial-taken": {
+      "title": "Vers l'initial",
+      "situation": "La tour vous attend à l'initial de la piste {runway}, pour un break main {side}. Vous êtes à l'entrée de la zone.",
+      "question": "Comment rejoignez-vous l'initial ?",
+      "options": {
+        "line-up": { "text": "Je rejoins l'axe de la piste loin du seuil, et je passe l'initial à {initial} ft et {arrival.speed} kt, train[flaps: et volets] rentré[flaps:s].", "explain": "Exact. L'initial est dans l'axe, à {initialNm} NM du seuil. À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL." },
+        "gear-first": { "text": "Je sors déjà le train pour me préparer.", "explain": "C'est trop tôt pour le train : à l'initial, l'avion garde sa vitesse. On sort tout après le break." },
+        "to-downwind": { "text": "Je vais vers le début de vent arrière.", "explain": "C'est l'entrée normale du circuit, pas celle d'un break. La tour vous attend à l'initial." }
+      },
+      "ref": { "source": "veaf-a10", "where": "Break : initial dans l'axe, 240 à 250 kt, 1 500 ft au-dessus du sol, train et volets rentrés", "match": "adapted" },
+      "silence": "Vous avez déjà répondu à la tour. Le prochain appel se fait à l'initial.",
+      "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : dites-lui que vous êtes à l'entrée de la zone."
+    },
+    "tower-initial-call": {
+      "title": "Initial en patrouille",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initialNm} NM du seuil, à {initial} ft et {arrival.speed} kt. Vous allez virer à {side}.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "echelon": { "text": "Je place mes ailiers en échelon à {otherSide}, et je garde l'axe, l'altitude et la vitesse.", "explain": "Exact. Les ailiers sont du côté opposé au virage : personne ne vire vers un autre avion." },
+        "same-side": { "text": "Je place mes ailiers en échelon à {side}, du côté du circuit.", "explain": "Vous allez virer à {side} : vous vireriez vers vos ailiers. L'échelon se place du côté opposé au virage." },
+        "descend": { "text": "Je commence à descendre vers la piste.", "explain": "Le break se fait en palier, à {initial} ft. Vous descendrez à {pattern} ft en vent arrière." }
+      },
+      "ref": { "source": "afman-a10c", "where": "§ 3.24.3 à 3.24.5 : quatre avions au plus, les ailiers du côté opposé au break", "match": "adapted", "note": "Règle écrite pour le circuit tactique." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "La patrouille est à l'initial. La tour attend votre appel.",
+          "when": "Ce message se passe dans l'axe, en arrivant à l'initial, à {initialNm} NM du seuil. N'attendez pas : la tour doit encore vous autoriser à faire le break.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
+            { "text": "{station}, {callsign}, initial piste {otherRunway}.", "why": "Vous êtes dans l'axe de la {runway}." },
+            { "text": "{station}, {callsign}, break main {side}.", "why": "La tour ne vous a pas encore autorisé à faire le break. Dites où vous êtes, et attendez la réponse." }
+          ],
+          "traps": [
+            { "text": "finale piste {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
+            { "text": "break main {side}", "why": "La tour ne vous a pas encore autorisé à faire le break. Dites où vous êtes, et attendez la réponse." },
+            { "text": "initial piste {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
+        },
+        { "who": "tower", "text": "{callsign}, autorisé break main {side}, rappelez dernier virage.", "ref": { "toValidate": "Phrase choisie par la VEAF. Aucun document trouvé ne dit « autorisé break » : la FAA (7110.65, § 3-10-12) demande seulement de rappeler au break." } },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, avant le break.",
+          "elements": [
+            { "role": "Manœuvre", "text": "Break main {side}" },
+            { "role": "Rappel", "text": "on rappelle dernier virage" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "Autorisé break main {side}, on rappelle dernier virage, {callsign}.", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
+            { "text": "Break main {otherSide}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
+            { "text": "Break main {side}, on rappelle vent arrière, {callsign}.", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
+          ],
+          "traps": [
+            { "text": "Autorisé break main {side}", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
+            { "text": "Break main {otherSide}", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
+            { "text": "on rappelle vent arrière", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
+        }
+      ]
+    },
+    "tower-taken-call": {
+      "title": "Initial en patrouille",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initialNm} NM du seuil, à {initial} ft et {arrival.speed} kt. Vous allez virer à {side}.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "echelon": { "text": "Je place mes ailiers en échelon à {otherSide}, et je garde l'axe, l'altitude et la vitesse.", "explain": "Exact. Les ailiers sont du côté opposé au virage : personne ne vire vers un autre avion." },
+        "same-side": { "text": "Je place mes ailiers en échelon à {side}, du côté du circuit.", "explain": "Vous allez virer à {side} : vous vireriez vers vos ailiers. L'échelon se place du côté opposé au virage." },
+        "descend": { "text": "Je commence à descendre vers la piste.", "explain": "Le break se fait en palier, à {initial} ft. Vous descendrez à {pattern} ft en vent arrière." }
+      },
+      "ref": { "source": "afman-a10c", "where": "§ 3.24.3 à 3.24.5 : quatre avions au plus, les ailiers du côté opposé au break", "match": "adapted", "note": "Règle écrite pour le circuit tactique." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "La patrouille est à l'initial. La tour attend votre appel.",
+          "when": "Ce message se passe dans l'axe, en arrivant à l'initial, à {initialNm} NM du seuil. N'attendez pas : la tour doit encore vous autoriser à faire le break.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
+            { "text": "{station}, {callsign}, initial piste {otherRunway}.", "why": "Vous êtes dans l'axe de la {runway}." },
+            { "text": "{station}, {callsign}, break main {side}.", "why": "La tour ne vous a pas encore autorisé à faire le break. Dites où vous êtes, et attendez la réponse." }
+          ],
+          "traps": [
+            { "text": "finale piste {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
+            { "text": "break main {side}", "why": "La tour ne vous a pas encore autorisé à faire le break. Dites où vous êtes, et attendez la réponse." },
+            { "text": "initial piste {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
+        },
+        { "who": "tower", "text": "{callsign}, circuit blanc, rappelez initial piste {runway}.", "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc demandé par la tour, puis retour à l'initial", "match": "adapted", "note": "Phrase validée par la VEAF." } },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Manœuvre", "text": "Circuit blanc" },
+            { "role": "Rappel", "text": "on rappelle initial piste {runway}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "On rappelle initial piste {runway}, circuit blanc"
+          ],
+          "wrong": [
+            { "text": "{callsign}, break.", "why": "La tour ne vous a pas autorisé à faire le break. Passez la piste sans virer : c'est un circuit blanc." },
+            { "text": "Remise de gaz, on rappelle initial piste {runway}, {callsign}.", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
+            { "text": "Circuit blanc, on rappelle dernier virage, {callsign}.", "why": "Le dernier virage vient après un break. La tour vous attend de nouveau à l'initial." }
+          ],
+          "traps": [
+            { "text": "Break main {side}", "why": "La tour ne vous a pas autorisé à faire le break. Passez la piste sans virer : c'est un circuit blanc." },
+            { "text": "Remise de gaz", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
+            { "text": "on rappelle dernier virage", "why": "Le dernier virage vient après un break. La tour vous attend de nouveau à l'initial." }
+          ],
+          "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : « Mamba A, reçu, on rappelle initial 04 »", "match": "adapted", "note": "Phrase validée par la VEAF." }
+        }
+      ]
+    },
+    "tower-break": {
+      "title": "Break",
+      "situation": "Vous avez passé le seuil de la piste {runway}, à {initial} ft et {arrival.speed} kt. La tour vous a autorisé à faire le break.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "break": { "text": "Je vire serré à {side}, en palier, à {breakBank}° d'inclinaison environ, et je réduis les gaz. Sous {out.limit} kt, je sors le train[flaps: et les volets].", "explain": "Exact. Le vent arrière passe à {breakSpacing} NM de la piste. En patrouille, chaque avion vire seul, {breakEvery} secondes après celui d'avant." },
+        "wrong-side": { "text": "Je vire serré à {otherSide}.", "explain": "Vous partez du mauvais côté : le circuit de la {runway} est main {side}. En patrouille, vos ailiers volent de l'autre côté." },
+        "straight-on": { "text": "Je continue tout droit jusqu'au bout de la piste.", "explain": "Vous dépassez la piste à {arrival.speed} kt. La tour vous a autorisé : virez." },
+        "descend": { "text": "Je vire serré à {side}, et je descends dans le virage.", "explain": "Virage serré, gaz réduits et descente : vous perdez vite trop de hauteur. Le break se fait en palier." }
+      },
+      "noClearance": "Vous passez le seuil pour la deuxième fois sans autorisation de la tour. Sans son accord, il n'y a pas de break. Appelez la tour dès que vous êtes à l'initial.",
+      "ref": { "source": "afman-a10c", "where": "§ 3.23.4 : chaque avion vire seul, en palier, jusqu'au vent arrière, 5 secondes au moins après celui d'avant", "match": "adapted" },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous virez. Annoncez votre break, sur la fréquence de la tour.",
+          "when": "Ce message se passe au moment de virer, au seuil. Chacun annonce le sien, et la tour ne répond pas.",
+          "elements": [
+            { "role": "Indicatif", "block": "self", "text": "{self}" },
+            { "role": "Manœuvre", "block": "intentions", "text": "break" }
+          ],
+          "wrong": [
+            { "text": "Break.", "why": "Il manque votre indicatif : on ne sait pas qui vire." },
+            { "text": "{station}, {self}, vent arrière {runway}.", "why": "Vous virez à peine. Au break, dites seulement votre indicatif et « break »." },
+            { "text": "{station}, {self}, finale {runway}.", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
+          ],
+          "traps": [
+            { "text": "vent arrière {runway}", "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien." },
+            { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." },
+            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage." }
+          ],
+          "ref": { "toValidate": "« Break » vient de la VEAF, pour une patrouille en auto-information. Le dire sur la fréquence de la tour, sans réponse de sa part, est une décision de la VEAF." }
+        }
+      ]
+    },
+    "tower-short-downwind": {
+      "title": "Vent arrière après le break",
+      "situation": "Vous sortez du break, en vent arrière. Vous êtes à {initial} ft, au-dessus de la hauteur du circuit.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "down": { "text": "Je descends à {pattern} ft, je ralentis à {approach.speed} kt, je sors le train[flaps: et les volets sur {approach.flaps}]. Je ne dis rien à la radio.", "explain": "Exact. Entre le break et le dernier virage, on ne dit rien : la tour vous attend au dernier virage." },
+        "high": { "text": "Je reste à {initial} ft jusqu'au dernier virage.", "explain": "Vous seriez trop haut pour une finale aussi courte. Le vent arrière se vole à {pattern} ft." },
+        "wait": { "text": "Je descends à {pattern} ft et je garde {arrival.speed} kt.", "explain": "Vous gardez trop de vitesse : [flaps:ni le train ni les volets ne peuvent sortir][!flaps:il est trop tôt pour sortir le train]. Visez {approach.speed} kt." }
+      },
+      "ref": { "source": "veaf-a10", "where": "Break : vent arrière à 1 000 ft au-dessus du sol, 180 kt, train sorti, volets Manœuvre", "match": "adapted" },
+      "silence": "Pas de message ici : entre le break et le dernier virage, on ne dit rien."
+    },
+    "tower-last-turn": {
+      "title": "Dernier virage",
+      "situation": "Vous êtes en vent arrière à {pattern} ft, train sorti. Le seuil est maintenant à 45° derrière vous, sur votre {side}.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "turn": { "text": "Je vire à {side} jusqu'à l'axe, à {bank}° d'inclinaison, en descendant. Je finis ailes à plat dans l'axe, sur une pente d'environ 3°.", "explain": "Exact. Le bon moment, c'est le seuil à 45° derrière vous, pas une distance. Après un break, la base et la finale se font dans le même virage." },
+        "too-far": { "text": "Je continue tout droit pour avoir une longue finale.", "explain": "Vous vous éloignez de la piste. Ceux qui vous suivent doivent alors s'éloigner aussi." },
+        "wrong-side": { "text": "Je vire à {otherSide}.", "explain": "Vous tournez le dos à la piste. Le circuit est main {side}." }
+      },
+      "ref": { "source": "afh", "where": "Virage en base quand le seuil est à environ 45°", "match": "adapted", "note": "Décision de la VEAF : la règle vaut aussi pour le dernier virage après un break, sauf si la carte publie un circuit. L'AFMAN 11-2A-10C, volume 3, § 3.23.5, donne une finale plus courte : 300 ft, à 1 mile. Les 30° d'inclinaison viennent de la VEAF." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous finissez la vent arrière. La tour attend votre appel. Vous parlez pour votre avion seul.",
+          "when": "Ce message se passe à la fin de la vent arrière, au moment du dernier virage. N'attendez pas : la tour doit encore vous autoriser à atterrir.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}" },
+            { "role": "Indicatif", "block": "self", "text": "{self}" },
+            { "role": "Position", "block": "situation", "text": "dernier virage" }
+          ],
+          "wrong": [
+            { "text": "{station}, {self}, vent arrière main {side} piste {runway}.", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
+            { "text": "{station}, {self}, base main {side} piste {runway}.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
+            { "text": "{station}, dernier virage.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." }
+          ],
+          "traps": [
+            { "text": "vent arrière main {side} piste {runway}", "why": "Après un break, la vent arrière ne s'annonce pas. La tour attend « dernier virage »." },
+            { "text": "base main {side} piste {runway}", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
+            { "text": "on atterrit", "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après un break, chacun parle pour lui, le leader aussi : règle de la VEAF." }
+        },
+        { "who": "tower", "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.", "ref": { "toValidate": "Phrase du manuel de la DGAC (p. 154). Une seule autorisation pour toute la patrouille est une décision de la VEAF : après un break, le CAP 413 (§ 10.54) autorise chaque avion." } },
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'autorisation. Elle vaut pour toute la patrouille.",
+          "when": "On collationne l'autorisation dès que la tour a fini de parler.",
+          "elements": [
+            { "role": "Piste", "text": "Piste {runway}" },
+            { "role": "Clairance", "text": "on atterrit" },
+            { "role": "Indicatif", "text": "{callsign}",
+                "or": {
+                  "text": "{self}",
+                  "twice": "Dites un seul indicatif.",
+                  "why": "C'est accepté. Mais l'autorisation vaut pour toute la patrouille : dites plutôt « {callsign} »."
+                } }
+          ],
+          "orders": [
+            "On atterrit piste {runway}"
+          ],
+          "wrong": [
+            { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », ou « on atterrit » pour une patrouille, avec la piste. C'est la règle du manuel de la DGAC de 2023." },
+            { "text": "On atterrit, {callsign}.", "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir." },
+            { "text": "Reçu, {wind}, {callsign}.", "why": "Il faut répéter la piste et l'autorisation. Le vent n'a pas besoin d'être répété." }
+          ],
+          "traps": [
+            { "text": "autorisé atterrissage", "why": "« Autorisé atterrissage » est réservé au contrôleur. Dites « on atterrit »." },
+            { "text": "reçu", "why": "Il faut répéter la piste et l'autorisation. « Reçu » ne suffit pas." }
+          ],
+          "extra": [
+            { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 154, « Piste 26 gauche, j'atterris »", "match": "adapted", "note": "« On atterrit » pour une patrouille : phrase validée par la VEAF." }
+        }
+      ]
+    },
+    "tower-short-turn": {
+      "title": "Finale courte",
+      "situation": "Vous êtes au milieu du dernier virage. L'axe de la piste arrive vite.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "stable": { "text": "Je finis le virage dans l'axe, [finalFlaps:je sors les volets sur {final.flaps}, ][brakes:j'ouvre les aérofreins à {brakes} %, ]et je ralentis vers {final.speed} kt. Si ma finale n'est pas stable, je remets les gaz.", "explain": "Exact. Une piste occupée ou une finale instable : remise de gaz, sans insister." },
+        "too-fast": { "text": "Je reprends {downwind.speed} kt pour laisser de la place derrière moi.", "explain": "[downwindFlapsLimit:Vous dépassez la limite des volets, {flaps.fullLimit} kt, et vous][!downwindFlapsLimit:Vous allez trop vite, et vous] vous poserez trop loin. L'écart est l'affaire de celui qui suit." },
+        "force": { "text": "Je pousse sur le manche pour me poser au plus tôt.", "explain": "Vous arrivez au sol avec une forte vitesse verticale, bien avant la piste. Gardez une pente régulière." },
+        "no-brakes": { "text": "Je finis le virage dans l'axe, [flaps:volets sur {final.flaps} et ]{final.speed} kt, sans toucher aux aérofreins.", "explain": "Les aérofreins sont restés rentrés. En finale, cet avion vole avec les aérofreins ouverts à {brakes} %." }
+      },
+      "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : finale stable, sinon remise de gaz", "match": "adapted" },
+      "silence": "Pas de message ici : vous avez déjà répondu à la tour. Vos ailiers annoncent chacun leur dernier virage."
+    },
+    "tower-landing": {
+      "title": "Atterrissage",
+      "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. La tour vous a autorisé à atterrir.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "flare": { "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.", "explain": "Exact. Une finale stable, puis un arrondi progressif. Vos ailiers se posent derrière vous." },
+        "pull-up": { "text": "Je tire sur le manche pour allonger la trajectoire, sans toucher aux gaz.", "explain": "La vitesse chute et l'avion décroche. Trop court, on ajoute des gaz. Si l'approche n'est plus stable, on remet les gaz." },
+        "dive": { "text": "Je pousse sur le manche pour toucher dès le début de la piste.", "explain": "L'avion accélère et arrive au sol avec une forte vitesse verticale. Le train peut casser. Gardez la même pente jusqu'à l'arrondi." }
+      },
+      "ref": { "toValidate": "Principe général d'une finale stable. Il manque une source propre à cet avion." },
+      "noClearance": "Vous êtes en courte finale, et la tour n'a pas autorisé la patrouille à atterrir. Sans autorisation, on ne se pose pas : il faut remettre les gaz. Appelez la tour dès le dernier virage.",
+      "silence": "Pas de message ici : l'autorisation d'atterrir vaut pour toute la patrouille."
+    },
+    "pair-landing": {
+      "title": "Atterrissage",
+      "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. La tour vous a autorisé à atterrir.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "flare": { "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.", "explain": "Exact. Une finale stable, puis un arrondi progressif. Votre ailier se pose en même temps que vous, sur l'autre moitié de la piste." },
+        "pull-up": { "text": "Je tire sur le manche pour allonger la trajectoire, sans toucher aux gaz.", "explain": "La vitesse chute et l'avion décroche. Trop court, on ajoute des gaz. Si l'approche n'est plus stable, on remet les gaz." },
+        "dive": { "text": "Je pousse sur le manche pour toucher dès le début de la piste.", "explain": "L'avion accélère et arrive au sol avec une forte vitesse verticale. Le train peut casser. Gardez la même pente jusqu'à l'arrondi." }
+      },
+      "ref": { "toValidate": "Principe général d'une finale stable. Il manque une source propre à cet avion." },
+      "noClearance": "Vous êtes en courte finale, et la tour ne vous a pas autorisés à atterrir. Sans autorisation, on ne se pose pas : il faut remettre les gaz. Appelez la tour dès que vous êtes en finale.",
+      "silence": "Pas de message ici : l'autorisation d'atterrir vaut pour toute la patrouille."
+    },
+    "pair-out": {
+      "title": "Atterrissage en formation",
+      "situation": "Vos roues sont sur la piste. Votre ailier se pose à côté de vous, sur l'autre moitié.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Votre ailier freine derrière vous. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
+        "go": { "text": "Plein gaz, et je redécolle.", "explain": "La tour vous a autorisés à atterrir, et votre ailier freine déjà. Vous le laisseriez seul sur la piste." },
+        "stop": { "text": "Je m'arrête sur la piste pour attendre mon ailier.", "explain": "Votre ailier dégage derrière vous : vous lui barrez la sortie. Attendez-le après le point d'attente." }
+      },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle et freine le plus tard possible. Sans break, personne ne dit « sorti »." },
+      "silence": "Pas de message ici : votre ailier est encore sur la piste. Vous parlerez pour vous deux, une fois qu'il l'aura quittée."
+    },
+    "tower-out": {
+      "title": "Atterrissage en patrouille",
+      "situation": "Vos roues sont sur la piste. Vos ailiers sont encore en finale ou sur la piste.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "brake": { "text": "Je garde ma ligne et ma vitesse, je freine le plus tard possible, et je dégage à la dernière bretelle.", "explain": "Exact. Vous laissez vite la place à vos ailiers. Freinez pour être à la vitesse de roulage à la dernière bretelle, pas avant." },
+        "go": { "text": "Plein gaz, et je redécolle.", "explain": "Vous avez annoncé un complet, et vous reviendriez au milieu de vos ailiers." },
+        "stop": { "text": "Je m'arrête sur la piste pour attendre mes ailiers.", "explain": "Un ailier est derrière vous : vous lui barrez la piste. Attendez-le après le point d'attente." }
+      },
+      "ref": { "toValidate": "Donné par la VEAF : une patrouille sort à la dernière bretelle, pour laisser plus de piste aux suivants, et freine le plus tard possible. L'AFMAN 11-2A-10C, § 3.22.4, dit de dégager dès que la vitesse le permet." },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Vous êtes sorti de la piste. Dites-le à vos ailiers, sur la fréquence de la patrouille.",
+          "when": "Ce message se passe une fois sorti de la piste, jamais avant. Il est pour vos ailiers : la tour attend « piste dégagée », quand tout le monde est sorti.",
+          "elements": [
+            { "role": "Qui parle", "block": "self", "text": "Leader",
+                "or": {
+                  "text": "{self}",
+                  "twice": "Dites « Leader » une seule fois, sans « {callsign} ».",
+                  "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « Leader » suffit."
+                } },
+            { "role": "Position", "block": "situation", "text": "sorti" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, piste dégagée.", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
+            { "text": "{callsign}, sorti.", "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader »." },
+            { "text": "Sorti.", "why": "Il manque qui parle. Dites « Leader », et vos ailiers disent leur numéro." },
+            { "text": "Leader, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
+          ],
+          "traps": [
+              { "text": "{callsign}", "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader ».", "instead": "Qui parle" },
+            { "text": "piste dégagée", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
+            { "text": "atterrissage terminé", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." },
+            { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
+          ],
+          "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille : décision de la VEAF. Sur cette fréquence, chacun dit « Leader » ou son numéro, sans le nom de la patrouille : règle de la VEAF." }
+        }
+      ]
+    },
+    "tower-runway-clear": {
+      "title": "Attendre ses ailiers",
+      "situation": "Vous avez dégagé la piste. Vos ailiers la quittent l'un après l'autre.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "aside": { "text": "Je passe le point d'attente, j'avance jusqu'au bout de la bretelle, et je m'arrête à 45°.", "explain": "Exact. Vos ailiers se rangent derrière vous. Arrêtez-vous à 45° : ils ne prennent ni votre souffle ni les cailloux. Vous direz « piste dégagée » à la tour quand le dernier sera sorti, puis elle vous fera rouler tous ensemble." },
+        "stay": { "text": "Je m'arrête juste après la sortie de la piste.", "explain": "Vous bloquez la sortie : l'ailier qui suit reste sur la piste, et un autre encore en finale remet les gaz." },
+        "runway": { "text": "Je retourne sur la piste pour regarder mes ailiers arriver.", "explain": "Un ailier est encore en finale ou sur la piste. Vous lui barrez le chemin." }
+      },
+      "ref": { "toValidate": "Donné par la VEAF : chacun s'arrête après le point d'attente, l'un derrière l'autre, à 45° de la bretelle, pour éviter le souffle et les cailloux du précédent. Puis la patrouille roule ensemble vers le parking. L'écart de 26 m et le côté du virage sont à valider." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Toute la patrouille est sortie. Dites à la tour que la piste est libre.",
+          "when": "Ce message se passe après « sorti » du dernier ailier. Avant, la tour croirait la piste libre, et vos ailiers y sont encore.",
+          "elements": [
+            { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "piste dégagée" }
+          ],
+          "wrong": [
+            { "text": "{self}, sorti.", "why": "« Sorti » est pour vos ailiers. Dites à la tour que la piste est libre pour tous." },
+            { "text": "Piste dégagée.", "why": "Il manque votre indicatif. La tour ne sait pas qui a quitté la piste." },
+            { "text": "{station}, {callsign}, on roule parking.", "why": "La tour ne vous a pas encore autorisé à rouler. Dites d'abord « piste dégagée »." }
+          ],
+          "traps": [
+            { "text": "sorti", "why": "« Sorti » est pour vos ailiers. Dites à la tour que la piste est libre pour tous." },
+            { "text": "on roule parking", "why": "La tour ne vous a pas encore autorisé à rouler. Dites d'abord « piste dégagée »." }
+          ],
+          "ref": { "toValidate": "Le leader parle pour tous, une fois le dernier ailier sorti : règle de la VEAF. « Piste dégagée » vient du manuel de la DGAC (p. 160)." }
+        },
+        { "who": "tower", "text": "{callsign}, roulez parking.", "ref": { "source": "dgac", "where": "p. 44, « Roulez parking », et p. 160, Après atterrissage", "match": "adapted" } },
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'autorisation de rouler.",
+          "when": "On collationne dès que la tour a fini de parler, avant de rouler.",
+          "elements": [
+            { "role": "Clairance", "text": "On roule parking" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "also": ["On roule au parking, {callsign}."],
+          "wrong": [
+            { "text": "Reçu, {callsign}.", "why": "Répétez où vous allez : « on roule parking ». « Reçu » ne prouve pas que vous avez bien compris." },
+            { "text": "On roule parking.", "why": "Il manque votre indicatif." },
+            { "text": "On roule point d'attente piste {runway}, {callsign}.", "why": "Ce n'est pas ce que la tour a dit : elle vous envoie au parking." }
+          ],
+          "traps": [
+            { "text": "On roule point d'attente piste {runway}", "why": "Ce n'est pas ce que la tour a dit : elle vous envoie au parking.", "instead": "Clairance" },
+            { "text": "Demande roulage", "why": "La tour vient de vous autoriser à rouler.", "instead": "Clairance" },
+            { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 160, « On roule parking aviation générale »", "match": "adapted" }
+        }
+      ]
+    },
+    "tower-circuit-again": {
+      "title": "Circuit blanc",
+      "situation": "Vous êtes au seuil de la piste {runway}, à {initial} ft et {arrival.speed} kt. La tour ne vous a pas autorisé à faire le break.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous rappelez la tour." },
+        "break-anyway": { "text": "Je fais quand même mon break.", "explain": "Sans l'autorisation de la tour, il n'y a pas de break : elle a peut-être un autre avion dans le circuit. Faites un circuit blanc." },
+        "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la tour m'autorise.", "explain": "Vous allez sortir de la zone de contrôle. Faites un circuit blanc : vous rappellerez la tour à l'initial." }
+      },
+      "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Manœuvre validée par la VEAF. Dans la source, c'est la tour qui la demande. Le trajet du retour, du côté du circuit et entre la piste et le vent arrière, est un choix de l'app." },
+      "radio": [
+        { "who": "tower", "text": "{callsign}, circuit blanc, rappelez initial piste {runway}.", "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc demandé par la tour, puis retour à l'initial", "match": "adapted", "note": "Phrase validée par la VEAF." } },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Manœuvre", "text": "Circuit blanc" },
+            { "role": "Rappel", "text": "on rappelle initial piste {runway}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "orders": [
+            "On rappelle initial piste {runway}, circuit blanc"
+          ],
+          "wrong": [
+            { "text": "{callsign}, break.", "why": "La tour ne vous a pas autorisé à faire le break. Passez la piste sans virer : c'est un circuit blanc." },
+            { "text": "Remise de gaz, on rappelle initial piste {runway}, {callsign}.", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
+            { "text": "Circuit blanc, on rappelle dernier virage, {callsign}.", "why": "Le dernier virage vient après un break. La tour vous attend de nouveau à l'initial." }
+          ],
+          "traps": [
+            { "text": "Break main {side}", "why": "La tour ne vous a pas autorisé à faire le break. Passez la piste sans virer : c'est un circuit blanc." },
+            { "text": "Remise de gaz", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
+            { "text": "on rappelle dernier virage", "why": "Le dernier virage vient après un break. La tour vous attend de nouveau à l'initial." }
+          ],
+          "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : « Mamba A, reçu, on rappelle initial 04 »", "match": "adapted", "note": "Phrase validée par la VEAF." }
+        }
+      ]
+    },
+    "tower-taken-again": {
+      "title": "Circuit blanc",
+      "situation": "Vous êtes au seuil de la piste {runway}, à {initial} ft et {arrival.speed} kt. La place est prise dans le circuit : la tour vous a demandé un circuit blanc.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous rappelez la tour." },
+        "break-anyway": { "text": "Je fais quand même mon break.", "explain": "Sans l'autorisation de la tour, il n'y a pas de break : elle a peut-être un autre avion dans le circuit. Faites un circuit blanc." },
+        "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la tour m'autorise.", "explain": "Vous allez sortir de la zone de contrôle. Faites un circuit blanc : vous rappellerez la tour à l'initial." }
+      },
+      "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Manœuvre validée par la VEAF. Dans la source, c'est la tour qui la demande. Le trajet du retour, du côté du circuit et entre la piste et le vent arrière, est un choix de l'app." },
+      "silence": "Vous avez déjà répondu à la tour. Le prochain appel se fait à l'initial."
     }
   }
 }

@@ -448,9 +448,11 @@
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position." },
-            { "text": "pour un complet", "why": "Vous le direz en vent arrière." },
-            { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
+            { "text": "pour un toucher", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
@@ -1259,9 +1261,11 @@
           ],
           "traps": [
             { "text": "début de vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position." },
-            { "text": "pour un complet", "why": "Vous le direz en début de vent arrière." },
-            { "text": "pour un toucher", "why": "Vous le direz en début de vent arrière." },
             { "text": "début de vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
+            { "text": "pour un toucher", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." }
           ],
           "ref": {
             "toValidate": "Phrase composée pour l'exercice. « 360 de retardement en vent arrière » est proposée et pas encore confirmée par la VEAF. La priorité vient de l'arrêté du 12 juillet 2019, § 7.1."
@@ -1364,9 +1368,11 @@
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
-            { "text": "pour un complet", "why": "Vous le direz en vent arrière." },
-            { "text": "pour un toucher", "why": "Vous le direz en vent arrière." },
             { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
+            { "text": "pour un toucher", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
@@ -1619,6 +1625,7 @@
             { "role": "Position et piste", "block": "situation", "text": "initial {runway}" },
             { "role": "Intention", "block": "intentions", "text": "pour un break main {side}" }
           ],
+          "also": ["{station}, {callsign}, initial {runway}, pour un break main {side} et un complet."],
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}, pour un break main {side}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "{station}, {callsign}, initial {runway}, pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
@@ -1628,8 +1635,10 @@
           "traps": [
             { "text": "finale {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "pour un break main {otherSide}", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
-            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." },
-            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage, après le break." }
+            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break : annonce à l'initial, avec le côté du circuit", "match": "exact" }
         }
@@ -1656,6 +1665,7 @@
             { "role": "Position et piste", "block": "situation", "text": "initial {runway}" },
             { "role": "Intention", "block": "intentions", "text": "pour un break main {side}" }
           ],
+          "also": ["{station}, {callsign}, initial {runway}, pour un break main {side} et un complet."],
           "wrong": [
             { "text": "{station}, {callsign}, finale {runway}, pour un break main {side}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "{station}, {callsign}, initial {runway}, pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
@@ -1665,8 +1675,10 @@
           "traps": [
             { "text": "finale {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
             { "text": "pour un break main {otherSide}", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
-            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." },
-            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage, après le break." }
+            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break : annonce à l'initial, avec le côté du circuit", "match": "exact" }
         }
@@ -1700,8 +1712,10 @@
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien." },
-            { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." },
-            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage." }
+            { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break : chaque avion annonce son break", "match": "exact", "note": "La même phrase sert à un avion seul : à valider." }
         }
@@ -1831,8 +1845,10 @@
             { "text": "{station}, {callsign}, je roule pour le parking.", "why": "Les autres attendent d'abord que la piste soit libre. Dites « piste dégagée »." }
           ],
           "traps": [
-            { "text": "sorti", "why": "Vous l'avez déjà dit pour vous. Dites maintenant que la piste est libre pour tous." },
             { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
+          ],
+          "extra": [
+            { "text": "sorti", "block": "situation" }
           ],
           "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : le leader annonce « piste dégagée » après la sortie du dernier ailier", "match": "exact", "note": "Le roulage peut s'annoncer dans le même message : usage donné par la VEAF." }
         }
@@ -1941,8 +1957,10 @@
           ],
           "traps": [
             { "text": "demande roulage", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
-            { "text": "je roule pour la {runway}", "why": "Vous ne repartez pas : dites que vous allez au parking." },
-            { "text": "piste dégagée", "why": "Vous l'avez déjà dit." }
+            { "text": "je roule pour la {runway}", "why": "Vous ne repartez pas : dites que vous allez au parking." }
+          ],
+          "extra": [
+            { "text": "piste dégagée", "block": "situation" }
           ],
           "ref": { "source": "veaf-radio", "where": "Après l'atterrissage", "match": "exact", "note": "Moment prévu par l'arrêté du 12 juillet 2019, § 8.2 a)." }
         }

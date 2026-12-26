@@ -43,6 +43,8 @@ interface Film {
   /** The orders it had then. */
   orders: Orders[]
   calls: { t: number; step: string; text: string }[]
+  /** The step it was in then, for who flies them. */
+  steps?: number[]
   /** The turns to a leg where only one aircraft may be. `from`: the step before. */
   turns: { t: number; leg: SharedLeg; from: number }[]
   /** Flies up to this second. */
@@ -67,7 +69,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
   let { index, flight, orders } = from
   let pending: Later | undefined
   let toSay: number | undefined
-  const film: Film = { states: [flight], orders: [orders], calls: [], turns: [], upTo }
+  const film: Film = { states: [flight], orders: [orders], calls: [], steps: [index], turns: [], upTo }
   function upTo(t: number) {
     while (film.states.length <= t + 1) {
       for (let i = 0; i < 1 / STEP_S; i++) {
@@ -101,6 +103,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
       }
       film.states.push(flight)
       film.orders.push(orders)
+      film.steps!.push(index)
     }
   }
   return film

@@ -47,6 +47,8 @@ export interface Message {
   flight?: true
   /** Where the aircraft was when the pilot began to prepare it. */
   begun?: FlightState
+  /** The line it was prepared for: the flight may go another way before it is sent. */
+  about?: LineId
 }
 
 export interface Transmission {
@@ -123,6 +125,8 @@ export interface LiveSession extends OthersState, Announced {
   route: Route
   /** Place in the route of the step the aircraft has reached: always the last one. */
   stepIndex: number
+  /** Who had the place, when the flight had to go around instead of the break. */
+  around?: Blocker
   /** The orders of this step are given. On the ground, they wait for the end of the exchange. */
   ordered: boolean
   /** Index in the script of the next line to be said. */
@@ -377,7 +381,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     const waiting = step.waitsFor && line?.stepIndex === session.stepIndex
     // Once they have said their break, it is theirs. While a message is on air: a moment later.
     const instead = waiting ? givesUp(s, step, flight, session.orders, session.detours) : undefined
-    if (instead && !session.onAir) return { ...goTo(session, session.lineIndex), route: insteadOf(s, session.route, instead) }
+    if (instead && !session.onAir) return { ...goTo(session, session.lineIndex), route: insteadOf(s, session.route, instead), around: blockerAhead(s, step, flight, session.orders, session.detours) }
     if ((flight.onGround || waiting) && talking) return session
     if (waiting && busy(s, step.waitsFor!, flight, session.orders, session.detours)) return session
     const right = step.options.find((o) => o.correct)
@@ -776,8 +780,28 @@ function meantNext(s: Scenario, session: LiveSession, index: number, message: Me
   return again && (over || !again.problems) ? { index: next, message: again } : undefined
 }
 
+/** Which message this is, for a sentence that is ready before it is sent. */
+export const lineIdAt = (s: Scenario, session: LiveSession, index: number): LineId | undefined => wholeScript(s, session)[index]?.id
+
+/** The flight goes another way since the pilot prepared this message: it is not the one that has taken its place in the script. */
+function nowElsewhere(s: Scenario, session: LiveSession, index: number, { about, ...message }: Message & { about: LineId }): LiveSession {
+  const { flight } = session
+  const blocker = blockerAhead(s, s.exercise.steps[about.step]!, flight, session.orders, session.detours) ?? session.around
+  const backToT = Math.min(message.begun?.t ?? flight.t, flight.t - 1)
+  const fault: Fault = { kind: blocker ? 'busy' : 'late', line: index, id: about, message, ...(blocker && { blocker }), flight, backToT }
+  const said: Transmission = { who: 'pilot', text: message.text, line: index, passed: false, t: flight.t, ...(message.parts && { parts: message.parts }) }
+  const next = { ...session, faults: [...session.faults, fault] }
+  return message.flight ? { ...next, log: [...session.log, { ...said, flight: true }], quietSinceT: flight.t } : transmit(next, said)
+}
+
 /** `index` is the message the pilot meant: the exchange may have moved on while they were composing. */
 export function speak(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {
+  const { about } = message
+  if (about && session.phase === 'flying' && !session.onAir) {
+    const now = wholeScript(s, session).findIndex((x) => sameLine(x.id, about))
+    if (now < 0) return nowElsewhere(s, session, index, { ...message, about })
+    index = now
+  }
   const meant = meantNext(s, session, index, message)
   if (meant) ({ index, message } = meant)
   const id = wholeScript(s, session)[index]?.id
@@ -920,7 +944,12 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   const said = parts.filter((x) => !polite.includes(x))
   // « Kutaisi » is right in its place, though the app does not say it here.
   const added = (line.extra ?? []).flatMap((x) => ('block' in x && parts.includes(s.interpolate(x.text)) ? [{ role: x.text, ...x }] : []))
-  if (added.length) return compose(s, { ...line, elements: [...added, ...line.elements], extra: line.extra!.filter((x) => !('block' in x)) }, parts)
+  if (added.length) {
+    const elements = [...added.map(({ role, text, block }) => ({ role, text, block })), ...line.elements]
+    const all = compose(s, { ...line, elements, extra: line.extra!.filter((x) => !('block' in x)) }, parts)
+    const [first, second] = added.flatMap((x) => x.one ?? [])
+    return second ? { text: all.text, parts, problems: { missing: [], order: false, ...all.problems, whys: [...(all.problems?.whys ?? []), s.interpolate(first!)] } } : all
+  }
   if (!polite.length) return composed(s, line, parts)
   // In their usual place, the sentence has its own sound.
   const usual = composed(s, line, parts)

@@ -123,6 +123,13 @@ describe('the wind that the tower gives', () => {
       expect(knowsRunway(s, x.route)).toBe(false)
       expect(circuitGivesRunway(s, x)).toBe(true)
       expect(hasWeather(s, x.log)).toBe(false)
+      // From its message on, even before the aircraft moves.
+      let told: boolean | undefined
+      flyLiveOn(s, x, (y) => {
+        if (hasWeather(s, y.log)) told ??= circuitGivesRunway(s, y)
+        else expect(circuitGivesRunway(s, y)).toBe(true)
+      })
+      expect(told).toBe(false)
     }
   })
 })

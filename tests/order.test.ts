@@ -82,6 +82,25 @@ describe('the four parts of a call', () => {
       expect(pieces.filter((x) => !x.block).every((x) => x.text === 'négatif'), kind).toBe(true)
     }
   })
+  it('may say what is true too early, or once more: neither a mistake nor a remark', () => {
+    let several = 0
+    for (const { s, line, step } of calls) {
+      const said = [...line.elements.map((x) => ({ block: x.block, word: 'text' in x ? x.text : x.choices[0]!.text }))]
+      for (const more of (line.extra ?? []).flatMap((x) => ('block' in x ? [x] : []))) {
+        several++
+        const parts = blocks.flatMap((block) => [...said.filter((x) => x.block === block).map((x) => x.word), ...(more.block === block ? [more.text] : [])]).map(s.interpolate)
+        const message = compose(s, line, parts)
+        expect(message.problems, `${step}: ${parts.join(', ')}`).toBeUndefined()
+        expect(message.advice, step).toBeUndefined()
+        // The rest is still due.
+        const [first] = said.filter((x) => x.block === 'self')
+        expect(compose(s, line, parts.filter((x) => x !== s.interpolate(first!.word))).problems, step).toBeDefined()
+      }
+      const [one, two] = (line.extra ?? []).flatMap((x) => ('one' in x && x.one ? [x] : []))
+      if (one && two) expect(compose(s, line, [...said.map((x) => x.word), one.text, two.text].map(s.interpolate)).problems?.whys, step).toEqual([s.interpolate(one.one!)])
+    }
+    expect(several).toBeGreaterThan(8)
+  })
   it('do not hide a wrong word, nor a missing one', () => {
     for (const { s, line, step } of calls) for (const { words } of inParts(s, line).slice(0, 1)) {
       const said = words.toReversed()

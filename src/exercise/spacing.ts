@@ -14,7 +14,7 @@ import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf,
 import { timingOf } from './timing'
 import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
-import type { Route } from './route'
+import { stepAfter, type Route } from './route'
 import { flyWing, type Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
@@ -222,6 +222,12 @@ function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boole
   return (toGo(s, flight) ?? 0) / speedOf(flight) > timingOf(theirsOf(s)).baseS + LEAVING_S
 }
 
+/**
+ * The others give way to a flight this long before its initial point: they have heard it arrive. Who turns to the base leg just
+ * before that has landed when the leader is on the final.
+ */
+const HEARD_S = 60
+
 /** What a flight that takes off has just said, before it rolls. */
 const SAYS_S = 5
 
@@ -258,20 +264,41 @@ const takesRunway = (s: Scenario, leader: FlightState, { lateral }: Orders): boo
   !leader.onGround || Math.abs(inCircuit(s, leader).out) < s.airfield.runway.value.widthM / 2 || (lateral.mode === 'path' && lateral.standDeg === undefined && Math.abs(inCircuit(s, leader).out) <= HOLDING_POINT_M)
 
 /**
- * Once a flight has reached its initial point, whoever is not on the base leg yet lets it pass, until its leader says that
+ * Once a flight is about to reach its initial point, whoever is not on the base leg yet lets it pass, until its leader says that
  * the runway is free. The same for a pilot alone who comes back there: nobody goes around twice for the same aircraft.
  */
 function goesFirst(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): boolean {
   // Step by step, the route already has the next step while the aircraft is still on its way there.
   const times = route.filter((x, i) => s.exercise.steps[x]!.decideAt === 'initial' && (i < route.length - 1 || reached(s, leader, orders, 'initial'))).length
   if (!wing.length) return times > 1 && !leader.onGround
-  return times > 0 && !saidClear(s, route)
+  return (times > 0 || comesToInitial(s, leader, route)) && !saidClear(s, route)
+}
+function comesToInitial(s: Scenario, leader: FlightState, route: Route): boolean {
+  const last = route.at(-1)
+  if (last === undefined) return false
+  const after = stepAfter(s, last)
+  if (![last, after].some((x) => x !== undefined && s.exercise.steps[x]!.decideAt === 'initial')) return false
+  const { x, y } = fromAxis(s.world.runway, -s.initialM, 0)
+  return Math.hypot(leader.x - x, leader.y - y) <= speedOf(leader) * HEARD_S
 }
 const saidClear = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => s.exercise.steps[x]!.radioAt === 'flightClear')
 
 /** An arrival that has not passed yet the place where the others turn to the downwind leg. */
 const isComing = (s: Scenario, pilot: FlightState, orders: Orders): boolean =>
   entryTime(orders) !== undefined || (legNow(s, pilot) === 'downwind' && inCircuit(s, pilot).along > crosswindM(theirsOf(s)) + BEYOND_M)
+
+/**
+ * The leader is about to break, and this aircraft would still be on the downwind leg: it does not wait for its next turn to give
+ * way. The step it is in, once it is level there. Nothing: it is not in the way.
+ */
+function inTheWay(mine: Scenario, callsign: string, pilot: FlightState, detours: readonly Detour[]): number | undefined {
+  const { film, start } = courseAt(mine, callsign, pilot.t, detours)!
+  const at = Math.floor(pilot.t + start)
+  const flight = film.states[at]!
+  const s = theirsOf(mine)
+  if (!film.steps || whereIs(s, flight) !== 'downwind' || !reached(s, flight, film.orders[at]!, 'downwindLevel')) return undefined
+  return onShortCircuit(mine, pilot, detours)?.callsign === callsign ? film.steps[at] : undefined
+}
 
 /**
  * Another aircraft gives way to the pilot: it looks a second before its turn, then flies a 360 on the outside of the
@@ -293,7 +320,11 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
       // Once: the exercise goes on by one step at a time.
       before = film.turns.find((x) => x.t <= at && x.t > at - 1.5 * STEP_S)
     }
-    if (!before) continue
+    if (!before) {
+      const from = !delays && first && wing.length ? inTheWay(s, callsign, pilot, detours) : undefined
+      if (from !== undefined) return { detour: { callsign, t, path: 'delay', before: { leg: 'base', from } }, says: delayCall(s, callsign) }
+      continue
+    }
     const { leg, from } = before
     if (first || pilotHas(s, leg, pilot, orders, callsign, detours) || wing.some((x) => wingHas(s, leg, x)) || (leg === 'base' && holdsRunway(s, pilot, orders, wing, route, announced))) return { detour: { callsign, t, path: 'delay', before: { leg, from } }, says: delayCall(s, callsign) }
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }

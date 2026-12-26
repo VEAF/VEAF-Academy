@@ -261,7 +261,12 @@ Ils restent à valider.
     À Kobuleti, le circuit est du même côté pour les deux pistes : seuls les noms des branches et la longueur du tracé donneraient la piste.
     Le circuit neutre est donc aussi long des deux côtés de la piste, et sans nom de branche.
     Le cadrage de la carte suit ce circuit neutre.
-  - Avec une tour, le circuit reste masqué : le côté dépend de la piste ou du point d'entrée, et c'est la tour qui les donne.
+    Le vrai circuit s'affiche dès que le pilote a dit la bonne piste à la radio, par exemple « on roule pour la piste 25 ».
+    Il a alors le nom de ses branches et son propre cadrage, au parking et au roulage compris.
+    Un message refusé ne compte pas, ni une réponse à un autre avion.
+    Après « Recommencer ce message » ou un retour sur la barre de temps, la carte suit ce qui a été dit à ce moment-là (`circuitGivesRunway`).
+  - Avec une tour, le circuit reste masqué jusqu'à ce qu'elle donne la piste : le côté dépend de la piste ou du point d'entrée.
+    Il s'affiche dès ce message, au parking comme en arrivée.
 - **La coche « Circuit affiché »** fait toujours ce qu'elle dit (demande de la VEAF du 2026-12-24, `useCircuit.ts`).
   - Avec le circuit neutre, elle reste au choix du pilote, en examen blanc aussi. Une phrase dit quand les noms des branches apparaîtront.
   - Quand le circuit est masqué, elle se décoche seule, et une phrase dit pourquoi.
@@ -452,6 +457,12 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Le vol d'une arrivée commence au nord, à l'est, au sud ou à l'ouest.
   - Le côté de la base dépend aussi de l'endroit où est l'avion. Dans l'axe de la piste, les deux côtés conviennent.
 - **Les minutes avant les installations** (demande de la VEAF) se disent au premier appel de toutes les arrivées, par les points de report aussi (demande de la VEAF du 2026-12-25). Au point d'entrée, le nom du point suffit. L'app divise la distance au terrain par la vitesse sol au moment du message, et arrondit. Une minute d'écart est acceptée. Oublier les minutes n'est pas une faute, se tromper en est une.
+- **Ce qui est vrai et en trop n'est pas une faute** (demande de la VEAF du 2026-12-26), avec et sans tour.
+  - Le pilote peut dire une intention plus tôt : « initial 07, pour un break main droite, pour un complet ». « Et un complet » est juste aussi.
+  - Il peut répéter une situation vraie : l'altitude du circuit en vent arrière, ou « piste dégagée » au roulage.
+  - Il faut redire l'intention là où elle est obligatoire, par exemple au dernier virage. Changer d'avis entre-temps n'est pas une faute.
+  - Restent faux : un fait faux, une position où l'avion n'est pas encore, et une demande qui change l'échange, comme « je quitte la fréquence » avant l'accord de la tour.
+  - Dans les données, c'est `extra` avec `block`. `one` dit pourquoi deux de ces étiquettes ne vont pas ensemble : toucher et complet.
 - **Une formule de politesse se place où on veut** (décision de la VEAF du 2026-12-25), et on peut ne pas la dire.
   - « Kobuleti, bonjour, Archer… », « Kobuleti, Archer, bonjour, quatre A-10 au parking », ou à la fin : tout est juste. Elle ne vient seulement pas en premier : on dit d'abord qui on appelle.
   - Dans les données, `anywhere` marque l'étiquette. C'est vrai pour une partie du message (`elements`) comme pour une étiquette que l'app ne dit pas d'elle-même (`extra`), par exemple au premier appel d'une arrivée.
@@ -1001,8 +1012,14 @@ La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3
 
 **Une patrouille ne prolonge pas l'axe.** Au seuil, le leader vire si la place est libre. Sinon, toute la patrouille fait un circuit blanc.
 
-- **Les autres la laissent passer** dès que le leader est à l'initial, jusqu'à « piste dégagée ». Un avion qui n'est pas encore en base attend avec des 360, et il les annonce. Celui qui est en base ou en finale se pose d'abord.
+- **Les autres la laissent passer** à partir de 60 secondes avant l'initial, jusqu'à « piste dégagée » : ils l'ont entendue arriver. Un avion qui n'est pas encore en base attend avec des 360, et il les annonce. Celui qui est en base ou en finale se pose d'abord.
+- **Un avion déjà en vent arrière** n'attend pas son prochain virage. S'il doit gêner le break, il annonce son 360 et le fait aussitôt, avant le break (`inTheWay`, dans `spacing.ts`).
+- **Celui qui fait un 360 a cédé la place** : le break est libre.
+- Avant, un avion entré en vent arrière juste avant l'initial ne cédait qu'à la base, après le break. La patrouille faisait alors un circuit blanc que personne ne lui avait annoncé.
 - **L'avion qui attend** est hors du circuit : il ne prend pas la place du vent arrière.
+
+**Un break refusé se voit toujours.** Une phrase préparée avant le circuit blanc, et envoyée après, garde son sens : c'est le break qui est refusé, dans le journal et dans le bilan.
+L'écran dit aussi ce que fait l'avion : « La place est prise par Bengal, en vent arrière : la patrouille fait un circuit blanc. »
 
 Prolonger dans l'axe est un choix de l'app, sans source : il est à valider.
 En temps réel, l'avion prolonge ou passe seul. L'écran ne dit pas quand annoncer le break, ni le circuit blanc.
@@ -1010,12 +1027,18 @@ En temps réel, l'avion prolonge ou passe seul. L'écran ne dit pas quand annonc
 | Mesure, avec un autre avion, sur 192 arrivées par ligne | Circuits blancs | Autre avion, à moins de 400 ft de hauteur d'écart | De l'initial à « piste dégagée », médiane et maximum |
 |---|---|---|---|
 | Seul, avec break | 4 | 3,1 km au moins | 5 min 19 s, 9 min 17 s |
-| À deux, avec break | 43 | 2,8 km au moins | 5 min 35 s, 9 min 32 s |
-| À quatre, avec break | 44 | 1,0 km au moins | 6 min 23 s, 10 min 21 s |
 | À deux, sans break | aucun | 1,9 km au moins | non comparable : mesuré depuis le vent arrière |
 
-Les trois lignes avec break sont mesurées en A-10C, avec le circuit blanc sur le tracé. La dernière est plus ancienne.
+La ligne avec break est mesurée en A-10C. La dernière est plus ancienne.
 Aucune arrivée n'a eu deux circuits blancs, et personne n'est sorti de la zone de contrôle.
+
+Avec une patrouille de deux ou quatre, et un break, aucun circuit blanc :
+
+- 1 440 arrivées avec un avion dans le circuit, contre 297 circuits blancs avant ;
+- 2 400 arrivées avec deux avions dans le circuit, et les 25 couples de types ;
+- 4 320 arrivées où l'initial et le break sont dits 0, 4 ou 8 secondes plus tard, avec ou sans un premier message refusé.
+
+L'autre avion reste à 980 m au moins, à moins de 400 ft de hauteur d'écart.
 
 ### Les ailiers et le break
 

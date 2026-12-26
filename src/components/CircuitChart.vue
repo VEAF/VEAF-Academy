@@ -60,13 +60,13 @@ const neutralOne = neutralCorners(s)
 const neutral = computed(() => (props.hidesRunway ? neutralOne : undefined))
 
 /**
- * What the first view shows. On the ground, where each runway has it on its own side, both of them: with only one in the middle of
- * the chart, its place would tell the runway in use before the tower does.
+ * What the first view shows. Where each runway has it on its own side, both of them until the runway in use is known: with only one
+ * in the middle of the chart, its place would tell the runway in use before the tower does.
  */
 function circuits(): Point[] {
   const { circuits: sides } = s.airfield
   if (neutral.value) return neutral.value
-  if (!(props.flight.onGround || props.hidesRunway) || sides[s.runway]!.value.side !== sides[s.otherRunway]!.value.side) return props.circuit
+  if (!props.hidesRunway || sides[s.runway]!.value.side !== sides[s.otherRunway]!.value.side) return props.circuit
   // The circuit of the other end is the same one, turned around the middle of the runway.
   return [...props.circuit, ...props.circuit.map((p) => onAxis(runway, p)).map(({ along, right }) => fromAxis(runway, s.runwayLengthM - along, -right))]
 }

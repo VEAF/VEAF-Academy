@@ -154,6 +154,10 @@
     "clearance": "Vous n'êtes pas encore autorisé à entrer : l'avion attend devant la zone.",
     "tower": "La tour vous fait attendre devant la zone : un autre avion est dans le circuit."
   },
+  "around": {
+    "flight": "La place est prise par {other}, {where} : la patrouille fait un circuit blanc.",
+    "alone": "La place est prise par {other}, {where} : votre avion fait un circuit blanc."
+  },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",
   "nothingLeft": "Vous avez passé tous vos messages.",
@@ -180,6 +184,7 @@
     "said": "Vous avez dit : « {text} »",
     "expected": "Il fallait dire : « {text} »",
     "expectedThen": "Au bon moment, dites : « {text} »",
+    "expectedAround": "Faites un circuit blanc, et dites : « {text} »",
     "expectedLater": "Attendez que la place soit libre, puis dites : « {text} »",
     "retry": "Recommencer ce message",
     "goOn": "Continuer le vol"
@@ -236,7 +241,7 @@
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
   "circuitHidden": "Circuit masqué : c'est la tour qui donne la piste et le côté.",
-  "circuitNeutral": "Les noms des branches apparaîtront quand vous aurez trouvé la piste en service, ou au décollage.",
+  "circuitNeutral": "Les noms des branches apparaîtront quand vous aurez trouvé la piste en service, ou quand vous l'annoncerez à la radio.",
   "left": { "text": "Vous avez quitté la zone. Vous pouvez en rester là, ou revenir vous poser.", "end": "Terminer", "back": "Revenir au terrain" },
   "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },
   "vac": {

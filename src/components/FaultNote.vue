@@ -16,8 +16,17 @@ const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean }
 const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight, props.fault.message?.text, props.fault.message?.begun))
 /** How to choose, when nothing gives the runway in use. */
 const advice = computed(() => (line.value && closestIsBest(props.scenario, line.value) ? props.scenario.texts.noRunway?.value : undefined))
+/** A flight does not wait along the runway: it goes around, and says so. */
+const around = computed(() => {
+  const { kind, id } = props.fault
+  const { exercise, texts, wingmen } = props.scenario
+  const next = kind === 'busy' && id && wingmen ? exercise.steps[id.step]!.givesUp?.next : undefined
+  const said = next && texts.steps[next]?.radio?.[0]
+  return said && said.who === 'pilot' ? said : undefined
+})
 const expected = computed(() => {
   const { slip, turn, flight, message } = props.fault
+  if (around.value) return rightWords(props.scenario, around.value, rightMessages(props.scenario, around.value))
   if (line.value) return rightWords(props.scenario, line.value, rightMessages(props.scenario, line.value, turn), message)
   return slip && rightReply(props.scenario, slip, flight).text
 })
@@ -25,6 +34,7 @@ const expectedAs = computed(() => {
   const { kind, id } = props.fault
   // The words were right, or may have been: only the moment was wrong.
   if (kind === 'early' || kind === 'over') return ui.faults.expectedThen
+  if (around.value) return ui.faults.expectedAround
   const waits = kind === 'busy' && id && props.scenario.exercise.steps[id.step]!.waitsFor
   return waits ? ui.faults.expectedLater : ui.faults.expected
 })

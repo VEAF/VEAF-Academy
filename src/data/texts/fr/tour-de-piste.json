@@ -447,8 +447,10 @@
           ],
           "traps": [
             { "text": "vent arrière main {otherSide} piste {runway}", "why": "Vous êtes main {side}. La tour vous chercherait de l'autre côté." },
-            { "text": "base main {side} piste {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
-            { "text": "{pattern} ft", "why": "La tour attend votre position dans le circuit, pas votre altitude." }
+            { "text": "base main {side} piste {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." }
+          ],
+          "extra": [
+            { "text": "{pattern} ft", "block": "situation" }
           ],
           "ref": { "source": "dgac", "where": "p. 151, « Blagnac Tour, F-BX, vent arrière main droite piste 33 droite »", "match": "adapted" }
         },
@@ -737,11 +739,10 @@
             {
               "text": "je quitte la fréquence",
               "why": "Quitter la fréquence est une demande : attendez l'accord de la tour."
-            },
-            {
-              "text": "piste dégagée",
-              "why": "Vous l'avez déjà dit en sortant de la piste. Dites où vous êtes maintenant."
             }
+          ],
+          "extra": [
+            { "text": "piste dégagée", "block": "situation" }
           ],
           "ref": {
             "toValidate": "Règle donnée par la VEAF, sans document publié : une fois au parking, on demande à couper et à quitter, et on attend la réponse de la tour. En patrouille, le leader le dit une fois pour tous."
@@ -1687,8 +1688,10 @@
           ],
           "traps": [
             { "text": "vent arrière main {otherSide} piste {runway}", "why": "Vous êtes main {side}. La tour vous chercherait de l'autre côté." },
-            { "text": "base main {side} piste {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." },
-            { "text": "{pattern} ft", "why": "La tour attend votre position dans le circuit, pas votre altitude." }
+            { "text": "base main {side} piste {runway}", "why": "Vous n'êtes pas encore en base : vous volez parallèle à la piste." }
+          ],
+          "extra": [
+            { "text": "{pattern} ft", "block": "situation" }
           ],
           "ref": { "source": "dgac", "where": "p. 151, « Blagnac Tour, F-BX, vent arrière main droite piste 33 droite »", "match": "adapted" }
         },
@@ -2216,8 +2219,10 @@
           ],
           "traps": [
             { "text": "vent arrière {runway}", "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien." },
-            { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." },
-            { "text": "pour un complet", "why": "Vous l'annoncerez au dernier virage." }
+            { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
+          ],
+          "extra": [
+            { "text": "pour un complet", "block": "intentions" }
           ],
           "ref": { "toValidate": "« Break » vient de la VEAF, pour une patrouille en auto-information. Le dire sur la fréquence de la tour, sans réponse de sa part, est une décision de la VEAF." }
         }

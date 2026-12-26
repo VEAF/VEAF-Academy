@@ -182,6 +182,7 @@
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
     "hint": "Maintenez pour passer le temps à ×{rate}. Si les voix sont actives, le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio."
   },
+  "descends": "Vous descendez à {transit} ft MSL avant la zone.",
   "outside": {
     "clearance": "Vous n'êtes pas encore autorisé à entrer : l'avion attend devant la zone.",
     "tower": "La tour vous fait attendre devant la zone : un autre avion est dans le circuit."

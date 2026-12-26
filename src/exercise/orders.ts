@@ -1,7 +1,7 @@
 import type { OrderData } from '../data/schema'
 import { flapLimit, headingForTrack, stallSpeed, step as fly, STEP_S, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt } from './arrival'
+import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
 import { downwindLeadM, reached } from './events'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
 
@@ -371,6 +371,8 @@ const braking = (s: Scenario): Partial<Orders> => ({
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData, intent?: string): Orders {
   const p = s.world.performance
+  // Until it is down at the altitude of the arrivals, it comes down at their rate.
+  const fpm = s.transitMaxFt !== undefined && state.altitudeFt > s.transitMaxFt ? Math.min(p.climbFpm, s.exercise.arrival?.value.descentFpm ?? Infinity) : p.climbFpm
   switch (order.do) {
     case 'hold':
       return { ...before, power: 'speed', speedKt: 0 }
@@ -462,25 +464,36 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'climb':
       return {
         ...before,
-        vertical: { mode: 'altitude', ft: aboveCircuitFt(s, order.abovePatternFt), fpm: p.climbFpm },
+        vertical: { mode: 'altitude', ft: aboveCircuitFt(s, order.abovePatternFt), fpm },
       }
     case 'stayAbove':
-      return { ...before, vertical: { mode: 'altitude', ft: wideTurnFt(s, state), fpm: p.climbFpm } }
+      return { ...before, vertical: { mode: 'altitude', ft: wideTurnFt(s, state), fpm } }
     case 'descendLate': {
       const ft = wideTurnFt(s, state)
       const joinT = (before.lateral.mode === 'path' ? before.lateral.arriveT : undefined) ?? state.t
-      return { ...before, vertical: { mode: 'altitude', ft, fpm: p.climbFpm, later: { t: lateDescentT(s, state, ft, joinT), ft: s.patternAltitudeFt } } }
+      return { ...before, vertical: { mode: 'altitude', ft, fpm, later: { t: lateDescentT(s, state, ft, joinT, fpm), ft: s.patternAltitudeFt } } }
     }
     case 'keepAltitude':
       return before
     case 'climbToTransit':
       if (s.transitMaxFt === undefined) throw new Error(`${s.airfield.id} has no highest altitude for departures`)
-      return { ...before, vertical: { mode: 'altitude', ft: s.transitMaxFt, fpm: p.climbFpm } }
+      return { ...before, vertical: { mode: 'altitude', ft: s.transitMaxFt, fpm } }
+    case 'descendToZone': {
+      const ft = s.transitMaxFt
+      if (ft === undefined) throw new Error(`${s.airfield.id} has no highest altitude for arrivals`)
+      const now = before.vertical
+      // Already on its way down, or about to be. Or above the airfield: the look from there is another altitude.
+      if ((now.mode === 'altitude' && (now.later?.ft ?? now.ft) === ft) || inside(s.zone!.corners, state)) return before
+      return { ...before, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: s.exercise.arrival!.value.descentFpm, later: { t: zoneDescentT(s, state, before, ft), ft } } }
+    }
+    case 'climbToArrival':
+      if (s.arrivalFt === undefined) throw new Error('No altitude to begin an arrival')
+      return { ...before, vertical: { mode: 'altitude', ft: s.arrivalFt, fpm: p.climbFpm } }
     case 'climbToInitial':
-      return { ...before, vertical: { mode: 'altitude', ft: initialFt(s), fpm: p.climbFpm } }
+      return { ...before, vertical: { mode: 'altitude', ft: initialFt(s), fpm } }
     case 'climbToOverhead':
       if (s.overheadFt === undefined) throw new Error('No altitude to look at the airfield')
-      return { ...before, vertical: { mode: 'altitude', ft: s.overheadFt, fpm: p.climbFpm } }
+      return { ...before, vertical: { mode: 'altitude', ft: s.overheadFt, fpm } }
     case 'descendToInitial':
       return { ...before, vertical: { mode: 'altitude', ft: initialFt(s), fpm: initialFpm(s, before) } }
     case 'level':

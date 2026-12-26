@@ -107,12 +107,12 @@ describe('from above the airfield to a direct final', () => {
 
 describe('an arrival by the reporting points', () => {
   const ways = RUNWAYS.flatMap((runway) => ENTRIES[runway].flatMap((point) => directions.map((from) => [runway, point, from] as const)))
-  it.each(ways)('runway %s by %s, from the %s: around the zone, then above the point, never too high', (runway, point, from) => {
+  it.each(ways)('runway %s by %s, from the %s: around the zone, then above the point, never too high in it', (runway, point, from) => {
     const s = flight(runway, { from })
     let entered: { x: number; y: number } | undefined
     const end = flyLive(s, { 'entry-point': point, 'to-point': 'downwind' }, (x) => {
       if (!entered && inside(s.zone!.corners, x.flight)) entered = x.flight
-      expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10)
+      if (entered) expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10)
     })
     expect(end.faults).toEqual([])
     expect(ids(s, end).slice(0, 3)).toEqual(['entry-point', 'to-point', 'join-downwind'])
@@ -393,9 +393,9 @@ describe('the option', () => {
     expect([off.points, on.points]).toEqual([false, true])
     expect([on.from, on.others, on.conditions]).toEqual([off.from, off.others, off.conditions])
     const miles = (s: Scenario) => fromField(s, startState(s)).m / NM
-    expect(miles(off)).toBeCloseTo(10)
+    expect(miles(off)).toBeCloseTo(12)
     expect(miles(on)).toBeCloseTo(13)
-    expect(startState(on).altitudeFt).toBe(on.transitMaxFt)
+    expect(startState(on).altitudeFt).toBe(on.zone!.ceilingFt + 2000)
   })
   it('never makes a list longer than the digits', () => {
     for (const runway of RUNWAYS) for (const others of [nobody, ninja]) for (const weatherKnown of [true, false]) {

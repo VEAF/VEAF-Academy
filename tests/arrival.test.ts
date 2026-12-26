@@ -304,7 +304,7 @@ describe('an arrival', () => {
         expect(f.t).toBeLessThan(900)
       }
       // Time to look and to ask for a 360, then to come down.
-      expect(entry - began!).toBeGreaterThan(65)
+      expect(entry - began!).toBeGreaterThan(60)
       // Nobody asked for a whole turn. Coming in the direction of the downwind leg, two half turns are needed.
       expect(turned).toBeLessThan(360)
       if (arrival === 'overhead') {

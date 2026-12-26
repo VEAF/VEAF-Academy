@@ -344,6 +344,10 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('keepAltitude') }),
   /** To the highest altitude of the arrivals and departures of this airfield. */
   z.strictObject({ do: z.literal('climbToTransit') }),
+  /** Above the control zone, where an arrival begins: a flight that has left it comes back like the others. */
+  z.strictObject({ do: z.literal('climbToArrival') }),
+  /** Level for as long as possible, then down: at the highest altitude of the arrivals before the control zone. */
+  z.strictObject({ do: z.literal('descendToZone') }),
   /**
    * By the reporting points: along the way of the chart to the initial point, as soon as the pilot has announced the
    * break. Nothing changes for an aircraft that comes from somewhere else.
@@ -494,7 +498,8 @@ export const exerciseSchema = z.strictObject({
       nearNm: positive,
       /** A pilot who leaves turns back there. */
       farNm: positive,
-      cruiseFt: positive,
+      /** It begins that high above the ceiling of the control zone, and comes down before the zone. */
+      aboveZoneFt: positive,
       /** To look at the airfield, above the circuit. */
       overheadFt: positive,
       /** How often the weather is missing, from 0 to 1. */
@@ -519,7 +524,7 @@ export const exerciseSchema = z.strictObject({
           taken: z.strictObject({ share, instead: z.record(text, text) }).optional(),
         }).optional(),
       }).optional(),
-      /** From above the airfield down to the initial point. */
+      /** From above the airfield down to the initial point, and from the beginning down to the control zone. */
       descentFpm: positive,
       /** To look at the airfield: how far it is on the left of the aircraft, which is where the pilot sits. */
       besideM: positive,

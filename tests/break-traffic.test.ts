@@ -67,9 +67,9 @@ describe('a break with somebody in the circuit', () => {
   }
   const flights = ['07', '25'].flatMap((runway, r) => ([1, 3] as const).flatMap((wingmen) => directions.map((from, d) => [wingmen, runway, from, d % 2 ? 5 : 15, (d + r) % 3, [5, 30, 55, 80][(d + wingmen) % 4]!] as const)))
   // The other one is on its base leg when the leader is above the threshold.
-  const TAKEN = [3, '07', 'south', 15, 2, 45] as const
+  const TAKEN = [3, '07', 'south', 15, 2, 74] as const
   // It was on its downwind leg before the leader was at the initial point.
-  const AHEAD = [3, '07', 'north', 10, 1, 35] as const
+  const AHEAD = [3, '07', 'north', 10, 1, 64] as const
   it.each([...flights, TAKEN, AHEAD])('lets a flight pass: %i wingmen, runway %s, from %s, wind %i kt, call %i in %i s', (wingmen, ...of) => {
     const s = flight([...of], wingmen)
     let atInitial = 0

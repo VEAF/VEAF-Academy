@@ -41,7 +41,7 @@
       "startNm": 16,
       "nearNm": 8,
       "farNm": 13,
-      "cruiseFt": 2000,
+      "aboveZoneFt": 2000,
       "overheadFt": 2000,
       "noWeather": 0,
       "descentFpm": 2500,

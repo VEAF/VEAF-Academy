@@ -942,16 +942,16 @@
       "situation": "Vous êtes sorti de la zone, et vous voulez revenir vous poser. Vous êtes encore tout près de la limite.",
       "question": "Que faites-vous ?",
       "options": {
-        "away": { "text": "Je m'éloigne encore, puis je fais demi-tour. J'annoncerai mon arrivée avant d'entrer.", "explain": "Exact. Vous vous donnez le temps d'écouter, de choisir comment rejoindre le circuit, et de l'annoncer avant la zone." },
+        "away": { "text": "Je m'éloigne en montant à {cruise} ft MSL, puis je fais demi-tour. J'annoncerai mon arrivée avant d'entrer.", "explain": "Exact. Vous vous donnez le temps d'écouter, de choisir comment rejoindre le circuit, et de l'annoncer avant la zone." },
         "straight-back": { "text": "Je fais demi-tour tout de suite et je rentre dans la zone. J'annoncerai ensuite.", "explain": "Vous avez quitté la fréquence : personne ne vous attend. On annonce son arrivée avant d'entrer." },
         "low": { "text": "Je descends, puis je reviens au ras du sol.", "explain": "Vous serez plus difficile à voir, et vous perdez l'altitude dont vous aurez besoin pour rejoindre le circuit." }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice. L'avion s'éloigne à 10 NM, pour laisser le temps de préparer l'arrivée." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. L'avion s'éloigne à 12 NM et remonte au-dessus de la zone, pour laisser le temps de préparer l'arrivée." },
       "silence": "Pas de message ici : le prochain se passe quand vous revenez vers le terrain."
     },
     "arrival": {
       "title": "Arrivée",
-      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt. La carte montre de quel côté. Vous allez choisir comment rejoindre le circuit.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone. La carte montre de quel côté. Vous allez choisir comment rejoindre le circuit.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "listen": {
@@ -1105,7 +1105,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "by-the-point": {
-          "text": "Je vais au point en contournant la zone, à {transit} ft au plus. J'annoncerai là-bas comment je m'intègre.",
+          "text": "Je vais au point en contournant la zone, et je descends à {transit} ft avant d'y entrer. J'annoncerai là-bas comment je m'intègre.",
           "explain": "Exact. À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Vous ralentirez au point, à {downwind.speed} kt, pour avoir le temps de vous placer."
         },
         "direct": { "text": "Je vais droit vers le terrain : c'est plus court.", "explain": "Vous entrez dans la zone ailleurs qu'au point annoncé. Les autres vous cherchent au mauvais endroit." },

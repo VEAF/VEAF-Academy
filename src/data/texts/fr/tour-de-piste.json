@@ -1180,7 +1180,7 @@
     },
     "arrival": {
       "title": "Premier appel",
-      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": { "text": "J'appelle la tour maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : elle peut vous demander d'attendre." },
@@ -1223,7 +1223,7 @@
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avion et position", "block": "situation", "text": "un {type} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
-            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
+            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
             {
               "role": "Intention",
               "block": "intentions",
@@ -1236,8 +1236,8 @@
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
-            { "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {transit} pieds, je rappelle en début de vent arrière.", "why": "C'est une annonce d'auto-information. Ici, dites ce que vous voulez : la tour vous donnera le chemin." },
-            { "text": "{callsign}, un {type} {from}, {transit} pieds, j'entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
+            { "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {cruise} pieds, je rappelle en début de vent arrière.", "why": "C'est une annonce d'auto-information. Ici, dites ce que vous voulez : la tour vous donnera le chemin." },
+            { "text": "{callsign}, un {type} {from}, {cruise} pieds, j'entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
           ],
           "traps": [
             { "text": "j'entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
@@ -1285,9 +1285,9 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je descends à {transit} ft avant {gate}, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL. La tour a le temps de répondre, et vous serez à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
-        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
+        "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
       "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Ralentir avant le point est un choix fait pour l'exercice." },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",
@@ -1347,9 +1347,9 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je continue vers {gate} à {transit} ft, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone, et vous êtes à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je descends à {transit} ft avant {gate}, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL. La tour a le temps de répondre, et vous serez à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
-        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
+        "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
       "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Ralentir avant le point est un choix fait pour l'exercice." },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",
@@ -1522,7 +1522,7 @@
     },
     "lead-arrival": {
       "title": "Premier appel de la patrouille",
-      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {transit} ft MSL. La zone contrôlée est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. Vous ne connaissez pas encore la piste en service.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": { "text": "J'appelle la tour maintenant, avant d'entrer dans la zone.", "explain": "Exact. Il faut son accord pour entrer. Appelez tôt : elle peut vous demander d'attendre." },
@@ -1561,13 +1561,13 @@
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
-            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
+            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
             { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
-            { "text": "{callsign}, {planes} {from}, à {minutes} de vos installations, {transit} pieds, on rappelle en début de vent arrière.", "why": "C'est une annonce d'auto-information. Ici, dites ce que vous voulez : la tour vous donnera le chemin." },
-            { "text": "{callsign}, {planes} {from}, {transit} pieds, on entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
+            { "text": "{callsign}, {planes} {from}, à {minutes} de vos installations, {cruise} pieds, on rappelle en début de vent arrière.", "why": "C'est une annonce d'auto-information. Ici, dites ce que vous voulez : la tour vous donnera le chemin." },
+            { "text": "{callsign}, {planes} {from}, {cruise} pieds, on entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
           ],
           "traps": [
             { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
@@ -1610,9 +1610,9 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "keep-speed": { "text": "Je descends à {transit} ft avant {gate}, je garde {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL, et la tour a le temps de répondre. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
-        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
+        "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
       "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice." },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",
@@ -1669,9 +1669,9 @@
       "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "keep-speed": { "text": "Je continue vers {gate} à {transit} ft et {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. La tour a le temps de répondre avant la limite de la zone. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "keep-speed": { "text": "Je descends à {transit} ft avant {gate}, je garde {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL, et la tour a le temps de répondre. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
-        "high": { "text": "Je monte, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Gardez votre altitude." }
+        "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
       "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : entrée par les points de la CTR, à 1 500 ft MSL au plus", "match": "adapted", "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice." },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : appelez-la avant d'arriver, dites où vous êtes et ce que vous voulez faire.",

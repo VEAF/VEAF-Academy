@@ -121,6 +121,8 @@ export interface Scenario {
   initialM: number
   /** To look at the airfield: MSL. */
   overheadFt?: number
+  /** Where an arrival begins, above the control zone. */
+  arrivalFt?: number
   chart?: ApproachChart
   /** The pilot arrives and leaves by the reporting points of the chart. */
   points: boolean
@@ -475,7 +477,7 @@ export function buildScenario(
   const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : gate && field.initialNm ? field.initialNm.value * NM_TO_M : INITIAL_M
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
-  const aboveCircuit = (ft: number) => (points ? Math.min(patternAltitudeFt + ft, field.transitMaxFt?.value ?? Infinity) : patternAltitudeFt + ft)
+  const arrivalFt = arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
   const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
@@ -524,7 +526,7 @@ export function buildScenario(
     ...(arrival && {
       overhead: feet(overheadFt!),
       initialNm: (initialM / NM_TO_M).toFixed(1).replace('.0', '').replace('.', ','),
-      cruise: feet(aboveCircuit(arrival.cruiseFt)),
+      cruise: feet(arrivalFt!),
     }),
     ...(chart && { entries: saidOf('entries'), exits: saidOf('exits') }),
     circuitBank: String(plane.circuitBankDeg.value),
@@ -570,6 +572,7 @@ export function buildScenario(
     transitMaxFt: field.transitMaxFt?.value,
     initialM,
     overheadFt,
+    arrivalFt,
     chart,
     points,
     gate,

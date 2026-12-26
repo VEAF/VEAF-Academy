@@ -94,7 +94,7 @@
       "at": "call",
       "mark": "point",
       "gist": "Vous rappelez la tour environ une minute avant le point.",
-      "doing": "Vous ralentissez vers {downwind.speed} kt, puis vous dites le nom du point.",
+      "doing": "Vous descendez à {transit} ft MSL avant la zone, et vous ralentissez vers {downwind.speed} kt. Puis vous dites le nom du point.",
       "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le moment de l'appel est un choix de l'exercice."
@@ -107,7 +107,7 @@
       "message": 2,
       "mark": "point",
       "gist": "La tour vous fait attendre : vous tournez au-dessus du point.",
-      "doing": "Vous répétez, puis vous tournez à vue au-dessus de {gate}, hors de la zone.",
+      "doing": "Vous répétez, puis vous tournez à vue au-dessus de {gate}, à {transit} ft MSL, hors de la zone.",
       "why": "Un autre avion est dans le circuit. La tour vous rappellera quand vous pourrez entrer.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148 et 226."

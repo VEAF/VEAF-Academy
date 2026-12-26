@@ -368,7 +368,7 @@ Décrit par la VEAF le 2026-12-23.
   - La phrase modèle finit par « au revoir » (demande de la VEAF). L'oublier n'est pas une faute, et les autres formes sont justes avec ou sans.
   - « On quitte la zone », seul, reste incomplet : il manque la fréquence.
 - L'exercice s'arrête là, avec le bilan. « Terminer » ramène à l'accueil. « Revenir au terrain » continue le même vol, depuis l'endroit où est l'avion.
-- Le retour commence par une étape sans message : l'avion s'éloigne jusqu'à 10 NM, puis revient en arrivée, avec une nouvelle prise de contact. La limite de la zone est trop près du terrain pour préparer une arrivée. Le bilan final et la barre de temps couvrent tout le vol. Cette étape et ses textes sont à valider.
+- Le retour commence par une étape sans message : l'avion s'éloigne jusqu'à 12 NM en remontant à l'altitude de départ d'une arrivée, puis revient, avec une nouvelle prise de contact. La limite de la zone est trop près du terrain pour préparer une arrivée. Le bilan final et la barre de temps couvrent tout le vol. Cette étape et ses textes sont à valider.
 
 **L'arrivée.**
 
@@ -444,7 +444,7 @@ Verticale terrain, il voit la manche à air, puis annonce comment il entre.
 Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face ou de travers.
 - **La zone de contrôle** vient de la carte DCS de Kobuleti (VAD 01) : un rectangle de 10,5 NM sur 6,5 NM, dans l'axe de la piste. La carte ne donne pas ses coins : ils sont relevés sur le dessin, à environ 200 m près.
 - **Le plafond de la zone** : 2 500 ft MSL, d'après la carte VAC de Kobuleti (DCS). L'avion est sorti dès qu'il passe le plafond ou le trait de la carte, au premier des deux. La VEAF a confirmé que c'est une altitude MSL : la légende des cartes DCS écrit « AGL » quand la limite est une hauteur.
-- **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 10 NM.
+- **Au départ**, l'avion monte à 2 000 ft au plus, la limite « ARR / DEP max. 2000 » de la même carte. Il sort donc de la zone par le côté, en passant le trait : de 93 à 100 secondes après « airborne, je rappelle en sortie de zone ». S'il revient, il s'éloigne d'abord jusqu'à 12 NM, en montant à 4 500 ft MSL.
 - **La limite d'altitude des arrivées et des départs** change avec le terrain.
   À Kobuleti, elle vient de la carte VAC : 2 000 ft MSL.
   À Kutaisi, elle vient de l'AIP, et la tour la donne au départ : 1 500 ft MSL.
@@ -485,7 +485,11 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
     Le train et les volets s'allument quatre secondes quand ils bougent.
   - Le vol ne dépend pas de l'affichage. Si le système demande moins de mouvement, ils avancent pas à pas.
 - **Les noms** ne se couvrent jamais : les plus importants d'abord, les autres selon le zoom.
-- **Distances** : une arrivée commence à 10 NM (décision de la VEAF), et le premier message se passe avant 8 NM. Le pilote a donc 27 à 31 secondes pour parler. La descente vers un break commence plus tard, vers 7 NM. Un retour après un départ fait demi-tour à 10 NM.
+- **L'altitude de départ** : 2 000 ft au-dessus du plafond de la zone, soit 4 500 ft MSL à Kobuleti et 3 500 ft MSL à Kutaisi. La VEAF a demandé une arrivée nettement au-dessus de la zone ; la valeur est un choix de l'app, à valider (`aboveZoneFt`).
+  - L'avion est en palier pendant le premier message, puis descend à 2 500 ft/min au plus. Il entre dans la zone à l'altitude permise : 2 000 ft à Kobuleti, 1 500 ft à Kutaisi (`descendToZone`).
+  - Pour une verticale terrain ou un break direct à Kobuleti, il descend d'abord à 3 000 ft MSL. La suite n'a pas changé.
+  - En temps réel, une ligne le dit pendant la descente, sauf en examen blanc.
+- **Distances** : une arrivée commence à 12 NM, et le premier message se passe avant 8 NM. La VEAF avait choisi 10 NM. Depuis 4 500 ft, il faut environ 75 secondes pour descendre : à 10 NM, l'avion entrait parfois trop haut dans la zone. Cette distance reste à valider. La descente vers un break commence plus tard, vers 7 NM. Un retour après un départ fait demi-tour à 12 NM.
 - **La direction de l'avion**, à la sortie et à l'arrivée : une des huit directions, selon l'endroit où est l'avion quand le message part (`direction.ts`).
   - C'est le relèvement magnétique de l'avion, vu du milieu de la piste.
   - Chaque direction couvre 45°. Près d'une limite, à 10° ou moins, les deux directions sont justes : « nord-est » et « est » en sortant dans l'axe de la 07, « ouest » et « sud-ouest » en 25. Ces 10° sont un choix de l'app, à valider.

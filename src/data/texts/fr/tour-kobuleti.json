@@ -10,7 +10,7 @@
   "steps": {
     "arrival": {
       "title": "Première annonce",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": {
@@ -112,7 +112,7 @@
             {
               "role": "Altitude",
               "block": "situation",
-              "text": "{transit} pieds"
+              "text": "{cruise} pieds"
             },
             {
               "role": "Intention",
@@ -137,11 +137,11 @@
           },
           "wrong": [
             {
-              "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {transit} pieds, je rappelle en début de vent arrière.",
+              "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {cruise} pieds, je rappelle en début de vent arrière.",
               "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation."
             },
             {
-              "text": "{callsign}, un {type} {from}, {transit} pieds, j'entre dans la zone.",
+              "text": "{callsign}, un {type} {from}, {cruise} pieds, j'entre dans la zone.",
               "why": "La tour ne vous a pas encore autorisé à entrer."
             }
           ],
@@ -254,7 +254,7 @@
     },
     "lead-arrival": {
       "title": "Première annonce de la patrouille",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {transit} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. La zone est encore loin devant vous.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": { "text": "J'annonce mon arrivée en auto-information, et j'écoute si un contrôleur répond.", "explain": "Exact. Sans réponse, vous continueriez en auto-information. Si un contrôleur répond, c'est lui qui donne les autorisations." },
@@ -295,13 +295,13 @@
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
-            { "role": "Altitude", "block": "situation", "text": "{transit} pieds" },
+            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
             { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
-            { "text": "{callsign}, {planes} {from}, à {minutes} de vos installations, {transit} pieds, on rappelle en début de vent arrière.", "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation." },
-            { "text": "{callsign}, {planes} {from}, {transit} pieds, on entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
+            { "text": "{callsign}, {planes} {from}, à {minutes} de vos installations, {cruise} pieds, on rappelle en début de vent arrière.", "why": "Un contrôleur vous a répondu : l'auto-information est finie. Dites ce que vous voulez, et attendez son autorisation." },
+            { "text": "{callsign}, {planes} {from}, {cruise} pieds, on entre dans la zone.", "why": "La tour ne vous a pas encore autorisé à entrer." }
           ],
           "traps": [
             { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },

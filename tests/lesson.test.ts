@@ -340,7 +340,8 @@ describe('each pause is where its text says', () => {
   })
   it('on the way from above the airfield', () => {
     const { at } = cardsBy('arrivee-circuit-a10')
-    for (const title of ["S'annoncer de loin", 'Verticale terrain', 'Virage large', 'Regarder avant de descendre', 'Descendre']) near(at(title).altitudeFt, 3000, 5)
+    near(at("S'annoncer de loin").altitudeFt, 4500, 5)
+    for (const title of ['Verticale terrain', 'Virage large', 'Regarder avant de descendre', 'Descendre']) near(at(title).altitudeFt, 3000, 5)
     expect(at("S'annoncer de loin").out).toBeGreaterThan(9)
     near(at('Verticale terrain').out, 1.35, 0.05)
     near(at('Virage large').out, 0, 0.15)
@@ -495,7 +496,8 @@ describe('a lesson in the flight of the pilot', () => {
         expect(Math.abs(at[title].altitudeFt - ft), title).toBeLessThan(title === 'Début de vent arrière' ? 20 : 10)
         expect(Math.abs(at[title].speedKt - kt), title).toBeLessThan(3)
       }
-      for (const title of ["S'annoncer de loin", 'Verticale terrain', 'Annoncer la patrouille', 'Descendre vers la zone']) is(title, 3000, 250)
+      for (const title of ["S'annoncer de loin", 'Annoncer la patrouille']) is(title, 4500, 250)
+      for (const title of ['Verticale terrain', 'Descendre vers la zone']) is(title, 3000, 250)
       for (const title of ['Virage large', 'Regarder avant de descendre', 'Descendre']) is(title, 3000, 220)
       for (const title of ['Vent arrière', 'Début de vent arrière', 'Fin de vent arrière']) is(title, s.patternAltitudeFt, 220)
       for (const title of ['Virer en base', 'Base', 'Dernier virage']) is(title, s.patternAltitudeFt, 180)

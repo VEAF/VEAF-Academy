@@ -100,7 +100,7 @@
       "at": "call",
       "mark": "point",
       "gist": "Vous rappelez la tour environ une minute avant le point.",
-      "doing": "Vous gardez {arrival.speed} kt, et vous dites le nom du point. La tour vous donne la piste et le côté du break, et vous les répétez.",
+      "doing": "Vous descendez à {transit} ft MSL avant la zone, vous gardez {arrival.speed} kt, et vous dites le nom du point. La tour vous donne la piste et le côté du break, et vous les répétez.",
       "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, la patrouille attend devant.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF. Le moment de l'appel est un choix de l'exercice."

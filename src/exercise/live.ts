@@ -6,6 +6,7 @@
  */
 import { blocks, type Block, type Call, type EventName, type ExerciseStep, type Later, type PilotLine, type RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
+import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
@@ -358,6 +359,13 @@ export function toldToWait(s: Scenario, session: LiveSession): { sinceT: number;
   const told = lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === place - 1 && !leftOut(session, x))
   const sinceT = session.log.find((x) => x.who === 'tower' && x.line === told)?.t
   return sinceT === undefined ? undefined : { sinceT, over: place < stepIndex || (place === stepIndex && answered(session, stepIndex, lines)) }
+}
+
+/** On its way down from above the control zone, to the highest altitude of the arrivals: the pilot has nothing to decide. */
+export function descendsToZone({ transitMaxFt, zone }: Scenario, { phase, flight, orders: { vertical } }: LiveSession): boolean {
+  if (phase !== 'flying' || !zone || transitMaxFt === undefined || vertical.mode !== 'altitude' || flight.altitudeFt <= transitMaxFt + 50) return false
+  const { ft, later } = vertical
+  return (later && flight.t >= later.t ? later.ft : ft) === transitMaxFt && !isInside(zone.corners, flight)
 }
 
 /** Why the aircraft stays out of the zone. `tower`: since when it has been told to. `clearance`: nobody has let it in yet. */

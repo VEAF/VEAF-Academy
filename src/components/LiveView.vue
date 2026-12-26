@@ -468,6 +468,8 @@ const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
 const ahead = computed(() => aircraftInCircuit(s, view.value))
+/** It comes down before the zone on its own: the screen says why. */
+const descends = computed(() => !props.exam && engine.descendsToZone(s, view.value))
 /** Why the aircraft turns out of the zone. */
 const outside = computed(() => (props.exam ? undefined : engine.whyOutside(s, view.value)?.why))
 /** Why the flight goes around instead of its break. */
@@ -567,6 +569,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <!-- On a computer, on the line of the question: the sentences need the room. -->
             <p v-if="hasFlightRadio" role="status" class="mt-1 text-sm xl:hidden" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
           </fieldset>
+          <p v-if="descends" class="mb-3 border-l-4 border-ink px-3 py-2">{{ s.interpolate(ui.descends) }}</p>
           <p v-if="outside" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ ui.outside[outside] }}</p>
           <p v-if="around" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ around }}</p>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>

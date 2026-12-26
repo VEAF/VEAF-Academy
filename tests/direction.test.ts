@@ -129,7 +129,7 @@ describe('the end of a flight out of the zone', () => {
     expect(back.flight).toEqual(end.flight)
     record(back)
     const landed = flyTo(s, over, { downwind: 'stop', 'descend-downwind': 'stop', final: 'stop' }, back, record)
-    expect(stepOf(s, landed)).toBe('taxi-back')
+    expect(stepOf(s, landed)).toBe('parked')
     const all = results(s, landed)
     expect(all.every((r) => r.outcome === 'right')).toBe(true)
     expect(all.length).toBeGreaterThan(results(s, end).length + 5)
@@ -153,7 +153,7 @@ describe('the end of a flight out of the zone', () => {
     expect(Object.values(end.said).at(-1)).toMatch(/je quitte la zone par l'ouest|par le sud-ouest/)
     const back = steps.comeBack(s, end)
     expect(back).toMatchObject({ phase: 'decision', flight: end.flight })
-    expect(stepOf(s, flyOn(s, back))).toBe('taxi-back')
+    expect(stepOf(s, flyOn(s, back))).toBe('parked')
   })
 })
 

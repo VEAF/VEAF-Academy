@@ -249,6 +249,7 @@ La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VE
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
 | Hors de la piste | « piste dégagée » | VEAF |
 | Avant de rouler | « je roule pour le parking » | VEAF |
+| Arrêté au parking | « au parking, je coupe, je quitte la fréquence, au revoir » | VEAF, sans document publié |
 
 ### L'auto-information en A-10 : comment c'est fait
 
@@ -305,6 +306,8 @@ Ils restent à valider.
 | Break, dernier virage | 5 secondes avant |
 | Piste dégagée | bord de la piste passé, jamais avant |
 | Retour au parking | bord de la piste passé |
+| Circuit blanc | le break n'est plus possible, et pendant 45 secondes |
+| Au parking | toute la patrouille est arrêtée, et pendant 45 secondes |
 
 - **On annonce une branche une fois établi, pas en virage** (règle de la VEAF). La fenêtre s'ouvre quand il reste 10° à tourner : cette tolérance est à valider. Avant, l'app répond : « Vous virez encore. Annoncez-vous une fois en base. » Les autres avions et les ailiers font pareil.
 - **La branche est prise dès le virage**, même si l'annonce vient après. La piste aussi, dès le virage en base.
@@ -1024,8 +1027,16 @@ La règle reste la même : un seul avion dans chaque phase du circuit, et jamais
 **Le circuit blanc.**
 C'est un tour sans break, qui laisse à la place le temps de se libérer.
 L'avion passe la piste sans virer au break, fait le vent traversier, puis tout le vent arrière sur le tracé affiché. Il continue au-delà de la base, revient à l'initial et l'annonce de nouveau.
-Le pilote dit : « Kobuleti, Archer, circuit blanc, je rappelle à l'initial 07. »
-La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3rd-wing.net/public/Bureau_4thMEG/Procedures_communes/procedure_circuit_aerodrome_et_arrivee.pdf), § 3.5.1, et la VEAF l'a validée. La phrase est adaptée à l'auto-information.
+Sans contrôleur, le pilote doit l'annoncer sur la fréquence du terrain : « Kobuleti, Archer, circuit blanc, piste 07, 1 500 ft. »
+La phrase est donnée par la VEAF, sans document publié.
+
+- **L'altitude est facultative**, mais si le pilote la dit, c'est celle de l'initial. La manœuvre, la piste et l'altitude se disent dans n'importe quel ordre.
+- **« Je rappelle à l'initial 07 »** en plus est juste aussi, sans remarque. Au retour, le pilote annonce l'initial de nouveau.
+- **Il a 45 secondes** à partir du moment où le break n'est plus possible, soit à peu près jusqu'au virage en vent arrière. Cette durée est à valider. Avec 20 secondes, un pilote surpris ne trouvait déjà plus que les étiquettes de l'initial.
+- **L'autre avion ne dit pas encore qu'il ne peut pas céder** : la VEAF n'a pas choisi la phrase.
+- **Annoncer un circuit blanc quand la place est libre** n'est pas prévu : le vol suit l'étape, pas ce message.
+
+La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3rd-wing.net/public/Bureau_4thMEG/Procedures_communes/procedure_circuit_aerodrome_et_arrivee.pdf), § 3.5.1, et la VEAF l'a validée.
 
 - **L'altitude** est celle de l'initial, tenue tout du long : 1 500 ft MSL sur les deux terrains. C'est 500 ft au-dessus du circuit à Kobuleti, et 350 ft à Kutaisi, où la carte limite les arrivées à 1 500 ft MSL et où le circuit est à 1 150 ft. La vitesse reste celle de l'arrivée, et la patrouille reste groupée.
 - **Les sources** sont deux documents de simulation de la 3rd Wing, pas des textes officiels. Le premier décrit un retour de l'initial à l'initial par un « circuit large », sans changer d'altitude. Le second, [JTS, contenu théorique 0.94](https://server.3rd-wing.net/public/Photun/JTS%20-%20contenu%20theorique%200.94.pdf), lignes 511 à 515, dit que la patrouille ne se sépare pas et revient groupée.
@@ -1037,7 +1048,10 @@ La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3
 
 **Une patrouille ne prolonge pas l'axe.** Au seuil, le leader vire si la place est libre. Sinon, toute la patrouille fait un circuit blanc.
 
-- **Les autres la laissent passer** à partir de 60 secondes avant l'initial, jusqu'à « piste dégagée » : ils l'ont entendue arriver. Un avion qui n'est pas encore en base attend avec des 360, et il les annonce. Celui qui est en base ou en finale se pose d'abord.
+- **Les autres la laissent passer** à partir de 60 secondes avant l'initial, jusqu'à ce que son dernier avion ait quitté le vent arrière. Ensuite, elle est un avion comme un autre.
+- **Un 360 a toujours une raison.** Avant le break, l'autre avion calcule où il sera quand le leader arrivera en vent arrière, puis à son dernier virage. S'il n'est plus sur le chemin, il continue. Celui qui est en base ou en finale se pose d'abord.
+- **Après le break**, il attend si la branche où il entre est prise. Pour virer en base, il regarde aussi si la piste sera libre à son arrivée en finale. Pour virer en vent arrière, l'état de la piste ne compte pas.
+- **Après un 360**, son virage est parfois encore loin. Il juge la place au moment où il y sera, pas à la fin du 360.
 - **Un avion déjà en vent arrière** n'attend pas son prochain virage. S'il doit gêner le break, il annonce son 360 et le fait aussitôt, avant le break (`inTheWay`, dans `spacing.ts`).
 - **Celui qui fait un 360 a cédé la place** : le break est libre.
 - Avant, un avion entré en vent arrière juste avant l'initial ne cédait qu'à la base, après le break. La patrouille faisait alors un circuit blanc que personne ne lui avait annoncé.
@@ -1064,6 +1078,18 @@ Avec une patrouille de deux ou quatre, et un break, aucun circuit blanc :
 - 4 320 arrivées où l'initial et le break sont dits 0, 4 ou 8 secondes plus tard, avec ou sans un premier message refusé.
 
 L'autre avion reste à 980 m au moins, à moins de 400 ft de hauteur d'écart.
+
+Pour les 360 des autres, l'app a volé 756 vols en A-10C avec un A-10C dans le circuit, avant et après le changement de règle.
+Un 360 est utile si, sans lui, deux avions sont dans la même branche, ou si un avion est en finale avec la piste occupée.
+
+| | 360 annoncés | Utiles | Sans utilité |
+|---|---|---|---|
+| Priorité jusqu'à « piste dégagée » | 1 487 | 901 | 586 |
+| Priorité jusqu'à la fin du vent arrière | 827 | 818 | 9 |
+
+Le même essai avec six autres couples d'avions donne moins de 5 % de 360 sans utilité.
+Ceux qui restent sont à quelques secondes près : l'autre avion ne sait pas à quelle seconde le leader fera son break.
+Sur les 2 016 arrivées en patrouille pour un break, avec les sept couples, aucun break n'est refusé, et l'autre avion reste à 985 m au moins.
 
 ### Les ailiers et le break
 
@@ -1119,7 +1145,7 @@ Seul et sans break, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 
 | On parle de | Indicatif | Messages |
 |---|---|---|
-| la patrouille | « Archer » | premier appel, points, verticale terrain, initial, circuit blanc, « piste dégagée », roulage ; à deux sans break, vent arrière, base et finale |
+| la patrouille | « Archer » | premier appel, points, verticale terrain, initial, circuit blanc, « piste dégagée », roulage, « au parking » ; à deux sans break, vent arrière, base et finale |
 | l'avion de tête | « Archer leader » | « break », « dernier virage et finale » après un break |
 | un ailier | « Archer 2 » à « Archer 4 » | les mêmes que l'avion de tête |
 
@@ -1144,11 +1170,14 @@ Les autres disent aussi « Archer » : « numéro 2 derrière Archer ». Mettre 
 | Au dernier virage | chacun | « Kobuleti, Archer 3, dernier virage et finale, piste 07, complet. » |
 | Hors de la piste | chacun, sur la fréquence de la patrouille | « Leader, sorti. », puis « 2, sorti. », « 3, sorti. » et « 4, sorti. » |
 | Après le « sorti » du dernier | le leader | « Kobuleti, Archer, piste dégagée. » |
+| Quand tout le monde est arrêté au parking | le leader | « Kobuleti, Archer, au parking, on coupe, on quitte la fréquence, au revoir. » |
 
 - **« Piste dégagée, je roule pour le parking »** en un seul message est juste aussi, seul ou en patrouille (« on roule »). L'app ne redemande pas le roulage ensuite.
+- **Le vol finit au parking**, seul ou en patrouille (demande de la VEAF). Un seul message suffit, une fois tout le monde arrêté. « Au parking » et « je quitte la fréquence » sont obligatoires. « Je coupe » et « au revoir » sont facultatifs.
+- **« Pour couper et quitter »** y est une erreur expliquée, comme « demande roulage » : c'est une demande à la tour, et ici personne ne répond.
 - **« Sorti »** passe sur la fréquence de la patrouille, avec ou sans contrôleur. C'est une décision de la VEAF : son document radio donne la phrase avec l'indicatif.
 - **Le silence** : annoncer le vent arrière ou la base après un break est une erreur expliquée.
-- **« Piste dégagée »** rend la piste aux autres. Le dire avant que le dernier ailier soit sorti est une erreur expliquée. Jusque-là, la piste appartient à la patrouille.
+- **« Piste dégagée »** rend la piste aux autres. Le dire avant que le dernier ailier soit sorti est une erreur expliquée. Un avion au point d'attente l'attend pour entrer sur la piste.
 - **Seul**, le pilote suit la même séquence. Il dit « piste dégagée » dès qu'il est sorti, sans « sorti » avant : à valider.
 - **Un autre avion dans le circuit** n'empêche pas le break : voir « Le break avec du trafic ».
 - **Une entrée directe** en finale ou en base, avec des ailiers, est une erreur expliquée : elle amènerait tous les avions ensemble sur la piste.

@@ -80,7 +80,7 @@ function flySteps(s: Scenario, plan: Plan, visit?: (x: Session) => void): Sessio
 
 const TO_THE_RUNWAY = ['contact', 'taxi', 'line-up', 'take-off', 'airborne']
 const AWAY = ['leave', 'zone-exit', 'come-back', 'arrival']
-const LANDING = ['short-final', 'roll-out', 'taxi-back']
+const LANDING = ['short-final', 'roll-out', 'taxi-back', 'parked']
 const WAYS: Record<string, string[]> = {
   downwind: ['join-downwind', 'enter-downwind', 'descend-downwind', 'abeam', 'base', 'final'],
   base: ['join-base', 'final'],
@@ -646,7 +646,7 @@ describe('the fast time', () => {
     const slow = events(STEP_S)
     expect(slow.some((x) => x.includes('late'))).toBe(true)
     // Even a pilot who never speaks gets into the circuit, and lands.
-    expect(slow.at(-1)).toContain('taxi-back')
+    expect(slow.at(-1)).toContain('parked')
     expect(slow.some((x) => x.includes('Ninja'))).toBe(true)
     // An ordinary screen, then the longest frame the interface allows.
     for (const rate of FAST_SPEEDS) for (const frame of [1 / 60, 0.25]) expect(events(rate * frame).join('\n') === slow.join('\n'), `x${rate}`).toBe(true)

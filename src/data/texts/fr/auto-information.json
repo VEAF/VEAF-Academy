@@ -38,6 +38,7 @@
       "je reste": "on reste",
       "je remets": "on remet",
       "je quitte": "on quitte",
+      "je coupe": "on coupe",
       "j'ai visuel": "on a visuel",
       "je maintiens": "on maintient"
     },
@@ -1342,26 +1343,30 @@
       "radio": [
         {
           "who": "pilot",
-          "cue": "Votre break n'est pas possible. Annoncez que vous passez, et où vous rappelez.",
+          "cue": "Votre break n'est pas possible. Dites aux autres que vous passez au-dessus du circuit.",
           "when": "Ce message se passe dès que le break n'est plus possible : au seuil en patrouille, plus loin dans l'axe pour un avion seul.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Manœuvre", "block": "intentions", "text": "circuit blanc" },
-            { "role": "Intention", "block": "intentions", "text": "je rappelle à l'initial {runway}" }
+            { "role": "Manœuvre", "block": "situation", "text": "circuit blanc" },
+            { "role": "Piste", "block": "situation", "text": "piste {runway}" },
+            { "role": "Altitude", "block": "situation", "text": "{initial} ft", "spare": true }
           ],
           "wrong": [
             { "text": "{callsign}, break.", "why": "Un autre avion a la place. Passez la piste sans virer au break : c'est un circuit blanc." },
             { "text": "{station}, {callsign}, remise de gaz.", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
-            { "text": "{station}, {callsign}, circuit blanc.", "why": "Il manque où vous rappelez : les autres ne savent pas que vous revenez à l'initial." },
-            { "text": "{station}, {callsign}, circuit blanc, je rappelle à l'initial {otherRunway}.", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
+            { "text": "{station}, {callsign}, circuit blanc, piste {runway}, {pattern} ft.", "why": "C'est l'altitude du circuit, où volent les autres. Vous restez à celle de l'initial : {initial} ft." },
+            { "text": "{station}, {callsign}, circuit blanc, piste {otherRunway}, {initial} ft.", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
           ],
           "traps": [
             { "text": "break", "why": "Un autre avion a la place. Passez la piste sans virer au break : c'est un circuit blanc." },
             { "text": "remise de gaz", "why": "Vous n'êtes pas en finale : vous passez au-dessus du circuit, à {initial} ft. Dites « circuit blanc »." },
-            { "text": "je rappelle à l'initial {otherRunway}", "why": "La piste en service est la {runway}. Vous revenez dans le même sens." }
+            { "text": "{pattern} ft", "why": "C'est l'altitude du circuit, où volent les autres. Vous restez à celle de l'initial : {initial} ft." }
           ],
-          "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : « Mamba A, reçu, on rappelle initial 04 »", "match": "adapted", "note": "Phrase adaptée à l'auto-information : le terrain, l'indicatif, la manœuvre, puis où le pilote rappelle." }
+          "extra": [
+            { "text": "je rappelle à l'initial {runway}", "block": "intentions" }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la manœuvre, la piste, et l'altitude si on veut. Le pilote annonce ensuite l'initial de nouveau." }
         }
       ]
     },
@@ -2069,6 +2074,45 @@
       },
       "ref": { "source": "dgac-is-2022-02", "where": "Annexe 1, § 8.2 a) : à l'arrivée, sur l'aire de trafic", "match": "adapted" },
       "silence": "Vous avez annoncé votre roulage avec « piste dégagée ». Il n'y a rien à redire."
+    },
+    "parked": {
+      "title": "Au parking",
+      "situation": "Vous êtes arrêté au parking, moteurs en marche. Aucun contrôleur n'est sur la fréquence.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "tell": { "text": "J'annonce que je coupe et que je quitte la fréquence.", "explain": "Exact. Les autres savent que vous ne bougez plus, et que vous ne les entendez plus." },
+        "silent": { "text": "Je coupe les moteurs sans rien dire.", "explain": "Les autres vous croient encore sur la fréquence. Annoncez que vous la quittez." },
+        "wait": { "text": "J'attends qu'on m'autorise à couper.", "explain": "Personne ne vous répondra : il n'y a pas de contrôleur. Annoncez ce que vous faites." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : sans contrôleur aussi, on annonce son arrivée au parking, puis qu'on coupe et qu'on quitte la fréquence." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes arrêté au parking. Dites-le aux autres, avant de quitter la fréquence.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant. En patrouille, attendez que tout le monde y soit.",
+          "elements": [
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Position", "block": "situation", "text": "au parking" },
+            { "role": "Moteurs", "block": "intentions", "text": "je coupe", "spare": true },
+            { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" },
+            { "role": "Politesse", "text": "au revoir", "anywhere": true }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, au parking, pour couper et quitter.", "why": "C'est une demande à la tour. Ici, aucun contrôleur ne vous répondra : dites ce que vous faites." },
+            { "text": "{station}, {callsign}, au parking.", "why": "Il manque que vous quittez la fréquence : les autres croient que vous les entendez encore." },
+            { "text": "{station}, au parking, je coupe, je quitte la fréquence, au revoir.", "why": "Il manque votre indicatif : on ne sait pas qui quitte la fréquence." }
+          ],
+          "traps": [
+            { "text": "pour couper et quitter", "why": "C'est une demande à la tour. Ici, aucun contrôleur ne vous répondra : dites ce que vous faites." },
+            { "text": "je roule pour le parking", "why": "Vous y êtes déjà, à l'arrêt." }
+          ],
+          "extra": [
+            { "text": "piste dégagée", "block": "situation" }
+          ],
+          "ref": { "toValidate": "Message donné par la VEAF, sans document publié. « Je coupe » et « au revoir » sont facultatifs : choix de l'app. En patrouille, le leader le dit une fois, quand tout le monde est arrêté." }
+        }
+      ]
     },
     "lead-run-up": {
       "title": "Patrouille alignée",

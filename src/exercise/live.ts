@@ -463,10 +463,13 @@ function atTheEnd(s: Scenario, session: LiveSession): boolean {
 export const nothingLeft = (s: Scenario, session: LiveSession): boolean =>
   session.phase === 'flying' && (!session.onAir || isOthers(session.onAir)) && session.lineIndex >= wholeScript(s, session).length
 
-/** Back to the parking with a tower, until it is time to call it: a long taxi, where nothing happens. */
+/** Back to the parking, until it is time for the last message: a long taxi, where nothing happens. */
 export function taxiesHome(s: Scenario, session: LiveSession): boolean {
   const step = stepAt(s, session.route, session.stepIndex)
-  return step.radioAt === 'flightParked' && session.ordered && session.phase === 'flying' && !session.onAir && session.openSinceT === undefined && !happened(s, session, 'flightParked')
+  // Without a controller, the last message is a step of its own.
+  const next = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
+  const thenCalls = next !== undefined && s.exercise.steps[next]!.decideAt === 'flightParked' && (wholeScript(s, session)[session.lineIndex]?.stepIndex ?? 0) > session.stepIndex
+  return (step.radioAt === 'flightParked' || thenCalls) && session.ordered && session.phase === 'flying' && !session.onAir && session.openSinceT === undefined && !happened(s, session, 'flightParked')
 }
 
 /** The exercise ended out of the zone, and the pilot flies back to the airfield. */

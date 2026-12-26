@@ -96,9 +96,9 @@
       "gist": "Au-dessus du seuil, vous virez serré.",
       "doing": "Au-dessus du seuil, vous virez serré à {side}, en palier, et vous réduisez les gaz.",
       "why": "À partir d'ici, chacun parle pour lui. « {self} » désigne votre avion seul.",
-      "note": "Place occupée ? Annoncez « circuit blanc » : un tour sans break, à {initial} ft MSL, au-dessus du circuit. La patrouille groupée suit le vent traversier, tout le vent arrière, puis revient à l'initial.",
+      "note": "Place occupée ? Annoncez « {station}, {callsign}, circuit blanc, piste {runway}, {initial} ft » : un tour sans break, au-dessus du circuit. L'altitude est facultative. La patrouille groupée suit le vent traversier, tout le vent arrière, puis revient à l'initial.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF. « Circuit blanc » : deux documents de simulation de la 3rd Wing pour la manœuvre, décision de la VEAF pour le trajet."
+        "toValidate": "Texte à relire par la VEAF. AFMAN 11-2A-10C, volume 3, § 3.23.4. Phrase et indicatif donnés par la VEAF. « Circuit blanc » : deux documents de simulation de la 3rd Wing pour la manœuvre, la VEAF pour la phrase et le trajet."
       }
     },
     {
@@ -197,6 +197,19 @@
       "note": "Si vous l'avez déjà annoncé avec « piste dégagée », ne le répétez pas.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Roulage ensemble : demande de la VEAF. Roulage dans le même message : usage donné par la VEAF."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "parked",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Tout le monde est arrêté, et vous dites que vous quittez la fréquence.",
+      "doing": "Vous attendez que toute la patrouille soit arrêtée. Puis vous l'annoncez une fois, pour tous.",
+      "why": "Les autres savent ainsi que vous ne bougez plus, et que vous ne les entendez plus.",
+      "note": "Sans contrôleur, vous ne demandez rien. « Pour couper et quitter » est une demande : elle se fait à la tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message donné par la VEAF, sans document publié."
       }
     }
   ]

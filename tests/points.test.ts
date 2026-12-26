@@ -116,7 +116,7 @@ describe('an arrival by the reporting points', () => {
     })
     expect(end.faults).toEqual([])
     expect(ids(s, end).slice(0, 3)).toEqual(['entry-point', 'to-point', 'join-downwind'])
-    expect(ids(s, end).at(-1)).toBe('taxi-back')
+    expect(ids(s, end).at(-1)).toBe('parked')
     expect(results(s, end).every((x) => x.outcome === 'right')).toBe(true)
     expect(closest(end, at(s, point))).toBeLessThan(NM)
     // Into the zone on the side of the point, not somewhere else on the way to it.
@@ -178,7 +178,7 @@ describe('an arrival by the reporting points', () => {
       const plan = { 'entry-point': point, 'to-point': way, overhead: 'downwind' }
       const end = flyLive(s, plan, (x) => expect(warnings(x.flight, s.world.performance), `${runway} ${point} ${way}`).toEqual([]))
       expect(end.faults, `${runway} ${point} ${way}`).toEqual([])
-      expect(ids(s, end).at(-1)).toBe('taxi-back')
+      expect(ids(s, end).at(-1)).toBe('parked')
       expect(ids(s, flySteps(s, plan))).toEqual(ids(s, end))
     }
   })
@@ -258,7 +258,7 @@ describe('an arrival by the reporting points', () => {
       const s = flight(runway, { others: ninja })
       const end = flyLive(s, { 'entry-point': ENTRIES[runway][1]!, 'to-point': 'downwind' })
       expect(end.faults).toEqual([])
-      expect(ids(s, end).at(-1)).toBe('taxi-back')
+      expect(ids(s, end).at(-1)).toBe('parked')
     }
   })
 })
@@ -369,10 +369,10 @@ describe('a departure by the reporting points', () => {
       const back = flyLive(s, plan, undefined, comeBack(s, end))
       expect(back.faults).toEqual([])
       expect(ids(s, back)).toContain('entry-point')
-      expect(ids(s, back).at(-1)).toBe('taxi-back')
+      expect(ids(s, back).at(-1)).toBe('parked')
       const out = flySteps(s, plan)
       expect(ids(s, out)).toEqual(ids(s, end))
-      expect(ids(s, flySteps(s, plan, steps.comeBack(s, out))).at(-1)).toBe('taxi-back')
+      expect(ids(s, flySteps(s, plan, steps.comeBack(s, out))).at(-1)).toBe('parked')
     }
   })
   it('explains a point where the chart does not go after this take-off', () => {

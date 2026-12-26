@@ -221,7 +221,7 @@ describe('the end of the downwind leg', { timeout: 30_000 }, () => {
     }
     expect(asked).toBe(2)
     expect(x.faults).toEqual([])
-    expect(x.route.map((i) => s.exercise.steps[i]!.id).at(-2)).toBe('roll-out')
+    expect(x.route.map((i) => s.exercise.steps[i]!.id).at(-3)).toBe('roll-out')
   })
 })
 

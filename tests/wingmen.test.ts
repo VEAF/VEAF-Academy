@@ -27,8 +27,8 @@ function flight(runway: string, other: Partial<Flight> = {}, kt = 15, off = 0): 
 const idOf = (s: Scenario, x: { route: readonly number[]; stepIndex: number }) => s.exercise.steps[x.route[x.stepIndex]!]!.id
 const ids = (s: Scenario, x: { route: readonly number[] }) => x.route.map((i) => s.exercise.steps[i]!.id)
 const raw = (s: Scenario, step: string) => s.texts.steps[step]!.radio![0] as PilotLine
-const BREAK = ['join-initial', 'lead-initial', 'break', 'short-downwind', 'last-turn', 'short-turn', 'lead-out', 'runway-clear', 'taxi-back']
-const ALONE = ['join-initial', 'initial', 'break', 'short-downwind', 'last-turn', 'short-turn', 'roll-out', 'taxi-back']
+const BREAK = ['join-initial', 'lead-initial', 'break', 'short-downwind', 'last-turn', 'short-turn', 'lead-out', 'runway-clear', 'taxi-back', 'parked']
+const ALONE = ['join-initial', 'initial', 'break', 'short-downwind', 'last-turn', 'short-turn', 'roll-out', 'taxi-back', 'parked']
 
 /** Flies in real time without a mistake. `way`: how the leader joins the circuit. */
 function flyLive(s: Scenario, way: string, visit?: (x: LiveSession) => void, entry = 'Black Sea'): LiveSession {
@@ -96,6 +96,7 @@ describe('a break', () => {
       ...names.map((x) => `${/\d$/.exec(x)?.[0] ?? 'Leader'}, sorti.`),
       'Kobuleti, Archer, piste dégagée.',
       'Kobuleti, Archer, on roule pour le parking.',
+      'Kobuleti, Archer, au parking, on coupe, on quitte la fréquence, au revoir.',
     ])
     expect(end.log[0]!.text).toMatch(new RegExp(`${wingmen === 1 ? 'deux' : 'quatre'} A-10 .*, on rappelle à l'initial ${runway} pour un break main ${side}\\.$`))
     // Time for each one to speak, on the common frequency. « Sorti » is for the flight only, on its own.
@@ -135,6 +136,7 @@ describe('a break', () => {
         `Kobuleti, Archer, dernier virage et finale, piste ${runway}, complet.`,
         'Kobuleti, Archer, piste dégagée.',
         'Kobuleti, Archer, je roule pour le parking.',
+        'Kobuleti, Archer, au parking, je coupe, je quitte la fréquence, au revoir.',
       ])
     }
   })
@@ -259,7 +261,7 @@ describe('the silence and the runway of a flight', () => {
     expect((s.texts.steps['runway-clear']!.radio![0] as PilotLine).when).toContain('croirait la piste libre')
     // And the leader still has to say it, at the right time.
     const end = flyLive(s, 'break')
-    expect(end.log.at(-2)!.text).toBe('Kobuleti, Archer, piste dégagée.')
+    expect(end.log.at(-3)!.text).toBe('Kobuleti, Archer, piste dégagée.')
   })
   it.each([0, 1, 3] as const)('may say « piste dégagée » and the taxi in one message, and is not asked for it again: %i wingmen', (wingmen) => {
     const s = flight('07', { wingmen })
@@ -271,8 +273,8 @@ describe('the silence and the runway of a flight', () => {
     x = speak(s, x, x.lineIndex, compose(s, lineNow(s, x), both))
     expect(x.log.at(-1)).toMatchObject({ text: `Kobuleti, Archer, piste dégagée, ${taxi}.`, passed: true })
     x = flyLiveOn(s, x)
-    expect(ids(s, x).at(-1)).toBe('taxi-on')
-    expect(x.log.filter((l) => l.text.includes('parking'))).toHaveLength(1)
+    expect(ids(s, x).slice(-2)).toEqual(['taxi-on', 'parked'])
+    expect(x.log.filter((l) => l.text.includes('pour le parking'))).toHaveLength(1)
     expect(x.faults).toEqual([])
     expect(reached(s, x.flight, x.orders, 'parked') && wingDone(x.wing)).toBe(true)
   })
@@ -290,7 +292,7 @@ describe('the silence and the runway of a flight', () => {
       all.forEach((a, i) => {
         const { along, out } = inCircuit(s, a.flight)
         // Nobody leaves the runway before its end.
-        if (a.flight.onGround && Math.abs(out) > 40 && ids(s, { route }).at(-1) !== 'taxi-back') expect(along).toBeGreaterThan(exit - 250)
+        if (a.flight.onGround && Math.abs(out) > 40 && !['taxi-back', 'parked'].includes(ids(s, { route }).at(-1)!)) expect(along).toBeGreaterThan(exit - 250)
         for (const b of all.slice(i + 1)) if (a.flight.onGround && b.flight.onGround) closest = Math.min(closest, Math.hypot(a.flight.x - b.flight.x, a.flight.y - b.flight.y))
       })
       // On the taxiway, in order towards the parking.
@@ -316,7 +318,7 @@ describe('the silence and the runway of a flight', () => {
     let x = flyTo(s, 'runway-clear')
     while (x.phase === 'flying' && x.flight.t < 3000) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
     expect(x.phase).toBe('finished')
-    expect(x.faults.map((f) => f.kind)).toEqual(['late', 'late'])
+    expect(x.faults.map((f) => f.kind)).toEqual(['late', 'late', 'late'])
   })
 })
 
@@ -350,8 +352,9 @@ describe('the ordinary way in, with wingmen', () => {
       `Kobuleti, Archer, finale ${runway}, pour un complet.`,
       // Nobody says « sorti ».
       'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, on roule pour le parking.',
+      'Kobuleti, Archer, au parking, on coupe, on quitte la fréquence, au revoir.',
     ])
-    expect(ids(s, end).slice(-3)).toEqual(['pair-out', 'pair-clear', 'taxi-back'])
+    expect(ids(s, end).slice(-4)).toEqual(['pair-out', 'pair-clear', 'taxi-back', 'parked'])
   })
   /** The leader is off the runway, the wingman is not. */
   const watching = () => {
@@ -375,7 +378,7 @@ describe('the ordinary way in, with wingmen', () => {
     expect(later.wing[0]!.phase).toBe('clear')
     later = piece(s, later, ['Kobuleti', 'Archer', 'piste dégagée', 'on roule pour le parking'])
     expect(later.onAir!.passed).toBe(true)
-    expect(ids(s, flyLiveOn(s, later)).at(-1)).toBe('taxi-on')
+    expect(ids(s, flyLiveOn(s, later)).slice(-2)).toEqual(['taxi-on', 'parked'])
   })
   it('lets the leader say « sorti »: useless, not wrong, and « piste dégagée » is still to say', () => {
     const { s, x } = watching()

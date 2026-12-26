@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import time
+from email import message_from_bytes
 
 import httpx
 import pytest
@@ -236,3 +237,89 @@ def test_a_slow_channel_does_not_hold_the_service(fake, browser, monkeypatch):
             return [x.status_code for x in await asyncio.gather(*sent)]
 
     assert asyncio.run(both()) == [502] * 5
+
+
+FLIGHT = {
+    "format": 1,
+    "id": "2026-12-26-14h03m22-live-k3f9",
+    "version": "1a2b3c4",
+    "date": "2026-12-26T13:03:22.000Z",
+    "mode": "live",
+    "exam": False,
+    "exercise": "tour-kobuleti",
+    "flight": {"start": "parking", "others": [], "wind": {"fromDeg": 70, "kt": 8.5}},
+    "settings": {"voices": True},
+    "entries": [
+        {"do": "fly", "t": 0, "at": 0.1, "n": 96},
+        {"do": "say", "t": 9.6, "at": 12, "line": 0, "message": {"text": "Test. @everyone", "intent": None}},
+    ],
+    "last": {"t": 9.6, "phase": "flying"},
+}
+
+
+def attached(request):
+    """The two parts of the message: what is on screen, and the file."""
+    kind = request.headers["content-type"]
+    whole = message_from_bytes(b"Content-Type: " + kind.encode() + b"\r\n\r\n" + request.content)
+    parts = {x.get_param("name", header="content-disposition"): x for x in whole.get_payload()}
+    assert set(parts) == {"payload_json", "files[0]"}
+    file = parts["files[0]"]
+    return (
+        json.loads(parts["payload_json"].get_payload(decode=True)),
+        file.get_filename(),
+        json.loads(file.get_payload(decode=True)),
+    )
+
+
+def test_a_flight_goes_as_a_file(fake, browser):
+    assert browser().post("/api/feedback", json=REMARK | {"flight": FLIGHT}).status_code == 204
+    said, name, flight = attached(fake.asked[0])
+    assert said["allowed_mentions"] == {"parse": []}
+    assert name == "vol-2026-12-26-14h03m22-live-k3f9.json"
+    # « null » means something there: the pilot announced nothing.
+    assert flight == FLIGHT
+
+
+def test_a_long_flight_goes_too(fake, browser):
+    entries = [{"do": "pause", "t": i, "at": i, "on": True} for i in range(4000)]
+    assert (
+        browser().post("/api/feedback", json=REMARK | {"flight": FLIGHT | {"entries": entries}}).status_code
+        == 204
+    )
+    assert len(attached(fake.asked[0])[2]["entries"]) == 4000
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"browser": "Firefox"},
+        {"id": "../x"},
+        {"version": "<b>"},
+        {"mode": "other"},
+        {"entries": [{"do": "dance"}]},
+        {"entries": [{"do": "fly", "n": 1}] * 5001},
+        {"entries": [{"do": "error", "error": "x" * 1001}]},
+        {"settings": {"a key with spaces": 1}},
+        {"last": {"a": [[[[[[[[[1]]]]]]]]]}},
+    ],
+)
+def test_what_is_not_the_journal_of_a_flight_is_refused(fake, browser, wrong):
+    answer = browser().post("/api/feedback", json=REMARK | {"flight": FLIGHT | wrong})
+    assert (answer.status_code, answer.json()) == (422, {"code": "invalid"})
+    assert not fake.asked
+
+
+def test_a_flight_has_no_invisible_signs(fake, browser):
+    flight = FLIGHT | {"entries": [{"do": "error", "error": "a\x1b[31m\u202eb\ud800"}]}
+    body = json.dumps(REMARK | {"flight": flight})
+    answer = browser().post("/api/feedback", content=body, headers={"Content-Type": "application/json"})
+    assert answer.status_code == 204
+    assert attached(fake.asked[0])[2]["entries"][0]["error"] == "a[31mb"
+
+
+def test_only_a_remark_may_be_that_long(fake, browser):
+    long = "x" * 20_000
+    someone = browser()
+    assert someone.post("/api/login", json={"name": long, "password": long}).status_code == 413
+    assert someone.post("/api/feedback", json=REMARK | {"flight": long}).status_code == 422
+    assert someone.post("/api/feedback", json=REMARK | {"flight": long * 20}).status_code == 413

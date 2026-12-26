@@ -16,6 +16,8 @@ from .service import LOGIN_DAYS, Refused, read_login
 # `__Host-`: the browser only takes this cookie over HTTPS (or on localhost), for this very host.
 COOKIE = "__Host-academy"
 LARGEST_BODY = 16 * 1024
+# With the journal of a flight. `nginx.conf` has the same limit.
+LARGEST_FEEDBACK = 300 * 1024
 # The account that the page shows. Another tab may have logged in to another one since: the cookie is shared.
 SHOWN = "X-Academy-Account"
 # The requests that run at the same time. Each one takes the lock of the database, and needs threads to give
@@ -113,6 +115,7 @@ class Guard:
         if request.headers.get("origin", "").lower() != config().public_url:
             return "forbidden", 403
         length = request.headers.get("content-length", "0")
-        if "transfer-encoding" in request.headers or not length.isdecimal() or int(length) > LARGEST_BODY:
+        largest = LARGEST_FEEDBACK if request.url.path == FEEDBACK_PATH else LARGEST_BODY
+        if "transfer-encoding" in request.headers or not length.isdecimal() or int(length) > largest:
             return "too-large", 413
         return None

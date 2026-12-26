@@ -1,6 +1,7 @@
 /** The remarks of the pilots: what goes with them, and how they are written when the pilot copies them. */
 import { circuitGivesRunway } from './exercise/route'
 import type { Scenario } from './exercise/scenario'
+import type { Journal } from './journal/format'
 import { clock, format, ui } from './ui'
 
 export type Kind = 'idea' | 'problem'
@@ -33,13 +34,15 @@ export interface Feedback {
   text: string
   name: string
   context: Context
+  /** The journal of a flight, when the pilot joins it: see `journal/format.ts`. */
+  flight?: Journal
 }
 /** For the service: the same lines as on screen. */
-export const bodyOf = ({ kind, text, name, context }: Feedback) => ({
-  kind, text: text.trim(), name: name.trim(), context: Object.fromEntries(linesOf(context).map((x) => [x.key, x.value])),
+export const bodyOf = ({ kind, text, name, context, flight }: Feedback) => ({
+  kind, text: text.trim(), name: name.trim(), context: Object.fromEntries(linesOf(context).map((x) => [x.key, x.value])), ...(flight && { flight }),
 })
 /** For who sends it by themselves. */
-export function asText({ kind, text, name, context }: Feedback): string {
+export function asText({ kind, text, name, context, flight }: Feedback): string {
   const lines = [...(name.trim() ? [{ label: ui.feedback.name, value: name.trim() }] : []), ...linesOf(context)]
-  return [format(ui.feedback.copyTitle, { kind: ui.feedback.kinds[kind] }), '', text.trim(), '', ...lines.map((x) => format(ui.feedback.line, x))].join('\n')
+  return [format(ui.feedback.copyTitle, { kind: ui.feedback.kinds[kind] }), '', text.trim(), '', ...lines.map((x) => format(ui.feedback.line, x)), ...(flight ? ['', ui.feedback.flight.copied, JSON.stringify(flight)] : [])].join('\n')
 }

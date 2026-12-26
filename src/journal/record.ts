@@ -9,7 +9,9 @@ import { lastOf, type Entry, type Journal, type Move, type Note, type Place } fr
 type Flown = LiveSession | Session
 
 /** Longest journal, in characters: about ten times an ordinary flight. */
-export const LONGEST = 300_000
+export const LONGEST = 200_000
+/** The service refuses more: see `server/accounts/flight.py`. */
+export const MOST_ENTRIES = 5000
 
 export interface Recorder {
   readonly journal: Journal
@@ -44,7 +46,7 @@ export function startRecorder(head: Omit<Journal, 'entries' | 'last'>, first: Fl
     if (journal.full) return undefined
     const entry: Entry = { t: Math.round(tip.flight.t * 10) / 10, at: Math.round((clock() - began) * 10) / 10, ...what }
     size += JSON.stringify(entry).length + 1
-    if (size > LONGEST) {
+    if (size > LONGEST || entries.length >= MOST_ENTRIES) {
       journal.full = true
       return undefined
     }
@@ -149,6 +151,8 @@ export function opened(recorder: Recorder): () => void {
     for (const list of [open, lessons] as Recorder[][]) if (list.includes(recorder)) list.splice(list.indexOf(recorder), 1)
   }
 }
+/** The journal of the flight on screen. */
+export const onScreen = (): Journal | undefined => open.at(-1)?.journal
 const nameOf = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error)).slice(0, 300)
 /** Only the names of the files and the lines: the rest of an address says where the app is. */
 const whereOf = (error: unknown) =>

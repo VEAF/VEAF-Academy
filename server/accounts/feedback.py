@@ -3,15 +3,17 @@
 https://docs.discord.com/developers/resources/webhook
 """
 
+import json
 import re
 import unicodedata
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import APIRouter, Request
 from pydantic import AfterValidator, BaseModel, StringConstraints
 
 from .config import config
+from .flight import Flight
 from .security import feedback_by_network, feedback_in_all
 from .service import Refused, log
 from .web import FEEDBACK_PATH, count_attempt, network_of
@@ -81,6 +83,7 @@ class Feedback(BaseModel):
     text: Annotated[str, StringConstraints(max_length=LONGEST_TEXT), AfterValidator(_written)]
     name: Annotated[str, StringConstraints(max_length=LONGEST_NAME), AfterValidator(_one_line)] = ""
     context: Context = Context()
+    flight: Flight | None = None
 
 
 def client() -> httpx.Client:
@@ -102,6 +105,18 @@ def message(body: Feedback) -> dict[str, object]:
     }
 
 
+def parts(body: Feedback) -> dict[str, Any]:
+    """The message alone, or with the journal of the flight as a file."""
+    if not body.flight:
+        return {"json": message(body)}
+    # Written again from what was checked: nothing else goes.
+    flight = json.dumps(body.flight.model_dump(exclude_none=True), ensure_ascii=False, allow_nan=False)
+    return {
+        "data": {"payload_json": json.dumps(message(body))},
+        "files": {"files[0]": (f"vol-{body.flight.id}.json", flight.encode(), "application/json")},
+    }
+
+
 @router.post(FEEDBACK_PATH, status_code=204)
 def send_feedback(body: Feedback, request: Request) -> None:
     """Asks for no account, and does not look whether there is one."""
@@ -113,7 +128,7 @@ def send_feedback(body: Feedback, request: Request) -> None:
     try:
         with client() as http:
             # `wait`: Discord answers once the message is in the channel.
-            answer = http.post(webhook.get_secret_value(), params={"wait": "true"}, json=message(body))
+            answer = http.post(webhook.get_secret_value(), params={"wait": "true"}, **parts(body))
         problem = None if answer.is_success else f"answer {answer.status_code}"
     except httpx.HTTPError as error:
         # Never the error itself: its text may hold the address of the webhook, which is a secret.

@@ -2,6 +2,10 @@
 import { computed, nextTick, ref, shallowRef } from 'vue'
 import { Refusal, sendFeedback } from '../account/client'
 import { useAccount } from '../account/useAccount'
+import type { Journal } from '../journal/format'
+import { onScreen } from '../journal/record'
+import { kept, saveNow } from '../journal/store'
+import { isGoingOn, linesOf as toldLines, tell } from '../journal/tell'
 import { asText, bodyOf, linesOf, LONGEST_NAME, LONGEST_TEXT, type Context, type Kind } from '../feedback'
 import { ui } from '../ui'
 
@@ -23,6 +27,24 @@ const canSend = computed(() => offer.value?.feedback === true)
 const offersCopy = computed(() => !canSend.value || state.value === 'failed' || state.value === 'tooMany')
 const ready = computed(() => text.value.trim() !== '' && state.value !== 'sending')
 
+// --- The flight ----------------------------------------------------------------------------------
+/** As it is when the window opens: what the pilot reads is what goes. */
+const flight = shallowRef<Journal>()
+const joined = ref(false)
+/** A flight left a moment ago is most likely the one of the remark. An older one is offered, and not ticked. */
+const JUST_NOW_MS = 5 * 60_000
+function takeFlight() {
+  saveNow()
+  const now = onScreen()
+  const last = now ?? kept()[0]
+  flight.value = last && (JSON.parse(JSON.stringify(last)) as Journal)
+  joined.value = Boolean(now) || Boolean(last && Date.now() - (Date.parse(last.date) + (last.entries.at(-1)?.at ?? 0) * 1000) < JUST_NOW_MS)
+}
+/** Made when the pilot asks for it: the flight is flown again. */
+const reading = ref(false)
+const told = computed(() => (reading.value && flight.value ? tell(flight.value) : undefined))
+const goesOn = computed(() => flight.value !== undefined && isGoingOn(flight.value))
+
 /** Says whether there was something to close. The browser may tell it late: the flight does not wait for that. */
 function close(): boolean {
   if (!dialog.value?.open) return false
@@ -34,6 +56,8 @@ defineExpose({
   open(now: Context) {
     if (dialog.value?.open) return
     context.value = now
+    reading.value = false
+    takeFlight()
     if (state.value !== 'sending') state.value = 'writing'
     copied.value = undefined
     dialog.value?.showModal()
@@ -42,7 +66,7 @@ defineExpose({
   close,
 })
 
-const remark = () => ({ kind: kind.value, text: text.value, name: name.value, context: context.value! })
+const remark = () => ({ kind: kind.value, text: text.value, name: name.value, context: context.value!, ...(joined.value && flight.value && { flight: flight.value }) })
 const closing = ref<HTMLButtonElement>()
 async function send() {
   if (!ready.value || !canSend.value) return
@@ -105,6 +129,24 @@ async function copy() {
             <dd>{{ x.value }}</dd>
           </template>
         </dl>
+      </div>
+      <div v-if="flight" class="rounded-md bg-desk px-3 py-2 text-sm">
+        <label class="flex items-start gap-2 font-bold">
+          <input v-model="joined" type="checkbox" class="mt-0.5 size-4 shrink-0 accent-ink" :disabled="state === 'sending'" />{{ texts.flight.join }}
+        </label>
+        <p class="mt-1">{{ texts.flight.hint }}</p>
+        <details class="mt-1" :open="reading" @toggle="reading = ($event.target as HTMLDetailsElement).open">
+          <summary class="cursor-pointer underline">{{ texts.flight.read }}</summary>
+          <template v-if="told">
+            <p v-for="x in told.about" :key="x">{{ x }}</p>
+            <p v-if="goesOn" class="mt-1 font-bold">{{ texts.flight.secret }}</p>
+            <pre class="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap font-mono text-xs" tabindex="0">{{ toldLines(told).join('\n') }}</pre>
+            <details class="mt-1">
+              <summary class="cursor-pointer underline">{{ goesOn ? texts.flight.fileSecret : texts.flight.file }}</summary>
+              <pre class="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap break-all font-mono text-xs" tabindex="0">{{ JSON.stringify(flight) }}</pre>
+            </details>
+          </template>
+        </details>
       </div>
       <p v-if="state === 'failed' || state === 'tooMany'" role="alert" class="rounded-md bg-bad-pale px-3 py-2 text-bad">{{ texts[state] }}</p>
       <p v-else-if="!canSend" class="text-sm">{{ texts.copyHint }}</p>

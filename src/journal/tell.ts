@@ -1,7 +1,7 @@
 /** A journal in plain words: for the pilot before they send it, and for who reads it. */
 import { lessons } from '../data'
 import { titleOf } from '../components/titles'
-import { laps, stepAt, textsAt } from '../exercise/route'
+import { circuitGivesRunway, laps, stepAt, textsAt } from '../exercise/route'
 import { clock, format, ui } from '../ui'
 import type { Entry, Journal } from './format'
 import { replay, type Replay } from './replay'
@@ -28,24 +28,31 @@ const flownAgain = (journal: Journal): Replay | undefined => {
   }
 }
 
-function aboutOf(journal: Journal, { s }: Replay): string[] {
+function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[] {
   const { flight, callsign } = { flight: s, callsign: s.callsign.short }
   const mode = journal.exam ? ui.feedback.exam : ui.modes[journal.mode]
   const { conditions } = journal
+  /** What the pilot still has to find by themselves. */
+  const secret = !whole && isGoingOn(journal)
+  const noRunway = secret && circuitGivesRunway(s, end)
   return [
     `${mode} : ${(journal.lesson && lessons[journal.lesson]?.title) ?? s.texts.title}`,
     format(texts.plane, { aircraft: s.aircraft.name, callsign, wingmen: ui.flight.wing[String(s.wingmen) as '0' | '1' | '3'] }),
-    format(texts.place, { airfield: s.airfield.name, start: ui.flight.starts[flight.start], runway: s.runway }) + (s.start === 'arrival' ? ` ${ui.flight.directions[s.from]}.` : ''),
-    format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (conditions ? `, QNH ${conditions.qnhHpa}` : '') + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`),
-    ...(s.gate ? [format(texts.gate, { gate: s.gate.name })] : []),
-    ...(s.others.length || s.first || s.slips?.visitor || s.helicopter
+    format(texts.place, { airfield: s.airfield.name, start: ui.flight.starts[flight.start], runway: noRunway ? ui.feedback.unknownRunway : s.runway }) + (s.start === 'arrival' ? ` ${ui.flight.directions[s.from]}.` : ''),
+    ...(noRunway ? [] : [format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (conditions ? `, QNH ${conditions.qnhHpa}` : '') + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`)]),
+    ...(!secret && s.gate ? [format(texts.gate, { gate: s.gate.name })] : []),
+    ...(!secret && (s.others.length || s.first || s.slips?.visitor || s.helicopter)
       ? [format(texts.others, { others: [...s.others.map((x) => x.callsign.short), s.first?.short, s.slips?.visitor?.callsign.short, s.helicopter?.callsign.short].filter(Boolean).join(', ') })]
       : []),
     format(texts.version, { version: journal.version, date: journal.date }),
   ]
 }
 
-export function tell(journal: Journal): Telling {
+/** Is there still something to find, or to fly? A lesson hides nothing. */
+export const isGoingOn = ({ mode, last }: Journal): boolean => mode !== 'lesson' && last.phase !== 'finished' && last.phase !== 'stopped'
+
+/** `whole`: for who reads it. Otherwise, a flight that goes on keeps its secrets: the runway to find, and who comes. */
+export function tell(journal: Journal, whole = false): Telling {
   const again = flownAgain(journal)
   const lines: TellingLine[] = []
   let known = new Set<string>()
@@ -103,7 +110,7 @@ export function tell(journal: Journal): Telling {
     }
   })
   if (journal.full) lines.push({ ...(lines.at(-1) ?? { t: 0, at: 0 }), text: texts.full })
-  return { about: again ? aboutOf(journal, again) : [format(texts.version, { version: journal.version, date: journal.date })], lines, same: again?.same ?? false }
+  return { about: again ? aboutOf(journal, again, whole) : [format(texts.version, { version: journal.version, date: journal.date })], lines, same: again?.same ?? false }
 }
 
 /** One line each: the second of flight, then what happened. */

@@ -255,6 +255,15 @@ Sans lui, ou sans l'adresse ci-dessous, l'app propose de copier la remarque.
 
 7. Rechargez l'app, envoyez une remarque d'essai, et vérifiez qu'elle arrive dans le salon.
 
+Un pilote peut joindre le déroulement de son vol : il arrive en fichier JSON, sous le message.
+Pour le lire en clair, téléchargez-le, puis lancez cette commande dans le dépôt, sur un PC où Node.js est installé :
+
+```powershell
+npm run flight -- "chemin\du\fichier.json"
+```
+
+Prenez de préférence la version de l'app écrite dans le message : une autre version peut refaire un autre vol, et la commande le dit.
+
 Le service limite le nombre de remarques par adresse IP et au total, et n'en garde aucune.
 Si une remarque ne part pas, son journal dit pourquoi, sans montrer l'adresse du webhook.
 

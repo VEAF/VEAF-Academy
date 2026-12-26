@@ -241,6 +241,12 @@
     "needless": "Message à un autre avion"
   },
   "settings": {
+    "flights": {
+      "title": "Vos derniers vols",
+      "hint": "Ce navigateur garde le déroulement de vos 10 derniers vols, pour le joindre à un signalement. Il n'est pas copié dans votre compte.",
+      "forget": "Effacer mes vols",
+      "none": "Aucun vol n'est gardé."
+    },
     "title": "Réglages",
     "saved": "Vos réglages sont enregistrés dans ce navigateur, dès que vous les changez.",
     "savedInAccount": "Vos réglages sont enregistrés dans ce navigateur et dans votre compte, dès que vous les changez.",
@@ -282,7 +288,7 @@
     "text": "Votre message",
     "name": "Pseudo",
     "nameOptional": "Pseudo (facultatif)",
-    "added": "Ces informations partent avec votre message, et rien d'autre :",
+    "added": "Ces informations partent avec votre message :",
     "context": {
       "mode": "Mode",
       "exercise": "Leçon ou exercice",
@@ -305,6 +311,15 @@
     "copyHint": "Copiez votre message, puis transmettez-le à la VEAF.",
     "copied": "Votre message est copié. Vous pouvez le coller où vous voulez.",
     "copyByHand": "Le navigateur refuse la copie. Copiez ce texte vous-même :",
+    "flight": {
+      "join": "Joindre le déroulement de mon vol",
+      "hint": "Il montre ce que vous avez fait, seconde par seconde. Il aide beaucoup à comprendre un problème.",
+      "read": "Lire ce qui part",
+      "secret": "Votre vol n'est pas fini. Le fichier contient aussi la piste, le vent et les autres avions : l'app ne les montre pas ici, pour ne rien vous dévoiler.",
+      "file": "Voir le fichier lui-même",
+      "fileSecret": "Voir le fichier lui-même, même s'il dévoile la suite",
+      "copied": "Déroulement du vol :"
+    },
     "copyTitle": "VEAF-Academy, {kind}",
     "line": "{label} : {value}"
   },
@@ -382,8 +397,9 @@
       "Votre mot de passe, sous une forme qui ne permet pas de le relire. Avec Discord : votre identifiant Discord, et pas de mot de passe.",
       "La date de création du compte et celle de la dernière connexion.",
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
-      "Pas d'adresse mail, pas d'historique de vos vols, pas de publicité ni de mesure d'audience.",
-      "Avec « Suggérer / signaler », votre message part dans un salon Discord de la VEAF, avec les informations montrées avant l'envoi. L'app n'en garde pas de copie.",
+      "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde aucun historique de vos vols.",
+      "Avec ou sans compte, ce navigateur garde le déroulement de vos 10 derniers vols. Il ne part que si vous le joignez à un signalement. Vous pouvez l'effacer dans les réglages.",
+      "Avec « Suggérer / signaler », votre message part dans un salon Discord de la VEAF, avec les informations montrées avant l'envoi, et le déroulement de votre vol si vous le joignez. L'app n'en garde pas de copie.",
       "Votre adresse IP sert à limiter les essais de mot de passe et le nombre de messages envoyés. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",
       "Avec ou sans compte, le serveur web écrit aussi votre adresse IP dans son journal, comme la plupart des sites. Les anciennes lignes s'effacent au fur et à mesure.",
       "Avec Discord, l'app lit vos rôles sur le serveur de la VEAF au moment de la connexion, et ne les garde pas.",

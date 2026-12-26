@@ -936,7 +936,7 @@ Le nom dit à la radio (« un A-10 ») vient de la fiche de l'avion.
 
 Demande de la VEAF du 2026-12-25.
 
-- **L'app est ouverte à tous**, et on peut voler sans compte. Le compte garde seulement les réglages d'un appareil à l'autre. Il n'y a pas d'historique des vols.
+- **L'app est ouverte à tous**, et on peut voler sans compte. Le compte garde seulement les réglages d'un appareil à l'autre. Il ne garde aucun historique des vols : le [journal des vols](#le-journal-des-vols) reste dans le navigateur.
 - **Trois façons d'en créer un** : l'inscription publique, en nombre limité ; Discord, avec une place assurée pour les membres et les cadets ; un lien d'inscription donné par l'administrateur, hors quota.
 
 ### Les comptes facultatifs : comment c'est fait
@@ -964,10 +964,22 @@ Ces choix restent à valider.
 Demande de la VEAF du 2026-12-26 : un bouton pour envoyer des remarques, qui arrivent dans un salon Discord.
 
 - **Partout** : à l'accueil, en leçon, en vol et au bilan. Le vol ou la leçon s'arrête pendant ce temps. Un examen blanc ne s'arrête jamais : le bouton y est caché jusqu'au bilan.
-- **Ce qui part** : l'idée ou le problème, le texte, un pseudo facultatif, et ce que la fenêtre montre avant l'envoi (`src/feedback.ts`) : mode, leçon ou exercice, étape ou écran, avion, terrain, piste, heure du vol, version. Rien d'autre : la demande part sans le cookie ni le numéro du compte.
+- **Ce qui part** : l'idée ou le problème, le texte, un pseudo facultatif, et ce que la fenêtre montre avant l'envoi (`src/feedback.ts`) : mode, leçon ou exercice, étape ou écran, avion, terrain, piste, heure du vol, version. La demande part sans le cookie ni le numéro du compte.
+- **Le déroulement du vol** part aussi si le pilote le veut : voir [Le journal des vols](#le-journal-des-vols). La case est cochée si un vol est à l'écran, ou s'il a fini depuis moins de 5 minutes. Le pilote peut tout lire avant l'envoi. Si le vol n'est pas fini, la fenêtre prévient que le fichier dévoile la piste et les autres avions, et ne les montre pas d'elle-même.
 - **La piste** reste cachée si le pilote doit encore la trouver : la fenêtre dit « pas encore trouvée ».
 - **Sans le service**, ou si l'envoi échoue, le texte reste et le pilote peut le copier.
-- **Dans le service** (`server/accounts/feedback.py`) : un webhook Discord, dont l'adresse ne sort ni dans une réponse ni dans le journal. Discord montre le texte tel qu'il est écrit, sans lien, sans mise en forme et sans notifier personne. Le nombre d'envois est limité par adresse IP et au total. Rien n'est gardé.
+- **Dans le service** (`server/accounts/feedback.py`) : un webhook Discord, dont l'adresse ne sort ni dans une réponse ni dans le journal. Discord montre le texte tel qu'il est écrit, sans lien, sans mise en forme et sans notifier personne. Le nombre d'envois est limité par adresse IP et au total. Rien n'est gardé. Le déroulement du vol arrive en fichier JSON joint au message, après un contrôle de sa forme et de sa taille (`server/accounts/flight.py`).
+
+### Le journal des vols
+
+Demande de la VEAF du 2026-12-26 : garder ce qui se passe dans un vol, pour comprendre un problème signalé.
+
+- **De quoi refaire le vol, pas des positions.** Le moteur donne toujours le même vol avec les mêmes ordres. Le journal garde donc ce qui a été tiré au hasard, puis chaque action du pilote avec sa seconde de vol (`src/journal/format.ts`). `replay.ts` refait le vol. Un test vérifie, dans chaque mode, que le vol refait finit dans le même état.
+- **Le moteur ne change pas.** Les écrans passent par `src/journal/live.ts`, `session.ts`, `lesson.ts` et `history.ts` : les mêmes fonctions que dans `src/exercise`, qui notent en plus ce qu'on leur donne. Une nouvelle fonction du moteur qui change le vol doit y être ajoutée, sinon le vol refait n'est plus le même.
+- **Ce qui s'ajoute** : pauses, fiches ouvertes, regards sur la barre de temps, erreurs signalées, sons non joués, erreurs de l'app, fin ou abandon. Ni adresse IP, ni navigateur, ni compte.
+- **Une autre version de l'app** peut faire un autre vol. Le journal garde sa version et le dernier état connu : l'outil dit si le vol refait finit au même endroit.
+- **Dans le navigateur** : les 10 derniers vols, 1,5 million de caractères au plus. Si le stockage est plein ou bloqué, le vol continue sans journal. Le pilote peut tout effacer dans les réglages.
+- **Pendant les essais sur un PC**, `tools/try_accounts.py` écrit chaque vol dans `trial-flights/`. C'est lui qui donne l'adresse à la page : le vrai service n'a pas cette route, et un test le vérifie.
 
 ### L'erreur d'un autre avion : ce qui est décidé
 

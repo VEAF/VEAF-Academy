@@ -63,6 +63,10 @@ docker compose up -d --wait
 sleep 11 # nginx keeps « no such name » for 10 s.
 expect 'session' "$(status 10 "$site/api/session")" 200
 expect 'feedback without a webhook' "$(post 10 /api/feedback '{"kind": "idea", "text": "test"}')" 404
+# A flight may come with a remark: it goes through, and the service reads it. Nothing else may be that long.
+long=$(printf 'x%.0s' $(seq 1 60000))
+expect 'a long remark' "$(post 10 /api/feedback "{\"flight\": \"$long\"}")" 422
+expect 'a long login' "$(post 10 /api/login "{\"name\": \"$long\"}")" 413
 if docker run --rm --network webproxy curlimages/curl -sS --max-time 5 http://academy-accounts:8000/api/health; then
     echo 'the service must not be on the shared network'; exit 1
 fi

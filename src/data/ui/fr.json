@@ -199,6 +199,7 @@
     "title": "Réglages",
     "saved": "Vos réglages sont enregistrés dans ce navigateur, dès que vous les changez.",
     "savedInAccount": "Vos réglages sont enregistrés dans ce navigateur et dans votre compte, dès que vous les changez.",
+    "notInAccount": "Vos réglages sont enregistrés dans ce navigateur, mais votre compte n'a pas reçu le dernier changement. Pour réessayer, changez un réglage un peu plus tard.",
     "back": "Retour à l'accueil",
     "chart": "Carte VAC",
     "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",

@@ -8,7 +8,7 @@ import AdminView from './AdminView.vue'
 
 const props = defineProps<{ arrival?: Arrival }>()
 const emit = defineEmits<{ close: [] }>()
-const { account, offer, pending, welcome, logOut, deleteAccount } = useAccount()
+const { account, offer, pending, unsaved, welcome, logOut, deleteAccount } = useAccount()
 const texts = ui.account
 
 const heading = ref<HTMLElement>()
@@ -88,7 +88,7 @@ function show(create: boolean) {
 
     <template v-else-if="account && !link">
       <p class="mb-1">{{ format(texts.hello, { name: account.name }) }}</p>
-      <p class="mb-6 text-sm text-ink-soft">{{ texts.kept }}</p>
+      <p class="mb-6 text-sm text-ink-soft">{{ unsaved ? ui.settings.notInAccount : texts.kept }}</p>
       <div class="mb-6 flex flex-wrap gap-3">
         <button v-if="account.admin" type="button" class="btn-second" @click="administration = true">{{ texts.admin }}</button>
         <button type="button" class="btn-second" :disabled="busy" @click="goOut">{{ texts.logOut }}</button>

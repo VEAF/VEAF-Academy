@@ -12,6 +12,8 @@ const pending = ref(true)
 let saved: string | undefined
 /** The settings of the account wait for the end of the flight: those of the device must not replace them. */
 let adopting = false
+/** The last change is not in the account: the service did not take it. */
+const unsaved = ref(false)
 /** One save after the other: an older one must not arrive last. */
 let saves: Promise<void> = Promise.resolve()
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -22,6 +24,7 @@ const forget = () => {
   account.value = undefined
   saved = undefined
   adopting = false
+  unsaved.value = false
   clearTimeout(timer)
   timer = undefined
 }
@@ -34,14 +37,17 @@ function push(): Promise<void> {
 
 async function save() {
   const text = writeSettings(useSettings())
-  if (!account.value || adopting || text === saved) return
+  if (!account.value || adopting) return
+  if (text === saved) return void (unsaved.value = false)
   const before = saved
   saved = text
   try {
     await saveSettings(JSON.parse(text))
+    unsaved.value = false
   } catch (error) {
     // They stay in the browser. The next change tries again.
     if (saved === text) saved = before
+    unsaved.value = true
     if (error instanceof Refusal && error.code === 'logged-out') forget()
   }
 }
@@ -104,7 +110,7 @@ export function startAccount(flying: Ref<boolean>): Promise<void> {
 }
 
 export const useAccount = () => ({
-  offer, account, pending, welcome, connect,
+  offer, account, pending, unsaved, welcome, connect,
   logOut: () => leave(async () => {
     // A change of the last second.
     if (timer) await push()

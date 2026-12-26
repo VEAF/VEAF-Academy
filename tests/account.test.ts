@@ -100,9 +100,11 @@ describe('the account', () => {
   it('tries again at the next change when the service fails, and forgets a pilot who is logged out', async () => {
     service['/api/session'] = session(pilot(ninja))
     service['/api/account/settings'] = () => json({}, 500)
-    const { settings, account } = await open()
+    const { settings, account, unsaved } = await open()
+    expect(unsaved.value).toBe(false)
     settings.beep = false
     await vi.advanceTimersByTimeAsync(5000)
+    expect(unsaved.value).toBe(true)
     settings.radioEffect = false
     await vi.advanceTimersByTimeAsync(5000)
     expect(puts()).toHaveLength(2)
@@ -115,10 +117,12 @@ describe('the account', () => {
   it('tries again at the next change when the very first save fails', async () => {
     service['/api/session'] = session(pilot(null))
     service['/api/account/settings'] = () => json({}, 502)
-    const { settings } = await open()
+    const { settings, unsaved } = await open()
+    expect(unsaved.value).toBe(true)
     service['/api/account/settings'] = () => new Response(null, { status: 204 })
     settings.beep = false
     await vi.advanceTimersByTimeAsync(5000)
+    expect(unsaved.value).toBe(false)
     expect(puts()).toHaveLength(2)
     expect(puts()[1]).toMatchObject({ beep: false })
   })

@@ -824,7 +824,7 @@ Ces choix restent à valider.
 
 - **Un service à part**, dans `server` : FastAPI et SQLite. L'app l'appelle une fois à l'ouverture. Sans réponse valable, elle ne parle pas de compte.
 - **Données gardées** : pseudo, mot de passe haché avec argon2 ou identifiant Discord, réglages, façon d'entrer, date de création, date de dernière connexion. Pas d'adresse mail : un mot de passe oublié se change avec un lien de l'administrateur.
-- **Réglages** : un compte neuf prend ceux de l'appareil. Ensuite, ceux du compte remplacent ceux de l'appareil à l'ouverture, mais jamais pendant un vol. Un changement que le service n'a pas reçu est donc perdu à l'ouverture suivante.
+- **Réglages** : un compte neuf prend ceux de l'appareil. Ensuite, ceux du compte remplacent ceux de l'appareil à l'ouverture, mais jamais pendant un vol. Un changement que le service n'a pas reçu est donc perdu à l'ouverture suivante. L'écran le dit tant que le compte ne l'a pas.
 - **Quota** : chaque requête prend le verrou d'écriture de la base avant sa première lecture. Deux inscriptions simultanées passent l'une après l'autre, et ne voient jamais la même dernière place. Le quota vaut 0 au départ.
 - **Discord** : OAuth2 avec `state` et PKCE, portées `identify` et `guilds.members.read`. Les rôles sont lus à la connexion et ne sont pas gardés. Si Discord ne donne pas les rôles, l'app ne crée pas de compte : un membre prendrait une place publique.
 - **Liens** : le jeton est après « # » dans l'adresse. Aucun serveur ne le voit dans ses journaux, et la base n'en garde que l'empreinte.

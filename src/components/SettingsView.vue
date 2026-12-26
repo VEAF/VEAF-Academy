@@ -9,7 +9,7 @@ import { format, ui } from '../ui'
 
 const emit = defineEmits<{ close: [] }>()
 const settings = useSettings()
-const { account } = useAccount()
+const { account, unsaved } = useAccount()
 const texts = ui.settings
 const heading = ref<HTMLElement>()
 onMounted(() => {
@@ -58,7 +58,7 @@ async function resetKeys() {
 <template>
   <section class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8">
     <h2 ref="heading" tabindex="-1" class="mb-1 text-2xl font-bold">{{ texts.title }}</h2>
-    <p class="mb-6 text-sm text-ink-soft">{{ account ? texts.savedInAccount : texts.saved }}</p>
+    <p class="mb-6 text-sm text-ink-soft">{{ !account ? texts.saved : unsaved ? texts.notInAccount : texts.savedInAccount }}</p>
 
     <section class="mb-7">
       <h3 class="mb-1 font-bold">{{ texts.keys }}</h3>

@@ -682,7 +682,7 @@ const lineSchema = z.discriminatedUnion('who', [
     /** For a leg, called once out of the turn: where, after « une fois ». */
     once: text.optional(),
     elements: z.array(elementSchema).min(1),
-    /** An answer to the tower: the other ways to say it that are good French, without the callsign, which comes last. They have the same words, in another order. Any other order is refused. */
+    /** An answer to the tower is right in any order, the callsign last. These orders, without it, are not written with a comma between two pieces. */
     orders: z.array(text).min(1).optional(),
     /** The same message with other words, as right as the usual ones: only in the list of the sentences. */
     also: z.array(text).min(1).optional(),
@@ -697,7 +697,7 @@ const lineSchema = z.discriminatedUnion('who', [
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
     /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. `block`: right in its part of the call, but the app never says it. */
-    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks) })])).min(1).optional(),
+    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), /** Only at the beginning, or after the callsign that begins. */ z.strictObject({ text, first: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks) })])).min(1).optional(),
     /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */

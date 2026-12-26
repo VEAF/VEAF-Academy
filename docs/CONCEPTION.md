@@ -470,10 +470,10 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Une réponse à la tour a une autre construction** (décision de la VEAF) : ce que je répète, puis qui je suis. On n'y nomme pas la tour.
   - L'indicatif au début, ou le nom de la tour au début ou à la fin, donne une remarque, pas une faute. En examen blanc, l'app ne dit rien.
   - Une fiche de la première leçon montre les deux constructions côte à côte (`builds`).
-- **Un collationnement est juste dans tout ordre qui se dit en bon français** (décision de la VEAF). « Piste 25, on atterrit, Archer. » et « On atterrit piste 25, Archer. » sont justes toutes les deux, sans remarque.
-  - Les ordres acceptés sont écrits dans les données, en phrases (`orders`). L'indicatif vient à la fin, jamais au milieu.
-  - Un autre ordre est refusé : « Tout y est, mais ça ne se dit pas dans cet ordre. »
-  - Un ordre qui change le sens est refusé aussi : « break main gauche, on rappelle initial » annoncerait le break avant l'initial.
+- **Un collationnement est juste dans tout ordre** (décision de la VEAF), l'indicatif à la fin. « Piste 25, on atterrit, Archer. » et « On atterrit piste 25, Archer. » sont justes toutes les deux, sans remarque.
+  - « Break main gauche, on rappelle initial piste 07, Archer. » est donc juste aussi : le pilote répète des instructions, il ne raconte pas un trajet.
+  - L'indicatif au milieu est refusé : « Tout y est, mais ça ne se dit pas dans cet ordre. »
+  - `orders`, dans les données, ne sert plus qu'aux phrases qui s'écrivent sans virgule dans un autre ordre, comme « On atterrit piste 25 ».
 - **Neuf choix au plus** dans une liste, phrases ou étiquettes : les touches vont de 1 à 9. Seul le premier appel d'une arrivée a dix étiquettes, avec la touche 0 : les minutes en ajoutent une. « Bonjour » ou le nom du terrain s'y ajoutent, en dernier, donc parfois sans chiffre. Quand la place manque, un seul piège reste, sur la direction ou sur les minutes. Un test le vérifie pour toutes les pistes, tous les départs, avec ou sans trafic.
 - **Toutes les façons d'arriver** restent dans la liste, à chaque fois (demande de la VEAF) : c'est au pilote de choisir la bonne. Verticale terrain, ce sont les quatre façons encore possibles.
   - Une façon qui ne convient pas ce jour-là est le piège. Si le pilote la choisit, l'app explique pourquoi : du trafic, la piste inconnue, ou le circuit de l'autre côté.
@@ -611,7 +611,7 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
   - Sans appel, il commence environ 10 secondes avant le point, 46 à 48 secondes après le moment prévu pour l'appel : c'est le dernier moment pour tourner sans entrer dans la zone.
   - Si le pilote est en train de dire l'appel qui lui donne l'autorisation, l'avion continue tout droit : la tour répond avant la limite.
   - Dès que la tour l'autorise, l'avion quitte son tour et part vers le vent arrière.
-- **Quand la tour fait attendre**, un autre avion finit son circuit sur la carte. Il ne fait que montrer la raison : il ne parle pas, et rien ne dépend de lui (`holding.ts`).
+- **Quand la tour fait attendre**, un autre avion finit son circuit sur la carte. Il ne fait que montrer la raison : il ne parle pas, et rien ne dépend de lui (`holding.ts`). Il reste visible après l'autorisation, jusqu'à ce qu'il ait dégagé la piste. Mesuré avec les cinq avions, sur 240 arrivées, il n'est jamais à moins de 4,2 km de ceux qui entrent, avec moins de 400 ft d'écart de hauteur.
 - **Le point ou la direction** : « par OQIZO » et « par le nord » sont acceptés. La tour reprend les mots du pilote. Les phrases avec la direction sont à valider.
 - **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
 - **Un contrôleur en service à Kobuleti** : ce terrain n'est pas toujours contrôlé. Le pilote fait sa première annonce en auto-information, et le contrôleur lui répond. Continuer en auto-information est alors une faute expliquée.
@@ -972,11 +972,17 @@ La règle reste la même : un seul avion dans chaque phase du circuit, et jamais
 - **Si la place ne peut pas se libérer avant la limite de la zone de contrôle**, il fait un circuit blanc. Prolonger dans l'axe n'a pas de message.
 
 **Le circuit blanc.**
-L'avion reste à 1 500 ft au-dessus du sol, passe la piste sans virer au break, revient à l'initial et l'annonce de nouveau.
+C'est un tour sans break, qui laisse à la place le temps de se libérer.
+L'avion passe la piste sans virer au break, fait le vent traversier, puis tout le vent arrière sur le tracé affiché. Il continue au-delà de la base, revient à l'initial et l'annonce de nouveau.
 Le pilote dit : « Kobuleti, Archer, circuit blanc, je rappelle à l'initial 07. »
 La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3rd-wing.net/public/Bureau_4thMEG/Procedures_communes/procedure_circuit_aerodrome_et_arrivee.pdf), § 3.5.1, et la VEAF l'a validée. La phrase est adaptée à l'auto-information.
 
-- Le trajet du retour passe du côté du circuit, entre la piste et le vent arrière, 500 ft au-dessus du circuit. Il reste dans la zone de contrôle. C'est un choix de l'app.
+- **L'altitude** est celle de l'initial, tenue tout du long : 1 500 ft MSL sur les deux terrains. C'est 500 ft au-dessus du circuit à Kobuleti, et 350 ft à Kutaisi, où la carte limite les arrivées à 1 500 ft MSL et où le circuit est à 1 150 ft. La vitesse reste celle de l'arrivée, et la patrouille reste groupée.
+- **Les sources** sont deux documents de simulation de la 3rd Wing, pas des textes officiels. Le premier décrit un retour de l'initial à l'initial par un « circuit large », sans changer d'altitude. Le second, [JTS, contenu théorique 0.94](https://server.3rd-wing.net/public/Photun/JTS%20-%20contenu%20theorique%200.94.pdf), lignes 511 à 515, dit que la patrouille ne se sépare pas et revient groupée.
+- **Suivre le tracé du circuit** est une décision de la VEAF : aucun des deux documents ne dit par où passe le circuit large. Avant, l'avion revenait entre la piste et le vent arrière.
+- **L'écart au tracé**, mesuré pour les cinq avions, à Kutaisi et à Kobuleti, sur les deux pistes, avec 5 et 15 kt de vent : environ 500 m à l'intérieur de chaque coin, le temps du virage. En vent arrière, 200 m au plus à la sortie du virage, puis environ 50 m au plus après le travers du seuil.
+- **Un avion seul** qui a d'abord prolongé l'axe est déjà au-delà du premier coin. Il fait le vent traversier plus loin, puis rejoint le tracé en vent arrière.
+- **Avec la tour**, « Reçu » est accepté au début de la réponse, comme dans le premier document.
 - Au deuxième initial, les autres laissent passer le pilote : il ne recommence pas sans fin.
 
 **Une patrouille ne prolonge pas l'axe.** Au seuil, le leader vire si la place est libre. Sinon, toute la patrouille fait un circuit blanc.
@@ -989,12 +995,12 @@ En temps réel, l'avion prolonge ou passe seul. L'écran ne dit pas quand annonc
 
 | Mesure, avec un autre avion, sur 192 arrivées par ligne | Circuits blancs | Autre avion, à moins de 400 ft de hauteur d'écart | De l'initial à « piste dégagée », médiane et maximum |
 |---|---|---|---|
-| Seul, avec break | 4 | 3,1 km au moins | 4 min 33 s, 8 min 23 s |
-| À deux, avec break | 34 | 2,8 km au moins | 4 min 49 s, 7 min 55 s |
-| À quatre, avec break | 36 | 1,0 km au moins | 5 min 32 s, 8 min 39 s |
+| Seul, avec break | 4 | 3,1 km au moins | 5 min 19 s, 9 min 17 s |
+| À deux, avec break | 43 | 2,8 km au moins | 5 min 35 s, 9 min 32 s |
+| À quatre, avec break | 44 | 1,0 km au moins | 6 min 23 s, 10 min 21 s |
 | À deux, sans break | aucun | 1,9 km au moins | non comparable : mesuré depuis le vent arrière |
 
-Les durées datent d'avant le départ à 10 NM et la sortie par la dernière bretelle, qui ajoute 10 à 15 secondes après un break.
+Les trois lignes avec break sont mesurées en A-10C, avec le circuit blanc sur le tracé. La dernière est plus ancienne.
 Aucune arrivée n'a eu deux circuits blancs, et personne n'est sorti de la zone de contrôle.
 
 ### Les ailiers et le break
@@ -1366,7 +1372,7 @@ Les procédures et leurs schémas animés sont décrits plus haut.
 Avec la voix, l'app devra accepter plusieurs constructions d'un même message.
 « Kobuleti, Archer, bonjour » vaut « Kobuleti, bonjour de Archer ».
 Elle vérifiera les informations présentes, pas l'ordre des mots.
-Au niveau 2, l'ordre des étiquettes reste imposé pour l'instant, sauf pour les formules de politesse, à l'intérieur d'un bloc (`block`) et pour les collationnements (`orders`).
+Au niveau 2, l'ordre des étiquettes reste imposé pour l'instant, sauf pour les formules de politesse, à l'intérieur d'un bloc (`block`) et pour les collationnements.
 
 Premières mesures de la session qui a préparé le prototype, avec le glossaire donné en aide.
 Le seuil visé est de 90 % d'éléments justes.

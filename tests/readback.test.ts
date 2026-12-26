@@ -20,20 +20,21 @@ const answers = TOWERS.flatMap((id) => everyFlight(id).flatMap((s) => reachable(
 })))
 
 describe('an answer to the tower', () => {
-  it('is right in every order of the data, with the callsign last, and there is a remark when it is first', () => {
+  it('is right in any order, with the callsign last, and there is a remark when it is first', () => {
     let count = 0
-    for (const { s, step, line } of answers) for (const order of line.orders ?? []) {
+    for (const { s, step, line } of answers) {
       const all = wordsOf(line).map(s.interpolate)
-      const parts = orders(all.slice(0, -1)).flatMap((x) => [x, ...line.elements.flatMap((e) => ('spare' in e && e.spare ? [x.filter((w) => w !== s.interpolate(e.text))] : []))])
-        .find((x) => words(x.join(' ')) === words(s.interpolate(order)))
-      expect(parts, `${step}: ${order}`).toBeDefined()
       const name = all.at(-1)!
-      for (const said of [[...parts!, name], [name, ...parts!]]) {
-        const message = compose(s, line, said)
-        expect(message.problems, said.join(', ')).toBeUndefined()
-        expect(message.advice).toBe(said[0] === name ? s.texts.answers!.nameFirst : undefined)
-        expect(words(message.text)).toBe(words(said.join(' ')))
-        const sound = soundOfLabels(s, message.parts!)
+      for (const x of orders(all)) {
+        const message = compose(s, line, x)
+        if (x[0] !== name && x.at(-1) !== name) {
+          expect(message.problems, `${step}: ${x.join(', ')}`).toMatchObject({ whys: [], missing: [], order: true })
+          continue
+        }
+        expect(message.problems, `${step}: ${x.join(', ')}`).toBeUndefined()
+        expect(message.advice).toBe(x[0] === name ? s.texts.answers!.nameFirst : undefined)
+        expect(words(message.text)).toBe(words(x.join(' ')))
+        const sound = soundOfLabels(s, x)
         for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
         count++
       }
@@ -57,16 +58,20 @@ describe('an answer to the tower', () => {
       expect(compose(s, line, [station, ...all.slice(0, -1)]).problems!.missing, step).toEqual(['Indicatif'])
     }
   })
-  it('is refused in any other order, and with the callsign inside', () => {
-    for (const { s, line } of answers) {
+  it('« reçu » may begin the answer to a circuit above the runway, and comes nowhere else', () => {
+    const circuits = answers.filter(({ line }) => line.extra?.some((x) => x.text === 'Reçu'))
+    expect(circuits.length).toBeGreaterThan(0)
+    for (const { s, line } of circuits) {
       const all = wordsOf(line).map(s.interpolate)
-      const good = [all.slice(0, -1).join(' '), ...(line.orders ?? []).map(s.interpolate)].map(words)
-      for (const x of orders(all)) {
-        const name = all.at(-1)!
-        const outside = x[0] === name || x.at(-1) === name
-        const right = outside && good.includes(words(x.filter((w) => w !== name).join(' ')))
-        expect(!compose(s, line, x).problems, x.join(', ')).toBe(right)
-      }
+      const said = ['Reçu', ...all]
+      expect(labels(s, line)).toContain('Reçu')
+      expect(compose(s, line, said)).toMatchObject({ parts: said, text: expect.stringMatching(/^Reçu, circuit blanc/) })
+      expect(compose(s, line, said).problems).toBeUndefined()
+      expect(compose(s, line, said).advice).toBeUndefined()
+      expect(compose(s, line, [...all, 'Reçu']).problems).toMatchObject({ order: true })
+      expect(compose(s, line, ['Reçu', all.at(-1)!]).problems!.missing).toHaveLength(all.length - 1)
+      const sound = soundOfLabels(s, said)
+      for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
     }
   })
   it('« on atterrit piste 25 » is as good as « piste 25, on atterrit »', () => {

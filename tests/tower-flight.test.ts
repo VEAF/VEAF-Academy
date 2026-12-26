@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lineNow, lineOver, rightMessage, script, SENTENCE_S, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
-import { inCircuit, type Flight, type Scenario } from '../src/exercise/scenario'
+import { circuitCorners } from '../src/exercise/reference'
+import { inCircuit, initialFt, type Flight, type Scenario } from '../src/exercise/scenario'
 import { inside } from '../src/sim/geo'
 import { warnings } from '../src/sim/flight'
 import { flyWing } from '../src/exercise/wingmen'
@@ -266,5 +267,25 @@ describe('the wingmen on the frequency of the tower', () => {
     const texts = said(fly(s, { 'tower-last-turn:1': 44, 'tower-last-turn:2': 26 }))
     expect(texts).toContain('Archer 2, finale.')
     expect(texts).not.toContain('Archer 2, dernier virage.')
+  })
+})
+
+describe('the circuit above the runway', () => {
+  const every = ['a10c', 'f14', 'f16c', 'fa18c', 'm2000c'].flatMap((plane) => (['tour-de-piste', 'tour-kobuleti'] as const).flatMap((exercise) => (['07', '25'] as const).map((runway) => [plane, exercise, runway] as const)))
+  it.each(every)('%s, %s, runway %s: above the legs of the circuit, in the control zone', (plane, exercise, runway) => {
+    const s = scenarioOf({ name: '', exercise, runway, flight: { start: 'arrival', from: 'south', wingmen: 3, taken: true }, wind: { kt: 15, off: 40 } }, plane)
+    const [upwind, , base] = circuitCorners(s).map((p) => inCircuit(s, p).along) as [number, number, number, number]
+    const flown: { along: number; out: number }[] = []
+    flyCase(s, {}, (x) => {
+      if (stepsOf(s, x).at(-1) !== 'tower-taken-again') return
+      expect(Math.abs(x.flight.altitudeFt - initialFt(s))).toBeLessThan(30)
+      for (const { flight: f } of [x, ...x.wing]) expect(inside(s.zone!.corners, f)).toBe(true)
+      flown.push(inCircuit(s, x.flight))
+    })
+    // The crosswind leg, then the whole downwind leg, and past the base leg.
+    expect(Math.abs(Math.max(...flown.map((p) => p.along)) - upwind)).toBeLessThan(250)
+    const downwind = flown.filter((p) => p.out > s.spacingM / 2 && p.along < upwind - 2000 && p.along > base + 2000)
+    expect(downwind.length).toBeGreaterThan(20)
+    for (const p of downwind) expect(Math.abs(p.out - s.spacingM)).toBeLessThan(250)
   })
 })

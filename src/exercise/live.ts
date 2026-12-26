@@ -337,23 +337,24 @@ function leavesCircle(s: Scenario, session: LiveSession, { needsClearance, optio
   return toDownwind && needsClearance !== undefined && session.orders.lateral.mode === 'fullTurn' && answered(session, askedIn(s, session, needsClearance.from), lines)
 }
 
-/** The second when the tower told the pilot to wait out of the zone. Nothing: it has not, or it has called back since. */
-function toldToWaitT(s: Scenario, session: LiveSession): number | undefined {
+/** The second when the tower told the pilot to wait out of the zone, and whether it has called back since. Nothing: it has not told them. */
+export function toldToWait(s: Scenario, session: LiveSession): { sinceT: number; over: boolean } | undefined {
   const { route, stepIndex } = session
   const after = stepAfter(s, route[stepIndex]!, session.intent, route)
-  const place = waitsThere(stepAt(s, route, stepIndex)) ? stepIndex : after !== undefined && waitsThere(s.exercise.steps[after]!) ? stepIndex + 1 : undefined
+  const flown = route.findIndex((x, i) => i <= stepIndex && waitsThere(s.exercise.steps[x]!))
+  const place = flown >= 0 ? flown : after !== undefined && waitsThere(s.exercise.steps[after]!) ? stepIndex + 1 : undefined
   if (place === undefined) return undefined
   const lines = script(s, route)
-  if (place === stepIndex && answered(session, stepIndex, lines)) return undefined
   const told = lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === place - 1 && !leftOut(session, x))
-  return session.log.find((x) => x.who === 'tower' && x.line === told)?.t
+  const sinceT = session.log.find((x) => x.who === 'tower' && x.line === told)?.t
+  return sinceT === undefined ? undefined : { sinceT, over: place < stepIndex || (place === stepIndex && answered(session, stepIndex, lines)) }
 }
 
 /** Why the aircraft stays out of the zone. `tower`: since when it has been told to. `clearance`: nobody has let it in yet. */
 export function whyOutside(s: Scenario, session: LiveSession): { why: 'tower'; sinceT: number } | { why: 'clearance' } | undefined {
   if (session.phase !== 'flying') return undefined
-  const sinceT = toldToWaitT(s, session)
-  if (sinceT !== undefined) return { why: 'tower', sinceT }
+  const told = toldToWait(s, session)
+  if (told && !told.over) return { why: 'tower', sinceT: told.sinceT }
   return session.waitingSinceT !== undefined && session.orders.lateral.mode === 'fullTurn' ? { why: 'clearance' } : undefined
 }
 
@@ -885,7 +886,7 @@ const elementTexts = (line: PilotLine) => line.elements.flatMap((x) => ('text' i
 
 /** Polite words: at any place but the first one, or not at all. */
 const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[] =>
-  [...elements, ...extra].flatMap((x) => ('anywhere' in x && x.anywhere ? [s.interpolate(x.text)] : []))
+  [...elements, ...extra].flatMap((x) => (('anywhere' in x && x.anywhere) || 'first' in x ? [s.interpolate(x.text)] : []))
 
 /**
  * The first part of a call that comes too late, and the one said before it. Inside a part, any order is right.
@@ -921,11 +922,14 @@ export function compose(s: Scenario, line: PilotLine, parts: string[]): Message 
   if (!polite.length) return composed(s, line, parts)
   // In their usual place, the sentence has its own sound.
   const usual = composed(s, line, parts)
-  if (!usual.problems && !polite.includes(parts[0]!)) return usual
+  // « Reçu » begins the answer. Before the other polite words comes whom the pilot calls, or who they are.
+  const first = (line.extra ?? []).flatMap((x) => ('first' in x ? [s.interpolate(x.text)] : []))
+  const begins = parts[0] === s.interpolate('{callsign}') ? 1 : 0
+  const misplacedWord = parts.some((x, i) => (first.includes(x) ? i !== begins : i === 0 && polite.includes(x)))
+  if (!usual.problems && !misplacedWord) return usual
   const rest = composed(s, { ...line, elements: line.elements.filter((x) => !('anywhere' in x)), extra: line.extra?.filter((x) => 'why' in x) }, said)
   const text = asSentence(s, line, parts)
-  // Whom the pilot calls, or who they are, comes first.
-  if (!rest.problems && polite.includes(parts[0]!)) return { text, parts, ...(rest.turn && { turn: rest.turn }), problems: { whys: [], missing: [], order: true } }
+  if (!rest.problems && misplacedWord) return { text, parts, ...(rest.turn && { turn: rest.turn }), problems: { whys: [], missing: [], order: true } }
   return { ...rest, text, parts }
 }
 
@@ -973,17 +977,16 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const isCall = line.elements.some((x) => x.block)
   const answers = isAnswer(s, line)
   const wrongBlock = isCall ? misplaced(s, line, parts, turns) : undefined
-  const isWanted = (said: string[]) => (isCall ? !wrongBlock : said.every((x, i) => x === usual[i]))
-  // An answer to the tower ends with the callsign. At the beginning, it is only a remark.
+  // An answer to the tower ends with the callsign: before it, any order is right. At the beginning, it is only a remark.
   const name = usual.at(-1)!
-  const nameFirst = answers && !isWanted(parts) && isWanted([...parts.slice(1), parts[0]!])
-  const otherOrder = answers ? inOtherOrder(s, line, parts, name) : undefined
-  const advice = answers && parts.length > 1 && parts[0] === name ? s.interpolate(s.texts.answers!.nameFirst) : undefined
-  const order = !whys.length && !missing.length && !nameFirst && !otherOrder && !isWanted(parts)
+  const nameFirst = answers && parts.length > 1 && parts[0] === name
+  const inOrder = isCall ? !wrongBlock : answers ? nameFirst || parts.at(-1) === name : isUsual
+  const advice = nameFirst ? s.interpolate(s.texts.answers!.nameFirst) : undefined
+  const order = !whys.length && !missing.length && !inOrder
   if (!whys.length && !missing.length && !order) {
     const right = rightMessage(s, line, intent, turn)
     // In another order, the sentence is the one of the pilot, to read and to hear.
-    if (!isUsual) return { ...right, text: otherOrder ?? asSentence(s, line, parts), parts, ...(advice && { advice }) }
+    if (!isUsual) return { ...right, text: (answers && inOtherOrder(s, line, parts, name)) || asSentence(s, line, parts), parts, ...(advice && { advice }) }
     if (!left.length) return right
     // Without the first words, the sentence is cut like the whole one. Without others, each label is a sound.
     const text = withoutSpare(s, line, right.text)
@@ -995,7 +998,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
 /** Only the words, without what a voice does not say. */
 const spokenWords = (text: string) => text.toLowerCase().replace(/[,.]/g, ' ').split(/\s+/).filter(Boolean).join(' ')
 
-/** The sentence, when these labels make one of the other `orders` of this line, with the callsign first or last. */
+/** The sentence, when these labels make one of the `orders` of this line, with the callsign first or last. */
 function inOtherOrder(s: Scenario, { orders = [] }: PilotLine, parts: string[], name: string): string | undefined {
   const first = parts[0] === name
   if (!first && parts.at(-1) !== name) return undefined

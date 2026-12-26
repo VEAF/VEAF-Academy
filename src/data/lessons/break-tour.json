@@ -152,9 +152,9 @@
       "gist": "Au-dessus du seuil, vous virez serré.",
       "doing": "Vous virez à {side}, en palier, et vous annoncez votre break sur la fréquence de la tour. Chaque ailier fait pareil, {breakEvery} secondes après l'avion précédent.",
       "why": "À partir d'ici, chacun parle pour lui. La tour écoute, et ne répond pas.",
-      "note": "Si la tour vous demande un circuit blanc, vous passez la piste sans virer, et vous revenez à l'initial.",
+      "note": "Circuit blanc : un tour sans break, à {initial} ft MSL, au-dessus du circuit. La patrouille groupée suit le vent traversier, tout le vent arrière, puis revient à l'initial.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Décisions de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Décisions de la VEAF. « Circuit blanc » : deux documents de simulation de la 3rd Wing pour la manœuvre, décision de la VEAF pour le trajet."
       }
     },
     {

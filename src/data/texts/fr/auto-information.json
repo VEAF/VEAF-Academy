@@ -1294,11 +1294,11 @@
       "situation": "Vous êtes dans l'axe de la piste {runway}, à {initial} ft et {arrival.speed} kt. La place n'est pas libre pour votre break, et vous ne pouvez plus attendre.",
       "question": "Que faites-vous ?",
       "options": {
-        "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous vous annoncez de nouveau." },
+        "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, je suis le tracé du circuit, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous vous annoncez de nouveau." },
         "break-anyway": { "text": "Je fais quand même mon break.", "explain": "Vous arrivez sur l'autre avion. Un seul avion dans chaque phase du circuit : si la place n'est pas libre, faites un circuit blanc." },
         "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la place soit libre.", "explain": "Vous allez sortir de la zone de contrôle. Seul, on prolonge un moment dans l'axe. En patrouille, on ne prolonge pas. Faites un circuit blanc." }
       },
-      "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Manœuvre validée par la VEAF. Dans la source, c'est la tour qui la demande. Le trajet du retour, du côté du circuit et entre la piste et le vent arrière, est un choix de l'app." },
+      "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Document de simulation, pas un texte officiel. La manœuvre est validée par la VEAF. Dans la source, c'est la tour qui la demande. Un autre document de simulation de la 3rd Wing, « JTS, contenu théorique 0.94 », lignes 511 à 515, dit que la patrouille garde l'altitude de l'initial, ne se sépare pas, et revient groupée. La source parle d'un « circuit large » : suivre le tracé du circuit est une décision de la VEAF." },
       "radio": [
         {
           "who": "pilot",

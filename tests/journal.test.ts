@@ -142,6 +142,23 @@ describe('step by step', () => {
 })
 
 describe('in a lesson', () => {
+  it('flies the lesson again on the airfield of another exercise', () => {
+    let seen = 0
+    for (const course of everyLesson) {
+      for (const exercise of Object.keys(course.reviews).filter((id) => course.reviews[id]!.here)) {
+        const s = lessonScenario(course, { exercise })
+        let session: LessonSession = lesson.cardsOf(course, s, lesson.lessonFilm(course, s))[0]!.session
+        const recorder = recorderOf('lesson', s, session, course.id)
+        for (let i = 0; i < 40; i++) session = session.explaining ? lesson.goOn(session) : lesson.flyLessonFor(course, s, session, 5, false).session
+        const again = replay(saved(recorder))
+        expect(again.s.exercise.id).toBe(exercise)
+        expect(again.end).toEqual(session)
+        expect(session.log.length).toBeGreaterThan(0)
+        seen++
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
   it('flies the same lesson again, from any moment', () => {
     const course = everyLesson[0]!
     const s = lessonScenario(course)
@@ -272,5 +289,25 @@ describe('in words', () => {
     recorder.note({ do: 'card', on: true })
     const told = tell({ ...saved(recorder), exercise: 'gone' })
     expect(told).toMatchObject({ same: false, lines: [{ text: 'Ouvre une fiche' }] })
+  })
+})
+
+describe('the first call to the tower of Kobuleti', () => {
+  it.each(['south', 'west'] as const)('is the same again, right or wrong: %s', (from) => {
+    const s = newFlight('tour-kobuleti', numbers(4), { start: 'arrival', from, traffic: 'none' })
+    for (const right of [true, false]) {
+      let session = live.startLive(s)
+      const recorder = recorderOf('live', s, session)
+      const fly = (seconds: number) => live.flyFor(s, session, seconds, (now) => (session = now), true, false)
+      fly(5)
+      const index = live.nextMessage(s, session)!
+      const words = live.nextWords(s, session)
+      session = live.speak(s, session, index, right ? words : { ...words, intent: null })
+      fly(60)
+      expect(session.log.some((x) => x.who === 'pilot')).toBe(true)
+      const again = replay(saved(recorder))
+      expect(again.same).toBe(true)
+      expect(again.end).toEqual(session)
+    }
   })
 })

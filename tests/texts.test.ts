@@ -4,13 +4,13 @@ import { renderToString } from 'vue/server-renderer'
 import AfterFlight from '../src/components/AfterFlight.vue'
 import LiveReport from '../src/components/LiveReport.vue'
 import RadioPanel from '../src/components/RadioPanel.vue'
-import { announcedText, turningTitle } from '../src/components/titles'
+import { announcedText, liveTitle } from '../src/components/titles'
 import WeatherMessage from '../src/components/WeatherMessage.vue'
 import type { PilotLine } from '../src/data/schema'
-import { lineNow, readyToTalk, results, sentences, shownSentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
+import { lineNow, lineOver, readyToTalk, results, rightMessage, script, sentences, shownSentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { choicesOf } from '../src/exercise/route'
 import { everyFlight, exerciseIds, loadScenario, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
-import { ui } from '../src/ui'
+import { format, ui } from '../src/ui'
 
 const HOLE = /\{\w+\}/
 const show = async (component: Component, props: Record<string, unknown>) => (await renderToString(createSSRApp(component, props))).replaceAll('&#39;', "'")
@@ -31,7 +31,7 @@ describe('no name between braces is left in what the pilot reads', () => {
   it('in the steps', () => {
     for (const s of flights) for (const [id, x] of Object.entries(s.texts.steps)) {
       // {other} and {where} are for the aircraft of the moment.
-      const said = [x.title, x.turning ?? '', x.situation, x.question, x.silence ?? '', x.noClearance ?? '', ...Object.values(x.options).flatMap((o) => [o.text, o.explain])]
+      const said = [x.title, x.next ?? '', x.situation, x.question, x.silence ?? '', x.noClearance ?? '', ...Object.values(x.options).flatMap((o) => [o.text, o.explain])]
       expect(said.map(s.interpolate).join(' '), id).not.toMatch(HOLE)
     }
   })
@@ -93,9 +93,44 @@ it('of two right sentences that are nearly the same, only one is shown, and both
   expect(shownSentences(s, line).filter((x) => x.problems)).toEqual(sentences(s, line).filter((x) => x.problems))
 })
 
-it('a leg has its name once the aircraft is on it', () => {
-  const s = flight()
-  const step = s.exercise.steps.findIndex((x) => x.id === 'base')
-  const on = (deg: number) => turningTitle(s, step, { ...startState(s), onGround: false, headingDeg: (s.world.runway.deg + deg * s.circuitSign + 720) % 360, speedKt: 160 })
-  expect([on(180), on(230), on(270)]).toEqual(['Virage en base', 'Virage en base', undefined])
+describe('the title of a leg', () => {
+  const LEGS = ['Vent arrière', 'Base', 'Finale']
+  /** A whole flight, with every message said or without the one of this step: its titles, and those around the opening of each call. */
+  function titles(s: Scenario, forgotten?: string) {
+    const seen: string[] = []
+    const opened: { before: string; after: string }[] = []
+    let x = startLive(s)
+    while (x.phase === 'flying' && x.flight.t < 3000) {
+      const last = x
+      const step = s.exercise.steps[x.route[x.stepIndex]!]!.id
+      if (x.onAir) x = x.flight.t - x.onAir.t >= 4 ? lineOver(s, x) : tickLive(s, x)
+      else if (readyToTalk(s, x) && step !== forgotten) x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x)))
+      else x = tickLive(s, x)
+      const title = liveTitle(s, x)
+      if (seen.at(-1) !== title) seen.push(title)
+      if (last.openSinceT === undefined && x.openSinceT !== undefined && last.stepIndex === x.stepIndex) opened.push({ before: liveTitle(s, last), after: title })
+    }
+    return { seen, opened }
+  }
+  it.each(['auto-information', 'tour-de-piste'])('does not change when its call becomes possible, only once it is made: %s', (id) => {
+    const { seen, opened } = titles(flight({}, id))
+    for (const { before, after } of opened) expect(after).toBe(before)
+    for (const leg of LEGS) {
+      const next = format(ui.nextMessage, { leg: leg.toLowerCase() })
+      expect(opened.map((x) => x.before)).toContain(next)
+      expect(seen[seen.indexOf(next) + 1]).toBe(leg)
+    }
+  })
+  it('says nothing of a message that the pilot forgets, until it is too late for it', () => {
+    const s = flight()
+    const { seen, opened } = titles(s, 'base')
+    for (const { before, after } of opened) expect(after).toBe(before)
+    // Here the next leg comes first.
+    expect(seen[seen.indexOf('Prochain message : base') + 1]).toBe('Prochain message : finale')
+    // The message is over, said or not: only its place in the script counts.
+    const route = wholeRouteOf(s, startLive(s))
+    const stepIndex = route.findIndex((x) => s.exercise.steps[x]!.id === 'base')
+    const line = script(s, route).findIndex((x) => x.stepIndex === stepIndex)
+    expect([line, line + 1].map((lineIndex) => liveTitle(s, { route, stepIndex, lineIndex }))).toEqual(['Prochain message : base', 'Base'])
+  })
 })

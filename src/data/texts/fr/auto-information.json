@@ -485,7 +485,7 @@
     },
     "downwind": {
       "title": "Vent arrière",
-      "turning": "Virage en vent arrière",
+      "next": "vent arrière",
       "situation": "Vous êtes en fin de vent traversier, à {climb.speed} kt.",
       "question": "Que faites-vous ?",
       "options": {
@@ -591,7 +591,7 @@
     },
     "base": {
       "title": "Base",
-      "turning": "Virage en base",
+      "next": "base",
       "situation": "Vous êtes en vent arrière à {pattern} ft, train sorti[flaps:, volets sur {approach.flaps}]. Le seuil est maintenant loin derrière vous, à 45° environ, sur votre {side}.",
       "question": "Que faites-vous ?",
       "options": {
@@ -635,6 +635,7 @@
     },
     "final": {
       "title": "Finale",
+      "next": "finale",
       "situation": "Vous êtes en base, à {pattern} ft et {base.speed} kt. L'axe de la piste approche sur votre {side}.",
       "question": "Que faites-vous ?",
       "options": {

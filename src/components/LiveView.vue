@@ -36,7 +36,7 @@ import LastHeard from './LastHeard.vue'
 import LiveReport from './LiveReport.vue'
 import MessageComposer, { type Offer } from './MessageComposer.vue'
 import RadioLog from './RadioLog.vue'
-import { placesOf, turningTitle } from './titles'
+import { liveTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
 /** `asking`: the app asks whether to leave this flight. */
@@ -482,7 +482,7 @@ const log = computed(() => {
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : props.exam ? ui.examFinished : ui.finishedTitle
-  return props.exam ? ui.goals.exam : (turningTitle(s, view.value.route[view.value.stepIndex]!, view.value.flight) ?? placesOf(s, view.value.route)[view.value.stepIndex]!.title)
+  return props.exam ? ui.goals.exam : liveTitle(s, view.value)
 })
 watch([() => session.value.phase, () => shown.value === undefined], async () => {
   await nextTick()

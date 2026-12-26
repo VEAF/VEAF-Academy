@@ -27,7 +27,7 @@ import LessonLink from './LessonLink.vue'
 import RadioLog from './RadioLog.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
-import { placesOf, titleOf, turningTitle } from './titles'
+import { placesOf, titleOf } from './titles'
 import { useWideScreen } from './useSize'
 import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
@@ -294,7 +294,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">
-          {{ view.phase === 'finished' ? ui.finishedTitle : (turningTitle(s, viewRoute[stepIndex]!, view.flight) ?? texts.title) }}
+          {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
         <p v-if="remarkNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ remarkNow }}</p>

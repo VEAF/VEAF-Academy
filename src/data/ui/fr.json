@@ -178,6 +178,7 @@
   },
   "around": "La place est prise par {other}, {where} : la patrouille fait un circuit blanc.",
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
+  "nextMessage": "Prochain message : {leg}",
   "examFinished": "Examen terminé",
   "examAgain": "Refaire un examen",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",

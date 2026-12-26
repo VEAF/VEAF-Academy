@@ -120,8 +120,9 @@ Dans ce cas, remettez aussi [la sauvegarde](#remettre-une-sauvegarde) faite avan
 | `/assets` : le code et les polices | Un an. Leur nom change avec leur contenu |
 | `/audio` : les sons | 30 jours |
 
-Le nom d'un son dépend de sa phrase, pas de sa voix.
-Si on refait un son avec une autre voix, un pilote peut entendre l'ancienne pendant 30 jours au plus.
+Le nom d'un son dépend de sa phrase.
+Si on refait un son mal dit avec un autre numéro d'essai, son adresse change (`?take=3`) : les pilotes entendent tout de suite le nouveau.
+Si on change la voix de tous les sons, les adresses restent les mêmes : un pilote peut entendre l'ancienne voix pendant 30 jours au plus.
 
 ## Les comptes facultatifs
 

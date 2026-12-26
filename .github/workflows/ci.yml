@@ -63,6 +63,7 @@ jobs:
           sound=$(ls public/audio/*.mp3 | head -1 | xargs basename)
           cache "$script" | grep 'max-age=31536000, immutable'
           cache "/audio/$sound" | grep 'max-age=2592000'
+          cache "/audio/$sound?take=3" | grep 'max-age=2592000'
           cache / | grep 'no-cache'
           cache /index.html | grep 'no-cache'
           curl -fsI -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "http://localhost:8080$script" | grep -i 'content-encoding: gzip'

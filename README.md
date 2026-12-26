@@ -54,8 +54,19 @@ Pour la mettre en ligne sur un serveur : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.
 
 Les comptes facultatifs sont un service à part, dans [`server`](server).
 Sans lui, l'app marche, et ne parle pas de compte.
-Pour les essayer en local, il faut aussi [uv](https://docs.astral.sh/uv/).
-Lancez le service dans un premier terminal, avec un pseudo et un mot de passe de votre choix :
+Pour les essayer en local, il faut aussi [uv](https://docs.astral.sh/uv/) :
+
+```powershell
+uv run --project server python tools/try_accounts.py
+```
+
+La commande construit l'app, puis la sert avec les comptes sur `http://localhost:5226`.
+Elle affiche le pseudo de l'administrateur et le fichier où lire son mot de passe.
+Ce fichier et les comptes sont dans un dossier temporaire, hors du dépôt : supprimez-le pour repartir de zéro.
+Avec `--without-accounts`, l'app est servie seule, comme quand le service est arrêté.
+Discord n'est pas configuré : son bouton n'apparaît pas.
+
+Pour modifier le code, lancez plutôt le service dans un premier terminal, avec un pseudo et un mot de passe de votre choix :
 
 ```powershell
 cd server

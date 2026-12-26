@@ -58,5 +58,9 @@
   { "why": "« piste deux cinq »: a phoneme recogniser heard « sac ».", "takes": {
     "aa9bf91f19dab181": 6,
     "b9f65a345027e6fa": 6
+  } },
+  { "why": "Downwind at Kobuleti: the recogniser did not hear the end of « main », nor of « cinq ».", "takes": {
+    "4b3b17f50dbaa5b3": 2,
+    "f8fd920cc3d71942": 6
   } }
 ]

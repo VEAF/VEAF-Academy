@@ -8,6 +8,7 @@ import { everyBriefing } from '../exercise/lesson'
 import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
+import { everyKeptPlace } from '../exercise/spacing'
 import { everyWingCall } from '../exercise/wingmen'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
 import { turnText, withTurn } from '../exercise/turn'
@@ -138,6 +139,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...everyWingCall(s).map((x) => soundOf(s, x)),
     ...everyBriefing(s).map((text) => soundOf(s, { who: 'pilot', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
+    ...everyKeptPlace(s).map((text) => soundOf(s, { who: 'other', text })),
     ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => reachable(s).map((id) => x.steps[id]!)).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(s, x) : [x])).flatMap((line) =>
         line.who === 'tower'

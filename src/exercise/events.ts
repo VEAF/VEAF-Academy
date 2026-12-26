@@ -150,13 +150,6 @@ function slowsDownM(s: Scenario, state: FlightState): number {
   return (Math.hypot(v.x, v.y) - lost * KT_TO_MS) * (seconds + READY_S) + (lost * KT_TO_MS * seconds) / 2
 }
 
-/** Before the end of the control zone: room for the tight turn, with some of the time left for the pilot to talk. */
-const COME_BACK_ROOM_M = 5750
-/** Room for the tight turn only. */
-export const TIGHT_ROOM_M = 1800
-/** Waiting for their break, the pilot decides there whether they go on along the runway or come back to the initial point. */
-const breakLimitM = (s: Scenario) => Math.max(...(s.zone?.corners ?? []).map((p) => inCircuit(s, p).along)) - COME_BACK_ROOM_M
-
 /** The turn into the exit, slowed down like any turn of the taxi. */
 const EXIT_TURN_M = 150
 /** Metres left on the runway before the last exit. */
@@ -324,8 +317,6 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 0, LANDING_DEG) && along >= 0 && Math.abs(out) < 300
     case 'nearBreak':
       return onLeg(s, state, 0, LANDING_DEG) && along >= -state.speedKt * KT_TO_MS * NEAR_BASE_S && Math.abs(out) < 300
-    case 'breakLimit':
-      return onLeg(s, state, 0, LANDING_DEG) && along >= breakLimitM(s)
     case 'lastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out)
     case 'nearLastTurn':

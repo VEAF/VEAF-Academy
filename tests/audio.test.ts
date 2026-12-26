@@ -61,7 +61,7 @@ describe('the minutes to the airfield', () => {
     for (const { conditions } of everyRunway('auto-information')) for (const from of directions) {
       const s = loadScenario('auto-information', conditions, { start: 'arrival', from, weatherKnown: true, others: [], wingmen, callsign: { name: 'Archer' } })
       const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, startState(s))
-      const { text } = rightMessage(s, line, 'break')
+      const { text } = rightMessage(s, line, wingmen ? 'break' : 'downwind')
       expect(text).toContain('à 2 minutes de')
       for (const minutes of ['1 minute', '2 minutes', '3 minutes']) {
         const sound = soundOf(s, { who: 'pilot', text: text.replace('2 minutes', minutes) })

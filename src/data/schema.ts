@@ -270,7 +270,7 @@ export const eventNames = [
   'initial',
   'breakPoint',
   /** A few seconds before it. */
-  'nearBreak', 'breakLimit',
+  'nearBreak',
   /** On the downwind leg after a break: the turn to the runway. */
   'lastTurn',
   'nearLastTurn',
@@ -610,7 +610,7 @@ export const exerciseSchema = z.strictObject({
         /** The aircraft stays where it is while another one is about to use this place. */
         waitsFor: z.enum(['runway', 'climbOut', 'break']).optional(),
         /** The place is still taken there: this other step takes the place of this one. */
-        givesUp: z.strictObject({ at: z.enum(eventNames), /** For a flight, which does not wait. */ flightAt: z.enum(eventNames), next: text }).optional(),
+        givesUp: z.strictObject({ at: z.enum(eventNames), next: text }).optional(),
         next: nextSchema.optional(),
         /** Only for an aircraft with a run-up. For another one, the step named in `next` takes its place. */
         runUpOnly: z.literal(true).optional(),
@@ -656,7 +656,7 @@ const elementSchema = z.union([
       text,
       /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. */
       eachPoint: z.literal(true).optional(),
-      /** Only for an aircraft that has the values of a break. */
+      /** Only for a flight, in an aircraft that has the values of a break. */
       breaks: z.literal(true).optional(),
       /** Left out of the list of a leader, which has one more name in it. */
       alone: z.literal(true).optional(),
@@ -705,8 +705,8 @@ const lineSchema = z.discriminatedUnion('who', [
       traps: z.array(z.strictObject({ text, why: text })).min(1), extra: z.array(z.strictObject({ text, block: z.enum(blocks) })).min(1).optional(),
       oneLeg: text, wrongLeg: text, gone: text, free: text, again: text, ref: refSchema,
     }).optional(),
-    /** `turn`: the same sentence is also offered with the place of the pilot. */
-    wrong: z.array(z.strictObject({ text, why: text, turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
+    /** `turn`: the same sentence is also offered with the place of the pilot. `breaks`, here and in the traps: only for who may break. */
+    wrong: z.array(z.strictObject({ text, why: text, breaks: z.literal(true).optional(), turn: z.literal(true).optional(), choice: z.literal(true).optional() })).min(2).max(4),
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.
     /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why; `short` then offers the number alone too. */
     turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text, short: z.literal(true).optional() })]).optional(),
@@ -714,7 +714,7 @@ const lineSchema = z.discriminatedUnion('who', [
     direction: z.strictObject({ offered: z.union([z.literal(2), z.literal(3), z.literal(4)]), why: text, /** The message also says how far the airfield is, with {minutes}: why another number is wrong. */ minutesWhy: text.optional() }).optional(),
     /** Real-time mode: labels that do not belong in this message. */
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
-    traps: z.array(z.strictObject({ text, why: text, instead: text.optional() })).min(1).max(4),
+    traps: z.array(z.strictObject({ text, why: text, breaks: z.literal(true).optional(), instead: text.optional() })).min(1).max(4),
     /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. `block`: true, or what the pilot will do: right in its part of the call, but the app never says it. */
     extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), /** Only at the beginning, or after the callsign that begins. */ z.strictObject({ text, first: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks), /** Why the message does not have two of those. */ one: text.optional() })])).min(1).optional(),
     /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
@@ -742,6 +742,8 @@ export const exerciseTextsSchema = z.strictObject({
   closerPoint: sourced(text).optional(),
   /** Where another aircraft is, when the pilot had to wait for it: {where} in the explanation of a step. */
   where: z.strictObject({ upwind: text, crosswind: text, downwind: text, base: text, final: text, runway: text }).optional(),
+  /** What another aircraft says to a flight that has to go around because of it. {other}: that aircraft. {where}: its place, from `where`. */
+  keepsPlace: sourced(text).optional(),
   /** What a helicopter says. {from}: where it comes from. */
   helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /**

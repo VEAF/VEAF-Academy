@@ -11,7 +11,7 @@ import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
-import { blockerAhead, busy, forcedIntent, givesUp, mustWait, type Blocker, type Where } from './spacing'
+import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
 import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -386,7 +386,11 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     const waiting = step.waitsFor && line?.stepIndex === session.stepIndex
     // Once they have said their break, it is theirs. While a message is on air: a moment later.
     const instead = waiting ? givesUp(s, step, flight, session.orders, session.detours) : undefined
-    if (instead && !session.onAir) return { ...goTo(session, session.lineIndex), route: insteadOf(s, session.route, instead), around: blockerAhead(s, step, flight, session.orders, session.detours) }
+    if (instead && !session.onAir) {
+      const around = blockerAhead(s, step, flight, session.orders, session.detours)!
+      const text = keepsPlace(s, around)
+      return { ...goTo(session, session.lineIndex), route: insteadOf(s, session.route, instead), around, ...(text && { owed: [...session.owed, { callsign: around.callsign, text }] }) }
+    }
     if ((flight.onGround || waiting) && talking) return session
     if (waiting && busy(s, step.waitsFor!, flight, session.orders, session.detours)) return session
     const right = step.options.find((o) => o.correct)

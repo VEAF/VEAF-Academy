@@ -165,7 +165,7 @@ export function callsignOf(chosen?: ChosenCallsign, names = planeNames): Callsig
 export const wingmenOf = (exercise: Exercise, plane: Aircraft): Wingmen[] =>
   exercise.breakEveryS && canBreak(plane) ? (exercise.flights?.value.wingmen ?? []) : []
 
-/** A break needs all of this. */
+/** A break needs all of this, and wingmen: it is what spaces them. */
 const canBreak = (x: Aircraft) => Boolean(x.breakTurn && x.initialHeightFt && x.landingGapFt)
 
 /** 3 G. The break of an aircraft stays below. */
@@ -398,10 +398,13 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
 function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean): ExerciseTexts {
   const names = holds.alone ? undefined : texts.wingmen?.names
   const say = forAll(holds.alone ? {} : (texts.wingmen?.we ?? {}))
+  const breaksToday = (x: { breaks?: true }) => !x.breaks || breaks
   const mine = (line: PilotLine): PilotLine => ({
     ...line,
+    wrong: line.wrong.filter(breaksToday),
+    traps: line.traps.filter(breaksToday),
     elements: line.elements.map((x) => {
-      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => (!c.breaks || breaks) && !(c.alone && names)) }
+      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names)) }
       // A pilot alone has only one name.
       return !names && x.or?.text === '{self}' ? { ...x, or: undefined } : x
     }),
@@ -601,7 +604,7 @@ export function buildScenario(
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),
     exit: (point) => waysOf('exits').includes(point),
   }
-  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane))
+  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane) && wingmen > 0)
   return {
     ...scenario,
     texts: today(holds, !flight.weatherKnown),

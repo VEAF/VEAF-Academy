@@ -430,7 +430,7 @@ const around = computed(() => {
   const { around: blocker, route: gone } = view.value
   const step = s.exercise.steps[gone.at(-1)!]!.id
   if (props.exam || !blocker || !s.exercise.steps.some((x) => x.givesUp?.next === step)) return undefined
-  return format(ui.around[s.wingmen ? 'flight' : 'alone'], { other: blocker.callsign, where: s.texts.where?.[blocker.where] ?? '' })
+  return format(ui.around, { other: blocker.callsign, where: s.texts.where?.[blocker.where] ?? '' })
 })
 const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)

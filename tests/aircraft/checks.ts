@@ -89,7 +89,7 @@ export function withOthers(plane: string) {
   const places = [[0, 5], [0, 65], [1, 5], [1, 80], [2, 35], [2, 50]] as const
   describe.each(Object.keys(aircraft))(`${plane}, with a %s in the circuit`, (theirs) => {
     it.each([
-      ['laps', 0, 1852], ['break', 0, 1852], ['break', 1, 1500], ['break', 3, 900],
+      ['laps', 0, 1852], ['break', 1, 1500], ['break', 3, 900],
     ] as const)('%s, %s wingmen: at least one aircraft between them, and never two on the final', (way, wingmen, leastM) => {
       places.forEach(([call, before], i) => {
         const runway = i % 2 ? '07' : '25'

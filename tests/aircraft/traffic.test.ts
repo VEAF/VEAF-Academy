@@ -33,7 +33,7 @@ describe.each(Object.keys(aircraft))('%s, with somebody in the circuit', (plane)
     for (const [call, before] of places) {
       const others = somebody(call, before)
       const laps: Case = { name: `laps ${call} ${before}`, exercise: 'auto-information', runway, flight: { others }, says: { firstLap: 'touch' } }
-      const arrival: Case = { name: `break ${call} ${before}`, exercise: 'auto-information', runway, flight: { start: 'arrival', from: 'south', others }, says: { arrival: 'break' } }
+      const arrival: Case = { name: `downwind ${call} ${before}`, exercise: 'auto-information', runway, flight: { start: 'arrival', from: 'south', others }, says: { arrival: 'downwind' } }
       for (const x of [laps, arrival]) expect(closest(plane, x), x.name).toBeGreaterThan(1852)
     }
   })

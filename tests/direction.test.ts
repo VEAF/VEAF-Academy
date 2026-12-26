@@ -173,16 +173,16 @@ describe('the lists', () => {
     }
   })
   it('always have every way to arrive, wrong today or not, and explain the wrong ones', () => {
-    const ways = ['en début de vent arrière', 'en finale', 'en base', "à l'initial", 'verticale terrain']
+    const ways = ['en début de vent arrière', 'en finale', 'en base', 'verticale terrain']
     for (const runway of ['07', '25']) for (const others of [nobody, ninja]) for (const weatherKnown of [true, false]) for (const from of FROM) {
       const s = flight(runway, { start: 'arrival', from, others, weatherKnown })
       for (const step of ['arrival', 'overhead']) {
         const line = offeredAt(s, s.texts.steps[step]!.radio![0] as PilotLine, startState(s))
-        const expected = step === 'arrival' ? ways : ways.slice(0, 4)
+        const expected = step === 'arrival' ? ways : ways.slice(0, 3)
         for (const list of [labels(s, line), sentences(s, line).map((x) => x.text)]) {
           for (const way of expected) {
             // The right runway, unless the pilot has to find it.
-            const named = list.filter((x) => x.includes(`je rappelle ${way}`) && (!weatherKnown || way === ways[4] || x.includes(` ${runway}`)))
+            const named = list.filter((x) => x.includes(`je rappelle ${way}`) && (!weatherKnown || way === ways[3] || x.includes(` ${runway}`)))
             expect(named.length, `${runway} ${from} ${way}`).toBeGreaterThan(0)
           }
         }
@@ -194,9 +194,6 @@ describe('the lists', () => {
       const label = labels(s, line).find((x) => x.includes(way))!
       return compose(s, line, ['Kobuleti', 'Archer', 'un A-10 au sud', label]).problems?.whys.join()
     }
-    expect(why({}, 'initial')).toBeUndefined()
-    // The pilot breaks behind the others.
-    expect(why({ others: ninja }, 'initial')).toBeUndefined()
     expect(why({ others: ninja }, 'en finale')).toContain("Il y a quelqu'un dans le circuit")
     expect(why({ weatherKnown: false }, 'en finale')).toContain('rien ne vous dit quelle piste')
     expect(why({ from: 'north' }, 'en base')).toContain("de l'autre côté de la piste")

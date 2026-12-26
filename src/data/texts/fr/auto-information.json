@@ -63,6 +63,7 @@
     "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
     "clear": { "value": "{number}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "adapted", "note": "Le document donne la phrase avec l'indicatif. Le numéro seul, sur la fréquence de la patrouille, est une décision de la VEAF. « Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
   },
+  "keepsPlace": { "value": "Négatif {callsign}, {other} {where} {runway}.", "ref": { "toValidate": "Phrase choisie par la VEAF, sans document publié, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par elle. L'autre avion la dit quand la patrouille arrive au seuil et qu'il a encore la place." } },
   "where": {
     "upwind": "dans l'axe, après son décollage",
     "crosswind": "en vent traversier",
@@ -1013,7 +1014,7 @@
               "text": "{station}, {callsign}, {planes} {from}, à {minutes} de vos installations, je rappelle en début de vent arrière {otherRunway}.",
               "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres."
             },
-            { "text": "{station}, {callsign}, {planes} {from}, à {minutes} de vos installations, je rappelle à l'initial {runway} pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." }
+            { "text": "{station}, {callsign}, {planes} {from}, à {minutes} de vos installations, je rappelle à l'initial {runway} pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}.", "breaks": true }
           ],
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
@@ -1151,7 +1152,7 @@
               "text": "{station}, {callsign}, {planes} au point d'entrée {point}, je rappelle en début de vent arrière {otherRunway}.",
               "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres."
             },
-            { "text": "{station}, {callsign}, {planes} au point d'entrée {point}, je rappelle à l'initial {runway} pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." }
+            { "text": "{station}, {callsign}, {planes} au point d'entrée {point}, je rappelle à l'initial {runway} pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}.", "breaks": true }
           ],
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
@@ -1223,6 +1224,7 @@
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
             {
+              "breaks": true,
               "text": "{station}, {callsign}, verticale terrain, je rappelle à l'initial {otherRunway} pour un break main {otherSide}.",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
@@ -1234,6 +1236,7 @@
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
             {
+              "breaks": true,
               "text": "je rappelle à l'initial {otherRunway} pour un break main {otherSide}",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             }
@@ -1337,19 +1340,19 @@
     },
     "back-to-initial": {
       "title": "Circuit blanc",
-      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initial} ft et {arrival.speed} kt. La place n'est pas libre pour votre break, et vous ne pouvez plus attendre.",
+      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initial} ft et {arrival.speed} kt. La place n'est pas libre pour votre break.",
       "question": "Que faites-vous ?",
       "options": {
         "around": { "text": "Je fais un circuit blanc : je reste à {initial} ft, je passe la piste sans virer au break, je suis le tracé du circuit, et je reviens à l'initial.", "explain": "Exact. Vous restez au-dessus du circuit et dans la zone de contrôle. À l'initial, vous vous annoncez de nouveau." },
         "break-anyway": { "text": "Je fais quand même mon break.", "explain": "Vous arrivez sur l'autre avion. Un seul avion dans chaque phase du circuit : si la place n'est pas libre, faites un circuit blanc." },
-        "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la place soit libre.", "explain": "Vous allez sortir de la zone de contrôle. Seul, on prolonge un moment dans l'axe. En patrouille, on ne prolonge pas. Faites un circuit blanc." }
+        "straight-on": { "text": "Je continue dans l'axe jusqu'à ce que la place soit libre.", "explain": "Une patrouille ne prolonge pas dans l'axe : elle sortirait de la zone de contrôle. Faites un circuit blanc." }
       },
       "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc, puis retour à l'initial", "match": "adapted", "note": "Document de simulation, pas un texte officiel. La manœuvre est validée par la VEAF. Dans la source, c'est la tour qui la demande. Un autre document de simulation de la 3rd Wing, « JTS, contenu théorique 0.94 », lignes 511 à 515, dit que la patrouille garde l'altitude de l'initial, ne se sépare pas, et revient groupée. La source parle d'un « circuit large » : suivre le tracé du circuit est une décision de la VEAF." },
       "radio": [
         {
           "who": "pilot",
           "cue": "Votre break n'est pas possible. Dites aux autres que vous passez au-dessus du circuit.",
-          "when": "Ce message se passe dès que le break n'est plus possible : au seuil en patrouille, plus loin dans l'axe pour un avion seul.",
+          "when": "Ce message se passe dès que le break n'est plus possible, au seuil.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
@@ -1650,46 +1653,6 @@
       "ref": { "toValidate": "Donné par la VEAF : on garde l'altitude de la verticale terrain jusqu'à l'entrée de la zone, puis on descend pour passer l'initial à l'altitude du break. L'app commence la descente un peu avant la zone, pour ne pas dépasser 2 500 ft/min." },
       "silence": "Pas de message ici : le prochain se passe à l'initial."
     },
-    "initial": {
-      "title": "Initial",
-      "situation": "Vous êtes dans l'axe de la piste {runway}, à {initialNm} NM du seuil, à {initial} ft et {arrival.speed} kt.",
-      "question": "Que faites-vous ?",
-      "options": {
-        "hold": { "text": "Je garde l'axe, l'altitude et la vitesse jusqu'au seuil.", "explain": "Exact. Le break commence au-dessus du seuil, en palier." },
-        "break-now": { "text": "Je vire tout de suite vers le vent arrière.", "explain": "Vous êtes encore loin de la piste. On vous attend au break, au-dessus du seuil." },
-        "descend": { "text": "Je commence à descendre vers la piste.", "explain": "Le break se fait en palier, à {initial} ft. Vous descendrez à {pattern} ft en vent arrière." }
-      },
-      "ref": { "source": "afman-a10c", "where": "§ 3.23.3 : le break commence au-dessus du point de toucher, ou selon les consignes", "match": "adapted", "note": "Ici, il commence au seuil." },
-      "radio": [
-        {
-          "who": "pilot",
-          "cue": "Vous êtes à l'initial. Annoncez-le, avec ce que vous allez faire.",
-          "when": "Ce message se passe dans l'axe, en arrivant à l'initial, à {initialNm} NM du seuil. Il faut l'avoir passé avant le break.",
-          "elements": [
-            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
-            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "initial {runway}" },
-            { "role": "Intention", "block": "intentions", "text": "pour un break main {side}" }
-          ],
-          "also": ["{station}, {callsign}, initial {runway}, pour un break main {side} et un complet."],
-          "wrong": [
-            { "text": "{station}, {callsign}, finale {runway}, pour un break main {side}.", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
-            { "text": "{station}, {callsign}, initial {runway}, pour un break main {otherSide}.", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
-            { "text": "{station}, {callsign}, initial {otherRunway}, pour un break main {side}.", "why": "Vous êtes dans l'axe de la {runway}." },
-            { "text": "{station}, {callsign}, initial {runway}.", "why": "Il manque ce que vous allez faire : les autres ne savent pas de quel côté vous virez." }
-          ],
-          "traps": [
-            { "text": "finale {runway}", "why": "Une finale mène à l'atterrissage. Avant un break, on annonce l'initial." },
-            { "text": "pour un break main {otherSide}", "why": "Vous partiriez du mauvais côté : le circuit de la {runway} est main {side}." },
-            { "text": "initial {otherRunway}", "why": "Vous êtes dans l'axe de la {runway}." }
-          ],
-          "extra": [
-            { "text": "pour un complet", "block": "intentions" }
-          ],
-          "ref": { "source": "veaf-radio", "where": "Break : annonce à l'initial, avec le côté du circuit", "match": "exact" }
-        }
-      ]
-    },
     "lead-initial": {
       "title": "Initial en patrouille",
       "situation": "Vous êtes dans l'axe de la piste {runway}, à {initialNm} NM du seuil, à {initial} ft et {arrival.speed} kt. Vous allez virer à {side}.",
@@ -1741,7 +1704,7 @@
         "descend": { "text": "Je vire serré à {side}, et je descends dans le virage.", "explain": "Virage serré, gaz réduits et descente : vous perdez vite trop de hauteur. Le break se fait en palier." }
       },
       "ref": { "source": "afman-a10c", "where": "§ 3.23.4 : chaque avion vire seul, en palier, jusqu'au vent arrière, 5 secondes au moins après celui d'avant", "match": "adapted" },
-      "busy": "{other} est {where}. Un seul avion dans chaque phase du circuit : attendez que la place soit libre pour virer. Seul, prolongez dans l'axe. En patrouille, faites un circuit blanc. Votre dernier virage mène droit en finale : la base et la finale doivent être libres aussi.",
+      "busy": "{other} est {where}. Un seul avion dans chaque phase du circuit : attendez que la place soit libre pour virer. Faites un circuit blanc. Votre dernier virage mène droit en finale : la base et la finale doivent être libres aussi.",
       "radio": [
         {
           "who": "pilot",

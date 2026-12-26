@@ -20,8 +20,8 @@ const advice = computed(() => (line.value && closestIsBest(props.scenario, line.
 /** A flight does not wait along the runway: it goes around, and says so. */
 const around = computed(() => {
   const { kind, id } = props.fault
-  const { exercise, texts, wingmen } = props.scenario
-  const next = kind === 'busy' && id && wingmen ? exercise.steps[id.step]!.givesUp?.next : undefined
+  const { exercise, texts } = props.scenario
+  const next = kind === 'busy' && id ? exercise.steps[id.step]!.givesUp?.next : undefined
   const said = next && texts.steps[next]?.radio?.[0]
   return said && said.who === 'pilot' ? said : undefined
 })

@@ -164,10 +164,7 @@
     "clearance": "Vous n'êtes pas encore autorisé à entrer : l'avion attend devant la zone.",
     "tower": "La tour vous fait attendre devant la zone : un autre avion est dans le circuit."
   },
-  "around": {
-    "flight": "La place est prise par {other}, {where} : la patrouille fait un circuit blanc.",
-    "alone": "La place est prise par {other}, {where} : votre avion fait un circuit blanc."
-  },
+  "around": "La place est prise par {other}, {where} : la patrouille fait un circuit blanc.",
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "examFlying": "Examen en cours. Parlez à la radio quand il le faut.",
   "nothingLeft": "Vous avez passé tous vos messages.",

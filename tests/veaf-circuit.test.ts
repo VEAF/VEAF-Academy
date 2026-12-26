@@ -101,14 +101,14 @@ describe('the minutes to the airfield', () => {
   const x = startLive(s)
   const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, x.flight)
   const now = minutesAway(s, startState(s))
-  const say = (...parts: string[]) => speak(s, x, x.lineIndex, compose(s, line, ['Kobuleti', 'Archer', 'un A-10 au sud', ...parts, "je rappelle à l'initial 07 pour un break main droite"]))
+  const say = (...parts: string[]) => speak(s, x, x.lineIndex, compose(s, line, ['Kobuleti', 'Archer', 'un A-10 au sud', ...parts, 'je rappelle en finale 07']))
   it('are the distance at the speed of the moment', () => {
     expect(now).toBe(2)
-    expect(rightMessage(s, line, 'break').text).toBe("Kobuleti, Archer, un A-10 au sud, à 2 minutes de vos installations, je rappelle à l'initial 07 pour un break main droite.")
+    expect(rightMessage(s, line, 'final').text).toBe('Kobuleti, Archer, un A-10 au sud, à 2 minutes de vos installations, je rappelle en finale 07.')
   })
   it('may be left out, or be one minute off, but not more', () => {
     expect(say().faults).toEqual([])
-    for (const n of [1, 2, 3]) expect(speak(s, x, x.lineIndex, { text: rightMessage(s, line, 'break').text.replace('2 minutes', n === 1 ? '1 minute' : `${n} minutes`) }).faults, String(n)).toEqual([])
+    for (const n of [1, 2, 3]) expect(speak(s, x, x.lineIndex, { text: rightMessage(s, line, 'final').text.replace('2 minutes', n === 1 ? '1 minute' : `${n} minutes`) }).faults, String(n)).toEqual([])
     const wrong = sentences(s, line).find((y) => y.text.includes('à 5 minutes'))!
     expect(speak(s, x, x.lineIndex, wrong).faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('Vous êtes à 2 minutes')])
   })
@@ -117,7 +117,7 @@ describe('the minutes to the airfield', () => {
 describe('the way to a break', () => {
   it.each(directions)('comes down in the zone, then at the initial point: from the %s', (from) => {
     for (const runway of ['07', '25']) {
-      const s = flight(runway, 8, arriving(from))
+      const s = flight(runway, 8, { ...arriving(from), wingmen: 1 })
       let wasIn = false
       let entryFt = 0
       const x = flyTo(s, (y) => {
@@ -126,7 +126,7 @@ describe('the way to a break', () => {
         const isIn = inside(s.zone!.corners, f) && f.altitudeFt < s.zone!.ceilingFt
         if (isIn && !wasIn) entryFt = f.altitudeFt
         wasIn = isIn
-        return stepOf(s, y) === 'initial' && y.phase === 'decision'
+        return stepOf(s, y) === 'lead-initial' && y.phase === 'decision'
       }, 'break')
       expect(entryFt, runway).toBeGreaterThan(1850)
       expect(entryFt, runway).toBeLessThan(2050)

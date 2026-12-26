@@ -13,7 +13,7 @@ import { isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
 import { comesFirst, nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
-import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -29,6 +29,8 @@ export interface Said {
   who: 'pilot' | 'tower' | 'other'
   /** Of the one who talks. The pilot, or the tower, when it is not there. */
   callsign?: string
+  /** The tower, to this wingman: the pilot has nothing to answer. */
+  to?: string
   text: string
   /** Second of flight. */
   t: number
@@ -113,6 +115,12 @@ export function spokenAt(s: Scenario, route: Route, stepIndex: number, intent?: 
 }
 
 export const radioLines = (s: Scenario, session: Session): RadioLine[] => spokenAt(s, session.route, session.stepIndex, session.intent)
+
+/** What a wingman says, and the exchange with the tower that follows. */
+const ofWing = ({ callsign, text, flight, then = [] }: WingCall, t: number): Said[] => [
+  { who: 'other', callsign, text, t, ...(flight && { flight }) },
+  ...then.map((x): Said => (x.who === 'tower' ? { who: 'tower', to: callsign, text: x.text, t } : { who: 'other', callsign, text: x.text, t })),
+]
 
 const ofOther = ({ callsign, text, t }: OtherCall): Said => ({ who: 'other', callsign, text, t })
 
@@ -252,7 +260,7 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
   const way = giveWay(s, session.detours, flight, session.orders, wing, session.route)
   const detours = way ? [...session.detours, way.detour] : session.detours
   const said: Said[] = [
-    ...flown.says.map((x): Said => ({ ...x, who: 'other', t: flight.t })),
+    ...flown.says.flatMap((x) => ofWing(x, flight.t)),
     ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),
   ]
   const call = nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)

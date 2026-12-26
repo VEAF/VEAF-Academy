@@ -145,7 +145,7 @@ const weather = computed(() => hasWeather(s, log.value))
 /** Who is heard now, for who does not hear them well. */
 const talking = computed(() => (onAir.value && onAir.value.who !== 'pilot' ? format(ui.talk.talks, { who: onAir.value.callsign ?? s.interpolate('{station}') }) : undefined))
 /** What the tower said, when the message is an answer to it. */
-const toAnswer = computed(() => (line.value && isAnswer(s, line.value) ? session.value.log.findLast((x) => x.who === 'tower') : undefined))
+const toAnswer = computed(() => (line.value && isAnswer(s, line.value) ? session.value.log.findLast((x) => x.who === 'tower' && !x.to) : undefined))
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight, orders, detours } = session.value

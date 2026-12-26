@@ -92,81 +92,7 @@
       "calls": [
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
-      "needsClearance": { "from": "holding-point", "waitS": 90, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de décoller, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler." } },
-      "next": "airborne"
-    },
-    {
-      "id": "holding-point-behind",
-      "decideAt": "holdingPoint",
-      "options": [
-        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
-        {"id": "line-up", "orders": [{"do": "lineUp"}], "showForS": 30},
-        {"id": "take-off", "orders": [{"do": "takeoff"}], "showForS": 45}
-      ],
-      "radioAt": "now",
-      "calls": [
-        {"opens": "now", "ahead": "nearHoldingPoint", "closes": {"afterS": 30}, "ref": {"toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente."}},
-        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}},
-        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
-      ],
-      "next": "line-up-behind"
-    },
-    {
-      "id": "lead-holding-point-behind",
-      "decideAt": "holdingPoint",
-      "options": [
-        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
-        {"id": "line-up", "orders": [{"do": "lineUp"}], "showForS": 30},
-        {"id": "take-off", "orders": [{"do": "takeoff"}], "showForS": 45}
-      ],
-      "radioAt": "now",
-      "calls": [
-        {"opens": "now", "ahead": "nearHoldingPoint", "closes": {"afterS": 30}, "ref": {"toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente."}},
-        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}},
-        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
-      ],
-      "next": "line-up-behind"
-    },
-    {
-      "id": "line-up-behind",
-      "decideAt": "now",
-      "options": [
-        {"id": "behind", "correct": true, "orders": [{"do": "hold"}], "then": {"at": "firstPassed", "orders": [{"do": "lineUp"}], "then": {"at": "linedUp", "orders": [{"do": "hold"}]}}},
-        {"id": "now", "orders": [{"do": "lineUp"}], "showForS": 40},
-        {"id": "stay", "orders": [{"do": "hold"}], "showForS": 10}
-      ],
-      "radioAt": "now",
-      "calls": [
-        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
-      ],
-      "needsClearance": {"waitS": 90, "ref": {"toValidate": "Durée choisie pour l'exercice : sans autorisation de s'aligner, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler."}},
-      "next": "wait-behind"
-    },
-    {
-      "id": "wait-behind",
-      "decideAt": "linedUp",
-      "options": [
-        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
-        {"id": "go", "orders": [{"do": "takeoff"}], "showForS": 25},
-        {"id": "ask-taxi", "orders": [{"do": "hold"}], "showForS": 10}
-      ],
-      "radioAt": "firstClear",
-      "next": "take-off-behind"
-    },
-    {
-      "id": "take-off-behind",
-      "decideAt": "now",
-      "options": [
-        {"id": "normal", "correct": true, "orders": [{"do": "takeoff"}]},
-        {"id": "wait", "orders": [{"do": "hold"}], "showForS": 10},
-        {"id": "pull-early", "orders": [{"do": "takeoff", "rotateFactor": 0.7}], "showForS": 55}
-      ],
-      "radioAt": "now",
-      "calls": [
-        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
-      ],
-      "needsClearance": {"waitS": 150, "ref": {"toValidate": "Durée choisie pour l'exercice : le temps que l'avion posé dégage la piste, avec de la marge."}},
-      "next": "airborne"
+      "needsClearance": { "from": "holding-point", "waitS": 90, "ref": { "toValidate": "Durée choisie pour l'exercice : sans autorisation de décoller, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler." } }
     },
     {
       "id": "airborne",
@@ -799,6 +725,79 @@
         { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 50 }
       ],
       "next": "tower-initial-call"
+    },
+    {
+      "id": "holding-point-behind",
+      "decideAt": "holdingPoint",
+      "options": [
+        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
+        {"id": "line-up", "orders": [{"do": "lineUp"}], "showForS": 30},
+        {"id": "take-off", "orders": [{"do": "takeoff"}], "showForS": 45}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"opens": "now", "ahead": "nearHoldingPoint", "closes": {"afterS": 30}, "ref": {"toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "next": "line-up-behind"
+    },
+    {
+      "id": "lead-holding-point-behind",
+      "decideAt": "holdingPoint",
+      "options": [
+        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
+        {"id": "line-up", "orders": [{"do": "lineUp"}], "showForS": 30},
+        {"id": "take-off", "orders": [{"do": "takeoff"}], "showForS": 45}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"opens": "now", "ahead": "nearHoldingPoint", "closes": {"afterS": 30}, "ref": {"toValidate": "Limites choisies pour l'exercice : dès le dernier virage du taxiway, jusqu'à 30 secondes après l'arrêt au point d'attente."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}},
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "next": "line-up-behind"
+    },
+    {
+      "id": "line-up-behind",
+      "decideAt": "now",
+      "options": [
+        {"id": "behind", "correct": true, "orders": [{"do": "hold"}], "then": {"at": "firstPassed", "orders": [{"do": "lineUp"}], "then": {"at": "linedUp", "orders": [{"do": "hold"}]}}},
+        {"id": "now", "orders": [{"do": "lineUp"}], "showForS": 40},
+        {"id": "stay", "orders": [{"do": "hold"}], "showForS": 10}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "needsClearance": {"waitS": 90, "ref": {"toValidate": "Durée choisie pour l'exercice : sans autorisation de s'aligner, il s'arrête au point d'attente, 1 minute 30 après la fin du délai pour appeler."}},
+      "next": "wait-behind"
+    },
+    {
+      "id": "wait-behind",
+      "decideAt": "linedUp",
+      "options": [
+        {"id": "wait", "correct": true, "orders": [{"do": "hold"}]},
+        {"id": "go", "orders": [{"do": "takeoff"}], "showForS": 25},
+        {"id": "ask-taxi", "orders": [{"do": "hold"}], "showForS": 10}
+      ],
+      "radioAt": "firstClear",
+      "next": "take-off-behind"
+    },
+    {
+      "id": "take-off-behind",
+      "decideAt": "now",
+      "options": [
+        {"id": "normal", "correct": true, "orders": [{"do": "takeoff"}]},
+        {"id": "wait", "orders": [{"do": "hold"}], "showForS": 10},
+        {"id": "pull-early", "orders": [{"do": "takeoff", "rotateFactor": 0.7}], "showForS": 55}
+      ],
+      "radioAt": "now",
+      "calls": [
+        {"closes": {"afterS": 12}, "repeats": true, "ref": {"toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."}}
+      ],
+      "needsClearance": {"waitS": 150, "ref": {"toValidate": "Durée choisie pour l'exercice : le temps que l'avion posé dégage la piste, avec de la marge."}},
+      "next": "airborne"
     }
   ]
 }

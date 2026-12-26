@@ -139,6 +139,8 @@ export const BRAKE_KT_S = 5
 /** The aircraft aims this far past the threshold. */
 export const TOUCHDOWN_M = 300
 const FLARE_FT = 20
+/** Feet a minute, for each metre a second over the ground: a slope of 4°. */
+const STEEPEST_FPM_PER_M_S = 14
 
 function approach(value: number, target: number, maxChange: number): number {
   return value + clamp(target - value, -maxChange, maxChange)
@@ -341,8 +343,10 @@ function wantedVertical(state: FlightState, orders: Orders, world: World): numbe
   const toGo = TOUCHDOWN_M - onAxis(world.runway, state).along
   if (toGo <= 0) return -700
   const v = groundVelocity(state, world.wind)
-  const seconds = toGo / Math.max(Math.hypot(v.x, v.y), 5)
-  return clamp((-height / seconds) * 60, -900, 0)
+  const speed = Math.max(Math.hypot(v.x, v.y), 5)
+  // A fast aircraft goes down faster for the same slope: at 155 kt, 900 ft/min would not bring it to the runway in time.
+  const steepest = Math.max(900, speed * STEEPEST_FPM_PER_M_S)
+  return clamp((-height / (toGo / speed)) * 60, -steepest, 0)
 }
 
 export function step(state: FlightState, orders: Orders, world: World): FlightState {

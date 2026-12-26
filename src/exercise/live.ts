@@ -12,7 +12,7 @@ import { announce, announcedAfter, choicesOf, endsHere, firstStep, insteadOf, in
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { lastCallsOfEach, nextCall, turnNow, turnProblem } from './traffic'
+import { nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
@@ -214,8 +214,6 @@ export function stillToSay(s: Scenario, session: LiveSession, id: LineId): numbe
 
 export function startLive(s: Scenario): LiveSession {
   const flight = startState(s)
-  // Without the weather, they would tell which runway is in use: the pilot has to listen for it.
-  const before = s.weatherKnown ? lastCallsOfEach(s) : []
   return talk(s, {
     phase: 'flying',
     flight,
@@ -227,7 +225,8 @@ export function startLive(s: Scenario): LiveSession {
     lineIndex: 0,
     late: false,
     tried: false,
-    log: before.map(({ callsign, text, t }) => ({ who: 'other', callsign, text, line: -1, passed: false, t })),
+    // The pilot has just taken the frequency: they have heard nobody yet.
+    log: [],
     faults: [],
     heardT: 0,
     slips: [],

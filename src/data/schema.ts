@@ -740,6 +740,8 @@ export const exerciseTextsSchema = z.strictObject({
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
   noRunway: sourced(text).optional(),
+  /** Without the weather, what gave the runway in use: a message of `who`. It takes the place of these sentences in an explanation. */
+  runwayClue: z.strictObject({ value: text, instead: z.array(text), ref: refSchema }).optional(),
   /** After a way in that is right, when {point} was closer. */
   closerPoint: sourced(text).optional(),
   /** Where another aircraft is, when the pilot had to wait for it: {where} in the explanation of a step. */

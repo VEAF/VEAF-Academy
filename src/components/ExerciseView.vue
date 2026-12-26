@@ -304,7 +304,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
           </template>
-          <p class="mb-4 text-ink-soft">{{ talking ?? waiting ?? ui.flying }}</p>
+          <p class="mb-4 text-ink-soft">{{ talking ?? (engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>
 
@@ -328,7 +328,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
           <LastHeard v-if="toAnswer" :said="toAnswer" @listen="exchange.listen(toAnswer)" />
           <RadioPanel
             v-if="line"
-            v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
+            v-model:mode="mode" :detours="session.detours" :log="session.log" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="exchange.player" @missed="missed" @passed="passed"
           >
             <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" :nth="nth" class="block" @open="readCard" />

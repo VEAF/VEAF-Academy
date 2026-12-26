@@ -191,7 +191,7 @@ describe('an arrival by the reporting points', () => {
         const message = all.find((x) => x.text.endsWith(`je rappelle au point d'entrée ${said}.`))!
         const why = message.problems?.whys[0]
         if (ENTRIES[runway].includes(point)) expect(why).toBeUndefined()
-        else expect(why).toContain(`entrez par ${ENTRIES[runway].map((x) => SAID[x]).join(' ou ')}`)
+        else expect(why).toContain(`Entrez par ${ENTRIES[runway].map((x) => SAID[x]).join(' ou ')}`)
         const composed = compose(s, line, ['Kobuleti', 'Archer', 'un A-10 en arrivée', `je rappelle au point d'entrée ${said}`])
         expect(composed.problems?.whys[0]).toBe(why)
       }

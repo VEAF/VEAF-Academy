@@ -11,9 +11,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ listen: [line: T] }>()
 
-/** Said before the exercise began: the time would be negative. Afterwards, the others only talk after the first second. */
-const isBefore = ({ who, t }: Said) => who === 'other' && t <= 0
-
 const box = ref<HTMLElement>()
 /** Whoever scrolls up to read again stays there, whatever is said meanwhile. */
 const end = endFollower()
@@ -37,11 +34,10 @@ onBeforeUnmount(() => sizes?.disconnect())
     <!-- In the order of the keyboard, so that the arrows scroll it. -->
     <div ref="box" role="log" tabindex="0" :aria-label="ui.log.title" class="min-h-0 flex-1 overflow-y-auto px-4 pb-2 -outline-offset-2 sm:px-5" @scroll="end.scrolled($event.currentTarget as HTMLElement)">
       <p v-if="!lines.length" class="text-sm text-ink-soft">{{ ui.log.empty }}</p>
-      <p v-else-if="isBefore(lines[0]!)" class="text-sm text-ink-soft">{{ ui.log.before }}</p>
       <ol>
         <li v-for="(l, i) in lines" :key="i" class="border-l-4 py-1 pl-2 text-sm" :class="l.refused ? 'border-bad bg-bad-pale' : l.flight ? 'border-dashed border-zone bg-desk' : l.who === 'pilot' ? 'border-magenta' : 'border-line'">
           <span class="flex items-center gap-2">
-            <span v-if="!isBefore(l)" class="font-mono text-ink-soft">{{ clock(l.t) }}</span>
+            <span class="font-mono text-ink-soft">{{ clock(l.t) }}</span>
             <strong>{{ l.callsign ?? (l.who === 'tower' ? ui.tower : ui.you) }}</strong>
             <span v-if="l.flight" class="rounded-sm border border-zone px-1 text-xs text-zone">{{ ui.log.flight }}</span>
             <strong v-if="l.refused" class="text-bad">{{ ui.log.refused }}</strong>

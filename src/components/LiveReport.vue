@@ -41,7 +41,7 @@ const waited = ({ line }: Result) => props.session.log.filter((x) => x.waitsFor 
         <span v-if="r.outcome === 'unsaid'" class="block text-ink-soft">{{ ui.report.unsaidWhy }}</span>
       </p>
       <p v-for="x in waited(r)" :key="x.t" class="mt-1 text-sm text-good">{{ format(ui.report.waited, { text: x.text }) }}</p>
-      <FaultCard v-if="r.faults.length" :scenario="s" :faults="r.faults">
+      <FaultCard v-if="r.faults.length" :scenario="s" :faults="r.faults" :log="canRetry ? session.log : undefined">
         <!-- Nowhere to go back to, for a part of the flight that the pilot did again otherwise. -->
         <button v-if="canRetry && r.line !== undefined" type="button" class="link" @click="emit('retry', r.faults.at(-1)!)">{{ ui.faults.retry }}</button>
         <LessonLink :scenario="s" :route="session.route" :step="r.id.step" :nth="r.id.nth" @open="emit('card', $event)" />
@@ -58,7 +58,7 @@ const waited = ({ line }: Result) => props.session.log.filter((x) => x.waitsFor 
         </p>
         <p v-if="r.outcome !== 'faulty' && r.slip" class="mt-1 text-sm">« {{ r.slip.heard }} » → « {{ rightReply(s, r.slip).text }} »</p>
         <p v-if="r.outcome !== 'faulty' && r.slip?.advice" class="mt-1 text-sm text-ink-soft">{{ r.slip.advice }}</p>
-        <FaultCard v-if="r.faults.length" :scenario="s" :faults="r.faults">
+        <FaultCard v-if="r.faults.length" :scenario="s" :faults="r.faults" :log="canRetry ? session.log : undefined">
           <button v-if="canRetry" type="button" class="link" @click="emit('retry', r.faults.at(-1)!)">{{ ui.faults.retry }}</button>
         </FaultCard>
       </li>

@@ -585,7 +585,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Une phrase incomplète** ne fige jamais un vol : s'il manque une donnée, l'app affiche « … » à sa place et le signale dans la console. Dans les tests, tout message d'erreur de la console est un échec (`tests/setup.ts`).
 - **Un message en retard à cause d'un autre avion** n'est pas compté : le délai part quand la place est libre.
 - **Le deuxième message après « airborne » seul** n'existe qu'en temps réel. S'il n'est pas dit, personne ne le reproche.
-- **Pas à pas** : le temps y passe trop vite pour écouter. Les messages de l'autre avion restent dans le journal radio, avec un bouton pour les entendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, en fin de vent traversier et en fin de vent arrière, elle lui demande d'annoncer un 360 quand la place est prise.
+- **Pas à pas** : le temps ralentit à ×1 pendant qu'un autre avion parle. Ses messages restent dans le journal radio, avec un bouton pour les réentendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, en fin de vent traversier et en fin de vent arrière, elle lui demande d'annoncer un 360 quand la place est prise.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
 
 ### L'accueil : ce qui est décidé
@@ -975,7 +975,7 @@ Ces choix restent à valider.
 - Le silence n'est pas reproché si le pilote est sur le point de décoller : la piste sera libre à temps. Sa réponse reste juste.
 
 **Le pas à pas n'a pas ces erreurs.**
-Le temps y passe trop vite pour écouter, et les messages des autres y sont une simple liste affichée.
+Le vol y attend le pilote à chaque question, et les messages des autres y sont une simple liste affichée.
 Signaler l'erreur à l'écran enlèverait l'exercice : il n'y a rien à trouver si on ne l'entend pas.
 
 ### L'hélicoptère de passage
@@ -1043,8 +1043,8 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 ### Le journal radio
 
 - Il montre tous les messages du vol, avec l'heure de vol et l'indicatif. Le plus récent est en bas.
-- En temps réel aussi, il s'ouvre avec le dernier message de chaque avion déjà dans le circuit, sous « Avant le début de l'exercice » et sans heure (demande de la VEAF). Sinon, un avion déjà en finale resterait un mystère jusqu'à son « airborne ». Ces messages ne sont pas joués tout seuls : le pilote peut les écouter. Ils n'ont pas d'erreur et ne comptent pas dans le bilan.
-- Sans la météo, il s'ouvre vide : ces messages donneraient la piste en service, que le pilote doit trouver en écoutant.
+- Il s'ouvre vide, dans tous les modes (demande de la VEAF) : le pilote prend la fréquence au moment où l'exercice commence, donc il n'a encore entendu personne. Un autre avion est connu quand il parle, ou quand on le voit sur la carte.
+- Sans la météo, un message d'un autre avion donne la piste en service. Le tirage du vol le place assez tôt pour le premier appel. Pas à pas, la première question attend ce message, et une ligne dit d'écouter. Une explication sur la piste cite ensuite ce message, sauf en examen blanc.
 - Si le pilote remonte pour relire, un nouveau message ne le ramène pas en bas. Un changement de taille ne compte pas comme un geste du pilote (`logScroll.ts`).
 - Un message du pilote qui était faux, trop tôt ou inutile est en rouge, avec le mot « Refusé ».
 - Un message sur la fréquence de la patrouille a un bord en pointillés et l'étiquette « Fréquence patrouille ».

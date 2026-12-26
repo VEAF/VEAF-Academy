@@ -21,6 +21,11 @@
     "value": "Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
     "ref": { "source": "veaf-radio", "where": "Nom du terrain dans les annonces : pas obligatoire à chaque fois", "match": "adapted", "note": "Un pilote qui revient après avoir quitté la fréquence le dit de nouveau." }
   },
+  "runwayClue": {
+    "value": "{who} a annoncé « {what} » : la piste en service est la {runway}.",
+    "instead": ["Elle se lit dans la météo, ou s'entend dans les messages des autres.", "La piste en service est la {runway}."],
+    "ref": { "toValidate": "Explication demandée par la VEAF, pour un vol sans météo : elle cite le message entendu." }
+  },
   "noRunway": {
     "value": "Rien ne donne la piste en service. Prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air.",
     "ref": { "toValidate": "Conseil donné par la VEAF pour une arrivée sans météo ni autre avion, sans document publié." }
@@ -1067,7 +1072,7 @@
                   "intent": "arrive",
                   "eachPoint": true,
                   "text": "je rappelle au point d'entrée {point}",
-                  "needs": { "entry": "Sur la carte VAC, {point} mène à la piste {otherRunway}. La piste en service est la {runway} : entrez par {entries}." }
+                  "needs": { "entry": "Sur la carte VAC, {point} mène à la piste {otherRunway}. La piste en service est la {runway}. Entrez par {entries}." }
                 }
               ],
               "whyOne": "Annoncez un seul point d'entrée."

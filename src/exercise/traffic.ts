@@ -388,21 +388,6 @@ function said(s: Scenario, { callsign, film, start, rank }: Course, call: Film['
   return { t: call.t - start, callsign, step: call.step, turn, nth: rank + film.calls.indexOf(call), text: withTurn(s.fill(call.text, { callsign }), turn) }
 }
 
-/** The last calls before the exercise begins, for a pilot who does not listen in real time. Two of them always give the runway. */
-const HEARD = 2
-export const callsBefore = (s: Scenario): OtherCall[] => lastCallsOfEach(s, HEARD).slice(-HEARD)
-
-/** The last calls of each aircraft before the exercise begins, at most this many for one: where everybody is. */
-export function lastCallsOfEach(s: Scenario, count = 1): OtherCall[] {
-  const calls = s.others.flatMap((other) => {
-    const course = lapsOf(s, other)
-    const { film, start } = course
-    film.upTo(start)
-    return film.calls.filter((x) => x.t <= start).slice(-count).map((x) => said(s, course, x))
-  })
-  return calls.toSorted((a, b) => a.t - b.t)
-}
-
 /** The first call made after this second, and by now at the latest. `pilot`: where the pilot of the exercise is now. */
 export function nextCall(s: Scenario, afterT: number, pilot: Pilot, detours: readonly Detour[] = [], wing: readonly Wingman[] = []): OtherCall | undefined {
   const { t } = pilot.flight

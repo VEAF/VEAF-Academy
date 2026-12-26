@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { allSpokenLines, soundOf } from '../src/audio/lines'
 import { compose, lineNow, lineOver, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
-import { inCircuit, newFlight, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
+import { everyFlight, inCircuit, newFlight, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
 import { chooseAction, type Session } from '../src/exercise/session'
 import { firstHas, othersAt } from '../src/exercise/traffic'
 import { warnings } from '../src/sim/flight'
@@ -145,4 +146,15 @@ describe('the choice « Autres avions » at a departure', () => {
       if (type) expect((s.theirs ?? s).aircraft.id).toBe(type)
     }
   })
+})
+
+it('names any type with a sound that is made for the pilots of all the others', () => {
+  const made = new Set(everyFlight('tour-de-piste').filter((x) => x.first).flatMap(allSpokenLines).map((x) => `${x.who} ${x.spoken}`))
+  for (const plane of ['a10c', 'f15e']) for (const theirs of planes) for (const runway of ['07', '25'] as const) for (const wingmen of [0, 1] as const) {
+    const s = flight({ theirs, wingmen }, { plane, runway })
+    for (const said of flyCase(s).log.filter((x) => x.text.includes('en finale') || x.text.includes('en vue'))) {
+      const sound = soundOf(s, said)
+      for (const x of 'parts' in sound ? sound.parts : [sound]) expect(made, x.text).toContain(`${x.who} ${x.spoken}`)
+    }
+  }
 })

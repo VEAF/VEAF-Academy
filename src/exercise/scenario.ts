@@ -778,7 +778,7 @@ export function everyRunway(id: string): Scenario[] {
 export const everyFlight = (id: string): Scenario[] =>
   must(exercises[id], `exercise ${id}`).aircraft.flatMap((plane) =>
     everyRunway(id).flatMap((s): Scenario[] =>
-      (s.gate ? towerFlights(s) : [
+      (s.gate ? towerFlights(s, plane) : [
         ...(s.exercise.arrival ? directions : [undefined]).map((from) => ({ from })),
         ...(s.exercise.arrival?.value.points ? [{ points: true }] : []),
         ...wingmenOf(s.exercise, s.aircraft).flatMap((wingmen) => [
@@ -790,9 +790,9 @@ export const everyFlight = (id: string): Scenario[] =>
   )
 
 /** With a tower: out by each point, and in from each direction. */
-const towerFlights = (s: Scenario): Partial<Flight>[] => [
+const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => [
   // Behind another aircraft: of the same type as the pilot, so that each type is there once.
-  ...(s.exercise.landsFirst ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: planeNames.find((x) => x.short !== callsignOf().short)!.short, theirs: s.aircraft.id })) : []),
+  ...(s.exercise.landsFirst ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: planeNames.find((x) => x.short !== callsignOf().short)!.short, theirs })) : []),
   ...(s.exercise.only ? [] : s.exercise.arrival!.value.points!.tower!.gates.flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
   ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
 ]

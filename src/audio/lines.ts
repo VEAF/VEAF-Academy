@@ -1,4 +1,4 @@
-import { callsigns } from '../data'
+import { aircraft, callsigns } from '../data'
 import { reachable } from '../exercise/route'
 import type { PilotLine, RadioLine } from '../data/schema'
 import { alsoRight, labels, rightMessages } from '../exercise/live'
@@ -57,15 +57,17 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
 /** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. */
 const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque' }
 
+const typesSpoken = Object.fromEntries(Object.values(aircraft).flatMap(({ radioName }) => (radioName ? [[radioName.value.short, radioName.value.spoken]] : [])))
+
 /** The words of a role, written for the voice. */
 function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine {
   const { callsign } = s.exercise
   const { station, stationSpoken = station } = s.airfield
-  const type = s.aircraft.radioName?.value
   // What the voice would read badly: names first, then the words of this exercise.
   const said = Object.entries({
     ...(callsign !== 'chosen' && { [callsign.value.short]: callsign.value.spoken }),
-    ...(type && { [type.short]: type.spoken }),
+    // Any type: the one of the pilot, and the one that they see.
+    ...typesSpoken,
     [station]: stationSpoken,
     ...SAID_EVERYWHERE,
     ...s.exercise.spoken,

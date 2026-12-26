@@ -4,7 +4,7 @@ import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
 import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
-import { judged, rightMessages, sentences, shownText, type Message } from '../exercise/live'
+import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { choicesOf, usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { shuffled } from '../exercise/session'
@@ -47,13 +47,16 @@ const here = computed(() => lineAt(props.scenario, asked.value.line, asked.value
 const turn = computed(() => turnNow(props.scenario, props.line, props.flight, props.detours))
 /** Several, when the pilot decides here what comes next. */
 const rights = computed(() => rightMessages(props.scenario, here.value, turn.value))
-const phrases = computed(() => shuffled(sentences(props.scenario, offeredAt(props.scenario, asked.value.line, asked.value.flight)), props.seed))
+const phrases = computed(() => shuffled(shownSentences(props.scenario, offeredAt(props.scenario, asked.value.line, asked.value.flight)), props.seed))
 const lastWrong = computed(() => tried.value.at(-1))
 const wasTried = ({ text }: Message) => tried.value.some((x) => x.text === text)
 
 const soundOfLine = (intent?: string | null) => soundOf(props.scenario, lineText(props.scenario, here.value, intent, turn.value))
 const listen = (intent?: string | null) => props.player.play([soundOfLine(intent)])
-const intentText = (intent?: string | null) => choicesOf(props.line).find((x) => x.intent === intent)?.text
+const intentText = (intent?: string | null) => {
+  const { text } = choicesOf(props.line).find((x) => x.intent === intent) ?? {}
+  return text && props.scenario.interpolate(text)
+}
 
 /** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {

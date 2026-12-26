@@ -915,6 +915,17 @@ export function sentences(s: Scenario, line: PilotLine): Message[] {
   return [...rights, ...alsoRight(s, line), ...withPlace, ...wrong.map((x) => x.message), ...(line.aside ? [compose(s, line, line.aside.elements.map((x) => s.interpolate(x)))] : [])]
 }
 
+/** Words that change nothing to what a sentence says: « je roule point d'attente », « je roule au point d'attente ». */
+const SMALL = new Set(['à', 'au', 'aux', 'le', 'la', 'les', 'en', 'de', 'du', 'pour'])
+const gistOf = ({ text }: Message) => text.toLowerCase().split(/[\s,.]+/).filter((x) => x && !SMALL.has(x)).join(' ')
+
+/** What the list shows: of two right sentences that are nearly the same, the first one. Both still pass, composed from the labels. */
+export function shownSentences(s: Scenario, line: PilotLine): Message[] {
+  const all = sentences(s, line)
+  const right = all.filter((x) => !x.problems)
+  return all.filter((x) => x.problems || right.find((y) => gistOf(y) === gistOf(x)) === x)
+}
+
 /** Other words for the same message. */
 export const alsoRight = (s: Scenario, { also = [] }: PilotLine): Message[] => also.map((x) => ({ text: s.interpolate(x) }))
 

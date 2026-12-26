@@ -126,7 +126,11 @@
   "talk": {
     "button": "Parler à la radio",
     "key": "touche {talk}",
-    "busy": "Quelqu'un parle.",
+    "busy": "Fréquence occupée : attendez.",
+    "talks": "{who} parle…",
+    "youTalk": "Vous parlez…",
+    "right": "Juste",
+    "lastHeard": "Le dernier message entendu",
     "ready": "Votre phrase est prête. Elle part quand vous l'envoyez.",
     "edit": "Modifier",
     "drop": "Effacer",
@@ -157,6 +161,7 @@
     "hintCards": "Relisez les fiches, ou préparez votre phrase." },
   "fast": {
     "button": "Accélérer à ×{rate}",
+    "hold": "Maintenir",
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
     "hint": "Maintenez pour passer le temps à ×{rate}. Si les voix sont actives, le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio."
   },
@@ -268,6 +273,8 @@
   "optional": "facultatif",
   "weather": "Météo",
   "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
+  "weatherBrief": "{runway}, {windDeg}°/{windKt} kt, QNH {qnh}",
+  "noWeatherBrief": "Pas de météo pour ce vol.",
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
   "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé", "flight": "Fréquence patrouille" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",

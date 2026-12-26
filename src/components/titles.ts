@@ -1,13 +1,21 @@
 import type { PilotLine } from '../data/schema'
 import { shownText, type Message } from '../exercise/live'
+import { isEstablished } from '../exercise/events'
 import { laps, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
+import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
 
 /** Title of a step. After the first lap, it says which one: the same step comes back. */
 export function titleOf(s: Scenario, step: number, lap: number): string {
   const { title } = s.texts.steps[s.exercise.steps[step]!.id]!
   return lap > 1 ? format(ui.titleOfLap, { title, n: lap }) : title
+}
+
+/** Title of the present step while the aircraft turns: a leg has its name once the aircraft is on it. */
+export function turningTitle(s: Scenario, step: number, flight: FlightState): string | undefined {
+  const { turning } = s.texts.steps[s.exercise.steps[step]!.id]!
+  return turning && !isEstablished(s, s.exercise.steps[step]!, flight) ? turning : undefined
 }
 
 /** The steps of the time bar. */

@@ -160,6 +160,12 @@ const taxiBrakingM = (s: Scenario, { speedKt }: FlightState) =>
 
 /** The legs called once out of the turn, seen from the runway heading. */
 const CALLED: Partial<Record<EventName, number>> = { downwindLevel: 180, baseLevel: 270, finalLevel: 0 }
+/** Is the aircraft on the leg that this step announces? `true` for a step about anything else. */
+export function isEstablished(s: Scenario, { calls }: ExerciseStep, state: FlightState): boolean {
+  const deg = CALLED[calls?.[0]?.opens ?? 'now']
+  return deg === undefined || onLeg(s, state, deg, CALLING_DEG)
+}
+
 /** Is the aircraft in the turn to the leg that this step announces? */
 export function isTurningTo(s: Scenario, { calls }: ExerciseStep, state: FlightState): boolean {
   const deg = CALLED[calls?.[0]?.opens ?? 'now']

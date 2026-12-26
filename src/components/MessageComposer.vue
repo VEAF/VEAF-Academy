@@ -108,11 +108,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <kbd v-if="i < 10" class="digit mr-2">{{ (i + 1) % 10 }}</kbd>{{ label }}
         </button>
       </div>
-      <!-- On a phone, just above the radio button: no need to scroll to send. -->
-      <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-16 max-lg:py-2">
-        <button type="button" class="btn-main flex-1 disabled:opacity-50" :disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
+      <!-- « Envoyer » is the big button of the panel, always in sight. -->
+      <div class="flex gap-2">
         <button type="button" class="btn-second px-3 disabled:opacity-50" :disabled="!chosen.length" @click="emit('ready', composed())">{{ ui.talk.keep }}</button>
-        <button type="button" class="btn-second px-3" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
+        <button type="button" class="btn-second px-3 disabled:opacity-50" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
       </div>
     </template>
     <p class="mt-2 text-sm text-ink-soft">

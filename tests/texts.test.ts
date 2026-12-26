@@ -6,8 +6,10 @@ import LiveReport from '../src/components/LiveReport.vue'
 import RadioPanel from '../src/components/RadioPanel.vue'
 import { announcedText, liveTitle } from '../src/components/titles'
 import WeatherMessage from '../src/components/WeatherMessage.vue'
+import { exerciseTexts, lessons } from '../src/data'
 import type { PilotLine } from '../src/data/schema'
-import { lineNow, lineOver, readyToTalk, results, rightMessage, script, sentences, shownSentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { offeredAt } from '../src/exercise/direction'
+import { alsoRight, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, script, sentences, shownSentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { choicesOf } from '../src/exercise/route'
 import { everyFlight, exerciseIds, loadScenario, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { format, ui } from '../src/ui'
@@ -42,6 +44,34 @@ describe('no name between braces is left in what the pilot reads', () => {
       if (!s.weatherKnown && s.conditions) expect(page).not.toMatch(new RegExp(`QNH|\\b${s.runway}\\b`))
     }
   })
+})
+
+describe('the altitude of the circuit', () => {
+  /** Every text of the data, but the words of a radio message. */
+  const shown = (x: unknown, inRadio = false): string[] => {
+    if (typeof x === 'string') return [x]
+    if (!x || typeof x !== 'object') return []
+    return Object.entries(x).flatMap(([key, y]) => (inRadio && key === 'text' ? [] : shown(y, inRadio || key === 'radio')))
+  }
+  it('is never given above the sea alone: the pilot remembers the height above the ground', () => {
+    const all = shown([lessons, exerciseTexts])
+    expect(all.filter((x) => x.includes('{patternFull}')).length).toBeGreaterThan(20)
+    expect(all.filter((x) => x.includes('{pattern}'))).toEqual([])
+  })
+  it('comes from the airfield', () => {
+    const at = (id: string) => loadScenario(id).interpolate('{patternFull}, {patternAgl}').replace(/\s/g, ' ')
+    expect(at('auto-information')).toBe('1 000 ft AGL (1 000 ft MSL ici), 1 000 ft AGL')
+    expect(at('tour-de-piste')).toBe('1 000 ft AGL (1 150 ft MSL ici), 1 000 ft AGL')
+  })
+})
+
+it('« autorisé » is a word of the controller: no right message of the pilot has it', () => {
+  for (const s of flights) for (const raw of pilotLines(s)) {
+    const line = offeredAt(s, raw, startState(s))
+    const right = [...rightMessages(s, line), ...alsoRight(s, line)].map((x) => x.text)
+    const wrong = [...line.traps, ...line.wrong].map((x) => s.interpolate(x.text))
+    for (const text of [...right, ...labels(s, line).filter((x) => !wrong.includes(x))]) expect(text).not.toMatch(/autoris/i)
+  }
 })
 
 function flight(other: Partial<Flight> = {}, id = 'auto-information'): Scenario {

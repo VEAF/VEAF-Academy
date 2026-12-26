@@ -8,16 +8,17 @@ import { isTurning, step as fly, STEP_S, TOUCHDOWN_M, usualRadius, type FlightSt
 import { fromAxis, KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
-import { lastTurnM, lead, reached } from './events'
+import { downwindLeadM, lastTurnM, reached } from './events'
 import { giveOrders, isComingBack, TURN_ROOM } from './orders'
-import { callsignOf, HOLDING_ALONG_M, inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf, type Scenario } from './scenario'
+import { callsignOf, inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf, type Scenario } from './scenario'
 import { timingOf } from './timing'
-import { courseAt, delayCall, lappingAt, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
+import { courseAt, delayCall, hasPassed, lappingAt, ON_AXIS_M, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
 import { stepAfter, type Route } from './route'
 import { flyWing, type Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
+export { hasPassed }
 export type Where = 'upwind' | 'crosswind' | 'downwind' | 'base' | 'final' | 'runway'
 /** The one who has the place. */
 export interface Blocker {
@@ -29,9 +30,6 @@ export interface Blocker {
 /** Nobody takes off under an aircraft that goes around: it passes first, unless it is still that far behind. */
 const BEHIND_M = 4500
 const AHEAD_M = 4500
-const ON_AXIS_M = 600
-/** That far beyond the place where the pilot enters the runway, an aircraft has passed in front of them. */
-const PASSED_M = 50
 
 /** The other one is about to leave the place: who comes behind sees it, and does not wait. */
 const LEAVING_S = 10
@@ -42,7 +40,7 @@ const COMMITTED_S = 60
 /** The others look at who is on the leg this long before they turn to it. */
 const LOOK_S = 1
 /** They see an arrival from further: its wide turn ends where they are about to turn. */
-const LOOK_ARRIVAL_S = 26
+const LOOK_ARRIVAL_S = 32
 /** On the downwind leg this far past the place where the others leave the runway line, it is still coming towards their turn. */
 const BEYOND_M = 1500
 
@@ -60,7 +58,7 @@ function turnLeft(s: Scenario, flight: FlightState): number {
 /** Seconds before an aircraft turns to this leg, from the one before. */
 function beforeTurn(s: Scenario, leg: SharedLeg, flight: FlightState): number {
   const here = inPlace(flight)
-  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - lead(here, s.aircraft.circuitBankDeg.value) - inCircuit(s, here).out, 0)
+  const m = leg === 'base' ? beforeBase(s, here) : Math.max(s.spacingM - downwindLeadM(s, here) - inCircuit(s, here).out, 0)
   return turnLeft(s, flight) + m / speedOf(flight)
 }
 
@@ -113,12 +111,6 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
     if (now === 'downwind') return place(joins) === 'downwind'
     return place(turn) === 'base' || ['base', 'final'].includes(place(soonest)) || ['base', 'final'].includes(place(final)) || place(final + shortFinalS) === 'runway'
   })
-}
-
-/** Along the runway, beyond the holding point: whoever waits there may line up behind it. */
-export function hasPassed(s: Scenario, flight: FlightState): boolean {
-  const { along, out } = inCircuit(s, flight)
-  return along > HOLDING_ALONG_M + PASSED_M && Math.abs(out) < ON_AXIS_M
 }
 
 /** Nobody takes off behind this aircraft: it is still on the runway, or it goes around. Behind one that has just taken off, there is room enough: see `docs/CONCEPTION.md`. */

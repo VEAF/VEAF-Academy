@@ -85,17 +85,17 @@ export function atEntry(s: Scenario, state: FlightState, { centre, radius, first
 export const downwindLine = (s: Scenario, spacingM: number): Orders['lateral'] => ({ mode: 'line', axis: { ...at(s, 0, spacingM), deg: norm360(s.world.runway.deg + 180) } })
 
 /** Seconds to go down from one altitude to the other: the flight itself says it. */
-export function descentS(s: Scenario, state: FlightState, fromFt: number, toFt: number): number {
+export function descentS(s: Scenario, state: FlightState, fromFt: number, toFt: number, fpm = s.world.performance.climbFpm): number {
   if (fromFt <= toFt + THERE_FT) return 0
-  const orders: Orders = { ...levelAlong(s, state, []), lateral: { mode: 'heading', deg: state.headingDeg }, vertical: { mode: 'altitude', ft: toFt, fpm: s.world.performance.climbFpm } }
+  const orders: Orders = { ...levelAlong(s, state, []), lateral: { mode: 'heading', deg: state.headingDeg }, vertical: { mode: 'altitude', ft: toFt, fpm } }
   let now: FlightState = { ...state, altitudeFt: fromFt, verticalFpm: 0 }
   while (now.altitudeFt > toFt + THERE_FT) now = fly(now, orders, s.world)
   return now.t - state.t
 }
 
 /** When to leave this altitude to be at the height of the circuit just before that second. */
-export const lateDescentT = (s: Scenario, state: FlightState, fromFt: number, joinT: number): number =>
-  joinT - EARLY_S - descentS(s, state, fromFt, s.patternAltitudeFt)
+export const lateDescentT = (s: Scenario, state: FlightState, fromFt: number, joinT: number, fpm?: number): number =>
+  joinT - EARLY_S - descentS(s, state, fromFt, s.patternAltitudeFt, fpm)
 
 const costOf = (arriveT: number, turnedDeg: number) => arriveT + turnedDeg * PER_DEGREE_S
 
@@ -373,6 +373,18 @@ export function initialTimeByZone(s: Scenario, state: FlightState, points: Point
   return Math.min(initialT, entersT - EASES_S + (60 * (transitMaxFt - initialFt(s))) / fpm + LEVEL_OFF_S)
 }
 
+/** At the altitude of the control zone this long before it: whoever comes in is level, and looks outside. */
+const BEFORE_ZONE_S = 30
+/** Level for that long at least at the beginning: the pilot says this altitude in the first message. */
+const FIRST_CALL_S = 10
+/** From above the control zone, when to leave this altitude to come in at `toFt`. */
+export function zoneDescentT(s: Scenario, state: FlightState, orders: Orders, toFt: number): number {
+  const { corners } = s.zone!
+  let now = state
+  while (now.t < state.t + LONGEST_S && !inside(corners, now)) now = fly(now, { ...orders, vertical: { mode: 'altitude', ft: state.altitudeFt, fpm: 500 } }, s.world)
+  return Math.max(state.t + FIRST_CALL_S, now.t - BEFORE_ZONE_S - LEVEL_OFF_S - (60 * Math.max(state.altitudeFt - toFt, 0)) / s.exercise.arrival!.value.descentFpm)
+}
+
 /** How long before the initial point the descent begins. */
 const toInitialS = (s: Scenario, state: FlightState, orders: Orders): number =>
   (60 * (state.altitudeFt - initialFt(s))) / initialFpm(s, orders) + LEVEL_OFF_S
@@ -488,7 +500,7 @@ const MOST_LEAN_DEG = 40
 
 /** On the way to the airfield, coming from there. */
 export function arrivalState(s: Scenario): FlightState {
-  const { cruiseFt, points, ...arrival } = s.exercise.arrival!.value
+  const { points, ...arrival } = s.exercise.arrival!.value
   const { speedKt, flapsDeg, gearDown, speedBrake } = phaseOf(s, 'arrival')
   // A faster aircraft begins further: the pilot has as much time to talk.
   const startNm = arrival.nearNm + ((s.points ? points!.startNm : arrival.startNm) - arrival.nearNm) * Math.max(speedKt / USUAL_KT, 1)
@@ -498,7 +510,7 @@ export function arrivalState(s: Scenario): FlightState {
   const deg = bearings[s.from] + clamp(lean, -MOST_LEAN_DEG, MOST_LEAN_DEG)
   return {
     ...fromAxis({ ...field, deg }, startNm * NM_TO_M, 0),
-    t: 0, altitudeFt: aboveCircuitFt(s, cruiseFt), headingDeg: norm360(deg + 180), speedKt, verticalFpm: 0, flapsDeg, gearDown, speedBrake, onGround: false,
+    t: 0, altitudeFt: s.arrivalFt!, headingDeg: norm360(deg + 180), speedKt, verticalFpm: 0, flapsDeg, gearDown, speedBrake, onGround: false,
   }
 }
 

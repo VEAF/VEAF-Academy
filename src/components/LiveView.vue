@@ -233,7 +233,14 @@ const offer = computed((): Offer | undefined => {
   if (!composing.value) return undefined
   if (draft.value!.toOther) return answers.value
   const line = composedLine.value
-  return line && { sentences: [...engine.shownSentences(s, line), ...(waits.value?.sentences ?? [])], labels: [...engine.labels(s, line), ...(waits.value?.labels ?? [])], last: politeExtras(line).map(s.interpolate), compose: (parts) => engine.compose(s, line, parts) }
+  if (!line) return undefined
+  const asks = engine.checkInOffer(s, draft.value!.index!)
+  return {
+    sentences: [...engine.shownSentences(s, line), ...(waits.value?.sentences ?? []), ...(asks ? [asks] : [])],
+    labels: [...engine.labels(s, line), ...(waits.value?.labels ?? []), ...(asks ? [engine.checkInLabel(asks)] : [])],
+    last: politeExtras(line).map(s.interpolate),
+    compose: (parts) => (asks && engine.composeCheckIn(s, asks, parts)) ?? engine.compose(s, line, parts),
+  }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
 /** The button at the bottom sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */
@@ -261,6 +268,7 @@ function send(message = draft.value?.message) {
   // Another frequency is never taken.
   const over = onAir.value !== undefined && (toOther || !toFlight)
   const { faults: { length: before }, flight } = session.value
+  const checkIn = toOther ? undefined : engine.checkInAdvice(s, session.value, { ...message, flight: toFlight })
   let needed = true
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
@@ -271,7 +279,7 @@ function send(message = draft.value?.message) {
     const { advice: useless } = judgeWait(s, session.value, line, { ...message, begun: draft.value.at })
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
     needed = !useless
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? closerEntry(s, line, flight, message.intent)
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? checkIn ?? message.advice ?? closerEntry(s, line, flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   sayRight(!props.exam && !over && needed && session.value.faults.length === before)
@@ -467,6 +475,8 @@ const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
 const ahead = computed(() => aircraftInCircuit(s, view.value))
+/** It comes down before the zone on its own: the screen says why. */
+const descends = computed(() => !props.exam && engine.descendsToZone(s, view.value))
 /** Why the aircraft turns out of the zone. */
 const outside = computed(() => (props.exam ? undefined : engine.whyOutside(s, view.value)?.why))
 /** Why the flight goes around instead of its break. */
@@ -566,6 +576,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <!-- On a computer, on the line of the question: the sentences need the room. -->
             <p v-if="hasFlightRadio" role="status" class="mt-1 text-sm xl:hidden" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
           </fieldset>
+          <p v-if="descends" class="mb-3 border-l-4 border-ink px-3 py-2">{{ s.interpolate(ui.descends) }}</p>
           <p v-if="outside" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ ui.outside[outside] }}</p>
           <p v-if="around" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ around }}</p>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
@@ -575,7 +586,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">
-            <FaultNote :scenario="s" :fault="explained">
+            <FaultNote :scenario="s" :fault="explained" :log="session.log">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
               <LessonLink v-if="explained.id" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
             </FaultNote>

@@ -107,12 +107,12 @@ describe('from above the airfield to a direct final', () => {
 
 describe('an arrival by the reporting points', () => {
   const ways = RUNWAYS.flatMap((runway) => ENTRIES[runway].flatMap((point) => directions.map((from) => [runway, point, from] as const)))
-  it.each(ways)('runway %s by %s, from the %s: around the zone, then above the point, never too high', (runway, point, from) => {
+  it.each(ways)('runway %s by %s, from the %s: around the zone, then above the point, never too high in it', (runway, point, from) => {
     const s = flight(runway, { from })
     let entered: { x: number; y: number } | undefined
     const end = flyLive(s, { 'entry-point': point, 'to-point': 'downwind' }, (x) => {
       if (!entered && inside(s.zone!.corners, x.flight)) entered = x.flight
-      expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10)
+      if (entered) expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10)
     })
     expect(end.faults).toEqual([])
     expect(ids(s, end).slice(0, 3)).toEqual(['entry-point', 'to-point', 'join-downwind'])
@@ -191,7 +191,7 @@ describe('an arrival by the reporting points', () => {
         const message = all.find((x) => x.text.endsWith(`je rappelle au point d'entrée ${said}.`))!
         const why = message.problems?.whys[0]
         if (ENTRIES[runway].includes(point)) expect(why).toBeUndefined()
-        else expect(why).toContain(`entrez par ${ENTRIES[runway].map((x) => SAID[x]).join(' ou ')}`)
+        else expect(why).toContain(`Entrez par ${ENTRIES[runway].map((x) => SAID[x]).join(' ou ')}`)
         const composed = compose(s, line, ['Kobuleti', 'Archer', 'un A-10 en arrivée', `je rappelle au point d'entrée ${said}`])
         expect(composed.problems?.whys[0]).toBe(why)
       }
@@ -364,7 +364,7 @@ describe('a departure by the reporting points', () => {
       const end = flyLive(s, plan, (x) => expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10))
       expect(end.faults).toEqual([])
       expect(ids(s, end).slice(-3)).toEqual(['airborne', 'exit-point', 'to-exit'])
-      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer, au point de sortie ${SAID[point]}, je quitte la zone et la fréquence.`)
+      expect(end.log.at(-1)!.text).toBe(`Kobuleti, Archer, au point de sortie ${SAID[point]}, je quitte la zone et la fréquence, au revoir.`)
       expect(closest(end, at(s, point))).toBeLessThan(2 * NM)
       const back = flyLive(s, plan, undefined, comeBack(s, end))
       expect(back.faults).toEqual([])
@@ -393,9 +393,9 @@ describe('the option', () => {
     expect([off.points, on.points]).toEqual([false, true])
     expect([on.from, on.others, on.conditions]).toEqual([off.from, off.others, off.conditions])
     const miles = (s: Scenario) => fromField(s, startState(s)).m / NM
-    expect(miles(off)).toBeCloseTo(10)
+    expect(miles(off)).toBeCloseTo(12)
     expect(miles(on)).toBeCloseTo(13)
-    expect(startState(on).altitudeFt).toBe(on.transitMaxFt)
+    expect(startState(on).altitudeFt).toBe(on.zone!.ceilingFt + 2000)
   })
   it('never makes a list longer than the digits', () => {
     for (const runway of RUNWAYS) for (const others of [nobody, ninja]) for (const weatherKnown of [true, false]) {

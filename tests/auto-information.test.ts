@@ -282,7 +282,7 @@ describe('the messages', () => {
       else if (session.phase === 'radioDone') session = leaveRadio(s, session)
       else session = tick(s, session)
     }
-    expect(session.announced[TO_THE_CIRCUIT.indexOf('airborne')]).toBeNull()
+    expect(session.log.at(-1)).toMatchObject({ who: 'pilot', text: 'Kobuleti, Archer, airborne.' })
     expect(session.intent).toBeUndefined()
   })
   it('have no tower to answer them', () => {

@@ -63,6 +63,18 @@
     "edition": "Version anglaise, 24 mars 2024",
     "aircraft": "fa18c"
   },
+  "flightchecklist-f15e": {
+    "title": "F-15E Strike Eagle, liste de vérification pour DCS World (FlightChecklist, site de la communauté)",
+    "edition": "Version anglaise, consultée en décembre 2026",
+    "aircraft": "f15e",
+    "url": "https://flightchecklist.app/dcs/f-15e-strike-eagle"
+  },
+  "kneeboard-f15e": {
+    "title": "F-15E Strike Eagle, liste de vérification du décollage pour DCS World (Kneeboard.live, site de la communauté)",
+    "edition": "Version anglaise, consultée en décembre 2026",
+    "aircraft": "f15e",
+    "url": "https://kneeboard.live/sivler/ca38e8cc-32cd-45e9-aca6-45df980b6e30"
+  },
   "hb-f14": {
     "title": "Heatblur F-14 Tomcat, manuel du module (Heatblur Simulations)",
     "edition": "Version anglaise, livrée avec le module",

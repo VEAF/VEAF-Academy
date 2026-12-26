@@ -1,7 +1,7 @@
 {
   "start": "Commencer",
-  "changeMode": "Changer de mode",
-  "changeModeShort": "Modes",
+  "menu": "Menu",
+  "toMenu": "Revenir au menu",
   "leave": {
     "title": "Quitter ce vol ?",
     "text": "Le vol s'arrête là, et vous n'aurez pas son bilan.",
@@ -15,7 +15,7 @@
     "lesson": "Leçon",
     "lessonHint": "Regardez : l'app vole et parle à votre place. Le vol s'arrête aux moments importants, avec une explication.",
     "steps": "Pas à pas",
-    "stepsHint": "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis passez votre message : pendant ce temps, l'avion continue de voler.",
+    "stepsHint": "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis votre message. Rien ne presse : tout vous attend.",
     "live": "Temps réel",
     "liveHint": "L'avion fait le tour seul et ne s'arrête jamais. Vous ne vous occupez que de la radio : à vous de savoir quand parler et quoi dire."
   },
@@ -95,6 +95,15 @@
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de la carte VAC, à l'altitude qu'elle autorise. À vous de trouver ceux de la piste en service.",
+    "why": {
+      "points": {
+        "arrival": "Avec la tour, vous passez toujours par un point : elle vous le donne.",
+        "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne."
+      },
+      "slipsLive": "En temps réel seulement.",
+      "slipsTower": "Sans contrôleur seulement.",
+      "slipsNobody": "Il faut d'autres avions."
+    },
     "wingmen": "Vos ailiers",
     "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
@@ -105,6 +114,11 @@
     "takeoffs": { "apart": "L'un après l'autre, à 5 secondes d'écart", "together": "En même temps" },
     "traffic": "Autres avions",
     "others": { "any": "Au hasard", "some": "Il y a quelqu'un", "none": "Personne" },
+    "behindTower": {
+      "any": "Parfois, un avion se pose avant votre départ, et la tour vous fait passer derrière lui.",
+      "some": "À chaque vol, un avion se pose avant votre départ, et la tour vous fait passer derrière lui.",
+      "none": "Personne ne se pose avant votre départ."
+    },
     "byTower": {
       "alone": {
         "any": "La tour vous fait parfois attendre un autre avion.",
@@ -172,6 +186,7 @@
     "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
     "hint": "Maintenez pour passer le temps à ×{rate}. Si les voix sont actives, le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio."
   },
+  "descends": "Vous descendez à {transit} ft MSL avant la zone.",
   "outside": {
     "clearance": "Vous n'êtes pas encore autorisé à entrer : l'avion attend devant la zone.",
     "tower": "La tour vous fait attendre devant la zone : un autre avion est dans le circuit."
@@ -422,8 +437,10 @@
   "towerWeather": ["{station} : piste en service {runway}", "Vent {windDeg}° {windKt} kt", "QNH {qnh}"],
   "weatherBrief": "{runway}, {windDeg}°/{windKt} kt, QNH {qnh}",
   "noWeatherBrief": "Pas de météo pour ce vol.",
+  "wingChecksIn": "Vos ailiers s'annoncent, avant votre premier appel.",
+  "listenForRunway": "Pas de météo : écoutez les autres pour trouver la piste en service.",
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
-  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "before": "Avant le début de l'exercice", "refused": "Refusé", "flight": "Fréquence patrouille" },
+  "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "refused": "Refusé", "flight": "Fréquence patrouille" },
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
   "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",

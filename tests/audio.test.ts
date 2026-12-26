@@ -22,11 +22,12 @@ describe('sounds', () => {
     expect(wanted.size).toBeGreaterThan(400)
     expect([...wanted].filter(([file]) => !existsSync(`public/audio/${file}`))).toEqual([])
   })
-  // The voice would say « main » as in English.
-  it('never writes « break main » as it is for the voice', () => {
-    const spoken = Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id))).map((x) => x.spoken).filter((x) => /br\S+ main/i.test(x))
-    expect(spoken.length).toBeGreaterThan(5)
-    for (const x of spoken) expect(x).toMatch(/brèque main (gauche|droite)/)
+  // The voice would leave out the end of « break », and say « main » as in English.
+  it('never writes « break » as it is for the voice', () => {
+    const spoken = Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id))).map((x) => x.spoken).filter((x) => /br(eak|èque)/i.test(x))
+    expect(spoken.length).toBeGreaterThan(10)
+    expect(spoken.filter((x) => /break/i.test(x))).toEqual([])
+    expect(spoken).toContain('brèque.')
   })
   it('has another address for each take of the voice, so that no browser keeps the old one', () => {
     const chosen = new Map(takes.flatMap((x) => Object.entries(x.takes)))
@@ -62,9 +63,9 @@ describe('the minutes to the airfield', () => {
       const s = loadScenario('auto-information', conditions, { start: 'arrival', from, weatherKnown: true, others: [], wingmen, callsign: { name: 'Archer' } })
       const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, startState(s))
       const { text } = rightMessage(s, line, wingmen ? 'break' : 'downwind')
-      expect(text).toContain('à 2 minutes de')
-      for (const minutes of ['1 minute', '2 minutes', '3 minutes']) {
-        const sound = soundOf(s, { who: 'pilot', text: text.replace('2 minutes', minutes) })
+      expect(text).toContain('à 3 minutes de')
+      for (const minutes of ['2 minutes', '3 minutes', '4 minutes']) {
+        const sound = soundOf(s, { who: 'pilot', text: text.replace('3 minutes', minutes) })
         for (const part of 'parts' in sound ? sound.parts : [sound]) expect(wanted.has(soundFile(part, true)), part.text).toBe(true)
       }
     }

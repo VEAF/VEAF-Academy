@@ -1,6 +1,6 @@
 {
   "id": "break-a-quatre-a10",
-  "order": 9,
+  "order": 10,
   "group": "flight",
   "exercise": "auto-information",
   "title": "Le break à quatre",
@@ -118,7 +118,7 @@
       "at": "now",
       "mark": "aircraft",
       "gist": "Vous ralentissez, et vous ne dites rien.",
-      "doing": "Vous descendez à {pattern} ft MSL et vous ralentissez vers {approach.speed} kt. Vous sortez le train[flaps:, puis les volets sur {approach.flaps}].",
+      "doing": "Vous descendez à {patternFull} et vous ralentissez vers {approach.speed} kt. Vous sortez le train[flaps:, puis les volets sur {approach.flaps}].",
       "why": "Entre son break et son dernier virage, chacun se tait. La fréquence reste libre pour les autres.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Silence et valeurs donnés par la VEAF. La raison du silence est proposée pour la leçon."

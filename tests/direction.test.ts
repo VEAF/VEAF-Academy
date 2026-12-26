@@ -3,7 +3,7 @@ import type { PilotLine } from '../src/data/schema'
 import { lineAt, MOST_CHOICES, mostLabels, offeredAt, unplaced } from '../src/exercise/direction'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import {
-  comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, sentences, speak, startLive, tickLive, type LiveSession, type Message,
+  comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, sentences, shownSentences, speak, startLive, tickLive, type LiveSession, type Message,
 } from '../src/exercise/live'
 import { flyOn } from '../src/exercise/reference'
 import { everyFlight, exerciseIds, loadScenario, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
@@ -36,7 +36,7 @@ function flyTo(s: Scenario, like: (x: LiveSession) => boolean, plan: Record<stri
 const atExit = (s: Scenario) => flyTo(s, (x) => readyToTalk(s, x) && lineNow(s, x).elements.some((e) => e.role === 'Fréquence'))
 const over = (x: LiveSession) => x.phase === 'finished'
 const pilotLines = (s: Scenario) => Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((l): l is PilotLine => l.who === 'pilot'))
-const said = (by: string): Message => ({ text: `Kobuleti, Archer, je quitte la zone par ${by}, je quitte la fréquence.` })
+const said = (by: string): Message => ({ text: `Kobuleti, Archer, je quitte la zone par ${by}, je quitte la fréquence, au revoir.` })
 
 describe('the way out of the zone', () => {
   it.each([['07', ['le nord-est', "l'est"]], ['25', ["l'ouest", 'le sud-ouest']]])('is where the aircraft really is, runway %s: near a limit, both directions are right', (runway, rights) => {
@@ -51,6 +51,24 @@ describe('the way out of the zone', () => {
       }
       if (!rights.includes(by)) expect(whole.faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining("Ce n'est pas de ce côté")])
     }
+  })
+  it('ends with « au revoir », which nobody has to say', () => {
+    const s = flight('07')
+    const x = atExit(s)
+    const name = ['Kobuleti', 'Archer']
+    const zone = "je quitte la zone par l'est"
+    const leave = 'je quitte la fréquence'
+    expect(rightMessage(s, lineNow(s, x)).text).toMatch(/, je quitte la fréquence, au revoir\.$/)
+    const both = 'je quitte la zone et la fréquence'
+    for (const said of [[zone, leave], [zone, leave, 'au revoir'], [zone, 'au revoir', leave], [both], [both, 'au revoir']]) {
+      const message = compose(s, lineNow(s, x), [...name, ...said])
+      expect(message.problems, said.join()).toBeUndefined()
+      expect(speak(s, x, x.lineIndex, message).faults, said.join()).toEqual([])
+    }
+    // The list shows each way once.
+    const right = shownSentences(s, lineNow(s, x)).filter((m) => !m.problems).map((m) => m.text)
+    expect(right).toHaveLength(3)
+    expect(right.filter((m) => m.includes('au revoir'))).toHaveLength(1)
   })
   it('needs « je quitte la fréquence »', () => {
     const s = flight('07')
@@ -74,11 +92,14 @@ describe('the direction of an arrival', () => {
   it('is the one of the aircraft, not the one the flight began with', () => {
     const s = flight('07', { start: 'arrival', from: 'north' })
     let end = flyTo(s, over)
+    const gone = end.trail.length
     end = flyTo(s, over, { arrival: 'overhead', overhead: 'downwind', downwind: 'stop', 'descend-downwind': 'stop', final: 'stop' }, comeBack(s, end))
     expect(end.faults).toEqual([])
+    // It goes up again, above the zone, before it comes back.
+    expect(Math.max(...end.trail.slice(gone).map((p) => p.altitudeFt))).toBeGreaterThan(s.arrivalFt! - 50)
     const calls = end.log.filter((l) => l.text.includes('un A-10')).map((l) => l.text)
     expect(calls).toEqual([
-      'Kobuleti, Archer, un A-10 au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 07.',
+      'Kobuleti, Archer, un A-10 au nord, à 3 minutes de vos installations, je rappelle en début de vent arrière 07.',
       expect.stringMatching(/un A-10 (au nord-est|à l'est), à \d minutes de vos installations, je rappelle verticale terrain/),
     ])
   })
@@ -86,13 +107,13 @@ describe('the direction of an arrival', () => {
     const s = flight('25', { start: 'arrival', from: 'south' })
     const x = startLive(s)
     const line = offeredAt(s, s.texts.steps.arrival!.radio![0] as PilotLine, x.flight)
-    const north = sentences(s, line).find((m) => m.text.includes('au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 25'))!
+    const north = sentences(s, line).find((m) => m.text.includes('au nord, à 3 minutes de vos installations, je rappelle en début de vent arrière 25'))!
     expect(speak(s, x, x.lineIndex, north).faults).toMatchObject([{ kind: 'wrong' }])
     expect(labels(s, line)).toEqual(expect.arrayContaining(['un A-10 au sud', 'un A-10 au nord']))
   })
   it('is left out of a message that nobody said', () => {
     const s = flight('07')
-    expect(rightMessages(s, unplaced(s.texts.steps['zone-exit']!.radio![0] as PilotLine)).map((m) => m.text)).toEqual(['Kobuleti, Archer, je quitte la zone par …, je quitte la fréquence.'])
+    expect(rightMessages(s, unplaced(s.texts.steps['zone-exit']!.radio![0] as PilotLine)).map((m) => m.text)).toEqual(['Kobuleti, Archer, je quitte la zone par …, je quitte la fréquence, au revoir.'])
   })
   it('decides of the base leg too: after a departure along the runway, both sides are as good', () => {
     for (const runway of ['07', '25']) {
@@ -150,7 +171,7 @@ describe('the end of a flight out of the zone', () => {
     }
     const end = flyOn(s, steps.messagePassed(s, x, 'leave'))
     expect(stepOf(s, end)).toBe('zone-exit')
-    expect(Object.values(end.said).at(-1)).toMatch(/je quitte la zone par l'ouest|par le sud-ouest/)
+    expect(end.log.findLast((x) => x.who === 'pilot')!.text).toMatch(/je quitte la zone par l'ouest|par le sud-ouest/)
     const back = steps.comeBack(s, end)
     expect(back).toMatchObject({ phase: 'decision', flight: end.flight })
     expect(stepOf(s, flyOn(s, back))).toBe('parked')

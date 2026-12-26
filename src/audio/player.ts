@@ -77,7 +77,7 @@ export function usePlayer({ clean = false } = {}) {
 
   /** In place of a sentence that is not played, or before one on the frequency of the flight. Resolves at its end. */
   async function beep(kind: Beep = 'common') {
-    if (beeps.value) await playBeep(kind).catch((error: unknown) => console.warn('Beep not played', error))
+    if (beeps.value) await Promise.race([playBeep(kind), tooLong()]).catch((error: unknown) => console.warn('Beep not played', error))
   }
 
   return { voices, failed, play, autoPlay, beep, stop }

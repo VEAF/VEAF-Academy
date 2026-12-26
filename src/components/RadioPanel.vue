@@ -7,7 +7,8 @@ import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { usualIntent } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
-import { shuffled } from '../exercise/session'
+import { withClue } from '../exercise/clue'
+import { shuffled, type Said } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
@@ -19,6 +20,8 @@ const props = defineProps<{
   /** Where the aircraft is now: the place in the circuit depends on it. */
   flight: FlightState
   detours: readonly Detour[]
+  /** What the pilot has heard. */
+  log: readonly Said[]
   /** What the pilot has already announced. */
   intent?: string
   seed: number
@@ -79,7 +82,7 @@ function choose(message: Message) {
   if (aside) return void (advice.value = { text, why: useless })
   advice.value = undefined
   // Its own mistake first, then the place: the others have moved since the list appeared.
-  const why = problems?.whys[0] ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
+  const why = withClue(props.scenario, problems?.whys[0], props.log) ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
   if (!why) return pass(false, intent, text)
   tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, { text, intent }) }]
   emit('missed', text)

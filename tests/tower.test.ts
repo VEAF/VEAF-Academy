@@ -216,7 +216,11 @@ describe('step by step', () => {
   it.each(['point', 'by'])('leaves the zone, and ends there: named by its %s', (says) => {
     const x = flyPerfectly(flight({ gate: 'OQIZO' }), undefined, says)
     expect(x.log.at(-1)!.text).toBe('Je quitte la fréquence, Archer, au revoir.')
-    expect(x.log.map((l) => l.text).join(' ')).not.toMatch(says === 'point' ? /par le nord/ : /OQIZO/)
+    const [first, ...others] = x.log.map((l) => l.text).filter((t) => /par le nord|OQIZO/.test(t))
+    expect(first).toContain(says === 'point' ? 'pour une sortie par OQIZO' : 'pour une sortie par le nord')
+    // The tower names the point, and so does everybody from then on.
+    expect(others.length).toBeGreaterThan(4)
+    for (const text of others) expect(text).toMatch(/^(?!.*par le nord).*OQIZO/)
   })
   it.each([[false], [true]])('flies an arrival, waits: %s', (waits) => {
     const x = flyPerfectly(flight({ start: 'arrival', from: 'north', waits }))

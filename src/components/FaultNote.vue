@@ -7,11 +7,13 @@ import { busyWhy } from '../exercise/spacing'
 import { mayWait, waitSentence } from '../exercise/waiting'
 import { needlessWhy, rightReply, whySlip } from '../exercise/slips'
 import type { Scenario } from '../exercise/scenario'
+import { withClue } from '../exercise/clue'
+import type { Said } from '../exercise/session'
 import { format, ui } from '../ui'
 import { rightWords } from './titles'
 
 /** Explains a mistake, with the right sentence. In the final report, `answer` also gives what was said. */
-const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean; /** In a card with every attempt: no box of its own. `n`: 0 when there is only one. */ attempt?: { n: number; last: boolean } }>()
+const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean; /** What the pilot has heard. Absent: an exam does not say what gave the runway. */ log?: readonly Said[]; /** In a card with every attempt: no box of its own. `n`: 0 when there is only one. */ attempt?: { n: number; last: boolean } }>()
 
 /** Absent for an answer to another aircraft. */
 const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight, props.fault.message?.text, props.fault.message?.begun))
@@ -51,7 +53,7 @@ const title = computed(() => {
   const { kind, saidLate } = props.fault
   return kind === 'late' && props.answer && !saidLate ? ui.faults.forgotten : ui.faults[kind]
 })
-const reasons = computed(() => [...mistakes.value, ...(advice.value ? [advice.value] : [])])
+const reasons = computed(() => [...mistakes.value.map((x) => withClue(props.scenario, x, props.log?.filter(({ t }) => t <= props.fault.flight.t))), ...(advice.value ? [advice.value] : [])])
 const mistakes = computed(() => {
   const { kind, message, id, slip } = props.fault
   if (kind === 'over') return [ui.faults.overWhy]

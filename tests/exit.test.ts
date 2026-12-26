@@ -14,7 +14,7 @@ describe.each([[0, 'je quitte'], [3, 'on quitte']] as const)('leaving the zone, 
   it('says « et la fréquence » at the exit point, and every other form is as right', () => {
     const line = here('to-exit')
     const at = labels(s, line)[2]!
-    expect(sentences(s, line)[0]!.text).toBe(`Kobuleti, Archer, ${at}, ${we} la zone et la fréquence.`)
+    expect(sentences(s, line)[0]!.text).toBe(`Kobuleti, Archer, ${at}, ${we} la zone et la fréquence, au revoir.`)
     expect(alsoRight(s, line)).toHaveLength(2)
     for (const parts of [[`${we} la zone et la fréquence`], [`${we} la zone`, `${we} la fréquence`], [`${we} la fréquence`, `${we} la zone`]]) {
       const x = said(line, at, ...parts)
@@ -26,7 +26,7 @@ describe.each([[0, 'je quitte'], [3, 'on quitte']] as const)('leaving the zone, 
     const zone = labels(s, line)[2]!
     const by = zone.replace(`${we} la zone `, '')
     expect(sentences(s, line).filter((x) => !x.problems).map((x) => x.text.replace('Kobuleti, Archer, ', ''))).toEqual([
-      `${we} la zone ${by}, ${we} la fréquence.`, `${we} la zone ${by} et la fréquence.`, `${we} la zone et la fréquence ${by}.`, `sortie de zone ${by}, ${we} la fréquence.`,
+      `${we} la zone ${by}, ${we} la fréquence, au revoir.`, `${we} la zone ${by} et la fréquence.`, `${we} la zone et la fréquence ${by}.`, `sortie de zone ${by}, ${we} la fréquence.`,
     ])
     for (const parts of [[zone, `${we} la fréquence`], [`${we} la fréquence`, zone], [`${we} la zone et la fréquence`]]) {
       const x = said(line, ...parts)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aircraft, exercises, sources } from '../../src/data'
+import { aircraft, callsigns, exercises, sources } from '../../src/data'
 import { allRefs } from '../../src/exercise/refs'
 import { everyFlight, loadScenario, newFlight, outKt, sweepDeg, traitsOf } from '../../src/exercise/scenario'
 import { timingOf } from '../../src/exercise/timing'
@@ -44,7 +44,7 @@ describe.each(Object.entries(aircraft))('%s', (id, plane) => {
 })
 
 it('sorts the gear and the flaps out at the lowest of their limits', () => {
-  expect(Object.values(aircraft).map((x) => [x.id, outKt(x)]).sort()).toEqual([['a10c', 185], ['f14', 225], ['f16c', 220], ['fa18c', 250], ['m2000c', 230]])
+  expect(Object.values(aircraft).map((x) => [x.id, outKt(x)]).sort()).toEqual([['a10c', 185], ['f14', 225], ['f15e', 250], ['f16c', 220], ['fa18c', 250], ['m2000c', 230]])
 })
 it('moves the wings of the F-14 only when it flies fast', () => {
   expect([100, 250, 463, 1000].map((kt) => Math.round(sweepDeg(aircraft.f14!, kt)!))).toEqual([20, 20, 25, 68])
@@ -60,4 +60,18 @@ it('leaves the other aircraft of the circuit in their own type', () => {
   const s = flight('fa18c')
   expect(s.theirs?.aircraft.id).toBe('a10c')
   expect(flight('a10c').theirs).toBeUndefined()
+})
+it('gives a flight whose type is known this type, and never two types in the same circuit', () => {
+  const typed = Object.fromEntries(callsigns.value.names.flatMap((x) => (x.aircraft ? [[x.short, x.aircraft]] : [])))
+  expect(typed).toEqual({ Archer: 'a10c', Astro: 'fa18c', Ninja: 'f16c', Bengal: 'f15e' })
+  let n = 7
+  const random = () => (n = (n * 69069 + 1) % 2 ** 32) / 2 ** 32
+  const seen = new Map<string, Set<string>>()
+  for (let i = 0; i < 400; i++) {
+    const s = newFlight('auto-information', random, { start: 'parking', from: 'any', traffic: 'any', slips: true, callsign: { name: 'Nitro' } })
+    const visitor = s.slips?.visitor?.callsign.short
+    for (const name of [...s.others.map((x) => x.callsign.short), ...(visitor ? [visitor] : [])]) seen.set(name, (seen.get(name) ?? new Set()).add((s.theirs ?? s).aircraft.id))
+  }
+  for (const [name, id] of Object.entries(typed)) expect([...seen.get(name)!], name).toEqual([id])
+  for (const name of ['Arctic', 'Nickel']) expect(seen.get(name)!.size, name).toBe(Object.keys(aircraft).length)
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Wishes } from '../exercise/scenario'
 import { ui } from '../ui'
 
@@ -12,7 +13,19 @@ const takeoff = defineModel<'apart' | 'together'>('takeoff', { required: true })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
 /** `live`: in real time, the only mode where the others make mistakes. */
-defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; hasTraffic: boolean; /** With a controller, who takes the others into account. */ byTower: boolean }>()
+const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
+/** What the choice changes with a tower. */
+const byTower = computed(() => {
+  if (!props.controlled) return undefined
+  const { behindTower, byTower: waits } = ui.flight
+  return (props.start === 'parking' ? behindTower : waits[wingmen.value === '0' ? 'alone' : 'flight'])[traffic.value]
+})
+// A choice that means nothing for this flight stays there, with the reason. What the pilot has chosen is kept.
+const { why } = ui.flight
+const noSlips = computed(() => (props.controlled ? why.slipsTower : !props.live ? why.slipsLive : traffic.value === 'none' ? why.slipsNobody : undefined))
+/** With a controller, always by a point of the chart. */
+const noPoints = computed(() => (props.controlled ? why.points[props.start] : undefined))
+const OFF = 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border-line has-checked:border-line'
 </script>
 
 <template>
@@ -23,15 +36,19 @@ defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWing
         <option v-for="(text, x) in ui.flight.directions" :key="x" :value="x">{{ text }}</option>
       </select>
     </label>
-    <label v-if="hasTraffic || byTower">
+    <label>
       <span class="mb-1 block font-bold">{{ ui.flight.traffic }}</span>
       <select v-model="traffic" class="field">
         <option v-for="(text, x) in ui.flight.others" :key="x" :value="x">{{ text }}</option>
       </select>
-      <span v-if="byTower" class="mt-1 block text-sm text-ink-soft">{{ ui.flight.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic] }}</span>
+      <span v-if="byTower" class="mt-1 block text-sm text-ink-soft">{{ byTower }}</span>
     </label>
   </div>
-  <label v-if="hasTraffic && live && traffic !== 'none'" class="option mb-5">
+  <label v-if="noSlips" class="option mb-5" :class="OFF">
+    <input type="checkbox" disabled class="mt-1.5 size-4 shrink-0 accent-ink" />
+    <span><strong>{{ ui.flight.slips }}</strong><span class="block text-sm">{{ noSlips }}</span></span>
+  </label>
+  <label v-else class="option mb-5">
     <input v-model="slips" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
     <span><strong>{{ ui.flight.slips }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.slipsHint }}</span></span>
   </label>
@@ -48,7 +65,11 @@ defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWing
       <option v-for="(text, x) in ui.flight.takeoffs" :key="x" :value="x">{{ text }}</option>
     </select>
   </label>
-  <label v-if="hasPoints" class="option mb-5">
+  <label v-if="noPoints" class="option mb-5" :class="OFF">
+    <input type="checkbox" checked disabled class="mt-1.5 size-4 shrink-0 accent-ink" />
+    <span><strong>{{ ui.flight.points }}</strong><span class="block text-sm">{{ noPoints }}</span></span>
+  </label>
+  <label v-else-if="hasPoints" class="option mb-5">
     <input v-model="points" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
     <span><strong>{{ ui.flight.points }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.pointsHint }}</span></span>
   </label>

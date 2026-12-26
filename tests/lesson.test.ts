@@ -5,7 +5,7 @@ import { exercises, lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { exampleText } from '../src/components/lessonCards'
 import { places } from '../src/exercise/history'
-import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession } from '../src/exercise/lesson'
+import { briefingText, cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLessonFor, goOn, isOver, lessonRate, lessonFilm, lessonOfFlight, lessonRefs, lessonScenario, lessonSeen, lessonsOf, markedAt, pauseOf, placeInFilm, startLesson, wordsAt, type LessonSession, notForPilot } from '../src/exercise/lesson'
 import { flyLiveOn, readyToTalk, script, startLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { firstStep, knowsRunway, reachable, stepAt, wholeRoute } from '../src/exercise/route'
@@ -23,7 +23,7 @@ const stepOf = (s: ReturnType<typeof lessonScenario>, x: LessonSession) => stepA
 function fly(lesson: Lesson, s: ReturnType<typeof lessonScenario>, session: LessonSession, sentenceS: number, visit?: (x: LessonSession) => void): LessonSession {
   visit?.(session)
   while (session.phase === 'flying') {
-    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, session.onAir && session.flight.t - session.onAir.t >= sentenceS)
+    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, isOver(session, sentenceS))
     visit?.(session)
     if (session.flight.t > 3000) throw new Error(`Never ends: ${stepOf(s, session)}`)
   }
@@ -33,7 +33,7 @@ function fly(lesson: Lesson, s: ReturnType<typeof lessonScenario>, session: Less
 it('the list goes from the first lesson of a beginner to the flights of four', () => {
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
-    ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'arrivee-tour'],
+    ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'depart-derriere-tour'], ['tower', 'arrivee-tour'],
     ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'], ['flight', 'depart-patrouille-tour'],
   ])
   expect(all.map((x) => x.order)).toEqual(all.map((_, i) => i + 1))
@@ -112,7 +112,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
         // The tower clears the aircraft for the next step before it begins.
         expect(pause.at === 'call' ? stepAt(s, whole, script(s, whole)[x.lineIndex]!.stepIndex).id : stepOf(s, x), pause.title).toBe(pause.step)
         expect(x.onAir).toBeUndefined()
-        expect(wordsAt(lesson, s, x) !== undefined, pause.title).toBe(pause.at === 'call')
+        expect(wordsAt(lesson, s, x) !== undefined, pause.title).toBe(pause.at === 'call' || pause.at === 'checkIn')
       }
       before = x
     })
@@ -136,14 +136,16 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
       const words = wordsAt(lesson, s, x)
       if (!words) continue
       const next = film.slice(i + 1).find((m) => m.session.log.length > x.log.length)!.session
-      expect(next.log.at(-1)).toMatchObject({ who: 'pilot', text: words, passed: true })
+      expect(next.log.at(-1)).toMatchObject({ who: 'pilot', text: words, passed: pauseOf(lesson, x).at === 'call' })
     }
   })
   it('stops at each message of the pilot, or explains it with the one before, in the same exchange with the tower', () => {
     const cards = cardsOf(lesson, s, film).filter((x) => !x.pause.briefing)
-    expect(cards.flatMap((x) => x.exchange)).toEqual(end.log.filter((x) => x.who !== 'other'))
+    const asks = s.texts.wingmen?.checkIn.ask.value
+    expect(cards.flatMap((x) => x.exchange)).toEqual(end.log.filter((x) => !notForPilot(s, x)))
+    expect(cards.some((x) => x.said?.text === asks)).toBe(lesson.pauses.some((x) => x.at === 'checkIn'))
     for (const { exchange, said, pause } of cards) {
-      expect(exchange.length > 0).toBe(pause.at === 'call')
+      expect(exchange.length > 0).toBe(pause.at === 'call' || pause.at === 'checkIn')
       if (said) expect(exchange).toContain(said)
       if (!s.exercise.controlled) expect(exchange.length).toBeLessThanOrEqual(1)
       expect(exchange.length).toBeLessThanOrEqual(3)
@@ -181,7 +183,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
   it('gives its own time to a voice, and takes its speed back as soon as the voices are cut', () => {
     let first = startLesson(lesson, s)
     // Something may be explained before the first message.
-    while (lesson.pauses[first.reached - 1]!.at !== 'call') first = flyLesson(lesson, s, goOn(first))
+    while (lesson.pauses[first.reached - 1]!.at !== 'call') first = first.explaining ? goOn(first) : flyLesson(lesson, s, first, isOver(first))
     const { session: talking, owed } = flyLessonFor(lesson, s, goOn(first), 60, true)
     expect(talking.onAir).toBeDefined()
     expect(owed).toBe(0)
@@ -201,10 +203,11 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     // With a tower, the answer comes.
     if (lesson.flight.start !== 'parking' || s.exercise.controlled) return expect(pause).toBe(-1)
     expect(pause).toBe(lesson.pauses.findIndex((x) => x.at === 'call'))
-    const over = film.find(({ session: x }) => x.log.length && !x.onAir)!.session
+    const calls = (x: LessonSession) => x.log.filter((l) => l.who === 'pilot' && !l.flight).length
+    const over = film.find(({ session: x }) => calls(x) && !x.onAir)!.session
     const next = film.find(({ session: x }) => x.reached === pause + 2)!.session
     expect(next.flight.t - over.flight.t).toBeCloseTo(5, 0)
-    expect(next.log).toHaveLength(1)
+    expect(calls(next)).toBe(1)
     expect(next.flight.speedKt).toBe(0)
   })
   it('has a card for each pause, with what is said there', () => {
@@ -283,6 +286,23 @@ it('the break: everybody lands, and the pilot speaks for the flight at the end',
   expect(texts.findIndex((x) => x === 'Kobuleti, Archer, piste dégagée.')).toBeGreaterThan(texts.indexOf('Archer 4, sorti.'))
 })
 
+it('says that « autorisé » belongs to the controller, on every card where the tower says it', () => {
+  let cards = 0
+  for (const lesson of Object.values(lessons)) {
+    const s = lessonScenario(lesson)
+    for (const { exchange, pause } of cardsOf(lesson, s, lessonFilm(lesson, s))) {
+      if (!exchange.some((x) => x.who === 'tower' && x.text.includes('autorisé'))) continue
+      expect(pause.doing, pause.title).toMatch(/^Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur\. Vous /)
+      cards++
+    }
+  }
+  expect(cards).toBe(8)
+  for (const x of Object.values(lessons).flatMap((l) => l.pauses)) {
+    if (x.title.startsWith('Autorisé')) expect(x.doing, x.title).toMatch(/^Ne répétez jamais « autorisé »/)
+    expect([x.gist, x.doing].join(' '), x.title).not.toContain("répétez l'autorisation")
+  }
+})
+
 describe('each pause is where its text says', () => {
   const NM = 1852
   const cardsBy = (id: string) => {
@@ -320,7 +340,8 @@ describe('each pause is where its text says', () => {
   })
   it('on the way from above the airfield', () => {
     const { at } = cardsBy('arrivee-circuit-a10')
-    for (const title of ["S'annoncer de loin", 'Verticale terrain', 'Virage large', 'Regarder avant de descendre', 'Descendre']) near(at(title).altitudeFt, 3000, 5)
+    near(at("S'annoncer de loin").altitudeFt, 4500, 5)
+    for (const title of ['Verticale terrain', 'Virage large', 'Regarder avant de descendre', 'Descendre']) near(at(title).altitudeFt, 3000, 5)
     expect(at("S'annoncer de loin").out).toBeGreaterThan(9)
     near(at('Verticale terrain').out, 1.35, 0.05)
     near(at('Virage large').out, 0, 0.15)
@@ -363,7 +384,7 @@ describe('from the report, the pilot sees the lesson again', () => {
     const { s, route } = flownAs(id)
     expect(lessonOfFlight(s, route)?.id).toBe(id)
     // Each message, and not only the first one of its step.
-    const lines = script(s, route)
+    const lines = script(s, wholeRouteOf(s, lessonFilm(lessons[id]!, s).at(-1)!.session))
     for (const { exchange, pause } of cardsOf(lessons[id]!, s, lessonFilm(lessons[id]!, s))) for (const { who, line } of exchange) {
       if (who !== 'pilot' || line < 0) continue
       const { step, nth } = lines[line]!.id
@@ -475,7 +496,8 @@ describe('a lesson in the flight of the pilot', () => {
         expect(Math.abs(at[title].altitudeFt - ft), title).toBeLessThan(title === 'Début de vent arrière' ? 20 : 10)
         expect(Math.abs(at[title].speedKt - kt), title).toBeLessThan(3)
       }
-      for (const title of ["S'annoncer de loin", 'Verticale terrain', 'Annoncer la patrouille', 'Descendre vers la zone']) is(title, 3000, 250)
+      for (const title of ["S'annoncer de loin", 'Annoncer la patrouille']) is(title, 4500, 250)
+      for (const title of ['Verticale terrain', 'Descendre vers la zone']) is(title, 3000, 250)
       for (const title of ['Virage large', 'Regarder avant de descendre', 'Descendre']) is(title, 3000, 220)
       for (const title of ['Vent arrière', 'Début de vent arrière', 'Fin de vent arrière']) is(title, s.patternAltitudeFt, 220)
       for (const title of ['Virer en base', 'Base', 'Dernier virage']) is(title, s.patternAltitudeFt, 180)
@@ -512,7 +534,7 @@ describe('a lesson in the flight of the pilot', () => {
     const sides = flights.map((x) => {
       const { scenario: s } = lessonSeen(lesson, flightOf(x, 3), true)
       const film = lessonFilm(lesson, s)
-      const { text } = cardsOf(lesson, s, film)[0]!.said!
+      const { text } = cardsOf(lesson, s, film).find((x) => x.pause.briefing)!.said!
       expect(text).toContain(`rotation ${s.aircraft.rotateKt.value}. Le 4 annonce airborne.`)
       expect(existsSync(`public/audio/${soundFile(soundOf(s, { who: 'pilot', text }) as Parameters<typeof soundFile>[0], true)}`), text).toBe(true)
       // Where they really are, once lined up.
@@ -524,7 +546,7 @@ describe('a lesson in the flight of the pilot', () => {
       return odd
     })
     expect(new Set(sides).size).toBe(2)
-    expect(briefingText(lessonScenario(lesson), lesson.pauses[0]!.briefing!.value)).toBe('Briefing décollage. Impairs à gauche, pairs à droite. Run up à mon annonce. Décollage à 5 secondes, rotation 135. Le 4 annonce airborne.')
+    expect(briefingText(lessonScenario(lesson), lesson.pauses.find((x) => x.briefing)!.briefing!.value)).toBe('Briefing décollage. Impairs à gauche, pairs à droite. Run up à mon annonce. Décollage à 5 secondes, rotation 135. Le 4 annonce airborne.')
   })
 
   it('never gives the runway away: until the pilot knows it, it is the example, and says so', () => {
@@ -560,7 +582,7 @@ describe('a lesson in the flight of the pilot', () => {
       expect(film.at(-1)!.session).toMatchObject({ phase: 'finished', faults: [], reached: lesson.pauses.length })
       const cards = cardsOf(lesson, s, film)
       const words = cards.flatMap(({ pause: x, said }) => [x.title, x.gist, x.doing, x.why, x.note ?? '', said?.text ?? '']).map(s.interpolate).join(' ').replaceAll('\u00a0', ' ')
-      return { words, briefing: cards[0]!.said!.text }
+      return { words, briefing: cards.find((x) => x.pause.briefing)!.said!.text }
     }
     expect(flying(3).words).toContain('« 4, airborne »')
     const two = flying(1)

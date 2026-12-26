@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { lineText, soundOf } from '../audio/lines'
-import { usePlayer } from '../audio/player'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
@@ -11,12 +9,13 @@ import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
 import { momentOf } from '../feedback'
+import { stillCheckingIn } from '../exercise/wingmen'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
 import { useGuard } from './useGuard'
 import FlightBroken from './FlightBroken.vue'
-import { useFlightRadio } from './useFlightRadio'
+import { useExchange } from './useExchange'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
@@ -46,7 +45,7 @@ const { shown: circuitShown, note: circuitNote } = useCircuit(showReference, () 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
 /** Time to read an exchange that was not heard, in milliseconds. */
-const readingTime = (lines: { text: string }[]) => 1500 + 60 * lines.reduce((n, l) => n + l.text.length, 0)
+const readingTime = (lines: readonly { text: string }[]) => 1500 + 60 * lines.reduce((n, l) => n + l.text.length, 0)
 
 const session = shallowRef(engine.startSession(s))
 const film = shallowRef(history.record([], session.value))
@@ -71,7 +70,8 @@ watch(
   { flush: 'sync' },
 )
 const seed = ref(Math.floor(Math.random() * 1e6))
-const player = usePlayer()
+const exchange = useExchange(s, () => (shown.value === undefined ? { log: session.value.log, t: session.value.flight.t } : undefined))
+const { onAir, othersTalk } = exchange
 const { broken, guard } = useGuard()
 const heading = ref<HTMLElement>()
 watch(() => session.value.phase !== 'finished' && !broken.value, (now) => emit('flying', now), { immediate: true })
@@ -90,13 +90,13 @@ let owed = 0
 const sinceStep = () => owed
 const advance = guard((now: number) => {
   const phase = session.value.phase
-  if (shown.value === undefined && !reading.value && !props.asking && engine.isMoving(s, session.value) && phase in PACE) {
+  if (shown.value === undefined && !reading.value && !props.asking && engine.isMoving(s, session.value, Boolean(onAir.value)) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
-    // The wingmen answer in turn, in real time: faster, each one would cut the one before it.
+    // A sentence is heard in its own time: the flight does not run ahead of it. The wingmen answer in turn, at their pace.
     const { runUp, power } = session.value.orders
-    owed += Math.min((now - last) / 1000, 0.25) * (runUp && power !== 'takeoff' ? 1 : PACE[phase as keyof typeof PACE])
+    owed += Math.min((now - last) / 1000, 0.25) * (onAir.value || (runUp && power !== 'takeoff') ? 1 : PACE[phase as keyof typeof PACE])
     let next = session.value
-    for (; owed >= STEP_S && engine.isMoving(s, next); owed -= STEP_S) next = engine.tick(s, next)
+    for (; owed >= STEP_S && engine.isMoving(s, next, Boolean(onAir.value)); owed -= STEP_S) next = engine.tick(s, next, Boolean(onAir.value))
     session.value = next
     // What is left when the aircraft has to stop: the picture stays where it is.
     owed = Math.min(owed, STEP_S)
@@ -115,7 +115,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   clearTimeout(leaving)
-  player.stop()
 })
 
 // --- What is on screen -------------------------------------------------------------------------
@@ -148,25 +147,10 @@ const praise = computed(() => {
   return { explain: texts.value.options[right.id]!.explain, silence: texts.value.silence }
 })
 const line = computed(() => engine.currentLine(s, session.value))
-const linesOf = ({ route, announced, said }: Pick<engine.Session, 'route' | 'announced' | 'said'>, index: number, count?: number) =>
-  engine.spokenAt(s, route, index, announced[index]).slice(0, count).map((l, i) => {
-    const text = said[engine.saidKey(index, i)]
-    return { ...(text ? { who: l.who, text } : lineText(s, l, announced[index])), flight: l.who === 'pilot' && l.flight }
-  })
-const onRadio = (x: engine.Session) => x.phase === 'radio' || x.phase === 'radioDone'
-// The session changes at every frame. These numbers do not, nor do the lists made from them.
-const liveStep = computed(() => session.value.stepIndex)
-const liveCount = computed(() => (onRadio(session.value) ? session.value.lineIndex : 0))
-const liveRoute = computed(() => session.value.route)
-const liveAnnounced = computed(() => session.value.announced)
-const liveSaid = computed(() => session.value.said)
-/** The lines said in the present step. */
-const said = computed(() => linesOf({ route: liveRoute.value, announced: liveAnnounced.value, said: liveSaid.value }, liveStep.value, liveCount.value))
-/** Time goes too fast here to hear the others: their calls are there to read, and to hear on demand. */
 const log = computed(() => view.value.log)
 const weather = computed(() => hasWeather(s, log.value))
-const flightRadio = useFlightRadio(s, () => (shown.value === undefined ? { log: session.value.log.filter((x) => x.who !== 'pilot'), t: session.value.flight.t } : undefined))
-const listen = (said: engine.Said) => (said.flight ? flightRadio.play(said) : player.play([soundOf(s, said)]))
+/** Who is heard now, for who does not hear them well. */
+const talking = computed(() => (onAir.value && onAir.value.who !== 'pilot' ? format(ui.talk.talks, { who: onAir.value.callsign ?? s.interpolate('{station}') }) : undefined))
 /** What the tower said, when the message is an answer to it. */
 const toAnswer = computed(() => (line.value && isAnswer(s, line.value) ? session.value.log.findLast((x) => x.who === 'tower') : undefined))
 /** The place is taken: the aircraft waits for the next decision. */
@@ -188,33 +172,20 @@ function cardsAbout({ step, missed }: engine.Score): (number | undefined)[] {
   return missed.length ? missed.filter((x, i) => missed.findIndex((y) => card(y) === card(x)) === i) : [undefined]
 }
 
-// The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
-// After the last line, the exercise goes on by itself.
-let sayAloudFirst = false
+// Everybody is heard as soon as they talk. After the last line of a step, the exercise goes on by itself.
 let leaving: ReturnType<typeof setTimeout> | undefined
-function leaveRadioSoon(delay = 600) {
-  clearTimeout(leaving)
-  leaving = setTimeout(() => (session.value = engine.leaveRadio(s, session.value)), delay)
-}
-/** True while the exercise jumps to another moment: nothing has just been said. */
-let jumping = false
-watch(said, async (now, before) => {
-  if (jumping || now.length <= before.length) return
-  const fresh = now.slice(before.length).filter((l) => l.who === 'tower' || sayAloudFirst)
-  sayAloudFirst = false
-  const heard = await (fresh.some((x) => x.flight) ? flightRadio.say(fresh) : player.autoPlay(fresh.map((x) => soundOf(s, x))))
-  if (shown.value !== undefined || session.value.phase !== 'radioDone' || said.value !== now) return
-  // Only for a sound that could not be played: without the voices, the radio log is enough.
-  leaveRadioSoon(heard || !fresh.length || !player.voices.value ? 600 : readingTime(fresh))
-})
+watch(
+  () => shown.value === undefined && session.value.phase === 'radioDone' && !exchange.onAir.value && session.value.stepIndex,
+  (now) => {
+    clearTimeout(leaving)
+    // Only for a sound that could not be played: without the voices, the radio log is enough.
+    if (now !== false) leaving = setTimeout(() => (session.value = engine.leaveRadio(s, session.value)), exchange.unheard.value.length ? readingTime(exchange.unheard.value) : 600)
+  },
+)
 
 // --- Going back --------------------------------------------------------------------------------
 function look(place: number) {
-  if (shown.value === undefined) {
-    clearTimeout(leaving)
-    player.stop()
-    whole.value = history.toTheEnd(s, film.value)
-  }
+  if (shown.value === undefined) whole.value = history.toTheEnd(s, film.value)
   shown.value = history.momentAt(history.places(whole.value), place)
   if (shown.value === film.value.length - 1) backToPresent()
 }
@@ -222,18 +193,13 @@ const inFuture = computed(() => shown.value !== undefined && shown.value > prese
 function backToPresent() {
   if (shown.value === undefined) return
   shown.value = undefined
-  player.stop()
-  if (session.value.phase === 'radioDone') leaveRadioSoon()
 }
-async function goOnFromHere() {
+function goOnFromHere() {
   if (shown.value === undefined) return
   film.value = history.resumeFrom(whole.value, shown.value)
-  jumping = true
   session.value = film.value.at(-1)!.session
   whole.value = history.toTheEnd(s, film.value)
   backToPresent()
-  await nextTick()
-  jumping = false
 }
 
 // Keyboard and screen reader users follow the exercise from one phase to the next.
@@ -257,11 +223,14 @@ function readCard(place: LessonPlace) {
   void cardDialog.value?.open(place)
 }
 function closeCard() {
-  player.stop()
+  exchange.stop()
   reading.value = false
 }
 const choose = guard((id: string) => void (session.value = engine.chooseAction(s, session.value, id)))
-const skip = guard(() => void (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now)))))
+const skip = guard(() => {
+  exchange.stop()
+  session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now)))
+})
 const retry = () => (session.value = engine.backToDecision(session.value))
 const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight, nth.value))
 /** After a message that is right: another choice was better. It stays until the pilot decides again. */
@@ -273,7 +242,7 @@ const remarkNow = computed(() => {
 })
 function passed(alreadyHeard: boolean, intent?: string | null, text?: string, better?: string) {
   remark.value = better ? { text: better, stepIndex: session.value.stepIndex } : undefined
-  sayAloudFirst = !alreadyHeard
+  if (alreadyHeard) exchange.saidAloud()
   session.value = engine.messagePassed(s, session.value, intent, text)
 }
 </script>
@@ -325,6 +294,9 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
           <p class="text-sm text-ink-soft">{{ inFuture ? ui.skipHint : ui.resumeHint }}</p>
         </template>
 
+        <!-- What the pilot has to do waits for the end of the sentence. -->
+        <p v-else-if="othersTalk && (session.phase === 'decision' || session.phase === 'radio')" role="status" class="mb-4 text-ink-soft">{{ talking }}</p>
+
         <template v-else-if="session.phase === 'decision'">
           <p class="mb-4">{{ s.interpolate(texts.situation) }}</p>
           <p class="mb-3 font-bold">{{ s.interpolate(texts.question) }}</p>
@@ -340,7 +312,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
           </template>
-          <p class="mb-4 text-ink-soft">{{ waiting ?? ui.flying }}</p>
+          <p class="mb-4 text-ink-soft">{{ talking ?? (session.phase === 'flying' && stillCheckingIn(session.wing) ? ui.wingChecksIn : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>
 
@@ -361,11 +333,11 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
-          <LastHeard v-if="toAnswer" :said="toAnswer" @listen="listen(toAnswer)" />
+          <LastHeard v-if="toAnswer" :said="toAnswer" @listen="exchange.listen(toAnswer)" />
           <RadioPanel
             v-if="line"
-            v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
-            :player="player" @missed="missed" @passed="passed"
+            v-model:mode="mode" :detours="session.detours" :log="session.log" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
+            :player="exchange.player" @missed="missed" @passed="passed"
           >
             <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" :nth="nth" class="block" @open="readCard" />
           </RadioPanel>
@@ -393,18 +365,18 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
           <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && emit('lesson', { lesson })" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
         </template>
       </div>
-      <RadioLog :lines="log" @listen="listen" />
+      <RadioLog :lines="log" @listen="exchange.listen" />
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="talksToFlight(s)" />
         <CircuitBox v-model="circuitShown" :note="circuitNote" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
-        <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
+        <p v-if="exchange.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>
     <LessonCardDialog
       ref="cardDialog" :scenario="s" :knows="session.phase === 'finished' || knowsRunway(s, session.route)" :over="session.phase === 'finished'"
-      @play="player.play([$event])" @lesson="emit('lesson', $event)" @close="closeCard"
+      @play="exchange.player.play([$event])" @lesson="emit('lesson', $event)" @close="closeCard"
     />
   </div>
 </template>

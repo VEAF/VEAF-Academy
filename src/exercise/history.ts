@@ -148,10 +148,10 @@ export interface Mark {
 
 /**
  * What to show on the time bar. A message refused, or said when a mistake was made, is this mistake: it has no other
- * mark. What the app said in place of the pilot is not theirs, and what came before the exercise has no place here.
+ * mark. What the app said in place of the pilot is not theirs.
  */
 export function marksOf<S extends Flown & { log: readonly Said[] }>(film: readonly Moment<S>[], refused: (said: S['log'][number]) => boolean): Mark[] {
-  const known = new Set<Said>(film[0]?.session.log.filter((x) => x.t <= 0))
+  const known = new Set<Said>()
   let log: readonly Said[] = []
   return film.flatMap(({ session, error, skipped }, i) => {
     const said = session.log === log ? [] : session.log.filter((x) => !known.has(x))

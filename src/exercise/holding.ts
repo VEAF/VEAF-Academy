@@ -10,7 +10,7 @@ const laps = new WeakMap<Scenario, FlightState[]>()
 function endOfLap(s: Scenario): FlightState[] {
   const known = laps.get(s)
   if (known) return known
-  const alone: Scenario = { ...s, start: 'parking', others: [], wingmen: 0 }
+  const alone: Scenario = { ...s, start: 'parking', others: [], first: undefined, wingmen: 0 }
   const states: FlightState[] = []
   flyOn(alone, startSession(alone), ({ flight }) => {
     if (flight.t >= (states.at(-1)?.t ?? -1) + 1) states.push(flight)

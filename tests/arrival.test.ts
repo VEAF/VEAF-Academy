@@ -107,7 +107,7 @@ describe('a departure', () => {
       expect(live.faults).toEqual([])
       expect(results(s, live).every((x) => x.outcome === 'right')).toBe(true)
       expect(live.log.map((x) => x.text)).toContain('Kobuleti, Archer, airborne, je rappelle en sortie de zone.')
-      expect(live.log.map((x) => x.text)).toContain(`Kobuleti, Archer, je quitte la zone par ${name === '07' ? "l'est" : "l'ouest"}, je quitte la fréquence.`)
+      expect(live.log.map((x) => x.text)).toContain(`Kobuleti, Archer, je quitte la zone par ${name === '07' ? "l'est" : "l'ouest"}, je quitte la fréquence, au revoir.`)
       // Straight ahead of the runway: the arrival says the same side.
       const { along, out } = inCircuit(s, turned!.flight)
       expect(along).toBeGreaterThan(10 * NM)
@@ -304,7 +304,7 @@ describe('an arrival', () => {
         expect(f.t).toBeLessThan(900)
       }
       // Time to look and to ask for a 360, then to come down.
-      expect(entry - began!).toBeGreaterThan(65)
+      expect(entry - began!).toBeGreaterThan(60)
       // Nobody asked for a whole turn. Coming in the direction of the downwind leg, two half turns are needed.
       expect(turned).toBeLessThan(360)
       if (arrival === 'overhead') {

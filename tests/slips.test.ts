@@ -441,27 +441,6 @@ describe('the other aircraft', () => {
 })
 
 describe('the radio log', () => {
-  it('opens with where everybody is: the last call of each one before the beginning, and nothing without the weather', () => {
-    // Three seconds after its call on the final, then nothing before « airborne ».
-    const s = flight('25', { calls: never }, lapping(0, 182))
-    const x = startLive(s)
-    expect(x.log).toMatchObject([{ who: 'other', callsign: 'Bengal', text: expect.stringContaining(', finale 25'), passed: false }])
-    expect(x.log[0]!.t).toBeCloseTo(-3, 0)
-    expect(x.slip).toBeUndefined()
-    expect(x.onAir).toBeUndefined()
-    expect(replyName(s, x.log)).toBe('Bengal')
-    const end = fly(s)
-    // Said once, never drawn as a mistake, and not in the results.
-    expect(end.log.filter((l) => l.who === 'other' && l.t <= 0)).toEqual(x.log)
-    expect([end.faults, replyResults(end, end.faults)]).toEqual([[], []])
-    // Going back to the first moment gives it too.
-    const film = liveFilm.record(liveFilm.record([], x), tickLive(s, x))
-    expect(liveFilm.resumeFrom(film, 0).at(-1)!.session.log).toEqual(x.log)
-    const two = flight('25', undefined, [...lapping(0, 182), { callsign: callsign('Nitro'), before: { call: 0, s: 20 } }])
-    expect(startLive(two).log.map((l) => l.callsign)).toEqual(['Nitro', 'Bengal'])
-    expect(startLive(flight('25', undefined, lapping(0, 182), { start: 'arrival', from: 'south', weatherKnown: false })).log).toEqual([])
-    expect(startLive(flight('25', undefined)).log).toEqual([])
-  })
   const refused = (x: LiveSession) => x.log.filter((l) => isRefused(x, l)).map((l) => l.text)
   it('marks what was wrong or useless, not a right answer nor a late one', () => {
     const { s, x } = upTo('runway')

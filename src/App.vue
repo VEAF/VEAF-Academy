@@ -180,7 +180,10 @@ function context(): Context {
     ...((review.value ? reviewShown : flightShown).value?.moment() ?? { step: settingsOpen.value ? screens.settings : accountOpen.value ? screens.account : screens.home }),
   }
 }
-useBack(() => started.value || settingsOpen.value || accountOpen.value || feedbackOpen.value, () => {
+const away = computed(() => started.value || settingsOpen.value || accountOpen.value)
+/** From a lesson seen again too: the way back to the report has its own button. */
+const toMenu = () => (started.value ? askToLeave() : settingsOpen.value ? void closeSettings() : void closeAccount())
+useBack(() => away.value || feedbackOpen.value, () => {
   if (feedbackDialog.value?.close()) return
   if (review.value) void backToReport()
   else if (started.value) askToLeave()
@@ -191,12 +194,21 @@ useBack(() => started.value || settingsOpen.value || accountOpen.value || feedba
 
 <template>
   <header class="flex h-14 items-center justify-between px-3 sm:px-4">
-    <h1 class="font-bold">VEAF-Academy</h1>
-    <div class="flex gap-3 text-sm sm:gap-4">
+    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+      <button
+        v-if="away" type="button" :aria-label="ui.toMenu" :title="ui.toMenu"
+        class="flex size-11 shrink-0 items-center justify-center gap-2 rounded-md border border-ink bg-paper font-bold hover:bg-desk sm:w-auto sm:px-3" @click="toMenu"
+      >
+        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        <span class="max-sm:hidden">{{ ui.menu }}</span>
+      </button>
+      <!-- The title does the same for the mouse. For the keyboard, the arrow is enough. -->
+      <h1 class="truncate font-bold" :class="away && 'cursor-pointer'" @click="away && toMenu()">VEAF-Academy</h1>
+    </div>
+    <div class="flex shrink-0 gap-3 text-sm sm:gap-4">
       <button v-if="offer && !started && !settingsOpen && !accountOpen" ref="accountButton" type="button" class="link max-w-20 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
       <button v-if="!started && !settingsOpen && !accountOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
-      <button v-if="started" type="button" class="link" @click="askToLeave"><span class="max-sm:hidden">{{ ui.changeMode }}</span><span class="sm:hidden">{{ ui.changeModeShort }}</span></button>
       <button v-if="!inExam" type="button" class="link gap-1.5" :title="ui.feedback.title" @click="feedbackDialog?.open(context())">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="sm:hidden"><path d="M3 3.5 H17 V13.5 H9 L5 17 V13.5 H3 Z M10 6 V9 M10 11 V11.6" class="fill-none stroke-ink" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg>
         <span class="max-sm:sr-only">{{ ui.feedback.title }}</span>
@@ -237,8 +249,8 @@ useBack(() => started.value || settingsOpen.value || accountOpen.value || feedba
           <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">
             <FlightChoice
               v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips"
-              :live="mode === 'live'" :start="from" :has-traffic="Boolean(scenario.exercise.traffic)" :by-tower="scenario.exercise.controlled && from === 'arrival'" :has-wingmen="hasWingmen"
-              :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points && !scenario.exercise.controlled)"
+              :live="mode === 'live'" :start="from" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen"
+              :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)"
             />
           </div>
           <div class="mb-5" :class="scenario.exercise.arrival && 'xl:col-span-2'">

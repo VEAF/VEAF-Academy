@@ -8,7 +8,7 @@ import { inCircuit, type Flight, type Scenario } from '../src/exercise/scenario'
 import { inside, turnTo } from '../src/sim/geo'
 import { scenarioOf } from './fly'
 
-const AIRCRAFT = ['a10c', 'f14', 'f16c', 'fa18c', 'm2000c']
+const AIRCRAFT = ['a10c', 'f14', 'f15e', 'f16c', 'fa18c', 'm2000c']
 const arrival = (aircraft: string, exercise: string, runway: '07' | '25', flight: Partial<Flight>) => scenarioOf({ name: '', exercise, runway, flight: { start: 'arrival', ...flight } }, aircraft)
 const stepOf = (s: Scenario, x: LiveSession) => s.exercise.steps[x.route[x.stepIndex]!]!.id
 const atPoint = (s: Scenario, x: LiveSession) => /to-point/.test(stepOf(s, x))

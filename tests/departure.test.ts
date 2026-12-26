@@ -86,7 +86,7 @@ describe('a flight that takes off', () => {
       `Kobuleti, Archer, aligné ${runway}, on décolle.`,
       `${last}, airborne.`,
       `Kobuleti, Archer, airborne, on rappelle ${points ? `au point de sortie ${point}` : `en sortie de zone ${by}`}.`,
-      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, on quitte la zone et la fréquence` : `on quitte la zone ${by}, on quitte la fréquence`}.`,
+      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, on quitte la zone et la fréquence` : `on quitte la zone ${by}, on quitte la fréquence`}, au revoir.`,
     ])
   })
 
@@ -163,7 +163,7 @@ describe('a flight that takes off', () => {
     expect(ids(s, end)).not.toContain('lead-run-up')
     expect(end.faults).toEqual([])
     expect(end.log.filter((x) => x.flight).map((x) => x.text)).toEqual(['4, aligné.', '4, airborne.'])
-    expect(everyWingCall(s).map((x) => x.text)).toEqual(['4, aligné.', '4, airborne.'])
+    expect(everyWingCall(s).map((x) => x.text)).toEqual(['Archer 2.', 'Archer 3.', 'Archer 4.', '4, aligné.', '4, airborne.'])
   })
 
   it('explains why « airborne » is too early before that signal, and « piste dégagée » wrong', () => {

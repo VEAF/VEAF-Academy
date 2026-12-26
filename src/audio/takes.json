@@ -78,5 +78,30 @@
     "19fc75b1e1a9677f": 4,
     "c3c3e8532e650705": 2,
     "41c09c3bbd2f3981": 2
+  } },
+  { "why": "« un A-10 »: the voice swallowed the A. Take chosen by ear.", "takes": {
+    "07882b8c42cb8966": 2
+  } },
+  { "why": "« deux » or « quatre », then « F »: a phoneme recogniser did not hear « è », or heard one sound too many before it.", "takes": {
+    "0faeddd6c0628cf0": 5,
+    "127ae4d6fdfe84ec": 3,
+    "1f6de11349ee2299": 5,
+    "2130043b6a6e6f8d": 5,
+    "24dad885747a5743": 2,
+    "3ef51042417fc968": 2,
+    "42cf2d22dee712ac": 2,
+    "4f04a4aea33f4ed0": 5,
+    "6c2e9656f4810da4": 4,
+    "6e622d89516e7e27": 3,
+    "73876ebcd0548a9e": 5,
+    "7e6f46e97a72b0a7": 5,
+    "89ae1c7bf5bbe635": 3,
+    "977acc2215c55ea8": 2,
+    "99b048c9fc44adfb": 2,
+    "9bb8122661781918": 3,
+    "b89f3df8bdd0fc02": 3,
+    "d8b9700fc1d10a39": 2,
+    "f78a9d22b5b58da8": 2,
+    "fb4bb742d98ef5b4": 2
   } }
 ]

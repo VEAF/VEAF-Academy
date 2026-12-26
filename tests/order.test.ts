@@ -117,7 +117,7 @@ const arrival = (exercise: string, flight: Partial<Flight> = {}) =>
 function atArrivalCall(s: Scenario): LiveSession {
   let x = startLive(s)
   const talks = () => !x.onAir && x.openSinceT !== undefined
-  while (!talks() || !lineNow(s, x).direction) {
+  while (!talks() || !lineNow(s, x).elements.some((e) => 'block' in e && e.block === 'situation')) {
     if (x.flight.t > 120) throw new Error('This message never comes')
     if (x.onAir) x = x.flight.t - x.onAir.t >= silentS(x.onAir) ? lineOver(s, x) : tickLive(s, x)
     else x = talks() ? speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x))) : tickLive(s, x)

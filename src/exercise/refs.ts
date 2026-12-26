@@ -101,7 +101,7 @@ function refsOf(s: Scenario): NamedRef[] {
     list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${aboveZoneFt} ft au-dessus du plafond de la zone. Verticale ${overheadFt} ft au-dessus du circuit, à ${besideM} m à droite du milieu de la piste. Descente vers l'initial à ${descentFpm} ft/min`, ref: e.arrival.ref })
   }
   const byPoints = e.arrival?.value.points
-  if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })
+  if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus dès l'entrée dans la zone, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })
   if (e.flights) list.push({ about: `Patrouille : la taille au choix, et les règles du vol avec des ailiers`, ref: e.flights.ref })
   if (e.formationTakeoff) list.push({ about: `Patrouille : ${e.formationTakeoff.value.everyS} secondes entre deux décollages, ${e.formationTakeoff.value.gapM} m entre deux avions alignés, ${e.formationTakeoff.value.queueDeg}° au point d'attente, ${e.formationTakeoff.value.answerS} secondes entre deux réponses au run-up`, ref: e.formationTakeoff.ref })
   if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })

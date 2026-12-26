@@ -746,6 +746,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 
 | Quand | Fréquence | Ce qui se dit |
 |---|---|---|
+| Au parking, d'abord | patrouille, puis tour | « Flight, on s'annonce. », puis « Archer 2. », « Archer 3. », « Archer 4. » |
 | Au parking | tour | « Archer, quatre A-10 au parking, pour une sortie par OQIZO, demande roulage. » |
 | Au point d'attente | tour | « Kutaisi, Archer, point d'attente piste 07. » La tour donne la sortie et l'altitude maximale |
 | Ensuite | tour | « Archer, alignez-vous et attendez piste 07. » |
@@ -883,7 +884,7 @@ Couper aussi le reste de la phrase à chaque virgule donnerait moins de fichiers
 
 **Un mot français après un mot anglais.**
 Après « break », la voix de synthèse disait « main » à l'anglaise.
-L'app écrit « brèque main » pour la voix, dans tous les exercices. Le texte affiché ne change pas.
+L'app écrit « brèque » pour la voix à la place de « break », dans tous les exercices : sinon, la fin du mot ne s'entend pas, et « main » se dit en anglais. Le texte affiché ne change pas.
 
 **Un son refait** garde le nom de son fichier, qui dépend de sa phrase.
 Son adresse porte le numéro de l'essai (`?take=3`) : le navigateur demande donc le nouveau son, même s'il garde les anciens 30 jours.
@@ -1256,6 +1257,8 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 - Le dernier ailier dit « 4, aligné. » quand il est arrêté à sa place sur la piste, et « 4, airborne. » quand il a décollé. À deux, c'est le 2.
 - Le leader annonce ensuite « airborne » pour tous, sur la fréquence commune.
 - **Sur la fréquence de la patrouille**, chacun dit « Leader » ou son numéro, puis l'information. Le nom de la patrouille ne s'y dit pas (règle de la VEAF). « Archer leader, sorti » n'y est pas une faute : l'app fait une remarque. Il ne nomme pas celui à qui il parle.
+- **Avant le premier appel**, le leader dit « Flight, on s'annonce. » sur la fréquence de la patrouille. Chaque ailier répond avec son indicatif, sur la fréquence du terrain ou de la tour. Le leader sait ainsi que tout le monde est sur la bonne fréquence. Ensuite, les ailiers le laissent parler.
+- **Le briefing de décollage** vient pendant le roulage ou au point d'attente, jamais avant le premier contact.
 - **Le run-up** se fait une fois tous alignés, pour les jets seulement : le leader le demande, et chaque ailier répond à son tour.
 - En sortant de la zone, la patrouille quitte la fréquence et le dit, comme un avion seul. L'oublier est une erreur.
 - « Piste dégagée » ne se dit pas au décollage : « airborne » suffit.
@@ -1264,6 +1267,8 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 
 | Moment | Fréquence | Message |
 |---|---|---|
+| Au parking, d'abord | patrouille | le leader : « Flight, on s'annonce. » |
+| À tour de rôle | commune | « Archer 2. », « Archer 3. », « Archer 4. » |
 | Au parking | commune | « Kobuleti, Archer, quatre A-10 au parking, bonjour. » |
 | Avant le roulage | commune | « Archer, on roule pour la 07. » |
 | Au point d'attente | commune | « Archer, point d'attente 07, on s'aligne. » |
@@ -1278,6 +1283,14 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 - Par les points de report, les deux derniers messages deviennent « airborne, on rappelle au point de sortie Nord-Est » et « au point de sortie Nord-Est, on quitte la zone et la fréquence, au revoir ».
 - La patrouille garde l'axe de la piste : elle sort par l'est en 07, et par l'ouest en 25.
 - Dire « airborne » avant le signal du dernier ailier est une erreur expliquée : un ailier est peut-être encore sur la piste.
+
+**Le premier contact des ailiers.**
+
+- « Flight, on s'annonce. » n'est jamais attendu. Si le pilote ne le dit pas, les ailiers s'annoncent d'eux-mêmes après 8 secondes, une valeur choisie pour l'exercice.
+- Si le pilote appelle le terrain avant eux, ce n'est pas une faute : ils se taisent, et l'app donne un conseil, sauf en examen blanc.
+- La phrase est dans la liste dès le début et jusqu'au premier appel, sur les deux fréquences. Elle ne dit donc rien de ce qu'il faut faire.
+- Pas à pas, les ailiers s'annoncent d'eux-mêmes, et la première question vient après.
+- **Dans les données**, `checkIn` porte les phrases. Dans une leçon, `at: "checkIn"` arrête le vol juste avant la demande du leader.
 
 **Le run-up.**
 

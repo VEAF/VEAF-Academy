@@ -57,6 +57,13 @@
     "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
     "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
     "runUpNext": { "value": "{number}.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après le premier ailier, chacun donne seulement son numéro : ses moteurs sont bons aussi." } },
+    "checkIn": {
+      "ask": { "value": "Flight, on s'annonce.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. « Flight » désigne tous les ailiers." } },
+      "answer": { "value": "{callsign}.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : avant le premier appel du leader, chaque ailier donne son indicatif sur la fréquence du terrain. Le leader sait ainsi que tout le monde est sur la bonne fréquence." } },
+      "early": "Vos ailiers ne se sont pas encore tous annoncés. Avant d'appeler, vérifiez qu'ils sont sur la bonne fréquence : « Flight, on s'annonce », sur celle de la patrouille.",
+      "again": "C'est déjà fait : vos ailiers se sont tous annoncés. Vous pouvez appeler.",
+      "apart": "« Flight, on s'annonce » est un message à part, pour vos ailiers seulement."
+    },
     "waits": {
       "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.",
       "runUp": "Il manque encore des réponses au run-up : {numbers}."

@@ -226,7 +226,14 @@ const offer = computed((): Offer | undefined => {
   if (!composing.value) return undefined
   if (draft.value!.toOther) return answers.value
   const line = composedLine.value
-  return line && { sentences: [...engine.shownSentences(s, line), ...(waits.value?.sentences ?? [])], labels: [...engine.labels(s, line), ...(waits.value?.labels ?? [])], last: politeExtras(line).map(s.interpolate), compose: (parts) => engine.compose(s, line, parts) }
+  if (!line) return undefined
+  const asks = engine.checkInOffer(s, draft.value!.index!)
+  return {
+    sentences: [...engine.shownSentences(s, line), ...(waits.value?.sentences ?? []), ...(asks ? [asks] : [])],
+    labels: [...engine.labels(s, line), ...(waits.value?.labels ?? []), ...(asks ? [engine.checkInLabel(asks)] : [])],
+    last: politeExtras(line).map(s.interpolate),
+    compose: (parts) => (asks && engine.composeCheckIn(s, asks, parts)) ?? engine.compose(s, line, parts),
+  }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
 /** The button at the bottom sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */
@@ -254,6 +261,7 @@ function send(message = draft.value?.message) {
   // Another frequency is never taken.
   const over = onAir.value !== undefined && (toOther || !toFlight)
   const { faults: { length: before }, flight } = session.value
+  const checkIn = toOther ? undefined : engine.checkInAdvice(s, session.value, { ...message, flight: toFlight })
   let needed = true
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
@@ -264,7 +272,7 @@ function send(message = draft.value?.message) {
     const { advice: useless } = judgeWait(s, session.value, line, { ...message, begun: draft.value.at })
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
     needed = !useless
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? closerEntry(s, line, flight, message.intent)
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? checkIn ?? message.advice ?? closerEntry(s, line, flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   sayRight(!props.exam && !over && needed && session.value.faults.length === before)

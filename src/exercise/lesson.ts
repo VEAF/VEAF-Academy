@@ -9,12 +9,12 @@ import { STEP_S, type Orders } from '../sim/flight'
 import { fromAxis, onAxis, type Point } from '../sim/geo'
 import { entryPlace, pointAhead, usualEntry, usualExit } from './arrival'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { isOthers, lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
+import { checkInOffer, isOthers, lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import { wingSide } from './orders'
 import type { NamedRef } from './refs'
 import { stepAt, type Route } from './route'
 import { loadScenario, places, type ChosenCallsign, type Flight, type Scenario, type Wingmen } from './scenario'
-import { happened } from './wingmen'
+import { happened, stillCheckingIn } from './wingmen'
 
 /** Every lesson, in the order of the list. */
 export const everyLesson: readonly Lesson[] = Object.values(lessons).toSorted((a, b) => a.order - b.order)
@@ -65,10 +65,11 @@ const timeOf = (radio: readonly { who: RadioLine['who'] }[], nth: number): numbe
   radio.slice(0, nth + 1).filter((x, i) => x.who === 'pilot' && radio[i - 1]?.who !== 'pilot').length
 
 /** Is it time for the next message? A pilot may call a little ahead; a lesson waits for the place itself. */
-const talks = (s: Scenario, session: LiveSession) => session.dueSinceT !== undefined && readyToTalk(s, session)
+const talks = (s: Scenario, session: LiveSession) => !stillCheckingIn(session.wing, session.owed) && session.dueSinceT !== undefined && readyToTalk(s, session)
 
 /** Is the flight at this pause, or already past it? */
 function isDue(s: Scenario, session: LiveSession, { step, at, message = 1 }: LessonPause): boolean {
+  if (at === 'checkIn') return true
   if (at !== 'call' && at !== 'said') {
     const index = session.route.findIndex((_, i) => stepId(s, session, i) === step)
     return index >= 0 && (session.stepIndex > index || happened(s, session, at))
@@ -100,7 +101,9 @@ function atPause(lesson: Lesson, s: Scenario, session: LessonSession): LessonSes
 
 /** What the app is about to say in place of the pilot, at a pause before a message. */
 export function wordsAt(lesson: Lesson, s: Scenario, session: LessonSession): string | undefined {
-  return session.explaining && pauseOf(lesson, session).at === 'call' ? ownWords(lesson, s, session).text : undefined
+  if (!session.explaining) return undefined
+  const { at } = pauseOf(lesson, session)
+  return at === 'call' ? ownWords(lesson, s, session).text : at === 'checkIn' ? checkInOffer(s, session.lineIndex)!.text : undefined
 }
 
 function ownWords({ announces }: Lesson, s: Scenario, session: LessonSession) {
@@ -118,11 +121,14 @@ export function flyLesson(lesson: Lesson, s: Scenario, session: LessonSession, h
   const { reached, explaining, between } = session
   if (heard && between.length && saidNow(session) === between[0]) return atPause(lesson, s, { ...session, between: between.slice(1) })
   if (heard && lesson.stopsEarly && reached === lesson.pauses.length && session.onAir?.who === 'pilot') return { ...session, onAir: undefined, phase: 'finished' }
+  const asks = !heard && !saidNow(session) && pauseOf(lesson, session).at === 'checkIn' && !session.wing.some((x) => x.asked)
   const next = heard
     ? lineOver(s, session)
-    : !saidNow(session) && !listens(lesson, session) && talks(s, session)
-      ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
-      : tickLive(s, session)
+    : asks
+      ? speak(s, session, session.lineIndex, { ...checkInOffer(s, session.lineIndex)!, flight: true })
+      : !saidNow(session) && !listens(lesson, session) && talks(s, session)
+        ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
+        : tickLive(s, session)
   const fresh = next.log.slice(session.log.length).filter((x) => x.flight)
   return atPause(lesson, s, { ...next, reached, explaining, between: fresh.length ? [...between, ...fresh] : between })
 }
@@ -232,10 +238,10 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const pause = mine ? { ...usual, ...mine } : usual
     const index = first[i]!
     const { session } = film[index]!
-    const after = pause.at === 'call' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
+    const after = pause.at === 'call' || pause.at === 'checkIn' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
     const next = film.slice(index).find(({ session: x }) => x.ordered && stepId(s, x, x.stepIndex) === pause.step)?.session.orders
     // At an event of the flight, what it changes is already ordered.
-    const nowOn = pause.at === 'call' || pause.at === 'said' || pause.at === 'now'
+    const nowOn = pause.at === 'call' || pause.at === 'checkIn' || pause.at === 'said' || pause.at === 'now'
     // On the ground, the aircraft first stops for the message. Only the take-off has a speed to look at.
     const orders = nowOn && next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
     const briefing = pause.briefing && ({ who: 'pilot', text: briefingText(s, pause.briefing.value), line: -1, passed: true, t: session.flight.t, flight: true } as const)

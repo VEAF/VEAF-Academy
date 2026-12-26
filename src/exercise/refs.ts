@@ -113,6 +113,7 @@ function refsOf(s: Scenario): NamedRef[] {
     const { names, ...calls } = s.texts.wingmen
     const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
     for (const { value, ref } of said.flatMap((x) => calls[x] ?? [])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
+    for (const { value, ref } of [calls.checkIn.ask, calls.checkIn.answer]) list.push({ about: `Au parking : « ${s.fill(value, { callsign: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })

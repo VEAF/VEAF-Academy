@@ -19,6 +19,13 @@
     "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
     "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
     "runUpNext": { "value": "{number}.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après le premier ailier, chacun donne seulement son numéro : ses moteurs sont bons aussi." } },
+    "checkIn": {
+      "ask": { "value": "Flight, on s'annonce.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. « Flight » désigne tous les ailiers." } },
+      "answer": { "value": "{callsign}.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : avant le premier appel du leader, chaque ailier donne son indicatif sur la fréquence de la tour. Le leader sait ainsi que tout le monde est sur la bonne fréquence." } },
+      "early": "Vos ailiers ne se sont pas encore tous annoncés. Avant d'appeler, vérifiez qu'ils sont sur la bonne fréquence : « Flight, on s'annonce », sur celle de la patrouille.",
+      "again": "C'est déjà fait : vos ailiers se sont tous annoncés. Vous pouvez appeler.",
+      "apart": "« Flight, on s'annonce » est un message à part, pour vos ailiers seulement."
+    },
     "waits": { "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.", "runUp": "Il manque encore des réponses au run-up : {numbers}." },
     "wrongFrequency": { "common": "Vous avez parlé sur la fréquence de la tour. Ce message est pour vos ailiers : choisissez « Ma patrouille », puis dites-le.", "flight": "Vous avez parlé sur la fréquence de la patrouille. La tour ne vous a pas entendu : choisissez « Mon annonce », puis dites-le." },
     "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
@@ -615,11 +622,11 @@
           "wrong": [
             { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023." },
             { "text": "J'atterris, {callsign}.", "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir." },
-            { "text": "Reçu, {wind}, {callsign}.", "why": "Il faut répéter la piste et l'autorisation. Le vent n'a pas besoin d'être répété." }
+            { "text": "Reçu, {wind}, {callsign}.", "why": "Il faut répéter la piste, et dire « j'atterris ». Le vent n'a pas besoin d'être répété." }
           ],
           "traps": [
             { "text": "autorisé atterrissage", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris »." },
-            { "text": "reçu", "why": "Il faut répéter la piste et l'autorisation. « Reçu » ne suffit pas." }
+            { "text": "reçu", "why": "Il faut répéter la piste, et dire « j'atterris ». « Reçu » ne suffit pas." }
           ],
           "extra": [
             { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
@@ -2302,11 +2309,11 @@
           "wrong": [
             { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », ou « on atterrit » pour une patrouille, avec la piste. C'est la règle du manuel de la DGAC de 2023." },
             { "text": "On atterrit, {callsign}.", "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir." },
-            { "text": "Reçu, {wind}, {callsign}.", "why": "Il faut répéter la piste et l'autorisation. Le vent n'a pas besoin d'être répété." }
+            { "text": "Reçu, {wind}, {callsign}.", "why": "Il faut répéter la piste, et dire « j'atterris ». Le vent n'a pas besoin d'être répété." }
           ],
           "traps": [
             { "text": "autorisé atterrissage", "why": "« Autorisé atterrissage » est réservé au contrôleur. Dites « on atterrit »." },
-            { "text": "reçu", "why": "Il faut répéter la piste et l'autorisation. « Reçu » ne suffit pas." }
+            { "text": "reçu", "why": "Il faut répéter la piste, et dire « j'atterris ». « Reçu » ne suffit pas." }
           ],
           "extra": [
             { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }

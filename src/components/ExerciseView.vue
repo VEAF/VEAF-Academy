@@ -8,6 +8,7 @@ import { isAnswer, talksToFlight } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../exercise/session'
 import { busy } from '../exercise/spacing'
+import { stillCheckingIn } from '../exercise/wingmen'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
@@ -304,7 +305,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
           </template>
-          <p class="mb-4 text-ink-soft">{{ talking ?? (engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
+          <p class="mb-4 text-ink-soft">{{ talking ?? (session.phase === 'flying' && stillCheckingIn(session.wing) ? ui.wingChecksIn : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>
 

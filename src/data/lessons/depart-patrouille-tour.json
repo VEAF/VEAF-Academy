@@ -28,13 +28,39 @@
   },
   "pauses": [
     {
+      "title": "Deux fréquences",
+      "step": "lead-contact",
+      "at": "now",
+      "mark": "parking",
+      "close": true,
+      "gist": "Une fréquence pour la tour, une autre pour la patrouille.",
+      "doing": "Sur la fréquence de la tour, vous parlez à la tour, au nom de tous ; sur celle de la patrouille, vous parlez à vos ailiers. Avant chaque message, vérifiez votre fréquence.",
+      "why": "Sur la fréquence de la tour, vos ailiers parlent seulement pour s'annoncer, puis chacun pour soi après un break. La tour n'a pas besoin d'entendre le reste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Répartition des messages entre les deux fréquences : règle donnée par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "S'annoncer avant d'appeler",
+      "step": "lead-contact",
+      "at": "checkIn",
+      "mark": "parking",
+      "close": true,
+      "gist": "Avant d'appeler, vous vérifiez que tout le monde est sur la bonne fréquence.",
+      "doing": "Vous dites « Flight, on s'annonce » sur la fréquence de la patrouille. Vos ailiers répondent sur celle de la tour : « {callsign} 2 », « {callsign} 3 », puis « {callsign} 4 ».",
+      "why": "S'il manque une réponse, n'appelez pas : un ailier n'est pas sur la bonne fréquence. Une fois annoncés, vos ailiers vous laissent parler.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
       "title": "Appeler pour la patrouille",
       "step": "lead-contact",
       "at": "call",
       "mark": "parking",
       "close": true,
       "gist": "Le leader appelle la tour, au nom de tous.",
-      "doing": "Vous dites bonjour, et vous attendez la réponse. Vos ailiers écoutent, et ne parlent pas sur cette fréquence.",
+      "doing": "Vous dites bonjour, et vous attendez la réponse. Vos ailiers se sont annoncés : maintenant, ils écoutent et vous laissent parler.",
       "why": "« {callsign} » désigne ici la patrouille entière. Une seule voix suffit pour la tour.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45. Le leader parle pour tous : règle de la VEAF."
@@ -64,6 +90,26 @@
       "why": "La tour vérifie que vous allez à la bonne piste, et que vos altimètres seront bien réglés.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34 et 44."
+      }
+    },
+    {
+      "title": "Briefing décollage",
+      "step": "taxi",
+      "at": "nearHoldingPoint",
+      "briefing": {
+        "value": "Briefing décollage. Impairs à {odd}, pairs à {even}. Run up à mon annonce. Décollage {rhythm}, rotation {rotate}. Le {last} annonce airborne.",
+        "ref": {
+          "toValidate": "Phrase donnée par la VEAF, sans document publié. La vitesse de rotation vient de la fiche de l'avion. Le côté des impairs dépend du vent : c'est un choix de l'exercice. « Décollage ensemble », à deux, est proposé pour la leçon."
+        }
+      },
+      "mark": "holdingPoint",
+      "gist": "Avant d'entrer sur la piste, chacun sait ce qu'il va y faire.",
+      "doing": "Pendant le roulage ou au point d'attente, vous parlez sur la fréquence de la patrouille. Vous donnez les places sur la piste, le run-up, le rythme des décollages, la vitesse de rotation et le dernier message.",
+      "why": "Sur la piste, chacun agit ensuite sans poser de question. Jamais avant le premier contact : vos ailiers doivent d'abord être sur la bonne fréquence.",
+      "note": "[afterburner:Votre avion a une postcombustion : dites aussi si vous l'utilisez.][!afterburner:Avec un avion à postcombustion, vous dites aussi si vous l'utilisez.]",
+      "close": true,
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Contenu du briefing donné par la VEAF, sans document publié. Moment du briefing : règle donnée par la VEAF."
       }
     },
     {
@@ -136,7 +182,7 @@
       "at": "call",
       "mark": "runway",
       "gist": "Une seule autorisation vaut pour toute la patrouille.",
-      "doing": "Vous dites la piste et « on décolle », jamais « autorisé » : ce mot est réservé au contrôleur. Vous mettez plein gaz, et vous décollez {departure}.",
+      "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites la piste et « on décolle », puis vous mettez plein gaz et vous décollez {departure}.",
       "why": "La tour vérifie que vous avez la bonne piste. Vos ailiers entendent aussi que vous partez.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Décollage de la patrouille : règle de la VEAF. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."

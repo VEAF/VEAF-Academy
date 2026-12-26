@@ -13,7 +13,7 @@ import { isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
 import { nextCall, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
-import { flightDone, flyWing, happened, startWing, wingDone, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, startWing, stillCheckingIn, wingDone, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -165,7 +165,7 @@ function settle(s: Scenario, session: Session): Session {
     return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
-    if (listensForRunway(s, session)) return session
+    if (listensForRunway(s, session) || stillCheckingIn(session.wing)) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) {

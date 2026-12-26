@@ -534,7 +534,7 @@ export const exerciseSchema = z.strictObject({
    * of them. `queueDeg`: at the holding point, how far each one turns away from the one behind it. `answerS`: between two
    * answers to the run-up.
    */
-  formationTakeoff: sourced(z.strictObject({ everyS: positive, gapM: positive, queueDeg: positive, answerS: positive })).optional(),
+  formationTakeoff: sourced(z.strictObject({ everyS: positive, gapM: positive, queueDeg: positive, answerS: positive, /** Before the first call, the wingmen say by themselves that they are there after so many seconds. */ checkInS: positive })).optional(),
   /** Seconds between the breaks of two aircraft of a flight. */
   breakEveryS: sourced(positive).optional(),
   /** Other aircraft, that fly touch-and-goes in the circuit. Drawn for each flight, with a callsign of `callsigns.json`. */
@@ -761,6 +761,11 @@ export const exerciseTextsSchema = z.strictObject({
     we: z.record(text, text),
     names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
     linedUp: sourced(text), runUp: sourced(text), runUpNext: sourced(text), airborne: sourced(text),
+    /**
+     * At the parking, before the first call. `ask`: of the leader, on the frequency of the flight. `answer`: of each wingman, on the one
+     * of the airfield. `early`: the leader calls before them. `again`: they have all answered. `apart`: it is a message of its own.
+     */
+    checkIn: z.strictObject({ ask: sourced(text), answer: sourced(text), early: text, again: text, apart: text }),
     waits: z.strictObject({ linedUp: text, runUp: text }),
     wrongFrequency: z.strictObject({ common: text, flight: text }),
   }).optional(),
@@ -879,13 +884,14 @@ export const lessonSchema = z.strictObject({
         title: text,
         step: text,
         /**
-         * `call`: right before the message of this step, which is shown. `said`: right after it. Otherwise, when the
+         * `call`: right before the message of this step, which is shown. `said`: right after it. `checkIn`: before the leader asks the
+         * wingmen to say that they are there. Otherwise, when the
          * aircraft gets there: `now` is the beginning of the step.
          */
-        at: z.union([z.enum(['call', 'said']), z.enum(eventNames)]),
+        at: z.union([z.enum(['call', 'said', 'checkIn']), z.enum(eventNames)]),
         /** With `call` or `said`, where the pilot talks several times in the step: which time, from 1. The card is about what they say from there to the next card. */
         message: positive.int().optional(),
-        /** What the leader tells the flight before the exercise begins, to read and to hear: see `briefingText`. */
+        /** What the leader tells the flight on the way to the runway, to read and to hear: see `briefingText`. */
         briefing: sourced(text).optional(),
         mark: z.enum(lessonMarks),
         /** The picture of the card shows the aircraft from close by, for their places beside each other. */

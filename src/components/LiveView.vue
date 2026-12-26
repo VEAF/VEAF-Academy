@@ -493,7 +493,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
+  <!-- From 1280 px, wide enough for the longest call of a flight on two lines: the nine sentences are in sight. -->
+  <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :ahead="ahead" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
@@ -510,7 +511,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
       <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined" :brief="draft !== undefined" />
 
-      <div class="px-4 py-4 sm:px-5" :class="[pile ? 'shrink-0' : 'min-h-0 lg:overflow-y-auto', composing && 'lg:py-2']">
+      <div class="px-4 py-4 sm:px-5" :class="[pile ? 'shrink-0' : 'min-h-0 lg:overflow-y-auto', composing && 'lg:px-3 lg:py-2']">
         <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="shown !== undefined">
@@ -542,8 +543,11 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
               <button type="button" class="btn-second flex-1 px-3" @click="closeTalk">{{ ui.talk.drop }}</button>
             </div>
           </section>
-          <fieldset v-if="composing && (canAnswer || hasFlightRadio)" class="mb-3">
-            <legend class="mb-1 text-sm">{{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span></legend>
+          <fieldset v-if="composing && (canAnswer || hasFlightRadio)" class="mb-3 lg:mb-2">
+            <legend class="mb-1 text-sm">
+              {{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span>
+              <span v-if="hasFlightRadio" role="status" class="max-xl:hidden" :class="recipient === 'toFlight' && 'font-bold text-zone'"> {{ frequency }}.</span>
+            </legend>
             <div class="grid rounded-md border border-ink p-0.5" :class="recipients.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
               <button
                 v-for="to in recipients" :key="to" type="button" :aria-pressed="recipient === to" class="min-h-9 rounded px-2 text-sm font-bold disabled:opacity-40"
@@ -552,7 +556,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
                 {{ ui.talk[to] }}
               </button>
             </div>
-            <p v-if="hasFlightRadio" role="status" class="mt-1 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
+            <!-- On a computer, on the line of the question: the sentences need the room. -->
+            <p v-if="hasFlightRadio" role="status" class="mt-1 text-sm xl:hidden" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
           </fieldset>
           <p v-if="outside" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ ui.outside[outside] }}</p>
           <p v-if="around" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ around }}</p>

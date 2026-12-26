@@ -162,7 +162,7 @@
     "clear": "Tout effacer",
     "slow": "Tant que vous préparez votre message, le temps passe à ×{rate}.",
     "keys": "Au clavier : un chiffre pour choisir, {close} pour fermer.",
-    "keysCompose": "Au clavier : un chiffre pour poser, {undo} pour retirer, {send} pour envoyer, {close} pour fermer."
+    "keysCompose": "Au clavier : le chiffre ou la lettre d'une étiquette pour la poser, {undo} pour retirer, {send} pour envoyer, {close} pour fermer."
   },
   "pause": { "pause": "Pause", "resume": "Reprendre", "key": "touche {pause}", "on": "En pause : tout est arrêté.", "hint": "Vous pouvez lire la carte et le journal, et préparer votre phrase. L'envoyer fait repartir le temps.",
     "hintCards": "Relisez les fiches, ou préparez votre phrase." },

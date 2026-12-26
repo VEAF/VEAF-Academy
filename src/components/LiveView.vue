@@ -501,17 +501,17 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
     <!-- With the cards, the whole panel scrolls between its two bars: a pile needs its room. -->
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin]" :class="pile && 'lg:overflow-y-auto'">
-      <div v-if="!exam && !over" class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5 lg:sticky lg:top-0 lg:z-10" :class="paused && 'bg-magenta-pale'">
+      <div v-if="!exam && !over" class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5 lg:sticky lg:top-0 lg:z-10" :class="[paused && 'bg-magenta-pale', composing && 'lg:py-1']">
         <!-- Always there: a reader only tells what changes in it. -->
         <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> {{ pile ? ui.pause.hintCards : ui.pause.hint }}</template></p>
-        <button type="button" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold disabled:opacity-40" :class="paused && 'bg-ink text-white'" :disabled="!canPause" @click="togglePause">
+        <button type="button" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold disabled:opacity-40" :class="[paused && 'bg-ink text-white', composing && 'lg:min-h-8']" :disabled="!canPause" @click="togglePause">
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined" :brief="composing" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined" :brief="draft !== undefined" />
 
-      <div class="px-4 py-4 sm:px-5" :class="pile ? 'shrink-0' : 'min-h-0 lg:overflow-y-auto'">
-        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
+      <div class="px-4 py-4 sm:px-5" :class="[pile ? 'shrink-0' : 'min-h-0 lg:overflow-y-auto', composing && 'lg:py-2']">
+        <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
 
         <template v-if="shown !== undefined">
           <p role="status" class="mb-3 text-ink-soft">{{ ui.past }}</p>
@@ -601,8 +601,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying" :aria-disabled="draft !== undefined && !canSend"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
-          <template v-if="draft">{{ ui.talk.send }} <span v-if="canSend" class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
-          <template v-else>{{ ui.talk.button }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.key, keys) }})</span></template>
+          <template v-if="draft">{{ ui.talk.send }} <span v-if="canSend" class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
+          <template v-else>{{ ui.talk.button }} <span class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.key, keys) }})</span></template>
         </button>
         <button v-if="composing" type="button" class="btn-second px-3" @click="closeTalk">{{ ui.close }}</button>
         <button
@@ -618,7 +618,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </button>
       </div>
 
-      <div v-show="!composing" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
+      <div v-show="!draft" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="!exam || hasFlightRadio" />
         <CircuitBox v-model="circuitShown" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>

@@ -218,7 +218,6 @@ describe('the words of the pilot', () => {
     const problems = (...labels: string[]) => compose(other, hold, labels).problems
     for (const more of [[], [`${type} en vue`], [`pas visuel sur ${the}`], ['je rappelle en vue']]) expect(problems('Je maintiens', ...more, 'Archer'), more.join()).toBeUndefined()
     expect(problems(`${type} en vue`, 'Archer')!.whys.join()).toContain('dites que vous maintenez')
-    expect(problems('Je maintiens', `no joy sur ${the}`, 'Archer')!.whys.join()).toContain('pas visuel')
     expect(problems('Je maintiens', `${type} en vue`, `pas visuel sur ${the}`, 'Archer')!.whys.join()).toContain('une seule chose')
     expect(problems('Je maintiens', 'je rappelle en vue', `pas visuel sur ${the}`, 'Archer')!.whys.join()).toContain('une seule chose')
   })

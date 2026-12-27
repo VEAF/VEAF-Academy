@@ -809,8 +809,7 @@ La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p.
 
 - **La condition est obligatoire** dans le collationnement. L'ordre est libre, et la phrase du manuel, avec « derrière » deux fois, est juste aussi.
 - **Répondre sans voir l'avion** (demande de la VEAF du 2026-12-27) : la réponse à la tour est juste avec « je maintiens » et l'indicatif.
-  - Le pilote peut ajouter « F-15E en vue », « pas visuel sur le F-15E » ou « je rappelle en vue ». Deux de ces phrases ensemble sont une faute.
-  - « No joy » est une faute : il se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel » (manuel de la DGAC, p. 212 et 213).
+  - Le pilote peut ajouter « F-15E en vue », « pas visuel sur le F-15E » (manuel de la DGAC, p. 212 et 213) ou « je rappelle en vue ». Deux de ces phrases ensemble sont une faute.
   - Le pilote qui n'a pas dit « en vue » appelle la tour dès qu'il voit l'avion : « Kutaisi, Archer, F-15E en vue. » La tour donne alors l'alignement derrière lui. L'appel est possible tant que l'avion n'est pas passé.
   - Sans cet appel, la tour attend que la piste soit dégagée, puis le départ est celui d'un pilote sans autre avion. C'est un oubli au bilan, sans écran d'erreur.
 - **Le pilote sait quand l'avion est visible** : une ligne donne sa distance et dit s'il peut le voir. La limite est de 2 NM, un choix à valider : la tour en parle quand il est entre 1 et 3 NM du pilote. En examen, rien n'est affiché. La phrase donnée par l'app suit la même règle : « pas visuel » au-delà de cette distance, « en vue » en deçà. Au pas à pas et en leçon, l'app demande l'appel « en vue » quand l'avion est visible.

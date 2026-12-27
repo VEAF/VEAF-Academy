@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import type { Lesson } from '../data/schema'
+import type { Scenario } from '../exercise/scenario'
+import { ui } from '../ui'
+import { cardsOfLesson, type CardsSeen } from './lessonCards'
+import LessonSpread from './LessonSpread.vue'
+import { useVoices } from './useVoices'
+
+/** All the cards of a lesson, straight from the menu. Nobody flies here: the lesson itself begins with its own button. */
+const props = defineProps<{ lesson: Lesson; scenario: Scenario }>()
+const emit = defineEmits<{ start: [] }>()
+const player = useVoices(props.scenario)
+const heading = ref<HTMLElement>()
+const seen = shallowRef<CardsSeen>()
+let timer = 0
+onMounted(() => {
+  heading.value?.focus({ preventScroll: true })
+  // On a phone, the cards take a moment to make: the page shows before them.
+  requestAnimationFrame(() => (timer = window.setTimeout(() => (seen.value = cardsOfLesson(props.lesson, props.scenario)))))
+})
+onUnmounted(() => {
+  clearTimeout(timer)
+  player.stop()
+})
+</script>
+
+<template>
+  <section class="flex flex-col rounded-md border border-line bg-paper lg:h-[calc(100dvh-4.5rem)]">
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3">
+      <div class="min-w-0">
+        <h2 ref="heading" tabindex="-1" class="text-xl font-bold">{{ lesson.title }}</h2>
+        <p role="status" class="text-sm text-ink-soft">{{ seen ? ui.lesson.cards : ui.lesson.makingCards }}</p>
+      </div>
+      <button type="button" class="btn-main max-sm:w-full" @click="emit('start')">{{ ui.lesson.start }}</button>
+      <p v-if="player.failed.value" role="status" class="w-full text-sm text-bad">{{ ui.soundFailed }}</p>
+    </div>
+    <LessonSpread v-if="seen" :scenario="seen.scenario" :cards="seen.cards" :circuit="seen.circuit" :marks="seen.marks" here @listen="player.hear($event)" />
+  </section>
+</template>

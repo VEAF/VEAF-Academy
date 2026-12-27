@@ -62,6 +62,10 @@
     "seeCard": "Revoir la fiche",
     "seeCardOf": "Revoir la fiche « {title} »",
     "seeWhole": "Voir toute la leçon",
+    "seeCards": "Voir les fiches",
+    "seeCardsOf": "Voir les fiches de la leçon « {title} »",
+    "makingCards": "Préparation des fiches…",
+    "start": "Commencer la leçon",
     "example": "Exemple de la leçon, {what}",
     "examples": {
       "runway": "piste {runway}",

@@ -4,6 +4,7 @@ import AircraftChoice from './components/AircraftChoice.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FlightChoice from './components/FlightChoice.vue'
 import LeaveDialog from './components/LeaveDialog.vue'
+import LessonCardsView from './components/LessonCardsView.vue'
 import LessonChoice from './components/LessonChoice.vue'
 import LessonView from './components/LessonView.vue'
 import LiveView from './components/LiveView.vue'
@@ -102,6 +103,22 @@ async function closeSettings() {
   await nextTick()
   settingsButton.value?.focus()
 }
+/** The cards of the chosen lesson, without its flight. */
+const cards = shallowRef<{ lesson: Lesson; scenario: Scenario; y: number }>()
+async function openCards(id: string) {
+  lessonId.value = id
+  cards.value = { lesson: lesson.value, scenario: drawLesson(lesson.value), y: window.scrollY }
+  // The browser keeps the place in the list for its « back » button: not before that.
+  await nextTick()
+  window.scrollTo(0, 0)
+}
+async function closeCards() {
+  const y = cards.value?.y ?? 0
+  cards.value = undefined
+  await nextTick()
+  document.getElementById(`cards-${lessonId.value}`)?.focus({ preventScroll: true })
+  window.scrollTo(0, y)
+}
 const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 
 function start() {
@@ -114,6 +131,7 @@ function flyLesson(x: Scenario) {
 }
 function begin(next: Scenario) {
   review.value = undefined
+  cards.value = undefined
   scenario.value = next
   flight.value++
   started.value = true
@@ -129,12 +147,13 @@ const running = ref(false)
 const asking = ref(false)
 const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
 const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
-const away = computed(() => started.value || settingsOpen.value)
+const away = computed(() => started.value || settingsOpen.value || cards.value !== undefined)
 /** From a lesson seen again too: the way back to the report has its own button. */
-const toMenu = () => (started.value ? askToLeave() : void closeSettings())
+const toMenu = () => (started.value ? askToLeave() : cards.value ? void closeCards() : void closeSettings())
 useBack(() => away.value, () => {
   if (review.value) void backToReport()
   else if (started.value) askToLeave()
+  else if (cards.value) void closeCards()
   else void closeSettings()
 })
 </script>
@@ -153,7 +172,7 @@ useBack(() => away.value, () => {
       <h1 class="truncate font-bold" :class="away && 'cursor-pointer'" @click="away && toMenu()">VEAF-Academy</h1>
     </div>
     <div class="flex shrink-0 gap-4 text-sm">
-      <button v-if="!started && !settingsOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
+      <button v-if="!away" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
@@ -177,6 +196,7 @@ useBack(() => away.value, () => {
       :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking" @flying="running = $event" @again="flown ? flyLesson(flown) : start()" @home="leave" @lesson="openLesson"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
+    <LessonCardsView v-else-if="cards" :lesson="cards.lesson" :scenario="cards.scenario" @start="start" />
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
       <!-- The order of reading is also the one of the keyboard: the mode, alone in the first column, then what it asks for. -->
       <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
@@ -184,7 +204,7 @@ useBack(() => away.value, () => {
           <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
           <AircraftChoice :exercise="scenario.exercise" />
         </div>
-        <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
+        <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" @cards="openCards" />
         <template v-else>
           <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />
           <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">

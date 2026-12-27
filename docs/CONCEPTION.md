@@ -1389,6 +1389,10 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 - « Continuer » relance le vol.
 - La barre de temps permet de revenir en arrière, ou de sauter à une étape.
 - À la fin, toutes les fiches s'étalent pour être relues.
+- Sur l'accueil, « Voir les fiches » ouvre ces fiches sans suivre la leçon (demande de la VEAF du 2026-12-27).
+  Chaque leçon de la liste a son bouton. Les fiches prennent l'avion et l'indicatif du pilote.
+  Rien ne vole sur cette page : « Revoir ce moment » n'y est pas, et « Commencer la leçon » lance le vol.
+  « Menu » ramène à la même leçon dans la liste.
 - « À vous » lance le même vol en exercice : mêmes conditions, même arrivée, mêmes ailiers.
 - Le bilan d'un exercice propose « Revoir la leçon » (demande de la VEAF du 2026-12-24), dans les trois modes où le pilote joue.
 - L'encadré rouge d'une erreur propose « Revoir la fiche », en vol et dans le bilan.

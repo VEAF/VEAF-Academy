@@ -59,7 +59,7 @@
       "part": "screen",
       "target": "chart",
       "title": "La carte",
-      "text": ["Voici le terrain vu de dessus, avec le circuit et votre avion.", "Les boutons « + » et « − » règlent le zoom."]
+      "text": ["Voici le terrain vu de dessus, avec le circuit et votre avion.", "Les boutons « + » et « − » règlent le zoom, et la molette de la souris aussi. Sur un écran tactile, zoomez avec deux doigts."]
     },
     {
       "id": "dials",

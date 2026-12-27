@@ -906,10 +906,10 @@ const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => [
 /** The exercises, in the order of the list. */
 export const exerciseIds = Object.values(exercises).toSorted((a, b) => a.order - b.order).map((x) => x.id)
 
-/** In a flight, the pilot leads, or flies the last wingman. */
 /** The flight where the others are: for the last wingman, the one of their leader. */
 export const worldOf = (s: Scenario): Scenario => s.leads ?? s
 
+/** In a flight, the pilot leads, or flies the last wingman. */
 export const roles = ['leader', 'wingman'] as const
 export type Role = (typeof roles)[number]
 

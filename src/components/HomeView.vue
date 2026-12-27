@@ -29,6 +29,7 @@ const { pilot, mode, goal, level, slips, lessonId, from, field, direction, traff
           <FlightChoice
             v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips"
             :live="mode === 'live'" :start="from" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen"
+            :has-traffic="Boolean(scenario.exercise.traffic || scenario.exercise.landsFirst || scenario.exercise.arrival.value.points?.tower?.wait)"
             :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)"
           />
         </div>

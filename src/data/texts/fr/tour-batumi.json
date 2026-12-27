@@ -1,0 +1,52 @@
+{
+  "base": "tour-de-piste",
+  "title": "Batumi, avec la tour",
+  "summary": "On décolle en 31 et on se pose en 13, même avec un peu de vent dans le dos. Du parking : sortie de zone. En arrivée : du premier appel au parking.",
+  "intro": [
+    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Au parking, vous demandez à rouler pour une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
+    "À {airfield}, le vent ne choisit pas la piste : on décolle toujours en 31, vers la mer, et on se pose toujours en 13, en arrivant par la mer.",
+    "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
+    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez."
+  ],
+  "steps": {
+    "to-exit": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : trajets de départ de la piste 30 et « ARR / DEP max. 3000 »",
+        "match": "adapted"
+      }
+    },
+    "to-point": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Ralentir avant le point est un choix fait pour l'exercice."
+      }
+    },
+    "to-point-wait": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Ralentir avant le point est un choix fait pour l'exercice."
+      }
+    },
+    "lead-to-point": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice."
+      }
+    },
+    "lead-to-point-wait": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice."
+      }
+    }
+  }
+}

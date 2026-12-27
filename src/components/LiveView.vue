@@ -59,6 +59,8 @@ const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
 watch(() => session.value.phase === 'flying' && !broken.value, (now) => emit('flying', now), { immediate: true })
 const talkButton = ref<HTMLButtonElement>()
+/** On a computer, right below the sentence that is ready. On a phone, the one of the bar sends it, under the thumb. */
+const sendButton = ref<HTMLButtonElement>()
 defineExpose({
   moment() {
     const over = view.value.phase !== 'flying'
@@ -242,8 +244,10 @@ const offer = computed((): Offer | undefined => {
   }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
-/** The button at the bottom, hidden until then, sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */
-const toTheButton = () => nextTick(() => talkButton.value?.focus({ preventScroll: true }))
+/** The button that sends the sentence once it is ready, or that opens the choice: the focus goes there, and stays while the tower talks. */
+const toTheButton = () => nextTick(() => [sendButton.value, talkButton.value].find((x) => x?.offsetParent)?.focus({ preventScroll: true }))
+/** Why a sentence that is ready does not go, or would be said over somebody. */
+const busy = computed(() => (recipient.value !== 'toFlight' ? onAir.value && ui.talk.busy : held.value ? talking.value : undefined))
 function keep(message: engine.Message) {
   if (draft.value) {
     const { toOther, index } = draft.value
@@ -553,13 +557,20 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         <template v-else>
           <section v-if="draft?.message" :aria-label="ui.talk.ready" class="mb-4 rounded-md border-2 border-magenta p-3">
             <p class="text-sm text-ink-soft">{{ ui.talk.ready }}</p>
-            <p class="mb-2 font-bold">« {{ draft.message.text }} »</p>
-            <p v-if="onAir && recipient !== 'toFlight'" role="status" class="mb-2 border-l-4 border-ink bg-desk px-3 py-1 font-bold">{{ ui.talk.busy }}</p>
-            <p v-if="hasFlightRadio" class="mb-2 text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
+            <p v-if="hasFlightRadio" class="text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
+            <p class="my-2 font-bold">« {{ draft.message.text }} »</p>
             <div class="flex gap-2">
+              <button
+                ref="sendButton" type="button" class="btn-talk flex-2 px-3 leading-tight max-lg:hidden" :disabled="!flying" :aria-disabled="held" aria-describedby="busy"
+                @keydown.enter="$event.repeat && $event.preventDefault()" @click="send()"
+              >
+                {{ ui.talk.send }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.sendKey, keys) }})</span>
+              </button>
               <button type="button" class="btn-second flex-1 px-3" @click="openTalk">{{ ui.talk.edit }}</button>
               <button type="button" class="btn-second flex-1 px-3" @click="closeTalk">{{ ui.talk.drop }}</button>
             </div>
+            <!-- Below the buttons: they do not move under the mouse when somebody begins to talk. -->
+            <p v-if="busy" id="busy" role="status" class="mt-2 border-l-4 border-ink bg-desk px-3 py-1 font-bold">{{ busy }}</p>
           </section>
           <fieldset v-if="composing && (canAnswer || hasFlightRadio)" class="mb-3 lg:mb-2">
             <legend class="mb-1 text-sm">
@@ -622,13 +633,17 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         <p role="status" class="flex min-h-5 basis-full justify-between gap-3 text-sm font-bold">
           <span>{{ talking }}</span><span v-if="praised" class="text-good">{{ ui.talk.right }}</span>
         </p>
-        <!-- While the pilot prepares a message, its buttons are with its labels. -->
+        <!-- While the pilot prepares a message, its buttons are with its labels. Once it is ready, only a phone sends it from here. -->
         <button
-          v-show="!composing" ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying" :aria-disabled="draft !== undefined && held"
+          v-show="!composing" ref="talkButton" type="button" class="btn-talk flex-1" :class="draft && 'lg:hidden'" :disabled="!flying" :aria-disabled="draft !== undefined && held"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           <template v-if="draft">{{ ui.talk.send }} <span v-if="!held" class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
           <template v-else>{{ ui.talk.button }} <span class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.key, keys) }})</span></template>
+        </button>
+        <!-- On a computer, it stays where it was, and does what its key does: back to the choice of the words. Nothing moves next to it. -->
+        <button v-if="draft && !composing" type="button" class="btn-second flex-1 py-[0.5625rem] text-lg max-lg:hidden" :disabled="!flying" @click="openTalk">
+          {{ ui.talk.button }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.key, keys) }})</span>
         </button>
         <button
           v-for="x in exam || composing ? [] : engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
@@ -643,7 +658,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </button>
       </div>
 
-      <div v-show="!draft" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
+      <div v-show="!composing" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5" :class="draft && 'max-lg:hidden'">
         <SoundBoxes :beep="!exam || hasFlightRadio" />
         <CircuitBox v-model="circuitShown" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>

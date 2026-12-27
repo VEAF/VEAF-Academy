@@ -13,7 +13,7 @@ import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } 
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
 import { landerCall, landerOnFinal, towerWaits } from './lander'
 import { othersStart } from './slips'
-import { answered, freshSaid, nextLed, placed, startLed, untilRead, type Led } from './follow'
+import { answered, freshSaid, listens, nextLed, placed, startLed, untilRead, type Led } from './follow'
 import { nextCall, sightOf, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
@@ -308,10 +308,12 @@ function tickLed(s: Scenario, session: Session, before: Led): Session {
 
 /** Longest time between two decisions, in simulated seconds. Beyond that, the data are wrong. */
 const PATIENCE_S = 600
+/** A wingman has nothing to decide while the leader waits out of the zone. */
+const FOLLOWS_S = 1800
 
 /** Goes straight to the next moment that needs the pilot. `visit` sees what happens on the way. */
 export function skipAhead(s: Scenario, session: Session, visit?: (session: Session) => void): Session {
-  for (let i = 0; i < PATIENCE_S / STEP_S && onItsWay(session); i++) {
+  for (let i = 0; i < (session.led ? FOLLOWS_S : PATIENCE_S) / STEP_S && onItsWay(session); i++) {
     session = tick(s, session)
     visit?.(session)
   }
@@ -384,7 +386,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
   return waitForPilot(s, {
     ...session,
     lineIndex: session.lineIndex + 1,
-    ...(session.led && { led: answered(session.led) }),
+    ...(session.led && { led: listens(answered(session.led), text) }),
     ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!))),
     log: [...session.log, { who: 'pilot', text, t: session.flight.t, ...(line.flight && { flight: line.flight }) }],
   })

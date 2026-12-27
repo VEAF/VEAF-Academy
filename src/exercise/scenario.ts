@@ -567,7 +567,7 @@ export function buildScenario(
     // The aircraft of the pilot alone. Without wingmen, it is the same.
     self: wingmen ? memberOf(callsign.short, exercise.follows ? wingmen + 1 : 1) : callsign.short,
     // For the last wingman: the leader, their own number, and who is right before them.
-    ...(exercise.follows && { lead: memberOf(callsign.short, 1), number: String(wingmen + 1), before: wingmen === 1 ? 'le leader' : `le ${wingmen}`, breakAfter: String(wingmen * exercise.breakEveryS!.value) }),
+    ...(exercise.follows && { lead: memberOf(callsign.short, 1), number: String(wingmen + 1), before: wingmen === 1 ? 'le leader' : `le ${wingmen}`, Before: wingmen === 1 ? 'Le leader' : `Le ${wingmen}`, common: exercise.controlled ? 'de la tour' : 'du terrain', breakAfter: String(wingmen * exercise.breakEveryS!.value) }),
     runway: runwayName,
     otherRunway: otherName,
     // On a sign, as read from the apron: the end on the left comes first.

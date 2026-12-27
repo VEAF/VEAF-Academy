@@ -19,7 +19,7 @@ import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
-import { answered as cueAnswered, follow, isAway, leaveRoom, nextLed, sayInWorld, startLed, stopTalk, type Led } from './follow'
+import { answered as cueAnswered, follow, isAway, leaveRoom, listens, nextLed, sayInWorld, startLed, stopTalk, type Led } from './follow'
 import { cueOf, flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
@@ -920,8 +920,11 @@ function nowElsewhere(s: Scenario, session: LiveSession, index: number, { about,
 /** `index` is the message the pilot meant: the exchange may have moved on while they were composing. */
 export function speak(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {
   const next = spoken(s, session, index, message, byApp)
+  if (!next.led) return next
   // The leader and the others hear it too, and wait for its end.
-  return next.led && next.onAir?.who === 'pilot' && next.onAir !== session.onAir ? { ...next, led: sayInWorld(s, next.led, next.onAir.text) } : next
+  if (next.onAir?.who === 'pilot' && next.onAir !== session.onAir) return { ...next, led: sayInWorld(s, next.led, next.onAir.text) }
+  const between = next.log.length > session.log.length && next.log.at(-1)!.flight
+  return between ? { ...next, led: listens(next.led, next.log.at(-1)!.text) } : next
 }
 
 function spoken(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {

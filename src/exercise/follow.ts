@@ -90,6 +90,9 @@ export function sayInWorld(s: Scenario, led: Led, text: string): Led {
   return { ...led, heard: world.log.length + 1, world: { ...world, onAir, log: [...world.log, onAir] } }
 }
 
+/** On the frequency of the flight, nobody is on air: the leader only waits for the end of the sentence before the next one. */
+export const listens = (led: Led, text: string): Led => ({ ...led, quietT: led.world.flight.t + silentS({ text }) })
+
 /** The sentence on the common frequency is heard to its end. */
 export const stopTalk = (s: Scenario, led: Led, fast = false): Led => ({ ...led, world: lineOver(s.leads!, led.world, fast) })
 

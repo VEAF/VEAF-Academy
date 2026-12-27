@@ -16,19 +16,13 @@
     "break": { "value": "{callsign}, break.", "ref": { "toValidate": "« Break » vient de la VEAF, pour une patrouille en auto-information. Le dire sur la fréquence de la tour, sans réponse de sa part, est une décision de la VEAF." } },
     "lastTurn": { "value": "{callsign}, dernier virage.", "ref": { "toValidate": "Décision de la VEAF : chaque ailier annonce son dernier virage à la tour, qui ne répond pas. L'autorisation d'atterrir a été donnée au leader pour tous." } },
     "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
-    "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
-    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
+    "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information." } },
+    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information." } },
     "runUpNext": { "value": "{number}.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après le premier ailier, chacun donne seulement son numéro : ses moteurs sont bons aussi." } },
-    "checkIn": {
-      "ask": { "value": "Flight, on s'annonce.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. « Flight » désigne tous les ailiers." } },
-      "answer": { "value": "{callsign}.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : avant le premier appel du leader, chaque ailier donne son indicatif sur la fréquence de la tour. Le leader sait ainsi que tout le monde est sur la bonne fréquence." } },
-      "early": "Vos ailiers ne se sont pas encore tous annoncés. Avant d'appeler, vérifiez qu'ils sont sur la bonne fréquence : « Flight, on s'annonce », sur celle de la patrouille.",
-      "again": "C'est déjà fait : vos ailiers se sont tous annoncés. Vous pouvez appeler.",
-      "apart": "« Flight, on s'annonce » est un message à part, pour vos ailiers seulement."
-    },
-    "waits": { "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.", "runUp": "Il manque encore des réponses au run-up : {numbers}." },
+    "checkIn": { "value": "{callsign}.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : quand le leader le demande, chaque ailier donne son indicatif, sur la fréquence de la tour. Le leader sait ainsi que tout le monde est sur la bonne fréquence." } },
+    "waits": { "checkIn": "Il manque encore des réponses : {numbers}. Laissez chaque ailier s'annoncer, puis appelez.", "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.", "runUp": "Il manque encore des réponses au run-up : {numbers}." },
     "wrongFrequency": { "common": "Vous avez parlé sur la fréquence de la tour. Ce message est pour vos ailiers : choisissez « Ma patrouille », puis dites-le.", "flight": "Vous avez parlé sur la fréquence de la patrouille. La tour ne vous a pas entendu : choisissez « Mon annonce », puis dites-le." },
-    "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
+    "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
     "clear": { "value": "{number}, sorti.", "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille, avec le numéro seul : décisions de la VEAF." } },
     "lateTurn": { "value": "{callsign}, finale.", "ref": { "toValidate": "Proposée pour l'exercice et acceptée par la VEAF : la fréquence était occupée pendant tout le dernier virage de l'ailier." } }
   },
@@ -832,10 +826,45 @@
         }
       ]
     },
-    "lead-contact": {
+    "lead-check-in": {
       "title": "Premier contact de la patrouille",
-      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche, prêts à rouler. Le terrain a une tour. Vous ne connaissez pas encore la piste en service.",
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche. Le terrain a une tour, et vous voulez rouler.",
       "question": "Que faites-vous d'abord ?",
+      "options": {
+        "ask": { "text": "Je demande à mes ailiers de s'annoncer, sur la fréquence de la patrouille.", "explain": "Exact. Chaque ailier donne son indicatif à son tour, sur la fréquence de la tour. Vous savez alors que tous y sont." },
+        "call": { "text": "J'appelle la tour.", "explain": "Trop tôt : vous ne savez pas encore si vos ailiers sont sur la fréquence. Demandez-leur d'abord de s'annoncer." },
+        "roll": { "text": "Je roule vers la piste : mes ailiers me suivront.", "explain": "Vous roulez sans autorisation, et vous ne savez pas si vos ailiers sont sur la fréquence. Demandez-leur d'abord de s'annoncer." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : avant son premier appel, le leader demande à ses ailiers de s'annoncer." },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Demandez à vos ailiers de s'annoncer.",
+          "when": "Ce message se passe au parking, avant votre premier appel sur la fréquence de la tour : vous vérifiez que vos ailiers sont sur la bonne fréquence.",
+          "elements": [
+            { "role": "À qui", "block": "self", "text": "Flight", "spare": true, "or": { "text": "{callsign}", "twice": "Un seul nom suffit : « Flight » ou « {callsign} »." } },
+            { "role": "Demande", "block": "intentions", "text": "on s'annonce", "or": { "text": "annoncez-vous", "twice": "Une seule demande suffit : « on s'annonce » ou « annoncez-vous »." } }
+          ],
+          "also": ["{callsign}, on s'annonce.", "Flight, check-in."],
+          "wrong": [
+            { "text": "{station}, {callsign}, bonjour.", "common": true, "why": "Trop tôt : vous ne savez pas encore si vos ailiers sont sur la fréquence. Demandez-leur d'abord de s'annoncer, sur la fréquence de la patrouille." },
+            { "text": "{callsign}, demande roulage.", "common": true, "why": "Vos ailiers n'ont pas encore répondu. Demandez-leur d'abord de s'annoncer, puis appelez la tour." },
+            { "text": "{callsign}, au parking.", "why": "Vos ailiers le savent déjà. Demandez-leur de s'annoncer : vous saurez s'ils sont sur la bonne fréquence." }
+          ],
+          "traps": [
+            { "text": "{station}", "common": true, "why": "Vous parlez d'abord à vos ailiers, pas à la tour : vous ne savez pas encore s'ils sont sur la fréquence." },
+            { "text": "demande roulage", "common": true, "why": "Vos ailiers n'ont pas encore répondu. Demandez-leur d'abord de s'annoncer, puis appelez la tour." },
+            { "text": "au parking", "why": "Vos ailiers le savent déjà. Demandez-leur seulement de s'annoncer." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. La forme est libre : « annoncez-vous » et « check-in » sont acceptés aussi. Pour parler à tous, on dit « Flight », le nom de la patrouille, ou aucun des deux : règle de la VEAF." }
+        }
+      ]
+    },
+    "lead-contact": {
+      "title": "Prise de contact",
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche, prêts à rouler. Le terrain a une tour. Vous ne connaissez pas encore la piste en service.",
+      "question": "Que faites-vous avant de rouler ?",
       "options": {
         "call": { "text": "J'appelle la tour, puis je lui demande à rouler.", "explain": "Exact. La tour doit savoir qui vous êtes et ce que vous voulez faire. Elle vous donnera la piste, le vent et le QNH." },
         "roll": { "text": "Je roule vers la piste, et j'appellerai la tour au point d'attente.", "explain": "Vous roulez sans autorisation, et vous ne savez même pas vers quelle piste. La tour doit d'abord vous autoriser à rouler." },
@@ -1032,21 +1061,24 @@
           "elements": [
             { "role": "Demande", "block": "intentions", "text": "run up" }
           ],
+          "also": ["Flight, run up.", "{callsign}, run up."],
           "wrong": [
-            { "text": "{callsign}, run up.", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "Flight, on s'annonce.", "why": "C'est déjà fait, au parking. Ici, vous demandez le run-up." },
             { "text": "Run up, green.", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
             { "text": "Prêt au départ.", "why": "C'est pour la tour, et pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
           ],
           "traps": [
-            { "text": "{callsign}", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "on s'annonce", "why": "C'est déjà fait, au parking. Ici, vous demandez le run-up." },
             { "text": "green", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
             { "text": "aligné {otherRunway}", "why": "Vous êtes alignés sur la {runway}." },
             { "text": "prêt au départ", "why": "C'est pour la tour, et pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
           ],
           "extra": [
-            { "text": "aligné {runway}", "block": "situation" }
+            { "text": "aligné {runway}", "block": "situation" },
+            { "text": "Flight", "block": "self", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." },
+            { "text": "{callsign}", "block": "self", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." }
           ],
-          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. « Run up » suffit. « Flight », ou le nom de la patrouille, précise que le leader parle à tous : règle de la VEAF." }
         }
       ]
     },
@@ -2085,7 +2117,7 @@
                   "text": "{self}",
                   "twice": "Dites « Leader » une seule fois, sans « {callsign} ».",
                   "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « Leader » suffit."
-                } },
+                }, "needed": "Dites « Leader » : sans ce mot, vos ailiers ne savent pas qui est sorti. « {callsign} » seul désigne toute la patrouille." },
             { "role": "Position", "block": "situation", "text": "sorti" }
           ],
           "wrong": [
@@ -2095,12 +2127,15 @@
             { "text": "Leader, atterrissage terminé.", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." }
           ],
           "traps": [
-              { "text": "{callsign}", "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader ».", "instead": "Qui parle" },
             { "text": "piste dégagée", "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »." },
             { "text": "atterrissage terminé", "why": "Dites « sorti » : votre ailier sait alors que vous n'êtes plus sur la piste." },
             { "text": "je m'aligne", "why": "Vous quittez la piste, vous n'y entrez pas." }
           ],
-          "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille : décision de la VEAF. Sur cette fréquence, chacun dit « Leader » ou son numéro, sans le nom de la patrouille : règle de la VEAF." }
+          "extra": [
+            { "text": "Flight", "block": "station", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." },
+            { "text": "{callsign}", "block": "station", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." }
+          ],
+          "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille : décision de la VEAF. Sur cette fréquence, chacun dit « Leader » ou son numéro : règle de la VEAF." }
         }
       ]
     },

@@ -371,8 +371,8 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
 /** For a leader: the name of the flight where their own is due, or the other way round, is one more mistake. */
 function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingmen']>['names']): PilotLine {
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
-  // These data already say what the other name means there.
-  if (!role || !('text' in role) || role.or) return line
+  // Between the wingmen, nobody is mistaken about who talks. Elsewhere, these data may already say what the other name means.
+  if (line.flight || !role || !('text' in role) || role.or) return line
   const [text, why] = role.text === '{self}' ? ['{callsign}', names.self.value] : ['{self}', names.flight.value]
   return {
     ...line,

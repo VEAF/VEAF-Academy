@@ -93,7 +93,8 @@ const advance = guard((now: number) => {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     // A sentence is heard in its own time: the flight does not run ahead of it. The wingmen answer in turn, at their pace.
     const { runUp, power } = session.value.orders
-    owed += Math.min((now - last) / 1000, 0.25) * (onAir.value || (runUp && power !== 'takeoff') ? 1 : PACE[phase as keyof typeof PACE])
+    const answering = stillCheckingIn(session.value) || (runUp && power !== 'takeoff')
+    owed += Math.min((now - last) / 1000, 0.25) * (onAir.value || answering ? 1 : PACE[phase as keyof typeof PACE])
     let next = session.value
     for (; owed >= STEP_S && engine.isMoving(s, next, Boolean(onAir.value)); owed -= STEP_S) next = engine.tick(s, next, Boolean(onAir.value))
     session.value = next
@@ -305,7 +306,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
           </template>
-          <p class="mb-4 text-ink-soft">{{ talking ?? (session.phase === 'flying' && stillCheckingIn(session.wing) ? ui.wingChecksIn : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
+          <p class="mb-4 text-ink-soft">{{ talking ?? (stillCheckingIn(session) ? ui.wingChecksIn : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>
 

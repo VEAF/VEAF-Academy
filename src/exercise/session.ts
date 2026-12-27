@@ -7,13 +7,13 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
 import { isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
 import { comesFirst, nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
-import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, reachedBy, startWing, wingDone, type WingCall, type Wingman } from './wingmen'
 
 export interface TrailPoint {
   x: number
@@ -151,9 +151,9 @@ export function extendTrail(trail: TrailPoint[], before: FlightState, after: Fli
   return [...trail, { x: after.x, y: after.y, altitudeFt: after.altitudeFt, distance: (last?.distance ?? 0) + gone }]
 }
 
-/** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. */
-export const listensForRunway = (s: Scenario, { stepIndex, phase, next, log }: Session): boolean =>
-  stepIndex === 0 && phase === 'flying' && next === 'decision' && !s.weatherKnown && s.others.length > 0 && !runwayClue(s, log)
+/** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. A leader first talks to the wingmen. */
+export const listensForRunway = (s: Scenario, { route, stepIndex, phase, next, log }: Session): boolean =>
+  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && s.others.length > 0 && !runwayClue(s, log)
 
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
 function settle(s: Scenario, session: Session): Session {
@@ -173,7 +173,7 @@ function settle(s: Scenario, session: Session): Session {
     return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
-    if (listensForRunway(s, session) || stillCheckingIn(session.wing)) return session
+    if (listensForRunway(s, session)) return session
     // Nor does the pilot call before the tower can answer.
     if (radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.

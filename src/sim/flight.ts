@@ -98,6 +98,8 @@ export interface Orders {
    * the circuit; `away`, from above the airfield. The aircraft itself does nothing with it.
    */
   toInitial?: 'entry' | 'back' | 'away'
+  /** A leader has asked the wingmen to say that they are there. The aircraft itself does nothing with it. */
+  checkIn?: true
   /** A leader has asked the wingmen to try their engines. The aircraft itself does nothing with it. */
   runUp?: true
 }

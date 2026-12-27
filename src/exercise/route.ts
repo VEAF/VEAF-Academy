@@ -3,9 +3,9 @@
  * back: a session keeps the list of the steps it went through. Everywhere else, `stepIndex` is a place
  * in that list, not in the file.
  */
-import type { ExerciseTexts, PilotLine, RadioLine } from '../data/schema'
+import type { ExerciseStep, ExerciseTexts, PilotLine, RadioLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
-import type { Scenario } from './scenario'
+import { isDeparting, type Scenario } from './scenario'
 
 /** Indexes, in the exercise, of the steps gone through, in order. */
 export type Route = readonly number[]
@@ -37,7 +37,9 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
 }
 
 /** Where the exercise begins. */
-export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : indexOf(s, s.exercise.steps[0]!.id))
+export const firstStep = (s: Scenario): number => indexOf(s, s.start === 'arrival' ? s.exercise.arrival!.value.step : ((isDeparting(s) && s.exercise.flights?.value.first) || s.exercise.steps[0]!.id))
+/** At this step, the leader asks the wingmen to say that they are there. */
+export const asksWing = ({ options }: ExerciseStep): boolean => options.some((x) => x.correct && x.orders.some((order) => order.do === 'checkIn'))
 
 /** Has the pilot seen the windsock? */
 export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
@@ -147,7 +149,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }
   visit(first)
-  if (!only) visit(steps[0]!.id)
+  if (!only) visit((wingmen && flights?.value.first) || steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }
 

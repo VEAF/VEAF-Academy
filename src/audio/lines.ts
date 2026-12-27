@@ -5,7 +5,7 @@ import { alsoRight, labels, rightMessages } from '../exercise/live'
 import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { everywhere } from '../exercise/direction'
 import { everyBriefing } from '../exercise/lesson'
-import { callsignOf, isDeparting, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
+import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
 import { everyKeptPlace } from '../exercise/spacing'
@@ -139,7 +139,6 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...slipSounds(s),
     ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyWingCall(s).map((x) => soundOf(s, x)),
-    ...(isDeparting(s) ? [soundOf(s, { who: 'pilot', text: s.texts.wingmen!.checkIn.ask.value })] : []),
     ...everyBriefing(s).map((text) => soundOf(s, { who: 'pilot', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...everyKeptPlace(s).map((text) => soundOf(s, { who: 'other', text })),

@@ -29,7 +29,7 @@
   "pauses": [
     {
       "title": "Deux fréquences",
-      "step": "lead-contact",
+      "step": "lead-check-in",
       "at": "now",
       "mark": "parking",
       "close": true,
@@ -42,13 +42,13 @@
     },
     {
       "title": "S'annoncer avant d'appeler",
-      "step": "lead-contact",
-      "at": "checkIn",
+      "step": "lead-check-in",
+      "at": "call",
       "mark": "parking",
       "close": true,
       "gist": "Avant d'appeler, vous vérifiez que tout le monde est sur la bonne fréquence.",
       "doing": "Vous dites « Flight, on s'annonce » sur la fréquence de la patrouille. Vos ailiers répondent sur celle de la tour : « {callsign} 2 », « {callsign} 3 », puis « {callsign} 4 ».",
-      "why": "S'il manque une réponse, n'appelez pas : un ailier n'est pas sur la bonne fréquence. Une fois annoncés, vos ailiers vous laissent parler.",
+      "why": "S'il manque une réponse, n'appelez pas : un ailier n'est pas sur la bonne fréquence. Tant que vous ne demandez rien, vos ailiers se taisent.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
       }
@@ -60,7 +60,7 @@
       "mark": "parking",
       "close": true,
       "gist": "Le leader appelle la tour, au nom de tous.",
-      "doing": "Vous dites bonjour, et vous attendez la réponse. Vos ailiers se sont annoncés : maintenant, ils écoutent et vous laissent parler.",
+      "doing": "Une fois la dernière réponse entendue, vous passez sur la fréquence de la tour. Vous dites bonjour, et vous attendez sa réponse.",
       "why": "« {callsign} » désigne ici la patrouille entière. Une seule voix suffit pour la tour.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45. Le leader parle pour tous : règle de la VEAF."
@@ -159,6 +159,7 @@
       "gist": "Sur la fréquence de la patrouille, chacun essaie ses moteurs.",
       "doing": "Vous attendez « 4, aligné », puis vous demandez le run-up. Vos ailiers répondent dans l'ordre.",
       "why": "La tour n'a pas besoin de vous entendre. S'il manque une réponse, vous n'êtes pas prêts.",
+      "note": "« Run up » suffit. « Flight », ou « {callsign} », précise que vous parlez à tous : « Flight, run up ».",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrases données par la VEAF, sans document publié."
       }

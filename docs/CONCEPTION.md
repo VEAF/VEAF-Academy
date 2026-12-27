@@ -1288,8 +1288,9 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 - Le leader choisit la façon de décoller : l'un après l'autre, avec 5 secondes d'écart, ou en même temps à deux.
 - Le dernier ailier dit « 4, aligné. » quand il est arrêté à sa place sur la piste, et « 4, airborne. » quand il a décollé. À deux, c'est le 2.
 - Le leader annonce ensuite « airborne » pour tous, sur la fréquence commune.
-- **Sur la fréquence de la patrouille**, chacun dit « Leader » ou son numéro, puis l'information. Le nom de la patrouille ne s'y dit pas (règle de la VEAF). « Archer leader, sorti » n'y est pas une faute : l'app fait une remarque. Il ne nomme pas celui à qui il parle.
-- **Avant le premier appel**, le leader dit « Flight, on s'annonce. » sur la fréquence de la patrouille. Chaque ailier répond avec son indicatif, sur la fréquence du terrain ou de la tour. Le leader sait ainsi que tout le monde est sur la bonne fréquence. Ensuite, les ailiers le laissent parler.
+- **Sur la fréquence de la patrouille**, chacun dit « Leader » ou son numéro, puis l'information (règle de la VEAF). « Archer leader, sorti » n'y est pas une faute : l'app fait une remarque.
+- **Le leader parle à tous de trois façons**, aussi justes l'une que l'autre : « Run up. », « Flight, run up. » ou « Archer, run up. » (règle de la VEAF). « Flight », ou le nom de la patrouille, précise qu'il ne parle pas à un seul ailier. Cela vaut pour tous ses messages sur cette fréquence, sans faute ni remarque.
+- **Avant le premier appel**, le leader dit « Flight, on s'annonce. » sur la fréquence de la patrouille. Chaque ailier répond avec son indicatif, sur la fréquence du terrain ou de la tour. Le leader sait ainsi que tout le monde est sur la bonne fréquence.
 - **Le briefing de décollage** vient pendant le roulage ou au point d'attente, jamais avant le premier contact.
 - **Le run-up** se fait une fois tous alignés, pour les jets seulement : le leader le demande, et chaque ailier répond à son tour.
 - En sortant de la zone, la patrouille quitte la fréquence et le dit, comme un avion seul. L'oublier est une erreur.
@@ -1318,11 +1319,13 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 
 **Le premier contact des ailiers.**
 
-- « Flight, on s'annonce. » n'est jamais attendu. Si le pilote ne le dit pas, les ailiers s'annoncent d'eux-mêmes après 8 secondes, une valeur choisie pour l'exercice.
-- Si le pilote appelle le terrain avant eux, ce n'est pas une faute : ils se taisent, et l'app donne un conseil, sauf en examen blanc.
-- La phrase est dans la liste dès le début et jusqu'au premier appel, sur les deux fréquences. Elle ne dit donc rien de ce qu'il faut faire.
-- Pas à pas, les ailiers s'annoncent d'eux-mêmes, et la première question vient après.
-- **Dans les données**, `checkIn` porte les phrases. Dans une leçon, `at: "checkIn"` arrête le vol juste avant la demande du leader.
+- C'est la première étape d'une patrouille au départ, pas à pas comme en temps réel (demande de la VEAF). Le journal est vide au début : les ailiers se taisent tant que le leader n'a rien demandé.
+- Pas à pas, la question « Premier contact de la patrouille » a trois choix : demander aux ailiers de s'annoncer, appeler le terrain, ou rouler. Appeler le terrain est faux : le leader ne sait pas encore si ses ailiers sont sur la fréquence.
+- La forme est libre : « annoncez-vous » et « check-in » sont acceptés aussi, avec « Flight », avec le nom de la patrouille, ou sans rien.
+- Les ailiers répondent toutes les 3 secondes, comme au run-up, et chacun attend que la fréquence soit libre. À deux, seul le 2 répond.
+- En temps réel, appeler le terrain avant est une erreur, expliquée comme les autres. L'explication ne parle pas de la fréquence : pour ce message, elle était la bonne. Appeler avant la dernière réponse est trop tôt, et l'explication dit qui manque.
+- Sans demande pendant 60 secondes, le message compte comme oublié et l'exercice continue. Les ailiers se taisent toujours. Le leader peut encore le demander plus tard.
+- **Dans les données**, `first` (dans `flights`) nomme cette étape, et l'ordre `checkIn` fait répondre les ailiers. En temps réel, ce sont les mots du leader qui donnent cet ordre. L'événement `checkedIn` attend la dernière réponse. `common: true` marque une phrase fausse qui était pour le terrain.
 
 **Le run-up.**
 

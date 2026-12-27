@@ -52,8 +52,8 @@ export interface Owed {
   text: string
   path?: Detour['path']
   /** From a wingman: see `WingCall`. */
-  checksIn?: true
   onceTurned?: { n: number; text: string }
+  checksIn?: number
   /** Absent: this aircraft. */
   who?: 'tower' | 'other'
   /** Then, the answer of the tower to this wingman, and its read-back. */

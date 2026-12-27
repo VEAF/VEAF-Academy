@@ -104,7 +104,7 @@ describe('the four parts of a call', () => {
   it('do not hide a wrong word, nor a missing one', () => {
     for (const { s, line, step } of calls) for (const { words } of inParts(s, line).slice(0, 1)) {
       const said = words.toReversed()
-      const me = s.interpolate(line.elements.flatMap((x) => (x.block === 'self' && 'text' in x ? [x.text] : []))[0] ?? '')
+      const me = s.interpolate(line.elements.flatMap((x) => (x.block === 'self' && 'text' in x && !x.spare ? [x.text] : []))[0] ?? '')
       if (me && words.length > 1) expect(compose(s, line, said.filter((x) => x !== me)).problems!.missing.length, step).toBeGreaterThan(0)
       expect(compose(s, line, [...said, s.interpolate(line.traps[0]!.text)]).problems!.whys.length, step).toBeGreaterThan(0)
     }

@@ -783,7 +783,7 @@ export const exerciseTextsSchema = z.strictObject({
     we: z.record(text, text),
     names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
     linedUp: sourced(text), runUp: sourced(text), runUpNext: sourced(text), airborne: sourced(text),
-    /** At the parking, on the frequency of the flight too, once the leader has asked: this one is there. */
+    /** At the parking, once the leader has asked, on the frequency of the airfield: this one is there. */
     checkIn: sourced(text),
     waits: z.strictObject({ checkIn: text, linedUp: text, runUp: text }),
     wrongFrequency: z.strictObject({ common: text, flight: text }),

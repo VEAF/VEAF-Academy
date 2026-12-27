@@ -484,7 +484,7 @@
     "summit": "{ft} ft"
   },
   "chart": "Le circuit vu de dessus",
-  "exit": "La sortie de la piste : votre avion et votre ailier",
+  "close": { "title": "Le terrain vu de près, autour de votre avion", "hide": "Masquer la vue de près", "show": "Vue de près" },
   "or": "ou",
   "optional": "facultatif",
   "weather": "Météo",

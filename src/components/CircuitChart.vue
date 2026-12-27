@@ -8,13 +8,16 @@ import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
 import ChartBackground from './ChartBackground.vue'
+import { closeSize, cornerBox, cornerFor, needsCloseView, type Corner } from './closeView'
+import CloseView from './CloseView.vue'
 import { boxOf, type Box } from './labels'
-import { angleOf, PLANE, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
+import { angleOf, BLADES, HELICOPTER, PLANE, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
 import { framing, toPx, type ChartMap, type View } from './chartView'
 import { linePath } from './clip'
 import { useChartView } from './useChartView'
 import { useSize } from './useSize'
 import { useSmooth, type Moving } from './useSmooth'
+import { useStored } from './useStored'
 
 const props = defineProps<{
   scenario: Scenario
@@ -31,8 +34,8 @@ const props = defineProps<{
   hidesRunway?: boolean
   /** The pilot may see the weather. When they read it in a message, the chart does not write it. */
   weather: boolean
-  /** `label`: written instead of the callsign. */
-  others: (OtherNow & { label?: string })[]
+  /** `label`: written instead of the callsign. `n`: a wingman, by its number. `pair`: see `closeView.ts`. */
+  others: (OtherNow & { label?: string; n?: number; pair?: boolean })[]
   /** The pilot is, or has been, above the airfield. */
   windsock: boolean
   /** A lesson points at the windsock. */
@@ -46,10 +49,6 @@ const props = defineProps<{
   /** The seconds of flight that have gone by since the last step of the simulation. */
   owed: () => number
 }>()
-
-/** Seen from above, nose up, and its two blades. */
-const HELICOPTER = 'M0 -10 C5 -10 5 -3 4 1 L1.5 5 L1.5 15 L5 15 L5 17 L-5 17 L-5 15 L-1.5 15 L-1.5 5 L-4 1 C-5 -3 -5 -10 0 -10 Z'
-const BLADES = 'M-12 -15 L12 9 M12 -15 L-12 9'
 
 const { element, size } = useSize()
 const s = props.scenario
@@ -196,6 +195,29 @@ const { redraw } = useSmooth(() => moving.value, props.owed, (now) => {
 })
 watch([view, () => props.trail], redraw, { flush: 'post' })
 
+// --- From close ------------------------------------------------------------------------------------
+const closeChoice = useStored('close', ['on', 'off'])
+const needsClose = computed(() => size.width > 0 && needsCloseView(s, props.flight, props.hidesRunway ?? false))
+/** Hidden, only the button that opens it again is there. */
+const BUTTON_PX = 36
+const closeUp = computed(() => (closeChoice.value === 'on' ? closeSize(size) : { width: BUTTON_PX, height: BUTTON_PX }))
+const corner = ref<Corner>('bottomRight')
+const writesWind = computed(() => !s.conditions && props.weather)
+const PLANE_PX = 26
+watch([needsClose, closeUp, view, () => props.flight, sock], () => {
+  if (!needsClose.value) return
+  const { x, y } = view.value.px(props.flight)
+  const wind = sock.value
+  corner.value = cornerFor(corner.value, size, closeUp.value, [
+    { x: x - PLANE_PX, y: y - PLANE_PX, width: 2 * PLANE_PX, height: 2 * PLANE_PX },
+    ...(wind ? [{ x: wind.x - WINDSOCK_PX, y: wind.y - WINDSOCK_PX, width: 2 * WINDSOCK_PX, height: 2 * WINDSOCK_PX }] : []),
+  ], writesWind.value)
+}, { immediate: true })
+const closePlace = computed(() => {
+  const { x, y } = cornerBox(corner.value, size, closeUp.value, writesWind.value)
+  return { left: `${x}px`, top: `${y}px` }
+})
+
 /** The longest of these lengths that stays short on screen. */
 /** In the air, always the unit of the pilot. The metres are for the taxiways only. */
 const RULERS = [{ m: 100, text: '100 m' }, ...[0.1, 0.2, 0.5, 1, 2, 5, 10].map((nm) => ({ m: nm * NM_TO_M, text: `${String(nm).replace('.', ',')} NM` }))]
@@ -254,7 +276,14 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
       </div>
     </template>
 
-    <div v-if="!s.conditions && weather" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
+    <template v-if="needsClose">
+      <CloseView v-if="closeChoice === 'on'" :scenario="s" :flight="flight" :others="others" :moving="moving" :pilot="PILOT" :size="closeUp" :owed="owed" class="absolute" :style="closePlace" @hide="closeChoice = 'off'" />
+      <button v-else type="button" class="view-button absolute rounded border border-line bg-white/85" :style="closePlace" :title="ui.close.show" :aria-label="ui.close.show" @click="closeChoice = 'on'">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M12 12 L17 17 M7.5 1.5 A6 6 0 1 1 7.5 13.5 A6 6 0 1 1 7.5 1.5 M7.5 5 V10 M5 7.5 H10" class="fill-none stroke-ink" stroke-width="1.8" /></svg>
+      </button>
+    </template>
+
+    <div v-if="writesWind" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded bg-white/85 px-2 py-1 text-sm">
       <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">
         <path
           d="M0 -9 V9 M-4 4 L0 9 L4 4" class="fill-none stroke-ink" stroke-width="2"

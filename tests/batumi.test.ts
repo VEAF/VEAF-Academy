@@ -40,7 +40,7 @@ describe('Batumi, where the wind does not give the runway', () => {
   it('is on the home page, and Kutaisi stays the first airfield with a tower', () => {
     for (const start of ['parking', 'arrival'] as const) {
       expect(exerciseFor(start, true)).toBe('tour-de-piste')
-      expect(exerciseFor(start, true, false, 'batumi')).toBe('tour-batumi')
+      expect(exerciseFor(start, true, false, 'leader', 'batumi')).toBe('tour-batumi')
     }
   })
 

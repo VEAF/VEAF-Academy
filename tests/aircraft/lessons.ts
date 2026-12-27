@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exampleText } from '../../src/components/lessonCards'
-import { briefingText, cardsOf, everyLesson, lessonFilm, lessonScenario, lessonSeen } from '../../src/exercise/lesson'
+import { briefingText } from '../../src/exercise/briefing'
+import { cardsOf, everyLesson, lessonFilm, lessonScenario, lessonSeen } from '../../src/exercise/lesson'
 import { inCircuit, loadScenario, phaseOf, traitsOf, type Scenario } from '../../src/exercise/scenario'
 import { warnings } from '../../src/sim/flight'
 import type { Lesson } from '../../src/data/schema'

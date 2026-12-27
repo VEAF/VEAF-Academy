@@ -1,0 +1,218 @@
+{
+  "id": "ailier-depart",
+  "order": 15,
+  "group": "flight",
+  "exercise": "auto-information-ailier",
+  "title": "Le départ, à la place de l'ailier",
+  "summary": "À {airfield}, vous êtes le 2 d'une patrouille de deux {aircraft}. Le leader mène, et vous répondez à votre tour.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "parking",
+    "wingmen": 1,
+    "conditions": {
+      "wind": {
+        "fromDeg": 100,
+        "kt": 12
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    }
+  },
+  "anySize": true,
+  "announces": {},
+  "reviews": {
+    "auto-information-ailier": {
+      "through": [
+        "check-in"
+      ],
+      "cards": {}
+    },
+    "tour-de-piste-ailier": {
+      "through": [
+        "check-in"
+      ],
+      "cards": {
+        "check-in": "check-in",
+        "taxi": "taxi",
+        "line-up": "line-up",
+        "run-up": "run-up",
+        "take-off": "take-off",
+        "gather": "gather"
+      },
+      "here": true
+    }
+  },
+  "pauses": [
+    {
+      "title": "La place de l'ailier",
+      "step": "check-in",
+      "at": "now",
+      "mark": "parking",
+      "close": true,
+      "gist": "Le leader parle pour tous, et vous lui répondez.",
+      "doing": "Vous écoutez deux fréquences : celle {common}, et celle de la patrouille. Avant chaque message, choisissez la bonne.",
+      "why": "Vous êtes le dernier : quand vous avez parlé, le leader sait que tout le monde l'a fait. Un ailier parle peu, et toujours à son tour.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "S'annoncer à son tour",
+      "step": "check-in",
+      "at": "call",
+      "mark": "parking",
+      "close": true,
+      "gist": "Le leader demande qui est là, et vous répondez.",
+      "doing": "Le leader dit « Flight, on s'annonce » sur la fréquence de la patrouille. Vous répondez « {self} » sur la fréquence {common}.",
+      "why": "Le leader sait ainsi que vous êtes sur la bonne fréquence. D'autres écoutent aussi : votre numéro seul ne leur dirait rien.",
+      "withWingmen": {
+        "3": {
+          "doing": "Le leader dit « Flight, on s'annonce » sur la fréquence de la patrouille. Le 2 et le 3 répondent sur la fréquence {common}, puis vous dites « {self} »."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Rouler sans rien demander",
+      "step": "taxi",
+      "at": "myTaxi",
+      "mark": "parking",
+      "close": true,
+      "gist": "Le leader a annoncé le roulage de tous.",
+      "doing": "Vous roulez derrière {before}. Vous ne dites rien.",
+      "why": "Un message de plus occuperait la fréquence, et un autre avion croirait qu'un deuxième vol part.",
+      "note": "Le leader donne ensuite le briefing. Écoutez votre côté de la piste, et le moment de votre décollage.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Répéter le briefing",
+      "step": "taxi",
+      "at": "call",
+      "mark": "runway",
+      "close": true,
+      "gist": "À deux, vous répétez tout le briefing.",
+      "doing": "Vous commencez par votre numéro. Puis vous répétez les places, le run-up, le rythme, la vitesse de rotation et le dernier message.",
+      "why": "Personne d'autre ne répète : le leader vérifie ainsi que vous avez tout compris.",
+      "note": "À quatre, le 2 répète tout, puis le 3 et le 4 disent seulement leur numéro.",
+      "withWingmen": {
+        "3": {
+          "gist": "Le 2 répète tout, et vous dites seulement votre numéro.",
+          "doing": "Vous attendez la réponse du 3, puis vous dites « {number} ».",
+          "why": "Votre numéro confirme que vous avez entendu deux fois la même chose. Si le 2 s'est trompé, c'est le moment de le dire.",
+          "note": "À deux, l'ailier répète tout le briefing : personne d'autre ne le fait."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "S'aligner à sa place",
+      "step": "line-up",
+      "at": "myTurnToLineUp",
+      "mark": "runway",
+      "close": true,
+      "gist": "Les impairs d'un côté de l'axe, les pairs de l'autre.",
+      "doing": "Vous entrez sur la piste derrière {before}. Vous vous arrêtez à {even} de l'axe, un peu en arrière.",
+      "why": "Si un avion s'arrête pendant le décollage, l'autre a la place de passer.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Le côté des pairs dépend du vent : c'est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Dire « aligné »",
+      "step": "line-up",
+      "at": "call",
+      "mark": "runway",
+      "close": true,
+      "gist": "Vous êtes en place, et le leader doit le savoir.",
+      "doing": "Une fois arrêté, vous dites « {number}, aligné » sur la fréquence de la patrouille.",
+      "why": "Le leader est devant : il ne vous voit pas. Seul le dernier le dit, car tous les autres sont déjà en place.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase proposée pour l'exercice, et acceptée par la VEAF."
+      }
+    },
+    {
+      "title": "Répondre au run-up",
+      "step": "run-up",
+      "at": "call",
+      "mark": "runway",
+      "close": true,
+      "gist": "Vous essayez vos moteurs, puis vous donnez le résultat.",
+      "doing": "Le leader dit « Run up ». Vous mettez les gaz sur les freins, vous vérifiez les moteurs, puis vous dites « 2, run up, green ».",
+      "why": "Le leader ne décolle pas avant votre réponse. Sans elle, il ne sait pas si vos moteurs sont bons.",
+      "withWingmen": {
+        "3": {
+          "gist": "Le 2 donne le résultat, et vous dites votre numéro.",
+          "doing": "Le leader dit « Run up ». Vous vérifiez vos moteurs, vous attendez la réponse du 3, puis vous dites « {number} »."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Décoller au rythme donné",
+      "step": "take-off",
+      "at": "leaderRolls",
+      "mark": "runway",
+      "close": true,
+      "gist": "Personne ne vous dit de décoller : vous comptez.",
+      "doing": "Vous mettez plein gaz {rollAt}. Vous restez sur votre moitié de piste.",
+      "why": "Le rythme a été donné au briefing : chacun sait quand partir.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Dire « airborne »",
+      "step": "take-off",
+      "at": "call",
+      "mark": "aircraft",
+      "close": true,
+      "gist": "Le dernier en l'air le dit au leader.",
+      "doing": "Vos roues ont quitté le sol : vous dites « {number}, airborne » sur la fréquence de la patrouille.",
+      "why": "Le leader attend ce message pour dire à tous que la piste est libre.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Rejoindre et se taire",
+      "step": "gather",
+      "at": "flightAirborne",
+      "mark": "aircraft",
+      "close": true,
+      "gist": "Le leader parle maintenant pour toute la patrouille.",
+      "doing": "Vous rejoignez votre place à côté de lui. Vous ne dites plus rien jusqu'à la sortie de la zone.",
+      "why": "Un seul avion parle pour la patrouille : la fréquence reste libre pour les autres.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Et à quatre ?",
+      "step": "gather",
+      "at": "flightAirborne",
+      "mark": "aircraft",
+      "close": true,
+      "gist": "À quatre, vous dites moins, mais vous attendez plus.",
+      "doing": "Le 2 répète le briefing et donne le résultat du run-up. Le 4 dit seulement « 4 » à ces deux moments, après le 3.",
+      "why": "« Aligné » et « airborne » restent au dernier : à deux, c'est le 2, et à quatre, c'est le 4.",
+      "withWingmen": {
+        "3": {
+          "gist": "À deux, l'ailier dit plus de choses.",
+          "doing": "Le 2 est alors aussi le premier à répondre. Il répète tout le briefing, et il dit « 2, run up, green »."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    }
+  ]
+}

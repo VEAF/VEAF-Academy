@@ -6,7 +6,7 @@ import type { PilotLine } from '../src/data/schema'
 import { compose, labels, sentences, talksAlone } from '../src/exercise/live'
 import { reachable } from '../src/exercise/route'
 import { composeReply, replyLabels, replySentences } from '../src/exercise/slips'
-import { everyFlight, loadScenario, wordsOf, type Scenario } from '../src/exercise/scenario'
+import { everyFlight, loadScenario, wordsOf, worldOf, type Scenario } from '../src/exercise/scenario'
 import { everyWingCall } from '../src/exercise/wingmen'
 import { flyCase, scenarioOf } from './fly'
 
@@ -121,7 +121,7 @@ it('nobody says the name of the flight on its own frequency', () => {
     expect(said.filter((x) => hasName(s, x))).toEqual([])
     if (s.exercise.controlled && s.start === 'arrival' && said.length > 1) expect(said).toEqual(['Leader, sorti.', ...[2, 3, 4].slice(0, s.wingmen).map((n) => `${n}, sorti.`)])
     for (const { radio = [] } of Object.values(s.texts.steps)) for (const line of radio) if (line.who === 'pilot' && line.flight) expect(hasName(s, s.interpolate(wordsOf(line).join(', ')))).toBe(false)
-    if (s.exercise.controlled) expect(everyWingCall(s).some((x) => x.text === `${s.callsign.short} 2, sorti.`)).toBe(false)
+    if (s.exercise.controlled) expect(everyWingCall(worldOf(s)).some((x) => x.text === `${s.callsign.short} 2, sorti.`)).toBe(false)
   }
 })
 

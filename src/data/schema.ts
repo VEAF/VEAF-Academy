@@ -310,11 +310,23 @@ export const eventNames = [
   'pointAhead',
   /** The last place to turn before that point, or already waiting there. */
   'atPoint',
+  /**
+   * For a pilot who flies the last wingman. The moment of each of their messages: see `cues` in `wingmen.ts`.
+   */
+  'myCheckIn', 'myBriefing', 'myLineUp', 'myRunUp', 'myAirborne', 'myBreak', 'myLastTurn', 'myClear',
+  /** What the flight does, as this wingman sees it: their turn to leave the parking, then to go to the runway. */
+  'myTaxi', 'myTurnToLineUp',
+  /** The leader tries their engines, puts full power, then breaks. */
+  'leaderRunUp', 'leaderRolls', 'leaderBreaks',
+  /** After their own break: on the downwind leg. After the landing: on the way to the parking. */
+  'myDownwind', 'myTaxiBack',
 ] as const
 
 const phase = z.enum(phaseNames)
 export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('hold') }),
+  /** A wingman does what the flight does: the engine flies it, see `follow.ts`. */
+  z.strictObject({ do: z.literal('follow') }),
   /** Along the taxiway. `aside`: only to the end of the exit, where the wingmen come behind. `otherEnd` is the holding point of the runway that is not in use. */
   z.strictObject({ do: z.literal('taxi'), to: z.enum(['holdingPoint', 'otherEnd', 'parking', 'aside']) }),
   z.strictObject({ do: z.literal('lineUp') }),
@@ -480,6 +492,13 @@ export const exerciseSchema = z.strictObject({
   /** The aircraft the pilot may choose. The first one is the default. */
   aircraft: z.array(text).min(1),
   airfield: text,
+  /**
+   * The pilot flies the last wingman of this other exercise, that the app leads. The file only has the steps of that wingman: the
+   * airfield, the traffic and the rest are the ones of the leader. See `withLeaders`.
+   */
+  follows: text.optional(),
+  /** With `follows`: what the leader announces, wherever they may. Elsewhere: what is usual. */
+  announces: z.array(text).optional(),
   /** Who answers there, when it is not the usual station of the airfield. */
   station: sourced(text).optional(),
   /** It only begins in flight. The steps before are there for the circuit on the map. */
@@ -747,6 +766,8 @@ const lineSchema = z.discriminatedUnion('who', [
     elements: z.array(elementSchema).min(1),
     /** An answer to the tower is right in any order, the callsign last. These orders, without it, are not written with a comma between two pieces. */
     orders: z.array(text).min(1).optional(),
+    /** Instead, for a wingman whose last turn is over: the frequency was busy all along. */
+    onceTurned: z.strictObject({ elements: z.array(elementSchema).min(1), also: z.array(text).min(1).optional(), wrong: z.array(z.strictObject({ text, why: text })).min(2).max(5), traps: z.array(z.strictObject({ text, why: text })).min(1).max(4) }).optional(),
     /** The same message with other words, as right as the usual ones: only in the list of the sentences. */
     also: z.array(text).min(1).optional(),
     /** The same intentions, cut in other labels: « je quitte la zone et la fréquence », or one label for each. As right as the usual ones. `twice`: why the message does not have both. */
@@ -783,6 +804,26 @@ const lineSchema = z.discriminatedUnion('who', [
     ref: refSchema,
   }),
 ])
+
+const stepTextSchema = z.strictObject({
+  title: text,
+  /** For a leg announced once on it: its name in the title until the message is over. The title must not change when the call becomes possible. */
+  next: text.optional(),
+  situation: text,
+  question: text,
+  /** By option id. */
+  options: z.record(text, z.strictObject({ text, explain: text })),
+  ref: refSchema,
+  radio: z.array(lineSchema).optional(),
+  /** Why there is nothing to say, for a step without a message. */
+  silence: text.optional(),
+  /** Why the exercise stops here without a clearance, for a step that needs one. */
+  noClearance: text.optional(),
+  /** Why the pilot must wait, for a step that waits for the other aircraft. {other}: who it is. {where}: where it is. */
+  busy: text.optional(),
+  /** Instead, by the place of that aircraft, unless it goes around. */
+  busyOn: z.partialRecord(z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final', 'runway']), text).optional(),
+})
 
 export const exerciseTextsSchema = z.strictObject({
   title: text,
@@ -846,28 +887,11 @@ export const exerciseTextsSchema = z.strictObject({
     hold: sourced(text),
     correction: sourced(text),
   }).optional(),
-  steps: z.record(
-    text,
-    z.strictObject({
-      title: text,
-      /** For a leg announced once on it: its name in the title until the message is over. The title must not change when the call becomes possible. */
-      next: text.optional(),
-      situation: text,
-      question: text,
-      /** By option id. */
-      options: z.record(text, z.strictObject({ text, explain: text })),
-      ref: refSchema,
-      radio: z.array(lineSchema).optional(),
-      /** Why there is nothing to say, for a step without a message. */
-      silence: text.optional(),
-      /** Why the exercise stops here without a clearance, for a step that needs one. */
-      noClearance: text.optional(),
-      /** Why the pilot must wait, for a step that waits for the other aircraft. {other}: who it is. {where}: where it is. */
-      busy: text.optional(),
-      /** Instead, by the place of that aircraft, unless it goes around. */
-      busyOn: z.partialRecord(z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final', 'runway']), text).optional(),
-    }),
-  ),
+  steps: z.record(text, stepTextSchema),
+  /** For the last wingman of four aircraft: what is not the same as with two, by step. */
+  ofFour: z.record(text, stepTextSchema.partial()).optional(),
+  /** For the last wingman: the briefing of the leader, how the first wingman reads it back, then the following ones. */
+  briefing: z.strictObject({ leader: sourced(text), first: sourced(text), next: sourced(text) }).optional(),
 })
 
 /**

@@ -1,0 +1,487 @@
+{
+  "id": "auto-information-ailier",
+  "order": 5,
+  "follows": "auto-information",
+  "airfield": "kobuleti",
+  "callsign": "chosen",
+  "announces": [
+    "break"
+  ],
+  "arrival": {
+    "value": {
+      "step": "formation"
+    },
+    "ref": {
+      "toValidate": "Le leader choisit toujours le break : c'est là que chaque ailier parle pour lui. L'arrivée est celle de l'exercice du leader."
+    }
+  },
+  "steps": [
+    {
+      "id": "check-in",
+      "decideAt": "now",
+      "options": [
+        {
+          "id": "wait",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "call",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 8
+        },
+        {
+          "id": "roll",
+          "orders": [
+            {
+              "do": "taxi",
+              "to": "holdingPoint"
+            }
+          ],
+          "showForS": 10
+        }
+      ],
+      "radioAt": "myCheckIn",
+      "calls": [
+        {
+          "opens": "myCheckIn",
+          "closes": {
+            "afterS": 20
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que c'est votre tour de répondre. Le leader attend toutes les réponses avant d'appeler."
+          }
+        }
+      ],
+      "beforeRunway": true
+    },
+    {
+      "id": "taxi",
+      "decideAt": "myTaxi",
+      "options": [
+        {
+          "id": "follow",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "wait",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 15
+        },
+        {
+          "id": "announce",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 10
+        }
+      ],
+      "radioAt": "myBriefing",
+      "calls": [
+        {
+          "opens": "myBriefing",
+          "closes": {
+            "afterS": 30
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 30 secondes dès la fin du briefing, ou des réponses des ailiers d'avant. Le leader n'entre pas sur la piste avant."
+          }
+        }
+      ]
+    },
+    {
+      "id": "line-up",
+      "decideAt": "myTurnToLineUp",
+      "options": [
+        {
+          "id": "mine",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "other-side",
+          "orders": [
+            {
+              "do": "lineUp"
+            }
+          ],
+          "showForS": 20
+        },
+        {
+          "id": "hold",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 15
+        }
+      ],
+      "radioAt": "myLineUp",
+      "calls": [
+        {
+          "opens": "myLineUp",
+          "closes": {
+            "afterS": 20
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que vous êtes arrêté à votre place. Le leader attend ce message."
+          }
+        }
+      ]
+    },
+    {
+      "id": "run-up",
+      "decideAt": "leaderRunUp",
+      "options": [
+        {
+          "id": "try",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "go",
+          "orders": [
+            {
+              "do": "takeoff"
+            }
+          ],
+          "showForS": 15
+        },
+        {
+          "id": "quiet",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 10
+        }
+      ],
+      "radioAt": "myRunUp",
+      "calls": [
+        {
+          "opens": "myRunUp",
+          "closes": {
+            "afterS": 20
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que c'est votre tour de répondre."
+          }
+        }
+      ],
+      "runUpOnly": true
+    },
+    {
+      "id": "take-off",
+      "decideAt": "leaderRolls",
+      "options": [
+        {
+          "id": "count",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "after",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 15
+        },
+        {
+          "id": "middle",
+          "orders": [
+            {
+              "do": "takeoff"
+            }
+          ],
+          "showForS": 12
+        }
+      ],
+      "radioAt": "myAirborne",
+      "calls": [
+        {
+          "opens": "myAirborne",
+          "closes": {
+            "afterS": 20
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que vous avez quitté le sol. Le leader attend ce message pour parler au nom de tous."
+          }
+        }
+      ]
+    },
+    {
+      "id": "gather",
+      "decideAt": "now",
+      "options": [
+        {
+          "id": "join",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "announce",
+          "orders": [
+            {
+              "do": "straightOn"
+            }
+          ],
+          "showForS": 10
+        },
+        {
+          "id": "alone",
+          "orders": [
+            {
+              "do": "turn",
+              "towards": "outside",
+              "byDeg": 60
+            }
+          ],
+          "showForS": 25
+        }
+      ],
+      "ends": true
+    },
+    {
+      "id": "formation",
+      "decideAt": "now",
+      "options": [
+        {
+          "id": "keep",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "call",
+          "orders": [
+            {
+              "do": "straightOn"
+            }
+          ],
+          "showForS": 10
+        },
+        {
+          "id": "spread",
+          "orders": [
+            {
+              "do": "turn",
+              "towards": "outside",
+              "byDeg": 40
+            }
+          ],
+          "showForS": 25
+        }
+      ]
+    },
+    {
+      "id": "break",
+      "decideAt": "leaderBreaks",
+      "options": [
+        {
+          "id": "count",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "together",
+          "orders": [
+            {
+              "do": "break"
+            }
+          ],
+          "showForS": 25
+        },
+        {
+          "id": "far",
+          "orders": [
+            {
+              "do": "straightOn"
+            }
+          ],
+          "showForS": 35
+        }
+      ],
+      "radioAt": "myBreak",
+      "calls": [
+        {
+          "opens": "myBreak",
+          "closes": {
+            "afterS": 8
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 8 secondes dès que vous virez, comme pour le leader."
+          }
+        }
+      ]
+    },
+    {
+      "id": "last-turn",
+      "decideAt": "myDownwind",
+      "options": [
+        {
+          "id": "wait",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "now",
+          "orders": [
+            {
+              "do": "lastTurn"
+            }
+          ],
+          "showForS": 25
+        },
+        {
+          "id": "announce",
+          "orders": [
+            {
+              "do": "straightOn"
+            }
+          ],
+          "showForS": 20
+        }
+      ],
+      "radioAt": "myLastTurn",
+      "calls": [
+        {
+          "opens": "myLastTurn",
+          "closes": {
+            "afterS": 25
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 25 secondes dès le début du virage. Après le virage, le message change : voir « finale »."
+          }
+        }
+      ]
+    },
+    {
+      "id": "landing",
+      "decideAt": "touchdown",
+      "options": [
+        {
+          "id": "roll",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "stop",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 15
+        },
+        {
+          "id": "first-exit",
+          "orders": [
+            {
+              "do": "vacate"
+            }
+          ],
+          "showForS": 25
+        }
+      ],
+      "radioAt": "myClear",
+      "calls": [
+        {
+          "opens": "myClear",
+          "closes": {
+            "afterS": 20
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que vous êtes sorti de la piste. Le leader attend ce message pour dire que la piste est dégagée."
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxi-back",
+      "decideAt": "myTaxiBack",
+      "options": [
+        {
+          "id": "follow",
+          "correct": true,
+          "orders": [
+            {
+              "do": "follow"
+            }
+          ]
+        },
+        {
+          "id": "ask",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 10
+        },
+        {
+          "id": "leave",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 10
+        }
+      ]
+    }
+  ]
+}

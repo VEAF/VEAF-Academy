@@ -41,6 +41,7 @@ const asOneWay = (s: Scenario): Scenario =>
 
 /** The last lap of the exercise from the parking, alone and without wind, as the model flies it: from the runway line and back to it. */
 function lapOf(s: Scenario): Point[] {
+  if (s.leads) return lapOf(s.leads)
   const known = flights.get(s)
   if (known) return known
   const whole = asOneWay(s)

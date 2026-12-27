@@ -1,0 +1,8 @@
+{
+  "id": "tour-de-piste-ailier",
+  "order": 6,
+  "base": "auto-information-ailier",
+  "follows": "tour-de-piste",
+  "airfield": "kutaisi",
+  "steps": []
+}

@@ -1,0 +1,152 @@
+{
+  "id": "ailier-break",
+  "order": 16,
+  "group": "flight",
+  "exercise": "tour-de-piste-ailier",
+  "title": "Le break, à la place de l'ailier",
+  "summary": "À {airfield}, vous arrivez derrière le leader dans une patrouille de deux {aircraft}. Après le break, vous parlez pour vous.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "north",
+    "wingmen": 1,
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "anySize": true,
+  "announces": {},
+  "reviews": {
+    "tour-de-piste-ailier": {
+      "through": [
+        "formation"
+      ],
+      "cards": {}
+    },
+    "auto-information-ailier": {
+      "through": [
+        "formation"
+      ],
+      "cards": {
+        "formation": "formation",
+        "break": "break",
+        "last-turn": "last-turn",
+        "landing": "landing",
+        "taxi-back": "taxi-back"
+      },
+      "here": true
+    }
+  },
+  "pauses": [
+    {
+      "title": "Garder sa place",
+      "step": "formation",
+      "at": "now",
+      "mark": "aircraft",
+      "close": true,
+      "gist": "Le leader appelle, et vous écoutez.",
+      "doing": "Vous gardez votre place dans la patrouille. À l'arrivée, les ailiers ne s'annoncent pas.",
+      "why": "Jusqu'au break, vous comptez pour un seul avion. En écoutant, vous savez quelle piste est en service, et qui d'autre est là.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Compter après le leader",
+      "step": "break",
+      "at": "leaderBreaks",
+      "mark": "runway",
+      "gist": "Le leader vire, et vous continuez tout droit.",
+      "doing": "Vous comptez {breakAfter} secondes, puis vous virez du même côté, avec la même inclinaison.",
+      "why": "{breakEvery} secondes entre deux avions laissent à chacun la place de se poser.",
+      "ref": {
+        "source": "veaf-a10",
+        "where": "Break d'une patrouille : 10 secondes entre deux avions",
+        "match": "exact"
+      }
+    },
+    {
+      "title": "Annoncer son break",
+      "step": "break",
+      "at": "call",
+      "mark": "runway",
+      "gist": "À partir du break, chacun parle pour soi.",
+      "doing": "En virant, vous dites « {self}, break » sur la fréquence {common}.",
+      "why": "« {callsign} » désignait toute la patrouille. Vous volez maintenant seul : dites aussi votre numéro.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Se taire en vent arrière",
+      "step": "last-turn",
+      "at": "now",
+      "mark": "downwind",
+      "gist": "Entre le break et le dernier virage, on ne dit rien.",
+      "doing": "Vous descendez à {patternAgl}, et vous gardez {before} en vue.",
+      "why": "S'il est trop près, prolongez un peu la vent arrière : vous vous poserez plus loin derrière lui.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Annoncer le dernier virage",
+      "step": "last-turn",
+      "at": "call",
+      "mark": "behind",
+      "gist": "Le seuil est à 45° derrière vous : vous virez.",
+      "doing": "Vous dites « {self}, dernier virage » à la tour. Elle ne répond pas : elle a déjà autorisé toute la patrouille à atterrir.",
+      "why": "La tour et l'avion de devant savent ainsi où vous êtes.",
+      "note": "Si la fréquence est occupée, attendez. Une fois le virage fini, dites « {self}, finale ».",
+      "inExercise": {
+        "auto-information-ailier": {
+          "doing": "Vous dites où vous êtes, la piste et « complet », sur la fréquence {common}. Personne ne vous répond.",
+          "why": "L'avion de devant et celui de derrière savent ainsi où vous êtes.",
+          "note": "Si la fréquence est occupée, attendez qu'elle se libère. Le message reste le même."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Décision de la VEAF : chaque ailier annonce son dernier virage à la tour, qui ne répond pas. « Finale » est proposé pour l'exercice, et accepté par la VEAF."
+      }
+    },
+    {
+      "title": "Sortir à la dernière bretelle",
+      "step": "landing",
+      "at": "now",
+      "mark": "lastExit",
+      "gist": "Toute la patrouille sort au même endroit.",
+      "doing": "Vous vous posez, vous gardez vos distances, et vous freinez tard. Vous dégagez à la dernière bretelle.",
+      "why": "Un avion arrêté au milieu de la piste bloque tous ceux qui le suivent.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Donné par la VEAF : une patrouille sort à la dernière bretelle, et freine le plus tard possible."
+      }
+    },
+    {
+      "title": "Dire « sorti »",
+      "step": "landing",
+      "at": "call",
+      "mark": "lastExit",
+      "close": true,
+      "gist": "Le leader attend ce message pour parler à tous.",
+      "doing": "Une fois sorti de la piste, vous dites « {number}, sorti » sur la fréquence de la patrouille.",
+      "why": "Vous êtes le dernier : le leader peut alors dire que la piste est dégagée. Ne le dites pas à sa place.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Rouler avec les autres",
+      "step": "taxi-back",
+      "at": "myTaxiBack",
+      "mark": "parking",
+      "close": true,
+      "gist": "Le leader parle de nouveau pour tous.",
+      "doing": "Vous roulez derrière {before} jusqu'au parking, et vous vous taisez.",
+      "why": "Vous restez à l'écoute jusqu'à l'arrêt des moteurs.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
+      }
+    }
+  ]
+}

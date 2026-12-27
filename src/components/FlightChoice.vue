@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Wishes } from '../exercise/scenario'
+import type { Role, Wishes } from '../exercise/scenario'
 import { ui } from '../ui'
 
 /** How the pilot arrives, and who else is there. */
@@ -10,10 +10,12 @@ const points = defineModel<'off' | 'on'>('points', { required: true })
 const wingmen = defineModel<'0' | '1' | '3'>('wingmen', { required: true })
 /** How two aircraft take off. */
 const takeoff = defineModel<'apart' | 'together'>('takeoff', { required: true })
+/** Whom the pilot flies, in a flight. */
+const role = defineModel<Role>('role', { default: 'leader' })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
 /** `live`: in real time, the only mode where the others make mistakes. */
-const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The exercise has other aircraft. */ hasTraffic: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
+const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The exercise has other aircraft. */ hasTraffic: boolean; /** The last wingman has an exercise here. */ hasSeat?: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
 /** What the choice changes with a tower. */
 const byTower = computed(() => {
   if (!props.controlled || !props.hasTraffic) return undefined
@@ -25,6 +27,7 @@ const { why } = ui.flight
 const noSlips = computed(() => (props.controlled ? why.slipsTower : !props.live ? why.slipsLive : traffic.value === 'none' ? why.slipsNobody : undefined))
 /** With a controller, always by a point of the chart. */
 const noPoints = computed(() => (props.controlled ? why.points[props.start] : undefined))
+const follows = computed(() => props.hasSeat && role.value === 'wingman' && wingmen.value !== '0')
 const OFF = 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border-line has-checked:border-line'
 </script>
 
@@ -61,7 +64,15 @@ const OFF = 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border
     <select v-model="wingmen" class="field">
       <option v-for="(text, x) in ui.flight.wing" :key="x" :value="x">{{ text }}</option>
     </select>
-    <span class="mt-1 block text-sm text-ink-soft">{{ start === 'arrival' ? ui.flight.wingmenHint : ui.flight.departureHint }}</span>
+    <span v-if="!follows" class="mt-1 block text-sm text-ink-soft">{{ start === 'arrival' ? ui.flight.wingmenHint : ui.flight.departureHint }}</span>
+  </label>
+  <label v-if="hasWingmen && wingmen !== '0'" class="mb-5 block">
+    <span class="mb-1 block font-bold">{{ ui.flight.role }}</span>
+    <select v-if="hasSeat" v-model="role" class="field">
+      <option v-for="(text, x) in ui.flight.roles" :key="x" :value="x">{{ text }}</option>
+    </select>
+    <select v-else disabled class="field cursor-not-allowed text-ink-soft"><option>{{ ui.flight.roles.leader }}</option></select>
+    <span v-if="follows || !hasSeat" class="mt-1 block text-sm text-ink-soft">{{ hasSeat ? ui.flight.wingmanHint[wingmen] : ui.flight.noRole }}</span>
   </label>
   <label v-if="hasWingmen && start === 'parking' && wingmen === '1'" class="mb-5 block">
     <span class="mb-1 block font-bold">{{ ui.flight.takeoff }}</span>

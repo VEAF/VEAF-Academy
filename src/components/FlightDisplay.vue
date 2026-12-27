@@ -29,7 +29,6 @@ const props = defineProps<{
   /** The approach chart is shown. */
   approach: boolean
   mistakeFrom?: number
-  /** The aircraft that the pilot waits for, out of the zone. */
   /** Where the others left their laps: real-time mode only. */
   detours?: readonly Detour[]
   wing?: readonly Wingman[]

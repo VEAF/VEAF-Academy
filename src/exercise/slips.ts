@@ -241,7 +241,11 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
     return { ...base, kind: 'turn', heard: call.text.replace(`, ${call.turn}`, ''), corrected: call.text }
   }
   const runway = new RegExp(`\\b${s.runway}\\b`)
-  if ((drawn.runway || putOff === 'wrongRunway') && runway.test(call.text)) return { ...base, kind: 'wrongRunway', heard: call.text.replace(runway, s.otherRunway), corrected: call.text }
+  if ((drawn.runway || putOff === 'wrongRunway') && runway.test(call.text)) {
+    // The whole call of the other runway, with the side of its circuit.
+    const heard = call.text.replace(runway, s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate('main {otherSide}'))
+    return { ...base, kind: 'wrongRunway', heard, corrected: call.text }
+  }
   return undefined
 }
 

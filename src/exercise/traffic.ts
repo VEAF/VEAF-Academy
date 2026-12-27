@@ -146,8 +146,7 @@ function startOf(mine: Scenario, other: Other): number {
 /**
  * Another aircraft leaves its laps, or somebody new comes, because of what happens in the exercise: see `slips.ts`.
  * `straightIn`: on a long final. `downwind`: on that leg, `fromNm` before the threshold is abeam, and straight on. `base`: from there, to the
- * runway, out of it and to the parking. `taxi`: from the parking to the holding point. `goAround`: climbs along the
- * runway, straight on. `delay`: a 360 on the outside of the circuit, before a leg where somebody else is.
+ * runway, out of it and to the parking. `taxi`: from the parking to the holding point. `goAround`: climbs along the runway, straight on. `delay`: a 360 on the outside of the circuit, before a leg where somebody else is.
  * `lap`: from there, flies the circuit again. `lineUp`: from the holding point, and waits on the runway. `depart`: takes off from
  * there, and leaves the zone.
  */

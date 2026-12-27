@@ -80,6 +80,8 @@ const wide = useWideScreen()
 const mode = useStored('radio-mode', ['choose', 'say'])
 
 // --- The clock ---------------------------------------------------------------------------------
+/** In the middle of an exchange, the tower has nothing to say yet: another aircraft is not on the final. */
+const heldHere = computed(() => session.value.phase === 'flying' && session.value.next === 'radio' && session.value.lineIndex > 0)
 /** A card of the lesson is open over the exercise: the aircraft waits. */
 const reading = ref(false)
 let frame = 0
@@ -302,11 +304,11 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string, be
         </template>
 
         <template v-else-if="session.phase === 'flying'">
-          <template v-if="praise">
+          <template v-if="praise && !heldHere">
             <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
             <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
           </template>
-          <p class="mb-4 text-ink-soft">{{ talking ?? (stillCheckingIn(session) ? ui.wingChecksIn : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
+          <p class="mb-4 text-ink-soft">{{ talking ?? (stillCheckingIn(session) ? ui.wingChecksIn : heldHere ? ui.heldHere : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
         </template>
 

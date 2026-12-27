@@ -192,11 +192,7 @@ function settle(s: Scenario, session: Session): Session {
   // Somebody has the place: the pilot has to say that they wait. The app judges it here, as in real time.
   const forced = forcedIntent(s, step, session.flight, session.orders, session.detours)
   if (forced) session = { ...session, ...announce(session, forced, forced) }
-  return radioLines(s, session).length ? startRadio(s, session) : nextStep(s, session)
-}
-
-function startRadio(s: Scenario, session: Session): Session {
-  return waitForPilot(s, session)
+  return radioLines(s, session).length ? waitForPilot(s, session) : nextStep(s, session)
 }
 
 /** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. One that is not on the final yet does not say so: time goes on until then. */
@@ -268,7 +264,7 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
     ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),
   ]
   const call = nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)
-  const lander = session.phase === 'flying' && !said.length && !call && !stillCheckingIn({ ...session, orders: session.orders }) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
+  const lander = session.phase === 'flying' && !said.length && !call && !stillCheckingIn(session) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
     ? landerCall(s, flight.t, detours, session.log) ?? [] : []
   const exchange = lander.map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: s.first!.short }) }))
   const log = call || said.length || exchange.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : []), ...exchange] : session.log

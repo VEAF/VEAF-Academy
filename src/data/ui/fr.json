@@ -306,6 +306,7 @@
   "weatherBrief": "{runway}, {windDeg}°/{windKt} kt, QNH {qnh}",
   "noWeatherBrief": "Pas de météo pour ce vol.",
   "wingChecksIn": "Vos ailiers s'annoncent.",
+  "heldHere": "Vous attendez au point d'attente.",
   "listenForRunway": "Pas de météo : écoutez les autres pour trouver la piste en service.",
   "noWeather": "Pas de météo pour ce vol. Trouvez la piste en service autrement.",
   "log": { "title": "Journal radio", "empty": "Personne n'a encore parlé.", "refused": "Refusé", "flight": "Fréquence patrouille" },

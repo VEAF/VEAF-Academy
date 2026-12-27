@@ -101,9 +101,13 @@ function exchangeOn(s: Scenario, step: string): { who: 'tower' | 'other'; text: 
   }))
 }
 
-const legs = (s: Scenario) => {
+type Exchange = ReturnType<typeof exchangeOn>
+const exchanges = new WeakMap<Scenario, readonly [Exchange, Exchange, Exchange]>()
+function legs(s: Scenario) {
   const { downwind, base, final } = s.exercise.landsFirst!.value.calls
-  return [exchangeOn(s, downwind), exchangeOn(s, base), exchangeOn(s, final)] as const
+  const known = exchanges.get(s) ?? ([exchangeOn(s, downwind), exchangeOn(s, base), exchangeOn(s, final)] as const)
+  exchanges.set(s, known)
+  return known
 }
 export const everyLanderCall = (s: Scenario) => (s.first ? legs(s).flat() : [])
 

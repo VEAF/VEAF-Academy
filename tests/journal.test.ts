@@ -24,6 +24,8 @@ function numbers(seed: number) {
 const WISHES: [string, Partial<Wishes>][] = [
   ['auto-information', { slips: true, traffic: 'some' }],
   ['auto-information', { start: 'arrival', slips: true, wingmen: 1 }],
+  ['auto-information-ailier', { start: 'arrival', traffic: 'some', slips: true, wingmen: 3 }],
+  ['tour-de-piste-ailier', { start: 'arrival', traffic: 'some', wingmen: 3 }],
 ]
 const flightOf = (seed: number, [id, wishes]: [string, Partial<Wishes>]): Scenario => newFlight(id, numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes })
 
@@ -90,7 +92,7 @@ describe('in real time', () => {
         show(live.speak(s, session, index, { ...message, flight: line.flight, begun: session.flight }))
       }
       if (s.slips && !session.onAir && random() < 0.002) show(live.reply(s, session, { text: 'Test.' }))
-      if ((session.phase as string) === 'stopped' || (tries < 3 && frame % 1500 === 1499)) {
+      if ((session.phase as string) === 'stopped' || (tries < 3 && frame % 700 === 699)) {
         if (tries++ > 6) break
         film = history.liveFilm.resumeFrom(film, Math.floor(film.length * 0.7))
         session = film.at(-1)!.session

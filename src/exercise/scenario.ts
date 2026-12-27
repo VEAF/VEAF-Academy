@@ -470,8 +470,8 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
     traps: line.traps.filter(breaksToday),
     elements: line.elements.map((x) => {
       if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names)) }
-      // A pilot alone has only one name.
-      return !names && othersOf(x)[0]?.text === '{self}' ? { ...x, or: undefined } : x
+      // A pilot alone has only one name. The last wingman has a number too.
+      return !names && x.text !== '{number}' && othersOf(x)[0]?.text === '{self}' ? { ...x, or: undefined } : x
     }),
   })
   const steps = Object.entries(texts.steps).map(([id, step]) => {

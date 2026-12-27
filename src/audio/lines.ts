@@ -139,7 +139,8 @@ function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
 function ledSounds(s: Scenario, leads: Scenario): Sound[] {
   const mine = reachable(leads).flatMap((id) => leads.texts.steps[id]!.radio ?? []).flatMap((x) => (x.who === 'pilot' ? everywhere(leads, x) : []))
   return [
-    ...allSpokenLines(leads).filter((x) => x.who !== 'pilot'),
+    // The tower and the aircraft around say the same as in the leader's own exercise, which has their sounds.
+    ...everyWingCall(leads).map((x) => soundOf(leads, x)),
     ...mine.flatMap((line) => rightMessages(leads, line)).map(({ text }) => soundOf(leads, { who: 'other', text })),
     ...(leads.texts.replies ? [false, true].flatMap((alone) => replySentences(leads, undefined, alone)).map(({ text }) => soundOf(leads, { who: 'other', text })) : []),
     ...everyBriefingSaid(s).map(({ text }) => soundOf(s, { who: 'other', text })),

@@ -26,7 +26,7 @@ describe('no name between braces is left in what the pilot reads', () => {
     for (const s of flights) for (const line of pilotLines(s)) {
       for (const { intent } of choicesOf(line)) expect(announcedText(s, line, intent), s.exercise.id).not.toMatch(HOLE)
       if (line.direction) continue
-      const page = await show(RadioPanel, { scenario: s, line, flight: startState(s), detours: [], seed: 1, mode: 'choose', player })
+      const page = await show(RadioPanel, { scenario: s, line, flight: startState(s), detours: [], log: [], seed: 1, mode: 'choose', player })
       expect(page).not.toMatch(HOLE)
     }
   })

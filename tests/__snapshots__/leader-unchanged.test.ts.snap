@@ -2,73 +2,73 @@
 
 exports[`the flight of a leader > is the same as ever: 07, 1 wingmen by a point: break 1`] = `
 {
-  "app": "a0a5acf8",
+  "app": "17421350",
   "live": "850b75d7",
-  "steps": "4fb26900",
+  "steps": "540aaf0c",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 1 wingmen from above the field, points false: final 1`] = `
 {
-  "app": "cda96e62",
-  "live": "d653606c",
-  "steps": "ca49e49e",
+  "app": "2690e5b6",
+  "live": "d28ce9e8",
+  "steps": "1dc03e6a",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 1 wingmen from the north: downwind 1`] = `
 {
-  "app": "57d9f4b1",
-  "live": "57d9f4b1",
-  "steps": "a092e62a",
+  "app": "f319efc1",
+  "live": "f319efc1",
+  "steps": "3e9084fa",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 1 wingmen from the south: base 1`] = `
 {
-  "app": "2187b9f9",
-  "live": "2187b9f9",
-  "steps": "111bfb4a",
+  "app": "b0e96ad9",
+  "live": "b0e96ad9",
+  "steps": "e4c20172",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 1 wingmen take off, points: false 1`] = `
 {
-  "app": "30f0dd0c",
-  "live": "30f0dd0c",
+  "app": "fb0dcebe",
+  "live": "fb0dcebe",
   "steps": "bfde5fef",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 1 wingmen take off, points: true 1`] = `
 {
-  "app": "eedc194a",
-  "live": "eedc194a",
+  "app": "abcf34de",
+  "live": "abcf34de",
   "steps": "486d836e",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, points: false 1`] = `
 {
-  "app": "787bb74e",
-  "live": "787bb74e",
+  "app": "4371bc6",
+  "live": "4371bc6",
   "steps": "ce94407c",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, points: true 1`] = `
 {
-  "app": "59120894",
-  "live": "59120894",
+  "app": "ba761cea",
+  "live": "ba761cea",
   "steps": "375ff211",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, two aircraft in for a break, from the south 1`] = `
 {
-  "app": "63530247",
-  "live": "63530247",
-  "steps": "d0ed7d7f",
+  "app": "68433439",
+  "live": "68433439",
+  "steps": "3f17f949",
 }
 `;
 
@@ -82,40 +82,40 @@ exports[`the flight of a leader > is the same as ever: 07, two aircraft out by O
 
 exports[`the flight of a leader > is the same as ever: 25, 1 wingmen from above the field, points true: final 1`] = `
 {
-  "app": "87803d26",
-  "live": "16db26d4",
-  "steps": "c126f54c",
+  "app": "e79c60be",
+  "live": "9f004d40",
+  "steps": "77ec4e04",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 25, 1 wingmen from the east: downwind 1`] = `
 {
-  "app": "5ccdea2f",
-  "live": "5ccdea2f",
-  "steps": "4582a80",
+  "app": "108c9e6e",
+  "live": "108c9e6e",
+  "steps": "d17787f9",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 25, 1 wingmen from the west: base 1`] = `
 {
-  "app": "710a3a24",
-  "live": "710a3a24",
-  "steps": "262c25fe",
+  "app": "95ec6b47",
+  "live": "95ec6b47",
+  "steps": "81947c61",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 25, 1 wingmen take off, points: false 1`] = `
 {
-  "app": "3a01f233",
-  "live": "3a01f233",
+  "app": "2c3942c5",
+  "live": "2c3942c5",
   "steps": "d186775",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 25, 1 wingmen take off, points: true 1`] = `
 {
-  "app": "1aed7997",
-  "live": "1aed7997",
+  "app": "e1c574f1",
+  "live": "e1c574f1",
   "steps": "2c5502ff",
 }
 `;
@@ -130,25 +130,25 @@ exports[`the flight of a leader > is the same as ever: 25, 3 wingmen from the no
 
 exports[`the flight of a leader > is the same as ever: 25, 3 wingmen take off, points: false 1`] = `
 {
-  "app": "a50a2c93",
-  "live": "a50a2c93",
+  "app": "978f562d",
+  "live": "978f562d",
   "steps": "c0f286a0",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 25, 3 wingmen take off, points: true 1`] = `
 {
-  "app": "f1e4f7cd",
-  "live": "f1e4f7cd",
+  "app": "14529c27",
+  "live": "14529c27",
   "steps": "8a5debf0",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 25, four aircraft in for a break, from the west 1`] = `
 {
-  "app": "7554e772",
-  "live": "7554e772",
-  "steps": "165df5b1",
+  "app": "2aa07bb0",
+  "live": "2aa07bb0",
+  "steps": "8566e091",
 }
 `;
 
@@ -162,24 +162,24 @@ exports[`the flight of a leader > is the same as ever: 25, four aircraft out by 
 
 exports[`the flight of a leader > is the same as ever: 25, two aircraft in without a break, from the west 1`] = `
 {
-  "app": "db0d1461",
-  "live": "596afc2b",
-  "steps": "206dac86",
+  "app": "9f0e9023",
+  "live": "bb9682ff",
+  "steps": "de796260",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: Kobuleti Tower, four aircraft in for a break, from the west 1`] = `
 {
-  "app": "82796183",
-  "live": "82796183",
-  "steps": "e38e15ac",
+  "app": "816d293d",
+  "live": "816d293d",
+  "steps": "347f1016",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: Kobuleti Tower, two aircraft in for a break, from the north 1`] = `
 {
-  "app": "e090da5f",
-  "live": "e090da5f",
-  "steps": "aff86a02",
+  "app": "b8faf9ad",
+  "live": "b8faf9ad",
+  "steps": "2850d2c8",
 }
 `;

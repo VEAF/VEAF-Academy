@@ -1698,6 +1698,8 @@ Ce qu'il dit (décisions de la VEAF, sans document publié) :
 - **Le briefing** : à quatre, le 2 répète tout, puis les autres disent leur numéro. Ils confirment qu'ils ont entendu deux fois la même chose.
 - À l'arrivée, les ailiers ne s'annoncent pas : le leader parle seul jusqu'au break.
 - Sans contrôleur, le message du dernier virage est celui de l'app pour un ailier, avec la piste et « complet ».
+- Avec la tour, « train sorti, verrouillé » est accepté au dernier virage et en finale, comme pour le leader. Rien ne le demande.
+- Le numéro d'atterrissage est pour toute la patrouille : la tour le donne au leader, qui le répète. L'ailier ne le redit pas.
 - « Flight » ou « Leader », pour s'adresser au leader sur la fréquence de la patrouille, n'est pas une faute. « Archer 4 » au lieu de « 4 » n'y est qu'une remarque.
 - **Les leçons** montrent le cas le plus difficile, à deux. Une fiche dit ce qui change à quatre.
 - **Le choix** est à l'accueil, seulement avec des ailiers. Il est gardé dans les réglages, donc dans le compte.
@@ -1709,7 +1711,7 @@ Le vol de l'ailier contient un vol de leader ordinaire, en temps réel : `Scenar
 L'app y pilote le leader et parle à sa place, comme dans une leçon.
 Le pilote occupe le dernier avion de ce vol : c'est `seat`.
 Il n'y a donc pas de deuxième règle pour le leader, la tour, le trafic ou les autres ailiers.
-`tests/leader-unchanged.test.ts` compare les vols du leader à ceux d'avant ce lot, à la décimale près.
+`tests/leader-unchanged.test.ts` compare les vols du leader à ceux de l'app sans le rôle d'ailier, à la décimale près.
 
 **Le rôle est une donnée.**
 L'exercice de l'ailier est un fichier de plus, avec `follows` : le nom de l'exercice du leader.

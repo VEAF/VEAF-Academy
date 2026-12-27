@@ -155,3 +155,31 @@ describe('the journal of the last wingman', () => {
     expect(flights.some(([, s]) => othersAt(s, 60).length)).toBe(true)
   })
 })
+
+describe('the sentences of the circuit, for the last wingman', () => {
+  const last = (s: Scenario) => s.texts.steps['last-turn']!.radio![0] as PilotLine
+  it('with the tower, the gear may be said, in the turn and once it is over', () => {
+    const s = flightOf('tour-de-piste-ailier', 'arrival', 3)
+    const line = last(s)
+    for (const [x, where] of [[line, 'dernier virage'], [{ ...line, ...line.onceTurned }, 'finale']] as const) {
+      expect(compose(s, x, ['Archer 4', where, 'train sorti, verrouillé']).problems).toBeUndefined()
+      expect(compose(s, x, ['Archer 4', where]).problems).toBeUndefined()
+    }
+  })
+  it('with the tower, the leader gets the number of the flight and reads it back', () => {
+    for (const wingmen of [1, 3] as const) {
+      const s = flightOf('tour-de-piste-ailier', 'arrival', wingmen)
+      const { log } = flyLiveOn(s, startLive(s))
+      const at = log.findIndex((x) => x.who === 'tower' && x.text.includes('numéro 1, autorisé break'))
+      expect(at).toBeGreaterThanOrEqual(0)
+      expect(log.slice(at + 1).find((x) => !x.flight)).toMatchObject({ who: 'other', text: expect.stringMatching(/^Numéro 1, break main /) as string })
+    }
+  })
+  it('without a controller, the side of the circuit is right in the mistakes too', () => {
+    const s = flightOf('auto-information-ailier', 'arrival', 1)
+    const { side, runway } = { side: s.interpolate('{side}'), runway: s.runway }
+    const wrong = compose(s, last(s), ['Kobuleti', 'Archer 2', `vent arrière`, `piste ${runway}`, 'complet'])
+    expect(wrong.problems?.whys.join()).toContain("la vent arrière ne s'annonce pas")
+    expect(last(s).wrong.map((x) => s.interpolate(x.text))).toContain(`Kobuleti, Archer 2, vent arrière main ${side} piste ${runway}, pour un complet.`)
+  })
+})

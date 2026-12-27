@@ -250,7 +250,7 @@ export function startLive(s: Scenario): LiveSession {
 const COMPOSING_SPEED = 0.5
 
 /** While the pilot holds the button to get to the next call sooner. */
-export const FAST_SPEEDS = [5, 10] as const
+export const FAST_SPEEDS = [5, 10, 20] as const
 export type FastSpeed = (typeof FAST_SPEEDS)[number]
 /** Back to the parking with a tower: nothing happens on the way, and the pilot has one more call to make there. */
 export const TAXI_SPEED = 10

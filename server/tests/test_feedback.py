@@ -257,6 +257,8 @@ FLIGHT = {
     "settings": {"voices": True},
     "entries": [
         {"do": "fly", "t": 0, "at": 0.1, "n": 96},
+        {"do": "speed", "t": 9.6, "at": 10, "rate": 20},
+        {"do": "speed", "t": 9.6, "at": 11, "rate": 10, "kept": True},
         {"do": "say", "t": 9.6, "at": 12, "line": 0, "message": {"text": "Test. @everyone", "intent": None}},
     ],
     "last": {"t": 9.6, "phase": "flying"},

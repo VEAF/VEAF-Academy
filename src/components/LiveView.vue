@@ -19,6 +19,7 @@ import { useSettings } from '../settings/useSettings'
 import { momentOf } from '../feedback'
 import SoundBoxes from './SoundBoxes.vue'
 import { useCircuit } from './useCircuit'
+import { useWideScreen } from './useSize'
 import { useChart } from './useChart'
 import { useGuard } from './useGuard'
 import FlightBroken from './FlightBroken.vue'
@@ -54,12 +55,15 @@ const { shown: circuitShown, note: circuitNote, locked: circuitLocked } = useCir
 const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
 const { broken, guard } = useGuard()
+const wide = useWideScreen()
 const { keys } = useSettings()
 const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
 watch(() => session.value.phase === 'flying' && !broken.value, (now) => emit('flying', now), { immediate: true })
 const talkButton = ref<HTMLButtonElement>()
-/** On a computer, right below the sentence that is ready. On a phone, the one of the bar sends it, under the thumb. */
+/** On a computer, at the same place as the one that opens the choice: right below the sentence that is ready. On a phone, the one of the bar does both, under the thumb. */
+const openButton = ref<HTMLButtonElement>()
+const readyBox = ref<HTMLElement>()
 const sendButton = ref<HTMLButtonElement>()
 defineExpose({
   moment() {
@@ -87,18 +91,26 @@ const composing = computed(() => draft.value !== undefined && !draft.value.messa
 /** Practice only: the button or the key is being held. */
 const fast = ref<engine.FastSpeed>()
 const slowDown = () => (fast.value = undefined)
+/** Practice only: ×10 without holding anything. */
+const KEPT_SPEED = 10
+const kept = ref(false)
+const asked = computed(() => fast.value ?? (kept.value ? KEPT_SPEED : undefined))
+function toNormal() {
+  slowDown()
+  kept.value = false
+}
 /** Practice only: nothing moves and nobody talks. The pilot may read, and prepare their sentence. */
 const paused = ref(false)
 /** Practice only: a card of the lesson is open over the exercise. It stops everything like a pause, and is not one. */
 const reading = ref(false)
 const still = computed(() => paused.value || reading.value || (props.asking && !props.exam))
 /** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
-const speeding = computed(() => fast.value !== undefined && !session.value.slip)
+const speeding = computed(() => asked.value !== undefined && !session.value.slip)
 /** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */
 const silent = computed(() => !props.exam && !player.voices.value)
 const rate = computed(() =>
   engine.timeRate({
-    paused: still.value, composing: composing.value, fast: speeding.value ? fast.value : engine.taxiesHome(s, session.value) ? engine.TAXI_SPEED : undefined, talking: !silent.value && Boolean(session.value.onAir),
+    paused: still.value, composing: composing.value, fast: speeding.value ? asked.value : engine.taxiesHome(s, session.value) ? engine.TAXI_SPEED : undefined, talking: !silent.value && Boolean(session.value.onAir),
   }),
 )
 let frame = 0
@@ -245,7 +257,7 @@ const offer = computed((): Offer | undefined => {
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
 /** The button that sends the sentence once it is ready, or that opens the choice: the focus goes there, and stays while the tower talks. */
-const toTheButton = () => nextTick(() => [sendButton.value, talkButton.value].find((x) => x?.offsetParent)?.focus({ preventScroll: true }))
+const toTheButton = () => nextTick(() => [sendButton.value, openButton.value, talkButton.value].find((x) => x?.offsetParent)?.focus({ preventScroll: true }))
 /** Why a sentence that is ready does not go, or would be said over somebody. */
 const busy = computed(() => (recipient.value !== 'toFlight' ? onAir.value && ui.talk.busy : held.value ? talking.value : undefined))
 function keep(message: engine.Message) {
@@ -254,13 +266,23 @@ function keep(message: engine.Message) {
     const about = toOther || index === undefined ? undefined : engine.lineIdAt(s, session.value, index)
     draft.value = { ...draft.value, message: { ...message, ...(about && { about }) }, ...(!toOther && { own: undefined }) }
   }
-  void toTheButton()
+  // On a phone, the words are between the dials and the button: they have to be in sight before they go.
+  void toTheButton().then(() => wide.value || readyBox.value?.scrollIntoView({ block: 'end' }))
 }
 function closeTalk() {
   // The answer does not cost the pilot the message they had prepared.
   const now = draft.value
   draft.value = now?.toOther && now.own ? { ...now, toOther: false, reply: [], own: undefined, message: now.own } : undefined
   void toTheButton()
+}
+/** The second click of a double one, on what has just taken the place of the first: it would send a sentence, or choose one. A key never does that. */
+const DOUBLE_CLICK_MS = 400
+let changedAt = -Infinity
+watch([composing, () => draft.value?.message], () => (changedAt = performance.now()), { flush: 'sync' })
+function onlyOnce(event: MouseEvent) {
+  if (!event.detail || performance.now() - changedAt >= DOUBLE_CLICK_MS) return
+  event.preventDefault()
+  event.stopPropagation()
 }
 /** Too early, on time or too late: only this instant counts. */
 function send(message = draft.value?.message) {
@@ -320,22 +342,38 @@ function sayRight(now: boolean) {
 onBeforeUnmount(() => clearTimeout(praise))
 // A message of the pilot or the tower that is heard, or a mistake, ends the fast time for good: still holding, the pilot would lose the seconds they have to answer.
 watch(() => session.value.onAir, (said) => said && !silent.value && slowDown())
-watch([composing, () => session.value.faults.length, paused], slowDown)
+// The speed that is kept goes on after the others have talked. Not after the tower has talked to the pilot, even without the voices: they have to answer.
+watch(() => session.value.onAir, (said) => {
+  if (said && (said.who === 'tower' || !silent.value) && !engine.isOthers(said)) kept.value = false
+}, { flush: 'sync' })
+/** The mistakes that the pilot is told. An oversight that only the results show does not change the speed: it would tell. */
+const toldFaults = computed(() => session.value.faults.filter((x) => !x.quiet).length)
+watch([composing, toldFaults, paused], toNormal)
 const canSpeedUp = computed(() => flying.value && !composing.value && !paused.value)
-function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
-  if (!canSpeedUp.value || (event instanceof KeyboardEvent && event.repeat)) return
-  // Its sound stops with it. Those who waited behind have a beep, as always at this speed.
+// A look at the past, or the end of the flight.
+watch(canSpeedUp, (now) => now || toNormal())
+/** Its sound stops with it. Those who waited behind have a beep, as always at this speed. */
+function cutVoice() {
   if (session.value.onAir && !silent.value) {
     session.value = engine.cutShort(s, session.value, (now) => {
       session.value = now
       player.beep()
     })
   }
+}
+function speedUp(rate: engine.FastSpeed, event?: KeyboardEvent | PointerEvent) {
+  if (!canSpeedUp.value || (event instanceof KeyboardEvent && event.repeat)) return
+  cutVoice()
   fast.value = rate
+}
+function keepSpeed() {
+  if (!canSpeedUp.value) return
+  if (!kept.value) cutVoice()
+  kept.value = !kept.value
 }
 const canPause = computed(() => !props.exam && flying.value)
 const togglePause = () => canPause.value && (paused.value = !paused.value)
-const fastKeys: Record<string, engine.FastSpeed> = { [keys.fast5]: 5, [keys.fast10]: 10 }
+const fastKeys: Record<string, engine.FastSpeed> = { [keys.fast5]: 5, [keys.fast10]: 10, [keys.fast20]: 20 }
 /** The key held down, by its place: what it writes may change before it is released, with the shift key. */
 let heldKey: string | undefined
 const RELEASES = ['pointerup', 'pointercancel', 'blur'] as const
@@ -354,6 +392,7 @@ function onKey(event: KeyboardEvent) {
   }
   else if (key === keys.pause && canPause.value) togglePause()
   else if (key === keys.send && draft.value?.message) send()
+  else if (key === keys.keep10 && !props.exam) keepSpeed()
   else if (fastKeys[key] && !props.exam) {
     heldKey = event.code
     speedUp(fastKeys[key])
@@ -371,7 +410,7 @@ const explained = shallowRef<engine.Fault>()
 /** Practice only: how the right answer just given could be better. */
 const advice = ref<string>()
 watch(
-  () => session.value.faults.filter((x) => !x.quiet).length,
+  toldFaults,
   (now, before) => {
     const fault = session.value.faults.findLast((x) => !x.quiet)
     if (props.exam || !fault || now <= before) return
@@ -471,6 +510,7 @@ function see(place: LessonPlace) {
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 useJournal(s, session, { mode: 'live', exam: props.exam, settings: { level: props.level, seed: seed.value } }, {
+  speed: () => (asked.value ? { rate: asked.value, kept: fast.value === undefined } : undefined),
   pause: () => paused.value, compose: () => composing.value, card: () => reading.value, looks: () => (shown.value === undefined ? undefined : view.value.flight.t),
 })
 
@@ -523,7 +563,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
     </FlightDisplay>
 
     <!-- With the cards, the whole panel scrolls between its two bars: a pile needs its room. -->
-    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin]" :class="pile && 'lg:overflow-y-auto'">
+    <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin]" :class="pile && 'lg:overflow-y-auto'" @click.capture="onlyOnce">
       <div v-if="!exam && !over" class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5 lg:sticky lg:top-0 lg:z-10" :class="[paused && 'bg-magenta-pale', composing && 'lg:py-1']">
         <!-- Always there: a reader only tells what changes in it. -->
         <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> {{ pile ? ui.pause.hintCards : ui.pause.hint }}</template></p>
@@ -531,11 +571,52 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined" :brief="draft !== undefined" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice)))" :brief="composing || (draft !== undefined && !wide)" />
 
-      <div class="px-4 py-4 sm:px-5" :class="[pile ? 'shrink-0' : 'min-h-0 lg:overflow-y-auto', composing && 'lg:px-3 lg:py-2']">
-        <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
-
+      <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->
+      <div class="shrink-0 px-4 pt-4 sm:px-5" :class="composing ? 'lg:px-3 lg:pt-2' : flying && 'lg:pt-3 lg:pb-3'">
+        <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3 lg:mb-2'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
+        <template v-if="flying && !composing">
+          <section v-if="draft?.message" ref="readyBox" :aria-label="ui.talk.ready" class="talk border-magenta max-lg:scroll-mb-42">
+            <div class="talk-words">
+              <!-- One line for all: nothing moves under the mouse when somebody begins to talk. -->
+              <p id="busy" role="status" class="text-sm" :class="busy ? 'font-bold' : 'text-ink-soft'">
+                <span v-if="hasFlightRadio" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}. </span>{{ busy || (hasFlightRadio ? '' : ui.talk.ready) }}
+              </p>
+              <p class="mt-auto pt-1 font-bold">« {{ draft.message.text }} »</p>
+            </div>
+            <div class="flex gap-2">
+              <button
+                ref="sendButton" type="button" class="btn-talk flex-1 px-3 leading-tight max-lg:hidden" :aria-disabled="held" aria-describedby="busy"
+                @keydown.enter="$event.repeat && $event.preventDefault()" @click="send()"
+              >
+                {{ ui.talk.send }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.sendKey, keys) }})</span>
+              </button>
+              <div class="grid flex-1 grid-cols-2 gap-2 lg:gap-1">
+                <button type="button" class="btn-second px-3 lg:min-h-7 lg:py-0 lg:text-sm" @click="openTalk">{{ ui.talk.edit }}</button>
+                <button type="button" class="btn-second px-3 lg:min-h-7 lg:py-0 lg:text-sm" @click="closeTalk">{{ ui.talk.drop }}</button>
+                <button v-if="s.texts.replies" type="button" class="btn-reply col-span-2 px-1 text-sm lg:max-xl:text-xs max-lg:hidden lg:min-h-7 lg:py-0" :disabled="!canAnswer" :title="noAnswer ?? withKeys(ui.talk.otherKey, keys)" @click="openReply">{{ ui.talk.toOther }}</button>
+              </div>
+            </div>
+          </section>
+          <div v-else class="talk border-line max-lg:hidden">
+            <p role="status" class="talk-words" :class="!talking && !praised && 'text-ink-soft'">
+              <strong v-if="praised" class="text-good">{{ ui.talk.right }}</strong>
+              <strong v-if="talking">{{ talking }}</strong>
+              <template v-else-if="!praised">{{ exam ? ui.examFlying : ui.liveFlying }}</template>
+            </p>
+            <div class="flex gap-2">
+              <button ref="openButton" type="button" class="btn-talk flex-1 px-3 leading-tight" @keydown.enter="$event.repeat && $event.preventDefault()" @click="openTalk">
+                {{ ui.talk.button }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.key, keys) }})</span>
+              </button>
+              <button v-if="s.texts.replies" type="button" class="btn-reply flex-1 px-1 text-sm lg:max-xl:text-xs leading-tight" :disabled="!canAnswer" @click="openReply">
+                {{ ui.talk.toOther }} <span class="block font-normal">({{ noAnswer ?? withKeys(ui.talk.otherKey, keys) }})</span>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="px-4 pb-4 sm:px-5 lg:empty:hidden" :class="[pile ? 'shrink-0 pt-6' : 'min-h-0 lg:overflow-y-auto', composing ? 'lg:px-3 lg:pb-2' : flying && !pile && 'max-lg:pt-3']">
         <template v-if="shown !== undefined">
           <p role="status" class="mb-3 text-ink-soft">{{ ui.past }}</p>
           <div class="mb-3 grid gap-2">
@@ -555,23 +636,6 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </template>
 
         <template v-else>
-          <section v-if="draft?.message" :aria-label="ui.talk.ready" class="mb-4 rounded-md border-2 border-magenta p-3">
-            <p class="text-sm text-ink-soft">{{ ui.talk.ready }}</p>
-            <p v-if="hasFlightRadio" class="text-sm" :class="recipient === 'toFlight' && 'font-bold text-zone'">{{ frequency }}</p>
-            <p class="my-2 font-bold">« {{ draft.message.text }} »</p>
-            <div class="flex gap-2">
-              <button
-                ref="sendButton" type="button" class="btn-talk flex-2 px-3 leading-tight max-lg:hidden" :disabled="!flying" :aria-disabled="held" aria-describedby="busy"
-                @keydown.enter="$event.repeat && $event.preventDefault()" @click="send()"
-              >
-                {{ ui.talk.send }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.sendKey, keys) }})</span>
-              </button>
-              <button type="button" class="btn-second flex-1 px-3" @click="openTalk">{{ ui.talk.edit }}</button>
-              <button type="button" class="btn-second flex-1 px-3" @click="closeTalk">{{ ui.talk.drop }}</button>
-            </div>
-            <!-- Below the buttons: they do not move under the mouse when somebody begins to talk. -->
-            <p v-if="busy" id="busy" role="status" class="mt-2 border-l-4 border-ink bg-desk px-3 py-1 font-bold">{{ busy }}</p>
-          </section>
           <fieldset v-if="composing && (canAnswer || hasFlightRadio)" class="mb-3 lg:mb-2">
             <legend class="mb-1 text-sm">
               {{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span>
@@ -612,7 +676,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <p class="mb-3 text-ink-soft">{{ ui.nothingLeft }}</p>
             <button type="button" class="btn-main w-full" @click="seeReport">{{ ui.seeReport }}</button>
           </template>
-          <p v-else-if="!pile" class="text-ink-soft">{{ exam ? ui.examFlying : ui.liveFlying }}</p>
+          <!-- On a computer, it is above the button. -->
+          <p v-else-if="!pile && !wide && !draft" class="text-ink-soft">{{ exam ? ui.examFlying : ui.liveFlying }}</p>
           <!-- The flight does not move: the pilot reads the lesson again. -->
           <!-- Its margins are the two bars of the panel, which cover its edges. -->
           <div v-if="pile" ref="pileBox" class="-mx-3 -mt-3 scroll-mt-20 scroll-mb-24">
@@ -629,36 +694,37 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <div v-else class="flex-1"></div>
 
       <!-- Always there, and never says when to talk, nor to whom. -->
-      <div v-if="!over || shown !== undefined" class="bottom-0 z-10 flex shrink-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5" :class="pile ? 'sticky' : 'max-lg:sticky'">
-        <p role="status" class="flex min-h-5 basis-full justify-between gap-3 text-sm font-bold">
+      <div v-if="(!over || shown !== undefined) && !(exam && wide && !composing)" class="bottom-0 z-10 flex shrink-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5" :class="pile ? 'sticky' : 'max-lg:sticky'">
+        <!-- On a computer, it is above « Parler à la radio ». -->
+        <p v-if="composing || !flying || !wide" role="status" class="flex min-h-5 basis-full justify-between gap-3 text-sm font-bold">
           <span>{{ talking }}</span><span v-if="praised" class="text-good">{{ ui.talk.right }}</span>
         </p>
-        <!-- While the pilot prepares a message, its buttons are with its labels. Once it is ready, only a phone sends it from here. -->
+        <!-- While the pilot prepares a message, its buttons are with its labels, and the time has its own speed. -->
+        <div v-if="!exam && !composing" class="grid basis-full grid-cols-4 gap-2">
+          <button
+            v-for="x in engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
+            :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
+            @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
+          >
+            ×{{ x }}<span class="block text-xs font-normal opacity-80">{{ ui.fast.hold }}<span class="max-lg:hidden">,<br />{{ withKeys(ui.fast.keys[x], keys) }}</span></span>
+          </button>
+          <button type="button" class="btn-hold" :class="kept && 'border-magenta! bg-magenta text-white'" :title="ui.fast.keepHint" :aria-label="ui.fast.keepButton" :aria-pressed="kept" :disabled="!canSpeedUp" @click="keepSpeed">
+            ×{{ KEPT_SPEED }}<span class="block text-xs font-normal opacity-80">{{ kept ? ui.fast.kept : ui.fast.keep }}<span class="max-lg:hidden">,<br />{{ withKeys(ui.fast.keepKey, keys) }}</span></span>
+          </button>
+        </div>
+        <!-- Under the thumb. On a computer, they are at the top of the panel. -->
         <button
-          v-show="!composing" ref="talkButton" type="button" class="btn-talk flex-1" :class="draft && 'lg:hidden'" :disabled="!flying" :aria-disabled="draft !== undefined && held"
+          v-show="!composing" ref="talkButton" type="button" class="btn-talk flex-3 px-2 lg:hidden" :disabled="!flying" :aria-disabled="draft !== undefined && held"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
-          <template v-if="draft">{{ ui.talk.send }} <span v-if="!held" class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
-          <template v-else>{{ ui.talk.button }} <span class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.key, keys) }})</span></template>
+          {{ draft ? ui.talk.send : ui.talk.button }}
         </button>
-        <!-- On a computer, it stays where it was, and does what its key does: back to the choice of the words. Nothing moves next to it. -->
-        <button v-if="draft && !composing" type="button" class="btn-second flex-1 py-[0.5625rem] text-lg max-lg:hidden" :disabled="!flying" @click="openTalk">
-          {{ ui.talk.button }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.key, keys) }})</span>
-        </button>
-        <button
-          v-for="x in exam || composing ? [] : engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
-          :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
-          @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
-        >
-          ×{{ x }}<span class="block text-xs font-normal opacity-80">{{ ui.fast.hold }}<span class="max-lg:hidden">,<br />{{ withKeys(ui.fast.keys[x], keys) }}</span></span>
-        </button>
-        <button v-if="s.texts.replies && !composing" type="button" class="btn-reply" :disabled="!flying || !canAnswer" @click="openReply">
-          {{ ui.talk.toOther }}
-          <span class="text-sm font-normal" :class="!noAnswer && 'max-lg:hidden'">({{ noAnswer ?? withKeys(ui.talk.otherKey, keys) }})</span>
+        <button v-if="s.texts.replies && !composing" type="button" class="btn-reply flex-2 px-2 text-sm leading-tight lg:hidden" :disabled="!flying || !canAnswer" @click="openReply">
+          {{ ui.talk.toOther }} <span v-if="noAnswer" class="font-normal">({{ noAnswer }})</span>
         </button>
       </div>
 
-      <div v-show="!composing" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5" :class="draft && 'max-lg:hidden'">
+      <div v-show="!composing" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5 lg:[&_label]:min-h-8" :class="draft && 'max-lg:hidden'">
         <SoundBoxes :beep="!exam || hasFlightRadio" />
         <CircuitBox v-model="circuitShown" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
@@ -668,3 +734,14 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
     <LessonCardDialog v-if="!exam || over" ref="cardDialog" :scenario="s" :knows="knows" :over="over" @play="player.play([$event])" @lesson="see" @close="closeCard" />
   </div>
 </template>
+
+<style scoped>
+@reference "../style.css";
+/* The words of a usual message, on two lines: the button below stays where it is, with a sentence or without. */
+.talk {
+  @apply rounded-md border-2 p-3;
+}
+.talk-words {
+  @apply mb-2 flex flex-col lg:min-h-18;
+}
+</style>

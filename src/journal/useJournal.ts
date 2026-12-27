@@ -1,5 +1,5 @@
 import { onScopeDispose, watch, type ShallowRef } from 'vue'
-import type { LiveSession } from '../exercise/live'
+import type { FastSpeed, LiveSession } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import type { Session } from '../exercise/session'
 import { useSettings } from '../settings/useSettings'
@@ -14,6 +14,7 @@ interface Watched {
   compose?: () => boolean
   card?: () => boolean
   looks?: () => number | undefined
+  speed?: () => { rate: FastSpeed; kept: boolean } | undefined
 }
 type Info = Pick<Journal, 'mode'> & { exam?: boolean; lesson?: string } & { settings?: Journal['settings'] }
 
@@ -46,6 +47,9 @@ export function useJournal(s: Scenario, session: Readonly<ShallowRef<LiveSession
     if (is) watch(is, (on) => recorder.note({ do: what, on }))
   }
   if (watched.looks) watch(watched.looks, (to) => recorder.note({ do: 'look', ...(to !== undefined && { to: Math.round(to * 10) / 10 }) }))
+  if (watched.speed) watch(watched.speed, (now, before) => {
+    if (now?.rate !== before?.rate || now?.kept !== before?.kept) recorder.note({ do: 'speed', ...(now && { rate: now.rate, ...(now.kept && { kept: true }) }) })
+  }, { flush: 'sync' })
   onScopeDispose(() => {
     recorder.note({ do: 'left' })
     close()

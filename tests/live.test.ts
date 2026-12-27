@@ -338,7 +338,9 @@ it('slows down while the pilot composes, and never speeds up', () => {
 it('goes faster on demand, but not while somebody talks or composes', () => {
   expect(timeRate({ fast: 5 })).toBe(5)
   expect(timeRate({ fast: 10 })).toBe(10)
+  expect(timeRate({ fast: 20 })).toBe(20)
   expect(timeRate({ fast: 10, talking: true })).toBe(1)
+  expect(timeRate({ fast: 20, talking: true })).toBe(1)
   expect(timeRate({ fast: 10, composing: true })).toBe(0.5)
 })
 it('cuts a message of the pilot or of the tower, which counts as heard to its end', () => {

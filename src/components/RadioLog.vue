@@ -31,7 +31,7 @@ onBeforeUnmount(() => sizes?.disconnect())
 </script>
 
 <template>
-  <section class="flex flex-1 flex-col border-t border-line" :class="compact ? 'min-h-14 basis-14 max-lg:max-h-32' : below ? 'min-h-32 basis-32 pt-1 max-lg:max-h-64' : 'min-h-26 basis-26 max-lg:max-h-64'" :aria-label="ui.log.title">
+  <section class="flex flex-1 flex-col border-t border-line" :class="compact ? 'min-h-14 basis-14 max-lg:max-h-32' : below ? 'min-h-32 basis-32 pt-1 max-lg:max-h-64' : 'min-h-26 basis-26 max-lg:max-h-64 lg:min-h-20 lg:basis-20'" :aria-label="ui.log.title">
     <h3 v-if="!compact && !below" class="px-4 pt-2 text-sm font-bold sm:px-5">{{ ui.log.title }}</h3>
     <!-- In the order of the keyboard, so that the arrows scroll it. -->
     <div ref="box" role="log" tabindex="0" :aria-label="ui.log.title" class="min-h-0 flex-1 overflow-y-auto px-4 pb-2 -outline-offset-2 sm:px-5" @scroll="end.scrolled($event.currentTarget as HTMLElement)">

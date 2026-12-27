@@ -64,6 +64,8 @@ export function tell(journal: Journal, whole = false): Telling {
   let known = new Set<string>()
   let place = ''
   let speed = ''
+  /** Older journals, and lessons, only say that the time went faster. */
+  const saysSpeed = journal.entries.some((x) => x.do === 'speed')
   const add = ({ at }: Entry, t: number, text: string) => void lines.push({ t, at, text })
 
   journal.entries.forEach((entry, i) => {
@@ -95,8 +97,9 @@ export function tell(journal: Journal, whole = false): Telling {
         case 'fly': {
           const before = speed
           speed = entry.fast ? texts.fast : texts.normal
-          return before && before !== speed ? speed : undefined
+          return before && before !== speed && !saysSpeed ? speed : undefined
         }
+        case 'speed': return entry.rate ? format(entry.kept ? texts.kept : texts.held, { rate: entry.rate }) : texts.normal
         case 'choose': {
           const option = flown && before && 'scores' in before ? textsAt(flown.s, before.route, before.stepIndex).options[entry.option]?.text : undefined
           const step = flown && before && stepAt(flown.s, before.route, before.stepIndex)

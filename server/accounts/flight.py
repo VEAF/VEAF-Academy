@@ -20,7 +20,7 @@ _key = re.compile(r"[A-Za-z][A-Za-z0-9]{0,39}")
 DONE = {
     "answer", "card", "choose", "comeBack", "compose", "cut", "error", "fault", "fly", "go", "goOn", "heard",
     "left", "look", "missed", "next", "noSound", "over", "passed", "pause", "retry", "say", "skip",
-    "toReport", "voices",
+    "speed", "toReport", "voices",
 }  # fmt: skip
 
 

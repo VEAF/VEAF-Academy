@@ -187,7 +187,12 @@
   "fast": {
     "button": "Accélérer à ×{rate}",
     "hold": "Maintenir",
-    "keys": { "5": "touche {fast5}", "10": "touche {fast10}" },
+    "keys": { "5": "touche {fast5}", "10": "touche {fast10}", "20": "touche {fast20}" },
+    "keep": "Continu",
+    "kept": "Arrêter",
+    "keepKey": "touche {keep10}",
+    "keepButton": "Rester à ×10",
+    "keepHint": "Un clic passe le temps à ×10, un autre l'arrête. Un message pour vous, une erreur, une pause ou le choix d'une phrase l'arrêtent aussi. Un message d'un autre avion ne l'arrête pas.",
     "hint": "Maintenez pour passer le temps à ×{rate}. Si les voix sont actives, le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio."
   },
   "descends": "Vous descendez à {transit} ft MSL avant la zone.",
@@ -272,6 +277,8 @@
       "send": "Envoyer le message",
       "fast5": "Accélérer à ×5",
       "fast10": "Accélérer à ×10",
+      "fast20": "Accélérer à ×20",
+      "keep10": "Rester à ×10, ou arrêter",
       "pause": "Pause, ou reprendre",
       "close": "Fermer le choix du message",
       "undo": "Retirer la dernière étiquette"
@@ -345,6 +352,8 @@
     "step": "— {title}",
     "fast": "Temps accéléré",
     "normal": "Retour à la vitesse normale",
+    "held": "Temps à ×{rate}, bouton maintenu",
+    "kept": "Temps à ×10, enclenché",
     "choice": "Bon choix : {option}",
     "wrongChoice": "Mauvais choix : {option}",
     "missed": "Message refusé : « {text} »",

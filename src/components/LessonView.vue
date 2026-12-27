@@ -4,7 +4,7 @@ import type { Lesson } from '../data/schema'
 import { marksOf, momentAt, places } from '../exercise/history'
 import * as engine from '../journal/lesson'
 import { useJournal } from '../journal/useJournal'
-import { FAST_SPEEDS, TAXI_SPEED, taxiesHome, type FastSpeed, type Transmission } from '../exercise/live'
+import { TAXI_SPEED, taxiesHome, type FastSpeed, type Transmission } from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { hasWeather } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
@@ -210,7 +210,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
             {{ stopped ? ui.lesson.goOn : ui.pause.pause }} <span class="text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
           </button>
           <div role="group" :aria-label="ui.lesson.speed" class="flex rounded-md border border-ink p-0.5">
-            <button v-for="x in [1, ...FAST_SPEEDS] as const" :key="x" type="button" :aria-pressed="speed === x" class="min-h-11 min-w-11 rounded font-bold" :class="speed === x && 'bg-ink text-white'" @click="speed = x">
+            <button v-for="x in [1, 5, 10] as const" :key="x" type="button" :aria-pressed="speed === x" class="min-h-11 min-w-11 rounded font-bold" :class="speed === x && 'bg-ink text-white'" @click="speed = x">
               {{ format(ui.lesson.rate, { rate: x }) }}
             </button>
           </div>

@@ -37,11 +37,11 @@ watch(() => props.folded, (now) => {
 <template>
   <p v-if="lines && brief" class="shrink-0 truncate border-b border-line px-4 py-1.5 font-mono text-sm sm:px-5">{{ inShort }}</p>
   <details v-if="lines" v-show="!brief" class="group shrink-0 border-b border-line" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
-    <summary class="flex min-h-11 cursor-pointer items-center justify-between px-4 text-sm font-bold sm:px-5">
+    <summary class="flex min-h-11 lg:min-h-9 cursor-pointer items-center justify-between px-4 text-sm font-bold sm:px-5">
       {{ ui.weather }}
       <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" class="group-open:rotate-180"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
     </summary>
-    <p class="mx-4 mb-3 rounded bg-ink px-3 py-2 font-mono text-sm text-white sm:mx-5">
+    <p class="mx-4 mb-3 rounded bg-ink px-3 py-2 font-mono text-sm text-white sm:mx-5 lg:leading-tight">
       <span v-for="line in lines" :key="line" class="block">{{ line }}</span>
     </p>
   </details>

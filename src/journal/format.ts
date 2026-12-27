@@ -3,7 +3,7 @@
  * so this is enough to fly it again: see `replay.ts`. No position is kept, and nothing about the pilot or their browser.
  */
 import type { Reply } from '../exercise/slips'
-import type { Message } from '../exercise/live'
+import type { FastSpeed, Message } from '../exercise/live'
 import { loadScenario, type Flight, type Scenario } from '../exercise/scenario'
 import type { Conditions } from '../exercise/conditions'
 
@@ -21,7 +21,7 @@ export interface Place {
 
 /** What moves the flight. Each one is a function of the engine, with what it was given. */
 export type Move =
-  /** `n` steps of 0.1 s. `fast`: the pilot goes faster, up to ×10. `silent`: without the voices. `heard`: somebody talks, step by step. */
+  /** `n` steps of 0.1 s. `fast`: the pilot goes faster, up to ×20. `silent`: without the voices. `heard`: somebody talks, step by step. */
   | { do: 'fly'; n: number; fast?: true; silent?: true; heard?: true }
   | { do: 'heard'; fast?: true }
   | { do: 'cut' }
@@ -43,6 +43,8 @@ export type Move =
 /** What does not move it, but helps to understand. */
 export type Note =
   | { do: 'pause' | 'compose' | 'card' | 'voices'; on: boolean }
+  /** What the buttons ask for: `kept` without holding one. No rate: the usual speed. */
+  | { do: 'speed'; rate?: FastSpeed; kept?: true }
   /** The moment looked at on the time bar, in seconds of flight. Nothing: back to the present. */
   | { do: 'look'; to?: number }
   /** `quiet`: an oversight that only the results tell. `again`: the same one, that the pilot is told after all. */

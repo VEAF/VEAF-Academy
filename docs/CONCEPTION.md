@@ -124,8 +124,15 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Deux niveaux** : choisir une phrase, ou la composer avec des étiquettes à poser dans l'ordre, parmi des pièges.
 - **Pause** (demande de la VEAF) : en exercice, un bouton arrête tout, et le même bouton fait repartir le temps. Au clavier, au départ : `P`. Il n'y a rien en examen blanc. La pause remplace les vitesses ×1, ×0,5 et ×0,25 : le temps normal est ×1.
   - Les avions, les délais du pilote et le message en cours s'arrêtent. À la reprise, ce message recommence à son début.
-  - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. ×5 et ×10 sont inactifs.
-- **Accélérer** : en exercice, deux boutons passent le temps à ×5 et à ×10, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10. Les boutons disent « Maintenir ». Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
+  - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. Les boutons de vitesse sont inactifs.
+- **Accélérer** : en exercice, trois boutons passent le temps à ×5, à ×10 et à ×20, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10, `E` pour ×20. Les boutons disent « Maintenir ». Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
+  - **×10 en continu** (demande de la VEAF du 2026-12-27) : un clic l'enclenche, un autre l'arrête. Au clavier, au départ : `F`. Le bouton enclenché est en magenta et dit « Arrêter ».
+    - Il s'arrête comme les boutons maintenus : un message du pilote ou de la tour, une erreur montrée, la pause, l'ouverture du choix de la phrase, un retour en arrière. Il ne reprend pas tout seul ensuite : c'est au pilote de parler ou de lire.
+    - Après un message d'un autre avion, il continue tout seul.
+    - Sans les voix, un message de la tour l'arrête quand même, car il attend souvent une réponse. Les boutons maintenus, eux, continuent.
+    - Un oubli que seul le bilan montre ne l'arrête pas : l'arrêt le dirait. De même, quand un message devient possible, rien ne s'arrête.
+    - Maintenir ×5 ou ×20 pendant ce temps passe à cette vitesse, puis ×10 reprend au relâchement.
+  - À ×20, le simulateur avance toujours par pas de 0,1 s : aucun message, délai ni événement n'est sauté. Un test compare les événements à ceux d'un vol à ×1.
   - Le pilote peut accélérer pendant un message, quel que soit celui qui parle (demande de la VEAF). Le son s'arrête, et le message compte comme passé en entier. Il reste dans le journal radio, où « Écouter » joue toute la phrase. Il ne reprend pas au retour à ×1.
   - Un message d'un autre avion ne l'arrête pas (demande de la VEAF). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Bip » le coupe. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
   - **Sans les voix** (demande de la VEAF du 2026-12-24), aucun message n'arrête l'accélération, et aucun n'est coupé. Il va dans le journal radio. Il garde sa durée en temps de vol, donc la fréquence reste occupée aussi longtemps dans la simulation. L'ouverture du choix de la phrase, une erreur du pilote et l'erreur d'un autre avion qui attend une réponse arrêtent toujours l'accélération.
@@ -138,13 +145,15 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - Ce bloc reste en vue quand les étiquettes défilent. Sur téléphone, seuls « Envoyer » et « Garder prête » restent collés en bas. Au niveau « choisir une phrase », « Fermer » est sous les phrases, et à côté de la question sur téléphone.
   - La barre du bas ne garde alors que la ligne « Qui parle ».
   - **Une phrase gardée prête s'envoie dans son cadre** (demande de la VEAF du 2026-12-27) : « Envoyer », « Modifier » et « Effacer » sont juste sous la phrase. C'est vrai aussi au niveau « choisir une phrase » et pour une réponse à un autre avion.
-    - Dans la barre du bas, « Parler à la radio » reste à sa place, en bouton secondaire, et rouvre le choix, comme sa touche. ×5 et ×10 ne bougent donc pas.
-    - « Fréquence occupée : attendez. » s'affiche sous les boutons, pour qu'ils ne bougent pas quand quelqu'un commence à parler.
+    - Sur ordinateur, « Parler à la radio » est en haut du panneau, à la place exacte que prend ensuite « Envoyer » (demande de la VEAF du 2026-12-27). « Répondre à un autre avion » est à côté. La barre du bas ne garde que les vitesses.
+    - Une ligne au-dessus de la phrase dit la fréquence, et « Fréquence occupée : attendez. ». Sa place est réservée : les boutons ne bougent pas quand quelqu'un commence à parler.
+    - Un double-clic n'envoie rien : pendant 0,4 s après un changement dans le panneau, le second clic ne compte pas. Les touches ne sont pas concernées.
+    - Au sol, l'explication d'une erreur replie la météo, pour avoir sa place.
     - Sur téléphone, le seul « Envoyer » reste le gros bouton collé en bas, sous le pouce.
   - Tant que la radio est ouverte, la météo tient sur une ligne, et les cases à cocher sont cachées. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px, et une longue liste est plus serrée. Le journal montre au moins ses deux derniers messages courts. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
   - En examen, le journal est caché : un bouton « Écouter », au-dessus des réponses, rejoue le dernier message. En pas à pas, le message auquel il faut répondre est répété à cet endroit.
   - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`), même si les mots n'y sont pas dans le même ordre. Les deux restent acceptées en composition.
-- **Qui parle** : une ligne au-dessus du bouton radio dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
+- **Qui parle** : une ligne au-dessus du bouton « Parler à la radio » dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
 - **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
 - **Le titre ne dit pas quand appeler.** Pour le vent arrière, la base et la finale, il dit « Prochain message : base » dès le début de l'étape, puis « Base » une fois le message passé ou oublié (`next`, dans les textes).
   - Il ne change donc jamais au moment où l'appel devient possible. Un test le vérifie.
@@ -490,8 +499,8 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - le trajet et les noms. Le trajet est en morceaux de 40 points : seul le dernier change en vol ;
   - une petite image par avion, que l'app déplace sans rien redessiner.
   - Les tracés sont coupés au bord de l'écran (`clip.ts`). Avant, zoomés, ils débordaient de dizaines de milliers de pixels.
-  - Entre deux pas du simulateur, l'affichage fait glisser les avions (`useSmooth.ts`), à chaque image. Il les place selon le temps exact du vol, un pas en arrière (0,1 s) : l'allure reste régulière en ×5 et en ×10, où plusieurs pas tombent dans une image.
-  - Les cadrans changent dix fois par seconde au plus, même en ×10.
+  - Entre deux pas du simulateur, l'affichage fait glisser les avions (`useSmooth.ts`), à chaque image. Il les place selon le temps exact du vol, un pas en arrière (0,1 s) : l'allure reste régulière en accéléré, où plusieurs pas tombent dans une image.
+  - Les cadrans changent dix fois par seconde au plus, même en ×20.
   - Un cadran dont la valeur change a un contour jaune et une flèche ▲ ou ▼ (demande de la VEAF du 2026-12-24).
     L'app vole trois secondes d'avance pour le savoir (`trend.ts`) : le signe reste donc juste quand le vol est figé.
     Les seuils sont des choix de l'app : 300 ft/min, un demi-nœud par seconde et un degré par seconde.
@@ -1124,12 +1133,12 @@ Ces choix restent à valider.
 
 - Le pilote a 12 secondes de vol, comme pour répondre à la tour. Le délai part à la fin de la phrase entendue. Pendant que le pilote prépare sa réponse, le temps passe à ×0,5.
 - Une bonne réponse qui arrive un peu après le délai n'est pas une deuxième erreur.
-- À ×5 ou ×10, aucune erreur des autres ne commence : 12 secondes y passent en un instant. S'arrêter sur ces seuls messages donnerait la réponse. Une mauvaise piste ou un oubli passe à un message suivant, dit à ×1. L'avion de passage attend aussi. Un avion en finale qui trouve le pilote sur la piste remet les gaz de lui-même.
-- Tant qu'une erreur attend sa réponse, les boutons ×5 et ×10 ne font rien. Pendant le message lui-même, ils coupent le son, comme pour tous les autres. L'écran ne le montre pas : il dirait que quelqu'un se trompe.
+- En accéléré, aucune erreur des autres ne commence : 12 secondes y passent en un instant. S'arrêter sur ces seuls messages donnerait la réponse. Une mauvaise piste ou un oubli passe à un message suivant, dit à ×1. L'avion de passage attend aussi. Un avion en finale qui trouve le pilote sur la piste remet les gaz de lui-même.
+- Tant qu'une erreur attend sa réponse, les boutons de vitesse ne font rien. Pendant le message lui-même, ils coupent le son, comme pour tous les autres. L'écran ne le montre pas : il dirait que quelqu'un se trompe.
 
 **La réponse.**
 
-- Le bouton « Répondre à un autre avion » est toujours affiché sous « Parler à la radio ». Il ouvre directement les réponses, comme la touche `T`. Une fois la fenêtre ouverte, deux onglets passent de l'annonce à la réponse. Une seule liste dépasserait neuf choix.
+- Le bouton « Répondre à un autre avion » est toujours affiché à côté de « Parler à la radio », ou dessous sur téléphone. Il ouvre directement les réponses, comme la touche `T`. Une fois la fenêtre ouverte, deux onglets passent de l'annonce à la réponse. Une seule liste dépasserait neuf choix.
 - Tant que le pilote ne connaît pas la piste, le bouton est grisé et dit pourquoi. Il l'est aussi quand le pilote a supprimé les erreurs.
 - La liste nomme le dernier avion entendu, qu'il ait tort ou raison. Rien d'autre n'y change pendant le vol. Ni elle ni le bouton ne disent donc que quelqu'un se trompe.
 - « Négatif » est accepté partout, tant que le reste est juste et dans l'ordre. S'il vient après l'indicatif du pilote, la réponse passe, avec un conseil : le dire en premier arrête l'autre dès le premier mot.

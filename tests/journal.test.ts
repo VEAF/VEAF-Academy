@@ -452,6 +452,21 @@ describe('in words', () => {
     expect(told.about.join()).not.toContain(others)
     expect(tell(saved(recorder), true).about.join()).toContain(others)
   })
+  it('flies a flight at ×20 again, and tells the speeds that the pilot asked for', () => {
+    let session = live.startLive(s)
+    const recorder = recorderOf('live', s, session)
+    recorder.note({ do: 'speed', rate: 20 })
+    // The longest frame of the interface.
+    for (let i = 0; i < 20; i++) live.flyFor(s, session, 0.25 * 20, (now) => (session = now), true, true)
+    recorder.note({ do: 'speed', rate: 10, kept: true })
+    for (let i = 0; i < 20; i++) live.flyFor(s, session, 0.25 * 10, (now) => (session = now), true, true)
+    recorder.note({ do: 'speed' })
+    live.flyFor(s, session, 1, (now) => (session = now), false, true)
+    expect(session.log.length + session.faults.length).toBeGreaterThan(0)
+    expectSame(recorder, session)
+    const lines = tell(saved(recorder), true).lines.map((x) => x.text)
+    expect(lines.filter((x) => /×|vitesse|accéléré/.test(x))).toEqual(['Temps à ×20, bouton maintenu', 'Temps à ×10, enclenché', 'Retour à la vitesse normale'])
+  })
   it('still tells what the pilot did, when the flight cannot be flown again', () => {
     const recorder = recorderOf('live', s, live.startLive(s))
     recorder.note({ do: 'card', on: true })

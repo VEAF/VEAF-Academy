@@ -31,7 +31,8 @@ Il s'entraîne sur trois terrains de la carte Caucase :
 - **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Le tour de piste viendra ensuite.
 - **Kutaisi, approche ILS** : le plafond est bas, et un contrôleur guide le pilote jusqu'à l'axe de la piste 07. L'exercice porte sur la procédure et la radio, pas sur le pilotage.
 
-Les réglages restent dans le navigateur.
+Sous chaque leçon, le menu dit où vous en êtes.
+Les réglages et cette progression restent dans le navigateur.
 Un compte facultatif les garde d'un appareil à l'autre.
 
 ## Lancer l'app en local

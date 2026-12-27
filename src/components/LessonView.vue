@@ -37,7 +37,7 @@ const props = defineProps<{
   /** The app asks the pilot something, over the lesson: it waits. */
   asking?: boolean
 }>()
-const emit = defineEmits<{ again: []; yours: [] }>()
+const emit = defineEmits<{ again: []; yours: []; seen: [] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const { lesson, scenario: s } = props
 const circuit = circuitCorners(s)
@@ -65,6 +65,7 @@ const paused = ref(false)
 useJournal(s, session, { mode: 'lesson', lesson: lesson.id }, { pause: () => paused.value })
 const speed = ref<1 | FastSpeed>(1)
 const flying = computed(() => session.value.phase === 'flying')
+watch(flying, (now) => now || emit('seen'))
 const moves = computed(() => flying.value && !session.value.explaining && !paused.value && !props.asking)
 let frame = 0
 let last = 0

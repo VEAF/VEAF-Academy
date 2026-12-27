@@ -54,8 +54,8 @@
       {
         "ask": "Faut-il un compte ?",
         "answer": [
-          "Non. Tout marche sans compte, et vos réglages restent dans ce navigateur.",
-          "Un compte sert seulement à retrouver vos réglages sur un autre appareil."
+          "Non. Tout marche sans compte : vos réglages et votre progression restent dans ce navigateur.",
+          "Un compte sert seulement à les retrouver sur un autre appareil."
         ]
       },
       {
@@ -456,18 +456,43 @@
     "broken": "À partir d'ici, l'app n'arrive plus à refaire le vol : il reste seulement ce que le pilote a fait.",
     "full": "Journal trop long : la suite manque."
   },
+  "progress": {
+    "hint": "Sous chaque leçon, vous voyez où vous en êtes. « Réussie » ou « À retravailler » viennent de son exercice.",
+    "states": {
+      "none": "Pas commencée",
+      "started": "Commencée",
+      "seen": "Vue",
+      "retry": "À retravailler",
+      "passed": "Réussie, sans erreur"
+    },
+    "retryOne": "À retravailler : 1 erreur",
+    "retry": "À retravailler : {n} erreurs",
+    "onceRight": "(déjà réussie sans erreur)",
+    "review": "À revoir :",
+    "reviewCard": "Revoir la fiche « {title} » de la leçon « {lesson} »",
+    "reset": "Repartir de zéro",
+    "resetAsk": "Effacer votre progression dans toutes les leçons ?",
+    "resetAskAccount": "Effacer votre progression dans toutes les leçons ? Elle sera aussi effacée de votre compte.",
+    "resetYes": "Tout effacer",
+    "unsent": "Votre compte n'a pas encore reçu vos derniers résultats. L'app réessaiera.",
+    "offerOne": "Ce navigateur garde une progression faite sans compte, sur une leçon. L'ajouter au compte « {name} » ?",
+    "offer": "Ce navigateur garde une progression faite sans compte, sur {n} leçons. L'ajouter au compte « {name} » ?",
+    "offerHint": "Si quelqu'un d'autre a volé sur cet ordinateur, ne l'ajoutez pas.",
+    "take": "L'ajouter",
+    "leave": "Non"
+  },
   "account": {
     "button": "Compte",
     "title": "Mon compte",
     "back": "Retour à l'accueil",
-    "optional": "Le compte est facultatif : tous les exercices marchent sans lui. Il garde vos réglages d'un appareil à l'autre.",
+    "optional": "Le compte est facultatif : tous les exercices marchent sans lui. Il garde vos réglages et votre progression dans les leçons d'un appareil à l'autre.",
     "unavailable": "Les comptes ne répondent pas pour l'instant. Vous pouvez voler sans compte, et réessayer plus tard.",
     "logIn": "Se connecter",
     "signUp": "Créer un compte",
     "or": "ou",
     "withDiscord": "Continuer avec Discord",
     "discordHint": "Les membres et les cadets de la VEAF ont toujours une place avec Discord.",
-    "full": "Toutes les places sont prises pour l'instant. Vous pouvez voler sans compte : vos réglages restent dans ce navigateur.",
+    "full": "Toutes les places sont prises pour l'instant. Vous pouvez voler sans compte : vos réglages et votre progression restent dans ce navigateur.",
     "invited": "Votre lien vous donne une place. Choisissez un pseudo et un mot de passe.",
     "name": "Pseudo",
     "nameHint": "De 3 à 32 caractères : lettres, chiffres, espaces, points et tirets.",
@@ -478,21 +503,22 @@
     "changePassword": "Changer le mot de passe",
     "sending": "Un instant…",
     "hello": "Vous volez sous le pseudo {name}.",
-    "kept": "Vos réglages sont enregistrés dans votre compte, dès que vous les changez.",
+    "kept": "Vos réglages et votre progression dans les leçons sont enregistrés dans votre compte.",
     "logOut": "Se déconnecter",
     "admin": "Administration",
     "delete": "Supprimer mon compte",
-    "deleteAsk": "Le compte sera effacé pour de bon, avec sa copie de vos réglages. Ceux de ce navigateur restent.",
+    "deleteAsk": "Le compte sera effacé pour de bon, avec sa copie de vos réglages et votre progression. Les réglages de ce navigateur restent.",
     "deleteYes": "Supprimer pour de bon",
     "cancel": "Annuler",
     "deleted": "Votre compte est supprimé.",
     "privacy": "Ce qui est gardé",
     "privacyLines": [
       "Votre pseudo, vos réglages, et la façon dont vous avez créé le compte.",
+      "Votre progression dans les leçons : commencée, vue, et pour l'exercice le meilleur et le dernier résultat (la date, le nombre d'erreurs, les fiches à revoir). Sans compte, elle reste dans ce navigateur. « Repartir de zéro » l'efface.",
       "Votre mot de passe, sous une forme qui ne permet pas de le relire. Avec Discord : votre identifiant Discord, et pas de mot de passe.",
       "La date de création du compte et celle de la dernière connexion.",
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
-      "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde aucun historique de vos vols.",
+      "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement ces résultats.",
       "Avec ou sans compte, ce navigateur garde le déroulement de vos 10 derniers vols. Il ne part que si vous le joignez à un signalement. Vous pouvez l'effacer dans les réglages.",
       "Avec « Suggérer / signaler », votre message part dans un salon Discord de la VEAF, avec les informations montrées avant l'envoi, et le déroulement de votre vol si vous le joignez. L'app n'en garde pas de copie.",
       "Votre adresse IP sert à limiter les essais de mot de passe et le nombre de messages envoyés. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",

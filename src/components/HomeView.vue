@@ -9,7 +9,7 @@ import type { Choices } from './useChoices'
 
 /** The home page. The slot is above the choices. */
 const props = defineProps<{ choices: Choices }>()
-const emit = defineEmits<{ start: []; cards: [id: string] }>()
+const emit = defineEmits<{ start: []; cards: [id: string, at?: number] }>()
 const { pilot, mode, goal, level, slips, lessonId, from, field, direction, traffic, points, wingmen, takeoff, scenario, hasWingmen, hasSeat, summaries } = props.choices
 </script>
 
@@ -22,7 +22,7 @@ const { pilot, mode, goal, level, slips, lessonId, from, field, direction, traff
         <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
         <AircraftChoice :exercise="scenario.exercise" :pilot="pilot" />
       </div>
-      <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" :aircraft="pilot.aircraft" class="md:row-span-3 xl:col-span-2 xl:row-span-2" @cards="emit('cards', $event)" />
+      <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" :aircraft="pilot.aircraft" class="md:row-span-3 xl:col-span-2 xl:row-span-2" @cards="(id, at) => emit('cards', id, at)" />
       <template v-else>
         <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" :follows="Boolean(scenario.leads)" />
         <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">

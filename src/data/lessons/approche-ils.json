@@ -15,7 +15,7 @@
     }
   },
   "announces": {},
-  "reviews": {},
+  "reviews": { "approche-ils": { "through": ["arrival"], "cards": {} } },
   "pauses": [
     {
       "title": "Appeler tôt",

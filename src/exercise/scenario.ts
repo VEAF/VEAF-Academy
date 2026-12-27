@@ -945,7 +945,7 @@ export function startState(s: Scenario): FlightState {
 export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>
   line.elements.flatMap((e) => {
     if ('text' in e) return [e.text]
-    return intent === null && e.optional ? [] : [(e.choices.find((x) => x.intent === intent) ?? e.choices[0]!).text]
+    return (intent === null && e.optional) || (e.without && intent === e.without) ? [] : [(e.choices.find((x) => x.intent === intent) ?? e.choices[0]!).text]
   })
 
 /** The exact words of a pilot message. */

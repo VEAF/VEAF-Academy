@@ -9,7 +9,7 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, withoutLander, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { inFull, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
@@ -1083,7 +1083,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const turns = parts.filter((x) => offered.includes(x))
   const turn = turns[0]
   const announced = choicesOf(line).filter((x) => has(x.text))
-  const intent = announced[0]?.intent ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
+  const intent = announced[0]?.intent ?? withoutChoice(line) ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
   const left = line.elements.flatMap((x) => ('text' in x && x.spare && !has(x.text) ? [s.interpolate(x.text)] : []))
   const usual = [...wordsOf(line, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns]
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
@@ -1093,7 +1093,7 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   if (turns.length > 1 && s.texts.turn) whys.push(s.texts.turn.twice)
   // Said in its place: the reason is enough.
   const replaced = line.traps.filter((x) => has(x.text)).map((x) => x.instead)
-  const lacking = line.elements.filter((x) => !replaced.includes(x.role) && ('text' in x ? !x.spare && !has(x.text) : !announced.length && !x.optional))
+  const lacking = line.elements.filter((x) => !replaced.includes(x.role) && ('text' in x ? !x.spare && !has(x.text) : !announced.length && !x.optional && !x.without))
   whys.push(...lacking.flatMap((x) => ('needed' in x && x.needed ? [s.interpolate(x.needed)] : [])))
   const missing = lacking.map((x) => x.role)
   // A message that may be left out is not the one to complete.

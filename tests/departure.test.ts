@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ExerciseTexts, PilotLine } from '../src/data/schema'
 import { MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
 import { compose, labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
+import { flyOn } from '../src/exercise/reference'
 import { cardNow, cardOfStep } from '../src/exercise/lesson'
-import { callsignOf, everyFlight, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { callsignOf, everyFlight, inCircuit, loadScenario, newFlight, runwayDirections, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
 import { blocker, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
@@ -372,5 +373,26 @@ describe('what a leader says for the flight', () => {
   it('stays « je » for a pilot alone, and for the other aircraft', () => {
     for (const s of flights.filter((x) => !x.wingmen)) expect(words(s, s.texts).filter((x) => /\bon (roule|décolle|rappelle|quitte|remet|reste|s'aligne)\b/i.test(x))).toEqual([])
     expect(JSON.stringify(flight('07').rawTexts)).toContain('je remets les gaz')
+  })
+})
+
+describe('the request to taxi without a way out, at Kutaisi', () => {
+  const flight = (wingmen: 0 | 1 | 3) => loadScenario('tour-de-piste', undefined, { start: 'parking', weatherKnown: true, others: [], wingmen, gate: 'ZINDE' })
+  it.each([0, 1, 3] as const)('%i wingmen: it is right, and the tower gives the point of the flight', (wingmen) => {
+    const s = flight(wingmen)
+    const step = s.texts.steps[wingmen ? 'lead-contact' : 'contact']!
+    const line = step.radio!.find((x): x is PilotLine => x.who === 'pilot' && x.elements.some((e) => 'without' in e && e.without))!
+    const parts = wordsOf(line, 'any').slice(1).map(s.interpolate)
+    const said = compose(s, line, parts)
+    expect([said.problems, said.advice, said.intent], said.text).toEqual([undefined, undefined, 'any'])
+    const x = flyOn(s, steps.startSession(s), undefined, 'any')
+    expect(x.log.map((l) => l.text)).toContain(`Archer, après décollage, sortie par ZINDE, ${s.interpolate('{transit}')} pieds maximum.`)
+    expect(x.log.some((l) => l.text.includes('demande roulage') && l.text.includes('sortie'))).toBe(false)
+    expect(x.log.at(-1)!.text).toMatch(/au revoir/)
+  })
+  it('for a circuit, the pilot still has to say it', () => {
+    const s = flight(0)
+    const flown = flyOn(s, steps.startSession(s), undefined, 'circuit')
+    expect(flown.log.map((x) => x.text).join()).not.toContain('sortie par')
   })
 })

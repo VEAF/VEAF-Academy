@@ -76,6 +76,7 @@
       "gist": "Vous dites combien vous êtes, et par où vous sortez.",
       "doing": "Vous donnez le nombre d'avions et leur type, puis « pour une sortie par {gateThe} ». Vous finissez par « demande roulage ».",
       "why": "La tour garde la place qu'il faut à quatre avions, sur le taxiway et sur la piste.",
+      "note": "Sans préférence, ne dites pas de sortie : la tour choisit.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrases validées par la VEAF."
       }

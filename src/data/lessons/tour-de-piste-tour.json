@@ -47,6 +47,7 @@
       "gist": "Vous dites où vous êtes, et ce que vous voulez faire.",
       "doing": "Vous donnez votre avion, votre position et votre intention. Puis vous demandez le roulage.",
       "why": "La tour prépare la suite avec ces informations. Elle vous donne en retour la piste en service, le vent et le QNH.",
+      "note": "Dites bien « pour un tour de piste » : sans cela, la tour croit à un départ et vous donne une sortie.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44, 45 et 148."
       }

@@ -201,9 +201,13 @@ const isRare = (line: PilotLine) => line.elements.some((x) => 'choices' in x && 
 export function usualIntent(line: PilotLine, intent?: string | null): string | null | undefined {
   if (intent === null) return null
   const choices = choicesOf(line)
+  if (intent && intent === withoutChoice(line)) return intent
   const known = choices.find((x) => x.intent === intent)
   return known || !isRare(line) ? (known ?? choices[0])?.intent : null
 }
+
+/** What a message announces when it leaves its choices out. */
+export const withoutChoice = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x && x.without) || [])[0]
 
 export const choicesOf = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
 
@@ -212,7 +216,7 @@ export const intentsOf = (line: PilotLine): (string | null)[] =>
   line.elements.flatMap((x) => {
     if (!('choices' in x)) return []
     const intents = x.choices.map((c) => c.intent)
-    return x.optional === 'rare' ? [null, ...intents] : x.optional ? [...intents, null] : intents
+    return x.optional === 'rare' ? [null, ...intents] : x.optional ? [...intents, null] : x.without ? [...intents, x.without] : intents
   })
 
 const known = new WeakMap<Scenario, Map<string, Route>>()

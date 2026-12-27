@@ -1,5 +1,5 @@
 import { backToDecision, chooseAction, currentLine, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
-import { choicesOf, stepAt } from './route'
+import { intentsOf, stepAt } from './route'
 import { inCircuit, type Scenario } from './scenario'
 import { fromAxis, type Point } from '../sim/geo'
 
@@ -17,7 +17,7 @@ export function flyOn(s: Scenario, session: Session, visit?: (session: Session) 
     } else if (session.phase === 'correction') now(backToDecision(session))
     else if (session.phase === 'radio') {
       const line = currentLine(s, session)
-      const intent = line?.who === 'pilot' ? choicesOf(line).find((x) => x.intent === says)?.intent : undefined
+      const intent = line?.who === 'pilot' ? intentsOf(line).find((x) => x && x === says) : undefined
       now(messagePassed(s, session, intent))
     }
     else if (session.phase === 'radioDone') now(leaveRadio(s, session))

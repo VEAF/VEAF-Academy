@@ -687,7 +687,10 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 - **Une arrivée dit une seule fois d'où elle vient** (demande de la VEAF) : la position donne déjà la direction, donc la demande finit par « pour un atterrissage » ou « pour un break ».
   - Ajouter le point ou la direction, « par OQIZO » ou « par le nord », reste juste : une précision vraie n'est jamais une faute.
   - Le point où rappeler ne dépend pas du point ou de la direction que dit le pilote : la tour donne celui du vol. Il dépend de l'intention, atterrissage ou break.
-  - Au départ, rien ne change : « pour une sortie par OQIZO » dit où l'on veut aller.
+  - Au départ, « pour une sortie par OQIZO » dit où l'on veut aller. C'est facultatif (règle de la VEAF ; le manuel de la DGAC, p. 45, donne la destination dans la même demande).
+  - Sans sortie dans la demande, la tour comprend un départ. Elle donne le point du vol au point d'attente, comme aux autres.
+  - Pour un tour de piste, l'intention reste nécessaire. L'app ne peut pas deviner qu'elle manque : le message lance alors un départ. La consigne et la fiche le disent.
+  - Dans les données, c'est `without` : ce qu'annonce un message sans ses choix.
 - **Tout se confirme** : chaque instruction attend la réponse du pilote, avec son indicatif. « Je rappelle OQIZO, Archer » et « Archer, je rappelle OQIZO » passent toutes les deux.
 - **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Un second silence ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
 - **Quitter la fréquence est une demande** : le pilote attend l'accord de la tour.

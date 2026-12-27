@@ -52,7 +52,8 @@
               "choices": [
                 { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage" },
                 { "intent": "taxi:point", "text": "un {type} au parking, pour une sortie par {gateThe}, demande roulage" },
-                { "intent": "taxi:by", "text": "un {type} au parking, pour une sortie par {gateBy}, demande roulage" }
+                { "intent": "taxi:by", "text": "un {type} au parking, pour une sortie par {gateBy}, demande roulage" },
+                { "intent": "taxi:any", "text": "un {type} au parking, demande roulage" }
               ],
               "whyOne": "Faites une seule demande.",
               "optional": "rare"
@@ -79,7 +80,7 @@
         {
           "who": "pilot",
           "unless": "taxi",
-          "cue": "La tour vous écoute. Dites-lui votre avion, où vous êtes et ce que vous voulez faire : un tour de piste, ou une sortie de zone. Demandez à rouler.",
+          "cue": "La tour vous écoute. Dites-lui votre avion et où vous êtes, puis demandez à rouler. Pour un tour de piste, dites-le : sinon, la tour croit à un départ et vous donne une sortie.",
           "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
@@ -93,20 +94,20 @@
                 { "intent": "point", "text": "pour une sortie par {gateThe}" },
                 { "intent": "by", "text": "pour une sortie par {gateBy}" }
               ],
-              "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle."
+              "without": "any", "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle."
             },
             { "role": "Demande", "block": "intentions", "text": "demande roulage" }
           ],
           "wrong": [
             { "text": "{callsign}, demande décollage.", "why": "Vous êtes au parking. Demandez d'abord à rouler, et dites où vous êtes. Le mot « décollage » est réservé à l'autorisation de la tour." },
-            { "text": "{station}, demande roulage.", "why": "Il manque votre indicatif, votre avion, votre position et ce que vous voulez faire." },
+            { "text": "{station}, demande roulage.", "why": "Il manque votre indicatif, votre avion et votre position." },
             { "text": "{callsign}, un {type} au parking, je roule vers la piste.", "why": "La tour ne vous a pas encore autorisé à rouler. Demandez-le : « demande roulage »." }
           ],
           "traps": [
             { "text": "demande décollage", "why": "Vous êtes au parking : demandez d'abord à rouler. Le mot « décollage » est réservé à l'autorisation de la tour." },
             { "text": "je roule vers la piste", "why": "La tour ne vous a pas encore autorisé à rouler." }
           ],
-          "ref": { "source": "dgac", "where": "p. 45, « F B G B X, T B 10, parking club, demande consignes de roulage pour vol à destination de Guéret », et p. 44, « Demande roulage »", "match": "adapted", "note": "Le nom de la station n'est plus dans ce deuxième message du manuel : il est facultatif ici. « Pour un tour de piste » n'a pas de modèle exact dans le manuel. « Pour une sortie par OQIZO » non plus : phrase validée par la VEAF. La position dit déjà d'où l'on arrive : « pour un atterrissage » ou « pour un break » suffit, demande de la VEAF. Ajouter le point ou la direction reste juste." }
+          "ref": { "source": "dgac", "where": "p. 45, « F B G B X, T B 10, parking club, demande consignes de roulage pour vol à destination de Guéret », et p. 44, « Demande roulage »", "match": "adapted", "note": "Le manuel donne la destination dans cette demande : l'omettre pour un départ est une règle de la VEAF, car la tour donne le point de sortie. Le nom de la station n'est plus dans ce deuxième message du manuel : il est facultatif ici. « Pour un tour de piste » n'a pas de modèle exact dans le manuel. « Pour une sortie par OQIZO » non plus : phrase validée par la VEAF. La position dit déjà d'où l'on arrive : « pour un atterrissage » ou « pour un break » suffit, demande de la VEAF. Ajouter le point ou la direction reste juste." }
         },
         {
           "who": "tower",
@@ -899,25 +900,25 @@
         { "who": "tower", "text": "{callsign}, {station}, bonjour.", "ref": { "source": "dgac", "where": "p. 45, « F B X, Chavenay tour, bonjour »", "match": "exact" } },
         {
           "who": "pilot",
-          "cue": "La tour vous écoute. Dites-lui combien vous êtes, vos avions, où vous êtes et par où vous voulez sortir. Demandez à rouler.",
+          "cue": "La tour vous écoute. Dites-lui combien vous êtes, vos avions et où vous êtes. Demandez à rouler, avec la sortie de votre choix si vous en avez un.",
           "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avion et position", "block": "situation", "text": "{planes} au parking" },
-            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point", "text": "pour une sortie par {gateThe}" }, { "intent": "by", "text": "pour une sortie par {gateBy}" }], "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle." },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point", "text": "pour une sortie par {gateThe}" }, { "intent": "by", "text": "pour une sortie par {gateBy}" }], "without": "any", "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle." },
             { "role": "Demande", "block": "intentions", "text": "demande roulage" }
           ],
           "wrong": [
             { "text": "{callsign}, demande décollage.", "why": "Vous êtes au parking. Demandez d'abord à rouler, et dites où vous êtes. Le mot « décollage » est réservé à l'autorisation de la tour." },
-            { "text": "{station}, demande roulage.", "why": "Il manque votre indicatif, votre avion, votre position et ce que vous voulez faire." },
+            { "text": "{station}, demande roulage.", "why": "Il manque votre indicatif, votre avion et votre position." },
             { "text": "{callsign}, on roule vers la piste.", "why": "La tour ne vous a pas encore autorisé à rouler. Demandez-le : « demande roulage »." }
           ],
           "traps": [
             { "text": "demande décollage", "why": "Vous êtes au parking : demandez d'abord à rouler. Le mot « décollage » est réservé à l'autorisation de la tour." },
             { "text": "je roule vers la piste", "why": "La tour ne vous a pas encore autorisé à rouler." }
           ],
-          "ref": { "source": "dgac", "where": "p. 45, « F B G B X, T B 10, parking club, demande consignes de roulage pour vol à destination de Guéret », et p. 44, « Demande roulage »", "match": "adapted", "note": "« Quatre A-10 au parking » et « pour une sortie par OQIZO » : phrases validées par la VEAF. Le nom de la station est facultatif ici. La position dit déjà d'où l'on arrive : « pour un atterrissage » ou « pour un break » suffit, demande de la VEAF. Ajouter le point ou la direction reste juste." }
+          "ref": { "source": "dgac", "where": "p. 45, « F B G B X, T B 10, parking club, demande consignes de roulage pour vol à destination de Guéret », et p. 44, « Demande roulage »", "match": "adapted", "note": "« Quatre A-10 au parking » et « pour une sortie par OQIZO » : phrases validées par la VEAF. Le manuel donne la destination dans cette demande : l'omettre est une règle de la VEAF, car la tour donne le point de sortie. Le nom de la station est facultatif ici. La position dit déjà d'où l'on arrive : « pour un atterrissage » ou « pour un break » suffit, demande de la VEAF. Ajouter le point ou la direction reste juste." }
         },
         { "who": "tower", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, roulez point d'attente piste {runway}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 44, « Roulez point d'attente piste 27 » ; p. 45, « rappelez prêt »", "match": "adapted", "note": "La page 148 parle d'un avion qui entre dans le circuit, sans ATIS. Le même ordre est repris au départ." } },
         {

@@ -690,6 +690,8 @@ const elementSchema = z.union([
     whyOne: text,
     /** The message is also right without it: it then announces nothing new. `rare`: who talks for the pilot leaves it out. */
     optional: z.union([z.literal(true), z.literal('rare')]).optional(),
+    /** The message is also right without any of them: it then announces this. */
+    without: text.optional(),
   }),
 ])
 

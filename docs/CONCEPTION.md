@@ -273,13 +273,13 @@ C'est l'exercice par défaut.
 **Les annonces.**
 Les moments viennent de l'arrêté du 12 juillet 2019, § 8.2, cité par l'info sécurité DGAC 2022/02.
 La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VEAF.
-« Airborne » est obligatoire après chaque envol, toucher compris. « Je reste dans le circuit » est facultatif : après « airborne » seul, l'avion reste dans le circuit, et le message suivant dit la suite.
+« Airborne » est obligatoire après chaque envol, toucher compris. « Je reste dans le circuit » est facultatif : après « airborne » seul, l'avion reste dans le circuit, et le message suivant dit la suite. Si le pilote a annoncé une sortie au roulage, l'avion sort.
 
 | Moment | Annonce, après le terrain et l'indicatif | Phrase |
 |---|---|---|
 | Parking | « un A-10 au parking, bonjour » | VEAF |
-| Avant de rouler | « je roule pour la 07 » | VEAF |
-| Point d'attente | « point d'attente 07, je m'aligne » | à valider |
+| Avant de rouler | « je roule pour la 07 », et s'il le veut « pour un tour de piste » ou « pour une sortie par l'est, 2 000 pieds » | VEAF, l'intention est à valider |
+| Point d'attente | « point d'attente 07, je m'aligne », ou « je m'aligne et j'attends » derrière un avion | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
 | Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence, au revoir » | VEAF |
@@ -525,6 +525,15 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Il faut redire l'intention là où elle est obligatoire, par exemple au dernier virage. Changer d'avis entre-temps n'est pas une faute.
   - Restent faux : un fait faux, une position où l'avion n'est pas encore, et une demande qui change l'échange, comme « je quitte la fréquence » avant l'accord de la tour.
   - Dans les données, c'est `extra` avec `block`. `one` dit pourquoi deux de ces étiquettes ne vont pas ensemble : toucher et complet.
+- **Dire au roulage ce qu'on fera** (proposition d'un contrôleur, sans document publié), sans tour : « je roule pour la 07, pour une sortie par l'est, 2 000 pieds », ou « pour un tour de piste ».
+  - L'intention et l'altitude sont facultatives. La phrase courte reste juste, sans remarque. L'app dit la phrase longue.
+  - Le pilote peut changer d'avis en vol : ce qu'il dit avec « airborne », ou avant le premier virage, remplace ce qu'il a dit au roulage. S'il n'ajoute rien, l'avion fait ce qui était annoncé.
+  - La direction vient de l'axe de la piste : l'est en 07, l'ouest en 25. Par les points de report, c'est celle du premier point de sortie de cette piste. La direction opposée est dans la liste, et c'est une erreur expliquée.
+  - L'altitude est le maximum de la carte VAC. Le plafond de la zone est dans la liste, et c'est une erreur expliquée.
+  - Une patrouille qui part du parking quitte toujours la zone : on ne lui propose pas le tour de piste.
+  - Le premier message, au parking, reste court. Les autres avions gardent la phrase courte au roulage.
+  - On ne dit ni la mission, ni la lettre du point d'attente : aucune carte de référence ne la donne pour DCS.
+  - Dans les données, `early` marque une intention dite tôt, et `then` ce qui suit un choix et peut être omis. Les directions sont dans `compass.ts`.
 - **Une formule de politesse se place où on veut** (décision de la VEAF du 2026-12-25), et on peut ne pas la dire.
   - « Kobuleti, bonjour, Archer… », « Kobuleti, Archer, bonjour, quatre A-10 au parking », ou à la fin : tout est juste. Elle ne vient seulement pas en premier : on dit d'abord qui on appelle.
   - Dans les données, `anywhere` marque l'étiquette. C'est vrai pour une partie du message (`elements`) comme pour une étiquette que l'app ne dit pas d'elle-même (`extra`), par exemple au premier appel d'une arrivée.
@@ -577,6 +586,10 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **S'aligner** (demande de la VEAF du 2026-12-26) : la piste est à l'autre avion de son virage en base jusqu'à ce qu'il soit passé devant le pilote.
   - Il est passé quand il est à 70 m après le seuil, 50 m au-delà du point d'attente (`hasPassed`). Inutile d'attendre son « airborne ».
   - Si un autre avion est en base ou en finale derrière lui, le pilote attend encore.
+  - La piste n'a pas besoin d'être libre pour s'aligner. Les textes du point d'attente le disent : on regarde la base et la finale.
+  - « Point d'attente 07, je m'aligne et j'attends » est juste aussi (proposition d'un contrôleur, sans document publié). La règle est la même que pour « je m'aligne ».
+  - Ces mots servent quand un avion est encore sur la piste, ou va la toucher (`runwayTaken`). Si la piste est libre, le pilote a une remarque, pas une faute.
+  - Avec « je maintiens point d'attente », c'est une erreur expliquée : on attend au point d'attente, ou sur la piste.
 - **Décoller** attend que la piste soit libre : l'avion devant a quitté le sol, ou il a dégagé (`keepsOnGround`). « Aligné 25, je décolle » dit trop tôt est une erreur, avec la raison.
   - Il n'y a pas d'autre écart à garder. Ce choix est à valider.
   - Mesure avec les 25 couples d'avions, seul et à quatre, sur les deux pistes : une fois en l'air, le pilote reste à 3,4 km au moins de l'avion qui redécolle.
@@ -1471,7 +1484,7 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 | Au parking, d'abord | patrouille | le leader : « Flight, on s'annonce. » |
 | À tour de rôle | commune | « Archer 2. », « Archer 3. », « Archer 4. » |
 | Au parking | commune | « Kobuleti, Archer, quatre A-10 au parking, bonjour. » |
-| Avant le roulage | commune | « Archer, on roule pour la 07. » |
+| Avant le roulage | commune | « Archer, on roule pour la 07, pour une sortie par l'est, 2 000 pieds. » La sortie et l'altitude sont facultatives. |
 | Au point d'attente | commune | « Archer, point d'attente 07, on s'aligne. » |
 | Le dernier est à sa place | patrouille | « 4, aligné. » |
 | Juste après | patrouille | le leader : « Run up. » |

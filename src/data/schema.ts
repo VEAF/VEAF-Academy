@@ -666,7 +666,7 @@ export const blocks = ['station', 'self', 'situation', 'intentions'] as const
 export type Block = (typeof blocks)[number]
 
 /** `unseen`: what the app itself says while the pilot is too far from the aircraft that lands first, see `seenNm`. */
-const orSchema = z.strictObject({ text, twice: text, why: text.optional(), unseen: z.literal(true).optional() })
+const orSchema = z.strictObject({ text, twice: text, why: text.optional(), unseen: z.literal(true).optional(), /** Right, but useless while the runway is free: what to tell the pilot then. */ whenFree: text.optional(), ref: refSchema.optional() })
 
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
@@ -691,6 +691,8 @@ const elementSchema = z.union([
       alone: z.literal(true).optional(),
       /** Why this choice is wrong when one of these is missing. */
       needs: z.partialRecord(z.enum(needs), text).optional(),
+      /** What the app says after this choice. The message is right without it. `alone`: why it is wrong without this choice. */
+      then: z.strictObject({ text, alone: text }).optional(),
     })).min(1),
     /** What is wrong when a message has two of them. */
     whyOne: text,
@@ -698,6 +700,10 @@ const elementSchema = z.union([
     optional: z.union([z.literal(true), z.literal('rare')]).optional(),
     /** The message is also right without any of them: it then announces this. */
     without: text.optional(),
+    /** Said long before it is time to do it. The pilot may still announce something else later, where it is usual. */
+    early: z.literal(true).optional(),
+    /** Where these words come from, when it is not where the rest of the message does. */
+    ref: refSchema.optional(),
   }),
 ])
 

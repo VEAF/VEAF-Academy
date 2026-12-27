@@ -7,7 +7,7 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isEarly, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
@@ -363,7 +363,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
   return waitForPilot(s, {
     ...session,
     lineIndex: session.lineIndex + 1,
-    ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!))),
+    ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!), isEarly(line))),
     log: [...session.log, { who: 'pilot', text, t: session.flight.t, ...(line.flight && { flight: line.flight }) }],
   })
 }

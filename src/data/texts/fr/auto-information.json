@@ -45,7 +45,8 @@
       "je quitte": "on quitte",
       "je coupe": "on coupe",
       "j'ai visuel": "on a visuel",
-      "je maintiens": "on maintient"
+      "je maintiens": "on maintient",
+      "j'attends": "on attend"
     },
     "names": {
       "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
@@ -226,24 +227,43 @@
       "radio": [
         {
           "who": "pilot",
-          "cue": "Annoncez votre roulage, avec la piste.",
+          "cue": "Annoncez votre roulage, avec la piste. Vous pouvez aussi dire ce que vous ferez après le décollage.",
           "when": "Ce message se passe au parking, juste avant de rouler.",
-          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Intention et piste", "block": "intentions", "text": "je roule pour la {runway}" }],
+          "elements": [
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Roulage et piste", "block": "intentions", "text": "je roule pour la {runway}" },
+            {
+              "role": "Intention",
+              "block": "intentions",
+              "choices": [
+                { "intent": "stay", "text": "pour un tour de piste", "alone": true },
+                { "intent": "leave", "text": "pour une sortie {outBy}", "then": { "text": "{transit} ft", "alone": "C'est l'altitude d'une sortie de zone. Dites-la après la direction de votre sortie." } }
+              ],
+              "whyOne": "Annoncez une seule intention : le tour de piste, ou la sortie.",
+              "optional": true,
+              "early": true,
+              "ref": { "toValidate": "Phrase proposée par un contrôleur, sans document publié. L'intention et l'altitude sont facultatives, et le pilote peut changer d'avis en vol. La direction vient de l'axe de la piste, ou des points de sortie de la carte VAC. L'altitude est le maximum de cette carte." }
+            }
+          ],
           "wrong": [
             {
               "text": "{station}, {callsign}, je roule pour la {otherRunway}.",
               "why": "Ce n'est pas la bonne piste. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
             },
             { "text": "{station}, {callsign}, demande roulage pour la {runway}.", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
-            { "text": "{station}, je roule pour la {runway}.", "why": "Il manque votre indicatif : personne ne sait qui roule." }
+            { "text": "{station}, je roule pour la {runway}.", "why": "Il manque votre indicatif : personne ne sait qui roule." },
+            { "text": "{station}, {callsign}, je roule pour la {runway}, pour une sortie {notOutBy}, {transit} ft.", "why": "De la piste {runway}, la sortie se fait {outByAny}. Les autres vous chercheraient du mauvais côté." },
+            { "text": "{station}, {callsign}, je roule pour la {runway}, pour une sortie {outBy}, {ceiling} ft.", "why": "En sortie, {transitBy} limite l'altitude à {transit} ft MSL. {ceiling} ft, c'est le plafond de la zone." }
           ],
           "traps": [
             {
               "text": "je roule pour la {otherRunway}",
               "why": "Ce n'est pas la bonne piste. La météo donne la piste {runway} en service. Le vent vient du {windDeg}° : on décolle et on se pose face au vent."
             },
-            { "text": "demande roulage", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." },
-            { "text": "je m'aligne", "why": "Vous êtes encore au parking." }
+            { "text": "pour une sortie {notOutBy}", "why": "De la piste {runway}, la sortie se fait {outByAny}. Les autres vous chercheraient du mauvais côté." },
+            { "text": "{ceiling} ft", "why": "En sortie, {transitBy} limite l'altitude à {transit} ft MSL. {ceiling} ft, c'est le plafond de la zone." },
+            { "text": "demande roulage", "why": "Aucune tour ne répond ici. Dites ce que vous faites : « je roule »." }
           ],
           "ref": { "source": "veaf-radio", "where": "Annonce du roulage", "match": "exact", "note": "Moment prévu par l'arrêté du 12 juillet 2019, § 8.2 b)." }
         }
@@ -255,10 +275,10 @@
       "question": "Que faites-vous ?",
       "options": {
         "look": {
-          "text": "Je regarde si la piste et la finale sont libres, je m'annonce, puis je m'aligne.",
-          "explain": "Exact. Personne ne surveille la piste pour vous : regardez avant d'entrer."
+          "text": "Je regarde si un avion est en base ou en finale, je m'annonce, puis je m'aligne.",
+          "explain": "Exact. Personne ne surveille la piste pour vous. Si un avion arrive, attendez qu'il soit passé devant vous. Vous pouvez vous aligner derrière lui, même s'il est encore sur la piste. Pour décoller, attendez que la piste soit libre."
         },
-        "wait": { "text": "J'attends l'autorisation de m'aligner.", "explain": "Personne ne vous la donnera. C'est à vous de vérifier que la piste et la finale sont libres." },
+        "wait": { "text": "J'attends l'autorisation de m'aligner.", "explain": "Personne ne vous la donnera. C'est à vous de vérifier que personne n'arrive en base ou en finale. Un avion déjà passé devant vous ne vous empêche pas de vous aligner." },
         "silent": {
           "text": "Je m'aligne et je décolle sans m'arrêter. Je parlerai une fois en l'air.",
           "explain": "Un avion en finale ne sait pas que vous entrez sur la piste. On s'annonce avant d'y entrer, puis avant de décoller."
@@ -274,15 +294,27 @@
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Position et piste", "block": "situation", "text": "point d'attente {runway}" },
-            { "role": "Intention", "block": "intentions", "text": "je m'aligne" }
+            {
+              "role": "Intention",
+              "block": "intentions",
+              "text": "je m'aligne",
+              "or": {
+                "text": "je m'aligne et j'attends",
+                "twice": "Vous dites deux fois que vous vous alignez. Une fois suffit.",
+                "whenFree": "Ce n'est pas une faute, mais la piste est libre : « je m'aligne » suffit. « Et j'attends » sert quand un avion est encore sur la piste.",
+                "ref": { "toValidate": "Phrase proposée par un contrôleur, sans document publié pour un terrain sans contrôleur. Elle se dit quand un avion est encore sur la piste." }
+              }
+            }
           ],
+          "also": ["{station}, {callsign}, point d'attente {runway}, je m'aligne et j'attends."],
           "waiting": {
             "elements": [
               { "role": "Avion en vue", "block": "situation", "text": "j'ai visuel sur un appareil {where}" },
               { "role": "Attente", "block": "intentions", "text": "je maintiens point d'attente {runway}" }
             ],
             "traps": [
-              { "text": "je m'aligne", "why": "Vous attendez, ou vous vous alignez : dites l'un ou l'autre." }
+              { "text": "je m'aligne", "why": "Vous attendez, ou vous vous alignez : dites l'un ou l'autre." },
+              { "text": "je m'aligne et j'attends", "why": "Vous attendez au point d'attente, ou sur la piste : dites l'un ou l'autre." }
             ],
             "extra": [
               { "text": "point d'attente {runway}", "block": "situation" }

@@ -3,7 +3,7 @@ import { directions } from '../src/exercise/arrival'
 import { anywhere, lineAt, offeredAt } from '../src/exercise/direction'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
-import { choicesOf, readsChart } from '../src/exercise/route'
+import { choicesOf, isEarly, readsChart } from '../src/exercise/route'
 import { callsignOf, inCircuit, loadScenario, newFlight, otherNames, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
@@ -129,7 +129,7 @@ describe('a departure', () => {
       if (x.onAir) x = lineOver(s, x)
       else if (readyToTalk(s, x)) {
         const now = lineNow(s, x)
-        said = offered(s, 'airborne').includes(choicesOf(now)[0]?.intent ?? '')
+        said = !isEarly(now) && offered(s, 'airborne').includes(choicesOf(now)[0]?.intent ?? '')
         x = speak(s, x, x.lineIndex, rightMessage(s, now, said ? null : undefined))
       } else x = tickLive(s, x)
     }

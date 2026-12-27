@@ -1,11 +1,19 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import type { Journal } from '../src/journal/format'
-import { linesOf, tell } from '../src/journal/tell'
+import { linesOf, tell, type Telling } from '../src/journal/tell'
 
 const FOLDER = 'trial-flights'
 
 /** A flight sent with a remark comes from anybody: nothing in it may give an order to the terminal. */
 const print = (lines: string[]) => console.log(lines.map((x) => x.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '?')).join('\n'))
+
+function verdictOf({ entries }: Journal, { same, broken }: Telling): string {
+  if (same) return 'the same flight'
+  if (!broken) return 'NOT the same: it ends somewhere else. Another version of the app?'
+  const { entry, why } = broken
+  const at = entry === undefined ? undefined : entries[entry]
+  return at ? `NO, only up to entry ${entry} (${JSON.stringify(at)}). ${why}` : `NO, not at all. ${why}`
+}
 
 /**
  * Tells what happened in a flight kept by `tools/try_accounts.py`, or sent with a remark: `npm run flight`, for the last
@@ -21,5 +29,5 @@ export default function main(args: string[]) {
   const told = tell(journal, true)
   print([file, ...told.about, `settings: ${JSON.stringify(journal.settings)}`, '', ...linesOf(told)])
   const { t, phase, mistakes } = journal.last
-  print(['', `Last known: ${t} s of flight, ${phase}, ${mistakes} mistake(s). Flown again: ${told.same ? 'the same flight' : 'NOT the same: another version of the app?'}`])
+  print(['', `Last known: ${t} s of flight, ${phase}, ${mistakes} mistake(s). Flown again: ${verdictOf(journal, told)}`])
 }

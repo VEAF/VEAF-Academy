@@ -1,9 +1,14 @@
-/** Flies a journal again. A pure function: the same journal always gives the same flight, in the same version of the app. */
+/**
+ * Flies a journal again. A pure function: the same journal always gives the same flight, in the same version of the app.
+ * The browser of the pilot may count the last decimals otherwise (`Math.sin`, `Math.hypot`). That is enough for something to
+ * happen one step sooner or later: the flight is then a little late, and waits for what the pilot did next.
+ */
 import { lessons } from '../data'
 import * as history from '../exercise/history'
 import * as lesson from '../exercise/lesson'
 import * as live from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
+import { stepAt } from '../exercise/route'
 import * as steps from '../exercise/session'
 import { STEP_S } from '../sim/flight'
 import { FORMAT, lastOf, scenarioOf, type Entry, type Journal, type Last, type Place } from './format'
@@ -15,10 +20,18 @@ export interface Replay {
   start: Flown
   /** The flight after each entry. */
   after: Flown[]
+  /** The entry that could not be done, and why: nothing is flown from there. */
+  broken?: { entry: number; why: string }
   end: Flown
   /** Does it end where the pilot was? Another version of the app may fly otherwise. */
   same: boolean
 }
+
+/** Where the pilot has to be, step by step, for what they did. */
+const NEEDS: { [Do in Entry['do']]?: steps.Phase } = { choose: 'decision', passed: 'radio', missed: 'radio', next: 'radioDone', retry: 'correction', comeBack: 'finished' }
+/** Longest time to wait for it. */
+const LATE_S = 2
+const isMove = ({ do: what }: Entry) => what in NEEDS || what === 'fly' || what === 'skip' || what === 'go'
 
 export function replay(journal: Journal): Replay {
   if (journal.format !== FORMAT) throw new Error(`Journal of another format: ${journal.format}`)
@@ -48,11 +61,30 @@ export function replay(journal: Journal): Replay {
       if (next !== now) seen((now = next))
     }
     if (course) runLesson(entries[index]!, now as lesson.LessonSession, see)
-    else if (journal.mode === 'live') runLive(entries[index]!, now as live.LiveSession, see)
-    else runSteps(entries[index]!, now as steps.Session, see)
+    else if (journal.mode === 'live') runLive(entries[index]!, index, now as live.LiveSession, see)
+    else {
+      runSteps(entries[index]!, now as steps.Session, see)
+      const next = entries.slice(index + 1).find(isMove)
+      const { last } = journal
+      if (entries[index]!.do === 'fly') catchUp(next ? NEEDS[next.do] : last.phase === 'flying' ? undefined : (last.phase as steps.Phase), now as steps.Session, see)
+    }
     return now
   }
-  function runLive(entry: Entry, session: live.LiveSession, see: (now: live.LiveSession) => void) {
+  /** A message may be judged one step too soon: it waits until it has as many faults as the pilot had. */
+  function sayLive(index: number, session: live.LiveSession, say: (now: live.LiveSession) => live.LiveSession): live.LiveSession {
+    const rest = entries.slice(index + 1)
+    const other = rest.findIndex((x) => x.do !== 'fault')
+    const faults = session.faults.length + (other < 0 ? rest.length : other)
+    const flown = entries.slice(0, index).findLast((x) => x.do === 'fly')
+    const first = say(session)
+    let said = first
+    for (let i = 0; said.faults.length !== faults && i < LATE_S / STEP_S && session.phase === 'flying'; i++) {
+      live.flyFor(s, session, STEP_S, (now) => (session = now), Boolean(flown?.fast), !flown?.silent)
+      said = say(session)
+    }
+    return said.faults.length === faults ? said : first
+  }
+  function runLive(entry: Entry, index: number, session: live.LiveSession, see: (now: live.LiveSession) => void) {
     switch (entry.do) {
       case 'fly':
         for (let i = 0; i < entry.n; i++) {
@@ -61,14 +93,19 @@ export function replay(journal: Journal): Replay {
         return
       case 'heard': return see(live.lineOver(s, session, Boolean(entry.fast)))
       case 'cut': return see(live.cutShort(s, session, see))
-      case 'say': return see(live.speak(s, session, entry.line, entry.message))
-      case 'answer': return see(live.reply(s, session, entry.message))
+      case 'say': return see(sayLive(index, session, (now) => live.speak(s, now, entry.line, entry.message)))
+      case 'answer': return see(sayLive(index, session, (now) => live.reply(s, now, entry.message)))
       case 'comeBack': return see(live.comeBack(s, session))
       case 'toReport': return see(live.finishNow(s, session))
       case 'go': return 'to' in entry ? see({ ...(at(entry.to) as live.LiveSession), faults: session.faults }) : undefined
     }
   }
+  function catchUp(phase: steps.Phase | undefined, session: steps.Session, see: (now: steps.Session) => void) {
+    for (let i = 0; phase && i < LATE_S / STEP_S && session.phase !== phase; i++) see((session = steps.tick(s, session)))
+  }
   function runSteps(entry: Entry, session: steps.Session, see: (now: steps.Session) => void) {
+    const needed = NEEDS[entry.do]
+    if (needed && session.phase !== needed) throw new Error(`The flight is not there: ${session.phase} instead of ${needed}, at step ${stepAt(s, session.route, session.stepIndex).id}`)
     switch (entry.do) {
       case 'fly':
         for (let i = 0; i < entry.n; i++) see((session = steps.tick(s, session, Boolean(entry.heard))))
@@ -94,12 +131,20 @@ export function replay(journal: Journal): Replay {
     }
   }
 
-  entries.forEach((_, i) => after.push(run(i)))
+  let broken: Replay['broken']
+  for (let entry = 0; entry < entries.length && !broken; entry++) {
+    try {
+      after.push(run(entry))
+    } catch (error) {
+      broken = { entry, why: error instanceof Error ? error.message : String(error) }
+    }
+  }
   const end = after.at(-1) ?? start
-  return { s, start, after, end, same: isSame(lastOf(end), journal.last) }
+  return { s, start, after, end, ...(broken && { broken }), same: !broken && isSame(lastOf(end), journal.last) }
 }
 
-/** A browser may count the last decimals otherwise. */
-const NEAR = 2
+/** A browser may count the last decimals otherwise: a few metres in a whole flight, and what the aircraft flies in the time between the two. */
+const NEAR_M = 10
+const FASTEST_MS = 200
 const isSame = (a: Last, b: Last) =>
-  a.phase === b.phase && a.step === b.step && a.messages === b.messages && a.mistakes === b.mistakes && Math.abs(a.t - b.t) < NEAR && Math.hypot(a.x - b.x, a.y - b.y) < NEAR
+  a.phase === b.phase && a.step === b.step && a.messages === b.messages && a.mistakes === b.mistakes && Math.abs(a.t - b.t) <= LATE_S && Math.hypot(a.x - b.x, a.y - b.y) < NEAR_M + FASTEST_MS * Math.abs(a.t - b.t)

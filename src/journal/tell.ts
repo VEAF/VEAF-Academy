@@ -19,24 +19,28 @@ export interface Telling {
   lines: TellingLine[]
   /** Flown again without a trouble, up to the same place. Otherwise, only what the pilot did is told. */
   same: boolean
+  /** Where it could not be flown any more, and why. No entry: from the beginning. */
+  broken?: { entry?: number; why: string }
 }
-const flownAgain = (journal: Journal): Replay | undefined => {
+function flownAgain(journal: Journal): { again?: Replay; broken?: Telling['broken'] } {
   try {
-    return replay(journal)
-  } catch {
-    return undefined
+    const again = replay(journal)
+    return { again, broken: again.broken }
+  } catch (error) {
+    return { broken: { why: error instanceof Error ? error.message : String(error) } }
   }
 }
+const modeOf = ({ exam, mode }: Journal) => (exam ? ui.feedback.exam : ui.modes[mode])
+const versionOf = ({ version, date }: Journal) => format(texts.version, { version, date })
 
 function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[] {
   const { flight, callsign } = { flight: s, callsign: s.callsign.short }
-  const mode = journal.exam ? ui.feedback.exam : ui.modes[journal.mode]
   const { conditions } = journal
   /** What the pilot still has to find by themselves. */
   const secret = !whole && isGoingOn(journal)
   const noRunway = secret && circuitGivesRunway(s, end)
   return [
-    `${mode} : ${(journal.lesson && lessons[journal.lesson]?.title) ?? s.texts.title}`,
+    `${modeOf(journal)} : ${(journal.lesson && lessons[journal.lesson]?.title) ?? s.texts.title}`,
     format(texts.plane, { aircraft: s.aircraft.name, callsign, wingmen: ui.flight.wing[String(s.wingmen) as '0' | '1' | '3'] }),
     format(texts.place, { airfield: s.airfield.name, start: ui.flight.starts[flight.start], runway: noRunway ? ui.feedback.unknownRunway : s.runway }) + (s.start === 'arrival' ? ` ${ui.flight.directions[s.from]}.` : ''),
     ...(noRunway ? [] : [format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (conditions ? `, QNH ${conditions.qnhHpa}` : '') + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`)]),
@@ -44,7 +48,7 @@ function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[]
     ...(!secret && (s.others.length || s.first || s.slips?.visitor || s.helicopter)
       ? [format(texts.others, { others: [...s.others.map((x) => x.callsign.short), s.first?.short, s.slips?.visitor?.callsign.short, s.helicopter?.callsign.short].filter(Boolean).join(', ') })]
       : []),
-    format(texts.version, { version: journal.version, date: journal.date }),
+    versionOf(journal),
   ]
 }
 
@@ -53,7 +57,7 @@ export const isGoingOn = ({ mode, last }: Journal): boolean => mode !== 'lesson'
 
 /** `whole`: for who reads it. Otherwise, a flight that goes on keeps its secrets: the runway to find, and who comes. */
 export function tell(journal: Journal, whole = false): Telling {
-  const again = flownAgain(journal)
+  const { again, broken } = flownAgain(journal)
   const lines: TellingLine[] = []
   let known = new Set<string>()
   let place = ''
@@ -64,6 +68,8 @@ export function tell(journal: Journal, whole = false): Telling {
     const s = again?.s
     const before = i ? again?.after[i - 1] : again?.start
     const now = again?.after[i]
+    const flown = now && again
+    if (broken && i === (broken.entry ?? 0)) add(entry, entry.t, texts.broken)
     /** What was said during this entry. */
     const fresh = (now?.log ?? []).filter((x) => !known.has(`${x.t} ${x.text}`))
     if (now) known = new Set(now.log.map((x) => `${x.t} ${x.text}`))
@@ -90,15 +96,15 @@ export function tell(journal: Journal, whole = false): Telling {
           return before && before !== speed ? speed : undefined
         }
         case 'choose': {
-          const option = again && before && 'scores' in before ? textsAt(again.s, before.route, before.stepIndex).options[entry.option]?.text : undefined
-          const step = again && before && stepAt(again.s, before.route, before.stepIndex)
-          return format(entry.wrong ? texts.wrongChoice : texts.choice, { option: option ? again!.s.interpolate(option) : `${step?.id ?? ''} ${entry.option}` })
+          const option = flown && before && 'scores' in before ? textsAt(flown.s, before.route, before.stepIndex).options[entry.option]?.text : undefined
+          const step = flown && before && stepAt(flown.s, before.route, before.stepIndex)
+          return format(entry.wrong ? texts.wrongChoice : texts.choice, { option: option ? flown!.s.interpolate(option) : `${step?.id ?? ''} ${entry.option}`.trim() })
         }
         case 'missed': return format(texts.missed, { text: entry.text ?? '?' })
         // A lesson begins at the first moment of its film.
         case 'go': return 'film' in entry && !entry.film ? undefined : format(texts.go, { time: clock(now?.flight.t ?? entry.t) })
-        case 'say': case 'answer': return again ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
-        case 'passed': return again || !entry.text ? undefined : format(texts.said, { who: texts.pilot, text: entry.text })
+        case 'say': case 'answer': return flown ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
+        case 'passed': return flown || !entry.text ? undefined : format(texts.said, { who: texts.pilot, text: entry.text })
         case 'skip': case 'retry': case 'comeBack': case 'toReport': case 'goOn': case 'cut': case 'left': return texts[entry.do]
         case 'pause': case 'compose': case 'card': case 'voices': return texts[entry.do][entry.on ? 'on' : 'off']
         case 'look': return entry.to === undefined ? texts.present : format(texts.look, { time: clock(entry.to) })
@@ -111,7 +117,9 @@ export function tell(journal: Journal, whole = false): Telling {
     }
   })
   if (journal.full) lines.push({ ...(lines.at(-1) ?? { t: 0, at: 0 }), text: texts.full })
-  return { about: again ? aboutOf(journal, again, whole) : [format(texts.version, { version: journal.version, date: journal.date })], lines, same: again?.same ?? false }
+  // Not even the exercise is known: the names of the files are better than nothing.
+  const about = again ? aboutOf(journal, again, whole) : [`${modeOf(journal)} : ${[journal.lesson ?? journal.exercise, journal.flight?.aircraft].filter(Boolean).join(', ')}`, versionOf(journal)]
+  return { about, lines, same: again?.same ?? false, ...(broken && { broken }) }
 }
 
 /** One line each: the second of flight, then what happened. */

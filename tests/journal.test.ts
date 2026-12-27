@@ -141,6 +141,66 @@ describe('step by step', () => {
   })
 })
 
+/** Another browser: its functions give another last decimal, once in three times each way. */
+function elsewhere<T>(seed: number, work: () => T): T {
+  const random = numbers(seed)
+  const names = ['sin', 'cos', 'tan', 'asin', 'atan', 'atan2', 'hypot'] as const
+  const own = Object.fromEntries(names.map((x) => [x, Math[x]])) as Record<string, (...x: number[]) => number>
+  try {
+    for (const x of names) Object.assign(Math, { [x]: (...given: number[]) => own[x]!(...given) * (1 + (Math.floor(random() * 3) - 1) * 2 ** -52) })
+    return work()
+  } finally {
+    Object.assign(Math, own)
+  }
+}
+
+describe('a flight of another browser', () => {
+  const heard = (log: readonly { who: string; text: string }[]) => log.filter((x) => x.who === 'pilot').map((x) => x.text)
+  it.each([1, 2, 3, 4, 5, 6])('can be flown again, step by step, flight %i', (seed) => {
+    const s = newFlight('tour-kobuleti', numbers(seed), { start: 'arrival', from: 'east', traffic: 'none', wingmen: 1 })
+    const [recorder, session] = elsewhere(seed, () => {
+      let now = steps.startSession(s)
+      const recorder = recorderOf('steps', s, now)
+      let wrong = false
+      for (let i = 0; i < 200_000 && now.phase !== 'finished'; i++) {
+        if (now.phase === 'decision') {
+          const { options } = stepAt(s, now.route, now.stepIndex)
+          // One mistake, then another try.
+          const option = options.find((x) => (wrong || now.stepIndex < 4 ? x.correct : !x.correct))!
+          wrong ||= !option.correct
+          now = steps.chooseAction(s, now, option.id)
+        } else if (now.phase === 'correction') now = steps.backToDecision(now)
+        else if (now.phase === 'radio') now = steps.messagePassed(s, now, undefined)
+        else if (now.phase === 'radioDone') now = steps.leaveRadio(s, now)
+        else now = steps.tick(s, now)
+      }
+      return [recorder, now] as const
+    })
+    expect(session.phase).toBe('finished')
+    const again = replay(saved(recorder))
+    expect(again.broken).toBeUndefined()
+    expect(heard(again.end.log)).toEqual(heard(session.log))
+    expect(again.same).toBe(true)
+  })
+  it.each([2, 14])('can be flown again in real time, by a pilot who talks at the first moment, flight %i', (seed) => {
+    const s = newFlight('auto-information', numbers(seed), { start: 'arrival', from: 'any', traffic: 'some', wingmen: 3 })
+    const [recorder, session] = elsewhere(seed, () => {
+      let now = live.startLive(s)
+      const recorder = recorderOf('live', s, now)
+      for (let i = 0; i < 20_000 && now.phase === 'flying'; i++) {
+        live.flyFor(s, now, 0.1, (x) => (now = x), true, false)
+        const index = live.nextMessage(s, now)
+        if (index !== undefined && now.openSinceT !== undefined && i % 7 === 0) now = live.speak(s, now, index, live.nextWords(s, now))
+      }
+      return [recorder, now] as const
+    })
+    expect(session.phase).toBe('finished')
+    const again = replay(saved(recorder))
+    expect(heard(again.end.log)).toEqual(heard(session.log))
+    expect(again.same).toBe(true)
+  })
+})
+
 describe('in a lesson', () => {
   it('flies the lesson again on the airfield of another exercise', () => {
     let seen = 0
@@ -288,7 +348,25 @@ describe('in words', () => {
     const recorder = recorderOf('live', s, live.startLive(s))
     recorder.note({ do: 'card', on: true })
     const told = tell({ ...saved(recorder), exercise: 'gone' })
-    expect(told).toMatchObject({ same: false, lines: [{ text: 'Ouvre une fiche' }] })
+    expect(told).toMatchObject({ same: false, broken: { why: expect.stringContaining('gone') as string } })
+    expect(told.about[0]).toContain('gone')
+    expect(told.lines.map((x) => x.text)).toEqual([expect.stringContaining("À partir d'ici"), 'Ouvre une fiche'])
+  })
+  it('tells the flight up to where it breaks, then what the pilot did', () => {
+    const recorder = recorderOf('steps', s, steps.startSession(s))
+    const journal = saved(recorder)
+    const [first] = stepAt(s, steps.startSession(s).route, 0).options.filter((x) => x.correct)
+    const entry = (more: object) => ({ t: 0, at: 0, ...more }) as Journal['entries'][number]
+    journal.entries = [entry({ do: 'skip' }), entry({ do: 'choose', option: first!.id }), entry({ do: 'choose', option: 'gone' }), entry({ do: 'passed', text: 'Bonjour.' })]
+    const whole = tell(saved(recorder), true)
+    const told = tell(journal, true)
+    expect(told.broken).toMatchObject({ entry: 2 })
+    expect(told.same).toBe(false)
+    expect(told.about).toEqual(whole.about)
+    const lines = told.lines.map((x) => x.text)
+    const at = lines.findIndex((x) => x.startsWith("À partir d'ici"))
+    expect(at).toBeGreaterThan(0)
+    expect(lines.slice(at + 1)).toEqual(['Bon choix : gone', 'Pilote : « Bonjour. »'])
   })
 })
 

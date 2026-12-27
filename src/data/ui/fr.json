@@ -359,6 +359,7 @@
     "error": "Erreur de l'app : {error}",
     "over": "Fin du vol",
     "stopped": "Vol arrêté : pas d'autorisation",
+    "broken": "À partir d'ici, l'app n'arrive plus à refaire le vol : il reste seulement ce que le pilote a fait.",
     "full": "Journal trop long : la suite manque."
   },
   "account": {

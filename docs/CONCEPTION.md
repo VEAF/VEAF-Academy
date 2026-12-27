@@ -721,6 +721,7 @@ Ces choix restent à valider.
   - À Kutaisi : UMZEL en 25 et OQIZO en 07, pour qui vient du nord, de l'est ou de l'ouest. ZINDE sert aux deux pistes.
   - À Kobuleti en 25 : Sud pour qui vient de l'est, Black Sea pour qui vient du nord. En 07 : Est pour qui vient du sud, Nord-Est pour qui vient de l'ouest.
   - Sur la carte VAC, ces points sont des sorties quand cette piste est en service. La tour n'y envoie donc personne quand un avion sort par là. Aucun avion de l'exercice ne le fait.
+  - Sur la carte, le nom d'un point s'écrit dessous, sinon au-dessus ou à côté : l'échelle cachait celui du point Sud.
   - L'attente éventuelle est à ce point. Aucune donnée ne le nomme : l'app le trouve d'après la carte et la piste.
   - L'avion arrive au point par l'extérieur, sur les derniers 1 500 m. Sans cette marge, son virage coupait le coin de la zone.
 - **Le côté du circuit** : la tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe. En 07, c'est « main gauche » par OQIZO et UMZEL, « main droite » par ZINDE. En 25, c'est l'inverse. Au départ, le tour de piste est toujours main gauche.

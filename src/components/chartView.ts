@@ -43,11 +43,11 @@ export const within = ({ x, y, scale }: View, { width, height }: Size): View => 
   scale: clamp(scale, Math.min(width, height) / WIDEST_M, CLOSEST),
 })
 
-/** Shows all these points, with `room` metres around them. `top`: pixels taken by a label above. */
-export function framing(points: Point[], size: Size, room: number, top = 0): View {
+/** Shows all these points, with `room` metres around them. `top`, `bottom`: pixels taken by a label above, and by one below. */
+export function framing(points: Point[], size: Size, room: number, top = 0, bottom = 0): View {
   const { minX, maxX, minY, maxY } = bounds(points)
-  const scale = Math.min((size.width - 30) / (maxX - minX + 2 * room), (size.height - 30 - top) / (maxY - minY + 2 * room))
-  return within({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 + top / 2 / scale, scale }, size)
+  const scale = Math.min((size.width - 30) / (maxX - minX + 2 * room), (size.height - 30 - top - bottom) / (maxY - minY + 2 * room))
+  return within({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 + (top - bottom) / 2 / scale, scale }, size)
 }
 
 export const toPx = (view: View, size: Size, p: Point): Point => ({

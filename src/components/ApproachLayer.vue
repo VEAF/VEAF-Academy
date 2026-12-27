@@ -5,7 +5,7 @@ import type { Scenario } from '../exercise/scenario'
 import { NM_TO_M, type Point } from '../sim/geo'
 import { format, ui } from '../ui'
 import type { ChartMap } from './chartView'
-import { firstFitting, fitting, type Box, type Label } from './labels'
+import { boxOf, firstFitting, fitting, type Box, type Label } from './labels'
 
 /** The approach chart of the airfield, under the circuit and the aircraft. All of it is drawn from the data. */
 const props = defineProps<{
@@ -49,7 +49,16 @@ const zoneNames = computed((): Label[] => {
 
 const labels = computed(() => {
   const { chart } = props
-  const points = chart.points.map((p): Label => ({ text: p.said === p.name ? p.name : `${p.said} (${p.name})`, ...at(p, 16), kind: 'zone' }))
+  const points: Label[] = []
+  for (const p of chart.points) {
+    const text = p.said === p.name ? p.name : `${p.said} (${p.name})`
+    const { x, y } = at(p)
+    // Under the point, or above it, or beside it: the pilot has to find the one that the tower names.
+    const beside = boxOf({ text, x, y }).width / 2 + 10
+    const places = [[x, y + 16], [x, y - 16], [x + beside, y], [x - beside, y]].map(([x, y]): Label => ({ text, x: x!, y: y!, kind: 'zone' }))
+    const place = firstFitting(places, points, props.size, props.taken)
+    if (place) points.push(place)
+  }
   const zone = firstFitting(zoneNames.value, points, props.size, props.taken)
   const marks: Label[] = []
   const middleX = chart.initials.reduce((sum, p) => sum + at(p).x, 0) / chart.initials.length

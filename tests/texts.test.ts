@@ -65,12 +65,13 @@ describe('the altitude of the circuit', () => {
   })
 })
 
-it('« autorisé » is a word of the controller: no right message of the pilot has it', () => {
+/** The manual keeps the word for the controller for a take-off and a landing only: the pilot reads back an approach with it. */
+it('« autorisé » is a word of the controller: the pilot only says it to read back an approach', () => {
   for (const s of flights) for (const raw of pilotLines(s)) {
     const line = offeredAt(s, raw, startState(s))
     const right = [...rightMessages(s, line), ...alsoRight(s, line)].map((x) => x.text)
     const wrong = [...line.traps, ...line.wrong].map((x) => s.interpolate(x.text))
-    for (const text of [...right, ...labels(s, line).filter((x) => !wrong.includes(x))]) expect(text).not.toMatch(/autoris/i)
+    for (const text of [...right, ...labels(s, line).filter((x) => !wrong.includes(x))]) expect(text.replace(/autorisé approche ILS/i, '')).not.toMatch(/autoris/i)
   }
 })
 

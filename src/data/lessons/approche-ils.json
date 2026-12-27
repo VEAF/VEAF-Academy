@@ -1,6 +1,6 @@
 {
   "id": "approche-ils",
-  "order": 9,
+  "order": 11,
   "group": "tower",
   "exercise": "approche-ils",
   "title": "L'approche ILS",
@@ -23,7 +23,7 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous appelez le contrôleur bien avant la zone.",
-      "doing": "Vous dites bonjour, et vous attendez sa réponse. Le plafond est à 800 ft : vous ne pouvez pas arriver à vue.",
+      "doing": "Vous dites bonjour, et vous attendez sa réponse. Le plafond est à {cloudBase} : vous ne pouvez pas arriver à vue.",
       "why": "Une approche ILS se prend de loin. Le contrôleur doit avoir le temps de vous guider jusqu'à l'axe.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Limite du VFR : SERA.5005 b)."

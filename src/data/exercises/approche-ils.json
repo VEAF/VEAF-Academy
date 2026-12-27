@@ -1,6 +1,6 @@
 {
   "id": "approche-ils",
-  "order": 4,
+  "order": 5,
   "controlled": true,
   "only": "arrival",
   "aircraft": [
@@ -53,8 +53,8 @@
     "value": {
       "step": "arrival",
       "from": "west",
-      "startNm": 20,
-      "besideNm": 5,
+      "startNm": 27,
+      "besideNm": 3,
       "altitudeFt": 3500,
       "meetsNm": 14,
       "interceptDeg": 30,
@@ -64,7 +64,7 @@
       "source": "aip-ugko",
       "where": "AD 2.22, § 1.2 : guidage vers l'ILS de la piste 07, glide pris à 3 500 ft MSL au moins",
       "match": "adapted",
-      "note": "Le reste est à valider, et choisi pour l'exercice : le vol commence à 20 NM à l'ouest, à 5 NM de l'axe, d'un côté ou de l'autre. Il rejoint l'axe à 14 NM du seuil, sous 30°. À 3 500 ft, une pente de 3° commence à 10,4 NM. Le plafond, 800 ft au-dessus du sol, est sous les 1 500 ft où le VFR s'arrête dans une zone de contrôle (SERA.5005 b)."
+      "note": "Le reste est à valider, et choisi pour l'exercice : le vol commence à 27 NM du seuil, à l'ouest, et à 3 NM de l'axe, d'un côté ou de l'autre. Un avion plus rapide que 250 kt part de plus loin, pour laisser le même temps au pilote. Le cap donné rejoint l'axe vers 14 NM du seuil, sous 30° environ : le contrôleur donne une dizaine de degrés entière. À 3 500 ft, une pente de 3° commence à 10,4 NM. Le plafond, 800 ft au-dessus du sol, est sous les 1 500 ft où le VFR s'arrête dans une zone de contrôle (SERA.5005 b)."
     }
   },
   "endsAt": "parked",

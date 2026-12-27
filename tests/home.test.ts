@@ -53,14 +53,15 @@ it('keeps the choices that mean nothing with the tower, off, with the reason', a
   expect(page).not.toContain('disabled')
 })
 
-it('has four choices of airfield, and one of them only for an arrival', async () => {
-  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c', batumi: 'd' } }))).replaceAll('&#39;', "'")
+it('has five choices of flight, and two of them only for an arrival', async () => {
+  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c', batumi: 'd', ils: undefined } }))).replaceAll('&#39;', "'")
   for (const x of Object.values(ui.flight.fields)) expect(page).toContain(x)
   expect(page).toContain(ui.flight.arrivalOnly)
-  expect(page.match(/disabled/g)).toHaveLength(1)
+  expect(page).toContain(ui.flight.ilsArrivalOnly)
+  expect(page.match(/disabled/g)).toHaveLength(2)
   expect([exerciseFor('parking', false, true), exerciseFor('arrival', false, true)]).toEqual([undefined, 'tour-kobuleti'])
   // The exercise has the name of the choice.
-  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste', 'tour-batumi'] as const).map((id) => loadScenario(id).texts.title)
+  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste', 'tour-batumi', 'approche-ils'] as const).map((id) => loadScenario(id).texts.title)
   expect(titles).toEqual(Object.values(ui.flight.fields))
 })
 

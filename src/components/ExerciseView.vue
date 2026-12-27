@@ -374,7 +374,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="talksToFlight(s)" />
-        <CircuitBox v-model="circuitShown" :note="circuitNote" />
+        <CircuitBox v-model="circuitShown" :axis="Boolean(s.ils)" :note="circuitNote" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="exchange.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>

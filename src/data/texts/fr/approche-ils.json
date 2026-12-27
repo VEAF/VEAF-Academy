@@ -1,8 +1,8 @@
 {
-  "title": "Approche ILS à Kutaisi",
+  "title": "Kutaisi, approche ILS",
   "summary": "Le plafond est bas. Un contrôleur vous guide jusqu'à l'axe de la piste, puis vous suivez l'ILS jusqu'au sol.",
   "intro": [
-    "Vous êtes en {aircraft}, indicatif {callsign}, à l'ouest de {airfield}. Le plafond est à 800 ft au-dessus du sol : trop bas pour un tour de piste à vue. Vous demandez une approche ILS.",
+    "Vous êtes en {aircraft}, indicatif {callsign}, à l'ouest de {airfield}. Le plafond est à {cloudBase} au-dessus du sol : trop bas pour un tour de piste à vue. Vous demandez une approche ILS.",
     "Un seul contrôleur s'occupe de l'approche et de l'atterrissage, sur {tower}. Il vous donne un cap pour rejoindre l'axe. Ensuite, vous suivez le localizer et le glide.",
     "L'exercice porte sur la procédure et la radio, pas sur le pilotage. L'ILS de la piste {runway} est sur {ilsMhz} MHz, axe {ilsCourse}.[!ils: Dans DCS, votre avion ne reçoit pas l'ILS d'un terrain : la procédure et la radio restent les mêmes.]"
   ],
@@ -13,7 +13,7 @@
   "steps": {
     "arrival": {
       "title": "Premier appel",
-      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, au-dessus des nuages. Le plafond est à 800 ft au-dessus du sol. Vous n'avez encore parlé à personne.",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, au-dessus des nuages. Le plafond est à {cloudBase} au-dessus du sol. Vous n'avez encore parlé à personne.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "call": {
@@ -518,7 +518,7 @@
         },
         "late": {
           "text": "Je descends avec le glide, et je sortirai le train en vue de la piste.",
-          "explain": "Trop tard : la piste apparaît à 800 ft du sol. Il faut alors regarder dehors, pas ralentir et tout sortir."
+          "explain": "Trop tard : la piste apparaît à {cloudBase} du sol. Il faut alors regarder dehors, pas ralentir et tout sortir."
         }
       },
       "ref": {

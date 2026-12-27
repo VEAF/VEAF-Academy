@@ -77,6 +77,8 @@ export const aircraftSchema = z.strictObject({
   circuitBankDeg: sourced(positive),
   /** The half turn above the runway: how far its downwind leg is. The bank follows from it, and from the speed of the arrival. */
   breakTurn: sourced(z.strictObject({ spacingM: positive })).optional(),
+  /** In DCS, it does not receive the ILS of an airfield. */
+  noAirfieldIls: sourced(z.literal(true)).optional(),
   /** Height above the ground from the initial point to the end of the break. */
   initialHeightFt: sourced(positive).optional(),
   /** How far the speed brakes are open, from 0 to 1. Everywhere else, they are closed. */
@@ -147,6 +149,8 @@ export const airfieldSchema = z.strictObject({
   reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), likeDirection: z.literal(true).optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
+  /** Its ILS, for this runway only. `courseDeg` is magnetic. */
+  ils: sourced(z.strictObject({ runway: text, mhz: positive, ident: text, courseDeg: z.number().min(0).max(360), slopeDeg: positive })).optional(),
   /** From the threshold to the initial point, where the chart has none. */
   initialNm: sourced(positive).optional(),
   /** The ways in and out of the approach chart. Courses are magnetic. */
@@ -235,6 +239,14 @@ export const eventNames = [
   /** On the final, where a slope of 3° leads to the runway: time to come down. */
   'descentPoint',
   'finalEstablished',
+  /** Beside the runway line: from there, the heading that the controller gives meets it at the right place. */
+  'vectorPlace',
+  /** On that heading: time to turn to the runway line. */
+  'nearLocalizer',
+  /** Established on the line of the runway, wings level, however far it is. */
+  'onLocalizer',
+  /** Established, a little before `descentPoint`. */
+  'nearGlide',
   'shortFinal',
   /** The wheels are on the runway. */
   'touchdown',
@@ -356,6 +368,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('break') }),
   /** From the downwind leg to the runway line, in one turn, going down. */
   z.strictObject({ do: z.literal('lastTurn') }),
+  /** The heading that the controller has given, to meet the line of the ILS. */
+  z.strictObject({ do: z.literal('interceptHeading') }),
   /** Turn by this angle, towards the circuit side or away from it. */
   z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside']), byDeg: positive }),
   /** The next turn is as tight as a break. The one after it is a usual one. */
@@ -437,9 +451,9 @@ const laterSchema = z.strictObject({
  * rentrés]`, or `[!flaps:…]` for the others. `flaps`: the pilot moves them. `takeoffFlaps`: not the same ones at the take-off and
  * at the landing. `finalFlaps`: more of them on the final. `fullFlapsLimit`: the climb is too fast for those of the landing.
  * `downwindFlapsLimit`: so is the downwind leg. `brakes`: they are open on the final.
- * `afterburner`: its engine has one.
+ * `afterburner`: its engine has one. `ils`: in DCS, it receives the ILS of an airfield.
  */
-export const traits = ['flaps', 'takeoffFlaps', 'finalFlaps', 'fullFlapsLimit', 'downwindFlapsLimit', 'brakes', 'afterburner'] as const
+export const traits = ['flaps', 'takeoffFlaps', 'finalFlaps', 'fullFlapsLimit', 'downwindFlapsLimit', 'brakes', 'afterburner', 'ils'] as const
 export type Trait = (typeof traits)[number]
 const traitNames = traits.flatMap((x) => [x, `!${x}`] as const)
 
@@ -569,6 +583,28 @@ export const exerciseSchema = z.strictObject({
       descentFpm: positive,
       /** To look at the airfield: how far it is on the left of the aircraft, which is where the pilot sits. */
       besideM: positive,
+    }),
+  ).optional(),
+  /**
+   * An approach by the ILS of the airfield, instead of `arrival`: the flight begins in the air, beside the line of the runway.
+   * Distances from the threshold.
+   */
+  ils: sourced(
+    z.strictObject({
+      /** Name of the step where it begins. */
+      step: text,
+      /** Where the pilot says that they are, seen from the airfield. */
+      from: z.enum(['north', 'east', 'south', 'west']),
+      /** For an aircraft at 250 kt. A faster one begins further. */
+      startNm: positive,
+      /** From the line, on one side or the other: drawn for each flight. */
+      besideNm: positive,
+      altitudeFt: positive,
+      /** The heading of the controller meets the line there, at about this angle. */
+      meetsNm: positive,
+      interceptDeg: positive,
+      /** The base of the clouds. */
+      ceilingAglFt: positive,
     }),
   ).optional(),
   /** The pilot may lead a flight. `offsetM`: between two places of the formation. `instead`: the steps of a leader, by the name of the usual one. `insteadAfter`: the same, only after this step. `first`: from the parking, the step that comes before the first one of a pilot alone. */

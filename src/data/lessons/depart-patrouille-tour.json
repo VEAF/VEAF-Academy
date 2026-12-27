@@ -1,6 +1,6 @@
 {
   "id": "depart-patrouille-tour",
-  "order": 12,
+  "order": 14,
   "group": "flight",
   "exercise": "tour-de-piste",
   "title": "Le départ en patrouille avec la tour",
@@ -24,6 +24,28 @@
         "lead-airborne"
       ],
       "cards": {}
+    },
+    "tour-batumi": {
+      "here": true,
+      "through": [
+        "lead-airborne"
+      ],
+      "cards": {
+        "lead-check-in:1": "lead-check-in:1",
+        "lead-contact:1": "lead-contact:1",
+        "lead-contact:2": "lead-contact:2",
+        "lead-contact:3": "lead-contact:3",
+        "lead-holding-point:1": "lead-holding-point:1",
+        "lead-holding-point:2": "lead-holding-point:2",
+        "lead-line-up:1": "lead-line-up:1",
+        "lead-run-up:1": "lead-run-up:1",
+        "lead-ready:1": "lead-ready:1",
+        "lead-take-off:1": "lead-take-off:1",
+        "lead-airborne:1": "lead-airborne:1",
+        "to-exit:1": "to-exit:1",
+        "lead-airborne:2": "lead-airborne:1",
+        "to-exit:2": "to-exit:1"
+      }
     }
   },
   "pauses": [

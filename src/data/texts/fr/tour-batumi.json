@@ -1,0 +1,76 @@
+{
+  "base": "tour-de-piste",
+  "title": "Batumi, avec la tour",
+  "summary": "On décolle en 31 et on se pose en 13, même avec un peu de vent dans le dos. Du parking : sortie de zone. En arrivée : du premier appel au parking.",
+  "intro": [
+    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Au parking, vous demandez à rouler pour une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
+    "À {airfield}, le vent ne choisit pas la piste : on décolle toujours en 31, vers la mer, et on se pose toujours en 13, en arrivant par la mer.",
+    "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
+    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez."
+  ],
+  "steps": {
+    "contact": {
+      "situation": "Vous êtes au parking, moteurs en marche, prêt à rouler. Le terrain a une tour. La tour vous donnera la piste, le vent et le QNH."
+    },
+    "lead-contact": {
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche, prêts à rouler. Le terrain a une tour. La tour vous donnera la piste, le vent et le QNH."
+    },
+    "arrival": {
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. La tour vous donnera la piste, le vent et le QNH.",
+      "ref": {
+        "source": "aip-ugsb",
+        "where": "AD 2.22, § 4 : contact radio avec la tour avant de voler dans la CTR",
+        "match": "adapted",
+        "note": "L'AIP demande d'appeler au moins 5 minutes avant l'entrée. L'exercice commence plus près : demande de la VEAF."
+      }
+    },
+    "lead-arrival": {
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. La tour vous donnera la piste, le vent et le QNH.",
+      "ref": {
+        "source": "aip-ugsb",
+        "where": "AD 2.22, § 4 : contact radio avec la tour avant de voler dans la CTR",
+        "match": "adapted",
+        "note": "L'AIP demande d'appeler au moins 5 minutes avant l'entrée. L'exercice commence plus près : demande de la VEAF."
+      }
+    },
+    "to-exit": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : trajets de départ de la piste 30 et « ARR / DEP max. 3000 »",
+        "match": "adapted"
+      }
+    },
+    "to-point": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Ralentir avant le point est un choix fait pour l'exercice."
+      }
+    },
+    "to-point-wait": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Ralentir avant le point est un choix fait pour l'exercice."
+      }
+    },
+    "lead-to-point": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice."
+      }
+    },
+    "lead-to-point-wait": {
+      "ref": {
+        "source": "dcs-batumi",
+        "where": "VAD 07 : points d'entrée et « ARR / DEP max. 3000 »",
+        "match": "adapted",
+        "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice."
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
   "id": "batumi",
   "name": "Batumi",
   "station": "Batumi",
+  "stationSpoken": "Batoumi",
   "elevationFt": { "value": 33, "ref": { "source": "vmct", "where": "elevation : 10 m", "match": "adapted", "note": "Converti en pieds. L'AIP donne 37 ft." } },
   "magneticVariationDeg": { "value": 7, "ref": { "source": "aip-ugsb", "where": "AD 2.2, ligne 5 (7° Est en 2023)", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
   "towerMhz": { "value": 131.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 118,600 (AIP, AD 2.18)." } },
@@ -17,11 +18,60 @@
     },
     "ref": { "source": "vmct", "where": "Piste relevée dans DCS : seuils, 2 070 m sur 60 m", "match": "exact", "note": "La piste réelle s'appelle 12/30 et fait 2 500 m (AIP, AD 2.12)." }
   },
+  "runwayUse": {
+    "value": {
+      "takeoff": "31",
+      "landing": "13",
+      "why": { "takeoff": "pour décoller vers la mer", "landing": "pour arriver par la mer" }
+    },
+    "ref": { "source": "aip-ugsb", "where": "AD 2.20, § 7 : vols d'instruction et d'entraînement, piste 30 au décollage seulement, piste 12 à l'atterrissage seulement", "match": "adapted", "note": "La piste 12/30 réelle est la 13/31 de DCS. L'AIP n'écrit pas la raison : la mer d'un côté et le relief de l'autre se lisent sur la carte. AD 2.22, § 1 : l'autre sens est réservé, de jour et à vue, aux avions de 5 700 kg au plus et aux hélicoptères. L'AIP ne donne pas de limite de vent arrière." }
+  },
   "circuits": {
-    "13": { "value": { "side": "right" }, "ref": { "source": "veaf", "where": "Atterrissage en patrouille à Batumi : piste 13, circuit main droite", "match": "exact" } },
-    "31": { "value": { "side": "left" }, "ref": { "toValidate": "Côté du circuit en piste 31 : déduit de la piste 13, pour rester au sud-ouest du terrain." } }
+    "13": { "value": { "side": "right", "always": true }, "ref": { "source": "veaf", "where": "Atterrissage en patrouille à Batumi : piste 13, circuit main droite", "match": "exact", "note": "La carte DCS (VAD 07) trace aussi le circuit au sud-ouest de la piste, et demande d'éviter le survol des zones habitées. Aucun circuit de l'autre côté." } },
+    "31": { "value": { "side": "left", "always": true }, "ref": { "source": "dcs-batumi", "where": "VAD 07 : circuit tracé au sud-ouest de la piste", "match": "adapted" } }
   },
   "patternHeightFt": { "value": 1000, "ref": { "source": "dgac-is-2022-02", "where": "Vent arrière à 1 000 ft, sauf mention particulière", "match": "exact" } },
   "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "3 NM, comme à Kobuleti : valeur proposée pour l'A-10C. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, avec 10 % de marge." } },
+  "zone": {
+    "value": {
+      "corners": [
+        { "lat": 41.7134, "lon": 41.5672 },
+        { "lat": 41.5899, "lon": 41.7472, "high": true },
+        { "lat": 41.5021, "lon": 41.6438 },
+        { "lat": 41.6256, "lon": 41.4641 }
+      ]
+    },
+    "ref": { "source": "dcs-batumi", "where": "VAD 07 : rectangle tireté « D (HX), GND - 3500 »", "match": "adapted", "note": "La carte ne donne pas les coordonnées des coins. Ils sont relevés sur le dessin, calé sur les trois points de report. Le terrain sert de contrôle : il tombe à environ 400 m de sa vraie place. On ne contourne pas la zone par son coin est (`high`) : des sommets de 4 300 à 5 000 ft y dépassent l'altitude des arrivées (OpenStreetMap)." }
+  },
+  "zoneCeilingFt": { "value": 3500, "ref": { "source": "dcs-batumi", "where": "VAD 07 : « D (HX), GND - 3500 »", "match": "exact", "note": "Altitude MSL, comme à Kobuleti. L'AIP a deux zones : 1 500 ft et 3 500 ft." } },
+  "reportingPoints": {
+    "value": [
+      { "name": "North", "radio": "Nord", "likeDirection": true, "lat": 41.71813, "lon": 41.72338 },
+      { "name": "East", "radio": "Est", "likeDirection": true, "lat": 41.54145, "lon": 41.71695 },
+      { "name": "South", "radio": "Sud", "likeDirection": true, "lat": 41.54182, "lon": 41.55225 }
+    ],
+    "ref": { "source": "dcs-batumi", "where": "VAD 07 : coordonnées des CRP North, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. Noms dits en français, avec « point » devant : règle donnée par la VEAF pour Kobuleti. L'AIP a d'autres points (AD 2.22) : VERTE, QOZON, DOQQA et ABUKO." }
+  },
+  "transitMaxFt": { "value": 3000, "ref": { "source": "dcs-batumi", "where": "VAD 07 : « ARR / DEP max. 3000 »", "match": "exact", "note": "Altitude MSL, comme à Kobuleti." } },
+  "visualRoutes": {
+    "initials": {
+      "value": [{ "name": "Initial 13", "runway": "13", "lat": 41.6415, "lon": 41.5563 }],
+      "ref": { "source": "dcs-batumi", "where": "VAD 07 : INITIAL 12", "match": "adapted", "note": "La carte ne donne pas ses coordonnées. Position relevée sur le dessin, à environ 400 m près. La piste 12 de la carte est la 13 de DCS." }
+    },
+    "entries": {
+      "value": [
+        { "point": "North", "runway": "13", "courseDeg": 238 },
+        { "point": "South", "runway": "13", "courseDeg": 325, "meetsNm": 4.2 }
+      ],
+      "ref": { "source": "dcs-batumi", "where": "VAD 07 : trajets d'arrivée vers INITIAL 12", "match": "adapted", "note": "Les caps sont ceux de la carte. Par le sud, la carte trace une courbe : le cap seul rejoindrait l'axe à 10 NM du seuil. Ici, le trajet le rejoint 2 NM avant l'initial, un choix de l'exercice. L'entrée par l'est mène à la 31, où l'on ne se pose pas : elle n'est pas reprise." }
+    },
+    "exits": {
+      "value": [
+        { "point": "North", "runway": "31", "courseDeg": 41 },
+        { "point": "South", "runway": "31", "courseDeg": 171 }
+      ],
+      "ref": { "source": "dcs-batumi", "where": "VAD 07 : trajets de départ de la piste 30", "match": "adapted", "note": "Les caps sont ceux de la carte. Le tracé est calculé : l'axe de la piste, puis ce cap jusqu'au point. Les sorties de la piste 12 ne sont pas reprises : on n'y décolle pas." }
+    }
+  },
   "map": "batumi"
 }

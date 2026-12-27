@@ -59,9 +59,9 @@ export function approachChart(field: Airfield, place: (x: { lat: number; lon: nu
     zone: zone.value.corners.map(place),
     points,
     initials: marks,
-    entries: entries.value.map(({ point, runway, courseDeg }) => {
+    entries: entries.value.map(({ point, runway, courseDeg, meetsNm }) => {
       const from = find(points, point)
-      const turn = meet(axis, from, courseDeg + variation)
+      const turn = meetsNm ? fromAxis(find(ends, runway).axis, -meetsNm * NM_TO_M, 0) : meet(axis, from, courseDeg + variation)
       const initial = marks.find((x) => x.runway === runway)
       if (!initial) throw new Error(`${field.id}: no initial point for runway ${runway}`)
       return { points: [from, turn, initial, find(ends, runway).axis], courseDeg, at: middle(from, turn) }

@@ -50,7 +50,7 @@
               "role": "Demande",
               "block": "intentions",
               "choices": [
-                { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage" },
+                { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage", "needs": { "sameWay": "À {airfield}, on décolle en piste {runway} et on se pose en piste {otherRunway}. L'app ne propose pas encore ce tour de piste : demandez une sortie." } },
                 { "intent": "taxi:point", "text": "un {type} au parking, pour une sortie par {gateThe}, demande roulage" },
                 { "intent": "taxi:by", "text": "un {type} au parking, pour une sortie par {gateBy}, demande roulage" },
                 { "intent": "taxi:any", "text": "un {type} au parking, demande roulage" }
@@ -90,7 +90,7 @@
               "role": "Intention",
               "block": "intentions",
               "choices": [
-                { "intent": "circuit", "text": "pour un tour de piste" },
+                { "intent": "circuit", "text": "pour un tour de piste", "needs": { "sameWay": "À {airfield}, on décolle en piste {runway} et on se pose en piste {otherRunway}. L'app ne propose pas encore ce tour de piste : demandez une sortie." } },
                 { "intent": "point", "text": "pour une sortie par {gateThe}" },
                 { "intent": "by", "text": "pour une sortie par {gateBy}" }
               ],
@@ -155,7 +155,7 @@
       "question": "Que faites-vous ?",
       "options": {
         "in-use": { "text": "Je roule jusqu'au point d'attente de la piste {runway}.", "explain": "Exact. La tour a donné la piste {runway}. Vous vous arrêterez au point d'attente." },
-        "other-end": { "text": "Je roule jusqu'au point d'attente de la piste {otherRunway}.", "explain": "Vous allez à l'autre bout du terrain. La tour a donné la piste {runway}, face au vent." },
+        "other-end": { "text": "Je roule jusqu'au point d'attente de la piste {otherRunway}.", "explain": "Vous allez à l'autre bout du terrain. La tour a donné la piste {runway}, {runwayWhy}." },
         "wait": { "text": "J'attends une autre autorisation avant de bouger.", "explain": "« Roulez point d'attente piste {runway} » est votre autorisation. Elle s'arrête au point d'attente." }
       },
       "ref": { "source": "dgac", "where": "p. 44, « Roulez point d'attente piste 27 »", "match": "adapted" },

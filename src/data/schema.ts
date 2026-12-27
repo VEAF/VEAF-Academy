@@ -128,11 +128,17 @@ export const airfieldSchema = z.strictObject({
    * `turnM`: only where the chart gives it. The turn to the base leg, or the last turn after a break, then begins that far
    * before the threshold. Otherwise, it begins once the threshold is 45° behind.
    */
-  circuits: z.record(text, sourced(z.strictObject({ side, turnM: positive.optional() }))),
+  /** `always`: nobody flies the circuit on the other side, wherever they come from. */
+  circuits: z.record(text, sourced(z.strictObject({ side, always: z.literal(true).optional(), turnM: positive.optional() }))),
+  /**
+   * Where the wind does not decide: the runway to take off from, and the one to land on. They may be the two ends of the
+   * same one. `why`: ends the sentence « la tour a donné la piste 31, … ». Absent: into the wind.
+   */
+  runwayUse: sourced(z.strictObject({ takeoff: text, landing: text, why: z.strictObject({ takeoff: text, landing: text }) })).optional(),
   patternHeightFt: sourced(positive),
   downwindSpacingM: sourced(positive),
-  /** Limit of the control zone on the chart, seen from above. */
-  zone: sourced(z.strictObject({ corners: z.array(latLon).min(3) })).optional(),
+  /** Limit of the control zone on the chart, seen from above. `high`: mountains, nobody goes around the zone by this corner. */
+  zone: sourced(z.strictObject({ corners: z.array(latLon.extend({ high: z.literal(true).optional() })).min(3) })).optional(),
   /** The zone goes from the ground to this altitude. */
   zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
@@ -147,8 +153,11 @@ export const airfieldSchema = z.strictObject({
   visualRoutes: z
     .strictObject({
       initials: sourced(z.array(latLon.extend({ name: text, runway: text })).min(1)),
-      /** From a reporting point to the initial point of this runway. */
-      entries: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number() })).min(1)),
+      /**
+       * From a reporting point to the initial point of this runway. `meetsNm`: where the chart draws a curve, how far before the
+       * threshold the way meets the runway line. Absent: where the course leads.
+       */
+      entries: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number(), meetsNm: positive.optional() })).min(1)),
       /** From a take-off on this runway to a reporting point. */
       exits: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number() })).min(1)),
     })
@@ -550,7 +559,8 @@ export const exerciseSchema = z.strictObject({
         tower: z.strictObject({
           gates: z.array(z.strictObject({ point: text, by: text, from: z.array(z.enum(['north', 'east', 'south', 'west'])), runway: text.optional(), wind: windSchema.optional() })).min(1),
           /** How often the pilot has to wait above the point, from 0 to 1, and the steps that take the place of others then. */
-          wait: z.strictObject({ share, instead: z.record(text, text) }),
+          /** Absent: nobody else is ever there. */
+          wait: z.strictObject({ share, instead: z.record(text, text) }).optional(),
           /** The same for a flight that comes for a break, and finds the place taken: the tower sends it around once. Never both. */
           taken: z.strictObject({ share, instead: z.record(text, text) }).optional(),
         }).optional(),
@@ -677,8 +687,8 @@ export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 /**
  * What must be true of a flight for a choice to be right: the runway is known, nobody
  * else is there, the base leg is on this side, the reporting point is on a way in, or out, of the runway in use,
- * the pilot has no wingmen. `pair`: they are two aircraft at most. */
-export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit'] as const
+ * the pilot has no wingmen. `pair`: they are two aircraft at most. `sameWay`: aircraft take off and land in the same direction. */
+export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit', 'sameWay'] as const
 
 /** The parts of a call, in the only right order: whom the pilot calls, who they are, their situation, what they want or will do. Inside a part, any order is right. */
 export const blocks = ['station', 'self', 'situation', 'intentions'] as const

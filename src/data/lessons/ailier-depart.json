@@ -1,6 +1,6 @@
 {
   "id": "ailier-depart",
-  "order": 13,
+  "order": 15,
   "group": "flight",
   "exercise": "auto-information-ailier",
   "title": "Le départ, à la place de l'ailier",

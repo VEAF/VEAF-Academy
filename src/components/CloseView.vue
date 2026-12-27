@@ -38,6 +38,8 @@ const ends = [runway, fromAxis(runway, s.runwayLengthM, 0)] as const
 // From the same end for both runways: the first dash would tell the one in use.
 const strip = path(ends.toSorted((a, b) => a.x - b.x || a.y - b.y))
 const field = taxiwaysOf(s)
+/** From the holding points to the runway: the chart is too small to show that they are apart. */
+const entries = field ? [HOLDING_ALONG_M, s.runwayLengthM - HOLDING_ALONG_M].map((along) => [at(along, 0), at(along, HOLDING_POINT_M)]) : []
 const middle = s.runwayLengthM / 2
 const APRON_M = 170
 const apron = field && path([at(middle - APRON_M, s.exercise.ground!.value.parkingM), at(middle + APRON_M, s.exercise.ground!.value.parkingM)])
@@ -115,7 +117,7 @@ watch(() => props.size, redraw, { flush: 'post' })
     <svg :width="size.width" :height="size.height" role="img" :aria-label="ui.close.title" class="pointer-events-none block">
       <g ref="ground">
         <path v-if="apron" :d="apron" class="fill-none stroke-[#9aa19d]" stroke-width="64" />
-        <path v-for="(points, i) in field?.lines" :key="i" :d="path(points)" class="fill-none stroke-[#9aa19d]" :stroke-width="TAXIWAY_M" stroke-linejoin="round" />
+        <path v-for="(points, i) in [...(field?.lines ?? []), ...entries]" :key="i" :d="path(points)" class="fill-none stroke-[#9aa19d]" :stroke-width="TAXIWAY_M" stroke-linejoin="round" />
         <path v-for="x in holds" :key="x.d" :d="x.d" stroke="#ffd35c" stroke-width="1.6" :stroke-dasharray="x.dash" />
         <!-- Its white edges: past them, an aircraft is off the runway. -->
         <path :d="strip" stroke="#fff" :stroke-width="widthM" />

@@ -592,6 +592,18 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **Pas à pas** : le temps ralentit à ×1 pendant qu'un autre avion parle. Ses messages restent dans le journal radio, avec un bouton pour les réentendre. Au point d'attente, l'app attend à la place du pilote. Au-dessus du circuit, en fin de vent traversier et en fin de vent arrière, elle lui demande d'annoncer un 360 quand la place est prise.
 - **La voix des autres** : la voix de synthèse du pilote, rendue plus aiguë, puis reprise par le même modèle. Il n'y a pas de nouvelle licence.
 
+### La vue de près
+
+Demande de la VEAF du 2026-12-27 : voir le terrain de près dès que c'est utile. Sur la carte, au sol, les ailiers se cachent les uns les autres.
+
+- **Quand** (`closeView.ts`) : tant que l'avion est au sol, et en courte finale à partir de 0,5 NM du seuil, soit une quinzaine de secondes. Au décollage, elle disparaît au bout de la piste. Le 0,5 NM est choisi pour l'exercice : de plus loin, elle ne montrerait pas mieux que la carte.
+- **Ce qu'elle montre** : la piste et ses numéros, les taxiways, le parking, les lignes des points d'attente, les ailiers avec leur numéro et les autres avions proches avec leur indicatif. Le nord est en haut, comme sur la carte.
+- **L'échelle** suit ce qu'il faut voir : l'avion, ses ailiers proches, et le seuil en finale. Rien n'entre ni ne sort d'un coup : l'échelle change donc peu à peu.
+- **Elle ne dévoile rien.** Au sol, les deux bouts de la piste sont dessinés de la même façon, et la vue suit seulement l'avion. En l'air, elle ne s'affiche pas tant que le pilote doit trouver la piste.
+- **Sa place** : en bas à droite. Elle change de coin si elle couvre l'avion ou la manche à air. Si tous les coins couvrent quelque chose, l'avion reste visible en premier. Les boutons de zoom, l'échelle et la source de la carte restent dégagés.
+- **Le pilote peut la masquer et la rouvrir**, et son choix est gardé dans le navigateur.
+- **En examen blanc aussi** : le pilote regarderait par la verrière.
+
 ### L'accueil : ce qui est décidé
 
 Demandes de la VEAF des 2026-12-24 et 2026-12-26 : deux choix remplacent la liste des exercices, la position initiale et le terrain.
@@ -1222,7 +1234,7 @@ Pour un avion seul, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts
 - L'ailier reste en formation du premier appel jusqu'au toucher. Il ne dit rien jusqu'au sol.
 - Au sol, personne ne dit « sorti » (demande de la VEAF) : les deux avions se posent ensemble. Le leader regarde son ailier, puis dit « piste dégagée » une fois que l'ailier a quitté la piste lui aussi.
 - « Piste dégagée » avant ce moment est trop tôt : l'app explique que l'ailier est encore sur la piste, et qu'il faut le regarder.
-- La carte ne bouge que par la main du pilote, et de loin on ne distingue pas le bord de la piste. Une petite vue de la dernière bretelle s'affiche donc dans un coin, du toucher de l'ailier jusqu'à son roulage. Elle montre les deux avions et les bords de la piste. Elle apparaît aussi en examen blanc : le pilote regarderait par la verrière.
+- La carte ne bouge que par la main du pilote, et de loin on ne distingue pas le bord de la piste. La [vue de près](#la-vue-de-près) garde donc l'ailier à l'image jusqu'à son roulage, avec les bords de la piste.
 - « Archer leader, sorti » n'est pas une faute, une fois le leader sorti : c'est un message inutile, et l'app le dit. Il ne remplace pas « piste dégagée », qui reste à dire. Dans les données, c'est `aside`.
 - Après un break, à deux ou à quatre, rien ne change : chacun dit « sorti ».
 - Pour les autres, la patrouille compte pour un seul avion. Les règles du circuit et « numéro 2 » sont celles d'un avion seul.

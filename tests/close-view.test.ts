@@ -74,7 +74,9 @@ describe('the close view', () => {
     expect(needsCloseView(s, at(500, 0, 300, runway.deg + 90), false)).toBe(false)
     // At the parking, the same place on both sides, whatever the runway in use.
     const plane = { ...places(s).parking, onGround: true }
-    expect(closeView(s, plane, [], SCREEN)).toMatchObject(places(s).parking)
+    const view = closeView(s, plane, [], SCREEN)
+    expect(view.y).toBeCloseTo(plane.y)
+    expect(Math.abs(view.x - plane.x) * view.scale).toBeLessThan(10)
   })
 })
 

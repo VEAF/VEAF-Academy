@@ -34,19 +34,21 @@ export interface Near extends Point {
 /** Room around the aircraft, in metres, then in pixels for its picture and its number. */
 const ROOM_M = 25
 const ROOM_PX = 18
+/** More of it on the right: the button that hides the view is there. */
+const RIGHT_PX = 14
 /** The least that the short side shows: one aircraft alone is not a giant. In metres. */
 const LEAST_M = 170
 /** Up to there, a wingman is in the picture. From twice that distance, it no longer counts: in between, the view lets it go little by little. */
 const NEAR_M = 180
 const PAIR_M = 450
-/** What is seen of the runway, past its threshold, on final. */
-const PAST_M = 150
+/** What is seen of the runway past its threshold, on final, for each metre up to it: less and less, and the view grows slowly. */
+const PAST = 0.4
 
 /** The aircraft of the pilot, those that count, and the threshold on final. No jump: each of them comes and goes little by little. */
 export function closeView(s: Scenario, plane: Point & { onGround: boolean }, wing: Near[], size: Size): View {
   const { along } = onAxis(s.world.runway, plane)
   const points: Point[] = [plane]
-  if (!plane.onGround && along < 0) points.push(fromAxis(s.world.runway, Math.min(PAST_M, -along), 0))
+  if (!plane.onGround && along < 0) points.push(fromAxis(s.world.runway, -along * PAST, 0))
   for (const x of wing) {
     const [dx, dy] = [x.x - plane.x, x.y - plane.y]
     const far = Math.hypot(dx, dy)
@@ -55,11 +57,8 @@ export function closeView(s: Scenario, plane: Point & { onGround: boolean }, win
     points.push({ x: plane.x + dx * part, y: plane.y + dy * part })
   }
   const { minX, maxX, minY, maxY } = bounds(points)
-  return {
-    x: (minX + maxX) / 2,
-    y: (minY + maxY) / 2,
-    scale: Math.min((size.width - 2 * ROOM_PX) / (maxX - minX + 2 * ROOM_M), (size.height - 2 * ROOM_PX) / (maxY - minY + 2 * ROOM_M), Math.min(size.width, size.height) / LEAST_M),
-  }
+  const scale = Math.min((size.width - RIGHT_PX - 2 * ROOM_PX) / (maxX - minX + 2 * ROOM_M), (size.height - 2 * ROOM_PX) / (maxY - minY + 2 * ROOM_M), Math.min(size.width, size.height) / LEAST_M)
+  return { x: (minX + maxX) / 2 + RIGHT_PX / 2 / scale, y: (minY + maxY) / 2, scale }
 }
 
 /** What is always in the corners of the chart: the zoom buttons, the ruler, the wind and the source of the map. In pixels. */

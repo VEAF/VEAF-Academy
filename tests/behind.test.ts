@@ -261,6 +261,87 @@ describe('the words of the pilot', () => {
     expect(firstHas(s, 'firstClear', cleared.t, x.detours)).toBe(true)
     expect(x.log.some((l) => l.text.includes('derrière'))).toBe(false)
   })
+  describe('while the other aircraft is on its base', () => {
+    const BASE = "Archer, maintenez avant point d'attente, F-15E en base."
+    const FINAL = "Archer, maintenez avant point d'attente, F-15E en finale, rappelez en vue."
+    /** A pilot who loses no time, and answers the tower there with these words, after so many seconds, or never. */
+    function answers(s: Scenario, more: string[], afterS = 0) {
+      const own = s.wingmen ? 'On maintient' : 'Je maintiens'
+      let x = startLive(s)
+      while (x.phase === 'flying') {
+        if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
+        else if (x.openSinceT !== undefined) {
+          const isBase = x.log.findLast((l) => l.who === 'tower')?.text === BASE
+          if (isBase && x.flight.t < x.log.findLast((l) => l.text === BASE)!.t + SENTENCE_S + afterS) x = tickLive(s, x)
+          else x = speak(s, x, x.lineIndex, isBase ? compose(s, lineNow(s, x), [own, ...more, 'Archer']) : rightMessage(s, lineNow(s, x), x.intent))
+        } else x = tickLive(s, x)
+      }
+      return x
+    }
+    it.each([0, 1, 3] as const)('the tower says so, with %i wingmen, and says the rest on the final', (wingmen) => {
+      const s = flight({ wingmen })
+      for (const more of [[], ['pas visuel sur le F-15E'], [wingmen ? 'on rappelle en vue' : 'je rappelle en vue']]) for (const afterS of [0, 8]) {
+        const x = answers(s, more, afterS)
+        expect(x.phase).toBe('finished')
+        expect(x.faults).toEqual([])
+        expect(results(s, x).every((r) => r.outcome === 'right')).toBe(true)
+        const texts = x.log.map((l) => l.text)
+        const at = texts.indexOf(BASE)
+        // After the pilot, and the whole exchange of the other aircraft.
+        expect(texts[at - 1]).toMatch(/^Sortie par|prêt au départ/)
+        expect(texts.slice(0, at)).toContain('Je rappelle finale piste 07, Bengal.')
+        expect(texts.slice(at + 1, at + 6)).toEqual([
+          [wingmen ? 'On maintient' : 'Je maintiens', ...more, 'Archer.'].join(', '), 'Kutaisi, Bengal, finale piste 07.', 'Bengal, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.', "Piste 07, j'atterris, Bengal.", FINAL,
+        ])
+        expect(x.log[at + 5]!.t - x.log[at]!.t).toBeGreaterThan(30)
+        expect(texts.filter((y) => y === BASE)).toHaveLength(1)
+      }
+    })
+    it('once the pilot has seen it, the tower does not ask for it again', () => {
+      for (const wingmen of [0, 1] as const) {
+        const x = answers(flight({ wingmen }), ['F-15E en vue'])
+        const texts = x.log.map((l) => l.text)
+        expect(x).toMatchObject({ phase: 'finished', faults: [] })
+        expect(texts).toContain(BASE)
+        expect(texts).not.toContain(FINAL)
+        expect(texts).not.toContain('Kutaisi, Archer, F-15E en vue.')
+        expect(texts[texts.indexOf("Piste 07, j'atterris, Bengal.") + 1]).toBe('Archer, derrière F-15E en finale, alignez-vous et attendez piste 07 derrière.')
+      }
+    })
+    it('a pilot who does not answer is an oversight, and the exercise goes on', () => {
+      const x = answers(flight(), [], 25)
+      expect(x.phase).toBe('finished')
+      expect(x.faults.length).toBeGreaterThan(0)
+      expect(x.faults.every((f) => f.kind === 'late')).toBe(true)
+    })
+    it.each(planes)('a %s: said on its base only, never just before its final, nor once it is down', (theirs) => {
+      for (const runway of ['07', '25'] as const) {
+        const s = flight({ theirs }, { runway })
+        const type = s.interpolate('{firstType}')
+        let said = 0
+        for (const lateS of [0, 2, 3, 4, 6, 60, 100]) {
+          const x = flyCase(s, { contact: 'point' }, undefined, lateS < 100 ? { all: lateS } : { 'holding-point-behind': lateS })
+          expect(x.phase).toBe('finished')
+          const base = x.log.find((l) => l.who === 'tower' && l.text.endsWith(`${type} en base.`))
+          if (!base) continue
+          said++
+          const { along, out } = firstAt(s, { flight: { t: base.t }, detours: x.detours })
+          expect(along).toBeLessThan(-3000)
+          expect(out).toBeGreaterThan(500)
+          expect(x.log.find((l) => l.text.includes('Bengal, finale'))!.t - base.t).toBeGreaterThan(18)
+        }
+        expect(said).toBeGreaterThan(0)
+      }
+    })
+    it('step by step, its final comes 10 seconds later: the tower only speaks of that', () => {
+      for (const wingmen of [0, 1] as const) {
+        const { phase, log } = flyPerfectly(flight({ wingmen }))
+        expect(phase).toBe('finished')
+        expect(log.map((l) => l.text)).toContain(FINAL)
+        expect(log.map((l) => l.text)).not.toContain(BASE)
+      }
+    })
+  })
   it('the time to answer does not run while somebody else talks', () => {
     const s = flight()
     const x = until(s, 'Je maintiens')

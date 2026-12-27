@@ -13,7 +13,7 @@ import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, ins
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { landerCall, landerOnFinal, reasonGone, towerWaits } from './lander'
+import { isAboutLander, landerCall, landerOnFinal, reasonGone, towerWaits } from './lander'
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -468,10 +468,17 @@ const nearly = (s: Scenario, session: LiveSession, x: ScriptLine) =>
 /** Is this line left out, because of what the pilot has announced? */
 const leftOut = ({ intent }: Announced, { line }: ScriptLine) => isLeftOut(line, intent)
 /** Has the pilot already said what this message is about? */
-const saidBefore = (s: Scenario, { log }: LiveSession, { who, line }: ScriptLine): boolean =>
-  who === 'pilot' && line.unlessSaid !== undefined && log.some((x) => x.who === 'pilot' && x.passed && hasWords(s, x.text, line.unlessSaid!))
-/** Nobody waits for this line: the pilot has announced something else, or has already said it. */
-const needless = (s: Scenario, session: LiveSession, x: ScriptLine) => leftOut(session, x) || saidBefore(s, session, x)
+const saidBefore = (s: Scenario, { log }: LiveSession, { line }: ScriptLine): boolean =>
+  line.unlessSaid !== undefined && log.some((x) => x.who === 'pilot' && x.passed && hasWords(s, x.text, line.unlessSaid!))
+/** An answer to something that the tower has left out. */
+function unasked(s: Scenario, session: LiveSession, x: ScriptLine): boolean {
+  if (x.who !== 'pilot' || !x.line.ifAsked) return false
+  const lines = wholeScript(s, session)
+  const asks = lines.findLastIndex((y, i) => y.who === 'tower' && i < lines.findIndex((z) => sameLine(z.id, x.id)))
+  return session.lineIndex > asks && !session.log.some((y) => y.who === 'tower' && y.line === asks)
+}
+/** Nobody waits for this line: the pilot has announced something else, or has already said it, or the tower has not asked for it. */
+const needless = (s: Scenario, session: LiveSession, x: ScriptLine) => leftOut(session, x) || saidBefore(s, session, x) || unasked(s, session, x)
 /** The window ends there. */
 const isPast = (s: Scenario, { flight, orders, detours }: LiveSession, at: EventName) =>
   at === 'firstPassed' ? firstHas(s, at, flight.t, detours) : reached(s, flight, orders, at)
@@ -594,8 +601,17 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
       const usual = reasonGone(s, now.line, t, session.detours)
       if (usual) return now.stepIndex === session.stepIndex ? talk(s, { ...waiting, route: onceGone(s, session.route, usual) }, fast) : waiting
       // A pilot who took their time: the runway has to be free, then it is a departure like any other.
-      if (lander === 'gone') return firstHas(s, 'firstClear', t, session.detours) ? talk(s, { ...waiting, route: withoutLander(s, session.route) }, fast) : waiting
       const { ifPassed } = stepAt(s, session.route, session.stepIndex)
+      if (lander === 'gone') {
+        if (now.line.inBase) return talk(s, goTo(waiting, session.lineIndex + 1), fast)
+        if (!firstHas(s, 'firstClear', t, session.detours)) return waiting
+        const base = lines.findIndex((x) => x.stepIndex === now.stepIndex && x.who === 'tower' && x.line.inBase)
+        // The pilot has not heard of it at all: up to there, the usual step has the same lines.
+        if (!session.log.some((x) => x.line === base)) return talk(s, { ...goTo(waiting, base), route: withoutLander(s, session.route) }, fast)
+        if (!ifPassed || now.stepIndex !== session.stepIndex) return waiting
+        const rest = lines.filter((x) => x.stepIndex <= now.stepIndex).length
+        return talk(s, { ...goTo(waiting, rest), route: thenGoTo(s, session.route, ifPassed), stepIndex: session.stepIndex + 1, ordered: false }, fast)
+      }
       if (now.line.whileComes && ifPassed && now.stepIndex === session.stepIndex && firstHas(s, 'firstPassed', t, session.detours)) {
         if (!firstHas(s, 'firstClear', t, session.detours)) return waiting
         return talk(s, { ...goTo(waiting, session.lineIndex + 1), route: thenGoTo(s, session.route, ifPassed), stepIndex: session.stepIndex + 1, ordered: false }, fast)
@@ -673,7 +689,7 @@ function landerMayTalk(s: Scenario, session: LiveSession): boolean {
   const { t } = session.flight
   if (!s.first || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
   const now = wholeScript(s, session)[session.lineIndex]
-  if (!withTower(s, session) || (now?.who === 'tower' && now.line.comes)) return true
+  if (!withTower(s, session) || (now && isAboutLander(now.line))) return true
   return Boolean(now?.who === 'pilot' && now.opens && session.openSinceT !== undefined && t - session.openSinceT >= HESITATES_S)
 }
 
@@ -1186,9 +1202,9 @@ export function lookedFor(s: Scenario, session: LiveSession): ReturnType<typeof 
   const { flight, detours, lineIndex, phase } = session
   if (phase !== 'flying' || !s.first) return undefined
   const lines = wholeScript(s, session)
-  const asks = lines.findIndex(({ who, line }) => who === 'tower' && line.comes)
+  const asks = lines.findIndex(({ who, line }, i) => who === 'tower' && (line.inBase || line.comes) && session.log.some((x) => x.line === i))
   const sees = lines.findIndex(({ who, line }) => who === 'pilot' && line.unlessSaid)
-  if (asks < 0 || lineIndex <= asks || lineIndex > sees || firstHas(s, 'firstPassed', flight.t, detours)) return undefined
+  if (asks < 0 || lineIndex <= asks || (sees >= 0 && lineIndex > sees) || firstHas(s, 'firstPassed', flight.t, detours)) return undefined
   return needless(s, session, lines[sees]!) ? undefined : sightOf(s, flight, detours)
 }
 

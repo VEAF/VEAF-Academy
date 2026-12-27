@@ -716,9 +716,10 @@ const lineSchema = z.discriminatedUnion('who', [
    */
   /**
    * About the aircraft that lands before a departure, see `landsFirst`. `comes`: said once it is on the final, and has said so.
-   * `whileComes`: said as long as it has not passed. After that, see `ifPassed` in the steps.
+   * `whileComes`: said as long as it has not passed. After that, see `ifPassed` in the steps. `inBase`: said only if it is on its base when
+   * the pilot is ready, and not about to leave it. `unlessSaid`: left out once the pilot has said these words.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), ref: refSchema }),
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), inBase: z.literal(true).optional(), unlessSaid: text.optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
     unless,
@@ -765,6 +766,8 @@ const lineSchema = z.discriminatedUnion('who', [
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** Left out once the pilot has said these words in a message before. Never said, it is only an oversight: nobody stops the pilot for it. */
     unlessSaid: text.optional(),
+    /** Left out when the tower has not said the line before. */
+    ifAsked: z.literal(true).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
     optional: z.literal(true).optional(),
     ref: refSchema,

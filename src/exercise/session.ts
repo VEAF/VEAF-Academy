@@ -202,15 +202,19 @@ function waitForPilot(s: Scenario, session: Session): Session {
   let { lineIndex, log } = session
   const { flight, detours } = session
   for (let line = lines[lineIndex]; line; line = lines[++lineIndex]) {
+    const words = line.unlessSaid
+    if (words && log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
     if (line.who === 'pilot') {
-      const words = line.unlessSaid
+      const asks = lines.slice(0, lineIndex).findLast((x) => x.who === 'tower')
+      if (line.ifAsked && !log.some((x) => x.who === 'tower' && x.text === s.interpolate(asks!.text))) continue
       if (!words) break
-      if (log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
       // The pilot says that they see it once they do.
       if (sightOf(s, flight, detours)?.seen !== false) break
       return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     }
-    if (landerOnFinal(s, line, flight.t, detours, log) === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
+    const lander = landerOnFinal(s, line, flight.t, detours, log)
+    if (line.inBase && lander === 'gone') continue
+    if (lander === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     log = [...log, { who: line.who, text: s.interpolate(line.text), t: flight.t }]
   }
   return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }

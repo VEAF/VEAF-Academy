@@ -24,6 +24,8 @@ const AT_POINT_S = 10
 const RADIO_S = 45
 /** Before a departure, the tower speaks of it to the pilot only that long before it is at the runway: they need the time to answer, and to look for it. */
 const ENOUGH_S = 25
+/** The tower speaks of its base only that long before its last turn: it may say it twice, and it is still true. After that, it waits for the final. */
+const STAYS_IN_BASE_S = 20
 /** A flight is told to fly over the circuit without its break when this aircraft has been on its way to the runway for that long. */
 const TURNED_BEFORE_S = 30
 /** An arrival waits that long out of the zone, if it calls in time. */
@@ -241,12 +243,25 @@ export function landerCall(s: Scenario, t: number, detours: readonly Detour[], l
   return once(base, () => has('baseLevel') && !has('finalTurn'))
 }
 
+/** May the tower tell the pilot that it is on its base? `wait`: it has not said so. `gone`: it is still on its downwind leg, or about to turn to its final. */
+function landerInBase(s: Scenario, t: number, detours: readonly Detour[], log: Log): 'wait' | 'now' | 'gone' {
+  const leaves = (at: number) => landerHas(s, 'finalTurn', at, detours) || landerHas(s, 'finalLevel', at, detours)
+  // Once it is down, it has no leg any more.
+  if (!hasTurned(s, t, detours) || firstHas(s, 'firstPassed', t, detours) || leaves(t) || leaves(t + STAYS_IN_BASE_S)) return 'gone'
+  return isSaid(legs(s).base, log) ? 'now' : 'wait'
+}
+
+/** What the tower says about this aircraft waits for it, so nobody keeps it from talking. */
+export const isAboutLander = (line: RadioLine): boolean => line.who === 'tower' && Boolean(line.comes || line.inBase || line.whileComes)
+
 /** May the tower tell the pilot about it? `wait`: it is not on its final yet, or has not said so. `gone`: too late for the pilot to line up behind it. */
 export function landerOnFinal(s: Scenario, line: RadioLine, t: number, detours: readonly Detour[], log: Log): 'wait' | 'now' | 'gone' | undefined {
-  if (line.who !== 'tower' || !line.comes || !s.first) return undefined
-  if (firstHas(s, 'firstPassed', t, detours)) return 'gone'
+  if (line.who !== 'tower' || !s.first || !isAboutLander(line)) return undefined
+  if (line.inBase) return landerInBase(s, t, detours, log)
+  // Said as long as it has not passed.
+  if (firstHas(s, 'firstPassed', t, detours)) return line.comes ? 'gone' : undefined
   if (!landerHas(s, 'finalLevel', t, detours)) return 'wait'
-  if (runwayAheadS(s, t, detours) < ENOUGH_S) return 'gone'
+  if (line.comes && runwayAheadS(s, t, detours) < ENOUGH_S) return 'gone'
   return isSaid(legs(s).final, log) ? 'now' : 'wait'
 }
 

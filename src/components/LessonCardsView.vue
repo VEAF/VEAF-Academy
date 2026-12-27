@@ -8,7 +8,7 @@ import LessonSpread from './LessonSpread.vue'
 import { useVoices } from './useVoices'
 
 /** All the cards of a lesson, straight from the menu. Nobody flies here: the lesson itself begins with its own button. */
-const props = defineProps<{ lesson: Lesson; scenario: Scenario }>()
+const props = defineProps<{ lesson: Lesson; scenario: Scenario; at?: number }>()
 const emit = defineEmits<{ start: [] }>()
 const player = useVoices(props.scenario)
 const heading = ref<HTMLElement>()
@@ -35,6 +35,6 @@ onUnmounted(() => {
       <button type="button" class="btn-main max-sm:w-full" @click="emit('start')">{{ ui.lesson.start }}</button>
       <p v-if="player.failed.value" role="status" class="w-full text-sm text-bad">{{ ui.soundFailed }}</p>
     </div>
-    <LessonSpread v-if="seen" :scenario="seen.scenario" :cards="seen.cards" :circuit="seen.circuit" :marks="seen.marks" here @listen="player.hear($event)" />
+    <LessonSpread v-if="seen" :scenario="seen.scenario" :cards="seen.cards" :circuit="seen.circuit" :marks="seen.marks" :at="at" here @listen="player.hear($event)" />
   </section>
 </template>

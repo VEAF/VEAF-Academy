@@ -70,7 +70,7 @@ export function weatherMessage({ wind, temperatureC, dewPointC, qnhHpa }: Condit
   const inHg = (qnhHpa * 0.02953).toFixed(2)
   return [
     `Vent ${String(wind.fromDeg).padStart(3, '0')}°M @ ${wind.kt}kts`,
-    'Plafond et visibilité OK, CAVOK',
+    'CAVOK (aucun nuage sous 5\u00a0000\u00a0ft, visibilité 10\u00a0km ou plus)',
     `Température ${temperatureC}°C, point de rosée ${dewPointC}°C`,
     `QNH ${qnhHpa}Hpa|${inHg}inHg`,
   ]

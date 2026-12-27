@@ -1,3 +1,4 @@
+import { whoDoes } from '../src/exercise/participants'
 import { describe, expect, it } from 'vitest'
 import { exercises, exerciseTexts } from '../src/data'
 import { runwayClue, withClue } from '../src/exercise/clue'
@@ -16,7 +17,7 @@ function numbers(seed: number) {
 const flights = (id: string, count = 60): Scenario[] => Array.from({ length: count }, (_, i) =>
   newFlight(id, numbers(i * 7919), { start: i % 4 ? 'arrival' : 'parking', from: 'any', traffic: i % 2 ? 'some' : 'any', slips: i % 2 === 0, points: i % 3 === 0, wingmen: wingmenCounts[i % 3] }))
 const noWeather = flights('auto-information', 480).filter((s) => !s.weatherKnown)
-const withOthers = noWeather.filter((s) => s.others.length)
+const withOthers = noWeather.filter((s) => whoDoes(s, 'laps'))
 
 describe('the pilot has just taken the frequency', () => {
   it.each(Object.keys(exercises))('and has heard nobody yet: %s', (id) => {
@@ -57,7 +58,7 @@ describe('without the weather', () => {
     }
   })
   it('with nobody, the right answer needs no runway: over the airfield', () => {
-    const alone = noWeather.filter((s) => !s.others.length)
+    const alone = noWeather.filter((s) => !whoDoes(s, 'laps'))
     expect(alone.length).toBeGreaterThan(5)
     for (const s of alone) {
       let x = startSession(s)

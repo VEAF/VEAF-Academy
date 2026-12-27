@@ -13,7 +13,7 @@ import { busy, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
 import { inside, KT_TO_MS, turnTo } from '../src/sim/geo'
-import { drawnOthers } from '../src/exercise/participants'
+import { drawnOthers, whoDoes } from '../src/exercise/participants'
 
 const ID = 'auto-information'
 const NM = 1852
@@ -668,7 +668,7 @@ describe('the draw', () => {
     expect(about(draw(5))).toEqual(about(draw(5)))
   })
   it('sometimes has somebody, sometimes nobody, unless the pilot asks for it', () => {
-    const count = (traffic: 'any' | 'none' | 'some') => seeds.filter((x) => draw(x, { start: 'arrival', from: 'any', traffic }).others.length).length
+    const count = (traffic: 'any' | 'none' | 'some') => seeds.filter((x) => whoDoes(draw(x, { start: 'arrival', from: 'any', traffic }), 'laps')).length
     expect(count('none')).toBe(0)
     expect(count('some')).toBe(seeds.length)
     expect(count('any')).toBeGreaterThan(60)

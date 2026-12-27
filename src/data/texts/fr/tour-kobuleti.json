@@ -290,7 +290,6 @@
           "traps": [
             { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
             { "text": "QNH {otherQnh}", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft.", "instead": "QNH" },
-            { "text": "On rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
             { "text": "on rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "extra": [

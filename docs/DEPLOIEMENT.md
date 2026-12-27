@@ -126,7 +126,7 @@ Si on change la voix de tous les sons, les adresses restent les mêmes : un pilo
 
 ## Les comptes facultatifs
 
-Un compte garde les réglages d'un pilote d'un appareil à l'autre.
+Un compte garde les réglages d'un pilote et sa progression dans les leçons, d'un appareil à l'autre.
 Si ce service est arrêté ou en panne, l'app marche comme avant : le bouton « Compte » disparaît.
 
 ### Installer les comptes

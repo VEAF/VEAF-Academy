@@ -28,7 +28,8 @@ Il s'entraîne sur deux terrains de la carte Caucase :
 - **Kobuleti, sans contrôleur** : circuit, départ en patrouille et arrivée en auto-information, avec parfois d'autres avions. Un contrôleur peut aussi répondre pendant une arrivée.
 - **Kutaisi, avec la tour** : tour de piste, départ et arrivée. La tour donne la météo et les autorisations.
 
-Les réglages restent dans le navigateur.
+Sous chaque leçon, le menu dit où vous en êtes.
+Les réglages et cette progression restent dans le navigateur.
 Un compte facultatif les garde d'un appareil à l'autre.
 
 ## Lancer l'app en local

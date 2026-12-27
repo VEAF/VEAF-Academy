@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch, type Ref } from 'vue'
+import { dropProgressOf, setProgressOwner, syncProgress } from '../progress/store'
 import { writeSettings } from '../settings/settings'
 import { replaceSettings, useSettings } from '../settings/useSettings'
 import { deleteAccount, logOut, readSession, Refusal, saveSettings, setShown, type Account, type Offer } from './client'
@@ -118,16 +119,30 @@ export function startAccount(flying: Ref<boolean>): Promise<void> {
       timer = setTimeout(push, 800)
     })
     if (typeof window !== 'undefined') window.addEventListener('pagehide', () => timer && void push())
+    // Once the service has answered: until then, nobody knows whose progress it is.
+    watch(() => !pending.value && (account.value ? `${account.value.id} ${account.value.name}` : ''), (now) => {
+      if (now !== false) void setProgressOwner(account.value)
+    })
   }
   return connect()
 }
 
 export const useAccount = () => ({
   offer, account, pending, unsaved, welcome, connect,
-  logOut: () => leave(async () => {
-    // A change of the last second.
-    if (timer) await push()
-    await logOut()
-  }),
-  deleteAccount: () => leave(deleteAccount),
+  logOut: async () => {
+    const pilot = account.value
+    await leave(async () => {
+      // A change of the last second.
+      if (timer) await push()
+      await syncProgress()
+      await logOut()
+    })
+    // The next one at this computer must not find it. What the account did not get stays, under its name.
+    if (pilot) dropProgressOf(pilot)
+  },
+  deleteAccount: async () => {
+    const pilot = account.value
+    await leave(deleteAccount)
+    if (pilot) dropProgressOf(pilot, true)
+  },
 })

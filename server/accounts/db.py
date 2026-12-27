@@ -52,6 +52,10 @@ class User(Base):
     admin: Mapped[bool] = mapped_column(default=False)
     # The text that the app saves in the browser. The app checks each value when it reads it.
     settings: Mapped[str | None]
+    # Where the pilot stands in the lessons, as the app writes it. The app checks each value when it reads it.
+    progress: Mapped[str | None]
+    # Changes with each save: a device that has not seen the last one must read again before it writes.
+    progress_revision: Mapped[int] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(default=now)
     last_login_at: Mapped[datetime] = mapped_column(default=now)
 

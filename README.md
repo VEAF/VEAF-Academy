@@ -28,7 +28,7 @@ Il s'entraîne sur trois terrains de la carte Caucase :
 
 - **Kobuleti, sans contrôleur** : circuit, départ en patrouille et arrivée en auto-information, avec parfois d'autres avions. Un contrôleur peut aussi répondre pendant une arrivée.
 - **Kutaisi, avec la tour** : tour de piste, départ et arrivée. La tour donne la météo et les autorisations.
-- **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Le tour de piste viendra ensuite.
+- **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Après un départ, on peut revenir se poser. Le tour de piste viendra ensuite.
 
 Les réglages restent dans le navigateur.
 Un compte facultatif les garde d'un appareil à l'autre.

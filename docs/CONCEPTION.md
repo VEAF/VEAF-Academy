@@ -639,7 +639,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 | **Kobuleti, sans contrôleur** | Tour de piste ou départ, en auto-information | Arrivée en auto-information | Un avion dans le circuit, et ses erreurs à la radio en temps réel |
 | **Kobuleti, avec un contrôleur** | Grisé : seulement en arrivée | Premier appel au contrôleur, puis les mêmes échanges qu'à Kutaisi (`tour-kobuleti`) | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** | Tour de piste ou départ | Arrivée | En arrivée seulement : la tour fait attendre, ou envoie faire un circuit blanc |
-| **Batumi, avec la tour** | Départ, en 31 | Arrivée, en 13 (`tour-batumi`) | Grisé : pas encore d'autre avion |
+| **Batumi, avec la tour** | Départ, en 31, puis retour en 13 | Arrivée, en 13 (`tour-batumi`) | Grisé : pas encore d'autre avion |
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
 - Si le terrain choisi n'existe pas pour la position initiale, l'app prend « Kobuleti, sans contrôleur ». Le choix du pilote revient avec l'autre position.
@@ -955,35 +955,35 @@ La piste 12/30 de l'AIP et de la carte DCS est la 13/31 de DCS.
   Un coin de zone marqué `high` n'est jamais contourné : l'avion venu du nord ou de l'est passe par la mer.
   Un test vérifie que chaque vol passe à plus de 1 000 ft au-dessus des sommets de la carte, à moins de 1 NM d'eux. Il ne connaît que les sommets : l'app n'a pas le relief entier, et rien n'est vérifié en jeu.
 - **Pas d'autre avion** pour l'instant : un départ et une arrivée se font face, et les règles d'espacement ne connaissent qu'un sens.
-- **Pas de tour de piste** pour l'instant : si le pilote le demande, l'app explique pourquoi elle ne l'offre pas (`sameWay`).
+- **Pas de tour de piste** pour l'instant : l'app ne le propose pas, et n'en parle pas. Un choix marqué `circuit` dans les textes n'existe que là où l'on décolle et atterrit dans le même sens.
 
-#### Le vol à deux sens : conception, rien n'est codé
+#### Le vol à deux sens
 
-Un tour de piste à Batumi décolle en 31 et se pose en 13.
-Aujourd'hui, un `Scenario` a une seule piste. Toute la géométrie en dépend : le circuit, les ordres, les événements, l'espacement et les ailiers.
+Un pilote sorti de la zone de Batumi peut revenir se poser, avec le bouton « Retour vers le terrain ».
+Il a décollé en 31, et il se pose en 13.
 
-**L'idée** : garder un `Scenario` par sens, et changer de `Scenario` en vol.
-C'est possible sans convertir la position : chaque lieu est mesuré depuis le milieu de la piste, le même dans les deux sens.
+Un `Scenario` a une seule piste, et toute la géométrie en dépend : le circuit, les ordres, les événements, l'espacement et les ailiers.
+L'app garde donc un `Scenario` par sens, et change de `Scenario` en vol.
+La position de l'avion ne change pas : chaque lieu est mesuré depuis le milieu de la piste, le même dans les deux sens.
 
 - **Deux scénarios** : `loadScenario` construit celui du décollage, et lui attache celui de l'atterrissage (`landing`). Même avion, même vent, même QNH, même indicatif.
 - **Le changement** : une étape des données porte `runway: "landing"`. À partir d'elle, tout se calcule en 13. Une fonction pure, `scenarioAt(s, route, stepIndex)`, rend le bon scénario. Sur les autres terrains, elle rend toujours le même.
-- **Ce qui ne change pas** : les fonctions qui reçoivent un scénario (`inCircuit`, `circuitCorners`, les ordres, les événements).
-- **Ce qui change** : ceux qui gardent un seul scénario pendant tout le vol. Ce sont `session.ts`, `live.ts`, `lesson.ts`, `history.ts`, `journal` et les écrans, qui le lisent une fois à l'ouverture.
-- **Les textes** : `{runway}` vaut 31, puis 13. Une phrase dite avant le changement et qui parle de l'atterrissage a besoin des deux : `{landingRunway}` s'ajoute aux mots connus.
-- **La carte** montre un seul circuit, celui de l'atterrissage, et la montée en 31.
+- **Le moteur** l'appelle au début de ses fonctions, dans `session.ts` et `live.ts`. **Les écrans** l'appellent pour le moment montré : la barre de temps revient à la piste 31 avant le retour.
+- **Les textes** : `{runway}` vaut 31, puis 13.
+- **L'étape en plus** : un exercice qui a une `base` peut maintenant ajouter une étape entière. Dans une étape changée, `null` retire une clé.
+- **La trajectoire du retour** : l'avion vire de 60° vers la mer, s'éloigne à 13 NM, puis revient comme une arrivée. L'ordre `turn` a pour cela un côté `approach` : celui d'où l'on vient pour se poser. Tout droit par le sud, l'avion passait à 650 ft au-dessus d'un sommet, puis à 150 ft d'un autre au retour.
+- **Les tests** (`tests/batumi.test.ts`, `tests/journal.test.ts`) volent ce retour dans les deux modes, par les deux points, seul, à deux et à quatre, avec le vent des deux côtés.
 
-**Les autres avions** : un départ et une finale occupent la même ligne, en face à face.
-Une piste libre ne suffit donc plus pour autoriser un décollage : la base et la finale doivent l'être aussi, et le reste jusqu'au virage de l'avion qui part.
-La règle inverse vaut pour une arrivée.
-Les durées seront à mesurer, puis à valider.
-
-**Ce qui est demandé à un contrôleur**, et que l'app n'invente pas :
+**Ce qui manque pour le tour de piste.** Trois réponses sont demandées à un contrôleur, et l'app ne les invente pas :
 
 1. La trajectoire entre le décollage en 31 et le vent arrière main droite 13. Les deux vont dans la même direction : après le décollage, l'avion est déjà loin du début de cette branche.
 2. Le vent arrière maximal.
 3. La remise de gaz en 13 : l'avion part alors vers le relief.
 
-**L'ordre du travail** : attendre la fin du lot « Rôle ailier », qui change les mêmes fichiers. Puis `scenarioAt` seul, sans changer un seul vol existant (`tests/unchanged.test.ts`). Puis le tour de piste, et enfin les autres avions.
+**Ce qui manque pour les autres avions.** Un départ et une finale occupent la même ligne, en face à face.
+Une piste libre ne suffit donc plus pour autoriser un décollage : la base et la finale doivent l'être aussi, et le reste jusqu'au virage de l'avion qui part.
+La règle inverse vaut pour une arrivée.
+Les durées seront à mesurer, puis à valider.
 
 ### Les autres appareils : ce qui est décidé
 

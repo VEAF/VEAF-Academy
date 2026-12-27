@@ -50,7 +50,7 @@
               "role": "Demande",
               "block": "intentions",
               "choices": [
-                { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage", "needs": { "sameWay": "À {airfield}, on décolle en piste {runway} et on se pose en piste {otherRunway}. L'app ne propose pas encore ce tour de piste : demandez une sortie." } },
+                { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage", "circuit": true },
                 { "intent": "taxi:point", "text": "un {type} au parking, pour une sortie par {gateThe}, demande roulage" },
                 { "intent": "taxi:by", "text": "un {type} au parking, pour une sortie par {gateBy}, demande roulage" },
                 { "intent": "taxi:any", "text": "un {type} au parking, demande roulage" }
@@ -80,7 +80,7 @@
         {
           "who": "pilot",
           "unless": "taxi",
-          "cue": "La tour vous écoute. Dites-lui votre avion et où vous êtes, puis demandez à rouler. Pour un tour de piste, dites-le : sinon, la tour croit à un départ et vous donne une sortie.",
+          "cue": "La tour vous écoute. Dites-lui votre avion et où vous êtes, puis demandez à rouler.[circuit: Pour un tour de piste, dites-le : sinon, la tour croit à un départ et vous donne une sortie.]",
           "when": "Cette demande se fait dès que la tour vous a répondu, avant de rouler.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
@@ -90,7 +90,7 @@
               "role": "Intention",
               "block": "intentions",
               "choices": [
-                { "intent": "circuit", "text": "pour un tour de piste", "needs": { "sameWay": "À {airfield}, on décolle en piste {runway} et on se pose en piste {otherRunway}. L'app ne propose pas encore ce tour de piste : demandez une sortie." } },
+                { "intent": "circuit", "text": "pour un tour de piste", "circuit": true },
                 { "intent": "point", "text": "pour une sortie par {gateThe}" },
                 { "intent": "by", "text": "pour une sortie par {gateBy}" }
               ],

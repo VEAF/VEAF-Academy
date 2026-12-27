@@ -356,8 +356,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('break') }),
   /** From the downwind leg to the runway line, in one turn, going down. */
   z.strictObject({ do: z.literal('lastTurn') }),
-  /** Turn by this angle, towards the circuit side or away from it. */
-  z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside']), byDeg: positive }),
+  /** Turn by this angle, towards the circuit side or away from it. `approach`: towards the side where the aircraft come from to land. */
+  z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside', 'approach']), byDeg: positive }),
   /** The next turn is as tight as a break. The one after it is a usual one. */
   z.strictObject({ do: z.literal('tighten') }),
   z.strictObject({ do: z.literal('configure'), phase }),
@@ -676,6 +676,8 @@ export const exerciseSchema = z.strictObject({
         endsPast: z.enum(eventNames).optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
+        /** From here to the end, the runway is the one of the landings, where it is not the one of the take-offs: see `scenarioAt`. */
+        runway: z.literal('landing').optional(),
       }),
     )
     .min(1),
@@ -687,8 +689,8 @@ export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 /**
  * What must be true of a flight for a choice to be right: the runway is known, nobody
  * else is there, the base leg is on this side, the reporting point is on a way in, or out, of the runway in use,
- * the pilot has no wingmen. `pair`: they are two aircraft at most. `sameWay`: aircraft take off and land in the same direction. */
-export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit', 'sameWay'] as const
+ * the pilot has no wingmen. `pair`: they are two aircraft at most. */
+export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit'] as const
 
 /** The parts of a call, in the only right order: whom the pilot calls, who they are, their situation, what they want or will do. Inside a part, any order is right. */
 export const blocks = ['station', 'self', 'situation', 'intentions'] as const
@@ -718,6 +720,8 @@ const elementSchema = z.union([
       breaks: z.literal(true).optional(),
       /** Left out of the list of a leader, which has one more name in it. */
       alone: z.literal(true).optional(),
+      /** Only where aircraft take off and land in the same direction: elsewhere, the app has no circuit yet. */
+      circuit: z.literal(true).optional(),
       /** Why this choice is wrong when one of these is missing. */
       needs: z.partialRecord(z.enum(needs), text).optional(),
     })).min(1),

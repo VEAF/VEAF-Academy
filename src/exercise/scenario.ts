@@ -100,6 +100,8 @@ export interface Scenario {
   /** Names of the runway in use, and of the same one from the other end. */
   runway: string
   otherRunway: string
+  /** The same flight, on the runway where it comes back to land, when it did not take off from that one. See `scenarioAt`. */
+  landing?: Scenario
   /** As a pilot hears it: magnetic. */
   wind: Wind
   /** The one that the tower gives. */
@@ -460,7 +462,7 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
 }
 
 /** The texts of this flight. */
-function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean): ExerciseTexts {
+function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean, circuit: boolean): ExerciseTexts {
   const names = holds.alone ? undefined : texts.wingmen?.names
   const say = forAll(holds.alone ? {} : (texts.wingmen?.we ?? {}))
   const breaksToday = (x: { breaks?: true }) => !x.breaks || breaks
@@ -469,7 +471,7 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
     wrong: line.wrong.filter(breaksToday),
     traps: line.traps.filter(breaksToday),
     elements: line.elements.map((x) => {
-      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names)) }
+      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names) && (!c.circuit || circuit)) }
       // A pilot alone has only one name. The last wingman has a number too.
       return !names && x.text !== '{number}' && othersOf(x)[0]?.text === '{self}' ? { ...x, or: undefined } : x
     }),
@@ -508,7 +510,8 @@ export function buildScenario(
   const traits = traitsOf(plane)
   const exercise = exerciseFrom(whole, traits)
   const wingmen = wingmenOf(exercise, plane).find((x) => x === flight.wingmen) ?? (exercise.follows ? 1 : 0)
-  const all = { ...traits, two: wingmen === 1 }
+  const land = airfield.runwayUse?.value
+  const all = { ...traits, two: wingmen === 1, circuit: !land || land.takeoff === land.landing }
   const texts = textsFrom(exercise.follows && wingmen === 3 ? textsOfFour(allTexts) : allTexts, exercise)
   const field: Airfield = exercise.station ? { ...airfield, station: exercise.station.value, stationSpoken: undefined } : airfield
   const byTower = exercise.arrival?.value.points?.tower
@@ -692,11 +695,11 @@ export function buildScenario(
   if (!arrival) return scenario
   // The side of the base leg depends on where the aircraft is when the pilot talks: see `direction.ts`.
   const holds: Holds = {
-    runway: runwayKnown, empty: !flight.others.length, pair: wingmen <= 1, alone: !wingmen || exercise.follows !== undefined, baseSide: true, sameWay: !use || use.takeoff === use.landing,
+    runway: runwayKnown, empty: !flight.others.length, pair: wingmen <= 1, alone: !wingmen || exercise.follows !== undefined, baseSide: true,
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),
     exit: (point) => waysOf('exits').includes(point),
   }
-  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane) && wingmen > 0)
+  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit)
   return {
     ...scenario,
     texts: today(holds, !flight.weatherKnown),
@@ -732,8 +735,15 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   const types = exercise.traffic?.value.aircraft ?? (flight?.first ? exercise.aircraft : undefined)
   const theirs = types?.find((x) => x === flight?.theirs) ?? types?.[0] ?? mine
   const visitor = flight?.slips?.visitor?.aircraft
+  const use = field.runwayUse?.value
+  const gates = exercise.arrival?.value.points?.tower?.gates
+  // Who left by a point comes back from there.
+  const landing = use && use.takeoff !== use.landing && flight?.start !== 'arrival' && exercise.steps.some((x) => x.runway)
+    ? loadScenario(id, conditions, { ...(flight ?? QUIET), start: 'arrival', from: (gates?.find((x) => x.point === flight?.gate) ?? gates?.[0])?.from[0], first: undefined })
+    : undefined
   return {
     ...flownIn(mine),
+    ...(landing && { landing }),
     ...(theirs !== mine && { theirs: flownIn(theirs) }),
     ...(visitor && visitor !== theirs && { visitors: { ...flownIn(visitor), others: [] } }),
   }

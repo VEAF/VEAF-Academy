@@ -19,12 +19,17 @@ function correctId(sc: Scenario, session: Session) {
 
 /** The session at the decision of this step. */
 function at(stepId: string, sc = s, says?: string): Session {
-  let found: Session | undefined
-  flyPerfectly(sc, (session) => {
-    if (stepAt(sc, session.route, session.stepIndex).id === stepId) found = session
-  }, says)
-  return found!
+  const known = perfect.get(sc) ?? new Map<string | undefined, Map<string, Session>>()
+  perfect.set(sc, known)
+  // The same flight for every step: flown once.
+  if (!known.has(says)) {
+    const steps = new Map<string, Session>()
+    flyPerfectly(sc, (session) => steps.set(stepAt(sc, session.route, session.stepIndex).id, session), says)
+    known.set(says, steps)
+  }
+  return known.get(says)!.get(stepId)!
 }
+const perfect = new WeakMap<Scenario, Map<string | undefined, Map<string, Session>>>()
 
 /** Flies a wrong option. Returns the session, and every warning seen on the way. */
 function mistake(stepId: string, optionId: string, sc = s, says?: string) {

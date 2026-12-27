@@ -337,8 +337,19 @@ const gone = (s: Scenario, { path }: Detour, flight: FlightState) => (path === '
 /** The present detour of this aircraft. */
 const detourAt = (callsign: string, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === callsign && x.t <= t)
 
-/** Where the others are at this second, and when they talked last. */
-export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = []): OtherNow[] {
+const lastSeen = new WeakMap<Scenario, { t: number; detours: readonly Detour[]; others: readonly OtherNow[] }>()
+const noDetour: readonly Detour[] = []
+
+/** Where the others are at this second. Each step of the exercise asks it many times: the last answer is kept. */
+export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = noDetour): readonly OtherNow[] {
+  const last = lastSeen.get(s)
+  if (last && last.t === t && last.detours === detours) return last.others
+  const others = placesAt(s, t, detours)
+  lastSeen.set(s, { t, detours, others })
+  return others
+}
+
+function placesAt(s: Scenario, t: number, detours: readonly Detour[]): OtherNow[] {
   const lapping = s.others.filter((x) => !detourAt(x.callsign.short, t, detours)).map((other): OtherNow => {
     const film = filmOf(s)
     const at = t + startOf(s, other)

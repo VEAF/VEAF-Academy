@@ -3,13 +3,13 @@ import { choicesOf, stepAt } from './route'
 import { inCircuit, type Scenario } from './scenario'
 import { fromAxis, type Point } from '../sim/geo'
 
-/** Flies the rest of the exercise without a mistake. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. */
-export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void, says?: string): Session {
+/** Flies the rest of the exercise without a mistake, or until this is true. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. */
+export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void, says?: string, until?: (session: Session) => boolean): Session {
   const now = (next: Session) => {
     session = next
     visit?.(next)
   }
-  while (session.phase !== 'finished') {
+  while (session.phase !== 'finished' && !until?.(session)) {
     if (session.phase === 'decision') {
       const right = stepAt(s, session.route, session.stepIndex).options.find((o) => o.correct)
       if (!right) throw new Error(`Step ${session.stepIndex} has no right answer`)

@@ -107,7 +107,10 @@ function departurePlan(s: Scenario): Plan {
 function arrivalPlan(s: Scenario): Plan {
   const callsign = s.first!.short
   const alone: Scenario = { ...s, first: undefined }
-  const told = flyOn(alone, startSession(alone)).log.find((x) => x.who === 'tower' && reasons(s).includes(x.text))?.t
+  const why = reasons(s)
+  const reason = (x: { log: Log }) => x.log.findLast((said) => said.who === 'tower' && why.includes(said.text))
+  // No further: this is flown at the beginning of each such exercise.
+  const told = reason(flyOn(alone, startSession(alone), undefined, undefined, (x) => reason(x) !== undefined))?.t
   if (told === undefined) throw new Error(`${s.exercise.id}: the tower never says why`)
   const turnT = told - TURNED_BEFORE_S[s.waits ? 'waits' : 'taken']
   const plan = { turnT, toFinalS: 0, taxiS: 0 }

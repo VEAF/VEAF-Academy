@@ -1,7 +1,7 @@
 import type { FlightState } from '../sim/flight'
 import { toldToWait, type LiveSession } from './live'
 import { flyOn } from './reference'
-import { callsignOf, inCircuit, planeNames, type Scenario } from './scenario'
+import { inCircuit, theirsOf, type Scenario } from './scenario'
 import { startSession } from './session'
 import { between, type OtherNow } from './traffic'
 
@@ -32,9 +32,8 @@ const OUT_M = 60
 export function aircraftInCircuit(s: Scenario, session: LiveSession): OtherNow | undefined {
   const told = toldToWait(s, session)
   if (!told) return undefined
-  const lap = endOfLap(s)
+  const lap = endOfLap(theirsOf(s))
   const at = Math.max(session.flight.t - told.sinceT, 0)
   const flight = at < lap.length - 1 ? between(lap, at) : undefined
-  const callsign = callsignOf({ name: planeNames.find((x) => x.short !== s.callsign.short)!.short }).short
-  return flight && { callsign, flight: { ...flight, t: session.flight.t }, laps: true }
+  return flight && { callsign: s.ahead!.short, flight: { ...flight, t: session.flight.t }, laps: true }
 }

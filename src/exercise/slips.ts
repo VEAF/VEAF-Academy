@@ -11,7 +11,7 @@ import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { startOrders } from './orders'
-import { inCircuit, planeNames, theirsOf, type Scenario } from './scenario'
+import { inCircuit, otherNames, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
@@ -121,7 +121,7 @@ const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.call
 
 export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
   const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short && !isMine(s, x.callsign))?.callsign ?? s.others[0]?.callsign.short
-  return last ?? planeNames.find((x) => x.short !== s.callsign.short)!.short
+  return last ?? otherNames.find((x) => x.short !== s.callsign.short)!.short
 }
 
 /** `alone`: the leader has left the flight for a break, and talks for one aircraft. */
@@ -293,8 +293,8 @@ export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): {
  * Who goes around climbs along the runway, and turns when it does not follow the pilot too closely: far behind
  * them, or in front of them.
  */
-function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
-  if (!reached(theirsOf(s), it, startOrders(s), 'crosswindTurn')) return false
+function mayTurn(s: Scenario, callsign: string, it: FlightState, pilot: FlightState): boolean {
+  if (!reached(theirsOf(s, callsign), it, startOrders(s), 'crosswindTurn')) return false
   const mine = inCircuit(s, it)
   const theirs = inCircuit(s, pilot)
   // At the latest, however the pilot flies.
@@ -315,7 +315,7 @@ export function moveOthers<T extends OthersState & { orders: Orders; wing: reado
   // Around the circuit again, once there is room.
   const climbing = [...new Set(state.detours.map((x) => x.callsign))].find((x) => lastDetour(state, x)?.path === 'goAround')
   const up = climbing && othersAt(s, t, state.detours).find((x) => x.callsign === climbing)
-  if (up && mayTurn(s, up.flight, flight)) return { ...state, detours: [...state.detours, { callsign: up.callsign, t, path: 'lap' }] }
+  if (up && mayTurn(s, up.callsign, up.flight, flight)) return { ...state, detours: [...state.detours, { callsign: up.callsign, t, path: 'lap' }] }
   const go = (callsign: string, path: Detour['path'], text: string): T => ({ ...state, detours: [...state.detours, { callsign, t, path }], owed: [...state.owed, { callsign, text }] })
   const { sees } = state
   if (sees) {

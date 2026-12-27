@@ -41,7 +41,7 @@ const spokenSchema = z.strictObject({ short: text, spoken: text })
 export const callsignsSchema = sourced(
   z.strictObject({
     /** `helicopter`: no pilot of an aeroplane has this name. */
-    names: z.array(spokenSchema.extend({ kind: z.enum(['plane', 'helicopter']).optional(), /** What this flight usually flies, for the other aircraft: a pilot chooses freely. Absent: unknown. */ aircraft: text.optional() })).min(2),
+    names: z.array(spokenSchema.extend({ kind: z.enum(['plane', 'helicopter']).optional(), /** What this flight usually flies, for the other aircraft: a pilot chooses freely. Absent: unknown, and no other aircraft has this name. */ aircraft: text.optional(), /** Not a flight of the VEAF: a name for the other aircraft only, never offered to the pilot. */ invented: z.literal(true).optional() })).min(2),
     /** What follows the name for one aircraft of a flight, from the leader. */
     members: z.array(spokenSchema).length(4),
   }),

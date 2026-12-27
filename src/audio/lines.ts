@@ -5,7 +5,7 @@ import { alsoRight, labels, rightMessages } from '../exercise/live'
 import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { everywhere } from '../exercise/direction'
 import { everyBriefing } from '../exercise/lesson'
-import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
+import { callsignOf, memberOf, otherNames, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
 import { everyLanderCall } from '../exercise/lander'
@@ -165,6 +165,8 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     // The pilot is alone, leads a flight, or names another aircraft.
     ...(callsign === 'chosen' ? planeNames.flatMap((x) => [x.short, ...(flights ? [memberOf(x.short, 1)] : [])]).map((x) => callsignPart('pilot', x)) : []),
     ...(callsign === 'chosen' && tower ? planeNames.map((x) => callsignPart('tower', x.short)) : []),
+    // Those of the others only: the pilot names them, and the tower talks to them.
+    ...otherNames.flatMap((x) => [...(callsign === 'chosen' && s.texts.turn ? [callsignPart('pilot', x.short)] : []), ...(landsFirst ? [callsignPart('tower', x.short)] : [])]),
     ...(traffic || landsFirst ? names.map((x) => callsignPart('other', x.short)) : []),
     // The wingmen of any flight.
     ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [2, 3, 4].flatMap((n) => (tower ? (['other', 'tower'] as const) : (['other'] as const)).map((who) => callsignPart(who, memberOf(x.short, n))))) : []),

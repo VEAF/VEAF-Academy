@@ -4,7 +4,7 @@ import { anywhere, lineAt, offeredAt } from '../src/exercise/direction'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
 import { choicesOf, readsChart } from '../src/exercise/route'
-import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { callsignOf, inCircuit, loadScenario, newFlight, otherNames, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
   comeBack, compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineNow, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
@@ -676,7 +676,7 @@ describe('the draw', () => {
   it('never gives the flight of the pilot to somebody else, and may give any other one', () => {
     const flights = (name: string) =>
       new Set(seeds.map((x) => draw(x, { start: 'arrival', from: 'any', traffic: 'some', callsign: { name } }).others[0]!.callsign.short))
-    expect(flights('Archer').size).toBe(6)
+    expect(flights('Archer')).toEqual(new Set(otherNames.map((x) => x.short).filter((x) => x !== 'Archer')))
     expect(flights('Archer')).not.toContain('Archer')
     expect(flights('Ninja')).toContain('Archer')
     expect(flights('Ninja')).not.toContain('Ninja')

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allSpokenLines, soundOf } from '../src/audio/lines'
+import { callsigns } from '../src/data'
 import { compose, lineNow, lineOver, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
 import { everyFlight, inCircuit, newFlight, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
@@ -132,7 +133,8 @@ describe('another aircraft lands before the departure', () => {
     const s = flight({ callsign: { name: 'Bengal' } })
     expect(s.callsign.short).toBe('Bengal')
     expect(s.first!.short).not.toBe('Bengal')
-    expect((s.theirs ?? s).aircraft.id).toBe('f15e')
+    // Its type goes with its name.
+    expect((s.theirs ?? s).aircraft.id).toBe(callsigns.value.names.find((x) => x.short === s.first!.short)!.aircraft)
   })
 
   it('nobody comes in a flight without it', () => {
@@ -210,8 +212,7 @@ describe('the choice « Autres avions » at a departure', () => {
   it('the type is the one of the flight, and never the callsign of the pilot', () => {
     for (const s of draw('some')) {
       expect(s.first!.short).not.toBe(s.callsign.short)
-      const type = { Astro: 'fa18c', Ninja: 'f16c', Bengal: 'f15e' }[s.first!.short]
-      if (type) expect((s.theirs ?? s).aircraft.id).toBe(type)
+      expect((s.theirs ?? s).aircraft.id).toBe(callsigns.value.names.find((x) => x.short === s.first!.short)!.aircraft)
     }
   })
 })

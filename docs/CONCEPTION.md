@@ -541,7 +541,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
     Elle ne dépend pas de la piste en service.
   - Quand elle apparaît, un cercle attire l'œil pendant 6 secondes, sauf en examen blanc.
     Si le système demande moins de mouvement, le cercle ne bouge pas.
-- **Un seul autre avion**. Son indicatif est tiré dans la liste des patrouilles, sans numéro. Deux appareils présents ne portent jamais le même nom. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
+- **Un seul autre avion**. Son indicatif est tiré parmi ceux dont le type est connu, sans numéro (voir « Les autres appareils »). Deux appareils présents ne portent jamais le même nom. Il fait des touchers sans fin. Un avion de passage peut venir pour une erreur (voir plus bas). Avec un deuxième dans le circuit, il ne resterait pas assez de place pour se poser entre les deux.
 - **Le même modèle de vol** : l'autre avion vole les mêmes étapes que le pilote. Sa place dépend de l'heure et des détours gardés dans l'état du vol, donc la barre de temps le montre juste aussi dans le passé. Sa phrase dépend du pilote : sa place dans le circuit.
 - **La place dans le circuit** (demande de la VEAF) : celui qui annonce sa vent arrière finit par « numéro 2 derrière Bengal » si un avion est devant lui, en vent arrière ou en base. En base, il dit « numéro 2 » si un avion est devant lui, en base ou en finale ; la phrase longue est juste aussi. En finale, il ne dit rien. La règle est la même pour le pilote et pour l'autre avion, dans une seule fonction (`turn.ts`). Sans avion devant, la phrase reste sans numéro.
   - On compte seulement l'avion qui est sur la même branche ou sur la suivante (règle de la VEAF). En vent arrière, un avion en finale ne compte pas : il aura fini bien avant.
@@ -855,7 +855,12 @@ Demande de la VEAF : le F-16C, le F/A-18C, le F-14, le M-2000C, puis le F-15E.
 - **Tous les exercices** acceptent tous les avions, seul ou en patrouille, dans tous les modes.
 - **Le même circuit pour tous** : 1 000 ft, 3 NM d'écart, 45° d'inclinaison dans les virages rapides. L'initial est à 1 500 ft et l'écart du break à 1,7 NM.
 - **Ce qui change** : les vitesses, les volets, les aérofreins, l'inclinaison au break, et le nom dit à la radio.
-- **Les autres avions du circuit** ont le type de leur patrouille, donné par la VEAF : Archer vole en A-10C, Ninja en F-16C, Astro en F/A-18C et Bengal en F-15E. Le type d'Arctic, de Nickel et de Nitro n'est pas connu : il est tiré au hasard à chaque vol. Il est écrit à côté de leur indicatif sur la carte. Dans un même vol, ils ont tous le même : personne ne vient d'une patrouille qui vole autre chose. Les ailiers volent le même avion que le pilote.
+- **Les autres avions** ont toujours le type de leur indicatif, sur tous les terrains, avec ou sans tour (décision de la VEAF).
+  - Une patrouille de la VEAF vole son avion : Archer en A-10C, Ninja en F-16C, Astro et Arctic en F/A-18C, Bengal en F-15E.
+  - Pour les deux types sans patrouille connue, l'app a inventé des indicatifs, avec l'accord de la VEAF : Saphir et Topaze en M-2000C, Condor et Pélican en F-14. Le pilote ne peut pas les choisir (`invented`, dans les données).
+  - Nickel et Nitro n'ont pas de type connu : seul le pilote peut porter ces noms.
+  - Le type est écrit à côté de l'indicatif sur la carte.
+  - Les ailiers volent le même avion que le pilote.
 - **Le pilote choisit librement** son avion et son indicatif : la règle des patrouilles ne vaut que pour les autres.
 - **Les leçons** se volent avec l'avion choisi. Leurs fiches donnent ses vitesses, et ne parlent des volets et des aérofreins que si le pilote s'en sert. Pour un avion à postcombustion, la fiche du briefing demande de dire si on l'utilise.
 

@@ -216,8 +216,8 @@ function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): F
     const place = fromAxis(s.world.runway, -STRAIGHT_IN_M, 0)
     return { ...parked, ...place, headingDeg: s.world.runway.deg, altitudeFt: s.patternAltitudeFt, speedKt, flapsDeg, gearDown, onGround: false }
   }
-  // From where the aircraft was.
-  const before = detours.filter((x) => x !== detour)
+  // From where the aircraft was. The way of the others changes nothing to it, and they may be of another type.
+  const before = detours.filter((x) => x !== detour && x.callsign === detour.callsign)
   return othersAt(s, detour.t, before).find((x) => x.callsign === detour.callsign)!.flight
 }
 
@@ -225,7 +225,7 @@ const detourFilms = new WeakMap<Scenario, WeakMap<Detour, Film>>()
 
 /** The states of the aircraft since the beginning of this detour, once per second. */
 function detourFilm(mine: Scenario, detour: Detour, detours: readonly Detour[]): Film {
-  const s = theirsOf(mine)
+  const s = theirsOf(mine, detour.callsign)
   const ofScenario = detourFilms.get(s) ?? new WeakMap<Detour, Film>()
   detourFilms.set(s, ofScenario)
   const known = ofScenario.get(detour)

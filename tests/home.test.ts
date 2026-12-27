@@ -1,16 +1,17 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSSRApp, nextTick } from 'vue'
+import { createSSRApp, nextTick, reactive } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import AircraftChoice from '../src/components/AircraftChoice.vue'
 import FlightChoice from '../src/components/FlightChoice.vue'
 import PlaceChoice from '../src/components/PlaceChoice.vue'
+import { useChoices } from '../src/components/useChoices'
 import { useStored } from '../src/components/useStored'
 import { exercises } from '../src/data'
 import { exerciseFor, loadScenario } from '../src/exercise/scenario'
 import { readSettings, savedSlips, writeSettings } from '../src/settings/settings'
 import { ui } from '../src/ui'
 
-const home = (props: { live?: boolean; traffic?: string; hasPoints?: boolean; controlled?: boolean; start?: string; wingmen?: string }) =>
+const home = (props: { live?: boolean; traffic?: string; hasPoints?: boolean; controlled?: boolean; start?: string; wingmen?: string; hasSeat?: boolean; role?: string }) =>
   renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, controlled: false, ...props })).then((x) => x.replaceAll('&#39;', "'"))
 
 it('offers the mistakes of the others only where they change something', async () => {
@@ -82,6 +83,41 @@ it('takes the old setting of the pilot, and loses nothing else', async () => {
   slips.value = 'on'
   await nextTick()
   expect(useStored('slips', ['on', 'off'], () => savedSlips(old)).value).toBe('on')
+})
+
+it('asks for the place of the pilot in a flight only, and says why there is no choice', async () => {
+  expect(await home({ hasSeat: true })).not.toContain(ui.flight.role)
+  for (const wingmen of ['1', '3'] as const) {
+    const leader = await home({ wingmen, hasSeat: true, role: 'leader' })
+    for (const x of [ui.flight.role, ...Object.values(ui.flight.roles)]) expect(leader).toContain(x)
+    expect(leader).not.toContain(ui.flight.wingmanHint[wingmen])
+    expect(await home({ wingmen, hasSeat: true, role: 'wingman' })).toContain(ui.flight.wingmanHint[wingmen])
+    expect(await home({ wingmen, hasSeat: false, role: 'wingman' })).toContain(ui.flight.noRole)
+  }
+})
+
+it('gives the exercise of the last wingman, wherever there is one, and keeps the choice elsewhere', async () => {
+  const saved = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (x: string) => saved.get(x) ?? null, setItem: (x: string, value: string) => void saved.set(x, value) })
+  const pilot = reactive({ callsign: { name: 'Archer' }, aircraft: 'a10c', role: 'wingman' as 'leader' | 'wingman' })
+  const { from, field, wingmen, scenario, hasSeat } = useChoices(pilot)
+  const now = async () => {
+    await nextTick()
+    return [scenario.value.exercise.id, scenario.value.callsign.short, scenario.value.wingmen, hasSeat.value]
+  }
+  from.value = 'arrival'
+  field.value = 'free'
+  expect(await now()).toEqual(['auto-information', 'Archer', 0, false])
+  wingmen.value = '1'
+  expect(await now()).toEqual(['auto-information-ailier', 'Archer', 1, true])
+  field.value = 'controlled'
+  wingmen.value = '3'
+  expect(await now()).toEqual(['tour-de-piste-ailier', 'Archer', 3, true])
+  field.value = 'manned'
+  expect(await now()).toEqual(['tour-kobuleti', 'Archer', 3, false])
+  field.value = 'controlled'
+  pilot.role = 'leader'
+  expect(await now()).toEqual(['tour-de-piste', 'Archer', 3, true])
 })
 
 it('offers the same aircraft for every exercise, the A-10C first', async () => {

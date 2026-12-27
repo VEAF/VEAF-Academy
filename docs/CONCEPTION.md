@@ -189,6 +189,7 @@ La manœuvre attend toujours son propre événement, et le délai se compte depu
 - Un message faux ou trop tôt ne reçoit pas de réponse. La tour ne le corrige pas : aucune phrase n'a été inventée pour elle. Dans la réalité, le contrôleur corrige un collationnement faux (SERA.8015 e) 3)).
 - Un message juste mais trop tard reçoit sa réponse, et l'erreur est comptée.
 - L'arrivée à l'échange suivant ne raccourcit pas une fenêtre encore ouverte : le pilote garde ses 12 secondes pour répondre.
+- Le délai pour répondre à la tour ne court pas pendant que quelqu'un d'autre parle.
 - **Une fenêtre ne se ferme pas tant que la fréquence est occupée**, avec ou sans tour (demande de la VEAF). Quand elle se libère, il reste au moins 5 secondes au pilote pour commencer à parler. Ces 5 secondes sont un choix de l'app, à valider.
   Le vol, lui, continue : sans autorisation d'atterrir, l'avion s'arrête toujours à 200 ft.
 - Un message est oublié quand l'avion arrive à l'échange suivant. Si la tour n'a pas été appelée, elle ne demande rien : la réponse qui manque n'est pas une erreur.
@@ -692,7 +693,7 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
   - Pour un tour de piste, l'intention reste nécessaire. L'app ne peut pas deviner qu'elle manque : le message lance alors un départ. La consigne et la fiche le disent.
   - Dans les données, c'est `without` : ce qu'annonce un message sans ses choix.
 - **Tout se confirme** : chaque instruction attend la réponse du pilote, avec son indicatif. « Je rappelle OQIZO, Archer » et « Archer, je rappelle OQIZO » passent toutes les deux.
-- **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Un second silence ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
+- **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Pendant la répétition, aucun écran d'erreur ne s'ouvre, et le pilote retrouve ensuite ses 12 secondes. Après un second silence, l'app explique la faute, qui ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
 - **Quitter la fréquence est une demande** : le pilote attend l'accord de la tour.
 - **Le premier appel** se fait à 16 NM du terrain. La durée dépend de la direction : les textes ne la donnent pas. L'AIP demande 5 minutes au moins : la VEAF préfère un vol plus court. À 13 NM, le premier échange et l'appel au point ne tenaient pas tous les deux.
 - **L'appel au point se fait environ une minute avant** (demande de la VEAF). Tout l'échange tient alors avant la limite de la zone, même si la tour répète une fois. Le message est accepté un peu plus tôt, dès que l'avion ralentit. Les fiches et l'explication de « trop tard » disent la même chose.
@@ -790,6 +791,12 @@ La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p.
 6. Une fois la piste dégagée, la tour autorise le décollage.
 
 - **La condition est obligatoire** dans le collationnement. L'ordre est libre, et la phrase du manuel, avec « derrière » deux fois, est juste aussi.
+- **Répondre sans voir l'avion** (demande de la VEAF du 2026-12-27) : la réponse à la tour est juste avec « je maintiens » et l'indicatif.
+  - Le pilote peut ajouter « F-15E en vue », « pas visuel sur le F-15E » ou « je rappelle en vue ». Deux de ces phrases ensemble sont une faute.
+  - « No joy » est une faute : il se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel » (manuel de la DGAC, p. 212 et 213).
+  - Le pilote qui n'a pas dit « en vue » appelle la tour dès qu'il voit l'avion : « Kutaisi, Archer, F-15E en vue. » La tour donne alors l'alignement derrière lui. L'appel est possible tant que l'avion n'est pas passé.
+  - Sans cet appel, la tour attend que la piste soit dégagée, puis le départ est celui d'un pilote sans autre avion. C'est un oubli au bilan, sans écran d'erreur.
+- **Le pilote sait quand l'avion est visible** : une ligne donne sa distance et dit s'il peut le voir. La limite est de 2 NM, un choix à valider : la tour en parle quand il est entre 1 et 3 NM du pilote. En examen, rien n'est affiché. Au pas à pas, l'app demande « en vue » quand l'avion est visible.
 - **S'aligner avant le passage de l'avion** est la faute la plus grave de l'étape, au pas à pas. En temps réel, l'avion du pilote attend tout seul.
 - **En patrouille**, la condition vaut pour tous : les ailiers s'alignent après le leader. Le « run up » et « prêt au départ » ne changent pas. La tour attend que la piste soit dégagée pour autoriser le décollage.
 - **L'autre avion vole vraiment**, dès la première seconde : il est dans le circuit quand l'exercice commence, juste après son décollage ou en vent arrière. Il se pose, dégage la piste et roule au parking. Son type est celui de sa patrouille.
@@ -802,7 +809,7 @@ La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p.
   - Quand le pilote le plus rapide est prêt, l'autre avion est déjà près de sa base, et il sera en finale avant que le pilote ait décollé. La tour ne laisse donc jamais partir le pilote devant lui. Elle attend sa finale, moins d'une minute.
 - **Un pilote beaucoup trop lent** trouve l'avion déjà posé. La tour attend alors que la piste soit dégagée, puis le départ est celui d'un pilote sans autre avion.
 - Ces durées sont des choix de l'exercice, à valider.
-- **Les données** : `landsFirst` dans l'exercice donne la part des vols, les types et les étapes qui en remplacent d'autres. Une ligne de radio `other` est dite par cet avion, et `comes` attend qu'il soit en finale. `calls` nomme les étapes qui ont ses phrases dans le circuit. Le code est dans `src/exercise/lander.ts`. `onceClear` fait attendre la tour jusqu'à ce que la piste soit dégagée. Les événements `firstPassed` et `firstClear` parlent de lui.
+- **Les données** : `landsFirst` dans l'exercice donne la part des vols, les types et les étapes qui en remplacent d'autres. Une ligne de la tour avec `comes` attend qu'il soit en finale et qu'il l'ait dit. Avec `whileComes`, elle est dite tant qu'il n'est pas passé ; après, `ifPassed` donne l'étape qui suit. `unlessSaid` retire un message que le pilote a déjà dit. `seenNm` est la distance où le pilote voit l'avion. `calls` nomme les étapes qui ont ses phrases dans le circuit. Le code est dans `src/exercise/lander.ts`. `onceClear` fait attendre la tour jusqu'à ce que la piste soit dégagée. Les événements `firstPassed` et `firstClear` parlent de lui.
 - **Vérifié** avec six types d'avion, sur les deux pistes, seul ou en patrouille, avec un pilote rapide ou lent : tous les vols finissent, et chaque position annoncée est celle de la carte (`tests/behind.test.ts`).
 - **La leçon** « S'aligner derrière un avion » explique la condition, et pourquoi la tour dit « derrière » deux fois. Les autres leçons gardent leur vol sans autre avion.
 

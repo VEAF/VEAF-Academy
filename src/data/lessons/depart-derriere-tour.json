@@ -27,7 +27,9 @@
       "cards": {
         "lead-holding-point-behind:1": "holding-point-behind:1",
         "lead-holding-point-behind:2": "holding-point-behind:2",
-        "lead-holding-point-behind:3": "holding-point-behind:3"
+        "lead-holding-point-behind:3": "holding-point-behind:3",
+        "holding-point-behind:4": "holding-point-behind:3",
+        "lead-holding-point-behind:4": "holding-point-behind:3"
       }
     }
   },
@@ -116,9 +118,9 @@
       "gist": "Vous restez avant la piste, et vous cherchez l'avion en finale.",
       "doing": "Regardez dans l'axe de la piste, du côté de l'arrivée. Dites « je maintiens », puis « {firstType} en vue ».",
       "why": "La tour vous fera passer derrière cet avion. Elle doit d'abord être sûre que vous voyez le bon.",
-      "note": "Vous ne le voyez pas ? Dites-le, et restez au point d'attente.",
+      "note": "Vous ne le voyez pas encore ? Dites « je maintiens, pas visuel sur {theFirstType} ». Dès que vous le voyez, rappelez la tour : « {station}, {callsign}, {firstType} en vue ». « No joy » se dit d'une cible ou d'un ennemi, pas d'un trafic.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58, et p. 212 et 213 pour « pas visuel ». « No joy » : règle donnée par la VEAF."
       }
     },
     {

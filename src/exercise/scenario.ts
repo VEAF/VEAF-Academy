@@ -399,6 +399,14 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
   }
 }
 
+/** The other words of an element, as right as its own. */
+export const othersOf = (x: PilotLine['elements'][number]) => ('text' in x && x.or ? [x.or].flat() : [])
+/** Does this message have these words of the texts? */
+export const hasWords = (s: Scenario, said: string, words: string): boolean => said.toLowerCase().includes(s.interpolate(words).toLowerCase())
+
+/** « Le F-16 », « l'A-10 ». */
+const withArticle = (type: string) => (type.startsWith('A') ? `l'${type}` : `le ${type}`)
+
 /** For a leader: the name of the flight where their own is due, or the other way round, is one more mistake. */
 function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingmen']>['names']): PilotLine {
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
@@ -430,7 +438,7 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
   const words = <T extends { text: string }>(x: T): T => ({ ...x, text: say(x.text) })
   return {
     ...line,
-    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: words(x.or) }) })),
+    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: Array.isArray(x.or) ? x.or.map(words) : words(x.or) }) })),
     ...(line.orders && { orders: line.orders.map(say) }),
     ...(line.also && { also: line.also.map(say) }),
     ...(line.waiting && { waiting: { ...line.waiting, elements: line.waiting.elements.map(words), traps: line.waiting.traps.map(words), ...(line.waiting.extra && { extra: line.waiting.extra.map(words) }) } }),
@@ -454,7 +462,7 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
     elements: line.elements.map((x) => {
       if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names)) }
       // A pilot alone has only one name.
-      return !names && x.or?.text === '{self}' ? { ...x, or: undefined } : x
+      return !names && othersOf(x)[0]?.text === '{self}' ? { ...x, or: undefined } : x
     }),
   })
   const steps = Object.entries(texts.steps).map(([id, step]) => {
@@ -538,10 +546,12 @@ export function buildScenario(
 
   // Named even in a flight without it, for the list of the sources.
   const first = otherThan(callsign.short, flight.first)
+  const firstType = must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name
   const qnhHpa = exercise.qnhHpa && (flight.qnhHpa ?? exercise.qnhHpa.value.usual)
   const values: Record<string, string> = {
     first: first.short,
-    firstType: must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name,
+    firstType,
+    theFirstType: withArticle(firstType),
     station: field.station,
     callsign: callsign.short,
     // The aircraft of the pilot alone. Without wingmen, it is the same.

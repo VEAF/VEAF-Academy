@@ -9,7 +9,7 @@ import { groundVelocity, type FlightState } from '../sim/flight'
 import { NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { baseIsOnTheWay, bearingFromField, fromField, metresTo, servingPoints } from './arrival'
 import { choicesOf, intentsOf } from './route'
-import { lineToday, magnetic, sentence, type Scenario } from './scenario'
+import { lineToday, magnetic, othersOf, sentence, type Scenario } from './scenario'
 import { offeredTurns } from './turn'
 
 /** The eight directions, clockwise from the north. */
@@ -223,7 +223,7 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState, take
 
 /** No more labels, nor sentences, than digits. Every way to arrive stays in the list, wrong today or not: the last wrong ones make room. */
 function shortened(s: Scenario, line: PilotLine, taken = 0): PilotLine {
-  const count = taken + line.elements.length + line.elements.filter((x) => 'text' in x && x.or).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length + (line.otherWay?.elements.length ?? 0)
+  const count = taken + line.elements.length + line.elements.flatMap(othersOf).length + Math.max(choicesOf(line).length - 1, 0) + line.traps.length + offeredTurns(s, line).length + (line.otherWay?.elements.length ?? 0)
   const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1) - (line.also?.length ?? 0)
   return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(mostLabels(line) - politeExtras(line).length - count, 0) || undefined) }
 }

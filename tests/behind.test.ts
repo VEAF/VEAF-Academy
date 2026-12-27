@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { allSpokenLines, soundOf } from '../src/audio/lines'
 import { callsigns } from '../src/data'
-import { compose, lineNow, lineOver, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
-import { flyPerfectly } from '../src/exercise/reference'
+import { compose, lineNow, lineOver, results, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
+import { sightOf } from '../src/exercise/lander'
+import { flyOn, flyPerfectly } from '../src/exercise/reference'
 import { everyFlight, inCircuit, newFlight, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
-import { chooseAction, type Session } from '../src/exercise/session'
+import { chooseAction, currentLine, messagePassed, skipAhead, startSession, type Session } from '../src/exercise/session'
 import { firstHas, othersAt } from '../src/exercise/traffic'
 import { warnings } from '../src/sim/flight'
 import { flyCase, scenarioOf } from './fly'
@@ -210,9 +211,77 @@ describe('the words of the pilot', () => {
     expect(manual).toBeDefined()
     expect(manual!.problems).toBeUndefined()
   })
-  it('« Je maintiens » alone does not say that the aircraft is in sight', () => {
-    const hold = lineNow(s, until(s, 'Je maintiens'))
-    expect(sentences(s, hold).find((x) => x.text === 'Je maintiens, Archer.')!.problems).toBeDefined()
+  it.each(['a10c', 'f16c'])('at the holding point, a pilot may answer before they see the %s', (theirs) => {
+    const other = flight({ theirs })
+    const [type, the] = theirs === 'a10c' ? ['A-10', "l'A-10"] : ['F-16', 'le F-16']
+    const hold = lineNow(other, until(other, 'Je maintiens'))
+    const problems = (...labels: string[]) => compose(other, hold, labels).problems
+    for (const more of [[], [`${type} en vue`], [`pas visuel sur ${the}`], ['je rappelle en vue']]) expect(problems('Je maintiens', ...more, 'Archer'), more.join()).toBeUndefined()
+    expect(problems(`${type} en vue`, 'Archer')!.whys.join()).toContain('dites que vous maintenez')
+    expect(problems('Je maintiens', `no joy sur ${the}`, 'Archer')!.whys.join()).toContain('pas visuel')
+    expect(problems('Je maintiens', `${type} en vue`, `pas visuel sur ${the}`, 'Archer')!.whys.join()).toContain('une seule chose')
+    expect(problems('Je maintiens', 'je rappelle en vue', `pas visuel sur ${the}`, 'Archer')!.whys.join()).toContain('une seule chose')
+  })
+
+  /** Answers « Je maintiens » with these words, then says that they see the aircraft after so many seconds, or never. */
+  function holds(s: Scenario, more: string[], seenAfterS?: number) {
+    let x = until(s, s.wingmen ? 'On maintient' : 'Je maintiens')
+    x = speak(s, x, x.lineIndex, compose(s, lineNow(s, x), [s.wingmen ? 'On maintient' : 'Je maintiens', ...more, 'Archer']))
+    const { t } = x.flight
+    while (x.phase === 'flying') {
+      if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
+      else if (x.openSinceT !== undefined) {
+        const right = rightMessage(s, lineNow(s, x), x.intent)
+        const waits = right.text === 'Kutaisi, Archer, F-15E en vue.' && (seenAfterS === undefined || x.flight.t < t + seenAfterS)
+        x = waits ? tickLive(s, x) : speak(s, x, x.lineIndex, right)
+      } else x = tickLive(s, x)
+    }
+    return x
+  }
+  it.each([0, 1] as const)('the tower then waits for « en vue », with %i wingmen', (wingmen) => {
+    const s = flight({ wingmen })
+    for (const more of [[], ['pas visuel sur le F-15E'], [wingmen ? 'on rappelle en vue' : 'je rappelle en vue']]) for (const afterS of [0, 25]) {
+      const x = holds(s, more, afterS)
+      expect(x.phase).toBe('finished')
+      expect(x.faults).toEqual([])
+      const texts = x.log.map((l) => l.text)
+      const at = texts.indexOf('Kutaisi, Archer, F-15E en vue.')
+      expect(texts[at + 1]).toBe('Archer, derrière F-15E en finale, alignez-vous et attendez piste 07 derrière.')
+      expect(results(s, x).every((r) => r.outcome === 'right')).toBe(true)
+    }
+    // Said at once: nothing more to say.
+    expect(holds(s, ['F-15E en vue']).log.some((l) => l.text === 'Kutaisi, Archer, F-15E en vue.')).toBe(false)
+  })
+  it.each([0, 1, 3] as const)('a pilot who never says it leaves once the runway is free, with one oversight and nothing more, with %i wingmen', (wingmen) => {
+    const s = flight({ wingmen })
+    const x = holds(s, [])
+    expect(x.phase).toBe('finished')
+    expect(x.faults).toMatchObject([{ kind: 'late', quiet: true }])
+    expect(results(s, x).filter((r) => r.outcome !== 'right')).toHaveLength(1)
+    const cleared = x.log.find((l) => l.who === 'tower' && l.text.startsWith('Archer, alignez-vous'))!
+    expect(firstHas(s, 'firstClear', cleared.t, x.detours)).toBe(true)
+    expect(x.log.some((l) => l.text.includes('derrière'))).toBe(false)
+  })
+  it('the time to answer does not run while somebody else talks', () => {
+    const s = flight()
+    const x = until(s, 'Je maintiens')
+    const { dueSinceT, flight: { t } } = x
+    expect(dueSinceT).toBeDefined()
+    const busy = { ...x, onAir: { who: 'other' as const, text: 'Kutaisi, Hawk.', line: -1, passed: true, t, callsign: 'Hawk' } }
+    expect(lineOver(s, { ...busy, flight: { ...x.flight, t: t + 9 } }).dueSinceT).toBe(dueSinceT! + 9)
+  })
+  it('step by step, « en vue » comes once the aircraft can be seen', () => {
+    const s = flight()
+    const saysHold = (y: Session) => currentLine(s, y)?.elements.some((e) => 'text' in e && e.text === 'Je maintiens') ?? false
+    const x = flyOn(s, startSession(s), undefined, undefined, saysHold)
+    const held = messagePassed(s, x, undefined, 'Je maintiens, Archer.')
+    const asked = held.phase === 'radio' ? held : skipAhead(s, held)
+    expect(currentLine(s, asked)!.unlessSaid).toBeDefined()
+    expect(sightOf(s, asked.flight, asked.detours).seen).toBe(true)
+    const next = messagePassed(s, asked)
+    expect(next.log.at(-1)!.text).toContain('derrière F-15E en finale')
+    // Said at once, the exercise does not ask for it.
+    expect(messagePassed(s, x).log.at(-1)!.text).toContain('derrière F-15E en finale')
   })
 })
 

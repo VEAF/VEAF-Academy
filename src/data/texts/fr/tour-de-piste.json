@@ -2435,33 +2435,8 @@
           }
         },
         {
-          "who": "other",
+          "who": "tower",
           "comes": true,
-          "text": "{station}, {first}, finale piste {runway}.",
-          "ref": {
-            "toValidate": "Phrase du tour de piste, dite ici par un autre avion."
-          }
-        },
-        {
-          "who": "tower",
-          "text": "{first}, piste {runway}, autorisé atterrissage, {wind}.",
-          "ref": {
-            "source": "dgac",
-            "where": "p. 154, Atterrissage",
-            "match": "adapted"
-          }
-        },
-        {
-          "who": "other",
-          "text": "Piste {runway}, j'atterris, {first}.",
-          "ref": {
-            "source": "dgac",
-            "where": "p. 154, « Piste 26 gauche, j'atterris »",
-            "match": "adapted"
-          }
-        },
-        {
-          "who": "tower",
           "text": "{callsign}, maintenez avant point d'attente, {firstType} en finale, rappelez en vue.",
           "ref": {
             "source": "dgac",
@@ -2472,8 +2447,8 @@
         },
         {
           "who": "pilot",
-          "cue": "La tour vous dit d'attendre, et de chercher un avion en finale. Il est en vue : dites-le-lui.",
-          "when": "On répond à la tour dès qu'elle a fini de parler, une fois l'avion en vue.",
+          "cue": "La tour vous dit d'attendre, et de chercher un avion en finale. Répondez que vous maintenez. Si vous voyez l'avion, dites-le aussi.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, même si on ne voit pas encore l'avion.",
           "elements": [
             {
               "role": "Attente",
@@ -2483,7 +2458,17 @@
             {
               "role": "Avion en vue",
               "text": "{firstType} en vue",
-              "needed": "La tour vous a demandé de rappeler l'avion en vue. Sans cela, elle ne peut pas vous dire de passer derrière lui."
+              "spare": true,
+              "or": [
+                {
+                  "text": "pas visuel sur {theFirstType}",
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                },
+                {
+                  "text": "je rappelle en vue",
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                }
+              ]
             },
             {
               "role": "Indicatif",
@@ -2491,12 +2476,15 @@
             }
           ],
           "also": [
-            "Je maintiens avant point d'attente, {firstType} en vue, {callsign}."
+            "Je maintiens avant point d'attente, {firstType} en vue, {callsign}.",
+            "Je maintiens, pas visuel sur {theFirstType}, {callsign}.",
+            "Je maintiens, je rappelle en vue, {callsign}.",
+            "Je maintiens, {callsign}."
           ],
           "wrong": [
             {
-              "text": "Je maintiens, {callsign}.",
-              "why": "Dites aussi que vous voyez l'avion : la tour attend cette réponse pour vous faire passer derrière lui."
+              "text": "Je maintiens, no joy sur {theFirstType}, {callsign}.",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
             },
             {
               "text": "{firstType} en vue, je m'aligne piste {runway}, {callsign}.",
@@ -2504,10 +2492,14 @@
             },
             {
               "text": "Reçu, {callsign}.",
-              "why": "« Reçu » ne dit pas que vous restez avant la piste, ni que vous voyez l'avion."
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
             }
           ],
           "traps": [
+            {
+              "text": "no joy sur {theFirstType}",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
+            },
             {
               "text": "je m'aligne piste {runway}",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
@@ -2518,18 +2510,72 @@
             },
             {
               "text": "Reçu",
-              "why": "« Reçu » ne dit pas que vous restez avant la piste, ni que vous voyez l'avion."
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 54, « Je maintiens », et p. 58, réponse du pilote qui voit l'avion",
+            "match": "adapted",
+            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic ». « No joy » refusé pour un trafic : règle donnée par la VEAF."
+          }
+        },
+        {
+          "who": "pilot",
+          "unlessSaid": "{firstType} en vue",
+          "cue": "Vous voyez maintenant l'avion en finale : dites-le à la tour.",
+          "when": "Cet appel se fait dès que vous voyez l'avion, et avant qu'il passe devant vous.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Avion en vue",
+              "block": "situation",
+              "text": "{firstType} en vue"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, no joy sur {theFirstType}.",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
+            },
+            {
+              "text": "{station}, {callsign}, je m'aligne piste {runway}.",
+              "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion : elle vous dira de passer derrière lui."
+            },
+            {
+              "text": "{station}, {firstType} en vue.",
+              "why": "Il manque votre indicatif : la tour ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "no joy sur {theFirstType}",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
+            },
+            {
+              "text": "je m'aligne piste {runway}",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
             }
           ],
           "ref": {
             "source": "dgac",
             "where": "p. 58, réponse du pilote qui voit l'avion",
             "match": "adapted",
-            "note": "« Je maintiens » : p. 54. Phrase validée par la VEAF."
+            "note": "Dite plus tard, dans un appel complet : règle donnée par la VEAF."
           }
         },
         {
           "who": "tower",
+          "whileComes": true,
           "text": "{callsign}, derrière {firstType} en finale, alignez-vous et attendez piste {runway} derrière.",
           "ref": {
             "source": "dgac",
@@ -2697,33 +2743,8 @@
           }
         },
         {
-          "who": "other",
+          "who": "tower",
           "comes": true,
-          "text": "{station}, {first}, finale piste {runway}.",
-          "ref": {
-            "toValidate": "Phrase du tour de piste, dite ici par un autre avion."
-          }
-        },
-        {
-          "who": "tower",
-          "text": "{first}, piste {runway}, autorisé atterrissage, {wind}.",
-          "ref": {
-            "source": "dgac",
-            "where": "p. 154, Atterrissage",
-            "match": "adapted"
-          }
-        },
-        {
-          "who": "other",
-          "text": "Piste {runway}, j'atterris, {first}.",
-          "ref": {
-            "source": "dgac",
-            "where": "p. 154, « Piste 26 gauche, j'atterris »",
-            "match": "adapted"
-          }
-        },
-        {
-          "who": "tower",
           "text": "{callsign}, maintenez avant point d'attente, {firstType} en finale, rappelez en vue.",
           "ref": {
             "source": "dgac",
@@ -2734,8 +2755,8 @@
         },
         {
           "who": "pilot",
-          "cue": "La tour vous dit d'attendre, et de chercher un avion en finale. Il est en vue : dites-le-lui.",
-          "when": "On répond à la tour dès qu'elle a fini de parler, une fois l'avion en vue.",
+          "cue": "La tour vous dit d'attendre, et de chercher un avion en finale. Répondez que vous maintenez. Si vous voyez l'avion, dites-le aussi.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, même si on ne voit pas encore l'avion.",
           "elements": [
             {
               "role": "Attente",
@@ -2745,7 +2766,17 @@
             {
               "role": "Avion en vue",
               "text": "{firstType} en vue",
-              "needed": "La tour vous a demandé de rappeler l'avion en vue. Sans cela, elle ne peut pas vous dire de passer derrière lui."
+              "spare": true,
+              "or": [
+                {
+                  "text": "pas visuel sur {theFirstType}",
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                },
+                {
+                  "text": "je rappelle en vue",
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                }
+              ]
             },
             {
               "role": "Indicatif",
@@ -2753,12 +2784,15 @@
             }
           ],
           "also": [
-            "Je maintiens avant point d'attente, {firstType} en vue, {callsign}."
+            "Je maintiens avant point d'attente, {firstType} en vue, {callsign}.",
+            "Je maintiens, pas visuel sur {theFirstType}, {callsign}.",
+            "Je maintiens, je rappelle en vue, {callsign}.",
+            "Je maintiens, {callsign}."
           ],
           "wrong": [
             {
-              "text": "Je maintiens, {callsign}.",
-              "why": "Dites aussi que vous voyez l'avion : la tour attend cette réponse pour vous faire passer derrière lui."
+              "text": "Je maintiens, no joy sur {theFirstType}, {callsign}.",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
             },
             {
               "text": "{firstType} en vue, je m'aligne piste {runway}, {callsign}.",
@@ -2766,10 +2800,14 @@
             },
             {
               "text": "Reçu, {callsign}.",
-              "why": "« Reçu » ne dit pas que vous restez avant la piste, ni que vous voyez l'avion."
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
             }
           ],
           "traps": [
+            {
+              "text": "no joy sur {theFirstType}",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
+            },
             {
               "text": "je m'aligne piste {runway}",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
@@ -2780,24 +2818,148 @@
             },
             {
               "text": "Reçu",
-              "why": "« Reçu » ne dit pas que vous restez avant la piste, ni que vous voyez l'avion."
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 54, « Je maintiens », et p. 58, réponse du pilote qui voit l'avion",
+            "match": "adapted",
+            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic ». « No joy » refusé pour un trafic : règle donnée par la VEAF."
+          }
+        },
+        {
+          "who": "pilot",
+          "unlessSaid": "{firstType} en vue",
+          "cue": "Vous voyez maintenant l'avion en finale : dites-le à la tour.",
+          "when": "Cet appel se fait dès que vous voyez l'avion, et avant qu'il passe devant vous.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Avion en vue",
+              "block": "situation",
+              "text": "{firstType} en vue"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, no joy sur {theFirstType}.",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
+            },
+            {
+              "text": "{station}, {callsign}, je m'aligne piste {runway}.",
+              "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion : elle vous dira de passer derrière lui."
+            },
+            {
+              "text": "{station}, {firstType} en vue.",
+              "why": "Il manque votre indicatif : la tour ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "no joy sur {theFirstType}",
+              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
+            },
+            {
+              "text": "je m'aligne piste {runway}",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
             }
           ],
           "ref": {
             "source": "dgac",
             "where": "p. 58, réponse du pilote qui voit l'avion",
             "match": "adapted",
-            "note": "« Je maintiens » : p. 54. Phrase validée par la VEAF."
+            "note": "Dite plus tard, dans un appel complet : règle donnée par la VEAF."
           }
         },
         {
           "who": "tower",
+          "whileComes": true,
           "text": "{callsign}, derrière {firstType} en finale, alignez-vous et attendez piste {runway} derrière.",
           "ref": {
             "source": "dgac",
             "where": "p. 57 et 58, alignement derrière un avion en finale",
             "match": "adapted",
             "note": "La condition est dite deux fois : au début et à la fin."
+          }
+        }
+      ]
+    },
+    "holding-point-clear": {
+      "title": "L'autre avion est passé",
+      "situation": "Vous êtes au point d'attente de la piste {runway}. Un {firstType} est passé devant vous, et vous n'avez pas dit à la tour que vous le voyiez.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "wait": {
+          "text": "J'attends l'autorisation de la tour.",
+          "explain": "Exact. L'avion est passé, mais la tour n'a pas encore dit que vous pouvez entrer sur la piste."
+        },
+        "line-up": {
+          "text": "L'avion est passé : je m'aligne.",
+          "explain": "Vous voilà sur la piste sans autorisation. La tour ne vous a pas dit de passer derrière cet avion : elle attend que la piste soit dégagée."
+        },
+        "take-off": {
+          "text": "La piste sera bientôt libre : je m'aligne et je décolle.",
+          "explain": "Vous décollez sans autorisation, et l'avion est peut-être encore sur la piste. Sur un terrain contrôlé, c'est la tour qui autorise le décollage."
+        }
+      },
+      "ref": {
+        "source": "sera",
+        "where": "SERA.8015 e) 1) ii) : clairances pour entrer sur une piste et en décoller",
+        "match": "adapted"
+      },
+      "radio": [
+        {
+          "who": "tower",
+          "text": "{callsign}, alignez-vous piste {runway}, autorisé décollage, {wind}.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 59, Autorisation de décollage",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    "lead-holding-point-clear": {
+      "title": "L'autre avion est passé",
+      "situation": "Vous êtes au point d'attente de la piste {runway}, avec vos ailiers. Un {firstType} est passé devant vous, et vous n'avez pas dit à la tour que vous le voyiez.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "wait": {
+          "text": "J'attends l'autorisation de la tour.",
+          "explain": "Exact. L'avion est passé, mais la tour n'a pas encore dit que vous pouvez entrer sur la piste."
+        },
+        "line-up": {
+          "text": "L'avion est passé : je m'aligne.",
+          "explain": "Vous voilà sur la piste sans autorisation. La tour ne vous a pas dit de passer derrière cet avion : elle attend que la piste soit dégagée."
+        },
+        "take-off": {
+          "text": "La piste sera bientôt libre : je m'aligne et je décolle.",
+          "explain": "Vous décollez sans autorisation, et l'avion est peut-être encore sur la piste. Sur un terrain contrôlé, c'est la tour qui autorise le décollage."
+        }
+      },
+      "ref": {
+        "source": "sera",
+        "where": "SERA.8015 e) 1) ii) : clairances pour entrer sur une piste et en décoller",
+        "match": "adapted"
+      },
+      "radio": [
+        {
+          "who": "tower",
+          "text": "{callsign}, alignez-vous et attendez piste {runway}.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 53, « Alignez-vous et attendez piste 33 »",
+            "match": "adapted"
           }
         }
       ]

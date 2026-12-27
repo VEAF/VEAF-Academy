@@ -8,7 +8,8 @@
  * for the meeting to be likely. After that, it does not wait for the pilot, nor hurry: the tower and the pilot adapt to it.
  */
 import type { EventName, RadioLine } from '../data/schema'
-import { step as fly } from '../sim/flight'
+import { step as fly, type FlightState } from '../sim/flight'
+import { NM_TO_M } from '../sim/geo'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { flyOn } from './reference'
@@ -22,8 +23,8 @@ import { flyWing, happened, startWing, type Wingman } from './wingmen'
 const AT_POINT_S = 10
 /** In real time, the first messages take that long before a usual pilot rolls and says that they are ready. Step by step, they take no time. */
 const RADIO_S = 45
-/** The last messages before the pilot lines up behind it need that long, even if the tower says each one twice. */
-const TIME_FOR_ALL_S = 50
+/** Before a departure, the tower speaks of it to the pilot only that long before it is at the runway: they need the time to answer, and to look for it. */
+const ENOUGH_S = 25
 /** A flight is told to fly over the circuit without its break when this aircraft has been on its way to the runway for that long. */
 const TURNED_BEFORE_S = 30
 /** An arrival waits that long out of the zone, if it calls in time. */
@@ -236,19 +237,18 @@ export function landerCall(s: Scenario, t: number, detours: readonly Detour[], l
   if (path === 'circuit' && !has('downwindLevel')) return once(airborne, () => has('airborne') && !has('crosswindEstablished'))
   if (!hasTurned(s, t, detours)) return once(downwind, () => has('downwindLevel'))
   if (has('finalLevel')) {
-    const leftS = runwayAheadS(s, t, detours)
-    // Before a departure, this call is in the lines of the pilot. They are not at the holding point yet, and it is about to land: it does not wait for them.
-    const calls = s.start === 'arrival' ? leftS >= TOO_LATE_S : leftS < TIME_FOR_ALL_S
-    return calls ? once(final, () => !firstHas(s, 'firstPassed', t, detours)) : undefined
+    return runwayAheadS(s, t, detours) >= TOO_LATE_S ? once(final, () => !firstHas(s, 'firstPassed', t, detours)) : undefined
   }
   return once(base, () => has('baseLevel') && !has('finalTurn'))
 }
 
-/** Its call on the final: `wait`: it is not there yet. `gone`: too late for the pilot to line up behind it. */
-export function landerOnFinal(s: Scenario, line: RadioLine, t: number, detours: readonly Detour[]): 'wait' | 'now' | 'gone' | undefined {
-  if (line.who !== 'other' || !line.comes || !s.first) return undefined
-  if (firstHas(s, 'firstPassed', t, detours) || (landerHas(s, 'finalLevel', t, detours) && runwayAheadS(s, t, detours) < TIME_FOR_ALL_S)) return 'gone'
-  return landerHas(s, 'finalLevel', t, detours) ? 'now' : 'wait'
+/** May the tower tell the pilot about it? `wait`: it is not on its final yet, or has not said so. `gone`: too late for the pilot to line up behind it. */
+export function landerOnFinal(s: Scenario, line: RadioLine, t: number, detours: readonly Detour[], log: Log): 'wait' | 'now' | 'gone' | undefined {
+  if (line.who !== 'tower' || !line.comes || !s.first) return undefined
+  if (firstHas(s, 'firstPassed', t, detours)) return 'gone'
+  if (!landerHas(s, 'finalLevel', t, detours)) return 'wait'
+  if (runwayAheadS(s, t, detours) < ENOUGH_S) return 'gone'
+  return isSaid(legs(s).final, log) ? 'now' : 'wait'
 }
 
 /**
@@ -260,6 +260,13 @@ function isInTheWay(s: Scenario, line: TowerLine, t: number, detours: readonly D
   const { clearT } = planOf(s)
   // An aircraft flies over the circuit without its break as long as the runway is not free.
   return clearT === undefined || clearT + SPARE_S > t + landsS(s, line)
+}
+
+/** How far it is from the pilot, in nautical miles, and whether they can see it from there. */
+export function sightOf(s: Scenario, { x, y, t }: FlightState, detours: readonly Detour[]): { nm: number; seen: boolean } {
+  const { flight } = othersAt(s, t, detours).find((o) => o.callsign === s.first!.short)!
+  const nm = Math.hypot(flight.x - x, flight.y - y) / NM_TO_M
+  return { nm, seen: nm <= s.exercise.landsFirst!.value.seenNm }
 }
 
 /** Does the tower still wait for this aircraft, before it says this to the pilot? */

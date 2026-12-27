@@ -111,6 +111,15 @@ describe('the windows', () => {
     expect(late.flight.t - session.flight.t).toBeCloseTo(12, 0)
     expect(late.log.find((x) => x.t === late.faults[0]!.backToT)!.who).toBe('tower')
   })
+  it('gives them again once the tower has repeated, and tells the pilot only after that', () => {
+    const session = due(messageOf('crosswind'))
+    const late = wait(session, (x) => x.faults.length > 0)
+    expect(late.faults).toMatchObject([{ kind: 'late', quiet: true }])
+    const free = wait(late, (x) => !x.onAir)
+    const told = wait(free, (x) => x.faults.some((f) => !f.quiet))
+    expect(told.flight.t - free.flight.t).toBeCloseTo(12, 0)
+    expect(told.faults).toHaveLength(1)
+  })
   it('does not mistake a message composed for the previous exchange for the present one', () => {
     const old = messageOf('downwind', 1)
     let session = wait(due(old), (x) => x.lineIndex === messageOf('base'))
@@ -137,10 +146,10 @@ describe('a window while somebody else talks', () => {
     expect(forgotten.flight.t - free.flight.t).toBeCloseTo(5, 0)
     expect(forgotten.faults.map((x) => x.kind)).toEqual(['late'])
   })
-  it('is not longer when they talked in the middle of it', () => {
+  it('to answer the tower, their message does not count', () => {
     const index = messageOf('base', 1)
     const alone = wait(due(index), (x) => x.faults.length > 0).flight.t
-    expect(wait(somebody(due(index)), (x) => x.faults.length > 0).flight.t).toBeCloseTo(alone, 0)
+    expect(wait(somebody(due(index)), (x) => x.faults.length > 0).flight.t).toBeCloseTo(alone + 4, 0)
   })
   it('still stops an aircraft without a clearance to land', () => {
     const talking = wait(due(messageOf('final')), () => false).flight.t - 3

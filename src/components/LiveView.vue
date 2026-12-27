@@ -364,9 +364,9 @@ const explained = shallowRef<engine.Fault>()
 /** Practice only: how the right answer just given could be better. */
 const advice = ref<string>()
 watch(
-  () => session.value.faults.length,
+  () => session.value.faults.filter((x) => !x.quiet).length,
   (now, before) => {
-    const fault = session.value.faults.at(-1)
+    const fault = session.value.faults.findLast((x) => !x.quiet)
     if (props.exam || !fault || now <= before) return
     explained.value = fault
     // Too late, while the pilot was still preparing it.
@@ -475,6 +475,11 @@ const around = computed(() => {
   if (props.exam || !blocker || !s.exercise.steps.some((x) => x.givesUp?.next === step)) return undefined
   return format(ui.around, { other: blocker.callsign, where: s.texts.where?.[blocker.where] ?? '' })
 })
+/** Can the pilot see the aircraft that the tower speaks of? A picture of the runway would show it. */
+const sight = computed(() => {
+  const found = props.exam ? undefined : engine.lookedFor(s, view.value)
+  return found && s.interpolate(format(ui.sight[found.seen ? 'near' : 'far'], { type: '{firstType}', nm: found.nm.toFixed(1).replace('.', ',') }))
+})
 const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
@@ -567,6 +572,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           </fieldset>
           <p v-if="descends" class="mb-3 border-l-4 border-ink px-3 py-2">{{ s.interpolate(ui.descends) }}</p>
           <p v-if="outside" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ ui.outside[outside] }}</p>
+          <p v-if="sight" class="mb-3 border-l-4 border-ink px-3 py-2">{{ sight }}</p>
           <p v-if="around" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ around }}</p>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <LastHeard v-if="offer && heardLast" :said="heardLast" :exam="exam" @listen="listen(heardLast)" />

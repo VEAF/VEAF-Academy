@@ -549,7 +549,8 @@ export const exerciseSchema = z.strictObject({
    * to 1. `aircraft`: its types. `instead`: the steps of such a flight, by the name of the usual one. `calls`: the steps with the
    * sentences that the other one says in the circuit.
    */
-  landsFirst: sourced(z.strictObject({ share, aircraft: z.array(text).min(1), instead: z.record(text, text), calls: z.strictObject({ ready: calls, airborne: calls, downwind: calls, base: calls, final: calls }) })).optional(),
+  /** `seenNm`: a pilot at the holding point sees it from there. */
+  landsFirst: sourced(z.strictObject({ share, seenNm: positive, aircraft: z.array(text).min(1), instead: z.record(text, text), calls: z.strictObject({ ready: calls, airborne: calls, downwind: calls, base: calls, final: calls }) })).optional(),
   /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
   pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
   /**
@@ -634,6 +635,8 @@ export const exerciseSchema = z.strictObject({
         waitsFor: z.enum(['runway', 'climbOut', 'break']).optional(),
         /** The place is still taken there: this other step takes the place of this one. */
         givesUp: z.strictObject({ at: z.enum(eventNames), next: text }).optional(),
+        /** The aircraft that lands first has passed before the tower could say what depends on it. Once the runway is free, this other step follows. */
+        ifPassed: text.optional(),
         next: nextSchema.optional(),
         /** Only for an aircraft with a run-up. For another one, the step named in `next` takes its place. */
         runUpOnly: z.literal(true).optional(),
@@ -662,6 +665,8 @@ export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', '
 export const blocks = ['station', 'self', 'situation', 'intentions'] as const
 export type Block = (typeof blocks)[number]
 
+const orSchema = z.strictObject({ text, twice: text, why: text.optional() })
+
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([
   /** `spare`: the message is also right without it. It is said, and shown, all the same. */
@@ -669,7 +674,7 @@ const elementSchema = z.union([
   /** `or`: other words that are right in its place. `twice`: why the message does not have both. `why`: right, but the usual ones are better. */
   /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
   /** `block`: its part of the call. An answer to the tower has none: see `orders`. */
-  z.strictObject({ role: text, block: z.enum(blocks).optional(), text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), or: z.strictObject({ text, twice: text, why: text.optional() }).optional() }),
+  z.strictObject({ role: text, block: z.enum(blocks).optional(), text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), /** Other words, as right as these ones. */ or: z.union([orSchema, z.array(orSchema).min(2)]).optional() }),
   z.strictObject({
     role: text,
     block: z.enum(blocks).optional(),
@@ -708,9 +713,11 @@ const lineSchema = z.discriminatedUnion('who', [
    * will have left the runway when the pilot gets to their final. `whileThere`: the tower says this because of it. Once it is not in the way any
    * more, this other step takes the place of the present one.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), ref: refSchema }),
-  /** The aircraft that lands before a departure: see `landsFirst`. `comes`: it says this once it is on the final. */
-  z.strictObject({ who: z.literal('other'), text, unless, comes: z.literal(true).optional(), ref: refSchema }),
+  /**
+   * About the aircraft that lands before a departure, see `landsFirst`. `comes`: said once it is on the final, and has said so.
+   * `whileComes`: said as long as it has not passed. After that, see `ifPassed` in the steps.
+   */
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
     unless,
@@ -755,6 +762,8 @@ const lineSchema = z.discriminatedUnion('who', [
     extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), /** Only at the beginning, or after the callsign that begins. */ z.strictObject({ text, first: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks), /** Why the message does not have two of those. */ one: text.optional() })])).min(1).optional(),
     /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
+    /** Left out once the pilot has said these words in a message before. Never said, it is only an oversight: nobody stops the pilot for it. */
+    unlessSaid: text.optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
     optional: z.literal(true).optional(),
     ref: refSchema,

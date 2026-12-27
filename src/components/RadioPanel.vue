@@ -6,7 +6,7 @@ import type { PilotLine } from '../data/schema'
 import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { usualIntent } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { othersOf, type Scenario } from '../exercise/scenario'
 import { withClue } from '../exercise/clue'
 import { shuffled, type Said } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
@@ -60,7 +60,7 @@ const intentText = (intent?: string | null) => announcedText(props.scenario, pro
 
 /** The words of a part of the message. Other words that are just as right are there too. */
 const wordsFor = (e: PilotLine['elements'][number]): string =>
-  ('text' in e ? [e.text, ...(e.or && !e.or.why ? [e.or.text] : [])] : e.choices.map((x) => x.text)).map(props.scenario.interpolate).join(` ${ui.or} `)
+  ('text' in e ? [e.text, ...othersOf(e).flatMap((x) => (x.why ? [] : [x.text]))] : e.choices.map((x) => x.text)).map(props.scenario.interpolate).join(` ${ui.or} `)
 /** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {
   const optional = ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional)

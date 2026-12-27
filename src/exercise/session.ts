@@ -9,9 +9,9 @@ import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
-import { isDeparting, sentence, startState, type Scenario } from './scenario'
+import { hasWords, isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { landerCall, landerOnFinal, towerWaits } from './lander'
+import { landerCall, landerOnFinal, sightOf, towerWaits } from './lander'
 import { othersStart } from './slips'
 import { nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
@@ -200,9 +200,18 @@ function settle(s: Scenario, session: Session): Session {
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
   let { lineIndex, log } = session
-  for (let line = lines[lineIndex]; line && line.who !== 'pilot'; line = lines[++lineIndex]) {
-    if (landerOnFinal(s, line, session.flight.t, session.detours) === 'wait' || towerWaits(s, line, session.flight.t, session.detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
-    log = [...log, { who: line.who, text: s.interpolate(line.text), t: session.flight.t, ...(line.who === 'other' && { callsign: s.first!.short }) }]
+  const { flight, detours } = session
+  for (let line = lines[lineIndex]; line; line = lines[++lineIndex]) {
+    if (line.who === 'pilot') {
+      const words = line.unlessSaid
+      if (!words) break
+      if (log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
+      // The pilot says that they see it once they do.
+      if (sightOf(s, flight, detours).seen) break
+      return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
+    }
+    if (landerOnFinal(s, line, flight.t, detours, log) === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
+    log = [...log, { who: line.who, text: s.interpolate(line.text), t: flight.t }]
   }
   return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
 }

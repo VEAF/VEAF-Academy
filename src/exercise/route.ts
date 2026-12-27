@@ -150,11 +150,12 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     if (!id || seen.has(id)) return
     seen.add(id)
     const index = steps.findIndex((x) => x.id === id)
-    const { next = steps[index + 1]?.id, ends, comeBack, needsClearance } = steps[index]!
+    const { next = steps[index + 1]?.id, ends, comeBack, needsClearance, ifPassed } = steps[index]!
     visit(points?.tower?.wait.instead[id])
     if (wingmen) visit(points?.tower?.taken?.instead[id])
     visit(needsClearance?.instead)
     visit(landsFirst?.value.instead[id])
+    visit(ifPassed)
     const after = wingmen ? flights?.value.insteadAfter?.[id] : undefined
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }

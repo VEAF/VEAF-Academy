@@ -815,7 +815,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }, { "role": "Politesse", "text": "au revoir", "anywhere": true }],
           "also": [
             "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
@@ -906,7 +906,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
+          "when": "Ce message se passe sur le point de sortie, quelques secondes avant ou juste après. Plus tôt, vous êtes encore dans la zone.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
@@ -2254,7 +2254,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }, { "role": "Politesse", "text": "au revoir", "anywhere": true }],
           "also": [
             "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
@@ -2340,7 +2340,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
-          "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
+          "when": "Ce message se passe sur le point de sortie, quelques secondes avant ou juste après. Plus tôt, vous êtes encore dans la zone.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },

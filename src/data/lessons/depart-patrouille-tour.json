@@ -206,9 +206,9 @@
       "step": "to-exit",
       "at": "call",
       "mark": "point",
-      "gist": "Un peu avant le point, vous dites à la tour où vous êtes.",
-      "doing": "Appelez un peu avant le point, environ 30 secondes, avec son nom seul : la tour doit vous répondre. Attendez son accord, puis répétez-le.",
-      "why": "La tour sait que toute la patrouille est sortie, et que vous ne l'écoutez plus.",
+      "gist": "Une fois sur le point, vous dites à la tour où vous êtes.",
+      "doing": "Appelez sur le point, quelques secondes avant ou juste après, avec son nom seul. Attendez l'accord de la tour, puis répétez-le.",
+      "why": "En sortie, vous passez le point sans attendre de réponse. En entrée, vous appelez une minute avant : il vous faut l'accord de la tour.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrase et délai donnés par la VEAF, sans document publié. Manuel de phraséologie de la DGAC, p. 225."
       }

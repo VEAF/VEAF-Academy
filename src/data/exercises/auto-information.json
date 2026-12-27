@@ -318,7 +318,7 @@
         { "id": "descend", "orders": [{ "do": "descend", "fpm": 1500 }], "showForS": 40 }
       ],
       "radioAt": "now",
-      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délais choisis pour l'exercice : de 15 secondes avant la limite de la zone à 30 secondes après." } }],
+      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en sortie, on appelle à la limite. Délais choisis pour l'exercice : de 5 secondes avant la limite de la zone à 30 secondes après." } }],
       "comeBack": "come-back"
     },
     {
@@ -343,8 +343,8 @@
         { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 60 },
         { "id": "turn-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 }
       ],
-      "radioAt": "nearPoint",
-      "calls": [{ "opens": "nearPoint", "closes": { "afterS": 40 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 1,5 NM avant le point, pendant 40 secondes." } }],
+      "radioAt": "nearExitPoint",
+      "calls": [{ "opens": "nearExitPoint", "closes": { "afterS": 40 }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en sortie, on appelle sur le point. Les délais sont choisis pour l'exercice : de 5 secondes avant le point à 35 secondes après." } }],
       "comeBack": "come-back"
     },
     {
@@ -889,7 +889,7 @@
         { "id": "scatter", "orders": [{ "do": "configure", "phase": "arrival" }], "showForS": 30 }
       ],
       "radioAt": "now",
-      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Délais choisis pour l'exercice : de 15 secondes avant la limite de la zone à 30 secondes après, comme pour un avion seul." } }],
+      "calls": [{ "ahead": "nearZoneLimit", "opens": "now", "closes": { "afterS": 30 }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en sortie, on appelle à la limite. Délais choisis pour l'exercice : de 5 secondes avant la limite de la zone à 30 secondes après, comme pour un avion seul." } }],
       "ends": true
     },
     {
@@ -920,8 +920,8 @@
         { "id": "straight-on", "orders": [{ "do": "leg", "leg": "upwind" }], "showForS": 60 },
         { "id": "turn-back", "orders": [{ "do": "goTo", "place": "field" }], "showForS": 60 }
       ],
-      "radioAt": "nearPoint",
-      "calls": [{ "opens": "nearPoint", "closes": { "afterS": 40 }, "ref": { "toValidate": "Limites choisies pour l'exercice : dès 1,5 NM avant le point, pendant 40 secondes, comme pour un avion seul." } }],
+      "radioAt": "nearExitPoint",
+      "calls": [{ "opens": "nearExitPoint", "closes": { "afterS": 40 }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en sortie, on appelle sur le point. Les délais sont choisis pour l'exercice : de 5 secondes avant le point à 35 secondes après, comme pour un avion seul." } }],
       "ends": true
     }
   ]

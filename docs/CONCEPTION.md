@@ -327,10 +327,11 @@ Ils restent à valider.
 | Point d'attente | dernier virage du taxiway |
 | Aligné | entrée sur la piste |
 | Après le décollage, après un toucher | les roues quittent le sol |
-| Sortie de zone | 15 secondes avant le plafond ou la limite, au premier des deux |
+| Sortie de zone | 5 secondes avant le plafond ou la limite, au premier des deux |
 | Vent arrière, base, finale, début de vent arrière en arrivée | sortie du virage, presque ailes à plat |
 | Base ou finale directe, en arrivée | 15 secondes avant d'y être |
-| Point de report | 1,5 NM avant, soit une vingtaine de secondes |
+| Point de report, en entrée | 1,5 NM avant, soit une vingtaine de secondes |
+| Point de report, en sortie | 5 secondes avant |
 | Initial | 15 secondes avant, jamais avant le virage vers l'axe |
 | Break, dernier virage | 5 secondes avant |
 | Piste dégagée | bord de la piste passé, jamais avant |
@@ -728,7 +729,7 @@ Ces choix restent à valider.
 | Message | Temps laissé |
 |---|---|
 | « Airborne » | 26 s |
-| Au point de sortie | 30 s, jusqu'à la verticale du point |
+| Au point de sortie | 40 s, dès 5 secondes avant le point |
 | Premier appel, puis demande d'arrivée | 45 s chacun |
 | Au point d'entrée | 60 s, une minute avant le point |
 | Vent arrière, après l'entrée | 24 à 39 s |
@@ -743,7 +744,14 @@ Ces choix restent à valider.
 - Le dernier virage et le point d'entrée ne demandaient déjà rien de plus.
 - L'appel au parking ne répond pas à un « rappelez » : « pour couper et quitter » y reste obligatoire.
 
-**L'appel au point de sortie** est bon de 30 secondes de vol avant le point jusqu'à la verticale du point (règle de la VEAF). Le vent et la vitesse comptent. Si quelqu'un parle à la fin du délai, le pilote garde ses 5 secondes pour commencer. Le vol continue ensuite jusqu'à la limite de la zone, même si tout est déjà dit.
+**L'appel n'a pas le même moment en entrée et en sortie** (règle de la VEAF).
+
+- **En entrée**, on appelle une minute avant le point : il faut l'accord de la tour avant d'entrer dans la zone.
+- **En sortie**, on appelle sur le point. On sort de toute façon : il n'y a pas de réponse à attendre avant de passer.
+- La même règle vaut sans contrôleur, au point de sortie comme à la limite de la zone.
+- L'app accepte l'appel de 5 secondes avant le point à 35 secondes après. Ces deux délais sont à valider. Plus tôt, c'est « trop tôt », et l'explication donne la raison. Pas à pas et en leçon, le vol s'arrête 5 secondes avant le point, ou à la limite de la zone.
+
+Si quelqu'un parle à la fin du délai, le pilote garde ses 5 secondes pour commencer. Le vol continue ensuite jusqu'à la limite de la zone, même si tout est déjà dit.
 
 ### Un avion se pose avant le départ
 

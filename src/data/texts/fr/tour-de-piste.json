@@ -777,7 +777,7 @@
         {
           "who": "pilot",
           "cue": "La tour vous a demandé de la rappeler ici. Dites-lui où vous êtes.",
-          "when": "Appelez un peu avant le point, environ 30 secondes : la tour doit vous répondre. Au plus tard, appelez à la verticale du point.",
+          "when": "Appelez sur le point, quelques secondes avant ou juste après. Vous sortez de la zone : vous n'avez pas de réponse à attendre avant de passer. En entrée, c'est différent : on appelle une minute avant, pour avoir l'accord de la tour avant d'entrer.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },

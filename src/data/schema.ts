@@ -290,7 +290,7 @@ export const eventNames = [
   'flightAirborne',
   /** About to be above the reporting point on the way of the aircraft, or past it. */
   'nearPoint',
-  /** With a tower, on the way out: half a minute before the reporting point. */
+  /** On the way out: a few seconds before the reporting point. */
   'nearExitPoint',
   /** Above that reporting point, or past it. */
   'overPoint',

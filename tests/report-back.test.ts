@@ -4,8 +4,9 @@ import { pointAhead } from '../src/exercise/arrival'
 import { compose, lineNow, lineOver, nextMessage, rightMessage, script, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { offeredAt } from '../src/exercise/direction'
 import { startState, type Scenario } from '../src/exercise/scenario'
+import { groundVelocity } from '../src/sim/flight'
 import { inside } from '../src/sim/geo'
-import { scenarioOf } from './fly'
+import { flyCase, scenarioOf } from './fly'
 
 /** What the tower asked for with « rappelez » is enough, at the right moment. */
 const flight = (aircraft: string, wingmen?: 1 | 3, runway: '07' | '25' = '07', gate = 'UMZEL') =>
@@ -78,16 +79,19 @@ describe('what the tower asked for is enough', () => {
 })
 
 describe.each(['a10c', 'f16c', 'fa18c', 'f14', 'f15e', 'm2000c'])('the call at the exit point, in %s', (aircraft) => {
-  it.each([[undefined, '07'], [3, '25']] as const)('with %s wingmen, runway %s: from 30 seconds before the point to the point', (wingmen, runway) => {
+  it.each([[undefined, '07'], [3, '25']] as const)('with %s wingmen, runway %s: from a few seconds before the point to half a minute after it', (wingmen, runway) => {
     const s = flight(aircraft, wingmen, runway)
     const opened = toExit(s, due(s))
     let x = opened
     for (let next = tickLive(s, x); past(s, next) < 0; next = tickLive(s, x)) x = next
-    expect(x.flight.t - opened.flight.t).toBeGreaterThan(29)
-    expect(x.flight.t - opened.flight.t).toBeLessThan(31)
-    expect(x.late).toBeFalsy()
-    // A moment past the point, it is too late.
-    for (let i = 0; i < 20; i++) x = tickLive(s, x)
+    expect(x.flight.t - opened.flight.t).toBeGreaterThan(4)
+    expect(x.flight.t - opened.flight.t).toBeLessThan(6)
+    // The pilot who talks just after the point is still on time.
+    const overT = x.flight.t
+    while (x.phase === 'flying' && x.flight.t < overT + 30) x = tickLive(s, x)
+    expect(x.flight.t - overT).toBeGreaterThan(29)
+    expect([x.phase, x.late ?? false, x.faults]).toEqual(['flying', false, []])
+    while (x.phase === 'flying' && x.flight.t < overT + 45) x = tickLive(s, x)
     expect(x.faults.map((f) => f.kind)).toContain('late')
   })
   it('called too early, it is explained; called in time, the flight goes on out of the zone', () => {
@@ -105,5 +109,24 @@ describe.each(['a10c', 'f16c', 'fa18c', 'f14', 'f15e', 'm2000c'])('the call at t
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     expect(x.log.slice(-3).map((m) => m.text)).toEqual(['Kutaisi, Archer, UMZEL.', 'Archer, vous pouvez quitter la fréquence, au revoir.', 'Je quitte la fréquence, Archer, au revoir.'])
     expect(inside(s.zone!.corners, x.flight)).toBe(false)
+  })
+})
+
+describe('step by step, the call on the way out', () => {
+  const byPoints = { points: true }
+  it.each([
+    ['tour-de-piste', 'to-exit', { gate: 'UMZEL' }], ['tour-de-piste', 'to-exit', { gate: 'UMZEL', wingmen: 3 }],
+    ['auto-information', 'to-exit', byPoints], ['auto-information', 'lead-to-exit', { ...byPoints, wingmen: 3 }],
+  ] as const)('is at the reporting point: %s, %s, %o', (exercise, step, flight) => {
+    const s = scenarioOf({ name: '', exercise, runway: '07', flight: { start: 'parking', ...flight } }, 'f15e')
+    const at: number[] = []
+    flyCase(s, { contact: 'point', airborne: 'leave' }, (x) => {
+      if (stepOf(s, x) === step && x.openSinceT === x.flight.t) {
+        const v = groundVelocity(x.flight, s.world.wind)
+        at.push(past(s, x) / Math.hypot(v.x, v.y))
+      }
+    })
+    expect(at[0]).toBeGreaterThan(-6)
+    expect(at[0]).toBeLessThan(0.5)
   })
 })

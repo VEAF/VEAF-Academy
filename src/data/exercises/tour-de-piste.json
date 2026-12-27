@@ -261,7 +261,7 @@
       ],
       "radioAt": "nearExitPoint",
       "calls": [
-        { "opens": "nearExitPoint", "closes": { "at": "overPoint" }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : de 30 secondes de vol avant le point jusqu'à la verticale du point." } },
+        { "opens": "nearExitPoint", "closes": { "afterS": 40 }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en sortie, on appelle sur le point. Les délais sont choisis pour l'exercice : de 5 secondes avant le point à 35 secondes après." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "ends": "here",

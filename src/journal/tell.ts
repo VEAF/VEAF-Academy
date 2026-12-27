@@ -38,12 +38,14 @@ function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[]
   const { conditions } = journal
   /** What the pilot still has to find by themselves. */
   const secret = !whole && isGoingOn(journal)
+  /** The tower gives it later: until the end, it stays a secret too. */
+  const qnhHpa = conditions?.qnhHpa ?? (secret ? undefined : s.qnhHpa)
   const noRunway = secret && circuitGivesRunway(s, end)
   return [
     `${modeOf(journal)} : ${(journal.lesson && lessons[journal.lesson]?.title) ?? s.texts.title}`,
     format(texts.plane, { aircraft: s.aircraft.name, callsign, wingmen: ui.flight.wing[String(s.wingmen) as '0' | '1' | '3'] }),
     format(texts.place, { airfield: s.airfield.name, start: ui.flight.starts[flight.start], runway: noRunway ? ui.feedback.unknownRunway : s.runway }) + (s.start === 'arrival' ? ` ${ui.flight.directions[s.from]}.` : ''),
-    ...(noRunway ? [] : [format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (conditions ? `, QNH ${conditions.qnhHpa}` : '') + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`)]),
+    ...(noRunway ? [] : [format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (qnhHpa === undefined ? '' : `, QNH ${qnhHpa}`) + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`)]),
     ...(!secret && s.gate ? [format(texts.gate, { gate: s.gate.name })] : []),
     ...(!secret && (s.others.length || s.first || s.slips?.visitor || s.helicopter)
       ? [format(texts.others, { others: [...s.others.map((x) => x.callsign.short), s.first?.short, s.slips?.visitor?.callsign.short, s.helicopter?.callsign.short].filter(Boolean).join(', ') })]

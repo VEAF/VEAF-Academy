@@ -3,9 +3,9 @@
  * back: a session keeps the list of the steps it went through. Everywhere else, `stepIndex` is a place
  * in that list, not in the file.
  */
-import type { ExerciseTexts, PilotLine, RadioLine } from '../data/schema'
+import type { ExerciseStep, ExerciseTexts, PilotLine, RadioLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
-import type { Scenario } from './scenario'
+import { isDeparting, type Scenario } from './scenario'
 
 /** Indexes, in the exercise, of the steps gone through, in order. */
 export type Route = readonly number[]
@@ -17,7 +17,7 @@ const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
   const tower = s.exercise.arrival?.value.points?.tower
   const id = (s.waits && tower?.wait.instead[named]) || (s.taken && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
-  const index = s.exercise.steps.findIndex((x) => x.id === ((s.first && s.exercise.landsFirst?.value.instead[id]) || id))
+  const index = s.exercise.steps.findIndex((x) => x.id === ((s.first && s.start === 'parking' && s.exercise.landsFirst?.value.instead[id]) || id))
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
   return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index
@@ -37,7 +37,9 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
 }
 
 /** Where the exercise begins. */
-export const firstStep = (s: Scenario): number => (s.start === 'arrival' ? indexOf(s, s.exercise.arrival!.value.step) : indexOf(s, s.exercise.steps[0]!.id))
+export const firstStep = (s: Scenario): number => indexOf(s, s.start === 'arrival' ? s.exercise.arrival!.value.step : ((isDeparting(s) && s.exercise.flights?.value.first) || s.exercise.steps[0]!.id))
+/** At this step, the leader asks the wingmen to say that they are there. */
+export const asksWing = ({ options }: ExerciseStep): boolean => options.some((x) => x.correct && x.orders.some((order) => order.do === 'checkIn'))
 
 /** Has the pilot seen the windsock? */
 export const seesWind = (s: Scenario, route: Route): boolean => route.some((x) => s.exercise.steps[x]!.showsWind)
@@ -96,6 +98,16 @@ export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[ste
 /** Another step takes the place of the present one, which never was. */
 export const insteadOf = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), indexOf(s, named)]
 
+/** The aircraft that was to land first is already down, or almost: the pilot has the usual step, with nobody to line up behind. */
+export function withoutLander(s: Scenario, route: Route): Route {
+  const { id } = stepAt(s, route, route.length - 1)
+  const usual = Object.entries(s.exercise.landsFirst!.value.instead).find(([, x]) => x === id)![0]
+  return [...route.slice(0, -1), s.exercise.steps.findIndex((x) => x.id === usual)]
+}
+
+/** The present step, once the aircraft that was its reason is gone. */
+export const onceGone = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), s.exercise.steps.findIndex((x) => x.id === named)]
+
 /** This step comes after the present one, whatever the data say of what follows it. */
 export const thenGoTo = (s: Scenario, route: Route, named: string): Route => [...route, indexOf(s, named)]
 
@@ -147,7 +159,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }
   visit(first)
-  if (!only) visit(steps[0]!.id)
+  if (!only) visit((wingmen && flights?.value.first) || steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }
 

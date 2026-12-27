@@ -4,7 +4,7 @@
   "group": "tower",
   "exercise": "tour-de-piste",
   "title": "S'aligner derrière un avion",
-  "summary": "À {airfield}, en {aircraft}. Un avion se pose avant votre départ. La tour vous dit de vous aligner derrière lui.",
+  "summary": "À {airfield}, en {aircraft}. Un autre avion est dans le circuit, et il se pose avant votre départ. La tour vous dit de vous aligner derrière lui.",
   "flight": {
     "aircraft": "a10c",
     "start": "parking",
@@ -52,7 +52,7 @@
       "message": 2,
       "mark": "parking",
       "gist": "Vous dites par quel point vous voulez sortir.",
-      "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gate}, puis vous demandez le roulage.",
+      "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gateThe}, puis vous demandez le roulage.",
       "why": "La tour sait ainsi où vous allez avant votre départ.",
       "note": "Vous pouvez aussi demander une direction : « pour une sortie par {gateBy} ». La tour vous répond avec le nom du point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
       "ref": {

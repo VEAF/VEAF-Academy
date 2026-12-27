@@ -13,6 +13,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 MOST_ENTRIES = 5000
 LONGEST_VALUE = 1000
 DEEPEST = 8
+# As `src/data/exercises` draws it.
+QNH_HPA = (1005, 1025)
+_name = re.compile(r"[A-Za-z0-9-]{1,60}")
 _key = re.compile(r"[A-Za-z][A-Za-z0-9]{0,39}")
 DONE = {
     "answer", "card", "choose", "comeBack", "compose", "cut", "error", "fault", "fly", "go", "goOn", "heard",
@@ -43,9 +46,23 @@ def _entry(value: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
+def _drawn(value: dict[str, Any]) -> dict[str, Any]:
+    """What was drawn: the QNH, and the type of an aircraft that only comes to make a mistake."""
+    qnh = value.get("qnhHpa", QNH_HPA[0])
+    if type(qnh) is not int or not QNH_HPA[0] <= qnh <= QNH_HPA[1]:
+        raise ValueError("not a QNH of the app")
+    match value.get("slips"):
+        case {"visitor": {"aircraft": aircraft}} if not (
+            isinstance(aircraft, str) and _name.fullmatch(aircraft)
+        ):
+            raise ValueError("not an aircraft")
+    return value
+
+
 Values = Annotated[dict[str, Any], AfterValidator(_plain)]
+Drawn = Annotated[Values, AfterValidator(_drawn)]
 Entry = Annotated[Values, AfterValidator(_entry)]
-Name = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{1,60}$")]
+Name = Annotated[str, StringConstraints(pattern=rf"^{_name.pattern}$")]
 
 
 class Flight(BaseModel):
@@ -60,7 +77,7 @@ class Flight(BaseModel):
     lesson: Name | None = None
     exercise: Name
     conditions: Values | None = None
-    flight: Values
+    flight: Drawn
     settings: Values
     entries: Annotated[list[Entry], Field(max_length=MOST_ENTRIES)]
     full: Literal[True] | None = None

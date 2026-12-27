@@ -35,7 +35,7 @@
   "pauses": [
     {
       "title": "Deux fréquences",
-      "step": "contact",
+      "step": "lead-check-in",
       "at": "now",
       "mark": "parking",
       "close": true,
@@ -54,13 +54,13 @@
     },
     {
       "title": "S'annoncer avant d'appeler",
-      "step": "contact",
-      "at": "checkIn",
+      "step": "lead-check-in",
+      "at": "call",
       "mark": "parking",
       "close": true,
       "gist": "Avant d'appeler, vous vérifiez que tout le monde est sur la bonne fréquence.",
       "doing": "Vous dites « Flight, on s'annonce » sur la fréquence de la patrouille. Vos ailiers répondent sur celle du terrain : « {callsign} 2 », « {callsign} 3 », puis « {callsign} 4 ».",
-      "why": "S'il manque une réponse, n'appelez pas : un ailier n'est pas sur la bonne fréquence. Une fois annoncés, vos ailiers vous laissent parler.",
+      "why": "S'il manque une réponse, n'appelez pas : un ailier n'est pas sur la bonne fréquence. Tant que vous ne demandez rien, vos ailiers se taisent.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle et phrases données par la VEAF, sans document publié."
       },
@@ -68,7 +68,7 @@
         "1": {
           "gist": "Avant d'appeler, vous vérifiez que votre ailier est sur la bonne fréquence.",
           "doing": "Vous dites « Flight, on s'annonce » sur la fréquence de la patrouille. Votre ailier répond sur celle du terrain : « {callsign} 2 ».",
-          "why": "S'il ne répond pas, n'appelez pas : il n'est pas sur la bonne fréquence. Une fois annoncé, votre ailier vous laisse parler."
+          "why": "S'il ne répond pas, n'appelez pas : il n'est pas sur la bonne fréquence. Tant que vous ne demandez rien, votre ailier se tait."
         }
       }
     },
@@ -176,6 +176,7 @@
       "doing": "Vous demandez le run-up sur la fréquence de la patrouille. Vos ailiers répondent dans l'ordre : « 2, run up, green », « 3 », puis « 4 ».",
       "why": "« Green » veut dire que tout va bien. S'il manque une réponse, vous ne décollez pas.",
       "close": true,
+      "note": "« Run up » suffit. « Flight », ou « {callsign} », précise que vous parlez à tous : « Flight, run up ».",
       "withWingmen": {
         "1": {
           "gist": "Chacun fait son essai moteur, puis votre ailier répond.",

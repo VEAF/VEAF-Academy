@@ -67,6 +67,8 @@ describe.each(cases)('%s', (_, s) => {
 
   if (s.wingmen) it('explains the other frequency, for the first message of the flight', () => {
     let now = startLive(s)
+    // At the parking, the first message is for the wingmen: the one after it is for the airfield.
+    if (lineNow(s, now).flight) now = speak(s, now, now.lineIndex, rightMessage(s, lineNow(s, now)))
     while (now.openSinceT === undefined || now.onAir) now = now.onAir ? lineOver(s, now) : tickLive(s, now)
     const line = lineNow(s, now)
     const [fault] = speak(s, now, now.lineIndex, { ...rightMessage(s, line, now.intent), flight: true }).faults

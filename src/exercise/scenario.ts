@@ -3,7 +3,7 @@ import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseText
 import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
-import { drawConditions, drawWind, everyWind, runwayIntoWind, type Conditions } from './conditions'
+import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
 import { fromAxis, NM_TO_M, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
 /** What changes from one flight to the next, besides the weather. */
@@ -32,10 +32,12 @@ export interface Flight {
   waits?: boolean
   /** The place is taken when the flight of the pilot is at the initial point: the tower sends it around. */
   taken?: boolean
-  /** With a tower: the name of who lands before a departure. */
+  /** With a tower: the name of who lands before the pilot. A departure lines up behind it. An arrival waits for it, or finds it in the circuit. */
   first?: string
   /** For an exercise that draws it. Absent: a light wind on the first runway. */
   wind?: Wind
+  /** With a tower that gives it. Absent: the usual one of the exercise. */
+  qnhHpa?: number
   /** How many aircraft follow the pilot. */
   wingmen?: Wingmen
   /** Two aircraft take off at the same time. Otherwise, one after the other. */
@@ -61,7 +63,7 @@ export interface Slips {
    * Somebody who comes only to make a mistake, once. `takeoff` and `landing`: on the final while the pilot is on the
    * runway. `holding`: lines up while the pilot is on the final.
    */
-  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding' }
+  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding'; /** What it flies. Absent: the same as the others. */ aircraft?: string }
 }
 
 /** A name of `callsigns.json`. */
@@ -99,10 +101,14 @@ export interface Scenario {
   otherRunway: string
   /** As a pilot hears it: magnetic. */
   wind: Wind
+  /** The one that the tower gives. */
+  qnhHpa?: number
   /** The weather of this flight, when it was drawn. The pilot finds the runway from it. */
   conditions?: Conditions
   /** The same flight in the aircraft of the others, when it is not the one of the pilot. */
   theirs?: Scenario
+  /** The same for who comes only to make a mistake, when its type is not that one. */
+  visitors?: Scenario
   start: Flight['start']
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
@@ -133,7 +139,7 @@ export interface Scenario {
   /** The tower makes the pilot wait above it. */
   waits: boolean
   taken: boolean
-  /** With a tower: who lands before this departure. */
+  /** With a tower: who lands before the pilot: before their departure, or before the tower lets an arrival in. See `lander.ts`. */
   first?: Callsign
   wingmen: Wingmen
   /** The two aircraft of the flight take off at the same time. */
@@ -158,10 +164,18 @@ function must<T>(value: T | undefined, what: string): T {
 
 /** The flights of aeroplanes, and the ones of helicopters, which do not fly the circuit. */
 const namesOf = (kind: 'plane' | 'helicopter') => callsigns.value.names.filter((x) => (x.kind ?? 'plane') === kind)
-export const planeNames = namesOf('plane')
+/** What the pilot may choose. */
+export const planeNames = namesOf('plane').filter((x) => !x.invented)
+/** Who else may be there: each one always flies the same type. */
+export const otherNames = namesOf('plane').filter((x) => x.aircraft)
 export const helicopterNames = namesOf('helicopter')
 /** What the flight of this name usually flies, if the exercise has it. */
-const typeOf = (name: string, types: readonly string[]): string | undefined => types.find((x) => x === planeNames.find((y) => y.short === name)?.aircraft)
+const typeOf = (name: string, types: readonly string[]): string | undefined => types.find((x) => x === otherNames.find((y) => y.short === name)?.aircraft)
+/** Another aircraft, that is not the pilot. Absent: the first of the list. A flight of before may have a name that is no longer given to the others. */
+const otherThan = (mine: string, name?: string): Callsign => {
+  const free = namesOf('plane').filter((x) => x.short !== mine)
+  return callsignOf({ name: name ?? '' }, [...otherNames.filter((x) => x.short !== mine).slice(0, 1), ...free])
+}
 
 /** The callsign of an aeroplane as it is written and said. An unknown one gives the first of the list. */
 export function callsignOf(chosen?: ChosenCallsign, names = planeNames): Callsign {
@@ -317,9 +331,22 @@ function noWord(key: string, text: string): string {
 /** What is true of a flight. For a reporting point, it depends on which one the pilot announces. */
 export type Holds = Record<Need, boolean | ((intent: string) => boolean)>
 
+/** A reporting point in a sentence, after each kind of word. « Point » comes before a name that is also a direction: « au point Sud ». */
+export const pointForms = ({ said, likeDirection }: Pick<ApproachChart['points'][number], 'said' | 'likeDirection'>) =>
+  likeDirection
+    ? { at: `au point ${said}`, to: `au point ${said}`, the: `le point ${said}`, bare: `point ${said}` }
+    : { at: said, to: `à ${said}`, the: said, bare: said }
+
+/** Without « point », the name is less clear, not wrong: the same words in full, to judge them. */
+export function inFull({ gate }: Pick<Scenario, 'gate'>, text: string): string {
+  if (!gate?.likeDirection) return text
+  const { at, the, bare } = pointForms(gate)
+  return text.replace(new RegExp(`(^|, |rappelle |par |verticale )${gate.said}(?=[,.]|$)`, 'g'), (_, before: string) => before + (before === 'par ' ? the : before === 'verticale ' ? bare : at))
+}
+
 /** The message with a choice for each of these reporting points, where it asks for them. */
 function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine {
-  const named = (text: string, point: string) => text.replaceAll('{point}', point)
+  const named = (text: string, point: ApproachChart['points'][number]) => text.replaceAll('{point}', point.said).replaceAll('{thePoint}', pointForms(point).the)
   return {
     ...line,
     elements: line.elements.map((x) =>
@@ -328,7 +355,7 @@ function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine
             ...x,
             choices: x.choices.flatMap(({ eachPoint, ...c }): typeof x.choices =>
               eachPoint
-                ? points.map(({ name, said }) => ({ intent: name, text: named(c.text, said), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, said)])) }))
+                ? points.map((p) => ({ intent: p.name, text: named(c.text, p), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, p)])) }))
                 : [c],
             ),
           }
@@ -371,8 +398,8 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
 /** For a leader: the name of the flight where their own is due, or the other way round, is one more mistake. */
 function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingmen']>['names']): PilotLine {
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
-  // These data already say what the other name means there.
-  if (!role || !('text' in role) || role.or) return line
+  // Between the wingmen, nobody is mistaken about who talks. Elsewhere, these data may already say what the other name means.
+  if (line.flight || !role || !('text' in role) || role.or) return line
   const [text, why] = role.text === '{self}' ? ['{callsign}', names.self.value] : ['{self}', names.flight.value]
   return {
     ...line,
@@ -485,15 +512,15 @@ export function buildScenario(
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
   const arrivalFt = arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
-  const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
+  const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => pointForms(chart!.points.find((p) => p.name === x)!).the).join(' ou ')
   const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
   const callsign = exercise.callsign === 'chosen' ? callsignOf(flight.callsign) : exercise.callsign.value
 
   // Named even in a flight without it, for the list of the sources.
-  // Two flights never have the same name: a lesson has its own, and the pilot may have chosen it.
-  const first = callsignOf({ name: (flight.first !== callsign.short && flight.first) || planeNames.find((x) => x.short !== callsign.short)!.short })
+  const first = otherThan(callsign.short, flight.first)
+  const qnhHpa = exercise.qnhHpa && (flight.qnhHpa ?? exercise.qnhHpa.value.usual)
   const values: Record<string, string> = {
     first: first.short,
     firstType: must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name,
@@ -510,7 +537,7 @@ export function buildScenario(
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
     wind: windText(wind),
     windKt: String(wind.kt),
-    ...(exercise.qnhHpa && { qnh: String(exercise.qnhHpa.value) }),
+    ...(qnhHpa !== undefined && { qnh: String(qnhHpa), otherQnh: String(otherQnh(qnhHpa, exercise.qnhHpa!.value.drawn)) }),
     spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
     pattern: feet(patternAltitudeFt),
     // What a pilot remembers is the height above the ground. The altitude to read changes with the airfield.
@@ -529,7 +556,7 @@ export function buildScenario(
     }),
     ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
-    ...(gate && { gate: gate.said, gateBy: way!.by }),
+    ...(gate && { gate: gate.said, gateAt: pointForms(gate).at, gateTo: pointForms(gate).to, gateThe: pointForms(gate).the, gatePoint: pointForms(gate).bare, gateBy: way!.by }),
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     // What gives this limit: each airfield has its own.
     transitBy: field.visualRoutes ? 'la carte VAC' : "l'AIP",
@@ -570,6 +597,7 @@ export function buildScenario(
     runway: runwayName,
     otherRunway: otherName,
     wind,
+    qnhHpa,
     conditions,
     start: flight.start,
     from,
@@ -589,7 +617,7 @@ export function buildScenario(
     gate,
     waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
     taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
-    first: exercise.landsFirst && flight.start === 'parking' && flight.first ? first : undefined,
+    first: exercise.landsFirst && (flight.start === 'parking' ? flight.first : gate && (flight.waits || (flight.taken && wingmen))) ? first : undefined,
     wingmen,
     together,
     circuitSign: circuitSide === 'right' ? 1 : -1,
@@ -644,14 +672,27 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     flight,
   )
   const mine = aircraftFor(exercise, flight?.aircraft)
-  const types = (exercise.traffic ?? (flight?.first ? exercise.landsFirst : undefined))?.value.aircraft
-  const theirs = types?.find((x) => x === flight?.theirs) ?? (flight?.first && types && typeOf(flight.first, types)) ?? types?.[0] ?? mine
-  if (flight && flight.first) flight = { ...flight, theirs }
-  return { ...flownIn(mine), ...(theirs !== mine && { theirs: flownIn(theirs) }) }
+  if (flight?.first) {
+    // Two flights never have the same name: a lesson has its own, and the pilot may have chosen it.
+    const first = exercise.callsign === 'chosen' ? otherThan(callsignOf(flight.callsign).short, flight.first).short : flight.first
+    flight = { ...flight, first, theirs: (first === flight.first ? flight.theirs : undefined) ?? typeOf(first, exercise.aircraft) }
+  }
+  const types = exercise.traffic?.value.aircraft ?? (flight?.first ? exercise.aircraft : undefined)
+  const theirs = types?.find((x) => x === flight?.theirs) ?? types?.[0] ?? mine
+  const visitor = flight?.slips?.visitor?.aircraft
+  return {
+    ...flownIn(mine),
+    ...(theirs !== mine && { theirs: flownIn(theirs) }),
+    ...(visitor && visitor !== theirs && { visitors: { ...flownIn(visitor), others: [] } }),
+  }
 }
 
-/** The same place and the same weather, for the other aircraft: they have their own type, whatever the pilot flies. */
-export const theirsOf = (s: Scenario): Scenario => s.theirs ?? s
+/**
+ * The same place and the same weather, for the other aircraft: they have their own type, whatever the pilot flies. `callsign`:
+ * of which one. Absent: of the one that flies laps, or that lands first.
+ */
+export const theirsOf = (s: Scenario, callsign?: string): Scenario =>
+  (callsign !== undefined && callsign === s.slips?.visitor?.callsign.short && s.visitors) || (s.theirs ?? s)
 
 /** What the pilot asks for. The start, the direction and the traffic: for an exercise that has them. */
 export interface Wishes {
@@ -689,16 +730,12 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
     // Only one: they never see the pilot, and a second one would leave no room to land between them.
     // Two aircraft never have the same name.
     const mine = callsignOf(wishes.callsign).short
-    const free = planeNames.filter((x) => x.short !== mine)
-    others.push({ callsign: callsignOf({ name: pick(free).short }), before })
+    others.push({ callsign: otherThan(mine, pick(otherNames.filter((x) => x.short !== mine)).short), before })
   }
   const slips = traffic && wishes.slips ? drawSlips(traffic.value, wishes, start, others, random) : undefined
   const lands = helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined
-  // Drawn last: the rest of a flight does not depend on it. A flight that has its own type keeps it.
-  const types = traffic?.value.aircraft ?? []
-  const known = [...others, ...(slips?.visitor ? [slips.visitor] : [])].flatMap((x) => typeOf(x.callsign.short, types) ?? [])
-  const any = traffic && pick(types)
-  const theirs = known[0] ?? any
+  // Who comes alone is the only one there.
+  const theirs = traffic && others.map((x) => typeOf(x.callsign.short, traffic.value.aircraft))[0] || slips?.visitor?.aircraft
   return { start, from, weatherKnown, others, theirs, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: wishes.wingmen, together: wishes.together, slips, helicopter: lands }
 }
 
@@ -719,17 +756,15 @@ function drawSlips({ slips: shares, aircraft: types }: NonNullable<Exercise['tra
   if (!comes || wishes.traffic === 'none' || wishes.wingmen) return { calls }
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
   const taken = [callsignOf(wishes.callsign).short, ...others.map((x) => x.callsign.short)]
-  // The others all fly the same type: nobody comes whose flight has another one.
-  const [other] = others
-  const free = planeNames.filter((x) => !taken.includes(x.short) && (!other || [undefined, typeOf(other.callsign.short, types)].includes(typeOf(x.short, types))))
+  const { short, spoken } = pick(otherNames.filter((x) => !taken.includes(x.short)))
   // After going around it flies the circuit: two aircraft there would leave the pilot no room.
   const when = others.length ? 'holding' : pick(start === 'parking' ? (['takeoff', 'landing'] as const) : (['landing'] as const))
-  return { calls, visitor: { callsign: callsignOf({ name: pick(free).short }), when } }
+  return { calls, visitor: { callsign: { short, spoken }, when, aircraft: typeOf(short, types) } }
 }
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */
 export function newFlight(id: string, random: () => number, wishes: Wishes = { start: 'parking', from: 'any', traffic: 'any' }): Scenario {
-  const { weather, wind, airfield, arrival, landsFirst } = must(exercises[id], `exercise ${id}`)
+  const { weather, wind, airfield, arrival, landsFirst, qnhHpa } = must(exercises[id], `exercise ${id}`)
   const runways = runwayDirections(must(airfields[airfield], `airfield ${airfield}`)).map((x) => x.deg)
   const byTower = arrival?.value.points?.tower
   if (byTower) {
@@ -742,11 +777,12 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     // Drawn for a flight only: the others stay as they were.
     const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits && wishes.traffic !== 'none') && (wishes.traffic === 'some' || random() < byTower.taken!.share)
     const blows = wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }
-    // Drawn last, and for a departure only.
+    // Drawn last: the rest of a flight does not depend on it.
     const lands = landsFirst && wishes.start === 'parking' && wishes.traffic !== 'none' && (wishes.traffic === 'some' || random() < landsFirst.value.share)
-    const first = lands ? pick(planeNames.filter((x) => x.short !== callsignOf(wishes.callsign).short)).short : undefined
-    const theirs = first && (typeOf(first, landsFirst!.value.aircraft) ?? pick(landsFirst!.value.aircraft))
-    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs })
+    const somebody = lands || (wishes.start === 'arrival' && (drawn.waits || taken))
+    const first = somebody ? pick(otherNames.filter((x) => x.short !== callsignOf(wishes.callsign).short)).short : undefined
+    const theirs = first && typeOf(first, exercises[id]!.aircraft)
+    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
   }
   if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })
   const conditions = drawConditions(weather.value, runways, random)
@@ -756,6 +792,12 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
 /** Every wind that the tower may give in this exercise, when it is drawn: each direction and each speed at least once. */
 export const everyWindOf = ({ exercise: { wind }, airfield }: Scenario): Wind[] =>
   (wind && 'stepDeg' in wind.value ? everyWind(wind.value, runwayDirections(airfield).map((x) => x.deg)) : [])
+
+/** Every QNH that the tower may give in this exercise. */
+export function everyQnhOf({ exercise: { qnhHpa } }: Scenario): number[] {
+  const [min, max] = qnhHpa?.value.drawn ?? [0, -1]
+  return Array.from({ length: max - min + 1 }, (_, i) => min + i)
+}
 
 /** A light wind along each end of the runway, always the same. */
 const steadyWinds = (field: Airfield, stepDeg = 1): Wind[] => runwayDirections(field).map(({ deg }) => ({ fromDeg: norm360(Math.round(deg / stepDeg) * stepDeg) || 360, kt: 8 }))
@@ -793,9 +835,11 @@ export const everyFlight = (id: string): Scenario[] =>
 /** With a tower: out by each point, and in from each direction. */
 const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => [
   // Behind another aircraft: of the same type as the pilot, so that each type is there once.
-  ...(s.exercise.landsFirst && !s.exercise.only ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: planeNames.find((x) => x.short !== callsignOf().short)!.short, theirs })) : []),
+  ...(s.exercise.landsFirst && !s.exercise.only ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: otherNames.find((x) => x.short !== callsignOf().short)!.short, theirs })) : []),
   ...(s.exercise.only ? [] : s.exercise.arrival!.value.points!.tower!.gates.flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
   ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
+  // Somebody is in the circuit before them.
+  ...directions.flatMap((from) => [{ start: 'arrival' as const, from, waits: true }, ...wingmenOf(s.exercise, s.aircraft).slice(0, 1).map((wingmen) => ({ start: 'arrival' as const, from, wingmen, taken: true }))]),
 ]
 
 /** The exercises, in the order of the list. */

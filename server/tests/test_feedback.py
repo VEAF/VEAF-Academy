@@ -247,7 +247,13 @@ FLIGHT = {
     "mode": "live",
     "exam": False,
     "exercise": "tour-kobuleti",
-    "flight": {"start": "parking", "others": [], "wind": {"fromDeg": 70, "kt": 8.5}},
+    "flight": {
+        "start": "parking",
+        "others": [],
+        "wind": {"fromDeg": 70, "kt": 8.5},
+        "qnhHpa": 1025,
+        "slips": {"visitor": {"when": "landing", "aircraft": "m2000c"}},
+    },
     "settings": {"voices": True},
     "entries": [
         {"do": "fly", "t": 0, "at": 0.1, "n": 96},
@@ -280,6 +286,13 @@ def test_a_flight_goes_as_a_file(fake, browser):
     assert flight == FLIGHT
 
 
+def test_a_flight_of_before_the_qnh_goes_too(fake, browser):
+    before = FLIGHT | {
+        "flight": {"start": "arrival", "others": [], "slips": {"visitor": {"when": "landing"}}}
+    }
+    assert browser().post("/api/feedback", json=REMARK | {"flight": before}).status_code == 204
+
+
 def test_a_long_flight_goes_too(fake, browser):
     entries = [{"do": "pause", "t": i, "at": i, "on": True} for i in range(4000)]
     assert (
@@ -300,6 +313,13 @@ def test_a_long_flight_goes_too(fake, browser):
         {"entries": [{"do": "fly", "n": 1}] * 5001},
         {"entries": [{"do": "error", "error": "x" * 1001}]},
         {"settings": {"a key with spaces": 1}},
+        {"flight": {"qnhHpa": 1004}},
+        {"flight": {"qnhHpa": 1026}},
+        {"flight": {"qnhHpa": 1013.5}},
+        {"flight": {"qnhHpa": True}},
+        {"flight": {"qnhHpa": None}},
+        {"flight": {"slips": {"visitor": {"aircraft": "../x"}}}},
+        {"flight": {"slips": {"visitor": {"aircraft": 1}}}},
         {"last": {"a": [[[[[[[[[1]]]]]]]]]}},
     ],
 )

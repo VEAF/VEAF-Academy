@@ -4,7 +4,7 @@ import { anywhere, lineAt, offeredAt } from '../src/exercise/direction'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
 import { choicesOf, readsChart } from '../src/exercise/route'
-import { callsignOf, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { callsignOf, inCircuit, loadScenario, newFlight, otherNames, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
   comeBack, compose, dueIntent, FAST_SPEEDS, flyFor, labels, lineNow, lineOver, pilotLine, readyToTalk, results, rightMessage, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession,
@@ -172,8 +172,8 @@ describe('a departure', () => {
     }
     const left = x.flight.t
     expect(x.flight.altitudeFt).toBeGreaterThan(1990)
-    expect(left - opens).toBeGreaterThan(13)
-    expect(left - opens).toBeLessThan(17)
+    expect(left - opens).toBeGreaterThan(3)
+    expect(left - opens).toBeLessThan(7)
     // And a little after it.
     while (!x.faults.length) x = tickLive(s, x)
     expect(x.phase).toBe('finished')
@@ -213,8 +213,9 @@ describe('a departure', () => {
       return { ...parked, ...place, headingDeg: s.world.runway.deg, speedKt: 250, altitudeFt, onGround: false }
     }
     expect([[4, 1500], [6, 1500], [4, 2600]].map(([nm, ft]) => reached(s, at(nm!, ft!), orders, 'zoneLimit'))).toEqual([false, true, true])
-    // Ten seconds at 250 kt: 0.7 NM.
-    expect([4, 5].map((nm) => reached(s, at(nm, 1500), orders, 'nearZoneLimit'))).toEqual([false, true])
+    // Only the last seconds before it: five of them at 250 kt are 0.35 NM.
+    const limitNm = Array.from({ length: 200 }, (_, i) => 4 + i / 100).find((nm) => reached(s, at(nm, 1500), orders, 'zoneLimit'))!
+    expect([limitNm - 0.6, limitNm - 0.2].map((nm) => reached(s, at(nm, 1500), orders, 'nearZoneLimit'))).toEqual([false, true])
   })
   it('« airborne » alone keeps the aircraft in the circuit, and nobody blames the pilot', () => {
     const s = flight('07', { start: 'parking' })
@@ -675,7 +676,7 @@ describe('the draw', () => {
   it('never gives the flight of the pilot to somebody else, and may give any other one', () => {
     const flights = (name: string) =>
       new Set(seeds.map((x) => draw(x, { start: 'arrival', from: 'any', traffic: 'some', callsign: { name } }).others[0]!.callsign.short))
-    expect(flights('Archer').size).toBe(6)
+    expect(flights('Archer')).toEqual(new Set(otherNames.map((x) => x.short).filter((x) => x !== 'Archer')))
     expect(flights('Archer')).not.toContain('Archer')
     expect(flights('Ninja')).toContain('Archer')
     expect(flights('Ninja')).not.toContain('Ninja')

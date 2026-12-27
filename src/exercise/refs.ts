@@ -88,7 +88,7 @@ function refsOf(s: Scenario): NamedRef[] {
     const { windKt, offRunwayDeg } = e.wind.value
     list.push({ about: `Vent tiré au hasard : ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.wind.ref })
   } else if (e.wind) list.push({ about: `Vent de l'exercice, ${s.interpolate('{wind}')}`, ref: e.wind.ref })
-  if (e.qnhHpa) list.push({ about: `QNH de l'exercice, ${e.qnhHpa.value}, et moment où la météo s'affiche`, ref: e.qnhHpa.ref })
+  if (e.qnhHpa) list.push({ about: `QNH de l'exercice, de ${e.qnhHpa.value.drawn.join(' à ')}, et moment où la météo s'affiche`, ref: e.qnhHpa.ref })
   if (e.weather) {
     const { windKt, offRunwayDeg } = e.weather.value
     list.push({ about: `Météo tirée au hasard : vent de ${windKt.join(' à ')} kt, à ${offRunwayDeg}° au plus de l'axe de la piste`, ref: e.weather.ref })
@@ -103,7 +103,7 @@ function refsOf(s: Scenario): NamedRef[] {
   const byPoints = e.arrival?.value.points
   if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus dès l'entrée dans la zone, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })
   if (e.flights) list.push({ about: `Patrouille : la taille au choix, et les règles du vol avec des ailiers`, ref: e.flights.ref })
-  if (e.formationTakeoff) list.push({ about: `Patrouille : ${e.formationTakeoff.value.everyS} secondes entre deux décollages, ${e.formationTakeoff.value.gapM} m entre deux avions alignés, ${e.formationTakeoff.value.queueDeg}° au point d'attente, ${e.formationTakeoff.value.answerS} secondes entre deux réponses au run-up`, ref: e.formationTakeoff.ref })
+  if (e.formationTakeoff) list.push({ about: `Patrouille : ${e.formationTakeoff.value.everyS} secondes entre deux décollages, ${e.formationTakeoff.value.gapM} m entre deux avions alignés, ${e.formationTakeoff.value.queueDeg}° au point d'attente, ${e.formationTakeoff.value.answerS} secondes entre deux réponses au premier contact ou au run-up`, ref: e.formationTakeoff.ref })
   if (e.breakEveryS) list.push({ about: `Patrouille : ${e.breakEveryS.value} secondes entre deux breaks`, ref: e.breakEveryS.ref })
   if (s.texts.stationRule) list.push({ about: s.texts.stationRule.value, ref: s.texts.stationRule.ref })
   if (s.texts.noRunway) list.push({ about: s.texts.noRunway.value, ref: s.texts.noRunway.ref })
@@ -111,9 +111,8 @@ function refsOf(s: Scenario): NamedRef[] {
   if (s.texts.closerPoint) list.push({ about: s.fill(s.texts.closerPoint.value, { point: '…' }), ref: s.texts.closerPoint.ref })
   if (s.texts.wingmen) {
     const { names, ...calls } = s.texts.wingmen
-    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
+    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'checkIn', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
     for (const { value, ref } of said.flatMap((x) => calls[x] ?? [])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
-    for (const { value, ref } of [calls.checkIn.ask, calls.checkIn.answer]) list.push({ about: `Au parking : « ${s.fill(value, { callsign: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }
   if (e.landsFirst) list.push({ about: `Départ avec la tour : un autre avion qui se pose avant vous`, ref: e.landsFirst.ref })

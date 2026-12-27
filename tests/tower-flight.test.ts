@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { lineNow, lineOver, rightMessage, script, SENTENCE_S, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import type { PilotLine } from '../src/data/schema'
+import { lineAt } from '../src/exercise/direction'
+import { compose, labels, lineNow, lineOver, rightMessage, script, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
-import { inCircuit, initialFt, type Flight, type Scenario } from '../src/exercise/scenario'
+import { inCircuit, initialFt, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import { inside } from '../src/sim/geo'
 import { warnings } from '../src/sim/flight'
 import { flyWing } from '../src/exercise/wingmen'
@@ -64,11 +66,24 @@ describe('a flight comes for a break with the tower', () => {
     expect(flyCase(s).log.map((l) => `${l.flight ? '(flight) ' : ''}${l.text}`)).toMatchSnapshot()
   })
 
-  it('asks for a direction instead of the point, and the tower answers with the point', () => {
-    const texts = said(flyCase(flight('07', { from: 'north', wingmen: 1 }), { 'lead-arrival': 'by:break' }))
-    expect(texts.some((t) => t.startsWith('Archer, deux A-10') && t.endsWith('pour un break par le nord.'))).toBe(true)
-    expect(texts.some((t) => t.startsWith('Archer, piste en service') && t.endsWith('rappelez OQIZO.'))).toBe(true)
-    expect(texts.filter((t) => t.includes('par le nord'))).toHaveLength(1)
+  it.each([['tour-de-piste', 0], ['tour-de-piste', 1], ['tour-de-piste', 3], ['tour-kobuleti', 0], ['tour-kobuleti', 1], ['tour-kobuleti', 3]] as const)('says once where it comes from, and may add the point or its direction: %s, %i wingmen', (exercise, wingmen) => {
+    const s = scenarioOf({ name: '', exercise, runway: '07', flight: { start: 'arrival', from: 'south', wingmen } }, 'a10c')
+    const step = s.texts.steps[wingmen ? 'lead-arrival' : 'arrival']!
+    const raw = step.radio!.filter((x) => x.who === 'pilot')[1] as PilotLine
+    const line = lineAt(s, raw, startState(s))
+    const wish = wingmen ? 'pour un break' : 'pour un atterrissage'
+    const usual = rightMessage(s, line)
+    expect(usual.text).toMatch(new RegExp(`(?:au|à l').* pieds, ${wish}\\.$`))
+    const parts = wordsOf(line, usual.intent).map(s.interpolate)
+    for (const more of ['par {gateThe}', 'par {gateBy}'].map(s.interpolate)) {
+      expect(labels(s, line)).toContain(more)
+      const long = compose(s, line, [...parts, more])
+      expect(long.problems, more).toBeUndefined()
+      expect(long.advice, more).toBeUndefined()
+      expect(sentences(s, line).find((x) => x.text.endsWith(`${wish} ${more}.`)), more).not.toHaveProperty('problems')
+    }
+    // Whatever they say, the tower gives the point of the flight.
+    expect(flyCase(s).log.filter((x) => x.who === 'tower').map((x) => x.text).join(' ')).toContain(s.interpolate('rappelez {gateAt}.'))
   })
 
   it('calls the initial point 4 NM before the threshold', () => {
@@ -108,7 +123,7 @@ describe('a flight takes off with the tower', () => {
 describe('two aircraft may land without a break', () => {
   it.each(['a10c', 'f14', 'f15e', 'f16c', 'fa18c', 'm2000c'])('%s: in the circuit of a pilot alone, then together on the runway', (plane) => {
     const s = flight('07', { from: 'north', wingmen: 1 }, plane)
-    const x = flyCase(s, { 'lead-arrival': 'point:land' }, (now) => {
+    const x = flyCase(s, { 'lead-arrival': 'land' }, (now) => {
       for (const { flight: f } of [now, ...now.wing]) expect(warnings(f, s.world.performance)).toEqual([])
     })
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
@@ -123,7 +138,7 @@ describe('two aircraft may land without a break', () => {
   it('is wrong for four', () => {
     const s = flight('07', { from: 'north', wingmen: 3 })
     const line = s.texts.steps['lead-arrival']!.radio!.flatMap((x) => (x.who === 'pilot' ? x.elements : [])).find((x) => 'choices' in x)!
-    expect('choices' in line && line.choices.map((c) => c.intent)).toEqual(['point:break', 'by:break'])
+    expect('choices' in line && line.choices.map((c) => c.intent)).toEqual(['break'])
   })
 })
 
@@ -145,7 +160,7 @@ describe('at Kobuleti with a controller', () => {
     expect(stepsOf(s, x).filter((i) => i === 'tower-circuit-again')).toHaveLength(1)
   })
   it('two aircraft may land without a break', () => {
-    const x = flyCase(kobuleti('07', { from: 'west', wingmen: 1 }), { 'lead-arrival': 'point:land' })
+    const x = flyCase(kobuleti('07', { from: 'west', wingmen: 1 }), { 'lead-arrival': 'land' })
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     expect(said(x)).toContain('Piste 07, on atterrit, Archer.')
   })
@@ -170,8 +185,10 @@ describe('the tower makes the flight wait', () => {
     const x = flyCase(s, {})
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     expect(stepsOf(s, x).slice(2, 7)).toEqual(['tower-initial-taken', 'tower-taken-call', 'tower-taken-again', 'tower-initial-call', 'tower-break'])
-    const from = said(x).indexOf('Archer, circuit blanc, rappelez initial piste 07.')
-    expect(said(x).slice(from, from + 4)).toEqual([
+    // The other aircraft talks in between.
+    const ours = said(x).filter((text) => !text.includes(s.first!.short))
+    const from = ours.indexOf('Archer, circuit blanc, rappelez initial piste 07.')
+    expect(ours.slice(from, from + 4)).toEqual([
       'Archer, circuit blanc, rappelez initial piste 07.', 'Circuit blanc, on rappelle initial piste 07, Archer.',
       'Kutaisi, Archer, initial piste 07.', 'Archer, autorisé break main gauche, rappelez dernier virage.',
     ])

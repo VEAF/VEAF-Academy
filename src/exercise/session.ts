@@ -7,11 +7,13 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { lineAt } from './direction'
 import { isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { comesFirst, nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
+import { landerCall, landerOnFinal, landerTurns, towerWaits } from './lander'
+import { othersStart } from './slips'
+import { nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
 
@@ -131,7 +133,7 @@ export function startSession(s: Scenario): Session {
     stepIndex: 0,
     // The pilot has just taken the frequency: they have heard nobody yet.
     log: [],
-    detours: [],
+    detours: othersStart(s),
     wing: startWing(s, flight, startOrders(s)),
     phase: 'flying',
     next: 'decision',
@@ -151,9 +153,9 @@ export function extendTrail(trail: TrailPoint[], before: FlightState, after: Fli
   return [...trail, { x: after.x, y: after.y, altitudeFt: after.altitudeFt, distance: (last?.distance ?? 0) + gone }]
 }
 
-/** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. */
-export const listensForRunway = (s: Scenario, { stepIndex, phase, next, log }: Session): boolean =>
-  stepIndex === 0 && phase === 'flying' && next === 'decision' && !s.weatherKnown && s.others.length > 0 && !runwayClue(s, log)
+/** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. A leader first talks to the wingmen. */
+export const listensForRunway = (s: Scenario, { route, stepIndex, phase, next, log }: Session): boolean =>
+  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && s.others.length > 0 && !runwayClue(s, log)
 
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
 function settle(s: Scenario, session: Session): Session {
@@ -173,7 +175,7 @@ function settle(s: Scenario, session: Session): Session {
     return over ? { ...session, phase: 'finished' } : session
   }
   if (session.next === 'decision') {
-    if (listensForRunway(s, session) || stillCheckingIn(session.wing)) return session
+    if (listensForRunway(s, session)) return session
     // Nor does the pilot call before the tower can answer.
     if (radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
@@ -191,22 +193,18 @@ function settle(s: Scenario, session: Session): Session {
   // Somebody has the place: the pilot has to say that they wait. The app judges it here, as in real time.
   const forced = forcedIntent(s, step, session.flight, session.orders, session.detours)
   if (forced) session = { ...session, ...announce(session, forced, forced) }
-  return radioLines(s, session).length ? startRadio(s, session) : nextStep(s, session)
+  return radioLines(s, session).length ? waitForPilot(s, session) : nextStep(s, session)
 }
 
-function startRadio(s: Scenario, session: Session): Session {
-  return waitForPilot(s, { ...session, lineIndex: 0 })
-}
-
-/** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. */
+/** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. One that is not on the final yet does not say so: time goes on until then. */
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
-  let { lineIndex, log, detours } = session
+  let { lineIndex, log } = session
   for (let line = lines[lineIndex]; line && line.who !== 'pilot'; line = lines[++lineIndex]) {
+    if (landerOnFinal(s, line, session.flight.t, session.detours) === 'wait' || towerWaits(s, line, session.flight.t, session.detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     log = [...log, { who: line.who, text: s.interpolate(line.text), t: session.flight.t, ...(line.who === 'other' && { callsign: s.first!.short }) }]
-    detours = comesFirst(s, line, session.flight.t, detours)
   }
-  return { ...session, lineIndex, log, detours, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
+  return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
 }
 
 function nextStep(s: Scenario, session: Session): Session {
@@ -251,6 +249,9 @@ export function isMoving(s: Scenario, session: Session, heard = false): boolean 
   return !session.flight.onGround && !(next && reached(s, session.flight, session.orders, next.decideAt))
 }
 
+/** After a message, the aircraft that lands first leaves this much silence, in seconds of flight. They go fast here: a second or two for the pilot. */
+const PAUSE_S = 10
+
 /** One step of the simulation. `heard`: see `isMoving`. */
 export function tick(s: Scenario, session: Session, heard = false): Session {
   if (!isMoving(s, session, heard)) return session
@@ -258,13 +259,16 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
   const flown = flyWing(s, session.wing, { flight, orders: session.orders, astray: session.phase === 'consequence', detours: session.detours })
   const { wing } = flown
   const way = giveWay(s, session.detours, flight, session.orders, wing, session.route)
-  const detours = way ? [...session.detours, way.detour] : session.detours
+  const detours = landerTurns(s, flight, way ? [...session.detours, way.detour] : session.detours, session.log)
   const said: Said[] = [
     ...flown.says.flatMap((x) => ofWing(x, flight.t)),
     ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),
   ]
   const call = nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)
-  const log = call || said.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : [])] : session.log
+  const lander = session.phase === 'flying' && !said.length && !call && !stillCheckingIn(session) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
+    ? landerCall(s, flight.t, detours, session.log) ?? [] : []
+  const exchange = lander.map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: s.first!.short }) }))
+  const log = call || said.length || exchange.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : []), ...exchange] : session.log
   return settle(s, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
 }
 

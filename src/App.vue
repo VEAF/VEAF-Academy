@@ -8,6 +8,7 @@ import ExerciseView from './components/ExerciseView.vue'
 import FeedbackDialog from './components/FeedbackDialog.vue'
 import FlightChoice from './components/FlightChoice.vue'
 import LeaveDialog from './components/LeaveDialog.vue'
+import LessonCardsView from './components/LessonCardsView.vue'
 import LessonChoice from './components/LessonChoice.vue'
 import LessonView from './components/LessonView.vue'
 import LiveView from './components/LiveView.vue'
@@ -119,6 +120,7 @@ function readAddress() {
   // The link holds a secret: it must stay neither in the address bar nor in the history.
   history.replaceState(history.state, '', location.pathname + location.search)
   settingsOpen.value = false
+  cards.value = undefined
   // Back from Discord, all is well: the name of the pilot in the header is enough.
   accountOpen.value = !(found.kind === 'discord' && found.result === 'ok')
   arrival.value = found
@@ -130,6 +132,22 @@ async function closeAccount() {
   arrival.value = undefined
   await nextTick()
   accountButton.value?.focus()
+}
+/** The cards of the chosen lesson, without its flight. */
+const cards = shallowRef<{ lesson: Lesson; scenario: Scenario; y: number }>()
+async function openCards(id: string) {
+  lessonId.value = id
+  cards.value = { lesson: lesson.value, scenario: drawLesson(lesson.value), y: window.scrollY }
+  // The browser keeps the place in the list for its « back » button: not before that.
+  await nextTick()
+  window.scrollTo(0, 0)
+}
+async function closeCards() {
+  const y = cards.value?.y ?? 0
+  cards.value = undefined
+  await nextTick()
+  document.getElementById(`cards-${lessonId.value}`)?.focus({ preventScroll: true })
+  window.scrollTo(0, y)
 }
 const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 
@@ -143,6 +161,7 @@ function flyLesson(x: Scenario) {
 }
 function begin(next: Scenario) {
   review.value = undefined
+  cards.value = undefined
   scenario.value = next
   flight.value++
   started.value = true
@@ -180,13 +199,14 @@ function context(): Context {
     ...((review.value ? reviewShown : flightShown).value?.moment() ?? { step: settingsOpen.value ? screens.settings : accountOpen.value ? screens.account : screens.home }),
   }
 }
-const away = computed(() => started.value || settingsOpen.value || accountOpen.value)
+const away = computed(() => started.value || settingsOpen.value || accountOpen.value || cards.value !== undefined)
 /** From a lesson seen again too: the way back to the report has its own button. */
-const toMenu = () => (started.value ? askToLeave() : settingsOpen.value ? void closeSettings() : void closeAccount())
+const toMenu = () => (started.value ? askToLeave() : cards.value ? void closeCards() : settingsOpen.value ? void closeSettings() : void closeAccount())
 useBack(() => away.value || feedbackOpen.value, () => {
   if (feedbackDialog.value?.close()) return
   if (review.value) void backToReport()
   else if (started.value) askToLeave()
+  else if (cards.value) void closeCards()
   else if (settingsOpen.value) void closeSettings()
   else void closeAccount()
 }, readAddress)
@@ -206,8 +226,8 @@ useBack(() => away.value || feedbackOpen.value, () => {
       <h1 class="truncate font-bold" :class="away && 'cursor-pointer'" @click="away && toMenu()">VEAF-Academy</h1>
     </div>
     <div class="flex shrink-0 gap-3 text-sm sm:gap-4">
-      <button v-if="offer && !started && !settingsOpen && !accountOpen" ref="accountButton" type="button" class="link max-w-20 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
-      <button v-if="!started && !settingsOpen && !accountOpen" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
+      <button v-if="offer && !away" ref="accountButton" type="button" class="link max-w-20 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
+      <button v-if="!away" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
       <button v-if="!inExam" type="button" class="link gap-1.5" :title="ui.feedback.title" @click="feedbackDialog?.open(context())">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="sm:hidden"><path d="M3 3.5 H17 V13.5 H9 L5 17 V13.5 H3 Z M10 6 V9 M10 11 V11.6" class="fill-none stroke-ink" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg>
@@ -236,6 +256,7 @@ useBack(() => away.value || feedbackOpen.value, () => {
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <AccountView v-else-if="accountOpen" :arrival="arrival" @close="closeAccount" />
+    <LessonCardsView v-else-if="cards" :lesson="cards.lesson" :scenario="cards.scenario" @start="start" />
     <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
       <!-- The order of reading is also the one of the keyboard: the mode, alone in the first column, then what it asks for. -->
       <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
@@ -243,7 +264,7 @@ useBack(() => away.value || feedbackOpen.value, () => {
           <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
           <AircraftChoice :exercise="scenario.exercise" />
         </div>
-        <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" />
+        <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" class="md:row-span-3 xl:col-span-2 xl:row-span-2" @cards="openCards" />
         <template v-else>
           <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />
           <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">

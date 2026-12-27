@@ -102,7 +102,7 @@ describe.each(TOWERS)('after the break, at %s', (id) => {
     expect(said.advice).toContain('toute la patrouille')
     expect(compose(s, answer, ['Ninja leader', 'on atterrit', `Piste ${s.runway}`]).problems).toBeUndefined()
   })
-  it('on the frequency of the flight, the name of the flight is only a remark', () => {
+  it('on the frequency of the flight, « Ninja leader » is only a remark', () => {
     const out = s.texts.steps['tower-out']!.radio![0] as PilotLine
     expect(compose(s, out, ['Leader', 'sorti'])).toMatchObject({ text: 'Leader, sorti.' })
     const said = compose(s, out, ['Ninja leader', 'sorti'])

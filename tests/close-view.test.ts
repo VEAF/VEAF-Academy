@@ -70,7 +70,7 @@ describe('the close view', () => {
     const size = closeSize(PHONE)
     const seen: { t: number; along: number }[] = []
     let breakT: number | undefined
-    flyCase(s, { arrival: 'break', 'lead-arrival': 'by:break' }, ({ flight, orders }) => {
+    flyCase(s, { arrival: 'break', 'lead-arrival': 'break' }, ({ flight, orders }) => {
       if (isBreaking(s, orders)) breakT ??= flight.t
       if (flight.onGround || flight.altitudeFt < 1300) return
       const needed = needsCloseView(s, flight, orders, false)
@@ -92,7 +92,7 @@ describe('the close view', () => {
   })
   it.each(['auto-information', 'tour-de-piste'])('stays while the question of the break stops the flight, step by step: %s', (id) => {
     const s = make({ start: 'arrival', from: 'south', wingmen: 1 }, id)
-    const says: Record<string, string> = { arrival: 'break', 'lead-arrival': 'by:break' }
+    const says: Record<string, string> = { arrival: 'break', 'lead-arrival': 'break' }
     let x = startSession(s)
     const step = () => stepAt(s, x.route, x.stepIndex)
     while (!(x.phase === 'decision' && step().options.some((o) => o.orders?.some((order) => order.do === 'break')))) {

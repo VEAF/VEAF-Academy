@@ -106,6 +106,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
       taken: s.taken,
       first: s.first?.short,
       wind: s.wind,
+      qnhHpa: s.qnhHpa,
       wingmen: s.wingmen,
       together: s.together,
     },

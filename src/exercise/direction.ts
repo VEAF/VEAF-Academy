@@ -93,7 +93,8 @@ function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotL
   if (!minutes || !label) return line
   const { right, wrong } = minutes
   const why = sayMinutes(line.direction!.minutesWhy!, right)
-  const intents = intentsOf(line)
+  const announced = intentsOf(line)
+  const intents = announced.length ? announced : [undefined]
   return {
     ...line,
     elements: line.elements.map((x) => ('text' in x ? { ...x, text: sayMinutes(x.text, right) } : x)),

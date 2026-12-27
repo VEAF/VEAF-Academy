@@ -17,11 +17,11 @@ const read = conditions && (weatherKnown ? [
   format(ui.welcome, { airfield: airfield.name, runway }), ...weatherMessage(conditions), onAir,
 ] : [ui.noWeather, ...(advice ? [advice] : []), onAir])
 /** In an exam, the pilot has to remember what the tower said. */
-const lines = computed(() => read ?? (props.scenario.exercise.qnhHpa && props.told && !props.exam ? ui.towerWeather.map(props.scenario.interpolate) : undefined))
+const lines = computed(() => read ?? (props.scenario.qnhHpa !== undefined && props.told && !props.exam ? ui.towerWeather.map(props.scenario.interpolate) : undefined))
 /** The same, on one line: nothing that the pilot could not read just before. */
 const inShort = computed(() => {
   if (conditions && !weatherKnown) return ui.noWeatherBrief
-  const qnh = conditions?.qnhHpa ?? props.scenario.exercise.qnhHpa?.value
+  const qnh = conditions?.qnhHpa ?? props.scenario.qnhHpa
   return format(ui.weatherBrief, { runway, windDeg: String(wind.fromDeg).padStart(3, '0'), windKt: wind.kt, qnh: qnh! })
 })
 /** After the take-off, the pilot has read it: it folds, and stays within reach. */

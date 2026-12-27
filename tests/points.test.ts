@@ -191,7 +191,7 @@ describe('an arrival by the reporting points', () => {
         const message = all.find((x) => x.text.endsWith(`je rappelle au point d'entrée ${said}.`))!
         const why = message.problems?.whys[0]
         if (ENTRIES[runway].includes(point)) expect(why).toBeUndefined()
-        else expect(why).toContain(`Entrez par ${ENTRIES[runway].map((x) => SAID[x]).join(' ou ')}`)
+        else expect(why).toContain(`Entrez par ${ENTRIES[runway].map((x) => SAID[x] === x ? x : `le point ${SAID[x]}`).join(' ou ')}`)
         const composed = compose(s, line, ['Kobuleti', 'Archer', 'un A-10 en arrivée', `je rappelle au point d'entrée ${said}`])
         expect(composed.problems?.whys[0]).toBe(why)
       }
@@ -378,7 +378,7 @@ describe('a departure by the reporting points', () => {
   it('explains a point where the chart does not go after this take-off', () => {
     const s = flight('07', { start: 'parking' })
     const wrong = sentences(s, raw(s, 'exit-point')).find((x) => x.text.endsWith('je rappelle au point de sortie Sud.'))!
-    expect(wrong.problems?.whys[0]).toContain('Sortez par Nord-Est ou Est')
+    expect(wrong.problems?.whys[0]).toContain('Sortez par le point Nord-Est ou le point Est')
   })
 })
 

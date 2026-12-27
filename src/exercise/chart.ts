@@ -18,7 +18,7 @@ export interface ChartRoute {
 export interface ApproachChart {
   zone: Point[]
   /** `said`: its name on the radio. `runways`: those an aircraft may come to from there. */
-  points: (Named & { said: string; runways: string[] })[]
+  points: (Named & { said: string; likeDirection?: true; runways: string[] })[]
   initials: (Named & { runway: string })[]
   entries: ChartRoute[]
   exits: ChartRoute[]
@@ -50,7 +50,7 @@ export function approachChart(field: Airfield, place: (x: { lat: number; lon: nu
     if (!found) throw new Error(`${field.id}: no ${name} on the chart`)
     return found
   }
-  const points = reportingPoints.value.map((x) => ({ name: x.name, said: x.radio ?? x.name, ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
+  const points = reportingPoints.value.map((x) => ({ name: x.name, said: x.radio ?? x.name, ...(x.likeDirection && { likeDirection: x.likeDirection }), ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
   const { initialNm } = field
   const marks = visualRoutes || !breaks || !initialNm
     ? initials.value.map((x) => ({ name: x.name, runway: x.runway, ...place(x) }))

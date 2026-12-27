@@ -40,11 +40,11 @@
   "reportingPoints": {
     "value": [
       { "name": "Black Sea", "lat": 42.01877, "lon": 41.75207 },
-      { "name": "North-East", "radio": "Nord-Est", "lat": 42.00073, "lon": 42.00155 },
-      { "name": "East", "radio": "Est", "lat": 41.90988, "lon": 42.00775 },
-      { "name": "South", "radio": "Sud", "lat": 41.82358, "lon": 41.77267 }
+      { "name": "North-East", "radio": "Nord-Est", "likeDirection": true, "lat": 42.00073, "lon": 42.00155 },
+      { "name": "East", "radio": "Est", "likeDirection": true, "lat": 41.90988, "lon": 42.00775 },
+      { "name": "South", "radio": "Sud", "likeDirection": true, "lat": 41.82358, "lon": 41.77267 }
     ],
-    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : coordonnées des CRP Black Sea, North-East, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. À la radio, un point cardinal se dit en français : « Sud » pour « South ». C'est l'usage de la VEAF." }
+    "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : coordonnées des CRP Black Sea, North-East, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. À la radio, un point cardinal se dit en français : « Sud » pour « South ». C'est l'usage de la VEAF. Un nom qui est aussi une direction (`likeDirection`) se dit avec « point » devant, pour ne pas confondre les deux : règle donnée par la VEAF." }
   },
   "transitMaxFt": { "value": 2000, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : « ARR / DEP max. 2000 »", "match": "exact", "note": "C'est une altitude MSL, comme le plafond de la zone." } },
   "visualRoutes": {

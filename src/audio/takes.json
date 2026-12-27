@@ -6,14 +6,14 @@
     "df098ea7315d3459": 4
   } },
   { "why": "« run up »: not « raïne op ».", "takes": {
+    "7237b0dffa6e11fd": 3,
     "a302b1892cd806ff": 3,
-    "f8de39a079d038f6": 3,
-    "7237b0dffa6e11fd": 3
+    "f8de39a079d038f6": 3
   } },
   { "why": "« vent 050 degrés » and « 250 »: the zero after « cinq » was often heard as « mille ».", "takes": {
     "51573dccadd976ae": 7,
-    "b5acc59b4ebd8e5d": 2,
     "8fb44fa786e5818d": 5,
+    "b5acc59b4ebd8e5d": 2,
     "f22b225a6e1575e0": 2
   } },
   { "why": "The speed of the wind, a very short sound.", "takes": {
@@ -23,9 +23,9 @@
     "5aa891a154d7bbdf": 2,
     "622e304dcc7a4feb": 2,
     "aa84cf8485255a4e": 2,
+    "aefcf3166bf7a664": 3,
     "bcc3c50e83e00654": 2,
-    "eb58fa0dfb09c433": 2,
-    "aefcf3166bf7a664": 3
+    "eb58fa0dfb09c433": 2
   } },
   { "why": "« main », « ZINDE » and « vingt-cinq »: the clearest of several.", "takes": {
     "0c383ae4dc25f4ae": 3,
@@ -33,10 +33,10 @@
     "3f0ec4339d753295": 7
   } },
   { "why": "The type of the aircraft: « F quatorze » and « deux mille » were not heard as such.", "takes": {
-    "a3aba38964aa4563": 3,
-    "f83d079b08934711": 3,
+    "1c42e6ccb817cd0e": 3,
     "a2defe22d41d513c": 3,
-    "1c42e6ccb817cd0e": 3
+    "a3aba38964aa4563": 3,
+    "f83d079b08934711": 3
   } },
   { "why": "A flight with the tower: « Archer 4 », « on rappelle » and « main » were not always heard.", "takes": {
     "9bd2d8a3a11caa6d": 3,
@@ -44,37 +44,29 @@
     "ca3bfb439432ab69": 3
   } },
   { "why": "« main » after « break », and « vingt-cinq »: a phoneme recogniser heard an English vowel.", "takes": {
-    "cd5980d4e15cb626": 6,
+    "3a76e60794dee271": 5,
     "656463783bb53506": 5,
-    "3a76e60794dee271": 5
+    "cd5980d4e15cb626": 6
   } },
   { "why": "Downwind at Kobuleti: the recogniser did not hear the end of « main », nor of « cinq ».", "takes": {
     "4b3b17f50dbaa5b3": 2,
     "f8fd920cc3d71942": 6
   } },
   { "why": "« vingt-cinq » at the end: a phoneme recogniser heard « sac », or no « k ».", "takes": {
-    "a0e7cee2656bde88": 6,
-    "7cdd7d68541358b6": 6,
-    "f86f75a9a989099f": 6,
-    "7351f9c36fb8b0bd": 5,
-    "6eead7ab29e96c05": 6,
-    "f2e55ca2e9158168": 6,
-    "31b855e7a333e705": 5,
-    "c10e1e3a4b83c1e8": 5,
     "26cd8209faca1daf": 2,
+    "31b855e7a333e705": 5,
     "53c96e6168da0747": 6,
-    "888afd4828195926": 8
+    "6eead7ab29e96c05": 6,
+    "7351f9c36fb8b0bd": 5,
+    "7cdd7d68541358b6": 6,
+    "888afd4828195926": 8,
+    "a0e7cee2656bde88": 6,
+    "c10e1e3a4b83c1e8": 5,
+    "f2e55ca2e9158168": 6,
+    "f86f75a9a989099f": 6
   } },
   { "why": "« par l'est et la fréquence »: the recogniser heard « l'est de la fréquence ».", "takes": {
     "a206a81b333e0cc5": 3
-  } },
-  { "why": "« QNH » without its end, « treize » or « vingt-cinq » not heard as such.", "takes": {
-    "e6d8ec52d03344d4": 2,
-    "a6650f0c3daecb16": 2,
-    "e1ef913b52231f6d": 3,
-    "4aabc65d4ae8ae9f": 3,
-    "c3c3e8532e650705": 2,
-    "41c09c3bbd2f3981": 2
   } },
   { "why": "« un A-10 »: the voice swallowed the A. Take chosen by ear.", "takes": {
     "07882b8c42cb8966": 2
@@ -107,12 +99,7 @@
   { "why": "« break » said the French way: the clearest of several.", "takes": {
     "1866cb7919515b0b": 4,
     "2a46516024c97ef2": 9,
-    "44011944f0625706": 2,
-    "60bf3e397b4218db": 4,
-    "9730196919384a17": 3,
-    "9a3191e87fd9957e": 2,
     "9d564e1c96b6f002": 11,
-    "b340aa722f9b560c": 3,
     "b9f9c6f5aac2fa33": 11
   } },
   { "why": "The arrival with the altitude, or with a break: a phoneme recogniser did not hear the number or « break » in the first take.", "takes": {
@@ -122,7 +109,6 @@
     "23c5251d0eb5592f": 3,
     "2abdd7489e6b0e26": 4,
     "4281c7643a9d91a2": 3,
-    "4fad712a21298c80": 3,
     "536e7454053130de": 10,
     "5f2b073f8a99e5ed": 3,
     "5ffe4d222afa79c0": 5,
@@ -133,7 +119,6 @@
     "8e25bf7c662c9d56": 3,
     "a38d23ddb08f3147": 3,
     "aea7e28d55052227": 2,
-    "bd99d93696c2cec8": 5,
     "c9b43db82149e9d2": 5,
     "d1c4c894120a3976": 3,
     "d2a65a38feade7e6": 5,
@@ -143,14 +128,11 @@
     "d813a5b7dc8729bd": 2,
     "def4db9427c0f292": 5,
     "e02c0377c7075ba5": 4,
-    "e97abfbed720a2dc": 3,
-    "ef9da02a81667320": 4,
     "efc6bcb5a255193f": 3,
     "f24ca3ec1053a4ce": 5,
     "f5bd360ab66e2dec": 11,
     "f8548661e98b419b": 3,
     "fc6f2e1a11e9f0bc": 3,
-    "ff4b43c2d5db8834": 3,
     "ffb10395792fc953": 2
   } },
   { "why": "« F quinze »: the first take lost the « F », or a word next to it.", "takes": {
@@ -207,5 +189,69 @@
     "e13a02a7f77ed421": 3,
     "e93048e742ac3155": 3,
     "f0789842fc7ce628": 3
+  } },
+  { "why": "The QNH of each flight, the names of the other aircraft, « au point », and the aircraft in front of an arrival: a number or a word was not heard in the first take.", "takes": {
+    "065d6d7b75a72a4d": 2,
+    "0661eaa955a27abf": 2,
+    "06bf13103282b0ea": 3,
+    "07ebdaf5671e771b": 2,
+    "1552170ddefee94f": 2,
+    "1b3402e9e792efdf": 3,
+    "1ed511fe88c26f74": 4,
+    "225315a7043ff9a5": 3,
+    "309688c19592717b": 12,
+    "36b66cfd6e475587": 2,
+    "3701d13c0c6f548e": 2,
+    "3db1c6539ac182b1": 8,
+    "40325eae0dd46210": 2,
+    "4d8accbde0622c73": 4,
+    "4f900bc3cd1c9259": 4,
+    "50af5d468cada6a4": 3,
+    "52604d381bb166e6": 2,
+    "54d6dbe7534b67a9": 3,
+    "5e90106e19476170": 3,
+    "615ad67c5fcbdeda": 3,
+    "6d7806fe724bb734": 4,
+    "6e099e3ce7f6b242": 4,
+    "72c0dbed2eb5616f": 2,
+    "752ade817b16994f": 14,
+    "76c057c04b4952ea": 3,
+    "7b2a09277c2b07b5": 2,
+    "7f5b2d0c4071e882": 6,
+    "80fe62699a5d9da3": 4,
+    "8455e510d3a9fcde": 13,
+    "865826cdf5ac70fb": 2,
+    "9133e770c68a6f06": 2,
+    "99e7c6e018ed01ee": 2,
+    "9cf5f6fb92b330a1": 7,
+    "9dcd7ec5a6bf8aeb": 2,
+    "9e7f9bf3feaccd25": 3,
+    "a02868726dddf38c": 2,
+    "a21722776fccad91": 2,
+    "a235378b0fd6a3cd": 2,
+    "a239b4b9efd1f43f": 3,
+    "a413028fede8eca1": 4,
+    "a7c10031cbfeccaf": 2,
+    "b247e7aa01446b20": 3,
+    "b24d81f88e6e05f6": 7,
+    "b95f26f5f0fcff9f": 4,
+    "bbae10feee6d3d7c": 4,
+    "be6892b0b1f20e4a": 4,
+    "c092e94b9b4a6cad": 3,
+    "c22adc8f8fe067a9": 2,
+    "c4fffae08f3e3922": 7,
+    "c836c9e12bf5e847": 2,
+    "d28173f6fabfe71c": 2,
+    "d2b6e5b18eab6b33": 4,
+    "d41f22c7f7bf0549": 7,
+    "d92cdbb85a24166a": 3,
+    "de72c4da993d9d94": 2,
+    "e474b2a161338c7f": 5,
+    "e598b7f307d97989": 3,
+    "eb25346b23302975": 3,
+    "eb8b652531da3eb3": 3,
+    "f159286a12461480": 14,
+    "fb33cd035c3562b1": 2,
+    "fb8fdba3d14bfd01": 2
   } }
 ]

@@ -4,7 +4,6 @@ import type { Lesson } from '../data/schema'
 import { marksOf, momentAt, places } from '../exercise/history'
 import * as engine from '../journal/lesson'
 import { useJournal } from '../journal/useJournal'
-import { aircraftInCircuit } from '../exercise/holding'
 import { FAST_SPEEDS, TAXI_SPEED, taxiesHome, type FastSpeed, type Transmission } from '../exercise/live'
 import { circuitCorners } from '../exercise/reference'
 import { hasWeather } from '../exercise/route'
@@ -59,7 +58,6 @@ const cardMarks = cards.map((x) => engine.markedAt(s, circuit, x.pause, x.sessio
 const parts = lesson.pauses.map(({ title }) => ({ title, lap: 1 }))
 
 const session = shallowRef(cards[props.from ?? -1]?.session ?? film[0]!.session)
-const ahead = computed(() => aircraftInCircuit(s, session.value))
 const present = computed(() => engine.placeInFilm(film, session.value))
 
 // --- The clock ---------------------------------------------------------------------------------
@@ -181,7 +179,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
     <FlightBroken :broken="broken" @again="emit('again')" />
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
-      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :ahead="ahead" :wing="session.wing" :circuit="circuit" :marked="marked" :windsock-marked="session.explaining && pause.mark === 'windsock'"
+      :scenario="s" :flight="session.flight" :orders="orders" :trail="session.trail" :route="session.route" :detours="session.detours" :wing="session.wing" :circuit="circuit" :marked="marked" :windsock-marked="session.explaining && pause.mark === 'windsock'"
       :approach="chart.shown.value" :show-circuit="showReference" :weather="weather" :owed="sinceStep" lesson
     >
       <!-- On a phone, what to do next comes before all the cards. -->

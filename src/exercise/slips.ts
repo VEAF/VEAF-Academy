@@ -10,8 +10,9 @@ import type { FlightState, Orders } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
+import { landerStarts } from './lander'
 import { startOrders } from './orders'
-import { inCircuit, planeNames, theirsOf, type Scenario } from './scenario'
+import { inCircuit, otherNames, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
@@ -52,12 +53,14 @@ export interface Owed {
   text: string
   path?: Detour['path']
   /** From a wingman: see `WingCall`. */
-  checksIn?: true
   onceTurned?: { n: number; text: string }
+  checksIn?: number
   /** Absent: this aircraft. */
   who?: 'tower' | 'other'
   /** Then, the answer of the tower to this wingman, and its read-back. */
   then?: readonly { who: 'tower' | 'other'; text: string }[]
+  /** The end of an exchange with the tower, that nobody cuts. */
+  goesOn?: true
 }
 
 /** What a session keeps about the other aircraft. */
@@ -119,7 +122,7 @@ const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.call
 
 export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
   const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short && !isMine(s, x.callsign))?.callsign ?? s.others[0]?.callsign.short
-  return last ?? planeNames.find((x) => x.short !== s.callsign.short)!.short
+  return last ?? otherNames.find((x) => x.short !== s.callsign.short)!.short
 }
 
 /** `alone`: the leader has left the flight for a break, and talks for one aircraft. */
@@ -267,6 +270,10 @@ export const afterwards = {
 const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
   othersAt(s, t, detours).every(({ flight, laps }) => !laps || (!flight.onGround && (toGo(s, flight) ?? Infinity) > CLEAR_M))
 
+/** Who is there from the first second, out of the laps of the circuit. The visitor who comes to the holding point is on the parking. */
+export const othersStart = (s: Scenario): readonly Detour[] =>
+  [...landerStarts(s), ...(s.slips?.visitor?.when === 'holding' ? [{ callsign: s.slips.visitor.callsign.short, t: 0, path: 'parked' } as const] : [])]
+
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 
 /** The visitor makes their mistake now. */
@@ -291,8 +298,8 @@ export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): {
  * Who goes around climbs along the runway, and turns when it does not follow the pilot too closely: far behind
  * them, or in front of them.
  */
-function mayTurn(s: Scenario, it: FlightState, pilot: FlightState): boolean {
-  if (!reached(theirsOf(s), it, startOrders(s), 'crosswindTurn')) return false
+function mayTurn(s: Scenario, callsign: string, it: FlightState, pilot: FlightState): boolean {
+  if (!reached(theirsOf(s, callsign), it, startOrders(s), 'crosswindTurn')) return false
   const mine = inCircuit(s, it)
   const theirs = inCircuit(s, pilot)
   // At the latest, however the pilot flies.
@@ -313,7 +320,7 @@ export function moveOthers<T extends OthersState & { orders: Orders; wing: reado
   // Around the circuit again, once there is room.
   const climbing = [...new Set(state.detours.map((x) => x.callsign))].find((x) => lastDetour(state, x)?.path === 'goAround')
   const up = climbing && othersAt(s, t, state.detours).find((x) => x.callsign === climbing)
-  if (up && mayTurn(s, up.flight, flight)) return { ...state, detours: [...state.detours, { callsign: up.callsign, t, path: 'lap' }] }
+  if (up && mayTurn(s, up.callsign, up.flight, flight)) return { ...state, detours: [...state.detours, { callsign: up.callsign, t, path: 'lap' }] }
   const go = (callsign: string, path: Detour['path'], text: string): T => ({ ...state, detours: [...state.detours, { callsign, t, path }], owed: [...state.owed, { callsign, text }] })
   const { sees } = state
   if (sees) {
@@ -328,7 +335,8 @@ export function moveOthers<T extends OthersState & { orders: Orders; wing: reado
   const m = toGo(s, flight)
   // Early enough to be at the holding point before the pilot lands: they never meet on the taxiway.
   const comes = knows && m !== undefined && m > TIME_TO_TAXI_M
-  if (!last) return comes ? go(callsign, 'taxi', visitorCalls.taxi(s, callsign)) : state
+  if (last?.path === 'parked') return comes ? go(callsign, 'taxi', visitorCalls.taxi(s, callsign)) : state
+  if (!last) return state
   // Lined up: takes off by the rule of the pilot too.
   if (last.path === 'lineUp') {
     const it = othersAt(s, t, state.detours).find((x) => x.callsign === callsign)

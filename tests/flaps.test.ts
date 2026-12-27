@@ -18,7 +18,7 @@ function afterTouch(x: Case, aircraft: string) {
 }
 const laps = cases.circuits.find((x) => x.says?.firstLap)!
 const four = cases.arrivals.find((x) => x.flight.wingmen === 3)!
-const pair = cases.towerFlights.find((x) => x.says?.['lead-arrival'] === 'by:land')!
+const pair = cases.towerFlights.find((x) => x.says?.['lead-arrival'] === 'land')!
 
 describe('the flaps on the runway', () => {
   it('come up while braking, but not for a touch-and-go', () => {

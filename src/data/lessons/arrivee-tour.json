@@ -15,9 +15,7 @@
       "kt": 8
     }
   },
-  "announces": {
-    "arrival": "point"
-  },
+  "announces": {},
   "reviews": {
     "tour-de-piste": {
       "through": [
@@ -74,9 +72,9 @@
       "message": 2,
       "mark": "aircraft",
       "gist": "Vous dites où vous êtes, et ce que vous voulez faire.",
-      "doing": "Vous donnez votre avion, votre direction et votre altitude. Vous finissez par votre intention : un atterrissage par {gate}.",
-      "why": "La tour sait ainsi où vous chercher, et par où vous arrivez.",
-      "note": "La distance en minutes est facultative.",
+      "doing": "Vous donnez votre avion, votre direction et votre altitude. Vous finissez par votre intention : « pour un atterrissage ».",
+      "why": "La tour sait ainsi où vous chercher. Votre position dit déjà d'où vous arrivez : pas besoin de le répéter.",
+      "note": "La distance en minutes est facultative. Vous pouvez ajouter un point ou une direction, « par {gateThe} » ou « par {gateBy} » : c'est juste aussi.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. La direction et les minutes : demande de la VEAF."
       }
@@ -88,9 +86,9 @@
       "message": 3,
       "mark": "point",
       "gist": "Vous répétez la piste, le QNH et le point de rappel.",
-      "doing": "Vous répétez ces trois informations, puis votre indicatif. Vous continuez vers {gate}.",
+      "doing": "Vous répétez ces trois informations, puis votre indicatif. Vous continuez vers {gateThe}.",
       "why": "Vous n'avez pas encore le droit d'entrer. La tour vous a seulement demandé de la rappeler au point.",
-      "note": "Même si vous avez demandé « par {gateBy} », la tour vous donne un point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
+      "note": "La tour vous donne toujours un point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34 et 149."
       }
@@ -103,6 +101,7 @@
       "gist": "Vous rappelez la tour environ une minute avant le point.",
       "doing": "Vous descendez à {transit} ft MSL avant la zone, et vous ralentissez vers {downwind.speed} kt. Puis vous dites le nom du point.",
       "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+      "note": "Quand le nom du point est aussi une direction, dites « point » devant : « au point Sud ». Sinon, on ne sait pas si vous parlez du point ou d'une direction. Sans ce mot, c'est moins clair, mais pas faux.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le moment de l'appel est un choix de l'exercice."
       }
@@ -114,7 +113,7 @@
       "message": 2,
       "mark": "point",
       "gist": "La tour vous fait attendre : vous tournez au-dessus du point.",
-      "doing": "Vous répétez, puis vous tournez à vue au-dessus de {gate}, à {transit} ft MSL, hors de la zone.",
+      "doing": "Vous répétez, puis vous tournez à vue à la verticale {gatePoint}, à {transit} ft MSL, hors de la zone.",
       "why": "Un autre avion est dans le circuit. La tour vous rappellera quand vous pourrez entrer.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148 et 226."

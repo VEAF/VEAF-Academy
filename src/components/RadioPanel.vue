@@ -58,6 +58,9 @@ const soundOfLine = (intent?: string | null) => soundOf(props.scenario, lineText
 const listen = (intent?: string | null) => props.player.play([soundOfLine(intent)])
 const intentText = (intent?: string | null) => announcedText(props.scenario, props.line, intent)
 
+/** The words of a part of the message. Other words that are just as right are there too. */
+const wordsFor = (e: PilotLine['elements'][number]): string =>
+  ('text' in e ? [e.text, ...(e.or && !e.or.why ? [e.or.text] : [])] : e.choices.map((x) => x.text)).map(props.scenario.interpolate).join(` ${ui.or} `)
 /** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {
   const optional = ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional)
@@ -117,7 +120,7 @@ function choose(message: Message) {
         <p class="mb-1 font-bold">{{ ui.checkList }}</p>
         <ul class="mb-4 text-sm">
           <li v-for="e in here.elements" :key="e.role" class="flex flex-wrap gap-x-2 border-b border-line py-1.5">
-            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ ('text' in e ? [e] : e.choices).map((x) => scenario.interpolate(x.text)).join(` ${ui.or} `) }}{{ remarks(e) }}</span>
+            <span class="text-ink-soft">{{ e.role }} :</span><span>{{ wordsFor(e) }}{{ remarks(e) }}</span>
           </li>
           <li v-if="turn" class="flex flex-wrap gap-x-2 border-b border-line py-1.5"><span class="text-ink-soft">{{ scenario.texts.turn!.role }} :</span><span>{{ turn }}</span></li>
         </ul>

@@ -24,15 +24,16 @@ const AHEAD_S = 75
 const SOON_S = 15
 /** Almost above the airfield: from this height, the pilot already sees the windsock. */
 const OVER_FIELD_M = 2500
-/** A pilot who leaves calls while reaching the limit of the control zone. */
-const NEAR_ZONE_S = SOON_S
+/**
+ * A pilot who leaves calls at the reporting point, or at the limit of the control zone, and not before: they go out anyway, and have no
+ * answer to wait for. A decision of the VEAF. The texts for the pilot say the same.
+ */
+const CALLS_EXIT_S = 5
 /**
  * The tower has to answer before the point, which is on the limit of the zone, and the pilot to repeat: one minute is enough, even
  * if the tower says it twice. The texts for the pilot say the same.
  */
 const CALLS_TOWER_S = 60
-/** A pilot who leaves calls the tower that long before the point: a decision of the VEAF. The texts for the pilot say the same. */
-const CALLS_EXIT_S = 30
 /** Just before that, the pilot slows down. */
 const SLOWS_S = 75
 /** Metres over the ground in that time. */
@@ -181,6 +182,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
   const height = heightFt(state, s.world)
   switch (event) {
     case 'now':
+    // Nobody else to wait for: with wingmen, see `happened`.
+    case 'checkedIn':
       return true
     case 'nearHoldingPoint': {
       const { holdingPoint, holdingTurn } = places(s)
@@ -264,7 +267,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'zoneLimit':
       return outOfZone(s, state)
     case 'nearZoneLimit':
-      return outOfZone(s, state, NEAR_ZONE_S)
+      return outOfZone(s, state, CALLS_EXIT_S)
     case 'farAway':
       return fromField(s, state).m >= arrivalOf(s).farNm * NM_TO_M
     case 'inbound':

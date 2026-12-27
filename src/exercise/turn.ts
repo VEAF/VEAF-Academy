@@ -7,7 +7,7 @@
 import type { PilotLine } from '../data/schema'
 import { isTurning, TOUCHDOWN_M, usualRadius, type FlightState } from '../sim/flight'
 import { KT_TO_MS, norm360, turnTo } from '../sim/geo'
-import { inCircuit, planeNames as names, turnsAtM, type Scenario } from './scenario'
+import { inCircuit, otherNames as names, turnsAtM, type Scenario } from './scenario'
 
 /** An aircraft, as the others name it. */
 export interface Seen {

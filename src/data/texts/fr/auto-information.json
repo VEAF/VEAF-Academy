@@ -54,17 +54,12 @@
     "break": { "value": "{callsign}, break.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "lastTurn": { "value": "{station}, {callsign}, dernier virage et finale, piste {runway}, complet.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
-    "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
-    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." } },
+    "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information." } },
+    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information." } },
     "runUpNext": { "value": "{number}.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après le premier ailier, chacun donne seulement son numéro : ses moteurs sont bons aussi." } },
-    "checkIn": {
-      "ask": { "value": "Flight, on s'annonce.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. « Flight » désigne tous les ailiers." } },
-      "answer": { "value": "{callsign}.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : avant le premier appel du leader, chaque ailier donne son indicatif sur la fréquence du terrain. Le leader sait ainsi que tout le monde est sur la bonne fréquence." } },
-      "early": "Vos ailiers ne se sont pas encore tous annoncés. Avant d'appeler, vérifiez qu'ils sont sur la bonne fréquence : « Flight, on s'annonce », sur celle de la patrouille.",
-      "again": "C'est déjà fait : vos ailiers se sont tous annoncés. Vous pouvez appeler.",
-      "apart": "« Flight, on s'annonce » est un message à part, pour vos ailiers seulement."
-    },
+    "checkIn": { "value": "{callsign}.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : quand le leader le demande, chaque ailier donne son indicatif, sur la fréquence du terrain. Le leader sait ainsi que tout le monde est sur la bonne fréquence." } },
     "waits": {
+      "checkIn": "Il manque encore des réponses : {numbers}. Laissez chaque ailier s'annoncer, puis parlez.",
       "linedUp": "Toute la patrouille n'est pas encore alignée. Attendez « {last}, aligné », sur la fréquence de la patrouille.",
       "runUp": "Il manque encore des réponses au run-up : {numbers}."
     },
@@ -72,7 +67,7 @@
       "common": "Vous avez parlé sur la fréquence du terrain. Ce message est pour vos ailiers : choisissez « Ma patrouille », puis dites-le.",
       "flight": "Vous avez parlé sur la fréquence de la patrouille. Les autres avions ne vous ont pas entendu : choisissez « Mon annonce », puis dites-le."
     },
-    "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
+    "airborne": { "value": "{number}, airborne.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information. Seul le dernier ailier la dit, sur la fréquence de la patrouille : c'est le signal pour le leader." } },
     "clear": { "value": "{number}, sorti.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "adapted", "note": "Le document donne la phrase avec l'indicatif. Le numéro seul, sur la fréquence de la patrouille, est une décision de la VEAF. « Sorti », et jamais « piste dégagée » : d'autres avions de la patrouille se posent encore." } }
   },
   "keepsPlace": { "value": "Négatif {callsign}, {other} {where} {runway}.", "ref": { "toValidate": "Phrase choisie par la VEAF, sans document publié, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par elle. L'autre avion la dit quand la patrouille arrive au seuil et qu'il a encore la place." } },
@@ -172,7 +167,7 @@
     "contact": {
       "title": "Prise de contact",
       "situation": "Vous êtes au parking, prêt à rouler. Le terrain est en auto-information : aucun contrôleur ne répond.",
-      "question": "Que faites-vous d'abord ?",
+      "question": "Que faites-vous avant de rouler ?",
       "options": {
         "listen": { "text": "J'écoute la fréquence, je lis la météo, puis je m'annonce.", "explain": "Exact. Vous savez qui est là, et les autres savent que vous arrivez." },
         "roll": {
@@ -820,7 +815,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }, { "role": "Politesse", "text": "au revoir", "anywhere": true }],
           "also": [
             "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
@@ -879,7 +874,7 @@
                   "intent": "leave",
                   "eachPoint": true,
                   "text": "je rappelle au point de sortie {point}",
-                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {point}. Sortez par {exits}." }
+                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {thePoint}. Sortez par {exits}." }
                 }
               ],
               "whyOne": "Annoncez un seul point de sortie."
@@ -911,7 +906,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
+          "when": "Ce message se passe sur le point de sortie, quelques secondes avant ou juste après. Plus tôt, vous êtes encore dans la zone.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
@@ -1079,7 +1074,7 @@
                   "intent": "arrive",
                   "eachPoint": true,
                   "text": "je rappelle au point d'entrée {point}",
-                  "needs": { "entry": "Sur la carte VAC, {point} mène à la piste {otherRunway}. La piste en service est la {runway}. Entrez par {entries}." }
+                  "needs": { "entry": "Sur la carte VAC, {thePoint} mène à la piste {otherRunway}. La piste en service est la {runway}. Entrez par {entries}." }
                 }
               ],
               "whyOne": "Annoncez un seul point d'entrée."
@@ -1845,7 +1840,7 @@
                 "text": "{self}",
                 "twice": "Dites « Leader » une seule fois, sans « {callsign} ».",
                 "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « Leader » suffit."
-              }
+              }, "needed": "Dites « Leader » : sans ce mot, vos ailiers ne savent pas qui est sorti. « {callsign} » seul désigne toute la patrouille."
             },
             {
               "role": "Position",
@@ -1873,11 +1868,6 @@
           ],
           "traps": [
             {
-              "text": "{callsign}",
-              "why": "« {callsign} » désigne toute la patrouille, et vos ailiers ne sont pas sortis. Dites « Leader ».",
-              "instead": "Qui parle"
-            },
-            {
               "text": "piste dégagée",
               "why": "Vos ailiers sont encore en finale ou sur la piste. Un autre avion croirait la piste libre, et s'alignerait devant eux. Dites seulement « sorti »."
             },
@@ -1889,6 +1879,10 @@
               "text": "je m'aligne",
               "why": "Vous quittez la piste, vous n'y entrez pas."
             }
+          ],
+          "extra": [
+            { "text": "Flight", "block": "station", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." },
+            { "text": "{callsign}", "block": "station", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." }
           ],
           "ref": {
             "source": "veaf-radio",
@@ -2100,6 +2094,41 @@
         }
       ]
     },
+    "lead-check-in": {
+      "title": "Premier contact de la patrouille",
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche. Le terrain est en auto-information, et vous voulez rouler.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "ask": { "text": "Je demande à mes ailiers de s'annoncer, sur la fréquence de la patrouille.", "explain": "Exact. Chaque ailier donne son indicatif à son tour, sur la fréquence du terrain. Vous savez alors que tous y sont." },
+        "call": { "text": "Je m'annonce sur la fréquence du terrain.", "explain": "Trop tôt : vous ne savez pas encore si vos ailiers sont sur la fréquence. Demandez-leur d'abord de s'annoncer." },
+        "roll": { "text": "Je roule vers la piste : mes ailiers me suivront.", "explain": "Vous roulez sans que personne le sache, et vous ne savez pas si vos ailiers sont sur la fréquence. Demandez-leur d'abord de s'annoncer." }
+      },
+      "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : avant son premier appel, le leader demande à ses ailiers de s'annoncer." },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Demandez à vos ailiers de s'annoncer.",
+          "when": "Ce message se passe au parking, avant votre premier appel sur la fréquence du terrain : vous vérifiez que vos ailiers sont sur la bonne fréquence.",
+          "elements": [
+            { "role": "À qui", "block": "self", "text": "Flight", "spare": true, "or": { "text": "{callsign}", "twice": "Un seul nom suffit : « Flight » ou « {callsign} »." } },
+            { "role": "Demande", "block": "intentions", "text": "on s'annonce", "or": { "text": "annoncez-vous", "twice": "Une seule demande suffit : « on s'annonce » ou « annoncez-vous »." } }
+          ],
+          "also": ["{callsign}, on s'annonce.", "Flight, check-in."],
+          "wrong": [
+            { "text": "{station}, {callsign}, {planes} au parking, bonjour.", "common": true, "why": "Trop tôt : vous ne savez pas encore si vos ailiers sont sur la fréquence. Demandez-leur d'abord de s'annoncer, sur la fréquence de la patrouille." },
+            { "text": "{callsign}, je roule.", "common": true, "why": "Vos ailiers n'ont pas encore répondu. Demandez-leur d'abord de s'annoncer, puis faites votre première annonce." },
+            { "text": "{callsign}, au parking.", "why": "Vos ailiers le savent déjà. Demandez-leur de s'annoncer : vous saurez s'ils sont sur la bonne fréquence." }
+          ],
+          "traps": [
+            { "text": "{station}", "common": true, "why": "Vous parlez d'abord à vos ailiers, pas au terrain : vous ne savez pas encore s'ils sont sur la fréquence." },
+            { "text": "je roule", "common": true, "why": "Vos ailiers n'ont pas encore répondu. Demandez-leur d'abord de s'annoncer, puis faites votre première annonce." },
+            { "text": "au parking", "why": "Vos ailiers le savent déjà. Demandez-leur seulement de s'annoncer." }
+          ],
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. La forme est libre : « annoncez-vous » et « check-in » sont acceptés aussi. Pour parler à tous, on dit « Flight », le nom de la patrouille, ou aucun des deux : règle de la VEAF." }
+        }
+      ]
+    },
     "lead-run-up": {
       "title": "Patrouille alignée",
       "situation": "Toute la patrouille est alignée sur la piste {runway}, à l'arrêt.",
@@ -2117,21 +2146,24 @@
           "cue": "Demandez le run-up à vos ailiers.",
           "when": "Ce message se passe une fois que le dernier ailier s'est dit aligné, avant d'annoncer le décollage.",
           "elements": [{ "role": "Demande", "block": "intentions", "text": "run up" }],
+          "also": ["Flight, run up.", "{callsign}, run up."],
           "wrong": [
-            { "text": "{callsign}, run up.", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "Flight, on s'annonce.", "why": "C'est déjà fait, au parking. Ici, vous demandez le run-up." },
             { "text": "Run up, green.", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
             { "text": "Aligné {runway}, je décolle.", "why": "Pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
           ],
           "traps": [
-            { "text": "{callsign}", "why": "Sur la fréquence de la patrouille, on ne nomme pas à qui on parle : « run up » suffit." },
+            { "text": "on s'annonce", "why": "C'est déjà fait, au parking. Ici, vous demandez le run-up." },
             { "text": "green", "why": "« Green » est la réponse des ailiers. Vous, vous demandez le run-up." },
             { "text": "aligné {otherRunway}", "why": "Vous êtes alignés sur la {runway}." },
             { "text": "je décolle", "why": "Pas encore : demandez d'abord le run-up, et attendez toutes les réponses." }
           ],
           "extra": [
-            { "text": "aligné {runway}", "block": "situation" }
+            { "text": "aligné {runway}", "block": "situation" },
+            { "text": "Flight", "block": "self", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." },
+            { "text": "{callsign}", "block": "self", "one": "Un seul nom suffit : « Flight » ou « {callsign} »." }
           ],
-          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Sur la fréquence de la patrouille, on dit son numéro, puis l'information, sans nommer à qui on parle." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. « Run up » suffit. « Flight », ou le nom de la patrouille, précise que le leader parle à tous : règle de la VEAF." }
         }
       ]
     },
@@ -2222,7 +2254,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }, { "role": "Politesse", "text": "au revoir", "anywhere": true }],
           "also": [
             "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
@@ -2276,7 +2308,7 @@
                   "intent": "leave",
                   "eachPoint": true,
                   "text": "je rappelle au point de sortie {point}",
-                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {point}. Sortez par {exits}." }
+                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {thePoint}. Sortez par {exits}." }
                 }
               ],
               "whyOne": "Annoncez un seul point de sortie."
@@ -2308,7 +2340,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
-          "when": "Ce message se passe au point de sortie, un peu avant ou un peu après.",
+          "when": "Ce message se passe sur le point de sortie, quelques secondes avant ou juste après. Plus tôt, vous êtes encore dans la zone.",
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },

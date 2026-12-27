@@ -112,7 +112,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
         // The tower clears the aircraft for the next step before it begins.
         expect(pause.at === 'call' ? stepAt(s, whole, script(s, whole)[x.lineIndex]!.stepIndex).id : stepOf(s, x), pause.title).toBe(pause.step)
         expect(x.onAir).toBeUndefined()
-        expect(wordsAt(lesson, s, x) !== undefined, pause.title).toBe(pause.at === 'call' || pause.at === 'checkIn')
+        expect(wordsAt(lesson, s, x) !== undefined, pause.title).toBe(pause.at === 'call')
       }
       before = x
     })
@@ -136,16 +136,14 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
       const words = wordsAt(lesson, s, x)
       if (!words) continue
       const next = film.slice(i + 1).find((m) => m.session.log.length > x.log.length)!.session
-      expect(next.log.at(-1)).toMatchObject({ who: 'pilot', text: words, passed: pauseOf(lesson, x).at === 'call' })
+      expect(next.log.at(-1)).toMatchObject({ who: 'pilot', text: words, passed: true })
     }
   })
   it('stops at each message of the pilot, or explains it with the one before, in the same exchange with the tower', () => {
     const cards = cardsOf(lesson, s, film).filter((x) => !x.pause.briefing)
-    const asks = s.texts.wingmen?.checkIn.ask.value
     expect(cards.flatMap((x) => x.exchange)).toEqual(end.log.filter((x) => !notForPilot(s, x)))
-    expect(cards.some((x) => x.said?.text === asks)).toBe(lesson.pauses.some((x) => x.at === 'checkIn'))
     for (const { exchange, said, pause } of cards) {
-      expect(exchange.length > 0).toBe(pause.at === 'call' || pause.at === 'checkIn')
+      expect(exchange.length > 0).toBe(pause.at === 'call')
       if (said) expect(exchange).toContain(said)
       if (!s.exercise.controlled) expect(exchange.length).toBeLessThanOrEqual(1)
       expect(exchange.length).toBeLessThanOrEqual(3)
@@ -182,8 +180,8 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
   })
   it('gives its own time to a voice, and takes its speed back as soon as the voices are cut', () => {
     let first = startLesson(lesson, s)
-    // Something may be explained before the first message.
-    while (lesson.pauses[first.reached - 1]!.at !== 'call') first = first.explaining ? goOn(first) : flyLesson(lesson, s, first, isOver(first))
+    // Something may be explained, or said on the frequency of the flight, before the first message.
+    while (lesson.pauses[first.reached - 1]!.at !== 'call' || lesson.pauses[first.reached - 1]!.step === 'lead-check-in') first = first.explaining ? goOn(first) : flyLesson(lesson, s, first, isOver(first))
     const { session: talking, owed } = flyLessonFor(lesson, s, goOn(first), 60, true)
     expect(talking.onAir).toBeDefined()
     expect(owed).toBe(0)
@@ -202,7 +200,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     const pause = lesson.pauses.findIndex((x) => x.quietS)
     // With a tower, the answer comes.
     if (lesson.flight.start !== 'parking' || s.exercise.controlled) return expect(pause).toBe(-1)
-    expect(pause).toBe(lesson.pauses.findIndex((x) => x.at === 'call'))
+    expect(pause).toBe(lesson.pauses.findIndex((x) => x.at === 'call' && x.step !== 'lead-check-in'))
     const calls = (x: LessonSession) => x.log.filter((l) => l.who === 'pilot' && !l.flight).length
     const over = film.find(({ session: x }) => calls(x) && !x.onAir)!.session
     const next = film.find(({ session: x }) => x.reached === pause + 2)!.session

@@ -4,7 +4,6 @@ import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../journal/history'
-import { aircraftInCircuit } from '../exercise/holding'
 import * as engine from '../journal/live'
 import { useJournal } from '../journal/useJournal'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
@@ -235,12 +234,11 @@ const offer = computed((): Offer | undefined => {
   if (draft.value!.toOther) return answers.value
   const line = composedLine.value
   if (!line) return undefined
-  const asks = engine.checkInOffer(s, draft.value!.index!)
   return {
-    sentences: [...engine.shownSentences(s, line), ...(waits.value?.sentences ?? []), ...(asks ? [asks] : [])],
-    labels: [...engine.labels(s, line), ...(waits.value?.labels ?? []), ...(asks ? [engine.checkInLabel(asks)] : [])],
+    sentences: [...engine.shownSentences(s, line), ...(waits.value?.sentences ?? [])],
+    labels: [...engine.labels(s, line), ...(waits.value?.labels ?? [])],
     last: politeExtras(line).map(s.interpolate),
-    compose: (parts) => (asks && engine.composeCheckIn(s, asks, parts)) ?? engine.compose(s, line, parts),
+    compose: (parts) => engine.compose(s, line, parts),
   }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
@@ -269,7 +267,6 @@ function send(message = draft.value?.message) {
   // Another frequency is never taken.
   const over = onAir.value !== undefined && (toOther || !toFlight)
   const { faults: { length: before }, flight } = session.value
-  const checkIn = toOther ? undefined : engine.checkInAdvice(s, session.value, { ...message, flight: toFlight })
   let needed = true
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
@@ -280,7 +277,7 @@ function send(message = draft.value?.message) {
     const { advice: useless } = judgeWait(s, session.value, line, { ...message, begun: draft.value.at })
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
     needed = !useless
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? checkIn ?? message.advice ?? closerEntry(s, line, flight, message.intent)
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? closerEntry(s, line, flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   sayRight(!props.exam && !over && needed && session.value.faults.length === before)
@@ -474,7 +471,6 @@ useJournal(s, session, { mode: 'live', exam: props.exam, settings: { level: prop
 })
 
 // --- What is on screen -------------------------------------------------------------------------
-const ahead = computed(() => aircraftInCircuit(s, view.value))
 /** It comes down before the zone on its own: the screen says why. */
 const descends = computed(() => !props.exam && engine.descendsToZone(s, view.value))
 /** Why the aircraft turns out of the zone. */
@@ -513,7 +509,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
   <!-- From 1280 px, wide enough for the longest call of a flight on two lines: the nine sentences are in sight. -->
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :ahead="ahead" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
+    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 

@@ -141,6 +141,63 @@ describe('step by step', () => {
   })
 })
 
+describe('a flight of each kind', () => {
+  type Kind = [name: string, id: string, wishes: Partial<Wishes>, is: (s: Scenario) => unknown]
+  const kinds: Kind[] = [
+    ['Kutaisi, out', 'tour-de-piste', { traffic: 'none' }, (s) => !s.first],
+    ['Kutaisi, out behind another aircraft', 'tour-de-piste', { traffic: 'some', wingmen: 1 }, (s) => s.first],
+    ['Kutaisi, in', 'tour-de-piste', { start: 'arrival', traffic: 'none' }, (s) => !s.first],
+    ['Kutaisi, in, and waits', 'tour-de-piste', { start: 'arrival', traffic: 'some' }, (s) => s.waits && s.first],
+    ['Kutaisi, in, and goes around', 'tour-de-piste', { start: 'arrival', wingmen: 1 }, (s) => s.taken && s.first],
+    ['Kobuleti Tower, in, and waits', 'tour-kobuleti', { start: 'arrival', traffic: 'some' }, (s) => s.waits && s.first],
+    ['Kobuleti Tower, in, and goes around', 'tour-kobuleti', { start: 'arrival', traffic: 'some', wingmen: 3 }, (s) => s.taken && s.first],
+    ['Kobuleti, out, with a visitor', 'auto-information', { slips: true }, (s) => s.slips?.visitor && s.visitors],
+    ['Kobuleti, in, with a visitor', 'auto-information', { start: 'arrival', slips: true }, (s) => s.slips?.visitor],
+    ['Kobuleti, out, in a flight', 'auto-information', { traffic: 'some', wingmen: 3 }, (s) => s.wingmen === 3],
+  ]
+  const drawn = ([name, id, wishes, is]: Kind): Scenario => {
+    for (let seed = 1; seed < 400; seed++) {
+      const s = flightOf(seed, [id, wishes])
+      if (is(s)) return s
+    }
+    throw new Error(`Never drawn: ${name}`)
+  }
+  it.each(kinds)('is the same again in real time, and told with who else is there: %s', (...kind) => {
+    const s = drawn(kind)
+    let session = live.startLive(s)
+    const recorder = recorderOf('live', s, session)
+    for (let i = 0; i < 60_000 && session.phase === 'flying'; i++) {
+      live.flyFor(s, session, 0.1, (now) => (session = now), i % 4000 < 3000, false)
+      const index = live.nextMessage(s, session)
+      if (index !== undefined && live.readyToTalk(s, session)) session = live.speak(s, session, index, live.nextWords(s, session))
+    }
+    expect(session.phase).toBe('finished')
+    expectSame(recorder, session)
+    const about = tell(saved(recorder), true).about.join('\n')
+    for (const x of [s.first, s.slips?.visitor?.callsign]) if (x) expect(about).toContain(x.short)
+    expect(about).toContain(`QNH ${s.conditions?.qnhHpa ?? s.qnhHpa}`)
+  })
+  it.each(kinds)('is the same again step by step: %s', (...kind) => {
+    const s = drawn(kind)
+    let session = steps.startSession(s)
+    const recorder = recorderOf('steps', s, session)
+    for (let i = 0; i < 200_000 && session.phase !== 'finished'; i++) {
+      if (session.phase === 'decision') session = steps.chooseAction(s, session, stepAt(s, session.route, session.stepIndex).options.find((x) => x.correct)!.id)
+      else if (session.phase === 'radio') session = steps.messagePassed(s, session, undefined)
+      else session = session.phase === 'radioDone' ? steps.leaveRadio(s, session) : steps.tick(s, session)
+    }
+    expect(session.phase).toBe('finished')
+    expectSame(recorder, session)
+  })
+  it('keeps the QNH of the tower for the end, and has the usual one when nothing tells it', () => {
+    const s = Array.from({ length: 20 }, (_, i) => flightOf(i + 1, ['tour-de-piste', { traffic: 'none' }])).find((x) => x.qnhHpa !== 1013)!
+    const journal = saved(recorderOf('live', s, live.startLive(s)))
+    expect(tell(journal).about.join()).not.toContain('QNH')
+    expect(tell(journal, true).about.join()).toContain(`QNH ${s.qnhHpa}`)
+    expect(scenarioOf({ ...journal, flight: { ...journal.flight, qnhHpa: undefined } }).qnhHpa).toBe(1013)
+  })
+})
+
 /** Another browser: its functions give another last decimal, once in three times each way. */
 function elsewhere<T>(seed: number, work: () => T): T {
   const random = numbers(seed)

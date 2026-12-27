@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { FlightState } from '../sim/flight'
+import type { FlightState, Orders } from '../sim/flight'
 import { clamp, fromAxis, NM_TO_M, onAxis, type Point } from '../sim/geo'
 import { neutralCorners } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
@@ -22,6 +22,7 @@ import { useStored } from './useStored'
 const props = defineProps<{
   scenario: Scenario
   flight: FlightState
+  orders: Orders
   trail: TrailPoint[]
   /** Trail points from this one on belong to a mistake. */
   mistakeFrom?: number
@@ -197,7 +198,7 @@ watch([view, () => props.trail], redraw, { flush: 'post' })
 
 // --- From close ------------------------------------------------------------------------------------
 const closeChoice = useStored('close', ['on', 'off'])
-const needsClose = computed(() => size.width > 0 && needsCloseView(s, props.flight, props.hidesRunway ?? false))
+const needsClose = computed(() => size.width > 0 && needsCloseView(s, props.flight, props.orders, props.hidesRunway ?? false))
 /** Hidden, only the button that opens it again is there. */
 const BUTTON_PX = 36
 const closeUp = computed(() => (closeChoice.value === 'on' ? closeSize(size) : { width: BUTTON_PX, height: BUTTON_PX }))
@@ -277,7 +278,7 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
     </template>
 
     <template v-if="needsClose">
-      <CloseView v-if="closeChoice === 'on'" :scenario="s" :flight="flight" :others="others" :moving="moving" :pilot="PILOT" :size="closeUp" :owed="owed" class="absolute" :style="closePlace" @hide="closeChoice = 'off'" />
+      <CloseView v-if="closeChoice === 'on'" :scenario="s" :flight="flight" :orders="orders" :others="others" :moving="moving" :pilot="PILOT" :size="closeUp" :owed="owed" class="absolute" :style="closePlace" @hide="closeChoice = 'off'" />
       <button v-else type="button" class="view-button absolute rounded border border-line bg-white/85" :style="closePlace" :title="ui.close.show" :aria-label="ui.close.show" @click="closeChoice = 'on'">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M12 12 L17 17 M7.5 1.5 A6 6 0 1 1 7.5 13.5 A6 6 0 1 1 7.5 1.5 M7.5 5 V10 M5 7.5 H10" class="fill-none stroke-ink" stroke-width="1.8" /></svg>
       </button>

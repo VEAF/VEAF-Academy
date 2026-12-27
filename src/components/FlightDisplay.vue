@@ -81,7 +81,7 @@ const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boo
       <slot name="instead">
         <div class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
-            :scenario="scenario" :flight="flight" :trail="trail" :circuit="circuit"
+            :scenario="scenario" :flight="flight" :orders="orders" :trail="trail" :circuit="circuit"
             :show-circuit="showCircuit" :hides-runway="hidesRunway" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :windsock-marked="windsockMarked" :exam="exam" :owed="owed"
           />
         </div>

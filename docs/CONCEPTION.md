@@ -597,8 +597,9 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 Demande de la VEAF du 2026-12-27 : voir le terrain de près dès que c'est utile. Sur la carte, au sol, les ailiers se cachent les uns les autres.
 
 - **Quand** (`closeView.ts`) : tant que l'avion est au sol, et en courte finale à partir de 0,5 NM du seuil, soit une quinzaine de secondes. Au décollage, elle disparaît au bout de la piste. Le 0,5 NM est choisi pour l'exercice : de plus loin, elle ne montrerait pas mieux que la carte.
+- **À l'entrée au break**, elle apparaît à 0,5 NM du seuil et disparaît au début du break, ou au bout de la piste. Elle est là pendant 7 secondes environ à 250 kt. Au seuil seulement, elle ne ferait qu'un éclair : l'avion commence son break 0,1 seconde après. Cette distance reste à valider (`BREAK_M`).
 - **Ce qu'elle montre** : la piste et ses numéros, les taxiways, le parking, les lignes des points d'attente, les ailiers avec leur numéro et les autres avions proches avec leur indicatif. Le nord est en haut, comme sur la carte.
-- **L'échelle** suit ce qu'il faut voir : l'avion, ses ailiers proches, et le seuil en finale. Rien n'entre ni ne sort d'un coup : l'échelle change donc peu à peu.
+- **L'échelle** suit ce qu'il faut voir : l'avion, ses ailiers proches, et le seuil en finale. Rien n'entre ni ne sort d'un coup : l'échelle change donc peu à peu. Avant un break, elle suit seulement l'avion du pilote, aussi près que sur la piste.
 - **Elle ne dévoile rien.** Au sol, les deux bouts de la piste sont dessinés de la même façon, et la vue suit seulement l'avion. En l'air, elle ne s'affiche pas tant que le pilote doit trouver la piste.
 - **Sa place** : en bas à droite. Elle change de coin si elle couvre l'avion ou la manche à air. Si tous les coins couvrent quelque chose, l'avion reste visible en premier. Les boutons de zoom, l'échelle et la source de la carte restent dégagés.
 - **Le pilote peut la masquer et la rouvrir**, et son choix est gardé dans le navigateur.

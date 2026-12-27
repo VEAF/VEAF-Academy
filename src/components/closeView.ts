@@ -1,5 +1,5 @@
-import type { Scenario } from '../exercise/scenario'
-import { heightFt, type FlightState } from '../sim/flight'
+import { initialFt, isBreaking, type Scenario } from '../exercise/scenario'
+import { heightFt, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, NM_TO_M, onAxis, turnTo, type Point } from '../sim/geo'
 import { bounds, type Size, type View } from './chartView'
 import type { Box } from './labels'
@@ -10,19 +10,35 @@ import type { Box } from './labels'
 export const FINAL_M = 0.5 * NM_TO_M
 const FINAL_FT = 500
 const FINAL_DEG = 45
+/** Before a break, it comes at this distance from the threshold. From the threshold only, it would be there for a tenth of a second: the break begins there. */
+export const BREAK_M = 0.5 * NM_TO_M
+/** From the altitude of the initial point. */
+const BREAK_FT = 250
 /** Above the runway, higher than that, the aircraft is on its way to a break or across the airfield. */
 const OVER_FT = 1000
 /** From the axis of the runway: farther, it is on another leg. */
 const BESIDE_M = 150
 
+const alongRunway = ({ world: { runway } }: Scenario, flight: FlightState): number | undefined => {
+  const { along, right } = onAxis(runway, flight)
+  return Math.abs(right) > BESIDE_M || Math.abs(turnTo(flight.headingDeg, runway.deg)) > FINAL_DEG ? undefined : along
+}
+
+/** On the axis of the runway, at the altitude of the initial point, up to the break or the end of the runway. */
+export function entersBreak(s: Scenario, flight: FlightState, orders: Orders): boolean {
+  const along = alongRunway(s, flight)
+  return !flight.onGround && along !== undefined && along > -BREAK_M && along < s.runwayLengthM && orders.lateral.mode === 'line' && !isBreaking(s, orders)
+    && Math.abs(flight.altitudeFt - initialFt(s)) < BREAK_FT
+}
+
 /** Does the pilot need to see from close? In the air, being there already tells the runway in use: not to who has to find it. */
-export function needsCloseView(s: Scenario, flight: FlightState, hidesRunway: boolean): boolean {
+export function needsCloseView(s: Scenario, flight: FlightState, orders: Orders, hidesRunway: boolean): boolean {
   if (flight.onGround) return true
   if (hidesRunway) return false
-  const { runway } = s.world
-  const { along, right } = onAxis(runway, flight)
+  if (entersBreak(s, flight, orders)) return true
+  const along = alongRunway(s, flight)
+  if (along === undefined) return false
   const height = heightFt(flight, s.world)
-  if (Math.abs(right) > BESIDE_M || Math.abs(turnTo(flight.headingDeg, runway.deg)) > FINAL_DEG) return false
   return along < 0 ? along > -FINAL_M && height < FINAL_FT : along < s.runwayLengthM && height < OVER_FT
 }
 
@@ -44,12 +60,12 @@ const PAIR_M = 450
 /** What is seen of the runway past its threshold, on final, for each metre up to it: less and less, and the view grows slowly. */
 const PAST = 0.4
 
-/** The aircraft of the pilot, those that count, and the threshold on final. No jump: each of them comes and goes little by little. */
-export function closeView(s: Scenario, plane: Point & { onGround: boolean }, wing: Near[], size: Size): View {
+/** The aircraft of the pilot, those that count, and the threshold on final. `alone`: only the aircraft of the pilot, as close as on the runway. No jump: each of them comes and goes little by little. */
+export function closeView(s: Scenario, plane: Point & { onGround: boolean }, wing: Near[], size: Size, alone = false): View {
   const { along } = onAxis(s.world.runway, plane)
   const points: Point[] = [plane]
-  if (!plane.onGround && along < 0) points.push(fromAxis(s.world.runway, -along * PAST, 0))
-  for (const x of wing) {
+  if (!alone && !plane.onGround && along < 0) points.push(fromAxis(s.world.runway, -along * PAST, 0))
+  for (const x of alone ? [] : wing) {
     const [dx, dy] = [x.x - plane.x, x.y - plane.y]
     const far = Math.hypot(dx, dy)
     const near = x.pair ? PAIR_M : NEAR_M

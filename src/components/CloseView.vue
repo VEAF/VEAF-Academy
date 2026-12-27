@@ -2,11 +2,11 @@
 import { useTemplateRef, watch } from 'vue'
 import { HOLDING_ALONG_M, HOLDING_POINT_M, places, type Scenario } from '../exercise/scenario'
 import type { OtherNow } from '../exercise/traffic'
-import type { FlightState } from '../sim/flight'
+import type { FlightState, Orders } from '../sim/flight'
 import { fromAxis, type Point } from '../sim/geo'
 import { ui } from '../ui'
 import { toPx, type Size, type View } from './chartView'
-import { closeView } from './closeView'
+import { closeView, entersBreak } from './closeView'
 import { BLADES, HELICOPTER, PLANE, taxiwaysOf } from './shapes'
 import { useSmooth, type Moving, type Pose, type Poses } from './useSmooth'
 
@@ -17,6 +17,7 @@ import { useSmooth, type Moving, type Pose, type Poses } from './useSmooth'
 const props = defineProps<{
   scenario: Scenario
   flight: FlightState
+  orders: Orders
   others: (OtherNow & { n?: number; pair?: boolean })[]
   moving: Moving
   /** The name of the pilot in `moving`. The others: `other`, then the callsign. */
@@ -89,7 +90,7 @@ function draw(now: Poses) {
     const pose = x.n && now.get(`other ${x.callsign}`)
     return pose ? [{ x: pose.x, y: pose.y, pair: x.pair }] : []
   })
-  const view = follow(plane, closeView(s, { x: plane.x, y: plane.y, onGround: props.flight.onGround }, wing, size))
+  const view = follow(plane, closeView(s, { x: plane.x, y: plane.y, onGround: props.flight.onGround }, wing, size, entersBreak(s, props.flight, props.orders)))
   const { scale } = view
   ground.value.setAttribute('transform', `translate(${size.width / 2} ${size.height / 2}) scale(${scale.toFixed(4)}) translate(${(-view.x).toFixed(2)} ${view.y.toFixed(2)})`)
   const put = (name: string, { x, y }: Point) => placed.get(name)?.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)

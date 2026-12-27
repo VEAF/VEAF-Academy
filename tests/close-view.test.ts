@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { closeSize, closeView, cornerBox, cornerFor, corners, FINAL_M, needsCloseView } from '../src/components/closeView'
-import { circuitGivesRunway } from '../src/exercise/route'
-import { loadScenario, places, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { closeSize, BREAK_M, closeView, cornerBox, cornerFor, corners, entersBreak, FINAL_M, needsCloseView } from '../src/components/closeView'
+import { circuitGivesRunway, stepAt } from '../src/exercise/route'
+import { startOrders } from '../src/exercise/orders'
+import { initialFt, isBreaking, loadScenario, places, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { chooseAction, leaveRadio, messagePassed, startSession, tick } from '../src/exercise/session'
 import { heightFt } from '../src/sim/flight'
 import { fromAxis, onAxis } from '../src/sim/geo'
 import { flyCase } from './fly'
@@ -15,17 +17,17 @@ function watched(s: Scenario, says: Record<string, string> = {}) {
   const size = closeSize(PHONE)
   const all: { t: number; along: number; onGround: boolean; height: number; needed: boolean; scale: number; plane: number; closest: number }[] = []
   flyCase(s, says, (x) => {
-    const { flight, wing } = x
+    const { flight, orders, wing } = x
     const view = closeView(s, flight, wing.map((w) => ({ x: w.flight.x, y: w.flight.y, pair: w.pair && w.phase !== 'taxi' })), size)
     const inside = (p: { x: number; y: number }) => Math.min(size.width / 2 - Math.abs(p.x - view.x) * view.scale, size.height / 2 - Math.abs(p.y - view.y) * view.scale)
     const { along } = onAxis(s.world.runway, flight)
     const near = [flight, ...wing.map((w) => w.flight)]
     all.push({
-      t: flight.t, along, onGround: flight.onGround, height: heightFt(flight, s.world), needed: needsCloseView(s, flight, false), scale: view.scale,
+      t: flight.t, along, onGround: flight.onGround, height: heightFt(flight, s.world), needed: needsCloseView(s, flight, orders, false), scale: view.scale,
       plane: Math.min(inside(flight), !flight.onGround && along < 0 ? inside(s.world.runway) : Infinity, ...(flight.onGround ? wing.filter((w) => w.pair && w.phase !== 'taxi').map((w) => inside(w.flight)) : [])),
       closest: Math.min(Infinity, ...near.flatMap((a, i) => near.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)))) * view.scale,
     })
-    if (needsCloseView(s, flight, circuitGivesRunway(s, x))) expect(flight.onGround || !circuitGivesRunway(s, x)).toBe(true)
+    if (needsCloseView(s, flight, orders, circuitGivesRunway(s, x))) expect(flight.onGround || !circuitGivesRunway(s, x)).toBe(true)
   })
   return all
 }
@@ -62,16 +64,63 @@ describe('the close view', () => {
     expect(all.length - last).toBeGreaterThan(100)
     expect(Math.min(...all.slice(last + 1).map((x) => x.plane))).toBeGreaterThan(8)
   })
+  it.each([['auto-information', 1], ['auto-information', 3], ['tour-de-piste', 3], ['tour-kobuleti', 1]] as const)('is there before the break, as close as on the runway, and goes when it begins: %s, %i wingmen', (id, wingmen) => {
+    const s = make({ start: 'arrival', from: 'south', wingmen }, id)
+    const size = closeSize(PHONE)
+    const seen: { t: number; along: number }[] = []
+    let breakT: number | undefined
+    flyCase(s, { arrival: 'break', 'lead-arrival': 'by:break' }, ({ flight, orders }) => {
+      if (isBreaking(s, orders)) breakT ??= flight.t
+      if (flight.onGround || flight.altitudeFt < 1300) return
+      const needed = needsCloseView(s, flight, orders, false)
+      expect(needed).toBe(entersBreak(s, flight, orders))
+      if (needed) seen.push({ t: flight.t, along: onAxis(s.world.runway, flight).along })
+    })
+    expect(seen[0]!.along).toBeLessThan(-BREAK_M + 20)
+    // Up to the break, without a hole, and nothing after it.
+    expect(breakT! - seen.at(-1)!.t).toBeCloseTo(0.1)
+    expect(new Set(seen.map((x) => x.t)).size).toBe(Math.round((breakT! - seen[0]!.t) / 0.1))
+    expect(breakT! - seen[0]!.t).toBeGreaterThan(6)
+    // Only the aircraft of the pilot counts: the same scale as alone on the runway, wherever the wingmen are.
+    const plane = { ...fromAxis(s.world.runway, 500, 0) }
+    const wing = [{ x: plane.x + 100, y: plane.y + 100 }]
+    expect(closeView(s, { ...plane, onGround: false }, wing, size, true)).toEqual(closeView(s, { ...plane, onGround: true }, [], size))
+  })
+  it.each(['auto-information', 'tour-de-piste'])('stays while the question of the break stops the flight, step by step: %s', (id) => {
+    const s = make({ start: 'arrival', from: 'south', wingmen: 1 }, id)
+    const says: Record<string, string> = { arrival: 'break', 'lead-arrival': 'by:break' }
+    let x = startSession(s)
+    const step = () => stepAt(s, x.route, x.stepIndex)
+    while (!(x.phase === 'decision' && step().options.some((o) => o.orders?.some((order) => order.do === 'break')))) {
+      if (x.flight.t > 1500) throw new Error('Never breaks')
+      if (x.phase === 'decision') x = chooseAction(s, x, step().options.find((o) => o.correct)!.id)
+      else if (x.phase === 'radio') x = messagePassed(s, x, says[step().id])
+      else x = x.phase === 'radioDone' ? leaveRadio(s, x) : tick(s, x)
+    }
+    expect(needsCloseView(s, x.flight, x.orders, circuitGivesRunway(s, x))).toBe(true)
+    x = tick(s, chooseAction(s, x, step().options.find((o) => o.correct)!.id))
+    expect(needsCloseView(s, x.flight, x.orders, false)).toBe(false)
+  })
+  it('goes at the end of the runway when nobody breaks', () => {
+    const s = make({ start: 'arrival', wingmen: 1 })
+    const orders = { ...startOrders(s), lateral: { mode: 'line' as const, axis: s.world.runway } }
+    const at = (along: number) => ({ ...startState(s), ...fromAxis(s.world.runway, along, 0), altitudeFt: initialFt(s), headingDeg: s.world.runway.deg, onGround: false })
+    expect([-BREAK_M - 10, -BREAK_M + 10, 1000, s.runwayLengthM - 10, s.runwayLengthM + 10].map((x) => needsCloseView(s, at(x), orders, false))).toEqual([false, true, true, true, false])
+    expect(needsCloseView(s, at(1000), orders, true)).toBe(false)
+    // On another way across the airfield, it is not a break.
+    expect(needsCloseView(s, at(1000), { ...orders, lateral: { mode: 'track', deg: s.world.runway.deg } }, false)).toBe(false)
+  })
   it('stays away from the final of a runway that the pilot has to find, and from the other legs', () => {
     const s = make({ start: 'arrival' })
     const { runway } = s.world
+    const orders = startOrders(s)
     const at = (along: number, right: number, ft: number, deg = runway.deg) => ({ ...startState(s), ...fromAxis(runway, along, right), altitudeFt: s.world.elevationFt + ft, headingDeg: deg, onGround: false })
-    expect(needsCloseView(s, at(-500, 0, 150), false)).toBe(true)
-    expect(needsCloseView(s, at(-500, 0, 150), true)).toBe(false)
-    expect(needsCloseView(s, at(-2000, 0, 150), false)).toBe(false)
-    expect(needsCloseView(s, at(500, 0, 1500), false)).toBe(false)
-    expect(needsCloseView(s, at(-500, 900, 150), false)).toBe(false)
-    expect(needsCloseView(s, at(500, 0, 300, runway.deg + 90), false)).toBe(false)
+    expect(needsCloseView(s, at(-500, 0, 150), orders, false)).toBe(true)
+    expect(needsCloseView(s, at(-500, 0, 150), orders, true)).toBe(false)
+    expect(needsCloseView(s, at(-2000, 0, 150), orders, false)).toBe(false)
+    expect(needsCloseView(s, at(500, 0, 1500), orders, false)).toBe(false)
+    expect(needsCloseView(s, at(-500, 900, 150), orders, false)).toBe(false)
+    expect(needsCloseView(s, at(500, 0, 300, runway.deg + 90), orders, false)).toBe(false)
     // At the parking, the same place on both sides, whatever the runway in use.
     const plane = { ...places(s).parking, onGround: true }
     const view = closeView(s, plane, [], SCREEN)

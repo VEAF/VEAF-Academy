@@ -2436,7 +2436,88 @@
         },
         {
           "who": "tower",
+          "inBase": true,
+          "text": "{callsign}, maintenez avant point d'attente, {firstType} en base.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 54, attente avant la piste",
+            "match": "adapted",
+            "note": "Phrase composée avec ce modèle, et validée par la VEAF."
+          }
+        },
+        {
+          "who": "pilot",
+          "ifAsked": true,
+          "cue": "La tour vous dit d'attendre : un autre avion est en base. Répondez que vous maintenez. Si vous voyez l'avion, dites-le aussi.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, même si on ne voit pas encore l'avion.",
+          "elements": [
+            {
+              "role": "Attente",
+              "text": "Je maintiens",
+              "needed": "La tour vous a dit de rester avant le point d'attente : dites que vous maintenez."
+            },
+            {
+              "role": "Avion en vue",
+              "text": "{firstType} en vue",
+              "spare": true,
+              "or": [
+                {
+                  "text": "pas visuel sur {theFirstType}",
+                  "unseen": true,
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                },
+                {
+                  "text": "je rappelle en vue",
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                }
+              ]
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "also": [
+            "Je maintiens avant point d'attente, {firstType} en vue, {callsign}.",
+            "Je maintiens, pas visuel sur {theFirstType}, {callsign}.",
+            "Je maintiens, je rappelle en vue, {callsign}.",
+            "Je maintiens, {callsign}."
+          ],
+          "wrong": [
+            {
+              "text": "{firstType} en vue, je m'aligne piste {runway}, {callsign}.",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
+            },
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
+            }
+          ],
+          "traps": [
+            {
+              "text": "je m'aligne piste {runway}",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
+            },
+            {
+              "text": "je décolle",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à décoller."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 54, « Je maintiens », et p. 58, réponse du pilote qui voit l'avion",
+            "match": "adapted",
+            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic »."
+          }
+        },
+        {
+          "who": "tower",
           "comes": true,
+          "unlessSaid": "{firstType} en vue",
           "text": "{callsign}, maintenez avant point d'attente, {firstType} en finale, rappelez en vue.",
           "ref": {
             "source": "dgac",
@@ -2447,6 +2528,7 @@
         },
         {
           "who": "pilot",
+          "ifAsked": true,
           "cue": "La tour vous dit d'attendre, et de chercher un avion en finale. Répondez que vous maintenez. Si vous voyez l'avion, dites-le aussi.",
           "when": "On répond à la tour dès qu'elle a fini de parler, même si on ne voit pas encore l'avion.",
           "elements": [
@@ -2515,6 +2597,7 @@
         },
         {
           "who": "pilot",
+          "ifAsked": true,
           "unlessSaid": "{firstType} en vue",
           "cue": "Vous voyez maintenant l'avion en finale : dites-le à la tour.",
           "when": "Cet appel se fait dès que vous voyez l'avion, et avant qu'il passe devant vous.",
@@ -2729,7 +2812,88 @@
         },
         {
           "who": "tower",
+          "inBase": true,
+          "text": "{callsign}, maintenez avant point d'attente, {firstType} en base.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 54, attente avant la piste",
+            "match": "adapted",
+            "note": "Phrase composée avec ce modèle, et validée par la VEAF."
+          }
+        },
+        {
+          "who": "pilot",
+          "ifAsked": true,
+          "cue": "La tour vous dit d'attendre : un autre avion est en base. Répondez que vous maintenez. Si vous voyez l'avion, dites-le aussi.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, même si on ne voit pas encore l'avion.",
+          "elements": [
+            {
+              "role": "Attente",
+              "text": "Je maintiens",
+              "needed": "La tour vous a dit de rester avant le point d'attente : dites que vous maintenez."
+            },
+            {
+              "role": "Avion en vue",
+              "text": "{firstType} en vue",
+              "spare": true,
+              "or": [
+                {
+                  "text": "pas visuel sur {theFirstType}",
+                  "unseen": true,
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                },
+                {
+                  "text": "je rappelle en vue",
+                  "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
+                }
+              ]
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "also": [
+            "Je maintiens avant point d'attente, {firstType} en vue, {callsign}.",
+            "Je maintiens, pas visuel sur {theFirstType}, {callsign}.",
+            "Je maintiens, je rappelle en vue, {callsign}.",
+            "Je maintiens, {callsign}."
+          ],
+          "wrong": [
+            {
+              "text": "{firstType} en vue, je m'aligne piste {runway}, {callsign}.",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
+            },
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
+            }
+          ],
+          "traps": [
+            {
+              "text": "je m'aligne piste {runway}",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
+            },
+            {
+              "text": "je décolle",
+              "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à décoller."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne dit pas que vous restez avant la piste."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 54, « Je maintiens », et p. 58, réponse du pilote qui voit l'avion",
+            "match": "adapted",
+            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic »."
+          }
+        },
+        {
+          "who": "tower",
           "comes": true,
+          "unlessSaid": "{firstType} en vue",
           "text": "{callsign}, maintenez avant point d'attente, {firstType} en finale, rappelez en vue.",
           "ref": {
             "source": "dgac",
@@ -2740,6 +2904,7 @@
         },
         {
           "who": "pilot",
+          "ifAsked": true,
           "cue": "La tour vous dit d'attendre, et de chercher un avion en finale. Répondez que vous maintenez. Si vous voyez l'avion, dites-le aussi.",
           "when": "On répond à la tour dès qu'elle a fini de parler, même si on ne voit pas encore l'avion.",
           "elements": [
@@ -2808,6 +2973,7 @@
         },
         {
           "who": "pilot",
+          "ifAsked": true,
           "unlessSaid": "{firstType} en vue",
           "cue": "Vous voyez maintenant l'avion en finale : dites-le à la tour.",
           "when": "Cet appel se fait dès que vous voyez l'avion, et avant qu'il passe devant vous.",
@@ -2866,7 +3032,7 @@
     },
     "holding-point-clear": {
       "title": "L'autre avion est passé",
-      "situation": "Vous êtes au point d'attente de la piste {runway}. Un {firstType} est passé devant vous, et vous n'avez pas dit à la tour que vous le voyiez.",
+      "situation": "Vous êtes au point d'attente de la piste {runway}. Un {firstType} est passé devant vous. La tour ne vous a pas encore autorisé à entrer sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
         "wait": {
@@ -2901,7 +3067,7 @@
     },
     "lead-holding-point-clear": {
       "title": "L'autre avion est passé",
-      "situation": "Vous êtes au point d'attente de la piste {runway}, avec vos ailiers. Un {firstType} est passé devant vous, et vous n'avez pas dit à la tour que vous le voyiez.",
+      "situation": "Vous êtes au point d'attente de la piste {runway}, avec vos ailiers. Un {firstType} est passé devant vous. La tour ne vous a pas encore autorisés à entrer sur la piste.",
       "question": "Que faites-vous ?",
       "options": {
         "wait": {

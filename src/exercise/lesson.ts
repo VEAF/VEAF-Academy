@@ -33,12 +33,22 @@ export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own
   const { conditions, ...rest } = flight
   const size = anySize && own.wingmen !== undefined && { wingmen: own.wingmen, together: own.together }
   const shape: Flight = { weatherKnown: true, ...rest, ...size, others: [], callsign: own.callsign, ...(own.aircraft && { aircraft: own.aircraft }), ...(own.slips && { slips: { calls: [] } }) }
-  if (!like) return loadScenario(exercise, conditions, shape)
-  return loadScenario(exercise, like.conditions, {
+  if (!like) return withoutBase(loadScenario(exercise, conditions, shape))
+  return withoutBase(loadScenario(exercise, like.conditions, {
     ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind, qnhHpa: like.qnhHpa,
     from: like.start === 'arrival' ? like.from : rest.from,
     gate: like.start === 'parking' ? (like.gate?.name ?? rest.gate) : rest.gate,
-  })
+  }))
+}
+
+/**
+ * A lesson has the same messages whatever the time its sentences take. Whether the tower has the time to speak of an aircraft on its base
+ * depends on that time: a lesson only has the final, that is always there.
+ */
+function withoutBase(s: Scenario): Scenario {
+  const ofBase = (radio: readonly RadioLine[], i: number) => [radio[i], radio[i - 1]].some((x) => x?.who === 'tower' && x.inBase)
+  const steps = Object.entries(s.texts.steps).map(([id, x]) => [id, x.radio?.some((_, i) => ofBase(x.radio!, i)) ? { ...x, radio: x.radio.filter((_, i) => !ofBase(x.radio!, i)) } : x])
+  return { ...s, texts: { ...s.texts, steps: Object.fromEntries(steps) as Scenario['texts']['steps'] } }
 }
 
 export interface LessonSession extends LiveSession {
@@ -62,9 +72,14 @@ const stepId = (s: Scenario, { route }: LiveSession, stepIndex: number) => stepA
 /**
  * How many times the pilot has had to talk in this step, up to this line. An answer to the tower is another time.
  * Messages in a row are only one: they replace or complete each other. Except the one that waits for the pilot to see something.
+ * And « je maintiens » is one message, whether the pilot says it once or on each leg of the other aircraft.
  */
 const timeOf = (radio: readonly RadioLine[], nth: number): number =>
-  radio.slice(0, nth + 1).filter((x, i) => x.who === 'pilot' && (radio[i - 1]?.who !== 'pilot' || x.unlessSaid)).length
+  radio.slice(0, nth + 1).filter((x, i) => x.who === 'pilot' && (radio[i - 1]?.who !== 'pilot' || x.unlessSaid) && !isFinalAgain(radio, i)).length
+const isFinalAgain = (radio: readonly RadioLine[], i: number) => {
+  const before = radio[i - 1]
+  return before?.who === 'tower' && before.comes === true && radio.slice(0, i).some((x) => x.who === 'tower' && x.inBase)
+}
 
 /** Is it time for the next message? A pilot may call a little ahead; a lesson waits for the place itself, or until the pilot sees what they say. */
 function talks(s: Scenario, session: LiveSession): boolean {

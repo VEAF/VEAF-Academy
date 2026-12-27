@@ -10,12 +10,74 @@
     "leave": "Quitter le vol"
   },
   "sourcesShort": "Sources",
+  "tutorial": {
+    "title": "Tutoriel",
+    "offer": "Première visite ?",
+    "offerText": "Le tutoriel vous montre comment vous servir de l'app, en quelques minutes.",
+    "follow": "Suivre le tutoriel",
+    "skip": "Non merci",
+    "place": "Partie {n} sur {total} : {part}",
+    "next": "Suivant",
+    "leave": "Quitter le tutoriel",
+    "lesson": "Commencer la première leçon",
+    "home": "Revenir à l'accueil"
+  },
+  "help": {
+    "title": "Aide",
+    "back": "Retour à l'accueil",
+    "begin": "Par où commencer",
+    "beginSteps": [
+      "Suivez le tutoriel. Il vous montre comment vous servir de l'app.",
+      "Suivez la première leçon, « {lesson} ». L'app vole et parle à votre place.",
+      "À la fin de la leçon, choisissez « {yours} ». Vous refaites le même vol, et cette fois, c'est vous qui parlez.",
+      "Passez aux leçons suivantes, dans l'ordre de la liste.",
+      "Quand vous êtes à l'aise, essayez un examen blanc."
+    ],
+    "lessons": "Voir les leçons",
+    "modes": "À quoi sert chaque mode",
+    "examOf": "{exam}, en temps réel",
+    "keys": "Les touches",
+    "keysHint": "Voici vos touches pour le temps réel, sur un ordinateur. Vous pouvez aussi tout faire à la souris ou au doigt. Un seul appui suffit, sauf pour ×5, ×10 et ×20 : maintenez la touche.",
+    "digits": "Choisir une phrase, ou poser une étiquette",
+    "digitsKeys": "1, 2, 3…",
+    "changeKeys": "Changer les touches ou le son",
+    "questions": "Questions courantes",
+    "list": [
+      {
+        "ask": "Je n'entends rien. Que faire ?",
+        "answer": [
+          "Vérifiez que la case « {voices} » est cochée. Elle est dans les réglages, et sous le journal radio pendant le vol.",
+          "Vérifiez aussi le volume de votre appareil. L'onglet du navigateur ne doit pas être muet.",
+          "Si vous accélérez le temps, le message en cours s'arrête. C'est normal : il reste dans le journal radio, et vous pouvez le réentendre avec « {listen} »."
+        ]
+      },
+      {
+        "ask": "Faut-il un compte ?",
+        "answer": [
+          "Non. Tout marche sans compte, et vos réglages restent dans ce navigateur.",
+          "Un compte sert seulement à retrouver vos réglages sur un autre appareil."
+        ]
+      },
+      {
+        "ask": "Comment signaler un problème ou proposer une idée ?",
+        "answer": [
+          "Choisissez « {feedback} », en haut de la page. Sur un téléphone, c'est l'icône en forme de bulle. Ce bouton disparaît pendant un examen blanc, et revient avec le bilan.",
+          "Votre message part dans un salon Discord de la VEAF. L'app y ajoute ce que vous faisiez : le mode, l'exercice, l'étape, l'avion, le terrain, la piste, l'heure du vol et la version de l'app.",
+          "Le pseudo est facultatif. Vous pouvez aussi joindre le déroulement de votre vol. Avant l'envoi, la fenêtre vous montre tout ce qui va partir."
+        ]
+      },
+      {
+        "ask": "Puis-je m'en servir pour un vrai vol ?",
+        "answer": ["Non. L'app ne sert qu'à la simulation."]
+      }
+    ]
+  },
   "modes": {
     "legend": "Comment voulez-vous voler ?",
     "lesson": "Leçon",
     "lessonHint": "Regardez : l'app vole et parle à votre place. Le vol s'arrête aux moments importants, avec une explication.",
     "steps": "Pas à pas",
-    "stepsHint": "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis votre message. Rien ne presse : tout vous attend.",
+    "stepsHint": "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis votre message. Rien ne presse : prenez votre temps.",
     "live": "Temps réel",
     "liveHint": "L'avion fait le tour seul et ne s'arrête jamais. Vous ne vous occupez que de la radio : à vous de savoir quand parler et quoi dire."
   },
@@ -316,7 +378,7 @@
     },
     "unknownRunway": "pas encore trouvée",
     "exam": "Temps réel, examen blanc",
-    "screens": { "home": "Accueil", "settings": "Réglages", "account": "Compte", "report": "Bilan" },
+    "screens": { "home": "Accueil", "help": "Aide", "settings": "Réglages", "account": "Compte", "report": "Bilan" },
     "send": "Envoyer",
     "sending": "Un instant…",
     "sent": "Votre message est envoyé. Merci !",

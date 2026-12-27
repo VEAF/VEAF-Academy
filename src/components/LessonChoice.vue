@@ -2,14 +2,14 @@
 import { computed } from 'vue'
 import { lessonGroups } from '../data/schema'
 import { everyLesson, lessonScenario } from '../exercise/lesson'
-import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 
 /** Every lesson, ready to look at: there is nothing else to choose. The list goes from the first one to see to the last one. */
 const lesson = defineModel<string>({ required: true })
 const emit = defineEmits<{ cards: [id: string] }>()
-const settings = useSettings()
-const choices = computed(() => everyLesson.map((x, i) => ({ id: x.id, n: i + 1, group: x.group, title: x.title, summary: lessonScenario(x, { aircraft: settings.aircraft }).interpolate(x.summary) })))
+/** The aircraft of the pilot. */
+const props = defineProps<{ aircraft: string }>()
+const choices = computed(() => everyLesson.map((x, i) => ({ id: x.id, n: i + 1, group: x.group, title: x.title, summary: lessonScenario(x, { aircraft: props.aircraft }).interpolate(x.summary) })))
 const groups = computed(() => lessonGroups.map((id) => ({ id, choices: choices.value.filter((x) => x.group === id) })))
 </script>
 

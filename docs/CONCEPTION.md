@@ -1695,6 +1695,30 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
 
+### Le tutoriel et l'aide : ce qui est décidé
+
+Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit savoir se servir de l'app sans que personne ne lui explique.
+
+- **Le tutoriel explique l'app, pas les procédures.** À la fin, il envoie vers la première leçon.
+- **Apprendre en faisant** : le pilote se sert des vrais écrans, une bulle à la fois. Il choisit son vol, lit la carte et les instruments, envoie une phrase, en compose une, règle le temps, puis fait une erreur exprès et lit le bilan.
+- **Il est proposé à la première visite**, sans s'imposer. Le navigateur retient qu'il a été suivi ou passé. On le quitte à tout moment, et un bouton reste à l'accueil.
+- **Le vol attend le pilote pendant qu'il lit.** Seules les étapes sur la vitesse du temps laissent voler l'avion.
+- **Le vol est toujours le même** : celui de la première leçon, avec l'avion et l'indicatif choisis, sans autre avion. Seules les phrases fausses changent.
+- **Il reste court** : l'app saute deux fois en avant, après le point d'attente et après l'erreur. Elle parle alors à la place du pilote.
+- **Les réglages du pilote ne changent pas**, et ce vol n'entre pas dans les 10 derniers vols. Une exception : les cases du son restent utilisables, pour couper les voix tout de suite, et ce choix est gardé.
+- **La page « Aide »** dit par où commencer, à quoi sert chaque mode, quelles sont les touches, et répond aux questions courantes.
+
+### Le tutoriel et l'aide : comment c'est fait
+
+- **Les étapes** sont dans `src/data/tutorial.json`. Une étape a un texte, un élément à montrer (`target`), et ce qui la termine (`until`). Sans `until`, le pilote appuie sur « Suivant ».
+- **Un élément à montrer** porte l'attribut `data-tutorial` dans son composant. Un test échoue si une étape désigne un élément qui n'existe plus, ou si le texte cite un bouton qui a changé de nom.
+- **`src/exercise/tutorial.ts`** donne le vol, dit si une étape est finie, et trouve la bonne phrase du moment. Aucun message n'est écrit dans le tutoriel : il lit ceux de l'exercice. Un test déroule tout le vol avec les six avions.
+- **`TutorialView.vue`** affiche l'accueil et l'écran de vol habituels sous la bulle. Tout est désactivé (`inert`), sauf l'élément montré et les cases du son. Le pilote est donc toujours là où la bulle suivante l'attend.
+- **La place de la bulle** est recalculée à chaque image (`tutorialPlace.ts`) : à côté de l'élément s'il y a la place, sinon dessous ou dessus. Elle ne le couvre pas. Sur un téléphone, la page défile pour montrer les deux.
+- **Clavier et lecteur d'écran** : chaque bulle est une nouvelle boîte de dialogue, qui prend le focus et se fait lire. La touche Tab va de la bulle à l'élément montré. En vol, seules les touches dont parle la bulle répondent.
+- **Les choix de l'accueil** passent par `useChoices` : enregistrés pour l'accueil, gardés en mémoire seulement pour le tutoriel.
+- **L'aide** prend les touches dans les réglages du pilote, et les noms des boutons et des modes là où l'app les affiche.
+
 ### Choix par défaut, à changer si besoin
 
 - L'app est en français, avec les textes rangés à part pour permettre une traduction.

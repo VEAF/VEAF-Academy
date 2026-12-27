@@ -25,3 +25,6 @@ export function useStored<const T extends string>(name: string, options: readonl
   watch(choice, save)
   return choice
 }
+
+/** The same, for choices that nobody keeps: they last as long as the page, and never touch those of the pilot. */
+export const useUnsaved: typeof useStored = (_name, [first]) => ref(first) as ReturnType<typeof useStored<typeof first>>

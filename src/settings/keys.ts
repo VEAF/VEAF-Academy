@@ -4,7 +4,7 @@ import { format, ui } from '../ui'
  * What the pilot does with a key, and the key it has at first. A key is what it writes, in small letters: on
  * a French keyboard, `a` is where an American one has its Q.
  */
-export const defaultKeys = { talk: 'r', other: 't', send: 'enter', fast5: 'a', fast10: 'z', pause: 'p', close: 'escape', undo: 'backspace' }
+export const defaultKeys = { talk: 'r', other: 't', send: 'enter', fast5: 'a', fast10: 'z', fast20: 'e', keep10: 'f', pause: 'p', close: 'escape', undo: 'backspace' }
 export type Action = keyof typeof defaultKeys
 export type Keys = Record<Action, string>
 export const actions = Object.keys(defaultKeys) as Action[]
@@ -29,6 +29,18 @@ export function usableKey(event: Pressed): string | undefined {
   // Only a letter is the same key with and without the shift key.
   if (event.shiftKey && !/^\p{L}$/u.test(key)) return undefined
   return isUsable(key) ? key : undefined
+}
+
+/**
+ * The key of each label or sentence, in order: 1 to 9, 0 for the tenth one, then letters that the pilot does not
+ * use. Not « 11 »: one key press is one label.
+ */
+export const placeKeys = (keys: Keys): string[] => [...'1234567890', ...[...'bnvcxwqsd'].filter((x) => !actions.some((a) => keys[a] === x))]
+
+/** Which label does this key place? -1 for none. */
+export function placeOf(event: Pick<Pressed, 'key' | 'code'>, keys: Keys): number {
+  // `code` for the digits: on a French keyboard, one of the top row needs the shift key.
+  return placeKeys(keys).indexOf(/^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? keyOf(event))
 }
 
 /** Who already has this key? */

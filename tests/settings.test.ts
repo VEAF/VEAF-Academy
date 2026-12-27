@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actions, defaultKeys, keyName, ownerOf, usableKey, withKeys } from '../src/settings/keys'
+import { actions, defaultKeys, keyName, ownerOf, usableKey, withKeys, placeKeys, placeOf } from '../src/settings/keys'
 import { defaultSettings, readSettings, writeSettings } from '../src/settings/settings'
 import { ui } from '../src/ui'
 
@@ -16,7 +16,7 @@ describe('saved settings', () => {
   })
   it('start with Archer, and the usual keys', () => {
     expect(defaultSettings()).toMatchObject({ callsign: { name: 'Archer' }, aircraft: 'a10c', voices: true, beep: true, radioEffect: true })
-    expect(defaultSettings().keys).toMatchObject({ talk: 'r', send: 'enter', fast5: 'a', fast10: 'z' })
+    expect(defaultSettings().keys).toMatchObject({ talk: 'r', send: 'enter', fast5: 'a', fast10: 'z', fast20: 'e', keep10: 'f' })
   })
   it.each([null, undefined, '', '{', 'null', '3', '"text"', '[]', '{"callsign":null,"keys":7,"aircraft":[1]}'])('are the default ones when %j is saved', (text) => {
     expect(readSettings(text)).toEqual(defaultSettings())
@@ -67,10 +67,19 @@ describe('keys', () => {
     expect(ownerOf(defaultKeys, 'a', 'talk')).toBe('fast5')
     expect(ownerOf(defaultKeys, 'r', 'talk')).toBeUndefined()
   })
+  it('place every label, also the eleventh, with a letter that is not used', () => {
+    expect(placeKeys(defaultKeys).slice(8, 11)).toEqual(['9', '0', 'b'])
+    expect(placeKeys({ ...defaultKeys, talk: 'b' })[10]).toBe('n')
+    // Whatever the pilot chose, there are eleven at least.
+    expect(placeKeys({ ...defaultKeys, talk: 'b', other: 'n', fast5: 'v', fast10: 'c', pause: 'x', close: 'w', undo: 'q', send: 's' }).length).toBeGreaterThanOrEqual(11)
+    expect(placeOf({ key: 'à', code: 'Digit0' }, defaultKeys)).toBe(9)
+    expect(placeOf({ key: 'b', code: 'KeyB' }, defaultKeys)).toBe(10)
+    expect(placeOf({ key: 'r', code: 'KeyR' }, defaultKeys)).toBe(-1)
+  })
   it('are named in the texts', () => {
     expect(keyName('escape')).toBe('Échap')
-    const keys = { ...defaultKeys, talk: 't', other: 'v', send: 's', close: 'x', undo: 'delete', fast5: 'q', fast10: 'w', pause: 'g' }
-    const texts = [ui.talk.key, ui.talk.sendKey, ui.talk.keys, ui.talk.keysCompose, ui.talk.toKey, ...Object.values(ui.fast.keys)].map((x) => withKeys(x, keys))
+    const keys = { ...defaultKeys, talk: 't', other: 'v', send: 's', close: 'x', undo: 'delete', fast5: 'q', fast10: 'w', fast20: 'c', keep10: 'n', pause: 'g' }
+    const texts = [ui.talk.key, ui.talk.sendKey, ui.talk.keys, ui.talk.keysCompose, ui.talk.toKey, ...Object.values(ui.fast.keys), ui.fast.keepKey].map((x) => withKeys(x, keys))
     expect(texts.join(' ')).not.toMatch(/\{|Entrée|Échap|Retour arrière/)
     expect(texts[0]).toBe('touche T')
     expect(Object.keys(ui.settings.actions)).toEqual(actions)

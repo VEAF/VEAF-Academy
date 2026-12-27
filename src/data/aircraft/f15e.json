@@ -1,0 +1,33 @@
+{
+  "id": "f15e",
+  "name": "F-15E",
+  "radioName": { "value": {"short": "F-15E", "spoken": "F quinze"}, "ref": {"toValidate": "« un F-15E au parking », dit « F quinze » : écriture et prononciation données par la VEAF, sans document publié."} },
+  "rotateKt": { "value": 150, "ref": {"source": "kneeboard-f15e", "where": "Takeoff : tirer sur le manche vers 150 kt, jusqu'à 10° d'assiette", "match": "exact", "note": "Liste de vérification écrite par la communauté DCS. La vitesse change avec la masse."} },
+  "climbFpm": { "value": 3000, "ref": {"toValidate": "Vitesse verticale dans le circuit, estimée : bien moins que ce que l'avion sait faire, pour ne pas dépasser l'altitude du circuit."} },
+  "stallCleanKt": { "value": 140, "ref": {"toValidate": "Décrochage volets rentrés : aucune valeur trouvée. Estimée à partir de la vitesse de finale, 155 kt. Elle dépend de la masse."} },
+  "stallLandingKt": { "value": 119, "ref": {"toValidate": "Décrochage volets et train sortis : aucune valeur trouvée. Estimée : la vitesse de finale, 155 kt, divisée par 1,3."} },
+  "flapLimits": { "value": [{"deg": 30, "maxKt": 250}], "ref": {"source": "kneeboard-f15e", "where": "Takeoff : volets rentrés avant 250 kt", "match": "adapted", "note": "La même limite est retenue pour les sortir. L'angle de 30° est une estimation : aucune des listes lues ne le donne."} },
+  "gear": { "value": {"type": "retractable", "maxKt": 250}, "ref": {"source": "flightchecklist-f15e", "where": "Approach & Landing : 250 kt en vent arrière, puis volets et train sortis", "match": "adapted", "note": "La liste ne donne pas de limite : 250 kt est la vitesse où elle sort le train."} },
+  "airKtS": { "value": 4, "ref": {"toValidate": "4 kt par seconde en vol, moteurs au ralenti : estimation. Les listes lues ne donnent pas cette valeur."} },
+  "takeoffKtS": { "value": 5, "ref": {"toValidate": "5 kt par seconde au décollage : estimation. Les listes lues ne donnent pas cette valeur."} },
+  "bankDeg": { "value": 30, "ref": {"toValidate": "30° d'inclinaison dans le circuit, comme pour l'A-10C : aucune valeur trouvée pour cet avion."} },
+  "circuitBankDeg": { "value": 45, "ref": {"toValidate": "Même inclinaison que pour l'A-10C, choisie pour les virages rapides du circuit. Aucune valeur trouvée pour cet avion."} },
+  "breakTurn": { "value": {"spacingM": 3150}, "ref": {"toValidate": "1,7 NM, comme pour l'A-10C : ainsi, tous les avions volent le même circuit. La liste de vérification de FlightChecklist donne 1,5 NM en vent arrière."} },
+  "initialHeightFt": { "value": 1500, "ref": {"toValidate": "1 500 ft au-dessus du sol, comme pour l'A-10C : c'est la hauteur de la VEAF. La liste de vérification de FlightChecklist donne 1 600 ft."} },
+  "speedBrakes": {
+    "final": { "value": 1, "ref": {"source": "flightchecklist-f15e", "where": "Approach & Landing : aérofrein sorti après le dernier virage", "match": "adapted", "note": "La liste ne donne pas de position : l'app retient l'ouverture complète."} },
+    "rollOut": { "value": 1, "ref": {"source": "flightchecklist-f15e", "where": "After Landing : aérofrein rentré après l'atterrissage seulement", "match": "adapted"} }
+  },
+  "landingGapFt": { "value": 3000, "ref": {"toValidate": "3 000 ft entre deux avions au toucher, comme pour l'A-10C : aucune règle publiée n'a pu être lue pour cet avion."} },
+  "afterburner": { "value": true, "ref": {"source": "flightchecklist-f15e", "where": "Takeoff : décollage à pleine puissance, avec ou sans postcombustion (« MIL or MAX »)", "match": "exact"} },
+  "runUp": { "value": true, "ref": {"toValidate": "Règle donnée par la VEAF, sans document publié : en patrouille, les jets font un run-up sur la piste avant de décoller."} },
+  "phases": {
+    "takeoff": { "value": {"speedKt": 150, "flapsDeg": 30, "gearDown": true}, "ref": {"source": "kneeboard-f15e", "where": "Takeoff : volets sortis, rotation vers 150 kt", "match": "adapted", "note": "L'angle des volets est une estimation."} },
+    "climb": { "value": {"speedKt": 250, "flapsDeg": 0, "gearDown": false}, "ref": {"toValidate": "250 kt dans le circuit : estimation. C'est la vitesse de FlightChecklist en vent arrière. Hors du circuit, elle monte à 350 kt."} },
+    "arrival": { "value": {"speedKt": 300, "flapsDeg": 0, "gearDown": false}, "ref": {"source": "flightchecklist-f15e", "where": "Approach & Landing : initial à 300 kt au moins", "match": "adapted", "note": "La plus petite valeur est retenue."} },
+    "downwind": { "value": {"speedKt": 250, "flapsDeg": 0, "gearDown": false}, "ref": {"source": "flightchecklist-f15e", "where": "Approach & Landing : 250 kt en vent arrière", "match": "exact"} },
+    "approach": { "value": {"speedKt": 180, "flapsDeg": 30, "gearDown": true}, "ref": {"toValidate": "180 kt train sorti, avant la base : estimation. FlightChecklist demande une incidence de 20 à 22 unités, sans donner de vitesse."} },
+    "base": { "value": {"speedKt": 180, "flapsDeg": 30, "gearDown": true}, "ref": {"toValidate": "180 kt en base : estimation. FlightChecklist demande une incidence de 20 à 22 unités, sans donner de vitesse."} },
+    "final": { "value": {"speedKt": 155, "flapsDeg": 30, "gearDown": true}, "ref": {"toValidate": "155 kt en finale : estimation. FlightChecklist demande une incidence de 20 à 22 unités, sans donner de vitesse. La vitesse exacte dépend de la masse."} }
+  }
+}

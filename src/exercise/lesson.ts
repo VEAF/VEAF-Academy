@@ -8,8 +8,9 @@ import type { Lesson, LessonPause, RadioLine } from '../data/schema'
 import { STEP_S, type Orders } from '../sim/flight'
 import { fromAxis, onAxis, type Point } from '../sim/geo'
 import { entryPlace, pointAhead, usualEntry, usualExit } from './arrival'
+import { asUnseen } from './direction'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
+import { isOthers, lineNow, lineOver, lookedFor, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import { wingSide } from './orders'
 import type { NamedRef } from './refs'
 import { stepAt, type Route } from './route'
@@ -25,18 +26,29 @@ export const lessonsOf = (exercise: string): Lesson[] =>
 /**
  * The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make
  * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
- * the callsign and the direction from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size.
+ * the callsign and the direction from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size. `exercise`: elsewhere, with the same steps.
  */
-export function lessonScenario({ exercise, flight, anySize }: Lesson, own: { callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
+export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own: { exercise?: string; callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
+  const exercise = own.exercise ?? usual
   const { conditions, ...rest } = flight
   const size = anySize && own.wingmen !== undefined && { wingmen: own.wingmen, together: own.together }
   const shape: Flight = { weatherKnown: true, ...rest, ...size, others: [], callsign: own.callsign, ...(own.aircraft && { aircraft: own.aircraft }), ...(own.slips && { slips: { calls: [] } }) }
-  if (!like) return loadScenario(exercise, conditions, shape)
-  return loadScenario(exercise, like.conditions, {
-    ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind,
+  if (!like) return withoutBase(loadScenario(exercise, conditions, shape))
+  return withoutBase(loadScenario(exercise, like.conditions, {
+    ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind, qnhHpa: like.qnhHpa,
     from: like.start === 'arrival' ? like.from : rest.from,
     gate: like.start === 'parking' ? (like.gate?.name ?? rest.gate) : rest.gate,
-  })
+  }))
+}
+
+/**
+ * A lesson has the same messages whatever the time its sentences take. Whether the tower has the time to speak of an aircraft on its base
+ * depends on that time: a lesson only has the final, that is always there.
+ */
+export function withoutBase(s: Scenario): Scenario {
+  const ofBase = (radio: readonly RadioLine[], i: number) => [radio[i], radio[i - 1]].some((x) => x?.who === 'tower' && x.inBase)
+  const steps = Object.entries(s.texts.steps).map(([id, x]) => [id, x.radio?.some((_, i) => ofBase(x.radio!, i)) ? { ...x, radio: x.radio.filter((_, i) => !ofBase(x.radio!, i)) } : x])
+  return { ...s, texts: { ...s.texts, steps: Object.fromEntries(steps) as Scenario['texts']['steps'] } }
 }
 
 export interface LessonSession extends LiveSession {
@@ -44,12 +56,14 @@ export interface LessonSession extends LiveSession {
   reached: number
   /** At the last one of them: nothing moves until the pilot goes on. */
   explaining: boolean
+  /** The messages on the frequency of the flight that are not heard to their end yet: they are never on air. */
+  between: readonly Transmission[]
 }
 
 /** The pause that is being explained, or the last one. */
 export const pauseOf = ({ pauses }: Lesson, { reached }: LessonSession): LessonPause => pauses[Math.max(reached - 1, 0)]!
 
-export const startLesson = (lesson: Lesson, s: Scenario): LessonSession => atPause(lesson, s, { ...startLive(s), reached: 0, explaining: false })
+export const startLesson = (lesson: Lesson, s: Scenario): LessonSession => atPause(lesson, s, { ...startLive(s), reached: 0, explaining: false, between: [] })
 
 export const goOn = (session: LessonSession): LessonSession => ({ ...session, explaining: false })
 
@@ -57,13 +71,21 @@ const stepId = (s: Scenario, { route }: LiveSession, stepIndex: number) => stepA
 
 /**
  * How many times the pilot has had to talk in this step, up to this line. An answer to the tower is another time.
- * Messages in a row are only one: they replace or complete each other.
+ * Messages in a row are only one: they replace or complete each other. Except the one that waits for the pilot to see something.
+ * And « je maintiens » is one message, whether the pilot says it once or on each leg of the other aircraft.
  */
-const timeOf = (radio: readonly { who: RadioLine['who'] }[], nth: number): number =>
-  radio.slice(0, nth + 1).filter((x, i) => x.who === 'pilot' && radio[i - 1]?.who !== 'pilot').length
+const timeOf = (radio: readonly RadioLine[], nth: number): number =>
+  radio.slice(0, nth + 1).filter((x, i) => x.who === 'pilot' && (radio[i - 1]?.who !== 'pilot' || x.unlessSaid) && !isFinalAgain(radio, i)).length
+const isFinalAgain = (radio: readonly RadioLine[], i: number) => {
+  const before = radio[i - 1]
+  return before?.who === 'tower' && before.comes === true && radio.slice(0, i).some((x) => x.who === 'tower' && x.inBase)
+}
 
-/** Is it time for the next message? A pilot may call a little ahead; a lesson waits for the place itself. */
-const talks = (s: Scenario, session: LiveSession) => session.dueSinceT !== undefined && readyToTalk(s, session)
+/** Is it time for the next message? A pilot may call a little ahead; a lesson waits for the place itself, or until the pilot sees what they say. */
+function talks(s: Scenario, session: LiveSession): boolean {
+  if (session.dueSinceT === undefined || !readyToTalk(s, session)) return false
+  return !lineNow(s, session).unlessSaid || lookedFor(s, session)?.seen !== false
+}
 
 /** Is the flight at this pause, or already past it? */
 function isDue(s: Scenario, session: LiveSession, { step, at, message = 1 }: LessonPause): boolean {
@@ -76,10 +98,14 @@ function isDue(s: Scenario, session: LiveSession, { step, at, message = 1 }: Les
   const index = route.findIndex((_, i) => stepAt(s, route, i).id === step)
   if (index < 0) return false
   const lines = script(s, route)
-  const isAbout = (line: number) => lines[line]?.stepIndex === index && timeOf(lines.filter((x) => x.stepIndex === index), lines[line].id.nth) >= message
+  const isAbout = (line: number) => lines[line]?.stepIndex === index && timeOf(lines.filter((x) => x.stepIndex === index).map((x) => x.line), lines[line].id.nth) >= message
   if (session.log.some((x) => x.who === 'pilot' && isAbout(x.line))) return true
   return at === 'call' && isAbout(session.lineIndex) && talks(s, session)
 }
+
+/** Who talks now, on either frequency. The other messages wait for their turn: only one is heard at a time. */
+export const saidNow = ({ onAir, between: [first] }: LessonSession): Transmission | undefined =>
+  onAir && first && first.t < onAir.t ? first : (onAir ?? first)
 
 /** The pilot has just talked, and listens for an answer. */
 const listens = ({ pauses }: Lesson, { reached, onAir, quietSinceT, flight }: LessonSession): boolean =>
@@ -88,40 +114,45 @@ const listens = ({ pauses }: Lesson, { reached, onAir, quietSinceT, flight }: Le
 /** Stops the flight if the next pause is due. Never in the middle of a sentence. */
 function atPause(lesson: Lesson, s: Scenario, session: LessonSession): LessonSession {
   const next = lesson.pauses[session.reached]
-  if (!next || session.onAir || listens(lesson, session) || session.explaining || !isDue(s, session, next)) return session
+  if (!next || saidNow(session) || listens(lesson, session) || session.explaining || !isDue(s, session, next)) return session
   return { ...session, reached: session.reached + 1, explaining: true }
 }
 
 /** What the app is about to say in place of the pilot, at a pause before a message. */
 export function wordsAt(lesson: Lesson, s: Scenario, session: LessonSession): string | undefined {
-  return session.explaining && pauseOf(lesson, session).at === 'call' ? ownWords(lesson, s, session).text : undefined
+  if (!session.explaining) return undefined
+  const { at } = pauseOf(lesson, session)
+  return at === 'call' ? ownWords(lesson, s, session).text : undefined
 }
 
 function ownWords({ announces }: Lesson, s: Scenario, session: LessonSession) {
   const route = wholeRouteOf(s, session)
   const line = script(s, route)[session.lineIndex]!
-  return nextWords(s, session, announces[stepAt(s, route, line.stepIndex).id])
+  // A lesson has the same messages whatever the time its sentences take: there, the pilot never sees the other aircraft at once.
+  return nextWords(s, session, announces[stepAt(s, route, line.stepIndex).id], asUnseen(lineNow(s, session)))
 }
 
-/** The next instant: the app talks if it is time to, and the aircraft flies. `heard`: the sentence on air is over. */
+/** The next instant: the app talks if it is time to, and the aircraft flies. `heard`: the sentence of `saidNow` is over. */
 export function flyLesson(lesson: Lesson, s: Scenario, session: LessonSession, heard = false): LessonSession {
   if (session.explaining || session.phase !== 'flying') return session
   // Two explanations may follow each other at the same moment.
   const stopped = atPause(lesson, s, session)
   if (stopped !== session) return stopped
-  const { reached, explaining } = session
+  const { reached, explaining, between } = session
+  if (heard && between.length && saidNow(session) === between[0]) return atPause(lesson, s, { ...session, between: between.slice(1) })
   if (heard && lesson.stopsEarly && reached === lesson.pauses.length && session.onAir?.who === 'pilot') return { ...session, onAir: undefined, phase: 'finished' }
   const next = heard
     ? lineOver(s, session)
-    : !session.onAir && !listens(lesson, session) && talks(s, session)
+    : !saidNow(session) && !listens(lesson, session) && talks(s, session)
       ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
       : tickLive(s, session)
-  return atPause(lesson, s, { ...next, reached, explaining })
+  const fresh = next.log.slice(session.log.length).filter((x) => x.flight)
+  return atPause(lesson, s, { ...next, reached, explaining, between: fresh.length ? [...between, ...fresh] : between })
 }
 
 /** Seconds of flight in one real second. Only a voice that is heard needs its own time. */
-export const lessonRate = ({ onAir }: LessonSession, { fast, voices }: { fast?: FastSpeed; voices: boolean }): number =>
-  timeRate({ fast, talking: voices && onAir !== undefined })
+export const lessonRate = (session: LessonSession, { fast, voices }: { fast?: FastSpeed; voices: boolean }): number =>
+  timeRate({ fast, talking: voices && saidNow(session) !== undefined })
 
 /**
  * Flies for that many seconds. `owed`: what is left of them. Without the voices, a message goes to the radio log at
@@ -129,16 +160,17 @@ export const lessonRate = ({ onAir }: LessonSession, { fast, voices }: { fast?: 
  */
 export function flyLessonFor(lesson: Lesson, s: Scenario, session: LessonSession, owed: number, voices: boolean): { session: LessonSession; owed: number } {
   while (owed >= STEP_S && session.phase === 'flying' && !session.explaining) {
-    if (session.onAir && !voices) {
+    const before = saidNow(session)
+    if (before && !voices) {
       session = flyLesson(lesson, s, session, true)
       continue
     }
-    const { onAir: before, flight } = session
+    const { flight } = session
     session = flyLesson(lesson, s, session)
     // To begin a message takes no time.
     if (session.flight !== flight) owed -= STEP_S
     // What is left of a fast image must not go by under the first words.
-    if (voices && session.onAir && !before) return { session, owed: 0 }
+    if (voices && saidNow(session) && !before) return { session, owed: 0 }
   }
   // Nor under an explanation.
   return { session, owed: session.explaining || session.phase !== 'flying' ? 0 : owed }
@@ -146,7 +178,15 @@ export function flyLessonFor(lesson: Lesson, s: Scenario, session: LessonSession
 
 // --- The film, for the time bar --------------------------------------------------------------------
 
-export const sameLessonEvent = (a: LessonSession, b: LessonSession) => sameLiveEvent(a, b) && a.reached === b.reached && a.explaining === b.explaining
+export const sameLessonEvent = (a: LessonSession, b: LessonSession) => sameLiveEvent(a, b) && a.reached === b.reached && a.explaining === b.explaining && a.between === b.between
+
+/** How long a message of the flight lasts there, in seconds: « 4, airborne » is short. */
+const BETWEEN_S = 2
+/** Has the sentence of `saidNow` lasted its time in the film? */
+export function isOver(session: LessonSession, sentenceS = SENTENCE_S): boolean {
+  const said = saidNow(session)
+  return said !== undefined && session.flight.t - said.t >= (said.flight ? BETWEEN_S : sentenceS)
+}
 
 /** The whole lesson from its beginning. Each pause begins a part of the bar. A sentence lasts the same time there, whatever its sound. */
 export function lessonFilm(lesson: Lesson, s: Scenario): Moment<LessonSession>[] {
@@ -162,8 +202,7 @@ export function lessonFilm(lesson: Lesson, s: Scenario): Moment<LessonSession>[]
   let film = record([], session)
   while (session.phase === 'flying') {
     if (session.flight.t > PATIENCE_S) throw new Error(`The lesson ${lesson.id} never ends`)
-    const { onAir, flight } = session
-    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, onAir && flight.t - onAir.t >= SENTENCE_S)
+    session = session.explaining ? goOn(session) : flyLesson(lesson, s, session, isOver(session))
     film = record(film, session)
   }
   return film
@@ -202,6 +241,9 @@ export interface LessonCard {
   orders: Orders
 }
 
+/** What another aircraft says, or what the tower tells the one that lands first: no card explains it. */
+export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.first !== undefined && said.who === 'tower' && said.text.startsWith(`${s.first.short}, `)) || isOthers(said)
+
 /** One card for each pause, in order. They come from the film: the flight does not change them. */
 export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {
   const all = film.at(-1)!.session.log
@@ -212,8 +254,8 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     return log.length - (pauses[i]!.at === 'call' && log.at(-1)?.who === 'tower' ? 1 : 0)
   }
   return pauses.map((usual, i) => {
-    const mine = s.wingmen ? usual.withWingmen?.[s.wingmen] : undefined
-    const pause = mine ? { ...usual, ...mine } : usual
+    const mine = { ...(s.wingmen && usual.withWingmen?.[s.wingmen]), ...usual.inExercise?.[s.exercise.id] }
+    const pause = Object.keys(mine).length ? { ...usual, ...mine } : usual
     const index = first[i]!
     const { session } = film[index]!
     const after = pause.at === 'call' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
@@ -224,7 +266,7 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const orders = nowOn && next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
     const briefing = pause.briefing && ({ who: 'pilot', text: briefingText(s, pause.briefing.value), line: -1, passed: true, t: session.flight.t, flight: true } as const)
     const said = briefing ?? after?.session.log.at(-1)
-    const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => x.who !== 'other') : said ? [said] : []
+    const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => !notForPilot(s, x)) : said ? [said] : []
     return { pause, session, said, exchange, orders }
   })
 }
@@ -252,11 +294,12 @@ export interface LessonSeen {
 
 /**
  * The lesson in the flight of the pilot. `knows`: they know the runway in use. Until then the lesson would give it away, so
- * it stays the example. An exercise elsewhere has only the example too.
+ * it stays the example. An exercise elsewhere has only the example too, unless the lesson can fly there.
  */
 export function lessonSeen(lesson: Lesson, s: Scenario, knows: boolean, slips = false): LessonSeen {
-  const own = { callsign: { name: s.callsign.short }, aircraft: s.aircraft.id, slips, wingmen: s.wingmen, together: s.together }
-  const elsewhere = lesson.exercise !== s.exercise.id
+  const here = lesson.reviews[s.exercise.id]?.here && s.exercise.id
+  const own = { ...(here && { exercise: here }), callsign: { name: s.callsign.short }, aircraft: s.aircraft.id, slips, wingmen: s.wingmen, together: s.together }
+  const elsewhere = !here && lesson.exercise !== s.exercise.id
   const scenario = lessonScenario(lesson, own, knows && !elsewhere ? s : undefined)
   const example = elsewhere ? (scenario.exercise.controlled ? 'tower' : 'field') : knows ? undefined : 'runway'
   return { scenario, ...(example && { example }), ...(scenario.wingmen !== s.wingmen && { planes: scenario.wingmen }) }
@@ -375,7 +418,7 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
     case 'final':
       return [baseEnd, runway]
     case 'point':
-      return [s.gate ?? pointAhead(s, flight, orders)?.point ?? (s.start === 'arrival' ? usualEntry(s, flight) : usualExit(s)) ?? flight]
+      return [(s.wingmen ? s.gate : (s.downwindGate ?? s.gate)) ?? pointAhead(s, flight, orders)?.point ?? (s.start === 'arrival' ? usualEntry(s, flight) : usualExit(s)) ?? flight]
   }
 }
 

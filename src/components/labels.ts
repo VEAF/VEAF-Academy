@@ -25,6 +25,10 @@ export function boxOf({ text, x, y, px = LETTER_PX }: Label): Box {
 
 const touch = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
+/** One name in several places, from the best one: the first that leaves the names before it, and what is already there, alone. */
+export const firstFitting = <T extends Label>(places: T[], before: Label[], size: { width: number; height: number }, taken: Box[] = []): T | undefined =>
+  places.find((x) => fitting([...before, x], size, taken).includes(x))
+
 /** Keeps the names that fit on the chart without covering each other, nor what is already there. The first ones win. */
 export function fitting<T extends Label>(labels: T[], size: { width: number; height: number }, taken: Box[] = []): T[] {
   const boxes = [...taken]

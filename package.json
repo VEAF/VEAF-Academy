@@ -12,6 +12,7 @@
     "typecheck": "vue-tsc -b",
     "lint": "eslint .",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "flight": "node tools/run-ts.mjs tools/flight.ts",
     "to-validate": "node tools/run-ts.mjs tools/to-validate.ts",
     "audio:lines": "node tools/run-ts.mjs tools/audio/list-lines.ts"
   },

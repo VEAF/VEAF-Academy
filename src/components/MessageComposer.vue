@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Message } from '../exercise/live'
 import { shuffled } from '../exercise/session'
-import { keyOf, withKeys } from '../settings/keys'
+import { keyName, keyOf, placeKeys, placeOf, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 
@@ -31,6 +31,8 @@ const emit = defineEmits<{ ready: [message: Message]; send: [message: Message]; 
 const chosen = defineModel<string[]>('chosen', { required: true })
 
 const phrases = computed(() => shuffled(props.offer.sentences, props.seed))
+/** Nine sentences of two lines need all the room of a low screen. */
+const many = computed(() => phrases.value.length > 7)
 const pool = computed(() => {
   const { labels, last = [] } = props.offer
   return [...shuffled(labels.filter((x) => !last.includes(x)), props.seed), ...last]
@@ -38,6 +40,10 @@ const pool = computed(() => {
 
 const { keys } = useSettings()
 const root = ref<HTMLElement>()
+/** The sentences to choose from. */
+const list = ref<HTMLElement>()
+/** Below them: in sight too. */
+const closing = ref<HTMLElement>()
 const rate = computed(() => String(props.rate).replace('.', ','))
 
 const add = (label: string) => (chosen.value = [...chosen.value, label])
@@ -57,10 +63,7 @@ function onKey(event: KeyboardEvent) {
     event.preventDefault()
     return emit('close')
   }
-  // `code` too: on a French keyboard, a digit of the top row needs the shift key.
-  const digit = Number(/^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? NaN)
-  // The digit 0 is the tenth one, as on the keyboard.
-  const place = digit === 0 ? 9 : digit - 1
+  const place = placeOf(event, keys)
   if (props.level === 'choose') {
     const phrase = phrases.value[place]
     if (phrase) emit('ready', phrase)
@@ -73,52 +76,86 @@ function onKey(event: KeyboardEvent) {
   else return
   event.preventDefault()
 }
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', onKey)
   root.value?.focus({ preventScroll: true })
-  root.value?.scrollIntoView({ block: 'nearest' })
+  // On a computer, the sentences matter more than the hint below them, and than what is above them when they are too long.
+  // The rest of the panel makes room first: it would scroll too far.
+  await nextTick()
+  if (window.matchMedia('(min-width: 64rem)').matches) for (const x of [list.value ?? root.value, closing.value]) x?.scrollIntoView({ block: 'nearest' })
+  // On a phone, the first one is right below the chart.
+  else root.value?.scrollIntoView({ block: 'start' })
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+12rem)]" :aria-label="ui.talk.button">
-    <p class="mb-2 font-bold">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
+  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+18.5rem)]" :aria-label="ui.talk.button">
+    <div class="mb-2 flex items-center justify-between gap-3 lg:mb-1" :class="level === 'choose' && 'lg:sr-only'">
+      <p class="font-bold">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
+      <!-- On a phone, the end of the sentences is far below. -->
+      <button v-if="level === 'choose'" type="button" class="btn-second px-3 lg:hidden" @click="emit('close')">{{ ui.close }}</button>
+    </div>
 
-    <div v-if="level === 'choose'" class="grid gap-2">
-      <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3" @click="emit('ready', p)">
+    <div v-if="level === 'choose'" ref="list" class="grid gap-2" :class="many ? 'lg:gap-0.5' : 'lg:gap-1'">
+      <!-- Tighter on a computer: every sentence is in sight, without scrolling. -->
+      <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3 lg:px-3 lg:text-sm lg:leading-tight" :class="many ? 'lg:py-0.5' : 'lg:py-1'" @click="emit('ready', p)">
         <kbd class="digit">{{ i + 1 }}</kbd><span>{{ p.text }}</span>
       </button>
     </div>
 
     <template v-else>
-      <ol :aria-label="ui.talk.empty" aria-live="polite" class="mb-3 flex min-h-14 flex-wrap items-center gap-1.5 rounded-md border-2 border-dashed border-line bg-desk p-2">
+      <ol :aria-label="ui.talk.empty" aria-live="polite" class="mb-3 flex min-h-14 flex-wrap lg:mb-2 lg:min-h-12 items-center gap-1.5 rounded-md border-2 border-dashed border-line bg-desk p-2">
         <li v-if="!chosen.length" class="px-1 text-ink-soft">{{ ui.talk.empty }}</li>
         <li v-for="label in chosen" :key="label">
-          <button type="button" class="tag border-magenta bg-magenta-pale" :aria-label="format(ui.talk.remove, { label })" @click="remove(label)">
+          <button type="button" class="tag lg:min-h-9 lg:py-1 lg:text-sm border-magenta bg-magenta-pale" :aria-label="format(ui.talk.remove, { label })" @click="remove(label)">
             {{ label }}<span aria-hidden="true" class="ml-1.5 text-magenta">×</span>
           </button>
         </li>
       </ol>
-      <div class="mb-3 flex flex-wrap gap-1.5">
+      <div class="mb-3 flex flex-wrap gap-1.5 lg:mb-1">
         <button
-          v-for="(label, i) in pool" :key="label" type="button" class="tag border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
+          v-for="(label, i) in pool" :key="label" type="button" class="tag lg:min-h-9 lg:py-1 lg:text-sm border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
           :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
         >
-          <kbd v-if="i < 10" class="digit mr-2">{{ (i + 1) % 10 }}</kbd>{{ label }}
+          <kbd class="digit mr-2">{{ keyName(placeKeys(keys)[i] ?? '') }}</kbd>{{ label }}
         </button>
       </div>
-      <!-- On a phone, just above the radio button: no need to scroll to send. -->
-      <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-16 max-lg:py-2">
-        <button type="button" class="btn-main flex-1 disabled:opacity-50" :disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
-        <button type="button" class="btn-second px-3 disabled:opacity-50" :disabled="!chosen.length" @click="emit('ready', composed())">{{ ui.talk.keep }}</button>
-        <button type="button" class="btn-second px-3" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
+      <!-- All together, right below the labels, and always in sight. On a phone, only « Envoyer » and its neighbour stay, above the bar of the panel. -->
+      <div class="buttons max-lg:contents lg:sticky lg:-bottom-2 lg:flex lg:flex-wrap lg:gap-1.5 lg:bg-paper lg:pt-1 lg:pb-2">
+        <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-9 max-lg:py-2 lg:contents">
+          <!-- It keeps the focus while somebody talks. -->
+          <button type="button" class="btn-talk flex-1" :aria-disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
+          <button type="button" class="btn-second disabled:opacity-50" :disabled="!chosen.length" @click="emit('ready', composed())">{{ ui.talk.keep }}</button>
+        </div>
+        <div class="flex gap-2 lg:contents">
+          <button type="button" class="btn-second flex-1 disabled:opacity-50 lg:flex-none" :disabled="!chosen.length" @click="chosen = []">{{ ui.talk.clear }}</button>
+          <button type="button" class="btn-second flex-1 lg:flex-none" @click="emit('close')">{{ ui.close }}</button>
+        </div>
       </div>
     </template>
-    <p class="mt-2 text-sm text-ink-soft">
-      <!-- The space goes with the sentence: between two tags on their own lines, there would be none. -->
-      <template v-if="!paused">{{ format(ui.talk.slow, { rate }) + ' ' }}</template>
-      <span class="max-lg:hidden">{{ withKeys(level === 'choose' ? ui.talk.keys : ui.talk.keysCompose, keys) }}</span>
-    </p>
+    <div class="mt-2 flex items-start justify-between gap-3 lg:mt-1">
+      <p class="text-sm text-ink-soft">
+        <!-- The space goes with the sentence: between two tags on their own lines, there would be none. -->
+        <template v-if="!paused">{{ format(ui.talk.slow, { rate }) + ' ' }}</template>
+        <span class="max-lg:hidden">{{ withKeys(level === 'choose' ? ui.talk.keys : ui.talk.keysCompose, keys) }}</span>
+      </p>
+      <button v-if="level === 'choose'" ref="closing" type="button" class="btn-second shrink-0 max-lg:hidden px-3 lg:min-h-9 lg:py-1" @click="emit('close')">{{ ui.close }}</button>
+    </div>
   </section>
 </template>
+
+<style scoped>
+/* Four buttons on one line, in the narrow panel of a computer. */
+.buttons button {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+@media (min-width: 64rem) {
+  .buttons button {
+    min-height: 2.5rem;
+    padding-block: 0.375rem;
+    font-size: 0.875rem;
+  }
+}
+</style>

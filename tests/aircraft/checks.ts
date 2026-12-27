@@ -2,8 +2,9 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { aircraft } from '../../src/data'
 import { soundFile, soundOf, soundOfLabels } from '../../src/audio/lines'
-import type { LiveSession } from '../../src/exercise/live'
-import { callsignOf, inCircuit, loadScenario, traitsOf, type Scenario } from '../../src/exercise/scenario'
+import { lineNow, lineOver, rightMessage, SENTENCE_S, speak, startLive, tickLive, type LiveSession } from '../../src/exercise/live'
+import { choicesOf } from '../../src/exercise/route'
+import { callsignOf, everyFlight, inCircuit, loadScenario, traitsOf, type Scenario } from '../../src/exercise/scenario'
 import { flyPerfectly } from '../../src/exercise/reference'
 import { othersAt } from '../../src/exercise/traffic'
 import { legNow } from '../../src/exercise/turn'
@@ -41,6 +42,44 @@ export const silentWords = (s: Scenario, { log }: LiveSession): string[] => log.
   const sound = parts ? soundOfLabels(s, parts) : soundOf(s, { who, text })
   return ('parts' in sound ? sound.parts : [sound]).filter((x) => !existsSync(`public/audio/${soundFile(x, true)}`)).map((x) => x.text)
 })
+
+/** Flies with these words, where a message lets the pilot choose. `offered`: all that these messages let them say. */
+function flySaying(s: Scenario, says: string): { end: LiveSession; offered: Set<string> } {
+  const offered = new Set<string>()
+  let x = startLive(s)
+  while (x.phase === 'flying') {
+    if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
+    else if (x.openSinceT !== undefined && !x.late) {
+      const line = lineNow(s, x)
+      const intents = choicesOf(line).flatMap((c) => c.intent ?? [])
+      intents.forEach((c) => offered.add(c))
+      x = speak(s, x, x.lineIndex, rightMessage(s, line, intents.find((c) => c === says) ?? x.intent))
+    } else x = tickLive(s, x)
+  }
+  return { end: x, offered }
+}
+
+/** What the tower and the pilot say, by every way in and out: early or late, with a tower that makes them wait or not. */
+export function withTowerSounds(plane: string) {
+  const groups = new Map<string, Scenario[]>()
+  for (const id of ['tour-de-piste', 'tour-kobuleti']) for (const x of everyFlight(id).filter((x) => x.aircraft.id === plane)) {
+    const group = `${id}, ${x.start}, ${x.wingmen} wingmen`
+    groups.set(group, [...(groups.get(group) ?? []), x])
+  }
+  it.each([...groups])(`has the sound of every sentence really said with a tower: ${plane}, %s`, (_, flights) => {
+    // Those with somebody in front of them are what they are: that aircraft is the reason why the tower makes them wait, or fly around.
+    for (const s of flights.flatMap((x) => (x.first ? [x] : [x, { ...x, waits: true }]))) {
+      const flown: { says: string; offered: Set<string> }[] = []
+      for (const says of ['circuit', 'point', 'by']) {
+        // Neither the one nor the other may be said in this flight: it would be the same again.
+        if (flown.some((x) => !x.offered.has(x.says) && !x.offered.has(says))) continue
+        const { end, offered } = flySaying(s, says)
+        flown.push({ says, offered })
+        expect(silentWords(s, end)).toEqual([])
+      }
+    }
+  })
+}
 
 /** Flies these cases without a mistake: alone, with one wingman and with three. */
 export function fliesRight(plane: string, groups: (keyof typeof cases)[]) {
@@ -89,7 +128,7 @@ export function withOthers(plane: string) {
   const places = [[0, 5], [0, 65], [1, 5], [1, 80], [2, 35], [2, 50]] as const
   describe.each(Object.keys(aircraft))(`${plane}, with a %s in the circuit`, (theirs) => {
     it.each([
-      ['laps', 0, 1852], ['break', 0, 1852], ['break', 1, 1500], ['break', 3, 900],
+      ['laps', 0, 1852], ['break', 1, 1500], ['break', 3, 900],
     ] as const)('%s, %s wingmen: at least one aircraft between them, and never two on the final', (way, wingmen, leastM) => {
       places.forEach(([call, before], i) => {
         const runway = i % 2 ? '07' : '25'

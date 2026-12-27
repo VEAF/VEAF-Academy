@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { soundFile, soundOfLabels } from '../src/audio/lines'
 import type { PilotLine } from '../src/data/schema'
 import { offeredAt, politeExtras } from '../src/exercise/direction'
-import { compose, labels, lineNow, readyToTalk, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
+import { compose, labels, lineNow, lineOver, readyToTalk, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
 import { everyRunway, loadScenario, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 
 const HELLO = 'bonjour'
@@ -57,7 +57,9 @@ describe('a polite word', () => {
   it('passes in flight, and the log keeps the order of the pilot', () => {
     const s = flight({ wingmen: 3 })
     let x = startLive(s)
-    while (!readyToTalk(s, x)) x = tickLive(s, x)
+    // The wingmen first.
+    x = speak(s, x, 0, rightMessage(s, lineNow(s, x)))
+    while (!readyToTalk(s, x)) x = x.onAir ? lineOver(s, x) : tickLive(s, x)
     x = speak(s, x, x.lineIndex, compose(s, lineNow(s, x), [...labels(s, lineNow(s, x)).slice(0, 2), HELLO, 'quatre A-10 au parking']))
     expect(x.faults).toEqual([])
     expect(x.log.at(-1)).toMatchObject({ passed: true, text: 'Kobuleti, Archer, bonjour, quatre A-10 au parking.' })

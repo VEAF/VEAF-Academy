@@ -129,13 +129,14 @@ describe('the place in the circuit', () => {
     expect(say(alone, at!, `pour un complet, ${first}`).faults).toMatchObject([{ kind: 'wrong' }])
     expect(say(alone, at!, 'pour un complet').faults).toEqual([])
   })
-  it('is composed with labels too, at the end, and only once', () => {
+  it('is composed with labels too, with the situation or at the end, and only once', () => {
     const { s, x } = atDownwind((turn) => turn === BEHIND_NINJA)
     const line = lineNow(s, x)
     const words = labels(s, line).slice(0, 4)
     expect(labels(s, line).length).toBeLessThan(10)
     expect(speak(s, x, x.lineIndex, compose(s, line, [...words, BEHIND_NINJA]))).toMatchObject({ faults: [], onAir: { passed: true } })
-    expect(compose(s, line, [...words.slice(0, 3), BEHIND_NINJA, words[3]!]).problems?.order).toBe(true)
+    expect(compose(s, line, [...words.slice(0, 3), BEHIND_NINJA, words[3]!]).problems).toBeUndefined()
+    expect(compose(s, line, [words[0]!, BEHIND_NINJA, ...words.slice(1)]).problems).toMatchObject({ order: true, misplaced: { first: 'self', then: 'situation' } })
     expect(compose(s, line, [...words, ...offeredTurns(s, line)]).problems?.whys).toHaveLength(1)
     expect(speak(s, x, x.lineIndex, compose(s, line, words)).faults).toMatchObject([{ kind: 'wrong' }])
   })

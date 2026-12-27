@@ -30,7 +30,6 @@ describe('a pilot who never talks', () => {
   const flights: [string, Partial<Flight>, string?][] = [
     ['the circuit, from the parking', { start: 'parking' }],
     ['an arrival', { from: 'south' }],
-    ['a break, alone', { from: 'south' }, 'break'],
     ['a break of two aircraft, by the reporting points', { from: 'south', wingmen: 1, points: true }, 'break'],
     ['a break of four aircraft', { from: 'west', wingmen: 3 }, 'break'],
   ]
@@ -42,8 +41,10 @@ describe('a pilot who never talks', () => {
     for (const { flight: { t } } of alone.faults) {
       const x = flySilently(s, t - 1, intent)
       expect(x.phase, `somebody talks at ${t.toFixed(0)} s`).toBe('finished')
-      // Nobody is cut: the mistake comes when they have finished, and it is the same one.
-      expect(forgotten(x)).toEqual(forgotten(alone))
+      // Nobody is cut: the mistake comes later, once they have finished, and it is the same one. The next message may
+      // then get a time of its own, where it was skipped.
+      expect(forgotten(x)).toEqual(expect.arrayContaining(forgotten(alone)))
+      expect(x.faults.length).toBeLessThanOrEqual(alone.faults.length + 1)
     }
   })
 

@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { noteError } from '../journal/record'
 
 /**
  * An error in the flight must not leave a still picture without a word: it goes to the console, the flight stops, and
@@ -12,6 +13,7 @@ export function useGuard() {
       work(...args)
     } catch (error) {
       console.error(error)
+      noteError(error)
       broken.value = true
     }
   }

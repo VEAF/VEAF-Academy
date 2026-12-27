@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { ExerciseTexts, PilotLine } from '../src/data/schema'
 import { MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
 import { compose, labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
+import { flyOn } from '../src/exercise/reference'
 import { cardNow, cardOfStep } from '../src/exercise/lesson'
-import { callsignOf, everyFlight, inCircuit, loadScenario, newFlight, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
+import { callsignOf, everyFlight, inCircuit, loadScenario, newFlight, runwayDirections, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
-import { blocker } from '../src/exercise/spacing'
+import { blocker, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { legNow } from '../src/exercise/turn'
 import { everyWingCall, isGathered, wingCallsign, type Wingman } from '../src/exercise/wingmen'
@@ -64,7 +65,7 @@ describe('a flight that takes off', () => {
       })
     })
     expect(end.faults).toEqual([])
-    expect(ids(s, end)).toEqual(['contact', 'taxi', 'line-up', 'lead-run-up', 'lead-take-off', ...(points ? ['lead-airborne-point', 'lead-to-exit'] : ['lead-airborne', 'lead-zone-exit'])])
+    expect(ids(s, end)).toEqual(['lead-check-in', 'contact', 'taxi', 'line-up', 'lead-run-up', 'lead-take-off', ...(points ? ['lead-airborne-point', 'lead-to-exit'] : ['lead-airborne', 'lead-zone-exit'])])
     const times = [...lifts.values()]
     expect(times).toHaveLength(wingmen + 1)
     for (const [i, t] of times.slice(1).entries()) expect(t - times[i]!).toBeCloseTo(together ? 0 : 5, 0)
@@ -77,6 +78,7 @@ describe('a flight that takes off', () => {
     const by = runway === '07' ? "par l'est" : "par l'ouest"
     const point = runway === '07' ? 'Nord-Est' : 'Black Sea'
     expect(end.log.map((x) => x.text)).toEqual([
+      "Flight, on s'annonce.", 'Archer 2.', ...(wingmen === 3 ? ['Archer 3.', 'Archer 4.'] : []),
       `Kobuleti, Archer, ${wingmen === 1 ? 'deux' : 'quatre'} A-10 au parking, bonjour.`,
       `Kobuleti, Archer, on roule pour la ${runway}.`,
       `Kobuleti, Archer, point d'attente ${runway}, on s'aligne.`,
@@ -86,7 +88,7 @@ describe('a flight that takes off', () => {
       `Kobuleti, Archer, aligné ${runway}, on décolle.`,
       `${last}, airborne.`,
       `Kobuleti, Archer, airborne, on rappelle ${points ? `au point de sortie ${point}` : `en sortie de zone ${by}`}.`,
-      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, sortie de zone` : `sortie de zone ${by}`}, on quitte la fréquence.`,
+      `Kobuleti, Archer, ${points ? `au point de sortie ${point}, on quitte la zone et la fréquence` : `on quitte la zone ${by}, on quitte la fréquence`}, au revoir.`,
     ])
   })
 
@@ -95,9 +97,11 @@ describe('a flight that takes off', () => {
     const end = flyLive(s, (x) => expect(x.onAir?.flight).toBeUndefined())
     const between = end.log.filter((x) => x.flight)
     expect(between.map((x) => [x.callsign, x.text])).toEqual([
+      [undefined, "Flight, on s'annonce."],
       ['Archer 4', '4, aligné.'], [undefined, 'Run up.'], ['Archer 2', '2, run up, green.'], ['Archer 3', '3.'], ['Archer 4', '4.'], ['Archer 4', '4, airborne.'],
     ])
-    expect(end.log.filter((x) => x.who === 'other' && !x.flight)).toEqual([])
+    // The wingmen are heard by all only to show that they are on the right frequency.
+    expect(end.log.filter((x) => x.who === 'other' && !x.flight).map((x) => x.text)).toEqual(['Archer 2.', 'Archer 3.', 'Archer 4.'])
   })
 
   /** The first moment of the flight when this is true. */
@@ -113,7 +117,7 @@ describe('a flight that takes off', () => {
   it('tells who is missing, when the run-up or the take-off comes too early', () => {
     const s = flight('07')
     const next = (x: LiveSession, step: string) => lineNow(s, x) && ids(s, x).at(-1) === step && !x.onAir
-    const early = say(s, when(s, (x) => next(x, 'line-up') && x.lineIndex === 3 && x.flight.speedKt > 1))
+    const early = say(s, when(s, (x) => next(x, 'line-up') && x.lineIndex === 4 && x.flight.speedKt > 1))
     expect(early.faults).toMatchObject([{ kind: 'early' }])
     expect(s.interpolate(early.faults[0]!.waits!)).toMatch(/Attendez «.4, aligné.»/)
     const third = say(s, when(s, heard('3.')))
@@ -151,7 +155,9 @@ describe('a flight that takes off', () => {
     const s = flight('07')
     const line = raw(s, 'lead-run-up')
     expect(compose(s, line, ['run up']).problems).toBeUndefined()
-    for (const extra of ['Archer', 'green', 'aligné 07', 'on décolle']) expect(compose(s, line, [extra, 'run up']).problems?.whys, extra).toHaveLength(1)
+    for (const extra of ['on s\'annonce', 'green', 'aligné 25', 'on décolle']) expect(compose(s, line, [extra, 'run up']).problems?.whys, extra).toHaveLength(1)
+    // True, and useless.
+    expect(compose(s, line, ['aligné 07', 'run up']).problems).toBeUndefined()
   })
 
   it('has no run-up for an aircraft that is not a jet, and nobody waits for one', () => {
@@ -160,8 +166,8 @@ describe('a flight that takes off', () => {
     const end = flyLive(s)
     expect(ids(s, end)).not.toContain('lead-run-up')
     expect(end.faults).toEqual([])
-    expect(end.log.filter((x) => x.flight).map((x) => x.text)).toEqual(['4, aligné.', '4, airborne.'])
-    expect(everyWingCall(s)).toEqual(['4, aligné.', '4, airborne.'])
+    expect(end.log.filter((x) => x.flight).map((x) => x.text)).toEqual(["Flight, on s'annonce.", '4, aligné.', '4, airborne.'])
+    expect(everyWingCall(s).map((x) => x.text)).toEqual(['Archer 2.', 'Archer 3.', 'Archer 4.', '4, aligné.', '4, airborne.'])
   })
 
   it('explains why « airborne » is too early before that signal, and « piste dégagée » wrong', () => {
@@ -181,7 +187,7 @@ describe('a flight that takes off', () => {
     const s = flight('25')
     const end = flyLive(s, undefined, false)
     expect(end.phase).toBe('finished')
-    expect(end.faults.map((x) => x.kind)).toEqual(Array.from({ length: 7 }, () => 'late'))
+    expect(end.faults.map((x) => x.kind)).toEqual(Array.from({ length: 8 }, () => 'late'))
   })
 
   it('is flown step by step in the same way, and a mistake brings the wingmen back too', () => {
@@ -207,7 +213,7 @@ describe('a flight that takes off', () => {
       }
       expect(tried).toContain('call')
       expect(isGathered(s, x.flight, x.wing)).toBe(true)
-      expect(x.log.filter((l) => l.flight).map((l) => l.text)).toEqual(['4, aligné.', 'Run up.', '2, run up, green.', '3.', '4.', '4, airborne.'])
+      expect(x.log.filter((l) => l.flight).map((l) => l.text)).toEqual(["Flight, on s'annonce.", '4, aligné.', 'Run up.', '2, run up, green.', '3.', '4.', '4, airborne.'])
     }
   })
 })
@@ -219,7 +225,7 @@ describe('the lessons, for a flight that takes off', () => {
       const { route } = flyLive(s)
       for (const [i] of route.entries()) expect(cardNow(s, route, i)?.lesson.id).toBe('depart-a-quatre')
       const titles = route.map((x) => cardOfStep(s, route, x)!).map((x) => x.lesson.pauses[x.card!]!.title)
-      expect(titles).toEqual(['Parler pour la patrouille', 'Rouler ensemble', "Point d'attente", 'Run-up', 'Annoncer le décollage', 'Airborne, pour tous', 'Sortie de zone'])
+      expect(titles).toEqual(["S'annoncer avant d'appeler", 'Parler pour la patrouille', 'Rouler ensemble', "Point d'attente", 'Run-up', 'Annoncer le décollage', 'Airborne, pour tous', 'Sortie de zone'])
     }
   })
 })
@@ -237,8 +243,10 @@ describe('a flight that takes off, and the others', () => {
         known = x.detours.length
         if (!all(x).some((a) => onRunway(s, a))) return
         for (const o of othersAt(s, x.flight.t, x.detours)) {
-          expect(onRunway(s, o.flight)).toBe(false)
-          for (const a of all(x)) if (onRunway(s, a)) expect(apart(a, o.flight)).toBeGreaterThan(1500)
+          // They line up behind an aircraft that has passed, and nobody rolls while it is on the runway.
+          const passed = hasPassed(s, o.flight) && all(x).every((a) => inCircuit(s, a).along < inCircuit(s, o.flight).along)
+          if (!passed || all(x).some((a) => a.speedKt > 40)) expect(onRunway(s, o.flight)).toBe(false)
+          for (const a of all(x)) if (onRunway(s, a)) expect(apart(a, o.flight)).toBeGreaterThan(passed ? 500 : 1500)
         }
       })
       expect(end.faults).toEqual([])
@@ -253,7 +261,7 @@ describe('a flight that takes off, and the others', () => {
 describe('the base leg behind a take-off that is announced', () => {
   it('sees the flight as soon as it has said that it lines up, before it moves', () => {
     // This one turned to its base leg between the message and the line-up, then touched among the four aircraft.
-    const s = flight('07', { others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 0, s: 125 } }] }, 5)
+    const s = flight('07', { others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 0, s: 145 } }] }, 5)
     let [x, ready] = [startLive(s), 0]
     while (x.phase === 'flying') {
       if (all(x).some((a) => onRunway(s, a))) for (const o of othersAt(s, x.flight.t, x.detours)) {
@@ -331,7 +339,7 @@ describe('the choice of a departure', () => {
   it('never makes a list longer than the digits', () => {
     for (const wingmen of [1, 3] as const) for (const points of [false, true]) {
       const s = flight('25', { wingmen, points })
-      for (const step of ['contact', 'taxi', 'line-up', 'lead-run-up', 'lead-take-off', 'lead-airborne', 'lead-zone-exit', 'lead-airborne-point', 'lead-to-exit']) {
+      for (const step of ['lead-check-in', 'contact', 'taxi', 'line-up', 'lead-run-up', 'lead-take-off', 'lead-airborne', 'lead-zone-exit', 'lead-airborne-point', 'lead-to-exit']) {
         const offered = offeredAt(s, raw(s, step), startState(s))
         for (const [most, list] of [[mostLabels(offered), labels(s, offered)], [MOST_CHOICES, sentences(s, offered).map((x) => x.text)]] as const) {
           expect(list.length, `${step}: ${list.join(' | ')}`).toBeLessThanOrEqual(most)
@@ -365,5 +373,26 @@ describe('what a leader says for the flight', () => {
   it('stays « je » for a pilot alone, and for the other aircraft', () => {
     for (const s of flights.filter((x) => !x.wingmen)) expect(words(s, s.texts).filter((x) => /\bon (roule|décolle|rappelle|quitte|remet|reste|s'aligne)\b/i.test(x))).toEqual([])
     expect(JSON.stringify(flight('07').rawTexts)).toContain('je remets les gaz')
+  })
+})
+
+describe('the request to taxi without a way out, at Kutaisi', () => {
+  const flight = (wingmen: 0 | 1 | 3) => loadScenario('tour-de-piste', undefined, { start: 'parking', weatherKnown: true, others: [], wingmen, gate: 'ZINDE' })
+  it.each([0, 1, 3] as const)('%i wingmen: it is right, and the tower gives the point of the flight', (wingmen) => {
+    const s = flight(wingmen)
+    const step = s.texts.steps[wingmen ? 'lead-contact' : 'contact']!
+    const line = step.radio!.find((x): x is PilotLine => x.who === 'pilot' && x.elements.some((e) => 'without' in e && e.without))!
+    const parts = wordsOf(line, 'any').slice(1).map(s.interpolate)
+    const said = compose(s, line, parts)
+    expect([said.problems, said.advice, said.intent], said.text).toEqual([undefined, undefined, 'any'])
+    const x = flyOn(s, steps.startSession(s), undefined, 'any')
+    expect(x.log.map((l) => l.text)).toContain(`Archer, après décollage, sortie par ZINDE, ${s.interpolate('{transit}')} pieds maximum.`)
+    expect(x.log.some((l) => l.text.includes('demande roulage') && l.text.includes('sortie'))).toBe(false)
+    expect(x.log.at(-1)!.text).toMatch(/au revoir/)
+  })
+  it('for a circuit, the pilot still has to say it', () => {
+    const s = flight(0)
+    const flown = flyOn(s, steps.startSession(s), undefined, 'circuit')
+    expect(flown.log.map((x) => x.text).join()).not.toContain('sortie par')
   })
 })

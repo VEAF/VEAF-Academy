@@ -22,7 +22,7 @@ const trace = ({ trail, log, flight }: Pick<LiveSession, 'trail' | 'flight'> & {
 
 /** The others in A-10C like the pilot: then, their type was not drawn. */
 const drawn = (seed: number, wishes: Partial<Wishes>): Scenario =>
-  ({ ...newFlight('auto-information', numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes }), theirs: undefined })
+  ({ ...newFlight('auto-information', numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes }), theirs: undefined, visitors: undefined })
 
 /**
  * The flights as they were before the reporting points and the wingmen, which are off here. These words change with the
@@ -43,9 +43,9 @@ describe('a flight alone, without the options', () => {
 })
 
 const BEFORE: Record<string, { live: string; steps: string }> = {
-  'from the parking, alone': { live: '8800ed55', steps: '1f6f701a' },
-  'from the parking, with somebody who makes mistakes': { live: 'b7f67122', steps: 'f3d7267' },
-  'an arrival, alone': { live: '8e61c003', steps: '9e042e87' },
-  'an arrival, with somebody': { live: '2986df0f', steps: '6cfdf253' },
-  'an arrival, as drawn': { live: '24fc8fa7', steps: 'b981ab7b' },
+  'from the parking, alone': { live: '476aef5', steps: '5e37ba2b' },
+  'from the parking, with somebody who makes mistakes': { live: '7ca860b5', steps: 'b99849eb' },
+  'an arrival, alone': { live: '2e602435', steps: '557d4fc5' },
+  'an arrival, with somebody': { live: '11f0938c', steps: '4742036' },
+  'an arrival, as drawn': { live: 'e8c26a1e', steps: '2383afa' },
 }

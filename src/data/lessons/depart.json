@@ -76,8 +76,9 @@
       "at": "call",
       "mark": "holdingPoint",
       "gist": "Vous vous arrêtez avant la ligne jaune, et vous regardez.",
-      "doing": "Vous vous arrêtez avant la ligne jaune peinte en travers du taxiway : c'est le point d'attente. Vous vérifiez que la piste et la finale sont libres, puis vous vous annoncez.",
-      "why": "Après cette ligne, vous êtes dans la zone de la piste. Personne ne la surveille pour vous.",
+      "doing": "Vous vous arrêtez avant la ligne jaune peinte en travers du taxiway. Si un avion est en base ou en finale, vous attendez qu'il soit passé devant vous, puis vous vous annoncez.",
+      "why": "Après cette ligne, vous êtes dans la zone de la piste, et personne ne la surveille pour vous. Pour décoller, il faut encore que l'avion devant ait quitté la piste.",
+      "note": "Vous pouvez dire que vous attendez : « j'ai visuel sur un appareil en base, je maintiens point d'attente {runway} ». Les autres savent alors que vous les avez vus, et que vous n'entrez pas sur la piste.",
       "drawing": "holdingPoint",
       "landmark": {
         "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « {runways} ». À côté, un panneau noir et jaune donne la lettre du point.",
@@ -136,7 +137,7 @@
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous sortez de la zone, et vous dites par où.",
-      "doing": "Vous gardez votre cap. Vous annoncez la direction de votre sortie, puis vous quittez la fréquence.",
+      "doing": "Vous gardez votre cap. Vous annoncez la direction de votre sortie, vous dites « au revoir », puis vous quittez la fréquence.",
       "why": "Les autres savent par où vous partez. Ils savent aussi que vous ne les écoutez plus.",
       "note": "On sort de la zone par le côté, ou par le haut, à {ceiling} ft MSL. Si vous suivez les points de report, ce message se passe au point de sortie.",
       "ref": {

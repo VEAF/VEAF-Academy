@@ -22,6 +22,13 @@ export interface CardsSeen {
   example?: string
 }
 
+/** All the cards of this flight of a lesson. */
+export function cardsOfLesson(lesson: Lesson, scenario: Scenario, example?: string): CardsSeen {
+  const circuit = circuitCorners(scenario)
+  const cards = cardsOf(lesson, scenario, lessonFilm(lesson, scenario))
+  return { scenario, cards, circuit, marks: cards.map((x) => markedAt(scenario, circuit, x.pause, x.session)), example }
+}
+
 /** The app flies the whole lesson to make its cards: once for each flight of the pilot. */
 const kept = new WeakMap<Scenario, Map<string, CardsSeen>>()
 
@@ -33,10 +40,7 @@ export function cardsBeside(s: Scenario, lesson: Lesson, knows: boolean): CardsS
   const found = mine.get(key)
   if (found) return found
   const seen = lessonSeen(lesson, s, knows)
-  const { scenario } = seen
-  const circuit = circuitCorners(scenario)
-  const cards = cardsOf(lesson, scenario, lessonFilm(lesson, scenario))
-  const made = { scenario, cards, circuit, marks: cards.map((x) => markedAt(scenario, circuit, x.pause, x.session)), example: exampleText(seen) }
+  const made = cardsOfLesson(lesson, seen.scenario, exampleText(seen))
   mine.set(key, made)
   return made
 }

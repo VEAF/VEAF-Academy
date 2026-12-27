@@ -221,7 +221,7 @@ describe('the end of the downwind leg', { timeout: 30_000 }, () => {
     }
     expect(asked).toBe(2)
     expect(x.faults).toEqual([])
-    expect(x.route.map((i) => s.exercise.steps[i]!.id).at(-2)).toBe('roll-out')
+    expect(x.route.map((i) => s.exercise.steps[i]!.id).at(-3)).toBe('roll-out')
   })
 })
 
@@ -244,7 +244,8 @@ describe('the step-by-step mode', { timeout: 30_000 }, () => {
     const steps = new Set<string>()
     let theirs = 0
     let closest = Infinity
-    for (const [call, before] of PLACES) {
+    // The last one: the other aircraft waits for the pilot.
+    for (const [call, before] of [...PLACES, [0, 60] as const]) {
       const s = flight(call, before, { off: 30, kt: 15 })
       let x: Session = startSession(s)
       let touches = 0

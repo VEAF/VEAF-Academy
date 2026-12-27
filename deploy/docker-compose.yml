@@ -14,12 +14,39 @@ services:
       LETSENCRYPT_HOST: ${VIRTUAL_HOST}
       LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
     networks:
+      - default
       - webproxy
     mem_limit: 128m
     security_opt: ['no-new-privileges:true']
+    # nginx starts as root, then its workers change to another user.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: '3' }
+
+  # Optional: the accounts. Started when .env contains COMPOSE_PROFILES=accounts.
+  # Only on the private network of this project: the container above is the only way in.
+  academy-accounts:
+    image: ghcr.io/veaf/veaf-academy-accounts:${TAG:-latest}
+    profiles: [accounts]
+    restart: unless-stopped
+    env_file:
+      - path: accounts.env
+        required: false
+    environment:
+      ACADEMY_PUBLIC_URL: https://${VIRTUAL_HOST}
+    volumes:
+      - accounts:/data
+    mem_limit: 256m
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+volumes:
+  accounts:
 
 networks:
   webproxy:

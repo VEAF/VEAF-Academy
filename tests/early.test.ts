@@ -40,7 +40,7 @@ const isAt = (s: Scenario, x: LiveSession, event: EventName) => reached(s, x.fli
 
 describe('a message a little before its place', () => {
   const entries = [['07', 'Black Sea'], ['07', 'South'], ['25', 'North-East'], ['25', 'East'], ['07', undefined], ['25', undefined]] as const
-  it.each(entries.flatMap(([runway, point]) => ([0, 3] as const).map((wingmen) => [runway, point, wingmen] as const)))('is right 15 seconds before the initial point: runway %s, %s, %d wingmen', (runway, point, wingmen) => {
+  it.each(entries.flatMap(([runway, point]) => ([1, 3] as const).map((wingmen) => [runway, point, wingmen] as const)))('is right 15 seconds before the initial point: runway %s, %s, %d wingmen', (runway, point, wingmen) => {
     const s = flight(runway, { points: point !== undefined, wingmen })
     const plan = { arrival: 'break', 'entry-point': point ?? '', 'to-point': 'break' }
     const waits = (x: LiveSession) => !x.onAir && /initial$/.test(due(s, x) ?? '')
@@ -93,9 +93,9 @@ describe('a message a little before its place', () => {
   })
 
   it('does not change the way of the others: the pilot has one place, whenever they talk', () => {
-    const s = flight('07', { others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 30 } }] })
+    const s = flight('07', { wingmen: 1, others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 30 } }] })
     const plan = { arrival: 'break', break: 'stop' }
-    const early = fly(s, plan, (x) => !x.onAir && due(s, x) === 'initial' && x.openSinceT !== undefined)
+    const early = fly(s, plan, (x) => !x.onAir && due(s, x) === 'lead-initial' && x.openSinceT !== undefined)
     let onTime = early
     while (!isAt(s, onTime, 'initial') || onTime.onAir) onTime = onTime.onAir && onTime.flight.t - onTime.onAir.t >= 4 ? lineOver(s, onTime) : tickLive(s, onTime)
     const ends = [early, onTime].map((x) => fly(s, plan, (y) => due(s, y) === 'last-turn', sayNext(s, x)))
@@ -134,8 +134,8 @@ describe('the name of the airfield', () => {
     const x = fly(s, { 'entry-point': 'South' }, (y) => !y.onAir && due(s, y) === 'to-point' && y.openSinceT !== undefined)
     const line = lineNow(s, x)
     const raw = pilotLine(s, x.lineIndex, wholeRouteOf(s, x))
-    const [right, elsewhere] = [rightMessage(s, line, 'break').text, sentences(s, line).find((y) => y.problems && y.text.includes('entrée Est'))!.text]
-    for (const text of [right, right.replace('Kobuleti, ', '')]) expect(judged(s, raw, x.flight, { text })).toEqual({ text, intent: 'break' })
+    const [right, elsewhere] = [rightMessage(s, line, 'final').text, sentences(s, line).find((y) => y.problems && y.text.includes('entrée Est'))!.text]
+    for (const text of [right, right.replace('Kobuleti, ', '')]) expect(judged(s, raw, x.flight, { text })).toEqual({ text, intent: 'final' })
     for (const text of [elsewhere, elsewhere.replace('Kobuleti, ', '')]) expect(judged(s, raw, x.flight, { text }).problems, text).toBeDefined()
   })
   it('is shown as a choice', () => {

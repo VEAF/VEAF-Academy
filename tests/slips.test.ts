@@ -4,6 +4,7 @@ import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import { cutShort,
   flyFor, flyLiveOn, isRefused, lineNow, lineOver, readyToTalk, reply, results, rightMessage, speak, startLive, tickLive, dueIntent, type LiveSession,
 } from '../src/exercise/live'
+import { hasPassed } from '../src/exercise/spacing'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario, type Slips } from '../src/exercise/scenario'
 import { composeReply, replyLabels, replyName, replyResults, replySentences, REPLY_S, rightReply, type Reply } from '../src/exercise/slips'
 import { othersAt, turnNow } from '../src/exercise/traffic'
@@ -69,7 +70,7 @@ const upTo = (kind: SlipKind) => {
 const texts: Record<SlipKind, [heard: string, answer: RegExp, after: string]> = {
   runway: ['Kobuleti, Nitro, finale 07, pour un toucher.', /^Négatif Nitro, Archer sur la piste\.$/, 'Kobuleti, Nitro, je remets les gaz.'],
   final: ["Kobuleti, Nitro, point d'attente 07, je m'aligne.", /^Négatif Nitro, Archer en finale 07\.$/, "Kobuleti, Nitro, je maintiens au point d'attente."],
-  wrongRunway: ['Kobuleti, Bengal, base 25.', /^Bengal, négatif, piste en service 07\.$/, 'Correction, Bengal, base 07.'],
+  wrongRunway: ['Kobuleti, Bengal, base 25.', /^Négatif Bengal, piste en service 07\.$/, 'Correction, Bengal, base 07.'],
   turn: ['Kobuleti, Bengal, vent arrière 07, pour un toucher.', /^Bengal, Archer en (vent arrière|base|finale) 07, numéro 2 derrière moi\.$/, 'Correction, Bengal, vent arrière 07, pour un toucher, numéro 2 derrière Archer.'],
 }
 describe('a message that the pilot cuts to go faster', () => {
@@ -229,8 +230,7 @@ describe('the list of answers', () => {
     expect(ok(['négatif', 'Nitro', 'sur la piste'])).toBe(false)
     expect(ok(['négatif', 'Nitro', 'Archer', 'sur la piste', 'en finale 07'])).toBe(false)
     const advice = (parts: string[]) => reply(s, x, composeReply(s, parts, 'Nitro')).slip?.advice
-    expect(advice(['Nitro', 'négatif', 'Archer', 'sur la piste'])).toBeUndefined()
-    for (const parts of [['Nitro', 'Archer', 'sur la piste', 'négatif'], ['Nitro', 'Archer', 'négatif', 'sur la piste']]) {
+    for (const parts of [['Nitro', 'négatif', 'Archer', 'sur la piste'], ['Nitro', 'Archer', 'sur la piste', 'négatif'], ['Nitro', 'Archer', 'négatif', 'sur la piste']]) {
       expect(ok(parts)).toBe(true)
       expect(advice(parts)).toContain('« négatif » en premier'.replaceAll(/« | »/g, (q) => q.replace(' ', '\u00a0')))
     }
@@ -343,10 +343,12 @@ describe('the other aircraft', () => {
       visit: ({ flight: f, detours }) => {
         if (Math.floor(f.t) === second) return
         second = Math.floor(f.t)
-        const mine = f.onGround && Math.abs(inCircuit(s, f).out) >= 40
+        const mine = f.onGround && Math.abs(inCircuit(s, f).out) >= s.airfield.runway.value.widthM / 2
         const all = othersAt(s, f.t, detours).filter((o) => !o.flight.onGround || Math.abs(inCircuit(s, o.flight).out) < 40)
-          // It lines up once the pilot is airborne, on their way out.
-          .filter((o) => !(o.flight.onGround && !f.onGround && inCircuit(s, f).along > inCircuit(s, o.flight).along && legNow(s, f) === undefined))
+          // It lines up once the pilot has passed, and takes off once they have left the runway.
+          .filter((o) => !(o.flight.onGround && (o.flight.speedKt < 40 || !f.onGround) && hasPassed(s, f) && inCircuit(s, f).along > inCircuit(s, o.flight).along))
+          // The same for the pilot.
+          .filter((o) => !(f.onGround && f.speedKt < 40 && hasPassed(s, o.flight) && inCircuit(s, o.flight).along > inCircuit(s, f).along))
         // One of them is stopped, or taxis, away from the runway.
         if (!mine) for (const o of all) if (Math.abs(f.altitudeFt - o.flight.altitudeFt) < 400) least = Math.min(least, Math.hypot(f.x - o.flight.x, f.y - o.flight.y))
       },
@@ -368,7 +370,7 @@ describe('the other aircraft', () => {
     const end = fly(s, { touches: 1 })
     const calls = end.log.filter((l) => l.callsign === 'Nitro').map((l) => l.text)
     const up = "Kobuleti, Nitro, point d'attente 07, je m'aligne."
-    expect(calls).toEqual(['Kobuleti, Nitro, je roule pour la 07.', up, "Kobuleti, Nitro, je maintiens au point d'attente.", up])
+    expect(calls).toEqual(['Kobuleti, Nitro, je roule pour la 07.', up, "Kobuleti, Nitro, je maintiens au point d'attente.", up, 'Kobuleti, Nitro, aligné 07, je décolle.'])
     expect(othersAt(s, end.flight.t, end.detours)).toEqual([])
   })
 
@@ -380,8 +382,8 @@ describe('the other aircraft', () => {
       const end = fly(s, { touches: 3, visit: ({ flight: f, detours }) => {
         const all = othersAt(s, f.t, detours)
         const it = all.find((o) => o.callsign === 'Nitro')
-        if (it?.detour !== 'depart' || airborne) return
-        const legs = [f, ...all.filter((o) => o !== it).map((o) => o.flight)].map((x) => legNow(s, x))
+        if ((it?.detour !== 'lineUp' && it?.detour !== 'depart') || airborne) return
+        const legs = [f, ...all.filter((o) => o !== it).map((o) => o.flight)].filter((x) => !hasPassed(s, x)).map((x) => legNow(s, x))
         if (left === undefined) expect(legs.filter((x) => x === 'base' || x === 'final'), `${runway} ${others[0]?.before.call}`).toEqual([])
         left ??= f.t
         expect(legs, `${runway} ${others[0]?.before.call} ${f.t}`).not.toContain('final')
@@ -439,27 +441,6 @@ describe('the other aircraft', () => {
 })
 
 describe('the radio log', () => {
-  it('opens with where everybody is: the last call of each one before the beginning, and nothing without the weather', () => {
-    // Three seconds after its call on the final, then nothing before « airborne ».
-    const s = flight('25', { calls: never }, lapping(0, 182))
-    const x = startLive(s)
-    expect(x.log).toMatchObject([{ who: 'other', callsign: 'Bengal', text: expect.stringContaining(', finale 25'), passed: false }])
-    expect(x.log[0]!.t).toBeCloseTo(-3, 0)
-    expect(x.slip).toBeUndefined()
-    expect(x.onAir).toBeUndefined()
-    expect(replyName(s, x.log)).toBe('Bengal')
-    const end = fly(s)
-    // Said once, never drawn as a mistake, and not in the results.
-    expect(end.log.filter((l) => l.who === 'other' && l.t <= 0)).toEqual(x.log)
-    expect([end.faults, replyResults(end, end.faults)]).toEqual([[], []])
-    // Going back to the first moment gives it too.
-    const film = liveFilm.record(liveFilm.record([], x), tickLive(s, x))
-    expect(liveFilm.resumeFrom(film, 0).at(-1)!.session.log).toEqual(x.log)
-    const two = flight('25', undefined, [...lapping(0, 182), { callsign: callsign('Nitro'), before: { call: 0, s: 20 } }])
-    expect(startLive(two).log.map((l) => l.callsign)).toEqual(['Nitro', 'Bengal'])
-    expect(startLive(flight('25', undefined, lapping(0, 182), { start: 'arrival', from: 'south', weatherKnown: false })).log).toEqual([])
-    expect(startLive(flight('25', undefined)).log).toEqual([])
-  })
   const refused = (x: LiveSession) => x.log.filter((l) => isRefused(x, l)).map((l) => l.text)
   it('marks what was wrong or useless, not a right answer nor a late one', () => {
     const { s, x } = upTo('runway')

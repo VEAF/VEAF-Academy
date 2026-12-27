@@ -1,20 +1,29 @@
 <script setup lang="ts">
 import SoundBoxes from './SoundBoxes.vue'
 import { nextTick, onMounted, ref } from 'vue'
-import { planeNames } from '../exercise/scenario'
+import { useAccount } from '../account/useAccount'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
 import { chartChoices } from '../settings/settings'
 import { useSettings } from '../settings/useSettings'
+import { forgetFlights, kept, saveNow } from '../journal/store'
 import { format, ui } from '../ui'
 
 const emit = defineEmits<{ close: [] }>()
 const settings = useSettings()
+const { account, unsaved } = useAccount()
 const texts = ui.settings
 const heading = ref<HTMLElement>()
 onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
 })
+
+saveNow()
+const hasFlights = ref(kept().length > 0)
+function forget() {
+  forgetFlights()
+  hasFlights.value = false
+}
 
 // --- Keys --------------------------------------------------------------------------------------
 /** The action that waits for its new key. */
@@ -35,6 +44,11 @@ function onKey(event: KeyboardEvent, action: Action) {
   event.preventDefault()
   // The key that opened the choice may still be held.
   if (event.repeat) return
+  // It gives up, as everywhere else, unless the pilot wants it back to close the messages.
+  if (event.key === 'Escape' && action !== 'close') {
+    waiting.value = answer.value = undefined
+    return
+  }
   const key = usableKey(event)
   const owner = key && ownerOf(settings.keys, key, action)
   if (!key) answer.value = { action, text: texts.reserved, bad: true }
@@ -57,18 +71,7 @@ async function resetKeys() {
 <template>
   <section class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8">
     <h2 ref="heading" tabindex="-1" class="mb-1 text-2xl font-bold">{{ texts.title }}</h2>
-    <p class="mb-6 text-sm text-ink-soft">{{ texts.saved }}</p>
-
-    <fieldset class="mb-7">
-      <legend class="mb-1 font-bold">{{ texts.callsign }}</legend>
-      <p class="mb-3 text-sm text-ink-soft">{{ texts.callsignHint }}</p>
-      <label>
-        <span class="mb-1 block text-sm">{{ texts.name }}</span>
-        <select v-model="settings.callsign.name" class="field">
-          <option v-for="x in planeNames" :key="x.short">{{ x.short }}</option>
-        </select>
-      </label>
-    </fieldset>
+    <p class="mb-6 text-sm text-ink-soft">{{ !account ? texts.saved : unsaved ? texts.notInAccount : texts.savedInAccount }}</p>
 
     <section class="mb-7">
       <h3 class="mb-1 font-bold">{{ texts.keys }}</h3>
@@ -107,6 +110,13 @@ async function resetKeys() {
         <option v-for="x in chartChoices" :key="x" :value="x">{{ texts.chartChoices[x] }}</option>
       </select>
     </label>
+
+    <section class="mb-7">
+      <h3 class="mb-1 font-bold">{{ texts.flights.title }}</h3>
+      <p class="mb-2 text-sm text-ink-soft">{{ texts.flights.hint }}</p>
+      <button v-if="hasFlights" type="button" class="link text-sm" @click="forget">{{ texts.flights.forget }}</button>
+      <p v-else role="status" class="text-sm">{{ texts.flights.none }}</p>
+    </section>
 
     <button type="button" class="btn-main w-full sm:w-auto" @click="emit('close')">{{ texts.back }}</button>
   </section>

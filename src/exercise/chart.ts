@@ -1,5 +1,5 @@
 import type { Airfield } from '../data/schema'
-import { fromAxis, onAxis, sinDeg, type Axis, type Point } from '../sim/geo'
+import { fromAxis, NM_TO_M, onAxis, sinDeg, type Axis, type Point } from '../sim/geo'
 
 export interface Named extends Point {
   name: string
@@ -18,7 +18,7 @@ export interface ChartRoute {
 export interface ApproachChart {
   zone: Point[]
   /** `said`: its name on the radio. `runways`: those an aircraft may come to from there. */
-  points: (Named & { said: string; runways: string[] })[]
+  points: (Named & { said: string; likeDirection?: true; runways: string[] })[]
   initials: (Named & { runway: string })[]
   entries: ChartRoute[]
   exits: ChartRoute[]
@@ -33,8 +33,11 @@ function meet(axis: Axis, from: Point, trueDeg: number): Point {
 
 const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
-/** `ends`: the thresholds, by name of runway. Nothing: the data have no chart of this airfield. */
-export function approachChart(field: Airfield, place: (x: { lat: number; lon: number }) => Point, ends: { name: string; axis: Axis }[]): ApproachChart | undefined {
+/**
+ * `ends`: the thresholds, by name of runway. `breaks`: the flight comes for a break. Without an initial point on the chart, it sees
+ * those at `initialNm`, on both sides: they do not tell the runway in use. Nothing: the data have no chart of this airfield.
+ */
+export function approachChart(field: Airfield, place: (x: { lat: number; lon: number }) => Point, ends: { name: string; axis: Axis }[], breaks = false): ApproachChart | undefined {
   const { zone, reportingPoints, visualRoutes } = field
   if (!zone || !reportingPoints) return undefined
   // The points alone, where the data have no way in or out.
@@ -47,8 +50,11 @@ export function approachChart(field: Airfield, place: (x: { lat: number; lon: nu
     if (!found) throw new Error(`${field.id}: no ${name} on the chart`)
     return found
   }
-  const points = reportingPoints.value.map((x) => ({ name: x.name, said: x.radio ?? x.name, ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
-  const marks = initials.value.map((x) => ({ name: x.name, runway: x.runway, ...place(x) }))
+  const points = reportingPoints.value.map((x) => ({ name: x.name, said: x.radio ?? x.name, ...(x.likeDirection && { likeDirection: x.likeDirection }), ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
+  const { initialNm } = field
+  const marks = visualRoutes || !breaks || !initialNm
+    ? initials.value.map((x) => ({ name: x.name, runway: x.runway, ...place(x) }))
+    : ends.map(({ name, axis }) => ({ name: `Initial ${name}`, runway: name, ...fromAxis(axis, -initialNm.value * NM_TO_M, 0) }))
   return {
     zone: zone.value.corners.map(place),
     points,

@@ -97,7 +97,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <button v-if="level === 'choose'" type="button" class="btn-second px-3 lg:hidden" @click="emit('close')">{{ ui.close }}</button>
     </div>
 
-    <div v-if="level === 'choose'" ref="list" class="grid gap-2" :class="many ? 'lg:gap-0.5' : 'lg:gap-1'">
+    <div v-if="level === 'choose'" ref="list" data-tutorial="sentences" class="grid gap-2" :class="many ? 'lg:gap-0.5' : 'lg:gap-1'">
       <!-- Tighter on a computer: every sentence is in sight, without scrolling. -->
       <button v-for="(p, i) in phrases" :key="p.text" type="button" class="choice flex gap-3 lg:px-3 lg:text-sm lg:leading-tight" :class="many ? 'lg:py-0.5' : 'lg:py-1'" @click="emit('ready', p)">
         <kbd class="digit">{{ i + 1 }}</kbd><span>{{ p.text }}</span>
@@ -105,27 +105,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     </div>
 
     <template v-else>
-      <ol :aria-label="ui.talk.empty" aria-live="polite" class="mb-3 flex min-h-14 flex-wrap lg:mb-2 lg:min-h-12 items-center gap-1.5 rounded-md border-2 border-dashed border-line bg-desk p-2">
-        <li v-if="!chosen.length" class="px-1 text-ink-soft">{{ ui.talk.empty }}</li>
-        <li v-for="label in chosen" :key="label">
-          <button type="button" class="tag lg:min-h-9 lg:py-1 lg:text-sm border-magenta bg-magenta-pale" :aria-label="format(ui.talk.remove, { label })" @click="remove(label)">
-            {{ label }}<span aria-hidden="true" class="ml-1.5 text-magenta">×</span>
+      <div data-tutorial="labels">
+        <ol :aria-label="ui.talk.empty" aria-live="polite" class="mb-3 flex min-h-14 flex-wrap lg:mb-2 lg:min-h-12 items-center gap-1.5 rounded-md border-2 border-dashed border-line bg-desk p-2">
+          <li v-if="!chosen.length" class="px-1 text-ink-soft">{{ ui.talk.empty }}</li>
+          <li v-for="label in chosen" :key="label">
+            <button type="button" class="tag lg:min-h-9 lg:py-1 lg:text-sm border-magenta bg-magenta-pale" :aria-label="format(ui.talk.remove, { label })" @click="remove(label)">
+              {{ label }}<span aria-hidden="true" class="ml-1.5 text-magenta">×</span>
+            </button>
+          </li>
+        </ol>
+        <div class="mb-3 flex flex-wrap gap-1.5 lg:mb-1">
+          <button
+            v-for="(label, i) in pool" :key="label" type="button" class="tag lg:min-h-9 lg:py-1 lg:text-sm border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
+            :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
+          >
+            <kbd class="digit mr-2">{{ keyName(placeKeys(keys)[i] ?? '') }}</kbd>{{ label }}
           </button>
-        </li>
-      </ol>
-      <div class="mb-3 flex flex-wrap gap-1.5 lg:mb-1">
-        <button
-          v-for="(label, i) in pool" :key="label" type="button" class="tag lg:min-h-9 lg:py-1 lg:text-sm border-ink bg-paper hover:bg-desk disabled:border-line disabled:opacity-40"
-          :class="chosen.includes(label) && 'max-lg:hidden'" :disabled="chosen.includes(label)" @click="add(label)"
-        >
-          <kbd class="digit mr-2">{{ keyName(placeKeys(keys)[i] ?? '') }}</kbd>{{ label }}
-        </button>
+        </div>
       </div>
       <!-- All together, right below the labels, and always in sight. On a phone, only « Envoyer » and its neighbour stay, above the bar of the panel. -->
       <div class="buttons max-lg:contents lg:sticky lg:-bottom-2 lg:flex lg:flex-wrap lg:gap-1.5 lg:bg-paper lg:pt-1 lg:pb-2">
         <div class="flex gap-2 bg-paper max-lg:sticky max-lg:bottom-9 max-lg:py-2 lg:contents">
           <!-- It keeps the focus while somebody talks. -->
-          <button type="button" class="btn-talk flex-1" :aria-disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
+          <button type="button" data-tutorial="send-composed" class="btn-talk flex-1" :aria-disabled="busy || !chosen.length" @click="send">{{ ui.talk.send }}</button>
           <button type="button" class="btn-second disabled:opacity-50" :disabled="!chosen.length" @click="emit('ready', composed())">{{ ui.talk.keep }}</button>
         </div>
         <div class="flex gap-2 lg:contents">

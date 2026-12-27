@@ -1,7 +1,8 @@
-import type { Aircraft, Airfield, AirfieldMap, Callsigns, Exercise, ExerciseTexts, Lesson, Sources } from './schema'
+import type { Aircraft, Airfield, AirfieldMap, Callsigns, Exercise, ExerciseTexts, Lesson, Sources, Tutorial } from './schema'
 import { withBases } from './base'
 import callsignsFile from './callsigns.json'
 import sourcesFile from './sources.json'
+import tutorialFile from './tutorial.json'
 
 // A new file in one of these folders is picked up without touching the code.
 const load = <T>(files: Record<string, unknown>) =>
@@ -17,3 +18,4 @@ export const exerciseTexts = withBases<ExerciseTexts>(load(import.meta.glob('./t
 export const lessons = load<Lesson>(import.meta.glob('./lessons/*.json', { eager: true, import: 'default' }))
 export const callsigns = callsignsFile as Callsigns
 export const sources = sourcesFile as Sources
+export const tutorial = tutorialFile as Tutorial

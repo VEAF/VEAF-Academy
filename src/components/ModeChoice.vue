@@ -12,14 +12,14 @@ const level = defineModel<Choice['level']>('level', { required: true })
 </script>
 
 <template>
-  <fieldset class="mb-5">
+  <fieldset data-tutorial="mode" class="mb-5">
     <legend class="mb-2 font-bold">{{ ui.modes.legend }}</legend>
     <label v-for="m in (['lesson', 'steps', 'live'] as const)" :key="m" class="option">
       <input v-model="mode" type="radio" name="mode" :value="m" class="mt-1.5 size-4 shrink-0 accent-ink" />
       <span><strong>{{ ui.modes[m] }}</strong><span class="block text-sm text-ink-soft">{{ ui.modes[`${m}Hint`] }}</span></span>
     </label>
   </fieldset>
-  <template v-if="mode === 'live'">
+  <div v-if="mode === 'live'" data-tutorial="goals">
     <fieldset class="mb-5">
       <legend class="mb-2 font-bold">{{ ui.goals.legend }}</legend>
       <label v-for="g in (['practice', 'exam'] as const)" :key="g" class="option">
@@ -34,5 +34,5 @@ const level = defineModel<Choice['level']>('level', { required: true })
         <span>{{ ui.levels[l] }}</span>
       </label>
     </fieldset>
-  </template>
+  </div>
 </template>

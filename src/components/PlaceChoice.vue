@@ -12,7 +12,7 @@ defineProps<{ summaries: Record<Field, string | undefined>; /** The pilot leads 
 </script>
 
 <template>
-  <div>
+  <div data-tutorial="place">
     <fieldset class="mb-5">
       <legend class="mb-2 font-bold">{{ ui.flight.start }}</legend>
       <label v-for="x in (['parking', 'arrival'] as const)" :key="x" class="option">

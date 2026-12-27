@@ -77,7 +77,7 @@ const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boo
     <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
     <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="[!(lesson || leaves) && 'max-lg:portrait:sticky max-lg:portrait:top-0', $slots.instead && 'max-lg:order-last']">
       <slot name="instead">
-        <div class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
+        <div data-tutorial="chart" class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
             :scenario="scenario" :flight="flight" :orders="orders" :trail="trail" :circuit="circuit"
             :show-circuit="showCircuit" :hides-runway="hidesRunway" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :windsock-marked="windsockMarked" :exam="exam" :owed="owed"
@@ -88,7 +88,7 @@ const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boo
           {{ scenario.interpolate(scenario.airfield.visualRoutes ? ui.vac.from : ui.vac.pointsFrom) }}
           <template v-if="scenario.chart.initials.length && !scenario.airfield.visualRoutes">{{ ui.vac.initials }}</template>
         </p>
-        <FlightInstruments :scenario="scenario" :flight="onDials" :orders="orders" :targets="lesson" />
+        <FlightInstruments data-tutorial="dials" :scenario="scenario" :flight="onDials" :orders="orders" :targets="lesson" />
       </slot>
       <slot></slot>
     </div>

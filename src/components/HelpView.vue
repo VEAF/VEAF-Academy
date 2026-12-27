@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { lessons, tutorial } from '../data'
+import { actions, keyName } from '../settings/keys'
+import { useSettings } from '../settings/useSettings'
+import { format, ui } from '../ui'
+
+/** How to use the app, to read. The names of the buttons and the keys come from where they are used. */
+const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: [] }>()
+const { keys } = useSettings()
+const texts = ui.help
+const names = { lesson: lessons[tutorial.lesson]!.title, yours: ui.lesson.yours, voices: ui.voices, listen: ui.listen, feedback: ui.feedback.title }
+const modes = [
+  ...(['lesson', 'steps', 'live'] as const).map((x) => ({ name: ui.modes[x], text: ui.modes[`${x}Hint`] })),
+  { name: format(texts.examOf, { exam: ui.goals.exam }), text: ui.goals.examHint },
+]
+const heading = ref<HTMLElement>()
+onMounted(() => {
+  window.scrollTo(0, 0)
+  heading.value?.focus({ preventScroll: true })
+})
+</script>
+
+<template>
+  <section class="mx-auto mt-3 max-w-2xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8">
+    <h2 ref="heading" tabindex="-1" class="mb-5 text-2xl font-bold">{{ texts.title }}</h2>
+
+    <section class="mb-7">
+      <h3 class="mb-2 font-bold">{{ texts.begin }}</h3>
+      <ol class="mb-4 list-decimal space-y-1 pl-6">
+        <li v-for="x in texts.beginSteps" :key="x">{{ format(x, names) }}</li>
+      </ol>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-main max-sm:w-full" @click="emit('tutorial')">{{ ui.tutorial.follow }}</button>
+        <button type="button" class="btn-second max-sm:w-full" @click="emit('lessons')">{{ texts.lessons }}</button>
+      </div>
+    </section>
+
+    <section class="mb-7">
+      <h3 class="mb-2 font-bold">{{ texts.modes }}</h3>
+      <dl class="space-y-2">
+        <div v-for="x in modes" :key="x.name"><dt class="font-bold">{{ x.name }}</dt><dd>{{ x.text }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="mb-7">
+      <h3 class="mb-1 font-bold">{{ texts.keys }}</h3>
+      <p class="mb-3 text-sm text-ink-soft">{{ texts.keysHint }}</p>
+      <dl class="border-t border-line">
+        <div v-for="x in actions" :key="x" class="flex items-center gap-3 border-b border-line py-1.5">
+          <dt class="flex-1">{{ ui.settings.actions[x] }}</dt>
+          <dd><kbd class="rounded border border-ink px-2 py-0.5 font-mono text-sm">{{ keyName(keys[x]) }}</kbd></dd>
+        </div>
+        <div class="flex items-center gap-3 border-b border-line py-1.5">
+          <dt class="flex-1">{{ texts.digits }}</dt>
+          <dd><kbd class="rounded border border-ink px-2 py-0.5 font-mono text-sm">{{ texts.digitsKeys }}</kbd></dd>
+        </div>
+      </dl>
+      <button type="button" class="link mt-1 text-sm" @click="emit('settings')">{{ texts.changeKeys }}</button>
+    </section>
+
+    <section class="mb-7">
+      <h3 class="mb-3 font-bold">{{ texts.questions }}</h3>
+      <section v-for="x in texts.list" :key="x.ask" class="mb-4">
+        <h4 class="mb-1 font-bold">{{ x.ask }}</h4>
+        <p v-for="line in x.answer" :key="line" class="mb-1">{{ format(line, names) }}</p>
+      </section>
+    </section>
+
+    <button type="button" class="btn-second w-full sm:w-auto" @click="emit('close')">{{ texts.back }}</button>
+  </section>
+</template>

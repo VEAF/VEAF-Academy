@@ -967,6 +967,83 @@ export const lessonSchema = z.strictObject({
     .min(1),
 })
 
+/** What a bubble of the tutorial may point at: the `data-tutorial` attributes of the interface. */
+export const tutorialTargets = [
+  'aircraft', 'mode', 'goals', 'place', 'start', 'chart', 'dials', 'weather', 'talk', 'sentences', 'send', 'log', 'labels', 'send-composed',
+  'speeds', 'keep', 'pause', 'bar', 'present', 'fault', 'card', 'after-fault', 'score',
+] as const
+
+/** What the tutorial sees of the app. `until` waits for some of it: every value given there has to be the one on screen. */
+export const tutorialSeenSchema = z.strictObject({
+  screen: z.enum(['home', 'flight']),
+  mode: z.enum(['lesson', 'steps', 'live']),
+  /** The step of the exercise that the aircraft has reached. */
+  step: text,
+  /** The step whose message may be said now. */
+  due: text,
+  /** The pilot has passed the message of this step. */
+  said: text,
+  /** The choice of the words is open. */
+  composing: z.boolean(),
+  /** A sentence waits to be sent, right or wrong. */
+  prepared: z.boolean(),
+  /** The sentence that waits to be sent is right. */
+  ready: z.boolean(),
+  /** The labels in place make a right sentence. */
+  placed: z.boolean(),
+  kept: z.boolean(),
+  paused: z.boolean(),
+  /** At a past moment, on the time bar. */
+  looking: z.boolean(),
+  /** A mistake is being explained. */
+  explained: z.boolean(),
+  /** A card has been opened, then closed. */
+  cardRead: z.boolean(),
+})
+
+/** How to use the app, on a flight that is always the same one. */
+export const tutorialSchema = z.strictObject({
+  /** The flight is the one of this lesson, and the pilot goes to it at the end. */
+  lesson: text,
+  parts: z.record(text, text),
+  steps: z
+    .array(
+      z.strictObject({
+        id: text,
+        part: text,
+        title: text,
+        text: z.array(text).min(1),
+        /** How to do the same with the keyboard: only shown on a computer. */
+        keysHint: text.optional(),
+        /** Absent: a bubble in the middle of the screen. */
+        target: z.enum(tutorialTargets).optional(),
+        /** Of the target, only the button with the right sentence can be used. */
+        only: z.literal('right').optional(),
+        /** The target is only shown: it would change the flight. */
+        locked: z.literal(true).optional(),
+        /** What else can be used meanwhile. */
+        also: z.array(z.enum(tutorialTargets)).optional(),
+        /** The keys of the pilot that work now, besides those of any button. */
+        keys: z.array(z.enum(['talk', 'send', 'fast5', 'fast10', 'fast20', 'keep10', 'pause', 'undo'])).optional(),
+        /** The keys of the sentences and labels work too. */
+        places: z.literal(true).optional(),
+        level: z.enum(['choose', 'compose']).optional(),
+        /** The flight goes on. Otherwise it waits for the pilot, once nobody talks any more. */
+        runs: z.literal(true).optional(),
+        /** The app flies up to this step of the exercise first, or to the report. */
+        skipTo: text.optional(),
+        /** Absent: the pilot goes on with a button. */
+        until: tutorialSeenSchema.partial().optional(),
+        last: z.literal(true).optional(),
+      }),
+    )
+    .min(1),
+})
+
+export type Tutorial = z.infer<typeof tutorialSchema>
+export type TutorialStep = Tutorial['steps'][number]
+export type TutorialSeen = z.infer<typeof tutorialSeenSchema>
+export type TutorialTarget = (typeof tutorialTargets)[number]
 export type Lesson = z.infer<typeof lessonSchema>
 export type LessonPause = Lesson['pauses'][number]
 export type Ref = z.infer<typeof refSchema>

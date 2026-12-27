@@ -1,0 +1,281 @@
+{
+  "lesson": "tour-de-piste-a10",
+  "parts": {
+    "choices": "Choisir son vol",
+    "screen": "Lire la carte et les instruments",
+    "choose": "Choisir une phrase",
+    "compose": "Composer un message",
+    "time": "Régler le temps",
+    "mistake": "Comprendre une erreur, lire le bilan"
+  },
+  "steps": [
+    {
+      "id": "welcome",
+      "part": "choices",
+      "title": "Apprenez à vous servir de l'app",
+      "text": ["Vous allez faire une partie d'un tour de piste.", "Prenez votre temps : le vol vous attend pendant que vous lisez."]
+    },
+    {
+      "id": "aircraft",
+      "part": "choices",
+      "target": "aircraft",
+      "title": "Votre avion et votre indicatif",
+      "text": ["Choisissez votre avion. Choisissez aussi votre indicatif : c'est votre nom à la radio.", "Ces choix servent seulement au tutoriel."]
+    },
+    {
+      "id": "mode",
+      "part": "choices",
+      "target": "mode",
+      "title": "La façon de voler",
+      "text": ["En leçon, vous regardez. En pas à pas, tout vous attend. En temps réel, l'avion vole seul et vous parlez à la radio.", "Ici, choisissez « Temps réel »."],
+      "until": { "mode": "live" }
+    },
+    {
+      "id": "goals",
+      "part": "choices",
+      "target": "goals",
+      "locked": true,
+      "title": "Exercice ou examen blanc",
+      "text": ["En exercice, l'app explique chaque erreur tout de suite. En examen blanc, elle attend la fin.", "Au niveau 1, vous choisissez une phrase. Au niveau 2, vous la composez. Vous allez essayer les deux."]
+    },
+    {
+      "id": "place",
+      "part": "choices",
+      "target": "place",
+      "locked": true,
+      "title": "Votre exercice",
+      "text": ["La position initiale et le terrain donnent l'exercice.", "Ici, vous partez du parking de Kobuleti, sans contrôleur."]
+    },
+    {
+      "id": "start",
+      "part": "choices",
+      "target": "start",
+      "title": "C'est parti",
+      "text": ["Appuyez sur « Commencer »."],
+      "until": { "screen": "flight" }
+    },
+    {
+      "id": "chart",
+      "part": "screen",
+      "target": "chart",
+      "title": "La carte",
+      "text": ["Voici le terrain vu de dessus, avec le circuit et votre avion.", "Les boutons « + » et « − » règlent le zoom."]
+    },
+    {
+      "id": "dials",
+      "part": "screen",
+      "target": "dials",
+      "title": "Les instruments",
+      "text": ["Lisez ici la vitesse, l'altitude et le cap. À droite, vous voyez le train et les volets.", "Vous ne pilotez pas : l'avion vole seul."]
+    },
+    {
+      "id": "weather",
+      "part": "screen",
+      "target": "weather",
+      "title": "La météo",
+      "text": ["Elle donne la piste en service, le vent et le QNH.", "Vous dites la piste dans vos messages."]
+    },
+    {
+      "id": "talk",
+      "part": "choose",
+      "target": "talk",
+      "title": "Parler à la radio",
+      "text": ["Ce bouton ouvre le choix du message. Hors du tutoriel, l'app ne dit pas quand parler : c'est à vous de le savoir.", "Appuyez dessus."],
+      "keys": ["talk"],
+      "until": { "composing": true }
+    },
+    {
+      "id": "sentence",
+      "part": "choose",
+      "target": "sentences",
+      "only": "right",
+      "title": "Choisir la phrase",
+      "text": ["Plusieurs de ces phrases sont fausses. Pour cette fois, voici la bonne :", "« {right} »", "Choisissez-la dans la liste."],
+      "keysHint": "Au clavier : le chiffre devant la phrase.",
+      "until": { "ready": true }
+    },
+    {
+      "id": "send",
+      "part": "choose",
+      "target": "send",
+      "title": "Envoyer la phrase",
+      "text": ["Personne ne vous a encore entendu. La phrase part au moment où vous l'envoyez.", "Appuyez sur « Envoyer »."],
+      "keys": ["send"],
+      "until": { "said": "contact" }
+    },
+    {
+      "id": "log",
+      "part": "choose",
+      "target": "log",
+      "title": "Le journal radio",
+      "text": ["Votre message est passé. Le journal garde tout ce qui se dit.", "« Écouter » rejoue un message."]
+    },
+    {
+      "id": "talk-again",
+      "part": "compose",
+      "target": "talk",
+      "level": "compose",
+      "title": "Le niveau 2",
+      "text": ["Passez maintenant un message au niveau 2.", "Ouvrez encore la radio."],
+      "keys": ["talk"],
+      "until": { "composing": true }
+    },
+    {
+      "id": "labels",
+      "part": "compose",
+      "target": "labels",
+      "level": "compose",
+      "title": "Composer avec des étiquettes",
+      "text": ["Posez ces étiquettes, dans cet ordre :", "{labels}", "Une étiquette de trop ? Appuyez dessus dans votre phrase pour la retirer."],
+      "keys": ["undo"],
+      "places": true,
+      "keysHint": "Au clavier : le chiffre de l'étiquette pour la poser, {undo} pour retirer la dernière.",
+      "until": { "placed": true }
+    },
+    {
+      "id": "send-again",
+      "part": "compose",
+      "target": "send-composed",
+      "level": "compose",
+      "title": "La phrase est complète",
+      "text": ["Envoyez-la."],
+      "keys": ["send"],
+      "until": { "said": "taxi" }
+    },
+    {
+      "id": "fast",
+      "part": "time",
+      "target": "speeds",
+      "runs": true,
+      "title": "Aller plus vite",
+      "text": ["L'avion roule vers la piste, et c'est long.", "Maintenez ×5, ×10 ou ×20 jusqu'au point d'attente."],
+      "keys": ["fast5", "fast10", "fast20", "keep10"],
+      "keysHint": "Au clavier : maintenez {fast5}, {fast10} ou {fast20}.",
+      "until": { "due": "line-up" }
+    },
+    {
+      "id": "keep",
+      "part": "time",
+      "target": "keep",
+      "skipTo": "crosswind",
+      "title": "×10 sans rien maintenir",
+      "text": ["Le tutoriel a passé le décollage : l'app a parlé à votre place.", "Appuyez sur ce bouton. Le temps reste à ×10 jusqu'à ce que vous appuyiez encore."],
+      "keys": ["keep10"],
+      "until": { "kept": true }
+    },
+    {
+      "id": "kept",
+      "part": "time",
+      "target": "chart",
+      "runs": true,
+      "title": "Regardez l'avion",
+      "text": ["Il avance dix fois plus vite."],
+      "until": { "step": "downwind" }
+    },
+    {
+      "id": "pause",
+      "part": "time",
+      "target": "pause",
+      "title": "La pause",
+      "text": ["Elle arrête tout. Elle arrête aussi le ×10.", "Appuyez sur « Pause »."],
+      "keys": ["pause"],
+      "until": { "paused": true }
+    },
+    {
+      "id": "resume",
+      "part": "time",
+      "target": "pause",
+      "title": "Pendant la pause",
+      "text": ["Vous pouvez lire la carte et les fiches de la leçon, ou préparer votre phrase.", "Appuyez sur « Reprendre »."],
+      "keys": ["pause"],
+      "until": { "paused": false }
+    },
+    {
+      "id": "bar",
+      "part": "time",
+      "target": "bar",
+      "title": "La barre de temps",
+      "text": ["Elle montre le vol déjà fait. Les marques sont les messages.", "Appuyez sur la barre, vers son milieu, pour revoir un moment."],
+      "keysHint": "Au clavier : la flèche gauche, une fois sur la barre.",
+      "until": { "looking": true }
+    },
+    {
+      "id": "present",
+      "part": "time",
+      "target": "present",
+      "also": ["bar"],
+      "title": "Un moment passé",
+      "text": ["L'exercice vous attend. « Reprendre d'ici » refait le vol à partir de ce moment.", "Appuyez sur « Revenir au présent »."],
+      "until": { "looking": false }
+    },
+    {
+      "id": "early",
+      "part": "mistake",
+      "target": "talk",
+      "level": "choose",
+      "title": "Faites une erreur exprès",
+      "text": ["L'avion vire encore : il est trop tôt pour annoncer la vent arrière. Appelez quand même.", "Ouvrez la radio."],
+      "keys": ["talk"],
+      "until": { "composing": true }
+    },
+    {
+      "id": "any",
+      "part": "mistake",
+      "target": "sentences",
+      "level": "choose",
+      "title": "Une phrase au choix",
+      "text": ["Prenez celle que vous voulez."],
+      "places": true,
+      "keysHint": "Au clavier : le chiffre devant la phrase.",
+      "until": { "prepared": true }
+    },
+    {
+      "id": "send-early",
+      "part": "mistake",
+      "target": "send",
+      "level": "choose",
+      "title": "Trop tôt",
+      "text": ["Envoyez-la tout de suite."],
+      "keys": ["send"],
+      "until": { "explained": true }
+    },
+    {
+      "id": "fault",
+      "part": "mistake",
+      "target": "fault",
+      "title": "L'explication",
+      "text": ["L'app dit ce qui ne va pas, puis donne la bonne phrase.", "Le vol continue pendant que vous lisez, sauf si vous mettez la pause. Ici, il vous attend."]
+    },
+    {
+      "id": "card",
+      "part": "mistake",
+      "target": "card",
+      "title": "La fiche de la leçon",
+      "text": ["Une fiche explique ce moment du vol, et le vol vous attend.", "Appuyez sur « Revoir la fiche ». Lisez-la, puis fermez-la."],
+      "until": { "cardRead": true }
+    },
+    {
+      "id": "go-on",
+      "part": "mistake",
+      "target": "after-fault",
+      "title": "Et ensuite ?",
+      "text": ["« Recommencer ce message » revient juste avant l'erreur. « Continuer le vol » laisse l'erreur dans le bilan.", "Choisissez l'un des deux."],
+      "until": { "explained": false }
+    },
+    {
+      "id": "report",
+      "part": "mistake",
+      "target": "score",
+      "skipTo": "end",
+      "title": "Le bilan",
+      "text": ["Le tutoriel a passé la fin du vol. « Sauté » veut dire que l'app a parlé à votre place.", "Le bilan montre chaque message. Vos erreurs y sont expliquées, avec un bouton pour recommencer."]
+    },
+    {
+      "id": "end",
+      "part": "mistake",
+      "last": true,
+      "title": "Vous savez vous servir de l'app",
+      "text": ["Apprenez maintenant les procédures et la radio, avec la première leçon : « {lesson} ».", "Le tutoriel et l'aide restent à l'accueil."]
+    }
+  ]
+}

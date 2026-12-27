@@ -29,7 +29,7 @@ const waited = ({ line }: Result) => props.session.log.filter((x) => x.waitsFor 
 </script>
 
 <template>
-  <p class="mb-3 text-lg font-bold">{{ format(ui.report.score, { n: right, total }) }}</p>
+  <p data-tutorial="score" class="mb-3 text-lg font-bold">{{ format(ui.report.score, { n: right, total }) }}</p>
   <ol class="mb-5 grid gap-4">
     <li v-for="r in all" :key="`${r.id.step} ${r.id.lap} ${r.id.nth}`">
       <p class="flex items-baseline justify-between gap-3 border-b border-line pb-1">

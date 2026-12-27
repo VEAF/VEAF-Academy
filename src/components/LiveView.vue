@@ -11,6 +11,7 @@ import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { judgeWait, waitOffer } from '../exercise/waiting'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
+import { seenInFlight, skipTo, type Seen } from '../exercise/tutorial'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
@@ -41,8 +42,8 @@ import RadioLog from './RadioLog.vue'
 import { liveTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
-/** `asking`: the app asks the pilot something, over this flight. */
-const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose'; asking?: boolean }>()
+/** `asking`: the app asks the pilot something, over this flight. `tutorial`: it shows how to use the app, so this flight is not one of the pilot's. */
+const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose'; asking?: boolean; tutorial?: boolean }>()
 const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
@@ -70,6 +71,25 @@ defineExpose({
     const over = view.value.phase !== 'flying'
     return momentOf(s, view.value, over ? ui.feedback.screens.report : liveTitle(s, view.value), over)
   },
+  /** For the tutorial: what the pilot has done, and who is talking. */
+  seen(): Seen {
+    const { message, chosen, toOther } = draft.value ?? {}
+    const placed = composing.value && !toOther && chosen?.length ? offer.value?.compose(chosen) : undefined
+    return {
+      ...seenInFlight(s, session.value),
+      composing: composing.value, prepared: message !== undefined, ready: message !== undefined && !message.problems, placed: placed !== undefined && !placed.problems,
+      kept: kept.value, paused: paused.value, looking: shown.value !== undefined, explained: explained.value !== undefined, cardRead: cardRead.value,
+    }
+  },
+  session: () => session.value,
+  isTalking: () => session.value.onAir !== undefined,
+  isBroken: () => broken.value,
+  /** For the tutorial: the app flies up to this step in place of the pilot. */
+  skipTo: guard((step: string) => {
+    const { film: whole, index } = skipTo(s, film.value, step)
+    toNormal()
+    jumpTo(whole, index)
+  }),
 })
 
 // --- The film: practice only -------------------------------------------------------------------
@@ -103,6 +123,7 @@ function toNormal() {
 const paused = ref(false)
 /** Practice only: a card of the lesson is open over the exercise. It stops everything like a pause, and is not one. */
 const reading = ref(false)
+const cardRead = ref(false)
 const still = computed(() => paused.value || reading.value || (props.asking && !props.exam))
 /** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
 const speeding = computed(() => asked.value !== undefined && !session.value.slip)
@@ -485,6 +506,7 @@ function readCard(place: LessonPlace) {
 function closeCard() {
   player.stop()
   reading.value = false
+  cardRead.value = true
 }
 // A sentence of a card does not go on over the flight. At once: the one of the flight starts again right after, see above.
 watch(still, (now) => now || player.stop(), { flush: 'sync' })
@@ -509,7 +531,8 @@ function see(place: LessonPlace) {
 }
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
-useJournal(s, session, { mode: 'live', exam: props.exam, settings: { level: props.level, seed: seed.value } }, {
+// The journal keeps the last flights of the pilot: the one of the tutorial would take the place of one of them.
+if (!props.tutorial) useJournal(s, session, { mode: 'live', exam: props.exam, settings: { level: props.level, seed: seed.value } }, {
   speed: () => (asked.value ? { rate: asked.value, kept: fast.value === undefined } : undefined),
   pause: () => paused.value, compose: () => composing.value, card: () => reading.value, looks: () => (shown.value === undefined ? undefined : view.value.flight.t),
 })
@@ -558,8 +581,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
   <!-- From 1280 px, wide enough for the longest call of a flight on two lines: the nine sentences are in sight. -->
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
-      <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
+    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined || tutorial">
+      <FlownBar v-if="!exam" data-tutorial="bar" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
     <!-- With the cards, the whole panel scrolls between its two bars: a pile needs its room. -->
@@ -567,7 +590,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <div v-if="!exam && !over" class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5 lg:sticky lg:top-0 lg:z-10" :class="[paused && 'bg-magenta-pale', composing && 'lg:py-1']">
         <!-- Always there: a reader only tells what changes in it. -->
         <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> {{ pile ? ui.pause.hintCards : ui.pause.hint }}</template></p>
-        <button type="button" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold disabled:opacity-40" :class="[paused && 'bg-ink text-white', composing && 'lg:min-h-8']" :disabled="!canPause" @click="togglePause">
+        <button type="button" data-tutorial="pause" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold disabled:opacity-40" :class="[paused && 'bg-ink text-white', composing && 'lg:min-h-8']" :disabled="!canPause" @click="togglePause">
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
@@ -587,7 +610,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             </div>
             <div class="flex gap-2">
               <button
-                ref="sendButton" type="button" class="btn-talk flex-1 px-3 leading-tight max-lg:hidden" :aria-disabled="held" aria-describedby="busy"
+                ref="sendButton" type="button" data-tutorial="send" class="btn-talk flex-1 px-3 leading-tight max-lg:hidden" :aria-disabled="held" aria-describedby="busy"
                 @keydown.enter="$event.repeat && $event.preventDefault()" @click="send()"
               >
                 {{ ui.talk.send }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.sendKey, keys) }})</span>
@@ -606,7 +629,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
               <template v-else-if="!praised">{{ exam ? ui.examFlying : ui.liveFlying }}</template>
             </p>
             <div class="flex gap-2">
-              <button ref="openButton" type="button" class="btn-talk flex-1 px-3 leading-tight" @keydown.enter="$event.repeat && $event.preventDefault()" @click="openTalk">
+              <button ref="openButton" type="button" data-tutorial="talk" class="btn-talk flex-1 px-3 leading-tight" @keydown.enter="$event.repeat && $event.preventDefault()" @click="openTalk">
                 {{ ui.talk.button }} <span class="block text-sm font-normal opacity-80">({{ withKeys(ui.talk.key, keys) }})</span>
               </button>
               <button v-if="s.texts.replies" type="button" class="btn-reply flex-1 px-1 text-sm lg:max-xl:text-xs leading-tight" :disabled="!canAnswer" @click="openReply">
@@ -621,7 +644,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <p role="status" class="mb-3 text-ink-soft">{{ ui.past }}</p>
           <div class="mb-3 grid gap-2">
             <button type="button" class="btn-main" @click="jumpTo(film, shown)">{{ ui.resumeHere }}</button>
-            <button type="button" class="btn-second" @click="backToPresent">{{ ui.backToPresent }}</button>
+            <button type="button" data-tutorial="present" class="btn-second" @click="backToPresent">{{ ui.backToPresent }}</button>
           </div>
           <p class="text-sm text-ink-soft">{{ ui.resumeHint }}</p>
         </template>
@@ -663,11 +686,11 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">
-            <FaultNote :scenario="s" :fault="explained" :log="session.log">
+            <FaultNote data-tutorial="fault" :scenario="s" :fault="explained" :log="session.log">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
-              <LessonLink v-if="explained.id" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
+              <LessonLink v-if="explained.id" data-tutorial="card" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
             </FaultNote>
-            <div class="mt-3 grid gap-2">
+            <div data-tutorial="after-fault" class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>
               <button type="button" class="btn-second" @click="goOn">{{ ui.faults.goOn }}</button>
             </div>
@@ -690,7 +713,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
 
       <!-- In an exam without the voices, it is the only way to know what was said. -->
-      <RadioLog v-if="log" :lines="log" :compact="(composing && exam) || pile !== undefined" :below="composing" @listen="listen" />
+      <RadioLog v-if="log" data-tutorial="log" :lines="log" :compact="(composing && exam) || pile !== undefined" :below="composing" @listen="listen" />
       <div v-else class="flex-1"></div>
 
       <!-- Always there, and never says when to talk, nor to whom. -->
@@ -700,7 +723,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <span>{{ talking }}</span><span v-if="praised" class="text-good">{{ ui.talk.right }}</span>
         </p>
         <!-- While the pilot prepares a message, its buttons are with its labels, and the time has its own speed. -->
-        <div v-if="!exam && !composing" class="grid basis-full grid-cols-4 gap-2">
+        <div v-if="!exam && !composing" data-tutorial="speeds" class="grid basis-full grid-cols-4 gap-2">
           <button
             v-for="x in engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
             :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
@@ -708,13 +731,13 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           >
             ×{{ x }}<span class="block text-xs font-normal opacity-80">{{ ui.fast.hold }}<span class="max-lg:hidden">,<br />{{ withKeys(ui.fast.keys[x], keys) }}</span></span>
           </button>
-          <button type="button" class="btn-hold" :class="kept && 'border-magenta! bg-magenta text-white'" :title="ui.fast.keepHint" :aria-label="ui.fast.keepButton" :aria-pressed="kept" :disabled="!canSpeedUp" @click="keepSpeed">
+          <button type="button" data-tutorial="keep" class="btn-hold" :class="kept && 'border-magenta! bg-magenta text-white'" :title="ui.fast.keepHint" :aria-label="ui.fast.keepButton" :aria-pressed="kept" :disabled="!canSpeedUp" @click="keepSpeed">
             ×{{ KEPT_SPEED }}<span class="block text-xs font-normal opacity-80">{{ kept ? ui.fast.kept : ui.fast.keep }}<span class="max-lg:hidden">,<br />{{ withKeys(ui.fast.keepKey, keys) }}</span></span>
           </button>
         </div>
         <!-- Under the thumb. On a computer, they are at the top of the panel. -->
         <button
-          v-show="!composing" ref="talkButton" type="button" class="btn-talk flex-3 px-2 lg:hidden" :disabled="!flying" :aria-disabled="draft !== undefined && held"
+          v-show="!composing" ref="talkButton" type="button" :data-tutorial="draft ? 'send' : 'talk'" class="btn-talk flex-3 px-2 lg:hidden" :disabled="!flying" :aria-disabled="draft !== undefined && held"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
           {{ draft ? ui.talk.send : ui.talk.button }}
@@ -725,7 +748,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
 
       <div v-show="!composing" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5 lg:[&_label]:min-h-8" :class="draft && 'max-lg:hidden'">
-        <SoundBoxes :beep="!exam || hasFlightRadio" />
+        <div data-tutorial="sounds" class="contents"><SoundBoxes :beep="!exam || hasFlightRadio" /></div>
         <CircuitBox v-model="circuitShown" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>

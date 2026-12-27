@@ -12,7 +12,7 @@ import { format, ui } from '../src/ui'
 const page = (x: Component, props: Record<string, unknown>) => renderToString(createSSRApp(x, props)).then((html) => html.replaceAll('&#39;', "'").replaceAll('&quot;', '"'))
 
 it('offers the cards of every lesson of the menu, beside its choice', async () => {
-  const html = await page(LessonChoice, { modelValue: everyLesson[0]!.id })
+  const html = await page(LessonChoice, { modelValue: everyLesson[0]!.id, aircraft: 'a10c' })
   for (const { title } of everyLesson) expect(html).toContain(`aria-label="${format(ui.lesson.seeCardsOf, { title })}"`)
   expect(html.split(ui.lesson.seeCards).length - 1).toBe(2 * everyLesson.length)
   // In a label, it would choose the lesson as well.

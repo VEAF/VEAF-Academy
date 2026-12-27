@@ -5,7 +5,7 @@
  * they are cues for the pilot (see `Cue`), and the leader waits for their words. Pure functions, like the rest of the engine.
  */
 import { STEP_S, type FlightState, type Orders } from '../sim/flight'
-import { briefingValues } from './briefing'
+import { briefingValues, type Side } from './briefing'
 import { choicesOf } from './route'
 import { dueIntent, isTime, lineNow, lineOver, nextWords, reply, silentS, speak, startLive, tickLive, type LiveSession, type Transmission } from './live'
 import { isDeparting, type Scenario } from './scenario'
@@ -49,14 +49,18 @@ export function nextLed(s: Scenario, led: Led, fast = false): Led {
 }
 
 /** On the way to the runway: the briefing of the leader, then those who answer before the pilot. */
-export function briefingSaid(s: Scenario): { callsign: string; text: string }[] {
+export function briefingSaid(s: Scenario, odd?: Side): { callsign: string; text: string }[] {
   const { leader, first, next } = s.texts.briefing!
   const answers = Array.from({ length: s.wingmen - 1 }, (_, i) => i + 2)
   return [
-    { callsign: wingCallsign(s, 1), text: s.interpolate(leader.value) },
-    ...answers.map((n) => ({ callsign: wingCallsign(s, n), text: s.fill((n === 2 ? first : next).value, { ...briefingValues(s), number: String(n) }) })),
+    { callsign: wingCallsign(s, 1), text: s.fill(leader.value, briefingValues(s, odd)) },
+    ...answers.map((n) => ({ callsign: wingCallsign(s, n), text: s.fill((n === 2 ? first : next).value, { ...briefingValues(s, odd), number: String(n) }) })),
   ]
 }
+
+/** The same, whatever the wind, and however two aircraft take off. */
+export const everyBriefingSaid = (s: Scenario): ReturnType<typeof briefingSaid> =>
+  (s.wingmen === 1 ? [false, true] : [false]).flatMap((together) => (['gauche', 'droite'] as const).flatMap((odd) => briefingSaid({ ...s, together }, odd)))
 
 function brief(s: Scenario, led: Led): Led {
   const { world } = led

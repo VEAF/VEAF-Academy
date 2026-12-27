@@ -115,6 +115,7 @@ function refsOf(s: Scenario): NamedRef[] {
     for (const { value, ref } of said.flatMap((x) => calls[x] ?? [])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }
+  if (s.texts.briefing) for (const [who, { value, ref }] of Object.entries(s.texts.briefing)) list.push({ about: `${who === 'leader' ? 'Leader' : 'Ailier'}, au briefing : « ${s.fill(value, { number: who === 'first' ? '2' : '3' })} »`, ref })
   if (e.landsFirst) list.push({ about: `Départ avec la tour : un autre avion qui se pose avant vous`, ref: e.landsFirst.ref })
   if (e.traffic) list.push({ about: `Trafic : un autre avion, qui fait des touchers, et parfois un avion de passage`, ref: e.traffic.ref })
   if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })

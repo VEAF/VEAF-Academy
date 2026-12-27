@@ -686,7 +686,7 @@ export function buildScenario(
     fill,
   }
   // What the leader has told the wingman. It depends on the wind.
-  if (exercise.follows && isDeparting(scenario)) Object.assign(values, briefingValues(scenario), { rollAt: together ? 'en même temps que le leader' : `${wingmen * exercise.formationTakeoff!.value.everyS} secondes après le leader` })
+  if (exercise.follows) Object.assign(values, briefingValues(scenario), { rollAt: together ? 'en même temps que le leader' : `${wingmen * exercise.formationTakeoff!.value.everyS} secondes après le leader` })
   if (!arrival) return scenario
   // The side of the base leg depends on where the aircraft is when the pilot talks: see `direction.ts`.
   const holds: Holds = {
@@ -897,6 +897,9 @@ const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => [
 export const exerciseIds = Object.values(exercises).toSorted((a, b) => a.order - b.order).map((x) => x.id)
 
 /** In a flight, the pilot leads, or flies the last wingman. */
+/** The flight where the others are: for the last wingman, the one of their leader. */
+export const worldOf = (s: Scenario): Scenario => s.leads ?? s
+
 export const roles = ['leader', 'wingman'] as const
 export type Role = (typeof roles)[number]
 

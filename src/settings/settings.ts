@@ -1,6 +1,6 @@
 import { aircraft } from '../data'
-import { planeNames } from '../exercise/scenario'
-import type { ChosenCallsign } from '../exercise/scenario'
+import { planeNames, roles } from '../exercise/scenario'
+import type { ChosenCallsign, Role } from '../exercise/scenario'
 import { actions, defaultKeys, isUsable, type Keys } from './keys'
 
 /** What the pilot chooses once for all. Plain data: it can be saved anywhere, for instance with an account later. */
@@ -8,6 +8,8 @@ export interface Settings {
   callsign: ChosenCallsign
   /** For all the exercises. One that does not accept it is flown in its own aircraft. */
   aircraft: string
+  /** Whom the pilot flies in a flight. Alone, it changes nothing. */
+  role: Role
   keys: Keys
   /** The messages said out loud, of the pilot and of the others. */
   voices: boolean
@@ -33,6 +35,7 @@ export const VERSION = 1
 export const defaultSettings = (): Settings => ({
   callsign: { name: planeNames[0]!.short },
   aircraft: 'a10c',
+  role: 'leader',
   keys: { ...defaultKeys },
   voices: true,
   beep: true,
@@ -85,6 +88,7 @@ export function readSettings(text: string | null | undefined): Settings {
   if (planeNames.some((x) => x.short === name)) settings.callsign.name = name as string
   // One was saved for each exercise once, when there was only one aircraft: it is left out.
   if (typeof saved.aircraft === 'string' && Object.hasOwn(aircraft, saved.aircraft)) settings.aircraft = saved.aircraft
+  settings.role = roles.find((x) => x === saved.role) ?? settings.role
   settings.keys = readKeys(saved.keys)
   // One box was for both once.
   for (const x of ['voices', 'beep'] as const) settings[x] = [saved[x], saved.sound].find((value) => typeof value === 'boolean') ?? settings[x]

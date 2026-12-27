@@ -151,6 +151,7 @@
       "parking": "Au sol",
       "parkingHint": "Décollage, puis tour de piste ou départ.",
       "departureHint": "Départ de la patrouille : décollage, rassemblement et sortie de zone. Pas de tour de piste.",
+      "wingmanHint": "Départ de la patrouille, à la place du dernier ailier : du premier contact au rassemblement.",
       "arrival": "En arrivée",
       "arrivalHint": "Vous êtes en l'air, loin du terrain. Sans tour, vous choisissez comment rejoindre le circuit. Avec une tour, elle vous le dit."
     },
@@ -170,8 +171,15 @@
       "slipsTower": "Sans contrôleur seulement.",
       "slipsNobody": "Il faut d'autres avions."
     },
-    "wingmen": "Vos ailiers",
-    "wing": { "0": "Je vole seul", "1": "Un ailier : patrouille de deux", "3": "Trois ailiers : patrouille de quatre" },
+    "wingmen": "Votre patrouille",
+    "wing": { "0": "Je vole seul", "1": "Patrouille de deux", "3": "Patrouille de quatre" },
+    "role": "Votre place",
+    "roles": { "leader": "Leader", "wingman": "Dernier ailier" },
+    "wingmanHint": {
+      "1": "Vous êtes le 2. L'app joue le leader, et vous répondez à votre tour.",
+      "3": "Vous êtes le 4. L'app joue le leader et les deux autres ailiers, et vous répondez à votre tour."
+    },
+    "noRole": "Avec ce contrôleur, vous êtes le leader : l'exercice de l'ailier n'existe pas encore ici.",
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
     "departureHint": "Vous êtes le leader, et vous parlez pour la patrouille. Avec des ailiers, l'exercice est un départ : il finit hors de la zone, une fois tout le monde rassemblé.",
     "slips": "Erreurs des autres avions",
@@ -405,6 +413,7 @@
   },
   "journal": {
     "plane": "{aircraft}, {callsign}. {wingmen}.",
+    "seat": "Le pilote est le dernier ailier, {self}",
     "place": "{airfield}, piste {runway}. {start}.",
     "gate": "Point de report : {gate}.",
     "others": "Autres avions : {others}.",

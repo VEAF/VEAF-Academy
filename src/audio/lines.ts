@@ -4,6 +4,7 @@ import type { PilotLine, RadioLine } from '../data/schema'
 import { alsoRight, labels, rightMessages } from '../exercise/live'
 import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { everywhere } from '../exercise/direction'
+import { everyBriefingSaid } from '../exercise/follow'
 import { everyBriefing } from '../exercise/lesson'
 import { callsignOf, memberOf, otherNames, planeNames, sentence, everyQnhOf, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
@@ -134,16 +135,29 @@ function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
   return [...waitLegs.map((leg) => soundOf(s, { who: 'pilot', text: waitSentence(s, mine, leg).text })), soundOfLabels(s, waitLabels(s, mine))]
 }
 
+/** What the last wingman hears: the leader, in the voice of another pilot, and all those that the leader hears. */
+function ledSounds(s: Scenario, leads: Scenario): Sound[] {
+  const mine = reachable(leads).flatMap((id) => leads.texts.steps[id]!.radio ?? []).flatMap((x) => (x.who === 'pilot' ? everywhere(leads, x) : []))
+  return [
+    ...allSpokenLines(leads).filter((x) => x.who !== 'pilot'),
+    ...mine.flatMap((line) => rightMessages(leads, line)).map(({ text }) => soundOf(leads, { who: 'other', text })),
+    ...(leads.texts.replies ? [false, true].flatMap((alone) => replySentences(leads, undefined, alone)).map(({ text }) => soundOf(leads, { who: 'other', text })) : []),
+    ...everyBriefingSaid(s).map(({ text }) => soundOf(s, { who: 'other', text })),
+    ...planeNames.map((x) => callsignPart('other', memberOf(x.short, 1))),
+  ]
+}
+
 /** Everything that is heard: right sentences, wrong ones, and labels. Each callsign that may be chosen is there. */
 export function allSpokenLines(s: Scenario): SpokenLine[] {
   const sounds: Sound[] = [
-    ...slipSounds(s),
-    ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
-    ...everyWingCall(s).map((x) => soundOf(s, x)),
-    ...everyLanderCall(s).map((x) => soundOf(s, x)),
+    ...(s.leads ? ledSounds(s, s.leads) : [
+      ...slipSounds(s),
+      ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
+      ...everyWingCall(s).map((x) => soundOf(s, x)),
+      ...everyLanderCall(s).map((x) => soundOf(s, x)),
+      ...[...everyCall(s), ...everyKeptPlace(s)].map((text) => soundOf(s, { who: 'other', text })),
+    ]),
     ...everyBriefing(s).map((text) => soundOf(s, { who: 'pilot', text })),
-    ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
-    ...everyKeptPlace(s).map((text) => soundOf(s, { who: 'other', text })),
     ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => reachable(s).map((id) => x.steps[id]!)).flatMap((step) =>
       (step.radio ?? []).flatMap((x): RadioLine[] => (x.who === 'pilot' ? everywhere(s, x) : [x])).flatMap((line) =>
         line.who !== 'pilot'

@@ -190,7 +190,7 @@ describe('the tower makes the flight wait', () => {
     const from = ours.indexOf('Archer, circuit blanc, rappelez initial piste 07.')
     expect(ours.slice(from, from + 4)).toEqual([
       'Archer, circuit blanc, rappelez initial piste 07.', 'Circuit blanc, on rappelle initial piste 07, Archer.',
-      'Kutaisi, Archer, initial piste 07.', 'Archer, autorisé break main gauche, rappelez dernier virage.',
+      'Kutaisi, Archer, initial piste 07.', 'Archer, numéro 1, autorisé break main gauche, rappelez dernier virage.',
     ])
   })
   it('never does both, and never sends a pilot alone around', () => {
@@ -230,7 +230,7 @@ describe('a wingman that goes around', () => {
     expect(from).toBeGreaterThan(0)
     expect(texts.slice(from).filter((t) => t.includes('Archer 2'))).toEqual([
       'Archer 2, remise de gaz.',
-      'Kutaisi, Archer 2, vent arrière main gauche piste 07.', 'Archer 2, rappelez base main gauche piste 07.', 'Je rappelle base main gauche piste 07, Archer 2.',
+      'Kutaisi, Archer 2, vent arrière main gauche piste 07.', 'Archer 2, numéro 1, rappelez base main gauche piste 07.', 'Numéro 1, je rappelle base main gauche piste 07, Archer 2.',
       'Kutaisi, Archer 2, base main gauche piste 07.', 'Archer 2, rappelez finale piste 07.', 'Je rappelle finale piste 07, Archer 2.',
       'Kutaisi, Archer 2, finale piste 07.', 'Archer 2, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.', "Piste 07, j'atterris, Archer 2.",
     ])

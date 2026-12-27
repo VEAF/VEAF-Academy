@@ -92,17 +92,18 @@
       "step": "taxi",
       "at": "call",
       "mark": "runway",
-      "gist": "Vous annoncez la piste, et vos ailiers vous suivent.",
-      "doing": "Vous annoncez la piste {runway}, puis vous roulez vers son point d'attente. Vos ailiers roulent derrière vous, l'un derrière l'autre.",
-      "why": "On décolle face au vent. Il vient du {windDeg}°.",
+      "gist": "Vous annoncez la piste et votre sortie, et vos ailiers vous suivent.",
+      "doing": "Vous annoncez la piste {runway}, puis votre sortie : « pour une sortie {outBy}, {transit} ft ». Vos ailiers roulent derrière vous, l'un derrière l'autre, jusqu'au point d'attente.",
+      "why": "On décolle face au vent, qui vient du {windDeg}°. Si vous annoncez votre sortie, les autres savent où ira toute la patrouille après le décollage.",
+      "note": "Annoncer la sortie et l'altitude est facultatif. Vous pouvez changer d'avis en vol : vous le direz alors à la radio.",
       "withWingmen": {
         "1": {
-          "gist": "Vous annoncez la piste, et votre ailier vous suit.",
-          "doing": "Vous annoncez la piste {runway}, puis vous roulez vers son point d'attente. Votre ailier roule derrière vous."
+          "gist": "Vous annoncez la piste et votre sortie, et votre ailier vous suit.",
+          "doing": "Vous annoncez la piste {runway}, puis votre sortie : « pour une sortie {outBy}, {transit} ft ». Votre ailier roule derrière vous jusqu'au point d'attente."
         }
       },
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Piste face au vent : principe général. Roulage de la patrouille : phrase proposée pour l'exercice."
+        "toValidate": "Texte à relire par la VEAF. Piste face au vent : principe général. Roulage de la patrouille : phrase proposée pour l'exercice. Sortie annoncée au roulage : phrase proposée par un contrôleur, sans document publié."
       }
     },
     {
@@ -135,7 +136,7 @@
       "step": "line-up",
       "at": "call",
       "mark": "holdingPoint",
-      "gist": "Vous regardez la piste et la finale, puis vous parlez pour tous.",
+      "gist": "Vous regardez la base et la finale, puis vous parlez pour tous.",
       "doing": "Vous vous arrêtez avant la ligne jaune, et vos ailiers attendent derrière vous. Si un avion est en base ou en finale, vous attendez qu'il soit passé, puis vous annoncez l'alignement.",
       "why": "« On s'aligne » vaut pour toute la patrouille. Les autres savent que la piste est prise.",
       "note": "Vous pouvez dire que vous attendez : « on a visuel sur un appareil en base, on maintient point d'attente {runway} ». Les autres savent alors que vous les avez vus, et que vous n'entrez pas sur la piste.",

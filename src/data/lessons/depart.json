@@ -19,6 +19,7 @@
     }
   },
   "announces": {
+    "taxi": "leave",
     "airborne": "leave"
   },
   "reviews": {
@@ -63,11 +64,12 @@
       "step": "taxi",
       "at": "call",
       "mark": "runway",
-      "gist": "Vous partez face au vent, et vous dites où vous roulez.",
-      "doing": "Vous annoncez la piste {runway}, puis vous roulez vers son point d'attente.",
-      "why": "Le vent vient du {windDeg}°. On décolle et on se pose face au vent.",
+      "gist": "Vous partez face au vent, et vous dites où vous allez.",
+      "doing": "Vous annoncez la piste {runway}, puis votre sortie : « pour une sortie {outBy}, {transit} ft ». Vous roulez ensuite vers le point d'attente.",
+      "why": "On décolle face au vent, qui vient du {windDeg}°. Si vous annoncez votre sortie, les autres savent où vous irez après le décollage.",
+      "note": "Annoncer la sortie et l'altitude est facultatif. Vous pouvez changer d'avis en vol : vous le direz alors à la radio.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Piste face au vent : principe général, déjà à valider dans l'exercice."
+        "toValidate": "Texte à relire par la VEAF. Piste face au vent : principe général, déjà à valider dans l'exercice. Sortie annoncée au roulage : phrase proposée par un contrôleur, sans document publié."
       }
     },
     {

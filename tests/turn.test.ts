@@ -101,7 +101,7 @@ describe('the place in the circuit', () => {
     throw new Error('Never seen')
   }
   const say = (s: Scenario, x: LiveSession, end: string) =>
-    speak(s, x, x.lineIndex, sentences(s, lineNow(s, x)).find((m) => m.text.endsWith(`, ${end}.`) && m.text.includes(`vent arrière ${s.runway},`))!)
+    speak(s, x, x.lineIndex, sentences(s, lineNow(s, x)).find((m) => m.text.endsWith(`, ${end}.`) && m.text.includes(`vent arrière main ${s.runway === '07' ? 'droite' : 'gauche'} piste ${s.runway},`))!)
 
   it('is due behind another aircraft, and its lack is explained', () => {
     const { s, x } = atDownwind((turn) => turn === BEHIND_NINJA)
@@ -287,9 +287,9 @@ describe('the words of the other aircraft', () => {
   })
   it('are put together from pieces, with the callsign of the pilot', () => {
     const s = flight('07', 0)
-    const heard = soundOf(s, { who: 'other', text: 'Kobuleti, Ninja, vent arrière 07, pour un toucher, numéro 2 derrière Archer.' })
+    const heard = soundOf(s, { who: 'other', text: 'Kobuleti, Ninja, vent arrière main droite piste 07, pour un toucher, numéro 2 derrière Archer.' })
     expect('parts' in heard && heard.parts.map((x) => [x.who, x.text.replace(/\.$/, '')])).toEqual(
-      ['Kobuleti', 'Ninja', 'Vent arrière 07, pour un toucher', 'Numéro 2 derrière', 'Archer'].map((x) => ['other', x]),
+      ['Kobuleti', 'Ninja', 'Vent arrière main droite piste 07, pour un toucher', 'Numéro 2 derrière', 'Archer'].map((x) => ['other', x]),
     )
   })
   it('are heard in the step-by-step mode too', () => {

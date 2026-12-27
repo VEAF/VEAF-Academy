@@ -273,26 +273,35 @@ C'est l'exercice par défaut.
 **Les annonces.**
 Les moments viennent de l'arrêté du 12 juillet 2019, § 8.2, cité par l'info sécurité DGAC 2022/02.
 La prise de contact et « airborne » n'y sont pas : ce sont des usages de la VEAF.
-« Airborne » est obligatoire après chaque envol, toucher compris. « Je reste dans le circuit » est facultatif : après « airborne » seul, l'avion reste dans le circuit, et le message suivant dit la suite.
+« Airborne » est obligatoire après chaque envol, toucher compris. « Je reste dans le circuit » est facultatif : après « airborne » seul, l'avion reste dans le circuit, et le message suivant dit la suite. Si le pilote a annoncé une sortie au roulage, l'avion sort.
 
 | Moment | Annonce, après le terrain et l'indicatif | Phrase |
 |---|---|---|
 | Parking | « un A-10 au parking, bonjour » | VEAF |
-| Avant de rouler | « je roule pour la 07 » | VEAF |
-| Point d'attente | « point d'attente 07, je m'aligne » | à valider |
+| Avant de rouler | « je roule pour la 07 », et s'il le veut « pour un tour de piste » ou « pour une sortie par l'est, 2 000 pieds » | VEAF, l'intention est à valider |
+| Point d'attente | « point d'attente 07, je m'aligne », ou « je m'aligne et j'attends » derrière un avion | à valider |
 | Aligné | « aligné 07, je décolle » | à valider |
 | Après le décollage ou un toucher | « airborne », « airborne, je reste dans le circuit » ou « airborne, je rappelle en sortie de zone » | VEAF |
 | Sortie de la zone de contrôle, par le haut ou par le côté | « je quitte la zone par le nord-est, je quitte la fréquence, au revoir » | VEAF |
 | Arrivée | « un A-10 au nord, à 2 minutes de vos installations, je rappelle en début de vent arrière 07 », ou une autre façon d'entrer | à valider |
 | Virage large, avant de descendre | rien, ou « 360 de retardement en vent arrière 07 » si la place est prise | à valider |
-| Début de vent arrière, en arrivée | « début de vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
+| Début de vent arrière, en arrivée | « début de vent arrière main droite piste 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
 | Fin du vent traversier, ou fin du vent arrière | rien, ou « 360 de retardement en vent arrière 07 » si la branche suivante est prise | à valider |
-| Vent arrière | « vent arrière 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
-| Base | « base 07 », et « numéro 2 » s'il y a un avion devant | à valider |
+| Vent arrière | « vent arrière main droite piste 07, pour un toucher » ou « pour un complet », et la place s'il y a un avion devant | à valider |
+| Base | « base main droite piste 07 », et « numéro 2 » s'il y a un avion devant | à valider |
 | Finale | « finale 07, pour un toucher » ou « pour un complet » | VEAF |
 | Hors de la piste | « piste dégagée » | VEAF |
 | Avant de rouler | « je roule pour le parking » | VEAF |
 | Arrêté au parking | « au parking, je coupe, je quitte la fréquence, au revoir » | VEAF, sans document publié |
+
+**Le côté du circuit, en vent arrière et en base** (demande d'un pilote, acceptée par la VEAF).
+
+- Le pilote et les autres avions disent « main droite piste 07 ». C'est la phrase modèle. L'ordre des mots vient du manuel de la DGAC (p. 151), qui le donne avec une tour. Aucun document trouvé ne le demande en auto-information : c'est à valider.
+- Sans le côté, le message reste juste. « Base 07 » est dans la liste des phrases (`also`). En vent arrière, l'app ne propose pas la forme courte : la liste n'a que neuf places.
+- Un mauvais côté est une erreur expliquée, dans la liste des phrases et dans les étiquettes.
+- Pour lui faire de la place, l'étiquette de l'autre piste (« vent arrière 25 », « base 25 ») est sortie. L'erreur de piste reste dans la liste des phrases.
+- La phrase sans l'intention est sortie de la liste en vent arrière. L'oubli reste expliqué quand on compose le message avec les étiquettes.
+- La liste reste la même avant et après le virage : elle ne dit donc pas quel message est attendu. Un test le vérifie.
 
 ### L'auto-information en A-10 : comment c'est fait
 
@@ -367,7 +376,7 @@ Ils restent à valider.
 **Le nom du terrain** (demande de la VEAF) est obligatoire au premier appel, facultatif ensuite.
 
 - Le premier appel est la prise de contact au parking ou en arrivée. Un pilote qui revient après avoir quitté la fréquence le dit de nouveau.
-- Avec ou sans, le message est juste, sans remarque. L'étiquette reste proposée. Après une erreur, l'app montre « (Kobuleti,) Archer, base 07. »
+- Avec ou sans, le message est juste, sans remarque. L'étiquette reste proposée. Après une erreur, l'app montre « (Kobuleti,) Archer, base main droite piste 07. »
 - Dans les données, `spare` marque cette étiquette. Les autres avions et les ailiers disent toujours le terrain.
 - Avec la tour, la station appelée reste obligatoire.
 
@@ -525,6 +534,15 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
   - Il faut redire l'intention là où elle est obligatoire, par exemple au dernier virage. Changer d'avis entre-temps n'est pas une faute.
   - Restent faux : un fait faux, une position où l'avion n'est pas encore, et une demande qui change l'échange, comme « je quitte la fréquence » avant l'accord de la tour.
   - Dans les données, c'est `extra` avec `block`. `one` dit pourquoi deux de ces étiquettes ne vont pas ensemble : toucher et complet.
+- **Dire au roulage ce qu'on fera** (proposition d'un contrôleur, sans document publié), sans tour : « je roule pour la 07, pour une sortie par l'est, 2 000 pieds », ou « pour un tour de piste ».
+  - L'intention et l'altitude sont facultatives. La phrase courte reste juste, sans remarque. L'app dit la phrase longue.
+  - Le pilote peut changer d'avis en vol : ce qu'il dit avec « airborne », ou avant le premier virage, remplace ce qu'il a dit au roulage. S'il n'ajoute rien, l'avion fait ce qui était annoncé.
+  - La direction vient de l'axe de la piste : l'est en 07, l'ouest en 25. Par les points de report, c'est celle du premier point de sortie de cette piste. La direction opposée est dans la liste, et c'est une erreur expliquée.
+  - L'altitude est le maximum de la carte VAC. Le plafond de la zone est dans la liste, et c'est une erreur expliquée.
+  - Une patrouille qui part du parking quitte toujours la zone : on ne lui propose pas le tour de piste.
+  - Le premier message, au parking, reste court. Les autres avions gardent la phrase courte au roulage.
+  - On ne dit ni la mission, ni la lettre du point d'attente : aucune carte de référence ne la donne pour DCS.
+  - Dans les données, `early` marque une intention dite tôt, et `then` ce qui suit un choix et peut être omis. Les directions sont dans `compass.ts`.
 - **Une formule de politesse se place où on veut** (décision de la VEAF du 2026-12-25), et on peut ne pas la dire.
   - « Kobuleti, bonjour, Archer… », « Kobuleti, Archer, bonjour, quatre A-10 au parking », ou à la fin : tout est juste. Elle ne vient seulement pas en premier : on dit d'abord qui on appelle.
   - Dans les données, `anywhere` marque l'étiquette. C'est vrai pour une partie du message (`elements`) comme pour une étiquette que l'app ne dit pas d'elle-même (`extra`), par exemple au premier appel d'une arrivée.
@@ -577,6 +595,10 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 - **S'aligner** (demande de la VEAF du 2026-12-26) : la piste est à l'autre avion de son virage en base jusqu'à ce qu'il soit passé devant le pilote.
   - Il est passé quand il est à 70 m après le seuil, 50 m au-delà du point d'attente (`hasPassed`). Inutile d'attendre son « airborne ».
   - Si un autre avion est en base ou en finale derrière lui, le pilote attend encore.
+  - La piste n'a pas besoin d'être libre pour s'aligner. Les textes du point d'attente le disent : on regarde la base et la finale.
+  - « Point d'attente 07, je m'aligne et j'attends » est juste aussi (proposition d'un contrôleur, sans document publié). La règle est la même que pour « je m'aligne ».
+  - Ces mots servent quand un avion est encore sur la piste, ou va la toucher (`runwayTaken`). Si la piste est libre, le pilote a une remarque, pas une faute.
+  - Avec « je maintiens point d'attente », c'est une erreur expliquée : on attend au point d'attente, ou sur la piste.
 - **Décoller** attend que la piste soit libre : l'avion devant a quitté le sol, ou il a dégagé (`keepsOnGround`). « Aligné 25, je décolle » dit trop tôt est une erreur, avec la raison.
   - Il n'y a pas d'autre écart à garder. Ce choix est à valider.
   - Mesure avec les 25 couples d'avions, seul et à quatre, sur les deux pistes : une fois en l'air, le pilote reste à 3,4 km au moins de l'avion qui redécolle.
@@ -679,6 +701,21 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 | Au parking | pilote | « Kutaisi, Archer, au parking, pour couper et quitter. » | VEAF |
 | | tour | « Archer, vous pouvez couper et quitter la fréquence, au revoir. » | VEAF |
 | | pilote | « Je quitte la fréquence, Archer, au revoir. » | VEAF |
+
+**Le numéro pour l'atterrissage** (demande d'un pilote, acceptée par la VEAF).
+
+- La tour le donne toujours, même à un avion seul, dans sa réponse au vent arrière : « Archer, numéro 1, rappelez base main gauche piste 07. »
+- Le pilote le répète : « Numéro 1, je rappelle base main gauche piste 07, Archer. » L'oublier ou se tromper est une erreur expliquée.
+- Le numéro compte les avions vraiment présents. Si l'autre avion ne s'est pas encore posé, la tour dit « numéro 2, suivez un F-16 ». Elle le dit une seule fois : la réponse en base n'a pas de numéro, comme dans le manuel de la DGAC.
+- L'ordre des mots vient de ce manuel (p. 151 : « numéro 3, suivez un Cessna 172, en base, rappelez base main droite piste 33 droite »). « Numéro 1 » pour un avion seul n'y est pas : c'est à valider.
+- **Au break**, « numéro 1 » vaut pour toute la patrouille, à l'initial. Ses ailiers n'ont pas de numéro. Après le break, chaque avion compte : derrière deux avions en vent arrière, le suivant est « numéro 3 ». L'exercice n'a pas encore ce cas : seules les fiches le disent. Cette pratique peut changer selon l'armée : c'est à valider.
+- À l'initial, l'autre avion s'est toujours déjà posé. C'est mesuré sur 576 arrivées, avec les six avions, à Kutaisi et à Kobuleti.
+- Dans les données, `turn` marque les deux phrases de la tour. Le moteur garde la bonne (`wrongTurn`, dans `lander.ts`).
+
+**« Train sorti, verrouillé »** est accepté en base, en finale et au dernier virage après un break.
+
+- L'app ne le dit jamais d'elle-même et ne le demande pas. Une fiche l'explique.
+- Ce serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié. Le manuel de la DGAC (p. 253) a seulement « vérifiez train sorti et verrouillé », pour une panne.
 
 - **Un ou deux messages** : le pilote peut demander à rouler dès son premier appel. La tour répond alors aux deux à la fois. Le manuel ne montre que la version en deux messages : à valider.
 - **Collationnement** : la piste et le QNH sont obligatoires (p. 34). Les oublier, ou se tromper de piste ou de QNH, est une faute expliquée. « Je rappelle prêt » est facultatif.
@@ -883,7 +920,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 |---|---|---|
 | Premier appel | tour | « Archer, quatre A-10 au nord-est, 1 500 pieds, pour un break. » |
 | Au point | tour | la tour : « Archer, rappelez initial piste 07, break main gauche. » |
-| À l'initial | tour | la tour : « Archer, autorisé break main gauche, rappelez dernier virage. » |
+| À l'initial | tour | la tour : « Archer, numéro 1, autorisé break main gauche, rappelez dernier virage. » |
 | Au break | tour | chacun : « Archer leader, break. », « Archer 2, break. » La tour ne répond pas |
 | Dernier virage du leader | tour | le leader, pour son avion seul : « Kutaisi, Archer leader, dernier virage. » La tour, pour toute la patrouille : « Archer, piste 07, autorisé atterrissage, vent… » |
 | Dernier virage des ailiers | tour | chacun : « Archer 2, dernier virage. » La tour ne répond pas |
@@ -933,7 +970,7 @@ Les durées sont des choix de l'app, à valider.
   - Quand la tour le fait attendre (`waits`), l'app place l'autre avion pour que le conflit soit réel : le pilote qui entrerait aussitôt trouverait la piste prise, ou libre depuis moins de 50 secondes. Il y a alors toujours de la place après une minute.
   - La tour laisse entrer le pilote dès que l'autre avion ne gêne plus (`onceRoom`), mais jamais au milieu d'un échange avec lui. L'autre avion est alors souvent encore en vent arrière.
   - Si l'autre avion ne gêne plus quand le pilote appelle, la tour dit le message habituel (`whileThere`). C'est le cas d'un pilote en retard. C'est aussi le cas d'une patrouille qui annonce un atterrissage, et qui arrive plus tard au point.
-  - Il n'y a pas de message avec un numéro dans le circuit : « entrez vent arrière » suffit, car la place est libre.
+  - Pour entrer, il n'y a pas de numéro : « entrez vent arrière » suffit, car la place est libre. Le numéro vient avec la réponse au vent arrière : voir « Le numéro pour l'atterrissage ».
   - Mesuré sur 864 arrivées en temps réel, avec les six avions, seul, à deux et à quatre, avec 0, 15 ou 45 secondes de retard : l'attente dure de 29 à 137 secondes, et 89 en médiane. Aucun vol n'a de faute.
 - Avant un circuit blanc, l'avion vire en base 30 secondes avant le message de la tour. Il est donc en base ou en finale quand elle donne sa raison.
 - La tour n'autorise jamais le pilote à atterrir tant que l'autre avion est sur la piste (`onceClear`).
@@ -1568,7 +1605,7 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 | Au parking, d'abord | patrouille | le leader : « Flight, on s'annonce. » |
 | À tour de rôle | commune | « Archer 2. », « Archer 3. », « Archer 4. » |
 | Au parking | commune | « Kobuleti, Archer, quatre A-10 au parking, bonjour. » |
-| Avant le roulage | commune | « Archer, on roule pour la 07. » |
+| Avant le roulage | commune | « Archer, on roule pour la 07, pour une sortie par l'est, 2 000 pieds. » La sortie et l'altitude sont facultatives. |
 | Au point d'attente | commune | « Archer, point d'attente 07, on s'aligne. » |
 | Le dernier est à sa place | patrouille | « 4, aligné. » |
 | Juste après | patrouille | le leader : « Run up. » |

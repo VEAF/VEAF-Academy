@@ -2,6 +2,7 @@ import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '
 import { briefingValues } from './briefing'
 import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Trait, Wind } from '../data/schema'
 import { arrivalState, directionOf, directions } from './arrival'
+import { waysOut } from './compass'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
 import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
@@ -562,6 +563,9 @@ export function buildScenario(
   const arrivalFt = whole.ils?.value.altitudeFt ?? (arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt)
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => pointForms(chart!.points.find((p) => p.name === x)!).the).join(' ou ')
+  const middle = fromAxis(runway, used.lengthM / 2, 0)
+  const exits = points && chart ? waysOf('exits').map((x) => chart.points.find((p) => p.name === x)!) : []
+  const out = waysOut((exits.length ? exits.map((p) => (Math.atan2(p.x - middle.x, p.y - middle.y) * 180) / Math.PI) : [runway.deg]).map((x) => x - variation))
   const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
@@ -629,6 +633,10 @@ export function buildScenario(
       ilsCourse: String(field.ils!.value.courseDeg).padStart(3, '0'),
       cloudBase: `${feet(whole.ils!.value.ceilingAglFt)} ft`,
     }),
+    // Where a departure goes out of the zone: along the runway line, or by the reporting points that it leads to.
+    outBy: out.rights[0]!,
+    outByAny: out.rights.join(' ou '),
+    notOutBy: out.wrong,
     ...(chart && { entries: saidOf('entries'), exits: saidOf('exits') }),
     circuitBank: String(plane.circuitBankDeg.value),
     ...(plane.breakTurn && { breakBank: String(Math.round(breakBankDeg(plane))), breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
@@ -1022,7 +1030,9 @@ export function startState(s: Scenario): FlightState {
 export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>
   line.elements.flatMap((e) => {
     if ('text' in e) return [e.text]
-    return (intent === null && e.optional) || (e.without && intent === e.without) ? [] : [(e.choices.find((x) => x.intent === intent) ?? e.choices[0]!).text]
+    if ((intent === null && e.optional) || (e.without && intent === e.without)) return []
+    const { text, then } = e.choices.find((x) => x.intent === intent) ?? e.choices[0]!
+    return [text, ...(then ? [then.text] : [])]
   })
 
 /** The exact words of a pilot message. */

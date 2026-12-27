@@ -134,7 +134,7 @@ it('has every announcement of both runways, written for the voice', () => {
     expect(spoken).toContain(`Finale ${runway}.`)
   }
   expect(spoken).toContain('Un A dix au parking, bonjour.')
-  expect(spoken).toContain('Vent arrière vingt-cinq, pour un toucher.')
+  expect(spoken).toContain('Vent arrière main gauche piste vingt-cinq, pour un toucher.')
   // With a tower too.
   for (const id of ['auto-information', 'tour-de-piste', 'tour-kobuleti']) {
     const all = everyRunway(id).flatMap(allSpokenLines).map((line) => line.spoken)

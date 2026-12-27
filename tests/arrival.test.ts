@@ -3,7 +3,7 @@ import { directions } from '../src/exercise/arrival'
 import { anywhere, lineAt, offeredAt } from '../src/exercise/direction'
 import { reached } from '../src/exercise/events'
 import { giveOrders } from '../src/exercise/orders'
-import { choicesOf, readsChart } from '../src/exercise/route'
+import { choicesOf, isEarly, readsChart } from '../src/exercise/route'
 import { callsignOf, inCircuit, loadScenario, newFlight, otherNames, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { backToDecision, chooseAction, comeBack as comeBackSteps, leaveRadio, messagePassed, startSession, tick, type Session } from '../src/exercise/session'
 import {
@@ -129,7 +129,7 @@ describe('a departure', () => {
       if (x.onAir) x = lineOver(s, x)
       else if (readyToTalk(s, x)) {
         const now = lineNow(s, x)
-        said = offered(s, 'airborne').includes(choicesOf(now)[0]?.intent ?? '')
+        said = !isEarly(now) && offered(s, 'airborne').includes(choicesOf(now)[0]?.intent ?? '')
         x = speak(s, x, x.lineIndex, rightMessage(s, now, said ? null : undefined))
       } else x = tickLive(s, x)
     }
@@ -355,12 +355,12 @@ describe('an arrival', () => {
       if (now.onAir && now.onAir.t === now.flight.t) said.push({ text: now.onAir.text, along: inCircuit(s, now.flight).along })
       if (idOf(s, now) === 'enter-downwind') x = now
     })
-    const call = said.find((l) => l.text === 'Kobuleti, Archer, début de vent arrière 25, pour un toucher.')
+    const call = said.find((l) => l.text === 'Kobuleti, Archer, début de vent arrière main gauche piste 25, pour un toucher.')
     expect(call!.along).toBeGreaterThan(s.runwayLengthM + 1500)
     // In the turn, the same sentence is too early, chosen or composed.
     const turn = lineNow(s, x)
     expect(turn.optional).toBe(true)
-    const parts = ['Kobuleti', 'Archer', 'début de vent arrière 25', 'pour un toucher']
+    const parts = ['Kobuleti', 'Archer', 'début de vent arrière main gauche piste 25', 'pour un toucher']
     for (const message of [sentences(s, turn).find((m) => m.text === call!.text)!, compose(s, turn, parts)]) {
       const early = speak(s, x, x.lineIndex, message)
       expect(early.faults).toMatchObject([{ kind: 'early' }])

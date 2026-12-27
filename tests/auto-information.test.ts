@@ -219,9 +219,11 @@ describe('the messages', () => {
     for (const sc of everyRunway(ID)) {
       const said = script(sc).flatMap((x) => (x.who === 'pilot' ? [rightMessages(sc, x.line).map((m) => m.text)] : []))
       const r = sc.runway
+      const side = { '07': 'droite', '25': 'gauche' }[r]
       expect(said).toEqual([
         ['Kobuleti, Archer, un A-10 au parking, bonjour.'],
-        [`Kobuleti, Archer, je roule pour la ${r}.`],
+        // What they will do is optional.
+        [`Kobuleti, Archer, je roule pour la ${r}, pour un tour de piste.`, `Kobuleti, Archer, je roule pour la ${r}, pour une sortie par ${{ '07': "l'est", '25': "l'ouest" }[r]}, 2\u00a0000\u00a0ft.`, `Kobuleti, Archer, je roule pour la ${r}.`],
         [`Kobuleti, Archer, point d'attente ${r}, je m'aligne.`],
         [`Kobuleti, Archer, aligné ${r}, je décolle.`],
         AIRBORNE,
@@ -229,9 +231,9 @@ describe('the messages', () => {
         ['Kobuleti, Archer, je reste dans le circuit.', 'Kobuleti, Archer, je rappelle en sortie de zone.'],
         // When another aircraft has the next leg.
         [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer, vent arrière ${r}, pour un toucher.`],
+        [`Kobuleti, Archer, vent arrière main ${side} piste ${r}, pour un complet.`, `Kobuleti, Archer, vent arrière main ${side} piste ${r}, pour un toucher.`],
         [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer, base ${r}.`],
+        [`Kobuleti, Archer, base main ${side} piste ${r}.`],
         [`Kobuleti, Archer, finale ${r}, pour un complet.`, `Kobuleti, Archer, finale ${r}, pour un toucher.`],
         // Both in one message, or one after the other.
         ['Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, piste dégagée, je roule pour le parking.'],

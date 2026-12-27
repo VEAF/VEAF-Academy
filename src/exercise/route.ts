@@ -175,6 +175,8 @@ export function stepBack(s: Scenario, step: number): number | undefined {
 export interface Announced {
   intent?: string
   kept?: string
+  /** They said it before its time: they may still announce something else where it is usual. */
+  early?: true
 }
 
 /** The intention that asks for more time at this step, when the place may be taken. */
@@ -184,16 +186,16 @@ export function waitingIntent(s: Scenario, step: number): string | undefined {
 }
 
 /** The pilot announces this. A 360 does not change what they will do on the runway. */
-export function announce({ intent, kept }: Announced, now: string, waits: string | undefined): Announced {
-  return now === waits && intent !== now ? { intent: now, kept: intent } : { intent: now, kept }
+export function announce({ intent, kept }: Announced, now: string, waits: string | undefined, early?: true): Announced {
+  return { intent: now, kept: now === waits && intent !== now ? intent : kept, early }
 }
 
 /** What still counts after this step. It has been used by a fork, unless that fork was only about waiting, or keeps it. */
-export function announcedAfter(s: Scenario, step: number, { intent, kept }: Announced): Announced {
+export function announcedAfter(s: Scenario, step: number, { intent, kept, early }: Announced): Announced {
   const { next } = s.exercise.steps[step]!
-  if (typeof next !== 'object' || next.keeps) return { intent, kept }
-  if (!next.whenBusy) return { intent: undefined, kept: undefined }
-  return { intent: intent === next.whenBusy.intent ? kept : intent, kept: undefined }
+  if (typeof next !== 'object' || next.keeps) return { intent, kept, early }
+  if (!next.whenBusy) return { intent: undefined, kept: undefined, early: undefined }
+  return { intent: intent === next.whenBusy.intent ? kept : intent, kept: undefined, early }
 }
 
 /** Does the app leave out what this message may announce? */
@@ -210,6 +212,9 @@ export function usualIntent(line: PilotLine, intent?: string | null): string | n
 
 /** What a message announces when it leaves its choices out. */
 export const withoutChoice = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x && x.without) || [])[0]
+
+/** Is what this message announces only a first word about it? */
+export const isEarly = (line: PilotLine): true | undefined => line.elements.some((x) => 'choices' in x && x.early) || undefined
 
 export const choicesOf = (line: PilotLine) => line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
 

@@ -12,7 +12,7 @@ import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { landerStarts } from './lander'
 import { startOrders } from './orders'
-import { inCircuit, otherNames, theirsOf, type Scenario } from './scenario'
+import { inCircuit, otherNames, sentence, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
@@ -241,7 +241,11 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
     return { ...base, kind: 'turn', heard: call.text.replace(`, ${call.turn}`, ''), corrected: call.text }
   }
   const runway = new RegExp(`\\b${s.runway}\\b`)
-  if ((drawn.runway || putOff === 'wrongRunway') && runway.test(call.text)) return { ...base, kind: 'wrongRunway', heard: call.text.replace(runway, s.otherRunway), corrected: call.text }
+  if ((drawn.runway || putOff === 'wrongRunway') && runway.test(call.text)) {
+    // The whole call of the other runway, with the side of its circuit.
+    const heard = call.text.replace(runway, s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate('main {otherSide}'))
+    return { ...base, kind: 'wrongRunway', heard, corrected: call.text }
+  }
   return undefined
 }
 
@@ -249,8 +253,8 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
 function callOf(s: Scenario, callsign: string, does: (order: OrderData) => boolean, intent?: string): string {
   const step = s.exercise.steps.find((x) => x.options.some((o) => o.correct && o.orders.some(does)))!
   const line = s.rawTexts.steps[step.id]!.radio!.find((x) => x.who === 'pilot')!
-  const words = line.elements.map((e) => ('text' in e ? e.text : (e.choices.find((c) => c.intent === intent) ?? e.choices[0]!).text))
-  return s.fill(withTurn(`${words.join(', ')}.`), { callsign })
+  // What may be left out is left out: their calls stay short.
+  return s.fill(withTurn(sentence(line, intent ?? null)), { callsign })
 }
 
 export const visitorCalls = {

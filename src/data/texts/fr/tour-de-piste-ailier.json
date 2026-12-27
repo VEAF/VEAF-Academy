@@ -64,7 +64,17 @@
             {
               "text": "{station}",
               "block": "station"
+            },
+            {
+              "text": "train sorti, verrouillé",
+              "block": "situation",
+              "ref": {
+                "toValidate": "Comme pour le leader, avec la tour : c'est ce que dit un pilote, sans document vérifié. Rien ne le demande."
+              }
             }
+          ],
+          "also": [
+            "{self}, dernier virage, train sorti, verrouillé."
           ],
           "onceTurned": {
             "elements": [

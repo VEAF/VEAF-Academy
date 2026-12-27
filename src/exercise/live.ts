@@ -9,11 +9,11 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isEarly, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { isAboutLander, landerCall, landerOnFinal, reasonGone, towerWaits } from './lander'
+import { isAboutLander, landerCall, landerOnFinal, reasonGone, towerWaits, wrongTurn } from './lander'
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -342,10 +342,15 @@ function isDone(s: Scenario, session: LiveSession): boolean {
 
 // --- The aircraft ----------------------------------------------------------------------------------
 
-/** The clearance is the last thing that the tower says in a step. */
-function answered(session: LiveSession, stepIndex: number, lines: ScriptLine[]): boolean {
+/** The clearance is the last thing that the tower says in a step, with one number or the other: see `turn`. */
+function clears(session: LiveSession, stepIndex: number, lines: ScriptLine[]): (index: number) => boolean {
   const last = lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === stepIndex && !leftOut(session, x))
-  return session.log.some((x) => x.who === 'tower' && x.line === last)
+  return (index) => index >= 0 && (index === last || (hasTurn(lines[last]) && lines[index]?.stepIndex === stepIndex && hasTurn(lines[index])))
+}
+const hasTurn = (x?: ScriptLine) => x?.who === 'tower' && x.line.turn !== undefined
+const answered = (session: LiveSession, stepIndex: number, lines: ScriptLine[]): boolean => {
+  const isClearance = clears(session, stepIndex, lines)
+  return session.log.some((x) => x.who === 'tower' && isClearance(x.line))
 }
 
 /** Is the pilot saying the last thing before the clearance? It comes before the aircraft is in the zone. */
@@ -353,7 +358,7 @@ function aboutToClear(session: LiveSession, stepIndex: number, lines: ScriptLine
   const { onAir } = session
   if (onAir?.who !== 'pilot' || !onAir.passed) return false
   const next = lines.findIndex((x, i) => i > onAir.line && !leftOut(session, x))
-  return next >= 0 && next === lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === stepIndex && !leftOut(session, x))
+  return clears(session, stepIndex, lines)(next)
 }
 
 /** Is this step the one of a pilot who waits out of the zone? */
@@ -493,8 +498,16 @@ function unasked(s: Scenario, session: LiveSession, x: ScriptLine): boolean {
   const asks = lines.findLastIndex((y, i) => y.who === 'tower' && i < lines.findIndex((z) => sameLine(z.id, x.id)))
   return session.lineIndex > asks && !session.log.some((y) => y.who === 'tower' && y.line === asks)
 }
+/** The tower has given the other number in this step: neither this one nor its read-back will be heard. */
+function otherTurn(s: Scenario, { route, log }: LiveSession, x: ScriptLine): boolean {
+  const radio = s.texts.steps[s.exercise.steps[x.id.step]!.id]?.radio ?? []
+  if (!radio.some((y) => y.who === 'tower' && y.turn)) return false
+  const lines = script(s, route)
+  const own = x.who === 'tower' ? x.id.nth : x.id.nth - 1
+  return radio[own]?.who === 'tower' && log.some(({ who, line }) => who === 'tower' && hasTurn(lines[line]) && lines[line]!.stepIndex === x.stepIndex && lines[line]!.id.nth !== own)
+}
 /** Nobody waits for this line: the pilot has announced something else, or has already said it, or the tower has not asked for it. */
-const needless = (s: Scenario, session: LiveSession, x: ScriptLine) => leftOut(session, x) || saidBefore(s, session, x) || unasked(s, session, x)
+const needless = (s: Scenario, session: LiveSession, x: ScriptLine) => leftOut(session, x) || saidBefore(s, session, x) || otherTurn(s, session, x) || unasked(s, session, x)
 /** The window ends there. */
 const isPast = (s: Scenario, { flight, orders, detours }: LiveSession, at: EventName) =>
   at === 'firstPassed' ? firstHas(s, at, flight.t, detours) : reached(s, flight, orders, at)
@@ -590,7 +603,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
     const here = session.stepIndex === now.stepIndex
     // The one who asks for more time has something else to announce too: it does not count here.
     const waits = waitingIntent(s, wholeRouteOf(s, session)[now.stepIndex]!)
-    const said = waits ? session.intent === waits : session.intent !== undefined
+    const said = waits ? session.intent === waits : session.intent !== undefined && !session.early
     const past = (here && said) || session.stepIndex > now.stepIndex || ('at' in closes && reached(s, session.flight, session.orders, closes.at))
     if (past) {
       // Unless they had to: somebody has the place, and the aircraft goes there.
@@ -609,6 +622,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.openSinceT === undefined) {
     if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who !== 'pilot') {
+      if (wrongTurn(s, now.line, t, session.detours)) return talk(s, goTo(session, session.lineIndex + 1), fast)
       const lander = landerOnFinal(s, now.line, t, session.detours, session.log)
       // The pilot is not the one who keeps everybody waiting.
       const waiting = { ...session, waitingSinceT: undefined }
@@ -993,7 +1007,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   }
   const tried = session.tried || (open && (Boolean(message.problems) || wait))
   // The aircraft does what is announced. A message that did not pass announces nothing.
-  const announced = said.passed && message.intent ? announce(session, message.intent, waitingIntent(s, id.step)) : {}
+  const announced = said.passed && message.intent ? announce(session, message.intent, waitingIntent(s, id.step), isEarly(line)) : {}
   // The words themselves give this order, on time or late: until then, the wingmen keep quiet.
   const orders = between && !message.problems && asksWing(step) ? giveOrders(s, flight, session.orders, [{ do: 'checkIn' }]) : session.orders
   const next = { ...session, faults, tried, orders, ...announced }
@@ -1063,7 +1077,7 @@ export function isAnswer(s: Scenario, { elements }: PilotLine): boolean {
 /** Several remarks on the same message. */
 const remarks = (...all: (string | undefined)[]) => all.filter(Boolean).join(' ')
 
-const elementTexts = (line: PilotLine): string[] => [...line.elements.flatMap((x) => ('text' in x ? [x.text, ...othersOf(x).map((o) => o.text)] : x.choices.map((c) => c.text))), ...(line.otherWay?.elements ?? []).map((x) => x.text)]
+const elementTexts = (line: PilotLine): string[] => [...line.elements.flatMap((x) => ('text' in x ? [x.text, ...othersOf(x).map((o) => o.text)] : x.choices.flatMap((c) => [c.text, ...(c.then ? [c.then.text] : [])]))), ...(line.otherWay?.elements ?? []).map((x) => x.text)]
 
 /** Polite words: at any place but the first one, or not at all. */
 const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[] =>
@@ -1074,7 +1088,7 @@ const politeWords = (s: Scenario, { elements, extra = [] }: PilotLine): string[]
  * `places`: the place of the pilot behind another aircraft. It ends the call, or it is a part of the situation.
  */
 function misplaced(s: Scenario, { elements }: PilotLine, parts: string[], places: string[]): Problems['misplaced'] {
-  const blockOf = new Map(elements.flatMap((x) => ('text' in x ? [x.text] : x.choices.map((c) => c.text)).map((label) => [s.interpolate(label), x.block] as const)))
+  const blockOf = new Map(elements.flatMap((x) => ('text' in x ? [x.text] : x.choices.flatMap((c) => [c.text, ...(c.then ? [c.then.text] : [])])).map((label) => [s.interpolate(label), x.block] as const)))
   let last = 'station' as Block
   for (const part of parts) {
     const block: Block = blockOf.get(part) ?? (places.includes(part) && last !== 'intentions' ? 'situation' : last)
@@ -1165,10 +1179,14 @@ function composed(s: Scenario, line: PilotLine, parts: string[]): Message {
   const announced = choicesOf(line).filter((x) => has(x.text))
   const intent = announced[0]?.intent ?? withoutChoice(line) ?? (line.elements.some((x) => 'optional' in x && x.optional) ? null : undefined)
   const left = line.elements.flatMap((x) => ('text' in x && x.spare && !has(x.text) ? [s.interpolate(x.text)] : []))
+  // What goes with one choice only. Its place is after it, and it may be left out.
+  const then = choicesOf(line).flatMap((x) => (x.then ? [{ ...x.then, intent: x.intent }] : []))
+  left.push(...then.filter((x) => x.intent === intent && !has(x.text)).map((x) => s.interpolate(x.text)))
   const usual = [...wordsOf(line, intent).map(s.interpolate).filter((x) => !left.includes(x)), ...turns]
   const whys = line.traps.filter((x) => has(x.text)).map((x) => s.interpolate(x.why))
   whys.push(...line.elements.flatMap((x) => ('text' in x && saidOf(x).length + Number(has(x.text)) > 1 ? [s.interpolate(saidOf(x)[0]!.twice)] : [])))
   if (announced.length > 1) line.elements.forEach((x) => 'choices' in x && whys.push(s.interpolate(x.whyOne)))
+  whys.push(...then.filter((x) => has(x.text) && !announced.some((y) => y.intent === x.intent)).map((x) => s.interpolate(x.alone)))
   if (turn && typeof line.turn === 'object') whys.push(s.interpolate(line.turn.trap))
   if (turns.length > 1 && s.texts.turn) whys.push(s.texts.turn.twice)
   // Said in its place: the reason is enough.

@@ -7,6 +7,7 @@ import { asSeen, closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { usualIntent } from '../exercise/route'
 import { othersOf, type Scenario } from '../exercise/scenario'
+import { waitsForNobody } from '../exercise/waiting'
 import { withClue } from '../exercise/clue'
 import { shuffled, type Said } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
@@ -61,7 +62,7 @@ const intentText = (intent?: string | null) => announcedText(props.scenario, pro
 
 /** The words of a part of the message. Other words that are just as right are there too. */
 const wordsFor = (e: PilotLine['elements'][number]): string =>
-  ('text' in e ? [e.text, ...othersOf(e).flatMap((x) => (x.why ? [] : [x.text]))] : e.choices.map((x) => x.text)).map(props.scenario.interpolate).join(` ${ui.or} `)
+  ('text' in e ? [e.text, ...othersOf(e).flatMap((x) => (x.why ? [] : [x.text]))] : e.choices.map((x) => [x.text, ...(x.then ? [x.then.text] : [])].join(', '))).map(props.scenario.interpolate).join(` ${ui.or} `)
 /** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {
   const optional = ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional)
@@ -80,7 +81,7 @@ function sayAgain() {
   emit('missed')
 }
 /** `remark`: a better choice, after one that is right. */
-const pass = (heard: boolean, intent?: string | null, text?: string) => emit('passed', heard, intent, text, closerEntry(props.scenario, props.line, asked.value.flight, intent))
+const pass = (heard: boolean, intent?: string | null, text?: string) => emit('passed', heard, intent, text, closerEntry(props.scenario, props.line, asked.value.flight, intent) ?? waitsForNobody(props.scenario, props.line, text, props.detours, props.flight))
 function choose(message: Message) {
   const { text, intent, turn, problems, aside, advice: useless = '' } = judged(props.scenario, props.line, props.flight, message)
   if (aside) return void (advice.value = { text, why: useless })

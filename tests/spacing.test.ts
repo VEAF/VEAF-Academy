@@ -124,7 +124,7 @@ describe('one aircraft on each leg of the circuit', { timeout: 30_000 }, () => {
     expect(end.faults).toEqual([])
     // Then its call on the downwind leg, with its place.
     const after = texts(end, 'other').slice(texts(end, 'other').indexOf(THEIR_360) + 1)
-    expect(after[0]).toMatch(/^Kobuleti, Ninja, (360 de retardement en )?vent arrière 07/)
+    expect(after[0]).toMatch(/^Kobuleti, Ninja, (360 de retardement en )?vent arrière (main droite piste )?07/)
   })
   it('gives the way to the aircraft of the circuit when both get to the downwind leg together', () => {
     const { s, x } = find((s) => {
@@ -191,7 +191,7 @@ describe('the end of the downwind leg', { timeout: 30_000 }, () => {
   })
   it('refuses « base » instead of the 360, and a 360 once the turn is made', () => {
     const { s, x } = tooClose()
-    const base = sentences(s, lineNow(s, x)).find((m) => m.text === 'Kobuleti, Archer, base 07.')!
+    const base = sentences(s, lineNow(s, x)).find((m) => m.text === 'Kobuleti, Archer, base main droite piste 07.')!
     expect(speak(s, x, x.lineIndex, base)).toMatchObject({ faults: [{}], onAir: { passed: false } })
     const free = flight(0, 10, { others: [] })
     const line = free.texts.steps.base!.radio!.find((l) => l.who === 'pilot')!

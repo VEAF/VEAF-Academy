@@ -17,7 +17,7 @@ const trace = ({ trail, log, flight, wing }: Pick<LiveSession, 'trail' | 'flight
   ].join('\n'))
 
 /**
- * The flights of a leader, as they were before a pilot could fly the last wingman. They change with the flight model or the
+ * The flights of a leader, as they are in the app without the last wingman. They change with the flight model or the
  * texts of a leader: then, and only then, they are to be written again.
  */
 describe('the flight of a leader', () => {

@@ -10,7 +10,7 @@ import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { liveOutcome, type Outcome } from '../progress/results'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direction'
-import { judgeWait, waitOffer } from '../exercise/waiting'
+import { judgeWait, waitOffer, waitsForNobody } from '../exercise/waiting'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { seenInFlight, skipTo, type Seen } from '../exercise/tutorial'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
@@ -325,9 +325,10 @@ function send(message = draft.value?.message) {
   else if (index !== undefined) {
     const line = engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value))
     const { advice: useless } = judgeWait(s, session.value, line, { ...message, begun: draft.value.at })
+    const nobody = waitsForNobody(s, line, message.text, session.value.detours, flight, draft.value.at)
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
     needed = !useless
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? closerEntry(s, line, flight, message.intent)
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? nobody ?? closerEntry(s, line, flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   sayRight(!props.exam && !over && needed && session.value.faults.length === before)

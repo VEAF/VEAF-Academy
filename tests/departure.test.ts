@@ -44,6 +44,9 @@ const ways = (['07', '25'] as const).flatMap((runway) => [
   [runway, 1, false, false, 5], [runway, 1, true, false, 15], [runway, 3, false, false, 15], [runway, 3, false, true, 5], [runway, 1, true, true, 5],
 ] as const)
 
+/** Where the leader says that they go, before they roll: along the runway line, or towards the first point that it leads to. */
+const out = (runway: '07' | '25', points: boolean) => (points ? { '07': 'par le nord-est', '25': 'par le nord-ouest' } : { '07': "par l'est", '25': "par l'ouest" })[runway]
+
 describe('a flight that takes off', () => {
   it.each(ways)('runway %s, %i wingmen, together: %s, by the points: %s, %i kt: lines up, takes off, gathers and leaves', (runway, wingmen, together, points, kt) => {
     const s = flight(runway, { wingmen, together, points }, kt)
@@ -80,7 +83,7 @@ describe('a flight that takes off', () => {
     expect(end.log.map((x) => x.text)).toEqual([
       "Flight, on s'annonce.", 'Archer 2.', ...(wingmen === 3 ? ['Archer 3.', 'Archer 4.'] : []),
       `Kobuleti, Archer, ${wingmen === 1 ? 'deux' : 'quatre'} A-10 au parking, bonjour.`,
-      `Kobuleti, Archer, on roule pour la ${runway}.`,
+      `Kobuleti, Archer, on roule pour la ${runway}, pour une sortie ${out(runway, points)}, 2\u00a0000\u00a0ft.`,
       `Kobuleti, Archer, point d'attente ${runway}, on s'aligne.`,
       `${last}, aligné.`,
       'Run up.',
@@ -146,7 +149,7 @@ describe('a flight that takes off', () => {
   it('lets the leader ask for the run-up while another aircraft talks', () => {
     const s = flight('07')
     const ready = when(s, open('4, aligné.'))
-    const other = { who: 'other', callsign: 'Ninja', text: 'Kobuleti, Ninja, base 07.', line: -1, passed: false, t: ready.flight.t } as const
+    const other = { who: 'other', callsign: 'Ninja', text: 'Kobuleti, Ninja, base main droite piste 07.', line: -1, passed: false, t: ready.flight.t } as const
     const said = say(s, { ...ready, onAir: other })
     expect(said).toMatchObject({ faults: [], onAir: other, lineIndex: ready.lineIndex + 1 })
   })

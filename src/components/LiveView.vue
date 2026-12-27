@@ -682,7 +682,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <LastHeard v-if="offer && heardLast" :said="heardLast" :exam="exam" @listen="listen(heardLast)" />
           <MessageComposer
-            v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :paused="paused" :rate="rate"
+            v-if="offer" :key="String(draft!.toOther)" :chosen="draft!.toOther ? draft!.reply : draft!.chosen" :offer="offer" :level="level" :seed="seed + (draft!.toOther ? -1 : draft!.index!)" :busy="held" :paused="!rate" :rate="rate"
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">

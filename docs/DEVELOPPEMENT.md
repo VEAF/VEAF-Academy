@@ -1,0 +1,66 @@
+# Développer VEAF-Academy
+
+Ce document complète le [README](../README.md) : les comptes facultatifs en local, la carte et les sons.
+La conception est dans [CONCEPTION.md](CONCEPTION.md), et la mise en ligne dans [DEPLOIEMENT.md](DEPLOIEMENT.md).
+
+## Essayer les comptes en local
+
+Les comptes facultatifs sont un service à part, dans [`server`](../server).
+Sans lui, l'app marche, et ne parle pas de compte.
+Pour les essayer en local, il faut aussi [uv](https://docs.astral.sh/uv/) :
+
+```powershell
+uv run --project server python tools/try_accounts.py
+```
+
+La commande construit l'app, puis la sert avec les comptes sur `http://localhost:5226`.
+Elle affiche le pseudo de l'administrateur et le fichier où lire son mot de passe.
+Ce fichier et les comptes sont dans un dossier temporaire, hors du dépôt : supprimez-le pour repartir de zéro.
+Avec `--without-accounts`, l'app est servie seule, comme quand le service est arrêté.
+Chaque vol est écrit dans le dossier `trial-flights`, ignoré par Git. `npm run flight` raconte le dernier, et `npm run flight -- --list` donne la liste.
+Discord n'est pas configuré : son bouton n'apparaît pas, et « Suggérer / signaler » propose de copier la remarque.
+
+Pour modifier le code, lancez plutôt le service dans un premier terminal, avec un pseudo et un mot de passe de votre choix :
+
+```powershell
+cd server
+$env:ACADEMY_PUBLIC_URL = "http://localhost:5173"
+$env:ACADEMY_DATABASE = "accounts.db"
+$env:ACADEMY_ADMIN_NAME = "votre pseudo"
+$env:ACADEMY_ADMIN_PASSWORD = "votre mot de passe"
+uv run alembic upgrade head
+uv run uvicorn accounts.main:app
+```
+
+Lancez l'app dans un second terminal :
+
+```powershell
+$env:ACADEMY_ACCOUNTS = "http://127.0.0.1:8000"
+npm run dev -- --open
+```
+
+Les tests du service se lancent dans le dossier `server`, avec `uv run pytest`.
+
+## Refaire la carte
+
+Les routes, les villes, les lignes électriques et les sommets viennent d'OpenStreetMap :
+
+```sh
+uv run tools/map/make_map.py kobuleti
+```
+
+## Refaire les sons
+
+Un son dépend de sa phrase.
+Si vous changez un message radio, un test échoue tant que les sons ne sont pas refaits.
+
+Il faut [uv](https://docs.astral.sh/uv/), ffmpeg et Node.js.
+Il faut aussi une carte graphique NVIDIA, pour les voix.
+La première fois, la commande télécharge les voix (plusieurs Go) et [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway).
+
+```powershell
+uv run tools/audio/make_audio.py
+```
+
+Une phrase est mal dite ? Donnez-lui un autre numéro d'essai dans `src/audio/takes.json`, puis refaites les sons.
+L'adresse du son change aussi : aucun navigateur ne garde l'ancien.

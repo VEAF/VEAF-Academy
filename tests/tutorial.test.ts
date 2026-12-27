@@ -35,7 +35,11 @@ describe('the data of the tutorial', () => {
   })
   it('name the buttons as they are', () => {
     const all = steps.flatMap((x) => x.text).join(' ')
-    for (const x of [ui.start, ui.modes.live, ui.talk.send, ui.listen, ui.pause.pause, ui.pause.resume, ui.resumeHere, ui.backToPresent, ui.lesson.seeCard, ui.faults.retry, ui.faults.goOn, ui.report.skipped]) expect(all).toContain(`«\u00a0${x}\u00a0»`)
+    for (const x of [ui.start, ui.modes.live, ui.talk.button, ui.talk.send, ui.listen, ui.pause.pause, ui.pause.resume, ui.resumeHere, ui.backToPresent, ui.lesson.seeCard, ui.faults.retry, ui.faults.goOn, ui.report.skipped]) expect(all).toContain(`«\u00a0${x}\u00a0»`)
+  })
+  it('ask for a click, and to hold only the speeds: a pilot of DCS holds the key of the radio', () => {
+    expect(JSON.stringify(steps)).not.toMatch(/appuy/i)
+    expect(steps.filter((x) => /maintenez/i.test(x.text.join())).map((x) => x.id)).toEqual(['fast'])
   })
   it('never leave « » : ? ! alone at the start or the end of a line', () => {
     expect(JSON.stringify([steps, ui.tutorial, ui.help]).match(/.{0,20}(?:« | [»:;?!]).{0,20}/g)).toBeNull()

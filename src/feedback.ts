@@ -41,8 +41,22 @@ export interface Feedback {
 export const bodyOf = ({ kind, text, name, context, flight }: Feedback) => ({
   kind, text: text.trim(), name: name.trim(), context: Object.fromEntries(linesOf(context).map((x) => [x.key, x.value])), ...(flight && { flight }),
 })
-/** For who sends it by themselves. */
+/** The name of the file, as in the service. */
+export const fileOf = (flight: Pick<Journal, 'id'>) => `vol-${flight.id}.json`
+
+/** Discord takes no longer message, even from a pilot who sends it by themselves. */
+export const LONGEST_COPY = 1999
+const shorter = (value: string, most: number) => (value.length <= most ? value : `${value.slice(0, Math.max(most - 1, 0)).trimEnd()}…`)
+/** For who sends it by themselves: one message of Discord. The flight goes apart, as a file. Too long, only the details are cut, never what the pilot wrote. */
 export function asText({ kind, text, name, context, flight }: Feedback): string {
-  const lines = [...(name.trim() ? [{ label: ui.feedback.name, value: name.trim() }] : []), ...linesOf(context)]
-  return [format(ui.feedback.copyTitle, { kind: ui.feedback.kinds[kind] }), '', text.trim(), '', ...lines.map((x) => format(ui.feedback.line, x)), ...(flight ? ['', ui.feedback.flight.copied, JSON.stringify(flight)] : [])].join('\n')
+  const own = name.trim() ? [{ label: ui.feedback.name, value: name.trim() }] : []
+  const joined = flight ? ['', format(ui.feedback.flight.apart, { file: fileOf(flight) })] : []
+  const written = (most: number) => [
+    format(ui.feedback.copyTitle, { kind: ui.feedback.kinds[kind] }), '', text.trim(), '',
+    ...own.map((x) => format(ui.feedback.line, x)), ...linesOf(context).map(({ label, value }) => format(ui.feedback.line, { label, value: shorter(value, most) })), ...joined,
+  ].join('\n')
+  // The longest details are cut first.
+  let most = LONGEST_DETAIL
+  while (most > 1 && written(most).length > LONGEST_COPY) most--
+  return written(most)
 }

@@ -238,11 +238,11 @@ L'app n'a pas besoin de bot.
 Le bouton « Suggérer / signaler » envoie les remarques dans un salon Discord.
 Tout le monde peut s'en servir, avec ou sans compte.
 Il faut que [le service des comptes](#installer-les-comptes) tourne, même avec 0 place publique.
-Sans lui, ou sans l'adresse ci-dessous, l'app propose de copier la remarque.
+Sans lui, ou sans l'adresse ci-dessous, l'app propose de copier la remarque, et de télécharger le vol pour le joindre.
 
 **L'adresse du webhook est un secret** : toute personne qui l'a peut écrire dans le salon.
 
-1. Dans Discord, créez un salon textuel pour les remarques. Un salon privé, réservé à ceux qui les lisent, convient bien.
+1. Dans Discord, créez un salon textuel ou un forum pour les remarques. Dans un forum, chaque remarque ouvre un fil. Un salon privé, réservé à ceux qui les lisent, convient bien.
 2. Ouvrez les paramètres de ce salon, puis **Intégrations**, puis **Webhooks**.
 3. Créez un webhook. Donnez-lui un nom, par exemple « VEAF-Academy ».
 4. Choisissez **Copier l'URL du webhook**.
@@ -265,9 +265,35 @@ npm run flight -- "chemin\du\fichier.json"
 Prenez de préférence la version de l'app écrite dans le message : une autre version peut refaire un autre vol, et la commande le dit.
 
 Le service limite le nombre de remarques par adresse IP et au total, et n'en garde aucune.
-Si une remarque ne part pas, son journal dit pourquoi, sans montrer l'adresse du webhook.
+Si une remarque ne part pas, son journal dit pourquoi, sans montrer l'adresse du webhook ni la remarque.
+La ligne commence par `Feedback not sent`, et donne le code de Discord :
+
+| Code | Ce qui se passe | Que faire |
+|---|---|---|
+| 220001 | Le salon est un forum | Rien : le service recommence aussitôt en ouvrant un fil |
+| 40067 | Le forum exige une étiquette sur chaque fil | Dans les paramètres du forum, retirez cette obligation |
+| 10015 | Le webhook n'existe plus | Créez-en un autre, et changez l'adresse |
+| 50027 | L'adresse du webhook est fausse | Copiez-la de nouveau, en entier |
+| 50035 | Discord refuse le message | Signalez-le, avec la liste `fields` de la même ligne |
 
 Si l'adresse est connue de quelqu'un d'autre, supprimez le webhook dans Discord, puis créez-en un nouveau.
+
+#### Essayer l'envoi sur votre PC
+
+Créez de préférence un webhook à part, dans un salon d'essai.
+Dans le dépôt, lancez cette commande :
+
+```powershell
+uv run --project server python tools/try_accounts.py --feedback
+```
+
+1. Collez l'adresse du webhook quand l'outil la demande, puis appuyez sur Entrée. Rien ne s'affiche : c'est normal.
+2. Attendez la fin de la construction de l'app, puis ouvrez <http://localhost:5226>.
+3. Envoyez une remarque : elle arrive vraiment dans le salon.
+
+Si elle n'arrive pas, le terminal affiche la ligne `Feedback not sent`, avec le code expliqué plus haut.
+L'outil garde l'adresse en mémoire seulement. Il la redemande à chaque lancement.
+Sans `--feedback`, il n'envoie rien à Discord.
 
 ### Sauvegarder les comptes
 

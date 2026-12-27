@@ -6,11 +6,15 @@ It builds the app first. The accounts and the password of the administrator stay
 outside the repository: delete this folder to start again. `--without-accounts` serves the app alone, as
 when the service is down. For the real server, see `docs/DEPLOIEMENT.md`.
 
+`--feedback` really sends the remarks of « Suggérer / signaler » to a Discord channel. It asks for the
+address of the webhook, without showing it. This address is a secret: it stays in the memory of this tool.
+
 Each flight is written in `trial-flights/` while it is flown, one file each: `npm run flight` tells what
 happened in the last one. Only this tool does it. The real service has no such address.
 """
 
 import argparse
+import getpass
 import json
 import mimetypes
 import os
@@ -20,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import warnings
 from pathlib import Path
 
 import uvicorn
@@ -39,7 +44,29 @@ LARGEST_FLIGHT = 1024 * 1024
 ADMIN = "Admin"
 
 
-def accounts() -> FastAPI:
+def ask_webhook() -> str:
+    """The address of the webhook, typed or pasted. It is never shown, nor said again."""
+    sys.path.insert(0, str(SERVER))
+    from accounts.config import is_webhook
+
+    with warnings.catch_warnings():
+        # A terminal that would show it.
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            address = getpass.getpass("Address of the Discord webhook (nothing is shown): ").strip()
+        except (getpass.GetPassWarning, EOFError):
+            sys.exit(
+                "This terminal cannot hide what is typed. Run the tool in another one, such as PowerShell."
+            )
+    if not is_webhook(address):
+        sys.exit(
+            "This is not the address of a Discord webhook: it is empty, cut, or from another site. "
+            "It looks like https://discord.com/api/webhooks/<number>/<token>. Nothing was started."
+        )
+    return address
+
+
+def accounts(webhook: str | None = None) -> FastAPI:
     FOLDER.mkdir(exist_ok=True)
     database, password = FOLDER / "accounts.db", FOLDER / "mot-de-passe-admin.txt"
     if not password.exists():
@@ -56,11 +83,15 @@ def accounts() -> FastAPI:
         "ACADEMY_ADMIN_NAME": ADMIN,
         "ACADEMY_ADMIN_PASSWORD": password.read_text(encoding="utf-8").strip(),
     }
+    if webhook:
+        os.environ["ACADEMY_FEEDBACK_WEBHOOK"] = webhook
     sys.path.insert(0, str(SERVER))
     os.chdir(SERVER)
     command.upgrade(Config("alembic.ini"), "head")
     from accounts.main import app
 
+    if webhook:
+        print("The remarks really go to the Discord channel of this webhook.", flush=True)
     print(f"Administrator: {ADMIN}. The password is in {password}", flush=True)
     return app
 
@@ -113,12 +144,20 @@ def with_flights(app: FastAPI, page: str) -> FastAPI:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Serves the app and the optional accounts on this PC.")
     parser.add_argument("--without-accounts", action="store_true", help="as when the service is down")
-    alone = parser.parse_args().without_accounts
+    parser.add_argument(
+        "--feedback", action="store_true", help="asks for a Discord webhook, and really sends the remarks"
+    )
+    asked = parser.parse_args()
+    alone = asked.without_accounts
+    if alone and asked.feedback:
+        parser.error("--feedback needs the accounts: leave out --without-accounts")
+    # Before the build, which takes a while. The build does not get it.
+    webhook = ask_webhook() if asked.feedback else None
 
     npm = shutil.which("npm") or sys.exit("Node.js is missing.")
     subprocess.run([npm, "run", "build"], cwd=ROOT, check=True)
 
-    app = no_accounts() if alone else accounts()
+    app = no_accounts() if alone else accounts(webhook)
     # On Windows, the registry may give another type to these files, and the browser then refuses them.
     mimetypes.add_type("text/javascript", ".js")
     app.mount("/", StaticFiles(directory=ROOT / "dist", html=True))

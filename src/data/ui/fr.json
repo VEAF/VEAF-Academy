@@ -323,7 +323,7 @@
     "failed": "L'envoi n'a pas marché. Votre message est toujours là : réessayez, ou copiez-le.",
     "tooMany": "L'app a reçu trop de messages en peu de temps. Le vôtre est toujours là : réessayez dans une heure, ou copiez-le.",
     "copy": "Copier",
-    "copyHint": "Copiez votre message, puis transmettez-le à la VEAF.",
+    "copyHint": "L'envoi direct n'est pas disponible ici. Copiez votre message, puis collez-le sur le Discord de la VEAF.",
     "copied": "Votre message est copié. Vous pouvez le coller où vous voulez.",
     "copyByHand": "Le navigateur refuse la copie. Copiez ce texte vous-même :",
     "flight": {
@@ -333,7 +333,10 @@
       "secret": "Votre vol n'est pas fini. Le fichier contient aussi la piste, le vent et les autres avions : l'app ne les montre pas ici, pour ne rien vous dévoiler.",
       "file": "Voir le fichier lui-même",
       "fileSecret": "Voir le fichier lui-même, même s'il dévoile la suite",
-      "copied": "Déroulement du vol :"
+      "apart": "Le déroulement de mon vol est dans le fichier {file}.",
+      "download": "Télécharger le vol",
+      "byFile": "Votre vol part dans un fichier à part : téléchargez-le, puis glissez-le dans votre message sur Discord.",
+      "fileTells": "Votre vol n'est pas fini : ce fichier dévoile la piste, le vent et les autres avions."
     },
     "copyTitle": "VEAF-Academy, {kind}",
     "line": "{label} : {value}"

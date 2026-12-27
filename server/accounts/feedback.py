@@ -5,6 +5,7 @@ https://docs.discord.com/developers/resources/webhook
 
 import json
 import re
+import time
 import unicodedata
 from typing import Annotated, Any, Literal
 
@@ -36,6 +37,22 @@ DETAILS = {
     "time": "Heure du vol",
     "version": "Version de l'app",
 }
+# The name of a thread is the one of a channel: 100 characters.
+LONGEST_THREAD = 100
+# The app waits for 10 seconds: both tries have to fit, with some room for the way.
+IN_ALL_S = 8.5
+# https://docs.discord.com/developers/topics/opcodes-and-status-codes
+NEEDS_THREAD, TAKES_NO_THREAD, INVALID = 220001, 220003, 50035
+EXPLAINED = {
+    40067: "the forum requires a tag: turn this off in the settings of the forum",
+    10015: "this webhook does not exist any more: create another one",
+    50027: "the address of the webhook is wrong: copy it again",
+}
+# What Discord may say is wrong in our message. Nothing else of its answer goes to the logs.
+FIELDS = {
+    "allowed_mentions", "attachments", "color", "description", "embeds", "fields", "files", "name",
+    "payload_json", "thread_name", "title", "value",
+}  # fmt: skip
 _JOINER = "\u200d"  # Inside some emojis.
 _signs = re.compile(r"([\\*_~`|>#\-\[\]()<@:/.])")
 
@@ -64,6 +81,17 @@ def plain(value: str) -> str:
     return _signs.sub(r"\\\1", value)
 
 
+def thread_name(kind: str, text: str) -> str:
+    """Discord shows this name as it is: the signs of a formatting would stay on screen."""
+    start = " ".join(re.sub(r"[\\*_~`|<>#]", "", _clean(text)).split())
+    name = f"{TITLES[kind]} : {start}" if start else TITLES[kind]
+    # An emoji may count for two.
+    if len(name.encode("utf-16-le")) // 2 <= LONGEST_THREAD:
+        return name
+    cut = name.encode("utf-16-le")[: 2 * (LONGEST_THREAD - 1)].decode("utf-16-le", "ignore")
+    return cut.rstrip(f" {_JOINER}") + "…"
+
+
 Detail = Annotated[str, StringConstraints(max_length=LONGEST_DETAIL), AfterValidator(_one_line)]
 
 
@@ -90,7 +118,7 @@ def client() -> httpx.Client:
     return httpx.Client(timeout=httpx.Timeout(4, connect=3))
 
 
-def message(body: Feedback) -> dict[str, object]:
+def message(body: Feedback, *, thread: bool = False) -> dict[str, object]:
     lines = [("Pseudo", body.name), *((label, getattr(body.context, key)) for key, label in DETAILS.items())]
     return {
         "embeds": [
@@ -102,19 +130,73 @@ def message(body: Feedback) -> dict[str, object]:
             }
         ],
         "allowed_mentions": {"parse": []},
+        **({"thread_name": thread_name(body.kind, body.text)} if thread else {}),
     }
 
 
-def parts(body: Feedback) -> dict[str, Any]:
+def parts(body: Feedback, *, thread: bool = False) -> dict[str, Any]:
     """The message alone, or with the journal of the flight as a file."""
     if not body.flight:
-        return {"json": message(body)}
+        return {"json": message(body, thread=thread)}
     # Written again from what was checked: nothing else goes.
     flight = json.dumps(body.flight.model_dump(exclude_none=True), ensure_ascii=False, allow_nan=False)
     return {
-        "data": {"payload_json": json.dumps(message(body))},
+        "data": {"payload_json": json.dumps(message(body, thread=thread))},
         "files": {"files[0]": (f"vol-{body.flight.id}.json", flight.encode(), "application/json")},
     }
+
+
+def refusal(answer: httpx.Response) -> tuple[int | None, str]:
+    """The code of Discord, and what the log says of it: known numbers and names, never its text."""
+    said = f"answer {answer.status_code}"
+    try:
+        content = answer.json()
+    except (ValueError, RecursionError):
+        return None, said
+    code = content.get("code") if isinstance(content, dict) else None
+    if type(code) is not int or not 0 <= code < 10_000_000:
+        return None, said
+    said += f", code {code}"
+    if code == INVALID and (wrong := sorted(_wrong_fields(content.get("errors")))):
+        said += f", fields: {', '.join(wrong)}"
+    if code in EXPLAINED:
+        said += f" ({EXPLAINED[code]})"
+    return code, said
+
+
+def _wrong_fields(errors: Any, depth: int = 0) -> set[str]:
+    if not isinstance(errors, dict) or depth > 8:
+        return set()
+    return {k for k in errors if k in FIELDS}.union(*(_wrong_fields(x, depth + 1) for x in errors.values()))
+
+
+class Channel:
+    """What Discord has said of it: a forum only takes new threads, and a usual channel never does."""
+
+    is_forum = False
+
+
+channel = Channel()
+
+
+def deliver(webhook: str, body: Feedback) -> str | None:
+    """Gives back what went wrong. Tries again only if Discord has refused the kind of message."""
+    began = time.monotonic()
+    with client() as http:
+        thread = channel.is_forum
+        # `wait`: Discord answers once the message is in the channel.
+        answer = http.post(webhook, params={"wait": "true"}, **parts(body, thread=thread))
+        if answer.is_success:
+            return None
+        code, problem = refusal(answer)
+        left = IN_ALL_S - (time.monotonic() - began)
+        if code != (TAKES_NO_THREAD if thread else NEEDS_THREAD) or left < 1:
+            return problem
+        channel.is_forum = not thread
+        # To connect, to send, to read: each may take its share.
+        again = parts(body, thread=not thread)
+        answer = http.post(webhook, params={"wait": "true"}, timeout=min(4, left / 3), **again)
+        return None if answer.is_success else refusal(answer)[1]
 
 
 @router.post(FEEDBACK_PATH, status_code=204)
@@ -126,10 +208,7 @@ def send_feedback(body: Feedback, request: Request) -> None:
     count_attempt(feedback_by_network, network_of(request))
     count_attempt(feedback_in_all, "")
     try:
-        with client() as http:
-            # `wait`: Discord answers once the message is in the channel.
-            answer = http.post(webhook.get_secret_value(), params={"wait": "true"}, **parts(body))
-        problem = None if answer.is_success else f"answer {answer.status_code}"
+        problem = deliver(webhook.get_secret_value(), body)
     except httpx.HTTPError as error:
         # Never the error itself: its text may hold the address of the webhook, which is a secret.
         problem = type(error).__name__

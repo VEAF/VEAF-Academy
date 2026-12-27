@@ -12,6 +12,10 @@ _webhook = re.compile(r"https://discord\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+"
 LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 
+def is_webhook(address: str) -> bool:
+    return _webhook.fullmatch(address) is not None
+
+
 class Config(BaseSettings):
     # `hide_input_in_errors`: a refused value may be a secret, and errors go to the logs.
     model_config = SettingsConfigDict(env_prefix="ACADEMY_", env_ignore_empty=True, hide_input_in_errors=True)
@@ -38,7 +42,7 @@ class Config(BaseSettings):
     @field_validator("feedback_webhook")
     @classmethod
     def _discord_only(cls, value: SecretStr | None) -> SecretStr | None:
-        if value and not _webhook.fullmatch(value.get_secret_value()):
+        if value and not is_webhook(value.get_secret_value()):
             raise ValueError("expected the address of a webhook: https://discord.com/api/webhooks/...")
         return value
 

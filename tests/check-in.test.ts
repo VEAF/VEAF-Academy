@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { compose, finishNow, lineOver, nextMessage, pilotLine, results, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession, type Message } from '../src/exercise/live'
-import { loadScenario, type Scenario, type Wingmen } from '../src/exercise/scenario'
+import { soundFile, soundOfLabels } from '../src/audio/lines'
+import { compose, finishNow, labels, lineOver, nextMessage, pilotLine, results, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession, type Message } from '../src/exercise/live'
+import { loadScenario, wordsOf, type Scenario, type Wingmen } from '../src/exercise/scenario'
 import { reachable } from '../src/exercise/route'
 import { chooseAction, startSession, tick } from '../src/exercise/session'
 import { stillCheckingIn } from '../src/exercise/wingmen'
@@ -120,5 +122,37 @@ describe.each(['auto-information', 'tour-de-piste'])('the check-in of a flight a
     const s = flight(id, 0)
     expect(stepOf(s, startLive(s))).toBe('contact')
     expect(startSession(s).phase).toBe('decision')
+  })
+})
+
+describe.each(['auto-information', 'tour-de-piste'])('the first call after the check-in: %s', (id) => {
+  const s = flight(id)
+  const line = pilotLine(s, 1)
+  const [station, ...rest] = wordsOf(line).map(s.interpolate)
+  it('may begin with the name of the leader, before the call itself', () => {
+    expect(call(s).text).not.toContain('leader')
+    expect(labels(s, line)).toContain('Archer leader')
+    for (const parts of [['Archer leader', station!, ...rest], ['Archer leader', station!, 'bonjour', ...rest.filter((x) => x !== 'bonjour')]]) {
+      const said = compose(s, line, parts)
+      expect([said.problems, said.advice], said.text).toEqual([undefined, undefined])
+      expect(said.text).toBe(`${parts.join(', ')}.`)
+      let x = flyFor(s, say(s, flyFor(s, startLive(s), 1), 0, ask(s), true), 20)
+      x = say(s, x, 1, said)
+      expect([x.faults, x.onAir]).toMatchObject([[], { who: 'pilot', passed: true }])
+      const sound = soundOfLabels(s, parts)
+      for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+    }
+  })
+  it('still has the name of the flight, and « leader » nowhere else', () => {
+    const without = compose(s, line, ['Archer leader', station!, ...rest.filter((x) => x !== 'Archer')]).problems!
+    expect(without.missing).toEqual(['Indicatif'])
+    expect(without.whys).toEqual([expect.stringMatching(/^Il manque «\sArcher\s»/)])
+    expect(compose(s, line, [station!, 'Archer leader', ...rest]).problems).toMatchObject({ order: true })
+    expect(sentences(s, line).find((x) => x.text.startsWith(`${station}, Archer leader`))!.problems!.whys[0]).toContain('Il manque')
+  })
+  it('is the only one: later, the name of the leader is for one aircraft', () => {
+    const next = Object.values(s.texts.steps).flatMap((x) => x.radio ?? []).filter((x) => x.who === 'pilot' && x.elements.some((e) => 'text' in e && e.text === '{callsign}' && !e.or) && !x.checkedIn && !x.flight)
+    expect(next.length).toBeGreaterThan(5)
+    for (const x of next) if (x.who === 'pilot') expect(x.traps.some((t) => t.text === '{self}' && t.why.includes('désigne votre avion seul')), x.cue).toBe(true)
   })
 })

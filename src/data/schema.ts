@@ -712,6 +712,8 @@ const lineSchema = z.discriminatedUnion('who', [
   z.strictObject({
     who: z.literal('pilot'),
     unless,
+    /** The first call after the wingmen have checked in: a leader may end that check-in with their own name, before the call itself. */
+    checkedIn: z.literal(true).optional(),
     /** On the frequency of the pilot's flight, that the others do not hear. */
     flight: z.literal(true).optional(),
     cue: text,
@@ -789,7 +791,7 @@ export const exerciseTextsSchema = z.strictObject({
    */
   wingmen: z.strictObject({
     we: z.record(text, text),
-    names: z.strictObject({ self: sourced(text), flight: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
+    names: z.strictObject({ self: sourced(text), flight: sourced(text), /** What a call has to have besides the name of the leader: see `checkedIn`. */ lead: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
     linedUp: sourced(text), runUp: sourced(text), runUpNext: sourced(text), airborne: sourced(text),
     /** At the parking, once the leader has asked, on the frequency of the airfield: this one is there. */
     checkIn: sourced(text),

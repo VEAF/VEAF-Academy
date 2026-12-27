@@ -1136,7 +1136,7 @@ function inOtherOrder(s: Scenario, { orders = [] }: PilotLine, parts: string[], 
 
 function asSentence(s: Scenario, line: PilotLine, parts: string[]): string {
   // Only a name keeps its capital letter inside the sentence, and names come from the variables.
-  const names = ['{station}', ...elementTexts(line), ...line.traps.map((x) => x.text)].filter((x) => x.startsWith('{')).map(s.interpolate)
+  const names = ['{station}', ...elementTexts(line), ...line.traps.map((x) => x.text), ...(line.extra ?? []).map((x) => x.text)].filter((x) => x.startsWith('{')).map(s.interpolate)
   // « QNH » keeps its own too.
   const inside = parts.map((x) => (names.includes(x) || /^[A-Z]{2}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1))).join(', ') + '.'
   return inside.charAt(0).toUpperCase() + inside.slice(1)

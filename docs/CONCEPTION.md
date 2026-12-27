@@ -1352,6 +1352,11 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 - **Sur la fréquence de la patrouille**, chacun dit « Leader » ou son numéro, puis l'information (règle de la VEAF). « Archer leader, sorti » n'y est pas une faute : l'app fait une remarque.
 - **Le leader parle à tous de trois façons**, aussi justes l'une que l'autre : « Run up. », « Flight, run up. » ou « Archer, run up. » (règle de la VEAF). « Flight », ou le nom de la patrouille, précise qu'il ne parle pas à un seul ailier. Cela vaut pour tous ses messages sur cette fréquence, sans faute ni remarque.
 - **Avant le premier appel**, le leader dit « Flight, on s'annonce. » sur la fréquence de la patrouille. Chaque ailier répond avec son indicatif, sur la fréquence du terrain ou de la tour. Le leader sait ainsi que tout le monde est sur la bonne fréquence.
+- **Au premier appel qui suit**, le leader peut commencer par « Archer leader » (règle de la VEAF, sans document publié) : « Archer leader, Kutaisi, Archer, bonjour. »
+  - Il finit ainsi l'annonce des ailiers, sur la fréquence où ils ont répondu, puis il appelle au nom de la patrouille.
+  - « Archer leader » n'est juste qu'en premier, et « Archer » reste nécessaire. L'explication dit alors ce qui manque.
+  - L'exemple reste la forme courte, et la fiche cite l'autre. Partout ailleurs, « Archer leader » pour la patrouille reste une erreur.
+  - Dans les données, c'est `checkedIn`.
 - **Le briefing de décollage** vient pendant le roulage ou au point d'attente, jamais avant le premier contact.
 - **Le run-up** se fait une fois tous alignés, pour les jets seulement : le leader le demande, et chaque ailier répond à son tour.
 - En sortant de la zone, la patrouille quitte la fréquence et le dit, comme un avion seul. L'oublier est une erreur.

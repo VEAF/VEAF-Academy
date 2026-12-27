@@ -62,6 +62,7 @@
       "gist": "Le leader appelle la tour, au nom de tous.",
       "doing": "Une fois la dernière réponse entendue, vous passez sur la fréquence de la tour. Vous dites bonjour, et vous attendez sa réponse.",
       "why": "« {callsign} » désigne ici la patrouille entière. Une seule voix suffit pour la tour.",
+      "note": "Vous pouvez aussi commencer par « {self} » : vous finissez ainsi l'annonce de vos ailiers, avant l'appel lui-même.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45. Le leader parle pour tous : règle de la VEAF."
       }

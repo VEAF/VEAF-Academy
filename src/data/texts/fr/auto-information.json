@@ -49,6 +49,7 @@
     },
     "names": {
       "self": { "value": "« {callsign} » désigne toute la patrouille. Après le break, vous parlez pour votre avion seul : dites « {self} ».", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
+      "lead": { "value": "Il manque « {callsign} », le nom de toute la patrouille. « {self} », au début, finit seulement l'annonce de vos ailiers.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le leader finit l'annonce des ailiers avec « leader », sur la fréquence où ils ont répondu, puis il appelle au nom de la patrouille." } },
       "flight": { "value": "« {self} » désigne votre avion seul. Ici, vous parlez pour toute la patrouille : dites « {callsign} ».", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : le nom seul désigne la patrouille, et « leader » son premier avion." } }
     },
     "break": { "value": "{callsign}, break.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
@@ -183,6 +184,7 @@
       "radio": [
         {
           "who": "pilot",
+          "checkedIn": true,
           "cue": "Dites qui vous êtes et où vous êtes.",
           "when": "Ce message se passe au parking, avant de rouler.",
           "elements": [

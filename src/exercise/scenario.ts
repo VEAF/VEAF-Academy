@@ -404,6 +404,15 @@ function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingme
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
   // Between the wingmen, nobody is mistaken about who talks. Elsewhere, these data may already say what the other name means.
   if (line.flight || !role || !('text' in role) || role.or) return line
+  if (line.checkedIn) {
+    // « Ninja leader, Kutaisi, Ninja, bonjour. »: the leader answers the check-in like the wingmen, then calls for the flight.
+    return {
+      ...line,
+      elements: line.elements.map((x) => (x === role ? { ...x, needed: names.lead.value } : x)),
+      wrong: [{ text: sentence(line).replace(role.text, '{self}'), why: names.lead.value }, ...line.wrong],
+      extra: [...(line.extra ?? []), { text: '{self}', first: true }],
+    }
+  }
   const [text, why] = role.text === '{self}' ? ['{callsign}', names.self.value] : ['{self}', names.flight.value]
   return {
     ...line,

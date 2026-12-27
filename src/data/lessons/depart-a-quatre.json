@@ -80,6 +80,7 @@
       "gist": "Le leader parle pour toute la patrouille.",
       "doing": "Vous vous annoncez sur la fréquence du terrain, puis vous attendez quelques secondes. « {callsign} » désigne ici la patrouille entière.",
       "why": "Un seul message suffit pour les autres pilotes. Si un contrôleur est en service, il vous répondra.",
+      "note": "Vous pouvez aussi commencer par « {self} » : vous finissez ainsi l'annonce de vos ailiers, avant l'appel lui-même.",
       "close": true,
       "quietS": 5,
       "ref": {

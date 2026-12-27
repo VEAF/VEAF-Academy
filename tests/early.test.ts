@@ -118,16 +118,16 @@ describe('the name of the airfield', () => {
   })
   it('may be left out afterwards, but not put elsewhere', () => {
     const line = lineOf('base')
-    expect(compose(s, line, ['Archer', 'base 07'])).toMatchObject({ text: 'Archer, base 07.' })
-    expect(compose(s, line, ['Kobuleti', 'Archer', 'base 07'])).toMatchObject({ text: 'Kobuleti, Archer, base 07.' })
-    expect(compose(s, line, ['Archer', 'Kobuleti', 'base 07']).problems?.order).toBe(true)
-    expect(compose(s, line, ['Kobuleti', 'base 07']).problems?.missing).toEqual(['Indicatif'])
+    expect(compose(s, line, ['Archer', 'base main droite piste 07'])).toEqual({ text: 'Archer, base main droite piste 07.' })
+    expect(compose(s, line, ['Kobuleti', 'Archer', 'base main droite piste 07'])).toEqual({ text: 'Kobuleti, Archer, base main droite piste 07.' })
+    expect(compose(s, line, ['Archer', 'Kobuleti', 'base main droite piste 07']).problems?.order).toBe(true)
+    expect(compose(s, line, ['Kobuleti', 'base main droite piste 07']).problems?.missing).toEqual(['Indicatif'])
   })
   it('keeps what the pilot announces, without a mistake', () => {
     const x = fly(s, {}, (y) => !y.onAir && due(s, y) === 'downwind' && y.openSinceT !== undefined)
     const line = lineNow(s, x)
-    const said = speak(s, x, x.lineIndex, compose(s, line, ['Archer', 'vent arrière 07', 'pour un toucher']))
-    expect(said).toMatchObject({ faults: [], intent: 'touch', onAir: { text: 'Archer, vent arrière 07, pour un toucher.', passed: true } })
+    const said = speak(s, x, x.lineIndex, compose(s, line, ['Archer', 'vent arrière main droite piste 07', 'pour un toucher']))
+    expect(said).toMatchObject({ faults: [], intent: 'touch', onAir: { text: 'Archer, vent arrière main droite piste 07, pour un toucher.', passed: true } })
   })
   it('is judged where the aircraft is, with or without it', () => {
     const s = flight('07', { points: true })

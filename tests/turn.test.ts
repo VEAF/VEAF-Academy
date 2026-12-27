@@ -289,7 +289,7 @@ describe('the words of the other aircraft', () => {
     const s = flight('07', 0)
     const heard = soundOf(s, { who: 'other', text: 'Kobuleti, Ninja, vent arrière main droite piste 07, pour un toucher, numéro 2 derrière Archer.' })
     expect('parts' in heard && heard.parts.map((x) => [x.who, x.text.replace(/\.$/, '')])).toEqual(
-      ['Kobuleti', 'Ninja', 'Vent arrière 07, pour un toucher', 'Numéro 2 derrière', 'Archer'].map((x) => ['other', x]),
+      ['Kobuleti', 'Ninja', 'Vent arrière main droite piste 07, pour un toucher', 'Numéro 2 derrière', 'Archer'].map((x) => ['other', x]),
     )
   })
   it('are heard in the step-by-step mode too', () => {

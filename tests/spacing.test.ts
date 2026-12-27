@@ -124,7 +124,7 @@ describe('one aircraft on each leg of the circuit', { timeout: 30_000 }, () => {
     expect(end.faults).toEqual([])
     // Then its call on the downwind leg, with its place.
     const after = texts(end, 'other').slice(texts(end, 'other').indexOf(THEIR_360) + 1)
-    expect(after[0]).toMatch(/^Kobuleti, Ninja, (360 de retardement en )?vent arrière 07/)
+    expect(after[0]).toMatch(/^Kobuleti, Ninja, (360 de retardement en )?vent arrière (main droite piste )?07/)
   })
   it('gives the way to the aircraft of the circuit when both get to the downwind leg together', () => {
     const { s, x } = find((s) => {

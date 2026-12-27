@@ -12,7 +12,7 @@ import { closestTo, compass as directions, opposite, type Words } from './compas
 import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, othersOf, sentence, type Scenario } from './scenario'
 import { sightOf, type Detour } from './traffic'
-import { offeredTurns } from './turn'
+import { givesTurn, offeredTurns } from './turn'
 
 /** The digits 1 to 9 choose a label or a sentence. */
 export const MOST_CHOICES = 9
@@ -214,7 +214,11 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState, take
 /** No more labels, nor sentences, than digits. Every way to arrive stays in the list, wrong today or not: the last wrong ones make room. */
 function shortened(s: Scenario, line: PilotLine, taken = 0): PilotLine {
   const count = taken + line.elements.length + line.elements.flatMap(othersOf).length + Math.max(choicesOf(line).length - 1, 0) + choicesOf(line).filter((x) => x.then).length + line.traps.length + offeredTurns(s, line).length + (line.otherWay?.elements.length ?? 0)
-  const wrong = MOST_CHOICES - Math.max(intentsOf(line).length, 1) - (line.also?.length ?? 0)
+  // The sentences with a place behind somebody: see `sentences`.
+  const rights = Math.max(intentsOf(line).length, 1)
+  const placed = (givesTurn(s, line) ? rights : 0) + line.wrong.filter((x) => x.turn).length
+  const turns = offeredTurns(s, line).length
+  const wrong = MOST_CHOICES - rights - (line.also?.length ?? 0) - (turns ? placed * (turns - 1) + Math.min(placed, 1) : 0)
   return { ...line, wrong: line.wrong.slice(0, wrong), traps: line.traps.slice(0, Math.min(mostLabels(line) - politeExtras(line).length - count, 0) || undefined) }
 }
 

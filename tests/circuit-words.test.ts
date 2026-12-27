@@ -18,13 +18,24 @@ describe('the side of the circuit, without a controller', () => {
     for (const [step, leg] of [['downwind', 'vent arrière'], ['descend-downwind', 'début de vent arrière'], ['base', 'base'], ['join-base', 'base']] as const) {
       const line = pilot(s, step)
       const end = leg === 'base' ? [] : ['pour un complet']
-      for (const place of [`${leg} main ${side} piste ${runway}`, `${leg} ${runway}`]) {
-        expect(compose(s, line, ['Kobuleti', 'Archer', place, ...end]).problems, place).toBeUndefined()
-      }
+      expect(compose(s, line, ['Kobuleti', 'Archer', `${leg} main ${side} piste ${runway}`, ...end]).problems).toBeUndefined()
       const wrong = compose(s, line, ['Kobuleti', 'Archer', `${leg} main ${other} piste ${runway}`, ...end])
       expect(wrong.problems?.whys.join()).toContain(`Le circuit est main ${side}.`)
       expect(sentences(s, line).find((x) => x.text.includes(`main ${other} piste ${runway}`))?.problems).toBeDefined()
     }
+  })
+  it('may be left out: the message is right, and the aircraft flies the same', () => {
+    const s = flight('auto-information', '07')
+    for (const step of ['base', 'join-base']) {
+      expect(sentences(s, offeredAt(s, pilot(s, step), startState(s))).find((x) => x.text === 'Kobuleti, Archer, base 07.'), step).toEqual({ text: 'Kobuleti, Archer, base 07.' })
+    }
+  })
+  // The list must not tell which of the two is due.
+  it.each([['crosswind', 'downwind'], ['delay-crosswind', 'downwind'], ['abeam', 'base'], ['delay-downwind', 'base'], ['enter-downwind', 'descend-downwind']])('changes nothing to the lists, that stay the same before and after the turn: %s, %s', (before, after) => {
+    const s = flight('auto-information', '07')
+    const [x, y] = [before, after].map((step) => offeredAt(s, pilot(s, step), startState(s))) as [PilotLine, PilotLine]
+    expect(new Set(labels(s, x))).toEqual(new Set(labels(s, y)))
+    expect(new Set(sentences(s, x).map((m) => m.text))).toEqual(new Set(sentences(s, y).map((m) => m.text)))
   })
   it('is in the calls of the other aircraft', () => {
     const s = flight('auto-information', '07', { others: [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 10 } }] })
@@ -68,8 +79,9 @@ describe('the number in the landing sequence, given by the tower', () => {
     const x = flyCase(flight('tour-de-piste', '07', { start: 'arrival', from: 'north', wingmen: 3 }), {})
     expect(said(x).filter((t) => t.includes('numéro'))).toEqual(['Archer, numéro 1, autorisé break main gauche, rappelez dernier virage.'])
   })
-  it.each([['enter-downwind', { waits: true }], ['tower-initial-call', { taken: true, wingmen: 1 }]] as const)('is 2 while the other aircraft is still ahead: %s', (step, x) => {
-    const s = flight('tour-de-piste', '07', { start: 'arrival', from: 'north', ...x })
+  it('is 2 while the other aircraft is still ahead', () => {
+    const s = flight('tour-de-piste', '07', { start: 'arrival', from: 'north', waits: true })
+    const step = 'enter-downwind'
     const [first, behind] = ['first', 'behind'].map((turn) => lines(s, step).find((l) => l.who === 'tower' && l.turn === turn)!)
     expect([first, behind].map((l) => wrongTurn(s, l!, 0, []))).toEqual([true, false])
     // Each number is heard with its own answer, and only one of them.
@@ -77,8 +89,7 @@ describe('the number in the landing sequence, given by the tower', () => {
     expect([first, behind].map((l) => wrongTurn(s, l!, end.flight.t, end.detours))).toEqual([false, true])
     expect(end).toMatchObject({ phase: 'finished', faults: [] })
     const heard = end.log.filter((l) => l.who === 'tower' && /^Archer, numéro/.test(l.text))
-    expect(heard).toHaveLength(1)
-    const n = heard[0]!.text.match(/numéro (\d)/)![1]
-    expect(said(end).filter((t) => t.startsWith('Numéro') && t.endsWith('Archer.'))).toEqual([expect.stringContaining(`Numéro ${n}, `)])
+    expect(heard.map((l) => l.text)).toEqual(['Archer, numéro 2, suivez un A-10, rappelez base main gauche piste 07.'])
+    expect(said(end).filter((t) => t.startsWith('Numéro') && t.endsWith('Archer.'))).toEqual(['Numéro 2, je rappelle base main gauche piste 07, Archer.'])
   })
 })

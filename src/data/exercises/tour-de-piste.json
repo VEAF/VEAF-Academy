@@ -586,7 +586,6 @@
       "radioAt": "now",
       "calls": [
         { "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de l'initial, à 4 NM du seuil et dans l'axe, jusqu'au break. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } },
-        { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "next": "tower-break"

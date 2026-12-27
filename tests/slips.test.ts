@@ -70,7 +70,7 @@ const upTo = (kind: SlipKind) => {
 const texts: Record<SlipKind, [heard: string, answer: RegExp, after: string]> = {
   runway: ['Kobuleti, Nitro, finale 07, pour un toucher.', /^Négatif Nitro, Archer sur la piste\.$/, 'Kobuleti, Nitro, je remets les gaz.'],
   final: ["Kobuleti, Nitro, point d'attente 07, je m'aligne.", /^Négatif Nitro, Archer en finale 07\.$/, "Kobuleti, Nitro, je maintiens au point d'attente."],
-  wrongRunway: ['Kobuleti, Bengal, base main gauche piste 25.', /^Négatif Bengal, piste en service 07\.$/, 'Correction, Bengal, base main droite piste 07.'],
+  wrongRunway: ['Kobuleti, Bengal, base main droite piste 25.', /^Négatif Bengal, piste en service 07\.$/, 'Correction, Bengal, base main droite piste 07.'],
   turn: ['Kobuleti, Bengal, vent arrière main droite piste 07, pour un toucher.', /^Bengal, Archer en (vent arrière|base|finale) 07, numéro 2 derrière moi\.$/, 'Correction, Bengal, vent arrière main droite piste 07, pour un toucher, numéro 2 derrière Archer.'],
 }
 describe('a message that the pilot cuts to go faster', () => {

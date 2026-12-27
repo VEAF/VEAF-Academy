@@ -1953,8 +1953,7 @@
         {
           "who": "tower",
           "text": "{callsign}, numéro 1, autorisé break main {side}, rappelez dernier virage.",
-          "ref": { "toValidate": "« Autorisé break » est une phrase choisie par la VEAF, sans document trouvé : la FAA (7110.65, § 3-10-12) demande seulement de rappeler au break. Le numéro vaut pour toute la patrouille : pratique de l'armée de l'Air donnée par un pilote, non vérifiée. Elle peut changer selon l'armée." },
-          "turn": "first"
+          "ref": { "toValidate": "« Autorisé break » est une phrase choisie par la VEAF, sans document trouvé : la FAA (7110.65, § 3-10-12) demande seulement de rappeler au break. Le numéro vaut pour toute la patrouille : pratique de l'armée de l'Air donnée par un pilote, non vérifiée. Elle peut changer selon l'armée." }
         },
         {
           "who": "pilot",
@@ -1978,39 +1977,7 @@
             { "text": "break main {otherSide}", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
             { "text": "on rappelle vent arrière", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
           ],
-          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." },
-          "ifAsked": true
-        },
-        {
-          "who": "tower",
-          "text": "{callsign}, numéro 2, suivez un {firstType}, autorisé break main {side}, rappelez dernier virage.",
-          "ref": { "toValidate": "« Autorisé break » est une phrase choisie par la VEAF, sans document trouvé : la FAA (7110.65, § 3-10-12) demande seulement de rappeler au break. Le numéro vaut pour toute la patrouille : pratique de l'armée de l'Air donnée par un pilote, non vérifiée. Elle peut changer selon l'armée." },
-          "turn": "behind"
-        },
-        {
-          "who": "pilot",
-          "cue": "Répondez à la tour : répétez son instruction.",
-          "when": "On répond à la tour dès qu'elle a fini de parler, avant le break.",
-          "elements": [
-            { "role": "Numéro", "text": "Numéro 2" },
-            { "role": "Manœuvre", "text": "break main {side}" },
-            { "role": "Rappel", "text": "on rappelle dernier virage" },
-            { "role": "Indicatif", "text": "{callsign}" }
-          ],
-          "wrong": [
-            { "text": "Numéro 1, break main {side}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit « numéro 2 ». C'est votre place pour l'atterrissage : répétez-la." },
-            { "text": "Numéro 2, autorisé break main {side}, on rappelle dernier virage, {callsign}.", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
-            { "text": "Numéro 2, break main {otherSide}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
-            { "text": "Numéro 2, break main {side}, on rappelle vent arrière, {callsign}.", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
-          ],
-          "traps": [
-            { "text": "numéro 1", "why": "La tour a dit « numéro 2 ». C'est votre place pour l'atterrissage : répétez-la." },
-            { "text": "autorisé break main {side}", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
-            { "text": "break main {otherSide}", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
-            { "text": "on rappelle vent arrière", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
-          ],
-          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." },
-          "ifAsked": true
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
         }
       ]
     },

@@ -9,7 +9,7 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isFork, isLeftOut, knowsRunway, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
@@ -318,6 +318,7 @@ function lastSaid(s: Scenario, session: LiveSession): ExerciseStep | undefined {
 /** One step of the simulation. `fast`: the pilot is not listening, so no other aircraft begins a mistake. */
 export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
+  s = scenarioAt(s, session.route)
   if (session.led) {
     const next = follow(s, session, nextLed(s, isDone(s, session) ? cueAnswered(session.led) : session.led, fast))
     return isAway(next.led!) ? { ...next, phase: 'finished' } : steer(s, talk(s, { ...next, trail: extendTrail(session.trail, session.flight, next.flight) }, fast))
@@ -374,6 +375,7 @@ function leavesCircle(s: Scenario, session: LiveSession, { needsClearance, optio
 
 /** The second when the tower told the pilot to wait out of the zone, and whether it has called back since. Nothing: it has not told them. */
 export function toldToWait(s: Scenario, session: LiveSession): { sinceT: number; over: boolean } | undefined {
+  s = scenarioAt(s, session.route)
   const { route, stepIndex } = session
   const after = stepAfter(s, route[stepIndex]!, session.intent, route)
   const flown = route.findIndex((x, i) => i <= stepIndex && waitsThere(s.exercise.steps[x]!))
@@ -441,11 +443,13 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if ((step.radioAt === 'flightClear' || step.radioAt === 'flightAirborne') && open?.stepIndex === session.stepIndex && !session.late) return session
   const after = stepAfter(s, present, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
+  // The next step may be the one that changes the runway.
+  const then = after === undefined ? s : scenarioAt(s, [...session.route, after])
   // Not while a message of this step, or of one before it, is still to come: the tower may give the way.
   if (next?.onTheWay && !session.onAir && !(open && open.stepIndex <= session.stepIndex)) {
-    session = { ...session, orders: giveOrders(s, flight, session.orders, next.onTheWay, session.intent) }
+    session = { ...session, orders: giveOrders(then, flight, session.orders, next.onTheWay, session.intent) }
   }
-  if (after === undefined || !next || !(happened(s, session, next.decideAt) || leavesCircle(s, session, next, lines))) return session
+  if (after === undefined || !next || !(happened(then, session, next.decideAt) || leavesCircle(s, session, next, lines))) return session
   if (next.needsClearance) {
     const { from, waitS, meanwhile, instead } = next.needsClearance
     const asked = askedIn(s, session, from)
@@ -520,6 +524,7 @@ export const nothingLeft = (s: Scenario, session: LiveSession): boolean =>
 
 /** Back to the parking, until it is time for the last message: a long taxi, where nothing happens. */
 export function taxiesHome(s: Scenario, session: LiveSession): boolean {
+  s = scenarioAt(s, session.route)
   const step = stepAt(s, session.route, session.stepIndex)
   // Without a controller, the last message is a step of its own.
   const next = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
@@ -798,6 +803,7 @@ function heedReply(s: Scenario, { kind, callsign, corrected }: Slip): Owed {
 /** The pilot answers the mistake of another aircraft. Their own messages do not move: neither passed, nor skipped. */
 export function reply(s: Scenario, session: LiveSession, message: Reply, byApp?: true): LiveSession {
   if (session.phase !== 'flying' || !s.slips) return session
+  s = scenarioAt(s, session.route)
   const { flight, onAir } = session
   const { t } = flight
   if (isOthers(onAir)) {
@@ -826,6 +832,7 @@ export function reply(s: Scenario, session: LiveSession, message: Reply, byApp?:
 export function lineOver(s: Scenario, session: LiveSession, fast = false): LiveSession {
   const said = session.onAir
   if (!said) return session
+  s = scenarioAt(s, session.route)
   const { slip } = session
   const { t } = session.flight
   // The time to answer begins at the end of what the other one says, and stops while the pilot talks.
@@ -877,8 +884,10 @@ function sentenceOf(s: Scenario, line: PilotLine, said: Message): Message | unde
 }
 
 /** This message, or the next one, for the aircraft as it is now. */
-export const lineNow = (s: Scenario, session: LiveSession, index = session.lineIndex): PilotLine =>
-  lineAt(s, asSeen(s, pilotLine(s, index, wholeRouteOf(s, session)), session.flight, session.detours), session.flight)
+export function lineNow(s: Scenario, session: LiveSession, index = session.lineIndex): PilotLine {
+  s = scenarioAt(s, session.route)
+  return lineAt(s, asSeen(s, pilotLine(s, index, wholeRouteOf(s, session)), session.flight, session.detours), session.flight)
+}
 
 /** The message as it is judged now: the aircraft has moved since the pilot prepared it. */
 export function judged(s: Scenario, line: PilotLine, flight: FlightState, message: Message): Message {
@@ -920,6 +929,7 @@ function nowElsewhere(s: Scenario, session: LiveSession, index: number, { about,
 
 /** `index` is the message the pilot meant: the exchange may have moved on while they were composing. */
 export function speak(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {
+  s = scenarioAt(s, session.route)
   const next = spoken(s, session, index, message, byApp)
   if (!next.led) return next
   // The leader and the others hear it too, and wait for its end.
@@ -1227,6 +1237,7 @@ function asSentence(s: Scenario, line: PilotLine, parts: string[]): string {
 
 /** The aircraft that the tower has asked the pilot to look for, until they say that they see it, or until it has passed. */
 export function lookedFor(s: Scenario, session: LiveSession): ReturnType<typeof sightOf> | undefined {
+  s = scenarioAt(s, session.route)
   const { flight, detours, lineIndex, phase } = session
   if (phase !== 'flying' || !s.first) return undefined
   const lines = wholeScript(s, session)
@@ -1281,6 +1292,7 @@ export const PATIENCE_S = 3600
 
 /** Would the next message be right at this instant, and is it worth saying? */
 export function readyToTalk(s: Scenario, session: LiveSession): boolean {
+  s = scenarioAt(s, session.route)
   const route = wholeRouteOf(s, session)
   const line = script(s, route)[session.lineIndex]
   if (line?.who !== 'pilot' || session.onAir || session.openSinceT === undefined) return false
@@ -1297,6 +1309,7 @@ export function isTime(s: Scenario, session: LiveSession): boolean {
 
 /** What the app announces in place of the pilot. */
 export function dueIntent(s: Scenario, session: LiveSession): string | null | undefined {
+  s = scenarioAt(s, session.route)
   const route = wholeRouteOf(s, session)
   const line = script(s, route)[session.lineIndex]
   return (line && forcedIntent(s, stepAt(s, route, line.stepIndex), session.flight, session.orders, session.detours)) ?? session.intent
@@ -1304,6 +1317,7 @@ export function dueIntent(s: Scenario, session: LiveSession): string | null | un
 
 /** What the app says now in place of the pilot. `intent`: what it announces, where the message lets it choose. */
 export function nextWords(s: Scenario, session: LiveSession, intent = dueIntent(s, session), line = lineNow(s, session)): Message {
+  s = scenarioAt(s, session.route)
   return rightMessage(s, line, intent, turnNow(s, line, session.flight, session.detours))
 }
 

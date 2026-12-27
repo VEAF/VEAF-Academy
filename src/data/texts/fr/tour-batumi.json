@@ -71,6 +71,29 @@
         "match": "adapted",
         "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice."
       }
+    },
+    "come-back": {
+      "title": "Retour vers le terrain",
+      "situation": "Vous êtes sorti de la zone, et vous voulez revenir vous poser. Vous êtes encore tout près de la limite. Vous avez décollé en piste {otherRunway}, mais on se pose en piste {runway}.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "away": {
+          "text": "Je m'éloigne vers la mer en montant à {cruise} ft MSL, puis je fais demi-tour. J'appellerai la tour avant d'entrer.",
+          "explain": "Exact. Vous restez loin du relief, et vous vous donnez le temps d'appeler la tour et d'avoir sa réponse avant la zone."
+        },
+        "straight-back": {
+          "text": "Je fais demi-tour tout de suite et je rentre dans la zone. J'appellerai ensuite.",
+          "explain": "Vous avez quitté la fréquence, et la tour ne vous a pas autorisé à revenir. On l'appelle avant d'entrer."
+        },
+        "low": {
+          "text": "Je descends, puis je reviens au ras du sol.",
+          "explain": "Le relief est tout près, et vous perdez l'altitude dont vous aurez besoin pour rejoindre le circuit."
+        }
+      },
+      "ref": {
+        "toValidate": "Étape écrite pour l'exercice. L'avion vire de 60° vers la mer, s'éloigne à 13 NM et remonte au-dessus de la zone, pour laisser le temps d'appeler la tour. Tout droit, il passerait trop près des sommets du sud."
+      },
+      "silence": "Pas de message ici : le prochain se passe quand vous revenez vers le terrain."
     }
   }
 }

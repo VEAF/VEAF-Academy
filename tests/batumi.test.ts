@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { airfields, lessons } from '../src/data'
 import { lessonFilm, lessonSeen } from '../src/exercise/lesson'
-import { circuitCorners } from '../src/exercise/reference'
+import { circuitCorners, flyOn } from '../src/exercise/reference'
 import { directions } from '../src/exercise/arrival'
-import { exerciseFor, loadScenario, newFlight, runwayDirections, type Flight } from '../src/exercise/scenario'
-import { choicesOf } from '../src/exercise/route'
+import * as live from '../src/exercise/live'
+import * as steps from '../src/exercise/session'
+import { exerciseFor, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
+import { choicesOf, scenarioAt, scenarioOfStep } from '../src/exercise/route'
 import { cosDeg, inside, NM_TO_M, onAxis, project, type Point } from '../src/sim/geo'
-import { warnings } from '../src/sim/flight'
+import { warnings, type FlightState } from '../src/sim/flight'
 import { flyCase } from './fly'
 
 const numbers = (seed: number) => () => {
@@ -58,15 +60,19 @@ describe('Batumi, where the wind does not give the runway', () => {
     for (const s of [batumi({}), batumi({ start: 'parking' })]) for (const p of circuitCorners(s)) expect(onAxis(s.world.runway, p).right * s.circuitSign).toBeGreaterThan(-1)
   })
 
-  it('does not offer a circuit yet, and says why', () => {
+  it('does not offer a circuit yet, nor speaks of one', () => {
     const asked = (exercise: string) => {
       const s = loadScenario(exercise)
       return s.texts.steps.contact!.radio!.flatMap((x) => (x.who === 'pilot' ? choicesOf(x) : [])).map((x) => x.intent).filter((x) => x.endsWith('circuit'))
     }
     expect(asked('tour-de-piste')).toEqual(['taxi:circuit', 'circuit'])
     expect(asked('tour-batumi')).toEqual([])
-    const all = JSON.stringify(batumi({ start: 'parking' }).texts.steps.contact)
-    expect(all).toContain('ne propose pas encore ce tour de piste')
+    const said = (exercise: string) => {
+      const s = loadScenario(exercise)
+      return s.interpolate(JSON.stringify(s.texts.steps.contact!.radio!.map((x) => (x.who === 'pilot' ? [x.cue, x.elements] : []))))
+    }
+    expect(said('tour-de-piste')).toContain('Pour un tour de piste, dites-le')
+    for (const word of ['tour de piste', '[circuit']) expect(said('tour-batumi')).not.toContain(word)
   })
 })
 
@@ -98,6 +104,75 @@ describe('a flight at Batumi', () => {
     const { along } = onAxis(s.world.runway, landed)
     expect(along).toBeGreaterThan(0)
     expect(along).toBeLessThan(s.runwayLengthM / 2)
+  })
+})
+
+/** Everything that must be true at each moment of a flight in the air, whatever its runway. */
+function airborneRules(s: Scenario) {
+  const [a, b] = s.airfield.runway.value.ends
+  const summits = s.map.summits!.map((p) => ({ ft: p.ft, ...project(p.lat, p.lon, (a!.lat + b!.lat) / 2, (a!.lon + b!.lon) / 2) }))
+  let last: FlightState | undefined
+  return (f: FlightState) => {
+    // Nobody jumps when the runway changes.
+    if (last) expect(Math.hypot(f.x - last.x, f.y - last.y)).toBeLessThan(30)
+    last = f
+    if (f.onGround) return
+    expect(warnings(f, s.world.performance)).toEqual([])
+    for (const p of summits) if (Math.hypot(p.x - f.x, p.y - f.y) < NM_TO_M) expect(f.altitudeFt - p.ft).toBeGreaterThan(CLEAR_FT)
+  }
+}
+const runwaysIn = (log: readonly { text: string }[]) => [...new Set(log.flatMap((x) => x.text.match(/(?<=piste )\d\d/g) ?? []))]
+const there = winds.flatMap((wind) => sizes.flatMap((wingmen) => ['North', 'South'].map((gate) => ({ start: 'parking' as const, gate, wingmen, wind }))))
+
+describe('a flight that takes off in 31 and comes back to land in 13', () => {
+  it('is one flight: same weather, same names, same aircraft, and a scenario for each runway', () => {
+    const s = batumi({ ...there[0]!, wingmen: 1, callsign: { name: 'Ninja' }, qnhHpa: 1009 })
+    const landing = s.landing!
+    expect(landing.landing).toBeUndefined()
+    for (const key of ['wind', 'qnhHpa', 'callsign', 'aircraft', 'wingmen', 'airfield', 'exercise'] as const) expect(landing[key], key).toEqual(s[key])
+    const at = (x: string) => s.exercise.steps.findIndex(({ id }) => id === x)
+    const route = ['to-exit', 'come-back', 'arrival'].map(at)
+    expect(route.map((_, i) => scenarioAt(s, route, i).runway)).toEqual(['31', '13', '13'])
+    // Given to somebody who already has the second one, it stays there.
+    expect(scenarioAt(landing, route.slice(0, 1))).toBe(landing)
+    expect([scenarioOfStep(s, route, at('to-exit')).runway, scenarioOfStep(s, route, at('arrival')).runway, scenarioOfStep(s, route, at('taxi')).runway]).toEqual(['31', '13', '31'])
+  })
+
+  it('exists only where the two runways are not the same, for who takes off', () => {
+    expect(batumi({}).landing).toBeUndefined()
+    for (const id of ['tour-de-piste', 'auto-information', 'tour-kobuleti']) expect(loadScenario(id).landing, id).toBeUndefined()
+  })
+
+  it.each(there)('in real time: %o', (flight) => {
+    const s = batumi(flight)
+    const rules = airborneRules(s)
+    const out = live.flyLiveOn(s, live.startLive(s), ({ flight: f }) => rules(f))
+    expect(out.phase).toBe('finished')
+    expect(runwaysIn(out.log)).toEqual(['31'])
+    const back = live.comeBack(s, out)
+    expect(back).toMatchObject({ phase: 'flying', flight: out.flight })
+    let landed: FlightState | undefined
+    const end = live.flyLiveOn(s, back, ({ flight: f }) => {
+      rules(f)
+      if (f.onGround) landed ??= f
+    })
+    expect(end).toMatchObject({ phase: 'finished', faults: [] })
+    expect(runwaysIn(end.log.slice(out.log.length))).toEqual(['13'])
+    const { along } = onAxis(s.landing!.world.runway, landed!)
+    expect(along).toBeGreaterThan(0)
+    expect(along).toBeLessThan(s.runwayLengthM / 2)
+    for (const x of end.wing) expect(x.flight.onGround).toBe(true)
+  })
+
+  it.each(there)('step by step: %o', (flight) => {
+    const s = batumi(flight)
+    const rules = airborneRules(s)
+    const out = flyOn(s, steps.startSession(s), ({ flight: f }) => rules(f))
+    const end = flyOn(s, steps.comeBack(s, out), ({ flight: f }) => rules(f))
+    expect(end).toMatchObject({ phase: 'finished', scores: [] })
+    expect(end.flight.onGround).toBe(true)
+    expect(runwaysIn(out.log)).toEqual(['31'])
+    expect(runwaysIn(end.log.slice(out.log.length))).toEqual(['13'])
   })
 })
 

@@ -76,5 +76,61 @@
     }
   },
   "landsFirst": null,
-  "steps": {}
+  "steps": {
+    "to-exit": {
+      "comeBack": "come-back"
+    },
+    "come-back": {
+      "id": "come-back",
+      "chart": true,
+      "decideAt": "now",
+      "options": [
+        {
+          "id": "away",
+          "correct": true,
+          "orders": [
+            {
+              "do": "climbToArrival"
+            },
+            {
+              "do": "turn",
+              "towards": "approach",
+              "byDeg": 60
+            }
+          ],
+          "then": {
+            "at": "farAway",
+            "orders": [
+              {
+                "do": "goTo",
+                "place": "field"
+              }
+            ]
+          }
+        },
+        {
+          "id": "straight-back",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "field"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "low",
+          "orders": [
+            {
+              "do": "descend",
+              "fpm": 1500
+            }
+          ],
+          "showForS": 40
+        }
+      ],
+      "next": "arrival",
+      "runway": "landing"
+    }
+  }
 }

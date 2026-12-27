@@ -112,7 +112,7 @@ function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotL
 
 /** This message, for an aircraft in that direction. `every`: with all the wrong sentences, not only the ones of the list. */
 function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, every: boolean, minutes?: Minutes): PilotLine {
-  const line = withMinutes(lineToday(raw, { runway: true, empty: true, pair: true, alone: true, entry: true, exit: true, sameWay: true, baseSide: base }), every, minutes)
+  const line = withMinutes(lineToday(raw, { runway: true, empty: true, pair: true, alone: true, entry: true, exit: true, baseSide: base }), every, minutes)
   const why = say(line.direction!.why, right)
   const place = trueTexts(line).find(saysPlace)!
   const intents = intentsOf(line)

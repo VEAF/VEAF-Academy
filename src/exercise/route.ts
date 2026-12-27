@@ -29,7 +29,22 @@ export function stepAt(s: Scenario, route: Route, stepIndex: number) {
   return step
 }
 
+/**
+ * The flight as it is at this step: some airfields have a runway to take off and another one to land. From the step that says
+ * so to the end, everything is measured on the one of the landings. The place of the aircraft stays the same: both are
+ * measured from the middle of the runway. Everywhere else, it is always the same scenario.
+ */
+export const scenarioAt = (s: Scenario, route: Route, stepIndex = route.length - 1): Scenario =>
+  s.landing && route.some((x, i) => i <= stepIndex && s.exercise.steps[x]!.runway) ? s.landing : s
+
+/** The same for a step of this lap. A step that is not in the route any more: the flight as it began. */
+export function scenarioOfStep(s: Scenario, route: Route, step: number, lap = 1): Scenario {
+  const lapAt = laps(route)
+  return scenarioAt(s, route, route.findIndex((x, i) => x === step && lapAt[i] === lap))
+}
+
 export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseTexts['steps'][string] {
+  s = scenarioAt(s, route, stepIndex)
   const { id } = stepAt(s, route, stepIndex)
   const texts = textsFor(s, route.slice(0, stepIndex)).steps[id]
   if (!texts) throw new Error(`No text for the step ${id}`)

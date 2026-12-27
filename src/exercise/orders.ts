@@ -464,7 +464,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'lastTurn':
       return lastTurn(s, state, before)
     case 'turn': {
-      const sign = order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
+      const sign = order.towards === 'approach' ? Math.sign(turnTo(state.headingDeg, s.world.runway.deg + 180)) || 1 : order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
       const deg = norm360(state.headingDeg + sign * order.byDeg)
       return { ...before, lateral: { mode: 'track', deg, turn: sign === 1 ? 'right' : 'left' } }
     }

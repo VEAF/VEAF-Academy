@@ -74,8 +74,8 @@ function circuits(): Point[] {
 /** What serves the flight at one moment: the circuit, or all the approach chart, with the aircraft. */
 function framed(plane: Point, wide: boolean): View {
   const chart = wide && s.chart
-  // More room around the reporting points, for their names. On a narrow chart, the wind label would cover the circuit.
-  return framing([...(chart ? [...chart.zone, ...chart.points, ...chart.initials] : circuits()), plane], size, chart ? 1800 : 500, size.width < 480 ? 40 : 0)
+  // More room around the reporting points, for their names. On a narrow chart, the wind label would cover the circuit, and the ruler a reporting point.
+  return framing([...(chart ? [...chart.zone, ...chart.points, ...chart.initials] : circuits()), plane], size, chart ? 1800 : 500, size.width < 480 ? 40 : 0, chart && size.width < 480 ? 50 : 0)
 }
 /** The first view depends on the beginning of the flight. After that, only the pilot moves the chart. */
 const begins = { plane: props.flight, wide: props.wide }
@@ -147,7 +147,8 @@ const taken = computed((): Box[] => [
   ...(s.conditions ? [] : [{ x: 0, y: 0, width: 150, height: 44 }]),
   ...(sock.value ? [boxOf({ ...sock.value.name, text: ui.windsock }), { x: sock.value.x - WINDSOCK_PX, y: sock.value.y - WINDSOCK_PX, width: 2 * WINDSOCK_PX, height: 2 * WINDSOCK_PX }] : []),
   { x: size.width - 52, y: 0, width: 52, height: 180 },
-  { x: 0, y: size.height - 50, width: 64, height: 50 },
+  // The ruler, with its margins.
+  { x: 0, y: size.height - 50, width: ruler.value.m * view.value.scale + 34, height: 50 },
   { x: size.width - 115, y: size.height - 20, width: 115, height: 20 },
 ])
 

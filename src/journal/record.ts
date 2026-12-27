@@ -102,9 +102,11 @@ export function startRecorder(head: Omit<Journal, 'entries' | 'last'>, first: Fl
       seen(result)
       if (!begun) return result
       if (faults !== kindsOfFault(tip)) {
-        for (const { kind, message } of kindsOfFault(tip).slice(faults.length)) {
+        for (const [i, { kind, message, quiet }] of kindsOfFault(tip).entries()) {
+          const again = i < faults.length
+          if (again && (quiet || !faults[i]!.quiet)) continue
           const { whys = [], missing = [], order } = message?.problems ?? {}
-          push({ do: 'fault', kind, said: message?.text, why: [...whys, ...missing.map((x) => `missing: ${x}`), ...(order ? ['order'] : [])] })
+          push({ do: 'fault', kind, said: message?.text, why: [...whys, ...missing.map((x) => `missing: ${x}`), ...(order ? ['order'] : [])], ...(quiet && { quiet }), ...(again && { again }) })
         }
       }
       if (phase !== tip.phase && (tip.phase === 'finished' || tip.phase === 'stopped')) push({ do: 'over', phase: tip.phase })

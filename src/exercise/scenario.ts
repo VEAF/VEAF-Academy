@@ -136,6 +136,8 @@ export interface Scenario {
   points: boolean
   /** With a tower: the reporting point of this flight. */
   gate?: ApproachChart['points'][number]
+  /** For an arrival that lands without a break: the point of that side where the downwind leg begins. It may be the same one. */
+  downwindGate?: ApproachChart['points'][number]
   /** The tower makes the pilot wait above it. */
   waits: boolean
   taken: boolean
@@ -338,8 +340,10 @@ export const pointForms = ({ said, likeDirection }: Pick<ApproachChart['points']
     : { at: said, to: `à ${said}`, the: said, bare: said }
 
 /** Without « point », the name is less clear, not wrong: the same words in full, to judge them. */
-export function inFull({ gate }: Pick<Scenario, 'gate'>, text: string): string {
-  if (!gate?.likeDirection) return text
+export function inFull({ gate, downwindGate }: Pick<Scenario, 'gate' | 'downwindGate'>, text: string): string {
+  return [...new Set([gate, downwindGate])].reduce((all, x) => (x?.likeDirection ? pointInFull(x, all) : all), text)
+}
+function pointInFull(gate: ApproachChart['points'][number], text: string): string {
   const { at, the, bare } = pointForms(gate)
   return text.replace(new RegExp(`(^|, |rappelle |par |verticale )${gate.said}(?=[,.]|$)`, 'g'), (_, before: string) => before + (before === 'par ' ? the : before === 'verticale ' ? bare : at))
 }
@@ -395,11 +399,28 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
   }
 }
 
+/** The other words of an element, as right as its own. */
+export const othersOf = (x: PilotLine['elements'][number]) => ('text' in x && x.or ? [x.or].flat() : [])
+/** Does this message have these words of the texts? */
+export const hasWords = (s: Scenario, said: string, words: string): boolean => said.toLowerCase().includes(s.interpolate(words).toLowerCase())
+
+/** « Le F-16 », « l'A-10 ». */
+const withArticle = (type: string) => (type.startsWith('A') ? `l'${type}` : `le ${type}`)
+
 /** For a leader: the name of the flight where their own is due, or the other way round, is one more mistake. */
 function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingmen']>['names']): PilotLine {
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
   // Between the wingmen, nobody is mistaken about who talks. Elsewhere, these data may already say what the other name means.
   if (line.flight || !role || !('text' in role) || role.or) return line
+  if (line.checkedIn) {
+    // « Ninja leader, Kutaisi, Ninja, bonjour. »: the leader answers the check-in like the wingmen, then calls for the flight.
+    return {
+      ...line,
+      elements: line.elements.map((x) => (x === role ? { ...x, needed: names.lead.value } : x)),
+      wrong: [{ text: sentence(line).replace(role.text, '{self}'), why: names.lead.value }, ...line.wrong],
+      extra: [...(line.extra ?? []), { text: '{self}', first: true }],
+    }
+  }
   const [text, why] = role.text === '{self}' ? ['{callsign}', names.self.value] : ['{self}', names.flight.value]
   return {
     ...line,
@@ -417,7 +438,7 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
   const words = <T extends { text: string }>(x: T): T => ({ ...x, text: say(x.text) })
   return {
     ...line,
-    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: words(x.or) }) })),
+    elements: line.elements.map((x) => ('choices' in x ? { ...x, choices: x.choices.map(words) } : { ...words(x), ...(x.or && { or: Array.isArray(x.or) ? x.or.map(words) : words(x.or) }) })),
     ...(line.orders && { orders: line.orders.map(say) }),
     ...(line.also && { also: line.also.map(say) }),
     ...(line.waiting && { waiting: { ...line.waiting, elements: line.waiting.elements.map(words), traps: line.waiting.traps.map(words), ...(line.waiting.extra && { extra: line.waiting.extra.map(words) }) } }),
@@ -441,7 +462,7 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
     elements: line.elements.map((x) => {
       if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names)) }
       // A pilot alone has only one name.
-      return !names && x.or?.text === '{self}' ? { ...x, or: undefined } : x
+      return !names && othersOf(x)[0]?.text === '{self}' ? { ...x, or: undefined } : x
     }),
   })
   const steps = Object.entries(texts.steps).map(([id, step]) => {
@@ -494,6 +515,11 @@ export function buildScenario(
   const usualSide = must(field.circuits[runwayName], `circuit of runway ${runwayName}`).value.side
   // Nobody crosses the runway to join the circuit: from the other side, the tower gives the circuit of that side.
   const circuitSide = gate && flight.start === 'arrival' ? (onAxis(runway, gate).right > 0 ? 'right' : 'left') : usualSide
+  // The downwind leg begins beyond the other end of the runway: by the point next to it, nobody flies along the circuit first, then back.
+  const downwindWay = flight.start === 'arrival' && gate
+    ? byTower!.gates.map((x) => ({ ...x, at: onAxis(runway, chart!.points.find((p) => p.name === x.point)!) })).filter((x) => (x.at.right > 0) === (circuitSide === 'right')).toSorted((a, b) => b.at.along - a.at.along)[0]!
+    : way
+  const downwindGate = downwindWay && chart!.points.find((x) => x.name === downwindWay.point)!
   const apron = field.apron.value
   const apronSide = apron.runway === runwayName ? apron.side : apron.side === 'left' ? 'right' : 'left'
   const variation = field.magneticVariationDeg.value
@@ -520,10 +546,12 @@ export function buildScenario(
 
   // Named even in a flight without it, for the list of the sources.
   const first = otherThan(callsign.short, flight.first)
+  const firstType = must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name
   const qnhHpa = exercise.qnhHpa && (flight.qnhHpa ?? exercise.qnhHpa.value.usual)
   const values: Record<string, string> = {
     first: first.short,
-    firstType: must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name,
+    firstType,
+    theFirstType: withArticle(firstType),
     station: field.station,
     callsign: callsign.short,
     // The aircraft of the pilot alone. Without wingmen, it is the same.
@@ -557,6 +585,7 @@ export function buildScenario(
     ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
     ...(gate && { gate: gate.said, gateAt: pointForms(gate).at, gateTo: pointForms(gate).to, gateThe: pointForms(gate).the, gatePoint: pointForms(gate).bare, gateBy: way!.by }),
+    ...(downwindGate && { joinAt: pointForms(downwindGate).at, joinTo: pointForms(downwindGate).to, joinThe: pointForms(downwindGate).the, joinPoint: pointForms(downwindGate).bare, joinBy: downwindWay.by }),
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     // What gives this limit: each airfield has its own.
     transitBy: field.visualRoutes ? 'la carte VAC' : "l'AIP",
@@ -615,6 +644,7 @@ export function buildScenario(
     chart,
     points,
     gate,
+    downwindGate,
     waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
     taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
     first: exercise.landsFirst && (flight.start === 'parking' ? flight.first : gate && (flight.waits || (flight.taken && wingmen))) ? first : undefined,
@@ -925,7 +955,7 @@ export function startState(s: Scenario): FlightState {
 export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>
   line.elements.flatMap((e) => {
     if ('text' in e) return [e.text]
-    return intent === null && e.optional ? [] : [(e.choices.find((x) => x.intent === intent) ?? e.choices[0]!).text]
+    return (intent === null && e.optional) || (e.without && intent === e.without) ? [] : [(e.choices.find((x) => x.intent === intent) ?? e.choices[0]!).text]
   })
 
 /** The exact words of a pilot message. */

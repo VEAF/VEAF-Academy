@@ -186,9 +186,11 @@ const LINE_END_M = 5000
 const AROUND_ZONE = 1.25
 const LOOK_EVERY_M = 200
 
+const middleOf = (zone: Point[]): Point => ({ x: zone.reduce((sum, p) => sum + p.x, 0) / zone.length, y: zone.reduce((sum, p) => sum + p.y, 0) / zone.length })
+
 /** From one place to another without going through the control zone, both of them out of it. */
 function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
-  const middle = { x: zone.reduce((sum, p) => sum + p.x, 0) / zone.length, y: zone.reduce((sum, p) => sum + p.y, 0) / zone.length }
+  const middle = middleOf(zone)
   const corners = zone.map((p) => ({ x: middle.x + (p.x - middle.x) * AROUND_ZONE, y: middle.y + (p.y - middle.y) * AROUND_ZONE }))
   const legs = (way: Point[]) => way.slice(1).map((end, i) => ({ start: way[i]!, end, m: Math.hypot(end.x - way[i]!.x, end.y - way[i]!.y) }))
   const clear = (way: Point[]) =>
@@ -198,6 +200,19 @@ function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
     })
   const ways = [[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])].map((x) => [from, ...x, to])
   return ways.filter(clear).toSorted((a, b) => lengthOf(a) - lengthOf(b))[0] ?? [from, to]
+}
+
+/** Sent to another point than the one on its way, an aircraft comes to it from straight outside: from that far, it turns there without cutting the zone. */
+const STRAIGHT_IN_M = 0.8 * NM_TO_M
+
+/** The way to the point where the downwind leg begins. */
+function toDownwindPoint(s: Scenario, zone: Point[], from: Point, point: Point): Point[] {
+  const far = Math.hypot(from.x - point.x, from.y - point.y)
+  if (s.gate === s.downwindGate || far < STRAIGHT_IN_M) return aroundZone(zone, from, point)
+  const middle = middleOf(zone)
+  const m = Math.hypot(point.x - middle.x, point.y - middle.y)
+  const outside = { x: point.x + ((point.x - middle.x) / m) * STRAIGHT_IN_M, y: point.y + ((point.y - middle.y) / m) * STRAIGHT_IN_M }
+  return [...aroundZone(zone, from, outside), point]
 }
 
 /** Further than any flight goes before it turns back. */
@@ -223,12 +238,13 @@ export function usualEntry(s: Scenario, from: Point) {
 export const usualExit = (s: Scenario) => servingPoints(s, 'exits').at(0)
 
 /** The way through this reporting point. `named`: the one the pilot announced. Another one, or nothing: the usual one. */
-function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'exitPoint', named?: string): Point[] {
+function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'downwindPoint' | 'exitPoint', named?: string): Point[] {
   const { chart, zone, airfield } = s
-  const routes = airfield.visualRoutes?.[place === 'entryPoint' ? 'entries' : 'exits'].value ?? []
+  const routes = airfield.visualRoutes?.[place === 'exitPoint' ? 'exits' : 'entries'].value ?? []
   if (!chart || !zone) throw new Error(`${airfield.id} has no reporting points`)
   const here = { x: state.x, y: state.y }
-  const point = s.gate ?? chart.points.find((x) => x.name === named) ?? (place === 'entryPoint' ? usualEntry(s, here) : usualExit(s))!
+  const point = (place === 'downwindPoint' ? s.downwindGate : s.gate) ?? chart.points.find((x) => x.name === named) ?? (place === 'exitPoint' ? usualExit(s) : usualEntry(s, here))!
+  if (place === 'downwindPoint') return [...toDownwindPoint(s, zone.corners, here, point), besideField(s, point)]
   if (place === 'entryPoint') return [...aroundZone(zone.corners, here, point), besideField(s, point)]
   // As on the chart: along the runway line, then the course to the point. The aircraft may already be past that corner.
   const turn = chart.exits[routes.findIndex((r) => r.point === point.name && r.runway === s.runway)]?.points[1]
@@ -444,6 +460,7 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
   const wide = s.spacingM + OUTSIDE_M
   switch (place) {
     case 'entryPoint':
+    case 'downwindPoint':
     case 'exitPoint':
       return wayThrough(s, state, place, named)
     case 'field':

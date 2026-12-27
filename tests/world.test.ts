@@ -81,11 +81,18 @@ describe('the aircraft that an arrival waits for', () => {
         expect(now.log.slice(all + 1, all + 3).map((l) => [l.who, l.text.includes(who)])).toEqual([['tower', true], ['other', true]])
       }
       const t = (words: string) => now.log.find((l) => l.who === 'tower' && l.text.startsWith('Nitro') && l.text.includes(words))!.t
-      const cleared = now.log.find((l) => l.who === 'tower' && l.text.startsWith(who) && l.text.includes('autorisé atterrissage'))!.t
       const there = othersAt(s, t(x.waits ? 'attendez' : 'circuit blanc'), now.detours).find((o) => o.callsign === who)!
       expect(there.flight.onGround).toBe(false)
-      // Let in once the other one is cleared to land. A break is cleared once it is on a short final, below, and a landing once the runway is free.
-      if (x.waits) expect(t(x.wingmen ? 'rappelez initial' : 'entrez vent arrière')).toBeGreaterThanOrEqual(cleared)
+      // Who would go in at once would find the runway taken, and who goes in when the tower says it finds it free. A break is cleared once it is on a short final, below, and a landing once the runway is free.
+      if (x.waits) {
+        const [told, enters, lands] = [t('attendez'), t(x.wingmen ? 'rappelez initial' : 'entrez vent arrière'), t('autorisé atterrissage')]
+        const taken = x.wingmen ? t('autorisé break') : lands
+        const clearT = Array.from({ length: Math.ceil(lands) + 1 }, (_, i) => i).find((i) => i > told && firstHas(s, 'firstClear', i, now.detours))!
+        // The tower keeps 50 seconds more, by the times of its simulated flights: a little different from these ones.
+        expect(clearT + 60, 'conflict').toBeGreaterThan(told + taken - enters)
+        expect(clearT, 'room').toBeLessThanOrEqual(Math.ceil(lands))
+        expect(enters - told, 'wait').toBeLessThan(135)
+      }
       if (x.wingmen) expect(inCircuit(s, othersAt(s, t('autorisé break'), now.detours).find((o) => o.callsign === who)!.flight).along, 'break').toBeGreaterThan(-SHORT_FINAL_M)
       expect(firstHas(s, 'firstClear', t('autorisé atterrissage'), now.detours), 'landing').toBe(true)
       // At the end, it is still there, on the parking.

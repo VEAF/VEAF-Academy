@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { lineOf, rightMessages, shownText, type Fault } from '../exercise/live'
-import { closestIsBest, lineAt } from '../exercise/direction'
+import { asUnseen, closestIsBest, lineAt } from '../exercise/direction'
 import { isTurningTo } from '../exercise/events'
 import { busyWhy } from '../exercise/spacing'
 import { mayWait, waitSentence } from '../exercise/waiting'
@@ -16,7 +16,8 @@ import { rightWords } from './titles'
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean; /** What the pilot has heard. Absent: an exam does not say what gave the runway. */ log?: readonly Said[]; /** In a card with every attempt: no box of its own. `n`: 0 when there is only one. */ attempt?: { n: number; last: boolean } }>()
 
 /** Absent for an answer to another aircraft. */
-const line = computed(() => props.fault.id && lineAt(props.scenario, lineOf(props.scenario, props.fault.id), props.fault.flight, props.fault.message?.text, props.fault.message?.begun))
+const raw = computed(() => props.fault.id && lineOf(props.scenario, props.fault.id))
+const line = computed(() => raw.value && lineAt(props.scenario, props.fault.unseen ? asUnseen(raw.value) : raw.value, props.fault.flight, props.fault.message?.text, props.fault.message?.begun))
 /** How to choose, when nothing gives the runway in use. */
 const advice = computed(() => (line.value && closestIsBest(props.scenario, line.value) ? props.scenario.texts.noRunway?.value : undefined))
 /** A flight does not wait along the runway: it goes around, and says so. */

@@ -110,7 +110,8 @@ export function tell(journal: Journal, whole = false): Telling {
         case 'skip': case 'retry': case 'comeBack': case 'toReport': case 'goOn': case 'cut': case 'left': return texts[entry.do]
         case 'pause': case 'compose': case 'card': case 'voices': return texts[entry.do][entry.on ? 'on' : 'off']
         case 'look': return entry.to === undefined ? texts.present : format(texts.look, { time: clock(entry.to) })
-        case 'fault': return format(texts.fault, { kind: entry.kind === 'late' && !entry.said ? ui.faults.late : ui.faults[entry.kind as 'wrong'], why: (entry.why ?? []).join(' ') }).trim()
+        // While the flight goes on, the pilot finds it in the results, not here.
+        case 'fault': return entry.quiet ? (whole || !isGoingOn(journal) ? texts.oversight : undefined) : format(texts.fault, { kind: entry.kind === 'late' && !entry.said ? ui.faults.late : ui.faults[entry.kind as 'wrong'], why: (entry.why ?? []).join(' ') }).trim()
         case 'noSound': return format(texts.noSound, { files: entry.files.join(', '), error: entry.error })
         case 'error': return format(texts.error, { error: [entry.error, ...(entry.where ?? [])].join(' < ') })
         case 'over': return entry.phase === 'stopped' ? texts.stopped : texts.over

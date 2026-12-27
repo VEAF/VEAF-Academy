@@ -146,6 +146,8 @@ describe('a flight of each kind', () => {
   const kinds: Kind[] = [
     ['Kutaisi, out', 'tour-de-piste', { traffic: 'none' }, (s) => !s.first],
     ['Kutaisi, out behind another aircraft', 'tour-de-piste', { traffic: 'some', wingmen: 1 }, (s) => s.first],
+    ['Kobuleti Tower, out behind another aircraft', 'tour-kobuleti', { traffic: 'some', wingmen: 1 }, (s) => s.first],
+    ['Kobuleti Tower, in', 'tour-kobuleti', { start: 'arrival', traffic: 'none' }, (s) => !s.first && s.gate !== s.downwindGate],
     ['Kutaisi, in', 'tour-de-piste', { start: 'arrival', traffic: 'none' }, (s) => !s.first],
     ['Kutaisi, in, and waits', 'tour-de-piste', { start: 'arrival', traffic: 'some' }, (s) => s.waits && s.first],
     ['Kutaisi, in, and goes around', 'tour-de-piste', { start: 'arrival', wingmen: 1 }, (s) => s.taken && s.first],
@@ -188,6 +190,55 @@ describe('a flight of each kind', () => {
     }
     expect(session.phase).toBe('finished')
     expectSame(recorder, session)
+  })
+  /** Behind another aircraft: « en vue » once it can be seen, or never. Every message when it is due, but for the words in `silent`. */
+  function outBehind(silent?: string, says?: string) {
+    const s = drawn(kinds[1]!)
+    let session = live.startLive(s)
+    const recorder = recorderOf('live', s, session)
+    for (let i = 0; i < 60_000 && session.phase === 'flying'; i++) {
+      live.flyFor(s, session, 0.1, (now) => (session = now), false, false)
+      if (live.nextMessage(s, session) === undefined || !live.readyToTalk(s, session)) continue
+      const words = live.nextWords(s, session, says)
+      const looks = live.lineNow(s, session).unlessSaid && live.lookedFor(s, session)?.seen === false
+      if (!looks && !(silent && words.text.includes(silent) && !session.asked)) session = live.speak(s, session, live.nextMessage(s, session)!, words)
+    }
+    expect(session.phase).toBe('finished')
+    expectSame(recorder, session)
+    return { session, journal: saved(recorder), said: session.log.filter((x) => x.who === 'pilot').map((x) => x.text) }
+  }
+  it('tells « pas visuel », then « en vue »', () => {
+    const { session, said } = outBehind(undefined, 'taxi:any')
+    expect(session.faults).toEqual([])
+    const at = said.findIndex((x) => x.includes('pas visuel'))
+    expect(at).toBeGreaterThan(0)
+    expect(said[at + 1]).toContain('en vue')
+  })
+  it('tells an oversight without a word about an error shown, and only at the end', () => {
+    const { session, journal, said } = outBehind('en vue')
+    expect(session.faults).toMatchObject([{ kind: 'late', quiet: true }])
+    expect(said.join()).not.toContain('en vue')
+    const lines = linesOf(tell(journal)).join('\n')
+    expect(lines).toContain('Message oublié')
+    expect(lines).not.toContain('Erreur signalée')
+    const goesOn = { ...journal, last: { ...journal.last, phase: 'flying' } }
+    expect(linesOf(tell(goesOn)).join()).not.toContain('Message oublié')
+    expect(linesOf(tell(goesOn, true)).join()).toContain('Message oublié')
+  })
+  it('tells when the pilot is told an oversight after all', () => {
+    const s = drawn(kinds[0]!)
+    let session = live.startLive(s)
+    const recorder = recorderOf('live', s, session)
+    // Every call, but no answer to an order of the tower.
+    for (let i = 0; i < 3000 && !session.faults.some((x) => !x.quiet); i++) {
+      live.flyFor(s, session, 0.1, (now) => (session = now), false, false)
+      const now = live.script(s, session.route)[session.lineIndex]
+      if (now?.who === 'pilot' && !now.call.repeats && live.readyToTalk(s, session)) session = live.speak(s, session, live.nextMessage(s, session)!, live.nextWords(s, session))
+    }
+    expect(session.faults).toHaveLength(1)
+    expectSame(recorder, session)
+    expect(saved(recorder).entries.filter((x) => x.do === 'fault')).toMatchObject([{ quiet: true }, { again: true }])
+    expect(linesOf(tell(saved(recorder), true)).filter((x) => x.includes('Erreur signalée'))).toHaveLength(1)
   })
   it('keeps the QNH of the tower for the end, and has the usual one when nothing tells it', () => {
     const s = Array.from({ length: 20 }, (_, i) => flightOf(i + 1, ['tour-de-piste', { traffic: 'none' }])).find((x) => x.qnhHpa !== 1013)!

@@ -3,10 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
+import { asSeen, closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { usualIntent } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { othersOf, type Scenario } from '../exercise/scenario'
 import { withClue } from '../exercise/clue'
 import { shuffled, type Said } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
@@ -45,12 +45,13 @@ watch(
 
 /** Where the aircraft was when the pilot was asked: the words stay the same while they read them. */
 const asked = computed((before?: { line: PilotLine; flight: FlightState }) => (before?.line === props.line ? before : { line: props.line, flight: props.flight }))
-const here = computed(() => lineAt(props.scenario, asked.value.line, asked.value.flight))
+const seen = computed(() => asSeen(props.scenario, asked.value.line, asked.value.flight, props.detours))
+const here = computed(() => lineAt(props.scenario, seen.value, asked.value.flight))
 /** The place to give now, behind another aircraft. */
 const turn = computed(() => turnNow(props.scenario, props.line, props.flight, props.detours))
 /** Several, when the pilot decides here what comes next. */
 const rights = computed(() => rightMessages(props.scenario, here.value, turn.value))
-const phrases = computed(() => shuffled(shownSentences(props.scenario, offeredAt(props.scenario, asked.value.line, asked.value.flight)), props.seed))
+const phrases = computed(() => shuffled(shownSentences(props.scenario, offeredAt(props.scenario, seen.value, asked.value.flight)), props.seed))
 const lastWrong = computed(() => tried.value.at(-1))
 const wasTried = ({ text }: Message) => tried.value.some((x) => x.text === text)
 
@@ -60,7 +61,7 @@ const intentText = (intent?: string | null) => announcedText(props.scenario, pro
 
 /** The words of a part of the message. Other words that are just as right are there too. */
 const wordsFor = (e: PilotLine['elements'][number]): string =>
-  ('text' in e ? [e.text, ...(e.or && !e.or.why ? [e.or.text] : [])] : e.choices.map((x) => x.text)).map(props.scenario.interpolate).join(` ${ui.or} `)
+  ('text' in e ? [e.text, ...othersOf(e).flatMap((x) => (x.why ? [] : [x.text]))] : e.choices.map((x) => x.text)).map(props.scenario.interpolate).join(` ${ui.or} `)
 /** What the list tells about a part of the message: it may be left out. */
 function remarks(e: PilotLine['elements'][number]): string {
   const optional = ('spare' in e && e.spare) || ('anywhere' in e && e.anywhere) || ('optional' in e && e.optional)

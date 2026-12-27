@@ -1,15 +1,15 @@
 import { backToDecision, chooseAction, currentLine, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
-import { choicesOf, stepAt } from './route'
+import { intentsOf, stepAt } from './route'
 import { inCircuit, type Scenario } from './scenario'
 import { fromAxis, type Point } from '../sim/geo'
 
-/** Flies the rest of the exercise without a mistake. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. */
-export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void, says?: string): Session {
+/** Flies the rest of the exercise without a mistake, or until this is true. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. */
+export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void, says?: string, until?: (session: Session) => boolean): Session {
   const now = (next: Session) => {
     session = next
     visit?.(next)
   }
-  while (session.phase !== 'finished') {
+  while (session.phase !== 'finished' && !until?.(session)) {
     if (session.phase === 'decision') {
       const right = stepAt(s, session.route, session.stepIndex).options.find((o) => o.correct)
       if (!right) throw new Error(`Step ${session.stepIndex} has no right answer`)
@@ -17,7 +17,7 @@ export function flyOn(s: Scenario, session: Session, visit?: (session: Session) 
     } else if (session.phase === 'correction') now(backToDecision(session))
     else if (session.phase === 'radio') {
       const line = currentLine(s, session)
-      const intent = line?.who === 'pilot' ? choicesOf(line).find((x) => x.intent === says)?.intent : undefined
+      const intent = line?.who === 'pilot' ? intentsOf(line).find((x) => x && x === says) : undefined
       now(messagePassed(s, session, intent))
     }
     else if (session.phase === 'radioDone') now(leaveRadio(s, session))

@@ -27,7 +27,8 @@
       "cards": {
         "lead-holding-point-behind:1": "holding-point-behind:1",
         "lead-holding-point-behind:2": "holding-point-behind:2",
-        "lead-holding-point-behind:3": "holding-point-behind:3"
+        "lead-holding-point-behind:3": "holding-point-behind:3",
+        "lead-holding-point-behind:4": "holding-point-behind:4"
       }
     }
   },
@@ -54,7 +55,7 @@
       "gist": "Vous dites par quel point vous voulez sortir.",
       "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gateThe}, puis vous demandez le roulage.",
       "why": "La tour sait ainsi où vous allez avant votre départ.",
-      "note": "Vous pouvez aussi demander une direction : « pour une sortie par {gateBy} ». La tour vous répond avec le nom du point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
+      "note": "Sans préférence, ne dites pas de sortie : la tour choisit. Vous pouvez aussi demander une direction : « pour une sortie par {gateBy} ». La tour vous répond avec le nom du point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrase composée avec le manuel de phraséologie de la DGAC, p. 44 et 45. Point : AIP de Géorgie, AD 2.22. La tour répond avec le nom du point : règle donnée par la VEAF, sans document publié."
       }
@@ -108,17 +109,31 @@
       }
     },
     {
-      "title": "Dire que vous le voyez",
+      "title": "Dire que vous attendez",
       "step": "holding-point-behind",
       "at": "call",
       "message": 3,
       "mark": "final",
       "gist": "Vous restez avant la piste, et vous cherchez l'avion en finale.",
-      "doing": "Regardez dans l'axe de la piste, du côté de l'arrivée. Dites « je maintiens », puis « {firstType} en vue ».",
-      "why": "La tour vous fera passer derrière cet avion. Elle doit d'abord être sûre que vous voyez le bon.",
-      "note": "Vous ne le voyez pas ? Dites-le, et restez au point d'attente.",
+      "doing": "Regardez dans l'axe de la piste, du côté de l'arrivée. L'avion est encore loin : dites « je maintiens », puis « pas visuel sur {theFirstType} ».",
+      "why": "La tour vous fera passer derrière cet avion. Elle sait maintenant que vous attendez, et que vous ne le voyez pas encore.",
+      "note": "Vous le voyez déjà ? Dites tout de suite « {firstType} en vue ». « No joy » se dit d'une cible ou d'un ennemi, pas d'un trafic.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58, et p. 212 et 213 pour « pas visuel ». « No joy » : règle donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Dire que vous le voyez",
+      "step": "holding-point-behind",
+      "at": "call",
+      "message": 4,
+      "mark": "final",
+      "gist": "Vous voyez l'avion en finale, et vous le dites à la tour.",
+      "doing": "Appelez dès que vous le voyez : la station, votre indicatif, puis « {firstType} en vue ».",
+      "why": "La tour doit être sûre que vous voyez le bon avion avant de vous faire passer derrière lui.",
+      "note": "Sans cet appel, la tour attend que la piste soit dégagée, et vous partez plus tard.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 58. L'appel complet, dit plus tard : règle donnée par la VEAF."
       }
     },
     {

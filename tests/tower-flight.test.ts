@@ -83,7 +83,7 @@ describe('a flight comes for a break with the tower', () => {
       expect(sentences(s, line).find((x) => x.text.endsWith(`${wish} ${more}.`)), more).not.toHaveProperty('problems')
     }
     // Whatever they say, the tower gives the point of the flight.
-    expect(flyCase(s).log.filter((x) => x.who === 'tower').map((x) => x.text).join(' ')).toContain(s.interpolate('rappelez {gateAt}.'))
+    expect(flyCase(s).log.filter((x) => x.who === 'tower').map((x) => x.text).join(' ')).toContain(s.interpolate(wingmen ? 'rappelez {gateAt}.' : 'rappelez {joinAt}.'))
   })
 
   it('calls the initial point 4 NM before the threshold', () => {

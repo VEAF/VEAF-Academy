@@ -62,6 +62,7 @@
       "gist": "Le leader appelle la tour, au nom de tous.",
       "doing": "Une fois la dernière réponse entendue, vous passez sur la fréquence de la tour. Vous dites bonjour, et vous attendez sa réponse.",
       "why": "« {callsign} » désigne ici la patrouille entière. Une seule voix suffit pour la tour.",
+      "note": "Vous pouvez aussi commencer par « {self} » : vous finissez ainsi l'annonce de la patrouille, avant l'appel lui-même.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45. Le leader parle pour tous : règle de la VEAF."
       }
@@ -75,6 +76,7 @@
       "gist": "Vous dites combien vous êtes, et par où vous sortez.",
       "doing": "Vous donnez le nombre d'avions et leur type, puis « pour une sortie par {gateThe} ». Vous finissez par « demande roulage ».",
       "why": "La tour garde la place qu'il faut à quatre avions, sur le taxiway et sur la piste.",
+      "note": "Sans préférence, ne dites pas de sortie : la tour choisit.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrases validées par la VEAF."
       }

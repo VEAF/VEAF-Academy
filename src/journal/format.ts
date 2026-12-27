@@ -45,7 +45,8 @@ export type Note =
   | { do: 'pause' | 'compose' | 'card' | 'voices'; on: boolean }
   /** The moment looked at on the time bar, in seconds of flight. Nothing: back to the present. */
   | { do: 'look'; to?: number }
-  | { do: 'fault'; kind: string; said?: string; why?: string[] }
+  /** `quiet`: an oversight that only the results tell. `again`: the same one, that the pilot is told after all. */
+  | { do: 'fault'; kind: string; said?: string; why?: string[]; quiet?: true; again?: true }
   | { do: 'noSound'; files: string[]; error: string }
   | { do: 'error'; error: string; where?: string[] }
   | { do: 'over'; phase: string }

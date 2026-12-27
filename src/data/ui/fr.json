@@ -196,6 +196,10 @@
     "tower": "La tour vous fait attendre devant la zone : un autre avion est dans le circuit."
   },
   "around": "La place est prise par {other}, {where} : la patrouille fait un circuit blanc.",
+  "sight": {
+    "far": "{type} en finale, à {nm} NM : encore trop loin.",
+    "near": "{type} en finale, à {nm} NM : vous pouvez le voir."
+  },
   "liveFlying": "Le temps passe. Parlez à la radio quand il le faut.",
   "nextMessage": "Prochain message : {leg}",
   "examFinished": "Examen terminé",
@@ -359,6 +363,7 @@
     "look": "Regarde le vol à {time}, sur la barre de temps",
     "present": "Revient au présent",
     "fault": "Erreur signalée : {kind}. {why}",
+    "oversight": "Message oublié : seul le bilan le dit",
     "noSound": "Son non joué : {files} ({error})",
     "error": "Erreur de l'app : {error}",
     "over": "Fin du vol",

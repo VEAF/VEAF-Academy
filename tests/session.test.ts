@@ -19,12 +19,17 @@ function correctId(sc: Scenario, session: Session) {
 
 /** The session at the decision of this step. */
 function at(stepId: string, sc = s, says?: string): Session {
-  let found: Session | undefined
-  flyPerfectly(sc, (session) => {
-    if (stepAt(sc, session.route, session.stepIndex).id === stepId) found = session
-  }, says)
-  return found!
+  const known = perfect.get(sc) ?? new Map<string | undefined, Map<string, Session>>()
+  perfect.set(sc, known)
+  // The same flight for every step: flown once.
+  if (!known.has(says)) {
+    const steps = new Map<string, Session>()
+    flyPerfectly(sc, (session) => steps.set(stepAt(sc, session.route, session.stepIndex).id, session), says)
+    known.set(says, steps)
+  }
+  return known.get(says)!.get(stepId)!
 }
+const perfect = new WeakMap<Scenario, Map<string | undefined, Map<string, Session>>>()
 
 /** Flies a wrong option. Returns the session, and every warning seen on the way. */
 function mistake(stepId: string, optionId: string, sc = s, says?: string) {
@@ -90,8 +95,8 @@ describe('mistakes', () => {
       flyPerfectly(sc, (x) => steps.add(stepAt(sc, x.route, x.stepIndex).id), says)
       return steps
     })
-    // Without a clearance only: here, the pilot always has it.
-    for (const step of s.exercise.steps.filter((x) => x.id !== 'tower-circuit-again')) {
+    // Without a clearance only: here, the pilot always has it. Or in real time only, for who never says that they see the other aircraft.
+    for (const step of s.exercise.steps.filter((x) => x.id !== 'tower-circuit-again' && !s.exercise.steps.some((y) => y.ifPassed === x.id))) {
       const [sc, says] = flights[flown.findIndex((x) => x.has(step.id))]!
       for (const option of step.options.filter((o) => !o.correct)) {
         const { before, after } = mistake(step.id, option.id, sc, says)

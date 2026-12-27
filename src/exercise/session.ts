@@ -8,12 +8,12 @@ import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
-import { lineAt } from './direction'
-import { isDeparting, sentence, startState, type Scenario } from './scenario'
+import { asSeen, lineAt } from './direction'
+import { hasWords, isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { landerCall, landerOnFinal, landerTurns, towerWaits } from './lander'
+import { landerCall, landerOnFinal, towerWaits } from './lander'
 import { othersStart } from './slips'
-import { nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
+import { nextCall, sightOf, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
 
@@ -176,8 +176,8 @@ function settle(s: Scenario, session: Session): Session {
   }
   if (session.next === 'decision') {
     if (listensForRunway(s, session)) return session
-    // Nor does the pilot call before the tower can answer.
-    if (radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
+    // Nor does the pilot call before the tower can answer, on the ground. In the air, the aircraft goes on.
+    if (session.flight.onGround && radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) {
@@ -200,9 +200,18 @@ function settle(s: Scenario, session: Session): Session {
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
   let { lineIndex, log } = session
-  for (let line = lines[lineIndex]; line && line.who !== 'pilot'; line = lines[++lineIndex]) {
-    if (landerOnFinal(s, line, session.flight.t, session.detours) === 'wait' || towerWaits(s, line, session.flight.t, session.detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
-    log = [...log, { who: line.who, text: s.interpolate(line.text), t: session.flight.t, ...(line.who === 'other' && { callsign: s.first!.short }) }]
+  const { flight, detours } = session
+  for (let line = lines[lineIndex]; line; line = lines[++lineIndex]) {
+    if (line.who === 'pilot') {
+      const words = line.unlessSaid
+      if (!words) break
+      if (log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
+      // The pilot says that they see it once they do.
+      if (sightOf(s, flight, detours)?.seen !== false) break
+      return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
+    }
+    if (landerOnFinal(s, line, flight.t, detours, log) === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
+    log = [...log, { who: line.who, text: s.interpolate(line.text), t: flight.t }]
   }
   return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
 }
@@ -259,7 +268,7 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
   const flown = flyWing(s, session.wing, { flight, orders: session.orders, astray: session.phase === 'consequence', detours: session.detours })
   const { wing } = flown
   const way = giveWay(s, session.detours, flight, session.orders, wing, session.route)
-  const detours = landerTurns(s, flight, way ? [...session.detours, way.detour] : session.detours, session.log)
+  const detours = way ? [...session.detours, way.detour] : session.detours
   const said: Said[] = [
     ...flown.says.flatMap((x) => ofWing(x, flight.t)),
     ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),
@@ -344,7 +353,7 @@ export function messageMissed(session: Session, words?: string, flight?: true, n
 export function messagePassed(s: Scenario, session: Session, intent?: string | null, words?: string): Session {
   const line = currentLine(s, session)
   if (!line) return session
-  const here = lineAt(s, line, session.flight)
+  const here = lineAt(s, asSeen(s, line, session.flight, session.detours), session.flight)
   const said = usualIntent(here, intent === undefined ? session.intent : intent)
   const text = words ?? withTurn(s.interpolate(sentence(here, said)), turnNow(s, line, session.flight, session.detours))
   return waitForPilot(s, {

@@ -8,8 +8,9 @@ import type { Lesson, LessonPause, RadioLine } from '../data/schema'
 import { STEP_S, type Orders } from '../sim/flight'
 import { fromAxis, onAxis, type Point } from '../sim/geo'
 import { entryPlace, pointAhead, usualEntry, usualExit } from './arrival'
+import { asUnseen } from './direction'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { isOthers, lineOver, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
+import { isOthers, lineNow, lineOver, lookedFor, nextWords, PATIENCE_S, readyToTalk, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import { wingSide } from './orders'
 import type { NamedRef } from './refs'
 import { stepAt, type Route } from './route'
@@ -60,13 +61,16 @@ const stepId = (s: Scenario, { route }: LiveSession, stepIndex: number) => stepA
 
 /**
  * How many times the pilot has had to talk in this step, up to this line. An answer to the tower is another time.
- * Messages in a row are only one: they replace or complete each other.
+ * Messages in a row are only one: they replace or complete each other. Except the one that waits for the pilot to see something.
  */
-const timeOf = (radio: readonly { who: RadioLine['who'] }[], nth: number): number =>
-  radio.slice(0, nth + 1).filter((x, i) => x.who === 'pilot' && radio[i - 1]?.who !== 'pilot').length
+const timeOf = (radio: readonly RadioLine[], nth: number): number =>
+  radio.slice(0, nth + 1).filter((x, i) => x.who === 'pilot' && (radio[i - 1]?.who !== 'pilot' || x.unlessSaid)).length
 
-/** Is it time for the next message? A pilot may call a little ahead; a lesson waits for the place itself. */
-const talks = (s: Scenario, session: LiveSession) => session.dueSinceT !== undefined && readyToTalk(s, session)
+/** Is it time for the next message? A pilot may call a little ahead; a lesson waits for the place itself, or until the pilot sees what they say. */
+function talks(s: Scenario, session: LiveSession): boolean {
+  if (session.dueSinceT === undefined || !readyToTalk(s, session)) return false
+  return !lineNow(s, session).unlessSaid || lookedFor(s, session)?.seen !== false
+}
 
 /** Is the flight at this pause, or already past it? */
 function isDue(s: Scenario, session: LiveSession, { step, at, message = 1 }: LessonPause): boolean {
@@ -79,7 +83,7 @@ function isDue(s: Scenario, session: LiveSession, { step, at, message = 1 }: Les
   const index = route.findIndex((_, i) => stepAt(s, route, i).id === step)
   if (index < 0) return false
   const lines = script(s, route)
-  const isAbout = (line: number) => lines[line]?.stepIndex === index && timeOf(lines.filter((x) => x.stepIndex === index), lines[line].id.nth) >= message
+  const isAbout = (line: number) => lines[line]?.stepIndex === index && timeOf(lines.filter((x) => x.stepIndex === index).map((x) => x.line), lines[line].id.nth) >= message
   if (session.log.some((x) => x.who === 'pilot' && isAbout(x.line))) return true
   return at === 'call' && isAbout(session.lineIndex) && talks(s, session)
 }
@@ -109,7 +113,8 @@ export function wordsAt(lesson: Lesson, s: Scenario, session: LessonSession): st
 function ownWords({ announces }: Lesson, s: Scenario, session: LessonSession) {
   const route = wholeRouteOf(s, session)
   const line = script(s, route)[session.lineIndex]!
-  return nextWords(s, session, announces[stepAt(s, route, line.stepIndex).id])
+  // A lesson has the same messages whatever the time its sentences take: there, the pilot never sees the other aircraft at once.
+  return nextWords(s, session, announces[stepAt(s, route, line.stepIndex).id], asUnseen(lineNow(s, session)))
 }
 
 /** The next instant: the app talks if it is time to, and the aircraft flies. `heard`: the sentence of `saidNow` is over. */
@@ -398,7 +403,7 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
     case 'final':
       return [baseEnd, runway]
     case 'point':
-      return [s.gate ?? pointAhead(s, flight, orders)?.point ?? (s.start === 'arrival' ? usualEntry(s, flight) : usualExit(s)) ?? flight]
+      return [(s.wingmen ? s.gate : (s.downwindGate ?? s.gate)) ?? pointAhead(s, flight, orders)?.point ?? (s.start === 'arrival' ? usualEntry(s, flight) : usualExit(s)) ?? flight]
   }
 }
 

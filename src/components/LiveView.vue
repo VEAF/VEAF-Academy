@@ -8,7 +8,7 @@ import * as engine from '../journal/live'
 import { useJournal } from '../journal/useJournal'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
-import { closerEntry, offeredAt, politeExtras } from '../exercise/direction'
+import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { judgeWait, waitOffer } from '../exercise/waiting'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
@@ -217,7 +217,7 @@ const rawLine = computed(() =>
 )
 /** To tell the others that the pilot waits: always in the list, or it would tell that somebody comes. */
 const waits = computed(() => (draft.value && rawLine.value ? waitOffer(s, rawLine.value, session.value, draft.value.at) : undefined))
-const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at, waits.value?.labels.length))
+const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, asSeen(s, rawLine.value, draft.value.at, session.value.detours), draft.value.at, waits.value?.labels.length))
 /** Who the answers name: the last one that talked. */
 const answered = computed(() => replyName(s, session.value.log))
 /** The callsign of the pilot in the answers: their own aircraft once they have left their flight for a break. */
@@ -367,9 +367,9 @@ const explained = shallowRef<engine.Fault>()
 /** Practice only: how the right answer just given could be better. */
 const advice = ref<string>()
 watch(
-  () => session.value.faults.length,
+  () => session.value.faults.filter((x) => !x.quiet).length,
   (now, before) => {
-    const fault = session.value.faults.at(-1)
+    const fault = session.value.faults.findLast((x) => !x.quiet)
     if (props.exam || !fault || now <= before) return
     explained.value = fault
     // Too late, while the pilot was still preparing it.
@@ -482,6 +482,11 @@ const around = computed(() => {
   if (props.exam || !blocker || !s.exercise.steps.some((x) => x.givesUp?.next === step)) return undefined
   return format(ui.around, { other: blocker.callsign, where: s.texts.where?.[blocker.where] ?? '' })
 })
+/** Can the pilot see the aircraft that the tower speaks of? A picture of the runway would show it. */
+const sight = computed(() => {
+  const found = props.exam ? undefined : engine.lookedFor(s, view.value)
+  return found && s.interpolate(format(ui.sight[found.seen ? 'near' : 'far'], { type: '{firstType}', nm: found.nm.toFixed(1).replace('.', ',') }))
+})
 const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
@@ -574,6 +579,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           </fieldset>
           <p v-if="descends" class="mb-3 border-l-4 border-ink px-3 py-2">{{ s.interpolate(ui.descends) }}</p>
           <p v-if="outside" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ ui.outside[outside] }}</p>
+          <p v-if="sight" class="mb-3 border-l-4 border-ink px-3 py-2">{{ sight }}</p>
           <p v-if="around" role="status" class="mb-3 border-l-4 border-ink px-3 py-2">{{ around }}</p>
           <p v-if="advice && !composing" role="status" class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice }}</p>
           <LastHeard v-if="offer && heardLast" :said="heardLast" :exam="exam" @listen="listen(heardLast)" />

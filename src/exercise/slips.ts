@@ -271,8 +271,8 @@ const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
   othersAt(s, t, detours).every(({ flight, laps }) => !laps || (!flight.onGround && (toGo(s, flight) ?? Infinity) > CLEAR_M))
 
 /** Who is there from the first second, out of the laps of the circuit. The visitor who comes to the holding point is on the parking. */
-export const othersStart = (s: Scenario): readonly Detour[] =>
-  [...landerStarts(s), ...(s.slips?.visitor?.when === 'holding' ? [{ callsign: s.slips.visitor.callsign.short, t: 0, path: 'parked' } as const] : [])]
+export const othersStart = (s: Scenario, live = false): readonly Detour[] =>
+  [...landerStarts(s, live), ...(s.slips?.visitor?.when === 'holding' ? [{ callsign: s.slips.visitor.callsign.short, t: 0, path: 'parked' } as const] : [])]
 
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 

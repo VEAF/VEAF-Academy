@@ -74,7 +74,7 @@ export function replay(journal: Journal): Replay {
   function sayLive(index: number, session: live.LiveSession, say: (now: live.LiveSession) => live.LiveSession): live.LiveSession {
     const rest = entries.slice(index + 1)
     const other = rest.findIndex((x) => x.do !== 'fault')
-    const faults = session.faults.length + (other < 0 ? rest.length : other)
+    const faults = session.faults.length + (other < 0 ? rest : rest.slice(0, other)).filter((x) => !('again' in x)).length
     const flown = entries.slice(0, index).findLast((x) => x.do === 'fly')
     const first = say(session)
     let said = first

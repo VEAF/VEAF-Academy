@@ -607,6 +607,8 @@ function seenByLast(s: Scenario, now: Now, { orders, wing, owed = [] }: Leader &
       return Boolean(orders.runUp)
     case 'leaderRolls':
       return orders.power === 'takeoff' || !['parked', 'queue', 'lineUp'].includes(phase)
+    case 'flightAirborne':
+      return cues?.airborne !== undefined && !owesCue(wing, 'airborne')
     case 'leaderBreaks':
       return phase === 'straight' || AFTER_BREAK.includes(phase)
     case 'myDownwind':

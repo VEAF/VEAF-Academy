@@ -235,8 +235,8 @@ export interface LessonCard {
   orders: Orders
 }
 
-/** What another aircraft says, or what the tower tells the one that lands first: no card explains it. */
-export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.first !== undefined && said.who === 'tower' && said.text.startsWith(`${s.first.short}, `)) || isOthers(said)
+/** What another aircraft says, or what the tower tells the one that lands first: no card explains it. A wingman has only their own messages. */
+export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.leads !== undefined && said.who !== 'pilot') || (s.first !== undefined && said.who === 'tower' && said.text.startsWith(`${s.first.short}, `)) || isOthers(said)
 
 /** One card for each pause, in order. They come from the film: the flight does not change them. */
 export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {

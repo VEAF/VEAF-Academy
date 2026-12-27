@@ -708,7 +708,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 - L'ordre des mots vient de ce manuel (p. 151 : « numéro 3, suivez un Cessna 172, en base, rappelez base main droite piste 33 droite »). « Numéro 1 » pour un avion seul n'y est pas : c'est à valider.
 - **Au break**, « numéro 1 » vaut pour toute la patrouille, à l'initial. Ses ailiers n'ont pas de numéro. Après le break, chaque avion compte : derrière deux avions en vent arrière, le suivant est « numéro 3 ». L'exercice n'a pas encore ce cas : seules les fiches le disent. Cette pratique peut changer selon l'armée : c'est à valider.
 - À l'initial, l'autre avion s'est toujours déjà posé. C'est mesuré sur 576 arrivées, avec les six avions, à Kutaisi et à Kobuleti.
-- Dans les données, `turn` marque les deux phrases de la tour. Le moteur garde la bonne (`wrongTurn`, dans `lander.ts`).
+- Dans les données, `turn` marque les deux phrases de la tour. Le moteur garde la bonne (`wrongTurn`, dans `tower.ts`).
 
 **« Train sorti, verrouillé »** est accepté en base, en finale et au dernier virage après un break.
 
@@ -955,7 +955,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 ### Un avion est dans le circuit avant une arrivée
 
 Quand la tour fait attendre (`waits`) ou envoie faire un circuit blanc (`taken`), un autre avion en est la raison.
-C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`).
+C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`), et la tour le voit par `tower.ts`.
 Les durées sont des choix de l'app, à valider.
 
 - **Attente au point** : l'avion décolle au moins 110 secondes avant « attendez », dans le vol simulé. Il est donc en l'air quand la tour parle de lui, même si le pilote appelle un peu plus tôt. Souvent, il a déjà décollé quand l'exercice commence.

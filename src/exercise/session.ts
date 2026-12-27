@@ -176,8 +176,8 @@ function settle(s: Scenario, session: Session): Session {
   }
   if (session.next === 'decision') {
     if (listensForRunway(s, session)) return session
-    // Nor does the pilot call before the tower can answer.
-    if (radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
+    // Nor does the pilot call before the tower can answer, on the ground. In the air, the aircraft goes on.
+    if (session.flight.onGround && radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) {

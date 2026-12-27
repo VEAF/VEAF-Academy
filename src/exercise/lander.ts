@@ -29,8 +29,16 @@ const MOST_S = 45
 const EXCHANGE_S = 15
 /** The last messages before the pilot lines up behind it need that long, even if the tower says each one twice. */
 const TIME_FOR_ALL_S = 50
-/** An arrival hears why it waits when this aircraft is on the base leg, or about to turn to it. A flight comes back for its break sooner than from the point. */
-const TURNED_BEFORE_S = { waits: 15, taken: 30 }
+/** A flight is told to fly over the circuit without its break when this aircraft has been on its way to the runway for that long. */
+const TURNED_BEFORE_S = 30
+/** An arrival waits that long out of the zone, if it calls in time. */
+const WAITS_S = 60
+/** It begins its take-off that long before an arrival is told to wait, at least: a pilot may call sooner than in the simulated flight. */
+const TAKES_OFF_BEFORE_S = 80
+/** The runway may be taken for this long after a break is allowed, with `SPARE_S` less: the other aircraft is then on a short final, below the flight. */
+const AFTER_BREAK_S = 100
+/** The runway is free that long before the tower clears the pilot to land, at least. Less than the wait: who would go in at once would find the runway taken. */
+const SPARE_S = 50
 /** At the holding point, it calls the tower that long before its take-off. */
 const CALLS_BEFORE_S = 25
 /** Closer than that to the runway, nobody clears it to land any more. */
@@ -65,8 +73,10 @@ function whenLander(s: Scenario, event: EventName, fromT: number, detours: reado
 }
 
 /** What the tower says to the pilot because of this aircraft. */
-const reasons = (s: Scenario): string[] =>
-  Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).flatMap((line) => (line.who === 'tower' && line.whileThere ? [s.interpolate(line.text)] : [])))
+const reasons = (s: Scenario): string[] => linesOf(s, 'whileThere')
+function linesOf(s: Scenario, about: 'whileThere' | 'onceRoom' | 'onceClear'): string[] {
+  return Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).flatMap((line) => (line.who === 'tower' && line[about] ? [s.interpolate(line.text)] : [])))
+}
 type Log = readonly { who: string; text: string; t: number }[]
 
 interface Plan {
@@ -78,6 +88,8 @@ interface Plan {
   toFinalS: number
   /** Of the pilot. */
   taxiS: number
+  /** For an arrival that waits: from the turn of the lander to the base leg, until it has left the runway. */
+  clearS?: number
 }
 const plans = new WeakMap<Scenario, Plan>()
 function planOf(s: Scenario): Plan {
@@ -103,27 +115,96 @@ function departurePlan(s: Scenario): Plan {
   return { starts: [start], turnT: whenLander(s, 'baseTurn', 0, [start]), toFinalS, taxiS: taxi }
 }
 
+/** What the tower says to an arrival, in seconds, in the simulated flight of the pilot without the lander. */
+interface Told {
+  why?: number
+  enters?: number
+  /** The runway has to be free: the pilot is cleared to land, or is soon on the runway after a break. */
+  lands?: number
+  /** The steps gone through until then. */
+  steps: ReadonlySet<string>
+}
+/** `says`: what the pilot announces. Nothing: the usual intention of the flight. */
+function toldAlone(s: Scenario, says?: string): Told {
+  const alone: Scenario = { ...s, first: undefined }
+  const [why, enters, lands, breaks] = [reasons(s), linesOf(s, 'onceRoom'), linesOf(s, 'onceClear'), breakLines(s)]
+  const saidT = (x: { log: Log }, words: readonly string[]) => x.log.find((said) => said.who === 'tower' && words.includes(said.text))?.t
+  const told = (x: { log: Log }): Omit<Told, 'steps'> => {
+    const breakT = saidT(x, breaks)
+    return { why: saidT(x, why), enters: saidT(x, enters), lands: breakT === undefined ? saidT(x, lands) : breakT + AFTER_BREAK_S }
+  }
+  // No further: this is flown at the beginning of each such exercise.
+  const flown = flyOn(alone, startSession(alone), undefined, says, (x) => {
+    const { why: whyT, lands: landsT } = told(x)
+    return whyT !== undefined && (!s.waits || landsT !== undefined)
+  })
+  return { ...told(flown), steps: new Set(flown.route.map((x) => s.exercise.steps[x]!.id)) }
+}
+/** The tower clears a flight for its break with these: they take the place of the circuit without a break. */
+function breakLines(s: Scenario): string[] {
+  const waits = Object.values(s.exercise.arrival?.value.points?.tower?.wait.instead ?? {})
+  return Object.entries(s.texts.steps).flatMap(([id, { radio = [] }]) => (waits.includes(id) ? [] : radio))
+    .flatMap((line) => (line.who === 'tower' && line.whileThere ? (s.texts.steps[line.whileThere]?.radio ?? []) : []))
+    .flatMap((line) => (line.who === 'tower' ? [s.interpolate(line.text)] : []))
+}
+
+type TowerLine = Extract<RadioLine, { who: 'tower' }>
+const flownTo = new WeakMap<Scenario, { usual: Told; landing?: Told }>()
+/** From the clearance to go in, until the runway has to be free: for the way that has this line. */
+function landsS(s: Scenario, line: TowerLine): number {
+  const known = flownTo.get(s) ?? { usual: toldAlone(s) }
+  flownTo.set(s, known)
+  const has = ({ steps }: Told) => [...steps].some((step) => s.rawTexts.steps[step]?.radio?.some((x) => x.who === 'tower' && x.text === line.text && x.whileThere === line.whileThere))
+  // A flight that comes to land does not go the way of a break.
+  if (!has(known.usual)) known.landing ??= toldAlone(s, 'land')
+  const { enters, lands } = known.landing && !has(known.usual) ? known.landing : known.usual
+  if (enters === undefined || lands === undefined) throw new Error(`${s.exercise.id}: the tower never clears the pilot`)
+  return lands - enters
+}
+
 /** The flight of the pilot, alone, says when the tower gives its reason. */
 function arrivalPlan(s: Scenario): Plan {
   const callsign = s.first!.short
-  const alone: Scenario = { ...s, first: undefined }
-  const why = reasons(s)
-  const reason = (x: { log: Log }) => x.log.findLast((said) => said.who === 'tower' && why.includes(said.text))
-  // No further: this is flown at the beginning of each such exercise.
-  const told = reason(flyOn(alone, startSession(alone), undefined, undefined, (x) => reason(x) !== undefined))?.t
+  const usualWay = toldAlone(s)
+  flownTo.set(s, { usual: usualWay })
+  const { why: told, enters, lands } = usualWay
   if (told === undefined) throw new Error(`${s.exercise.id}: the tower never says why`)
-  const turnT = told - TURNED_BEFORE_S[s.waits ? 'waits' : 'taken']
-  const plan = { turnT, toFinalS: 0, taxiS: 0 }
-  if (s.waits) {
-    const usual = onDownwind(s, STARTS_NM)
-    const early = turnT - whenLander(s, 'baseTurn', 0, [usual])
-    return { ...plan, starts: [onDownwind(s, Math.min(Math.max(STARTS_NM + early * speedOf(s, usual), STARTS_NM), EARLIEST_ARRIVAL_NM))] }
+  const fromTakeoffS = () => whenLander(s, 'baseTurn', 0, [{ callsign, t: 0, path: 'circuit' }])
+  const plan = { toFinalS: 0, taxiS: 0 }
+  /** It flies the circuit from its take-off. */
+  const takesOff = (takeoffT: number): readonly Detour[] => {
+    if (takeoffT <= CALLS_BEFORE_S) return [{ callsign, t: Math.min(takeoffT, 0), path: 'circuit' }]
+    const leavesT = takeoffT - CALLS_BEFORE_S - whenLander(s, 'holdingPoint', 0, [{ callsign, t: 0, path: 'taxi' }])
+    return [...(leavesT > 0 ? [{ callsign, t: 0, path: 'parked' } as const] : []), { callsign, t: leavesT, path: 'taxi' }]
   }
-  // It flies the circuit from its take-off.
-  const takeoffT = turnT - whenLander(s, 'baseTurn', 0, [{ callsign, t: 0, path: 'circuit' }])
-  if (takeoffT <= CALLS_BEFORE_S) return { ...plan, starts: [{ callsign, t: Math.min(takeoffT, 0), path: 'circuit' }] }
-  const leavesT = takeoffT - CALLS_BEFORE_S - whenLander(s, 'holdingPoint', 0, [{ callsign, t: 0, path: 'taxi' }])
-  return { ...plan, starts: [...(leavesT > 0 ? [{ callsign, t: 0, path: 'parked' } as const] : []), { callsign, t: leavesT, path: 'taxi' }] }
+  if (!s.waits) {
+    const turnT = told - TURNED_BEFORE_S
+    return { ...plan, turnT, starts: takesOff(turnT - fromTakeoffS()) }
+  }
+  const usual = onDownwind(s, STARTS_NM)
+  const usualT = whenLander(s, 'baseTurn', 0, [usual])
+  /** From its turn at this second, until it has left the runway. */
+  const clearAfterS = (start: Detour, turnT: number) => {
+    const turned: Detour[] = [start, { callsign, t: turnT, path: 'base' }]
+    let t = turnT
+    while (t < LONGEST_S && !firstHas(s, 'firstClear', t, turned)) t++
+    return t - turnT
+  }
+  const clearS = clearAfterS(usual, usualT)
+  // The runway is free too late for a pilot who would go in at once.
+  const turnT = told + WAITS_S + (lands! - enters!) - SPARE_S - clearS
+  const fromNm = STARTS_NM + (turnT - usualT) * speedOf(s, usual)
+  if (fromNm <= EARLIEST_ARRIVAL_NM) return { ...plan, turnT, clearS, starts: [onDownwind(s, Math.max(fromNm, STARTS_NM))] }
+  const lapS = fromTakeoffS()
+  const takeoffT = turnT - lapS
+  // The tower speaks of an aircraft that is in the circuit. It then goes a little further on its downwind leg, and comes back as much on the final.
+  const soonerS = Math.max(Math.round(takeoffT - (told - TAKES_OFF_BEFORE_S)), 0)
+  if (!soonerS) return { ...plan, turnT, clearS, starts: takesOff(takeoffT) }
+  const circuit: Detour = { callsign, t: 0, path: 'circuit' }
+  let turnS = Math.round(lapS + soonerS)
+  let backS = clearAfterS(circuit, turnS)
+  while (backS + turnS > lapS + clearS + soonerS && turnS > lapS) backS = clearAfterS(circuit, --turnS)
+  return { ...plan, turnT: takeoffT - soonerS + turnS, clearS: backS, starts: takesOff(takeoffT - soonerS) }
 }
 
 /** Those of the beginning. */
@@ -175,7 +256,7 @@ function legs(s: Scenario): Record<Call, Exchange> {
 export const everyLanderCall = (s: Scenario) => {
   if (!s.first) return []
   const { ready, airborne, ...landing } = legs(s)
-  return [...(s.taken ? [ready, airborne] : []), ...Object.values(landing)].flat()
+  return [...(s.start === 'arrival' ? [ready, airborne] : []), ...Object.values(landing)].flat()
 }
 
 const hasBegun = ([first]: Exchange, log: Log) => log.some((x) => x.text === first!.text)
@@ -211,14 +292,27 @@ export function landerOnFinal(s: Scenario, line: RadioLine, t: number, detours: 
   return landerHas(s, 'finalLevel', t, detours) ? 'now' : 'wait'
 }
 
+/**
+ * Is the lander in the way of an arrival that goes in now? It is, if it will still be on the final or on the runway when that has to be
+ * free for the pilot. The simulated flight of each of them gives the times.
+ */
+function isInTheWay(s: Scenario, line: TowerLine, t: number, detours: readonly Detour[]): boolean {
+  if (hasTurned(s, t, detours) && firstHas(s, 'firstClear', t, detours)) return false
+  const { turnT, clearS } = planOf(s)
+  // An aircraft flies over the circuit without its break as long as the runway is not free.
+  if (clearS === undefined) return true
+  const turnedT = detours.find((x) => x.callsign === s.first!.short && x.path === 'base')?.t ?? Math.max(t, turnT)
+  return turnedT + clearS + SPARE_S > t + landsS(s, line)
+}
+
 /** Does the tower still wait for this aircraft, before it says this to the pilot? */
 export function towerWaits(s: Scenario, line: RadioLine, t: number, detours: readonly Detour[], log: Log): boolean {
   if (stillLanding(s, line, t, detours)) return true
-  if (line.who !== 'tower' || !line.onceFinal || !s.first || isSaid(legs(s).final, log)) return false
-  // Its last exchange has begun, or it still has the time for it.
-  return hasBegun(legs(s).final, log) || !hasTurned(s, t, detours) || (!firstHas(s, 'firstPassed', t, detours) && runwayAheadS(s, t, detours) >= TOO_LATE_S)
+  if (line.who !== 'tower' || !line.onceRoom || !s.first) return false
+  // Nor in the middle of an exchange with it.
+  return isInTheWay(s, line, t, detours) || Object.values(legs(s)).some((x) => hasBegun(x, log) && !isSaid(x, log))
 }
 
-/** The tower would say this because of an aircraft that has left the runway: the name of the step that takes the place of the present one. */
+/** The tower would say this because of an aircraft that is not in the way any more: the name of the step that takes the place of the present one. */
 export const reasonGone = (s: Scenario, line: RadioLine, t: number, detours: readonly Detour[]): string | undefined =>
-  line.who === 'tower' && s.first && hasTurned(s, t, detours) && firstHas(s, 'firstClear', t, detours) ? line.whileThere : undefined
+  line.who === 'tower' && line.whileThere && s.first && !isInTheWay(s, line, t, detours) ? line.whileThere : undefined

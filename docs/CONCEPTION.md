@@ -698,7 +698,7 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
   - Sans appel, il commence environ 10 secondes avant le point, 46 à 48 secondes après le moment prévu pour l'appel : c'est le dernier moment pour tourner sans entrer dans la zone.
   - Si le pilote est en train de dire l'appel qui lui donne l'autorisation, l'avion continue tout droit : la tour répond avant la limite.
   - Dès que la tour l'autorise, l'avion quitte son tour et part vers le vent arrière.
-- **Quand la tour fait attendre**, un autre avion finit son circuit sur la carte. Il ne fait que montrer la raison : il ne parle pas, et rien ne dépend de lui (`holding.ts`). Il reste visible après l'autorisation, jusqu'à ce qu'il ait dégagé la piste. Mesuré avec les cinq avions, sur 240 arrivées, il n'est jamais à moins de 4,2 km de ceux qui entrent, avec moins de 400 ft d'écart de hauteur.
+- **Quand la tour fait attendre**, un autre avion est dans le circuit, et il parle à la tour. Voir « Un avion est dans le circuit avant une arrivée ».
 - **Le point ou la direction** : le pilote peut demander « par OQIZO » ou « par le nord ». La tour répond toujours avec le nom du point, et le pilote le répète (règle donnée par la VEAF, sans document publié). Une direction est vague ; un point est précis, et il est sur la carte.
   - **Un point qui a le nom d'une direction** se dit avec « point » devant (demande de la VEAF) : « au point Nord-Est », « par le point Nord-Est », « verticale point Nord-Est ». C'est le cas de trois points de Kobuleti. Le nom seul reste juste : c'est moins clair, pas faux.
   - **Dans les données**, `likeDirection` marque ce point sur le terrain. Les textes écrivent `{gateAt}`, `{gateTo}`, `{gateThe}` ou `{gatePoint}` selon la phrase : pour un autre nom, `{gateAt}` donne « OQIZO ». Un test vérifie que tout point qui a le nom d'une direction porte la marque.
@@ -735,7 +735,7 @@ Ces choix restent à valider.
 - **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, au coin du vent traversier, puis il descend. Il prend le chemin le plus court dans la zone, toujours à l'extérieur du circuit.
   - L'app vole d'avance plusieurs chemins, vent compris (`toDownwind`). Elle garde le plus court qui finit le virage à 300 m au plus du bon endroit.
   - À Kobuleti, le vent arrière passe à 300 m du bord de la zone : le chemin par l'extérieur du circuit sort donc de la zone.
-- **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle une fois l'autre avion autorisé à atterrir (voir « Un avion est dans le circuit avant une arrivée »). Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
+- **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle dès que l'autre avion ne gêne plus (voir « Un avion est dans le circuit avant une arrivée »). Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
 - **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Pour un break, chaque point mène à la piste de la carte VAC.
 - **Mesuré** sur 546 vols simulés en 07 et à Kobuleti, avec un message oublié à chaque endroit possible : tous finissent. À Kutaisi, 160 vols tirés au hasard dans les deux sens finissent aussi, avec un pilote lent ou qui se tait.
 
@@ -871,12 +871,20 @@ Quand la tour fait attendre (`waits`) ou envoie faire un circuit blanc (`taken`)
 C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`).
 Les durées sont des choix de l'app, à valider.
 
-- **Attente au point** : l'avion est déjà en vent arrière au début du vol, à 6 NM du travers du seuil au plus.
-- **Circuit blanc** : l'avion décolle d'abord. Selon le temps qu'il reste, il commence au parking, au roulage ou en montée.
+- **Attente au point** : si le pilote appelle tôt, l'avion est déjà en vent arrière au début du vol, à 6 NM du travers du seuil au plus. Sinon, il décolle d'abord, au moins 80 secondes avant « attendez » : il est donc en l'air quand la tour parle de lui.
+- **Circuit blanc** : l'avion décolle toujours d'abord.
+- Quand il décolle, il part d'où il faut. Selon le temps qu'il reste, il commence au parking, au roulage ou en montée.
 - Il annonce « prêt au départ », « airborne », puis chaque branche. La tour lui répond, et il collationne. Tout est dans le journal radio, dans les trois modes.
-- L'app calcule son virage en base d'après le vol du pilote sans autre avion : 15 secondes avant « attendez », 30 secondes avant « circuit blanc ». Il est donc en base, ou sur le point d'y virer, quand la tour donne sa raison.
-- La tour laisse entrer le pilote quand elle a autorisé l'autre avion à atterrir (`onceFinal`). Ce n'est plus un délai fixe.
-- Un pilote très en retard arrive parfois après que l'avion a dégagé la piste. La tour n'a alors plus de raison de le faire attendre : elle dit le message habituel (`whileThere`). C'est vrai en temps réel seulement, car le pas à pas attend le pilote.
+- **La tour ne fait attendre le pilote que si l'autre avion le gêne vraiment** (demande de la VEAF).
+  - Elle compare deux heures : celle où l'autre avion aura dégagé la piste, et celle où elle devra autoriser le pilote à atterrir s'il entre maintenant. Les deux viennent de vols simulés (`isInTheWay`).
+  - Il faut 50 secondes entre les deux. Pour une patrouille qui vient faire un break, la piste doit être libre au plus tard 50 secondes après l'autorisation du break : l'autre avion est alors en courte finale, sous la patrouille.
+  - Quand la tour le fait attendre (`waits`), l'app place l'autre avion pour que le conflit soit réel : le pilote qui entrerait aussitôt trouverait la piste prise. Il y a alors toujours de la place après une minute.
+  - La tour laisse entrer le pilote dès que l'autre avion ne gêne plus (`onceRoom`), mais jamais au milieu d'un échange avec lui. L'autre avion est alors souvent encore en vent arrière.
+  - Si l'autre avion ne gêne plus quand le pilote appelle, la tour dit le message habituel (`whileThere`). C'est le cas d'un pilote en retard. C'est aussi le cas d'une patrouille qui annonce un atterrissage, et qui arrive plus tard au point.
+  - Il n'y a pas de message avec un numéro dans le circuit : « entrez vent arrière » suffit, car la place est libre.
+  - Mesuré sur 864 arrivées en temps réel, avec les six avions, seul, à deux et à quatre, avec 0, 15 ou 45 secondes de retard : l'attente dure de 29 à 134 secondes, et 89 en médiane. Aucun vol n'a de faute.
+- Avant un circuit blanc, l'avion vire en base 30 secondes avant le message de la tour. Il est donc en base ou en finale quand elle donne sa raison.
+- La tour n'autorise jamais le pilote à atterrir tant que l'autre avion est sur la piste (`onceClear`).
 - Après l'atterrissage, l'avion roule jusqu'au parking et y reste, loin de la place du pilote.
 
 ### Les autres appareils : ce qui est décidé

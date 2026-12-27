@@ -702,10 +702,11 @@ const lineSchema = z.discriminatedUnion('who', [
    * the wind and the QNH. The app does not show them before.
    */
   /**
-   * About the aircraft that lands before the pilot. `onceClear`, `onceFinal`: the tower waits until it has left the runway, or until it is
-   * cleared to land. `whileThere`: the tower says this because of it. Once it has left the runway, this other step takes the place of the present one.
+   * About the aircraft that lands before the pilot. `onceClear`: the tower waits until it has left the runway. `onceRoom`: until it
+   * will have left the runway when the pilot gets to their final. `whileThere`: the tower says this because of it. Once it is not in the way any
+   * more, this other step takes the place of the present one.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceFinal: z.literal(true).optional(), whileThere: text.optional(), ref: refSchema }),
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), ref: refSchema }),
   /** The aircraft that lands before a departure: see `landsFirst`. `comes`: it says this once it is on the final. */
   z.strictObject({ who: z.literal('other'), text, unless, comes: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({

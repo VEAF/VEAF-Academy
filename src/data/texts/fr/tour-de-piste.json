@@ -552,7 +552,7 @@
         },
         {
           "who": "tower",
-          "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.",
+          "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.", "onceClear": true,
           "ref": { "source": "dgac", "where": "p. 154, Atterrissage", "match": "adapted" }
         },
         {
@@ -1449,7 +1449,7 @@
       "radio": [
         {
           "who": "tower",
-          "text": "{callsign}, entrez vent arrière main {side} piste {runway}, rappelez vent arrière.", "onceFinal": true,
+          "text": "{callsign}, entrez vent arrière main {side} piste {runway}, rappelez vent arrière.", "onceRoom": true,
           "ref": { "source": "dgac", "where": "p. 149, « entrez vent arrière main droite piste 33 droite, rappelez vent arrière »", "match": "adapted" }
         },
         {
@@ -1795,7 +1795,7 @@
       "ref": { "source": "dgac", "where": "p. 148, attente à vue", "match": "adapted" },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : rappelez-la quand vous arrivez au point.",
       "radio": [
-        { "who": "tower", "text": "{callsign}, rappelez initial piste {runway}, break main {side}.", "onceFinal": true, "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. La FAA donne le même ordre (7110.65, § 3-10-12) : la tour demande de rappeler à l'initial, puis au break." } },
+        { "who": "tower", "text": "{callsign}, rappelez initial piste {runway}, break main {side}.", "onceRoom": true, "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. La FAA donne le même ordre (7110.65, § 3-10-12) : la tour demande de rappeler à l'initial, puis au break." } },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",
@@ -2041,7 +2041,7 @@
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après un break, chacun parle pour lui, le leader aussi : règle de la VEAF." }
         },
-        { "who": "tower", "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.", "ref": { "toValidate": "Phrase du manuel de la DGAC (p. 154). Une seule autorisation pour toute la patrouille est une décision de la VEAF : après un break, le CAP 413 (§ 10.54) autorise chaque avion." } },
+        { "who": "tower", "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.", "onceClear": true, "ref": { "toValidate": "Phrase du manuel de la DGAC (p. 154). Une seule autorisation pour toute la patrouille est une décision de la VEAF : après un break, le CAP 413 (§ 10.54) autorise chaque avion." } },
         {
           "who": "pilot",
           "cue": "Collationnez l'autorisation. Elle vaut pour toute la patrouille.",

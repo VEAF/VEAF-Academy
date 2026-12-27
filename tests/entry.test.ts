@@ -106,6 +106,7 @@ describe('waiting out of the zone', () => {
         if (why === 'tower' && other) {
           seen++
           expect(other.callsign).not.toBe(s.callsign.short)
+          expect(other.flight.onGround && told === undefined).toBe(false)
           expect(inside(s.zone!.corners, other.flight)).toBe(true)
           told ??= now.flight.t
         }
@@ -117,7 +118,8 @@ describe('waiting out of the zone', () => {
           }
         }
       })
-      expect(seen).toBeGreaterThan(200)
+      // A flight that comes to land gets there later, by the point where the downwind leg begins: the other one may be out of the way.
+      if (!wingmen) expect(seen).toBeGreaterThan(200)
       expect(stepOf(s, x)).toBe('abeam')
     }
   })

@@ -114,7 +114,7 @@
       "mark": "point",
       "gist": "La tour vous fait attendre : vous tournez au-dessus du point.",
       "doing": "Vous répétez, puis vous tournez à vue à la verticale {joinPoint}, à {transit} ft MSL, hors de la zone.",
-      "why": "Un autre avion est dans le circuit. La tour vous rappellera quand vous pourrez entrer.",
+      "why": "Un autre avion est dans le circuit : si vous entriez maintenant, il vous gênerait pour atterrir. La tour vous rappellera quand il y aura la place.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148 et 226."
       }

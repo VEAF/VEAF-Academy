@@ -3,7 +3,7 @@ import { reachable } from '../exercise/route'
 import type { PilotLine, RadioLine } from '../data/schema'
 import { alsoRight, labels, rightMessages } from '../exercise/live'
 import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
-import { everywhere } from '../exercise/direction'
+import { asUnseen, everywhere } from '../exercise/direction'
 import { everyBriefingSaid } from '../exercise/follow'
 import { everyBriefing } from '../exercise/lesson'
 import { callsignOf, memberOf, otherNames, planeNames, sentence, everyQnhOf, everyWindOf, windText, type Scenario } from '../exercise/scenario'
@@ -137,14 +137,17 @@ function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
 
 /** What the last wingman hears: the leader, in the voice of another pilot, and all those that the leader hears. */
 function ledSounds(s: Scenario, leads: Scenario): Sound[] {
-  const mine = reachable(leads).flatMap((id) => leads.texts.steps[id]!.radio ?? []).flatMap((x) => (x.who === 'pilot' ? everywhere(leads, x) : []))
+  const mine = reachable(leads).flatMap((id) => leads.texts.steps[id]!.radio ?? []).flatMap((x) => (x.who === 'pilot' ? everywhere(leads, x).flatMap((line) => [line, asUnseen(line)]) : []))
+  // Only one number of minutes is in the sentence: the others are among the traps.
+  const minutes = mine.flatMap((x) => x.traps).filter((x) => /\d minutes?\b/.test(x.text))
   return [
     // The tower and the aircraft around say the same as in the leader's own exercise, which has their sounds.
     ...everyWingCall(leads).map((x) => soundOf(leads, x)),
     ...mine.flatMap((line) => rightMessages(leads, line)).map(({ text }) => soundOf(leads, { who: 'other', text })),
+    ...[...minutes.map((x) => x.text), ...everyQnhOf(leads).map((x) => `QNH ${x}`)].map((text): Sound => ({ parts: cut(leads, 'other', leads.interpolate(text)) })),
     ...(leads.texts.replies ? [false, true].flatMap((alone) => replySentences(leads, undefined, alone)).map(({ text }) => soundOf(leads, { who: 'other', text })) : []),
     ...everyBriefingSaid(s).map(({ text }) => soundOf(s, { who: 'other', text })),
-    ...planeNames.map((x) => callsignPart('other', memberOf(x.short, 1))),
+    ...planeNames.flatMap((x) => [callsignPart('other', memberOf(x.short, 1)), ...[2, 4].map((n) => callsignPart('pilot', memberOf(x.short, n)))]),
   ]
 }
 

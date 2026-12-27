@@ -879,7 +879,9 @@ export const everyFlight = (id: string): Scenario[] =>
           ...[...directions.map((from) => ({ from })), { points: true }].map((x) => ({ ...x, wingmen, start: 'arrival' as const })),
           ...[false, true].map((points) => ({ points, wingmen, start: 'parking' as const })),
         ]),
-      ]).filter((x) => !s.leads || ('wingmen' in x && x.wingmen)).map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane, wind: s.wind })),
+      ]).filter((x) => !s.leads || ('wingmen' in x && x.wingmen))
+        // The briefing that a wingman reads back says how two aircraft take off.
+        .flatMap((x: Partial<Flight>) => (s.leads && x.wingmen === 1 && x.start !== 'arrival' ? [x, { ...x, together: true }] : [x])).map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane, wind: s.wind })),
     ),
   )
 

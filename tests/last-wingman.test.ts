@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { soundFile, soundOf } from '../src/audio/lines'
 import { aircraft, exerciseTexts, lessons } from '../src/data'
 import { briefingText } from '../src/exercise/briefing'
 import { briefingSaid } from '../src/exercise/follow'
@@ -6,7 +8,7 @@ import { asSeen } from '../src/exercise/direction'
 import { compose, flyLiveOn, isTime, lineNow, lineOver, nextWords, results, rightMessage, silentS, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
 import type { PilotLine } from '../src/data/schema'
-import { loadScenario, newFlight, type Flight, type Scenario } from '../src/exercise/scenario'
+import { loadScenario, newFlight, planeNames, type Flight, type Scenario } from '../src/exercise/scenario'
 import { othersAt } from '../src/exercise/traffic'
 import { drawnFor, scenarioOf, type Journal } from '../src/journal/format'
 
@@ -20,7 +22,7 @@ function numbers(seed: number) {
 const planes = Object.keys(aircraft)
 const flights = ['auto-information-ailier', 'tour-de-piste-ailier'].flatMap((id) => (['parking', 'arrival'] as const).flatMap((start) => ([1, 3] as const).flatMap((wingmen) => [0, 1, 2, 3, 4, 5].map((i) => {
   const plane = planes[i % planes.length]!
-  const s = newFlight(id, numbers(1 + i * 7919 + wingmen), { start, from: 'any', traffic: i % 2 ? 'some' : 'any', slips: true, wingmen, aircraft: plane, points: i % 3 === 0, together: i % 2 === 0 })
+  const s = newFlight(id, numbers(1 + i * 7919 + wingmen), { start, from: 'any', traffic: i % 2 ? 'some' : 'any', slips: true, wingmen, callsign: { name: planeNames[i % planeNames.length]!.short }, aircraft: plane, points: i % 3 === 0, together: i % 2 === 0 })
   return [`${id}, ${start}, ${wingmen + 1} ${plane}, flight ${i}`, s] as const
 }))))
 const mine = (log: readonly { who: string; text: string }[]) => log.filter((x) => x.who === 'pilot').map((x) => x.text)
@@ -44,6 +46,8 @@ describe('the last wingman', () => {
     const steps = flyPerfectly(s)
     expect(mine(steps.log)).toEqual(mine(live.log))
     expect(mine(live.log)).toHaveLength(s.start === 'arrival' ? 3 : 5)
+    const files = [...live.log, ...steps.log].map((x) => soundOf(s, x)).flatMap((x) => ('parts' in x ? x.parts : [x]))
+    expect([...new Set(files.filter((x) => !existsSync(`public/audio/${soundFile(x, true)}`)).map((x) => `${x.who}: ${x.text}`))], 'without a sound').toEqual([])
     // The app never talks in place of the pilot.
     const self = s.interpolate('{self}')
     expect(live.log.filter((x) => x.who === 'other' && x.callsign === self)).toEqual([])

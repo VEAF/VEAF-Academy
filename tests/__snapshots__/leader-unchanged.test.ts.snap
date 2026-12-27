@@ -1,0 +1,185 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the flight of a leader > is the same as ever: 07, 1 wingmen by a point: break 1`] = `
+{
+  "app": "17421350",
+  "live": "850b75d7",
+  "steps": "540aaf0c",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, 1 wingmen from above the field, points false: final 1`] = `
+{
+  "app": "2690e5b6",
+  "live": "d28ce9e8",
+  "steps": "1dc03e6a",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, 1 wingmen from the north: downwind 1`] = `
+{
+  "app": "f319efc1",
+  "live": "f319efc1",
+  "steps": "3e9084fa",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, 1 wingmen from the south: base 1`] = `
+{
+  "app": "b0e96ad9",
+  "live": "b0e96ad9",
+  "steps": "e4c20172",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, 1 wingmen take off, points: false 1`] = `
+{
+  "app": "fb0dcebe",
+  "live": "fb0dcebe",
+  "steps": "bfde5fef",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, 1 wingmen take off, points: true 1`] = `
+{
+  "app": "abcf34de",
+  "live": "abcf34de",
+  "steps": "486d836e",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, points: false 1`] = `
+{
+  "app": "4371bc6",
+  "live": "4371bc6",
+  "steps": "ce94407c",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, points: true 1`] = `
+{
+  "app": "ba761cea",
+  "live": "ba761cea",
+  "steps": "375ff211",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, two aircraft in for a break, from the south 1`] = `
+{
+  "app": "68433439",
+  "live": "68433439",
+  "steps": "3f17f949",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 07, two aircraft out by OQIZO 1`] = `
+{
+  "app": "1054996c",
+  "live": "1054996c",
+  "steps": "e5188cb9",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 1 wingmen from above the field, points true: final 1`] = `
+{
+  "app": "e79c60be",
+  "live": "9f004d40",
+  "steps": "77ec4e04",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 1 wingmen from the east: downwind 1`] = `
+{
+  "app": "108c9e6e",
+  "live": "108c9e6e",
+  "steps": "d17787f9",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 1 wingmen from the west: base 1`] = `
+{
+  "app": "95ec6b47",
+  "live": "95ec6b47",
+  "steps": "81947c61",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 1 wingmen take off, points: false 1`] = `
+{
+  "app": "2c3942c5",
+  "live": "2c3942c5",
+  "steps": "d186775",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 1 wingmen take off, points: true 1`] = `
+{
+  "app": "e1c574f1",
+  "live": "e1c574f1",
+  "steps": "2c5502ff",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 3 wingmen from the north: break 1`] = `
+{
+  "app": "78b0172d",
+  "live": "78b0172d",
+  "steps": "369d731e",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 3 wingmen take off, points: false 1`] = `
+{
+  "app": "978f562d",
+  "live": "978f562d",
+  "steps": "c0f286a0",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, 3 wingmen take off, points: true 1`] = `
+{
+  "app": "14529c27",
+  "live": "14529c27",
+  "steps": "8a5debf0",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, four aircraft in for a break, from the west 1`] = `
+{
+  "app": "2aa07bb0",
+  "live": "2aa07bb0",
+  "steps": "8566e091",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, four aircraft out by ZINDE 1`] = `
+{
+  "app": "48dda652",
+  "live": "48dda652",
+  "steps": "c678c9f6",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: 25, two aircraft in without a break, from the west 1`] = `
+{
+  "app": "9f0e9023",
+  "live": "bb9682ff",
+  "steps": "de796260",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: Kobuleti Tower, four aircraft in for a break, from the west 1`] = `
+{
+  "app": "816d293d",
+  "live": "816d293d",
+  "steps": "347f1016",
+}
+`;
+
+exports[`the flight of a leader > is the same as ever: Kobuleti Tower, two aircraft in for a break, from the north 1`] = `
+{
+  "app": "b8faf9ad",
+  "live": "b8faf9ad",
+  "steps": "2850d2c8",
+}
+`;

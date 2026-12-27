@@ -45,6 +45,9 @@ interface Landing {
 const LEVEL = { downwind: 'downwindLevel', base: 'baseLevel', final: 'finalLevel' } as const
 type OwedCall = keyof typeof LEVEL
 
+/** What the last wingman has to say. When the pilot flies it, the moment is only a cue: they say it themselves. */
+export type Cue = 'checkIn' | 'briefing' | 'linedUp' | 'runUp' | 'airborne' | 'break' | 'lastTurn' | 'clear'
+
 export interface Wingman {
   /** Number in the flight: the leader is the first one. */
   n: number
@@ -71,6 +74,9 @@ export interface Wingman {
   owes?: OwedCall
   /** When and where it lands, known from its last turn. */
   lands?: Landing
+  /** Flown by the pilot: second of each cue so far, and the one that still waits for their words. The leader waits for them too. */
+  cues?: Partial<Record<Cue, number>>
+  cue?: Cue
 }
 
 export interface WingCall {
@@ -78,6 +84,8 @@ export interface WingCall {
   text: string
   /** On the frequency of the flight: nobody else hears it, and it keeps nobody from talking. */
   flight?: true
+  /** What it is, for a wingman that the pilot flies. */
+  cue?: Cue
   /** The number of this wingman, who says that they are there: see `stillCheckingIn`. */
   checksIn?: number
   /** What this wingman says instead, once out of its turn: see `lateTurn` in the data. */
@@ -96,6 +104,7 @@ export function wingCall(s: Scenario, what: (typeof calls)[number], n: number): 
   if (what !== 'downwind' && what !== 'base' && what !== 'final') {
     return {
       callsign, text: s.fill(s.texts.wingmen![what].value, { callsign, number: String(n) }),
+      ...(what !== 'goAround' && { cue: what }),
       ...(what === 'lastTurn' && lateTurn && { onceTurned: { n, text: s.fill(lateTurn.value, { callsign }) } }),
       // The others, and the tower, only hear that the runway is free: the leader says it, for all.
       ...(what === 'clear' && { flight: true }),
@@ -112,10 +121,10 @@ export function wingCall(s: Scenario, what: (typeof calls)[number], n: number): 
 }
 /** At the parking, on the frequency of the airfield: this wingman is there, on the right frequency. */
 const checkInCall = (s: Scenario, n: number): WingCall =>
-  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen!.checkIn.value, { callsign: wingCallsign(s, n) }), checksIn: n })
+  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen!.checkIn.value, { callsign: wingCallsign(s, n) }), checksIn: n, cue: 'checkIn' })
 /** On the frequency of the flight. The last one tells the leader that everybody is in place, then off the ground. Each one answers to the run-up. */
 const flightCall = (s: Scenario, what: 'linedUp' | 'runUp' | 'airborne', n = s.wingmen + 1): WingCall =>
-  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen![what === 'runUp' && n > 2 ? 'runUpNext' : what].value, { number: String(n) }), flight: true })
+  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen![what === 'runUp' && n > 2 ? 'runUpNext' : what].value, { number: String(n) }), flight: true, cue: what })
 const everyFlightCall = (s: Scenario): WingCall[] => {
   const all = [2, 3, 4].slice(0, s.wingmen)
   return [...all.map((n) => checkInCall(s, n)), flightCall(s, 'linedUp'), ...(s.aircraft.runUp ? all.map((n) => flightCall(s, 'runUp', n)) : []), flightCall(s, 'airborne')]
@@ -217,7 +226,7 @@ const standOf = (s: Scenario, { x, y }: Point, n: number): Point => fromAxis({ x
 const ANSWER_S = 1
 /** Who has not answered yet, once the leader has asked the wingmen to say that they are there. `owed`: what waits for a free frequency. */
 const notCheckedIn = ({ orders, wing, owed = [] }: CheckIn): number[] =>
-  orders.checkIn ? wing.filter((x) => x.phase === 'parked' && (!x.checkedIn || owed.some((y) => y.checksIn === x.n))).map((x) => x.n) : []
+  orders.checkIn ? wing.filter((x) => x.phase === 'parked' && (!x.checkedIn || x.cue === 'checkIn' || owed.some((y) => y.checksIn === x.n))).map((x) => x.n) : []
 export const stillCheckingIn = (now: CheckIn): boolean => notCheckedIn(now).length > 0
 interface CheckIn { orders: Orders; wing: readonly Wingman[]; owed?: readonly Pick<WingCall, 'checksIn'>[] }
 
@@ -493,7 +502,11 @@ export function flyWing(s: Scenario, wing: readonly Wingman[], leader: Leader): 
   for (const w of all) {
     const done = decide(s, w, leader, all)
     all = all.map((x) => (x.n === w.n ? done.wingman : x))
-    if (done.says) says.push(done.says)
+    if (done.says) {
+      const { cue, ...call } = done.says
+      if (cue && w.n === s.seat) all = giveCue(all, w.n, cue, w.flight.t)
+      else says.push(call)
+    }
     const { owes, flight, orders } = done.wingman
     if (owes && reached(s, flight, orders, LEVEL[owes])) {
       says.push(wingCall(s, owes, w.n))
@@ -502,6 +515,17 @@ export function flyWing(s: Scenario, wing: readonly Wingman[], leader: Leader): 
   }
   return { wing: all, says }
 }
+
+/** It is time for this wingman, that the pilot flies, to say this. */
+export const giveCue = (wing: readonly Wingman[], n: number, cue: Cue, t: number): Wingman[] =>
+  wing.map((x) => (x.n === n ? { ...x, cue, cues: { ...x.cues, [cue]: t } } : x))
+/** The pilot has said it, or will not: the flight goes on. */
+export const endCue = (wing: readonly Wingman[]): Wingman[] => wing.map((x) => (x.cue ? { ...x, cue: undefined } : x))
+/** Does the leader still wait for these words of the pilot? */
+const owesCue = (wing: readonly Wingman[], ...cues: Cue[]) => wing.some((x) => x.cue && cues.includes(x.cue))
+
+/** The leader does not go on the runway before the pilot has answered the briefing. */
+const isBriefed = (s: Scenario, wing: readonly Wingman[]) => !s.seat || (wing.at(-1)!.cues?.briefing !== undefined && !owesCue(wing, 'briefing'))
 
 /** Every wingman is at its place on the apron. */
 export const wingDone = (wing: readonly Wingman[]): boolean =>
@@ -519,7 +543,8 @@ export const isGathered = (s: Scenario, leader: FlightState, wing: readonly Wing
   })
 
 /** Is the last step over, for an exercise that does not end out of the zone for a pilot alone? */
-export const flightDone = (s: Scenario, { flight, orders, wing }: Leader & { wing: readonly Wingman[] }): boolean => {
+export const flightDone = (s: Scenario, { flight, orders, wing, led }: Leader & Followed & { wing: readonly Wingman[] }): boolean => {
+  if (led) return led.world.phase !== 'flying'
   if (isDeparting(s)) return isGathered(s, flight, wing)
   return wingDone(wing) && (!s.exercise.endsAt || reached(s, flight, orders, s.exercise.endsAt))
 }
@@ -533,13 +558,13 @@ function takesOff(s: Scenario, { flight, orders, wing, owed }: Leader & CheckIn,
     case 'nearHoldingPoint':
       return reached(s, flight, orders, event) && wing.every((x) => x.phase === 'queue' && toTheEndM(x) < HOLDING_POINT_M)
     case 'holdingPoint':
-      return reached(s, flight, orders, event) && waits({ flight, orders }) && wing.every((x) => x.phase === 'queue' && toTheEndM(x) < STOPPED_M && waits(x))
+      return reached(s, flight, orders, event) && waits({ flight, orders }) && wing.every((x) => x.phase === 'queue' && toTheEndM(x) < STOPPED_M && waits(x)) && isBriefed(s, wing)
     case 'linedUp':
-      return allLinedUp(s, { flight, orders }, wing)
+      return allLinedUp(s, { flight, orders }, wing) && !owesCue(wing, 'linedUp')
     case 'flightReady':
-      return allLinedUp(s, { flight, orders }, wing) && (!s.aircraft.runUp || wing.every((x) => x.answered))
+      return allLinedUp(s, { flight, orders }, wing) && (!s.aircraft.runUp || wing.every((x) => x.answered)) && !owesCue(wing, 'linedUp', 'runUp')
     case 'flightAirborne':
-      return !flight.onGround && wing.every((x) => x.phase === 'formation')
+      return !flight.onGround && wing.every((x) => x.phase === 'formation') && !owesCue(wing, 'airborne')
     default:
       return undefined
   }
@@ -556,11 +581,48 @@ type Now = Leader & { detours?: readonly Detour[] }
 export const reachedBy = (s: Scenario, { flight, orders, detours }: Now, event: EventName): boolean =>
   event === 'firstPassed' || event === 'firstClear' ? firstHas(s, event, flight.t, detours) : reached(s, flight, orders, event)
 /** Has this happened for the pilot, or for the whole flight? */
-export const happened = (s: Scenario, now: Now & CheckIn, event: EventName): boolean => takesOff(s, now, event) ?? landed(s, now, event)
+export const happened = (s: Scenario, now: Now & CheckIn & Followed, event: EventName): boolean =>
+  now.led ? seenByLast(s, now, now.led.world, event) : (takesOff(s, now, event) ?? landed(s, now, event))
+
+/** For a pilot who flies the last wingman: the flight of their leader, see `follow.ts`. */
+interface Followed { led?: { world: Leader & CheckIn & { phase: string } } }
+/** The moment of each message of the last wingman, in its exercise. */
+export const cueOf: Partial<Record<EventName, Cue>> = {
+  myCheckIn: 'checkIn', myBriefing: 'briefing', myLineUp: 'linedUp', myRunUp: 'runUp', myAirborne: 'airborne', myBreak: 'break', myLastTurn: 'lastTurn', myClear: 'clear',
+}
+/** The phases of a flight, in their order. A 360 or a go-around never brings a wingman back before its break. */
+const AFTER_BREAK: readonly WingPhase[] = ['break', 'downwind', 'base', 'final', 'goAround', 'crosswind', 'runway', 'clear', 'taxi']
+/** The same events, as the last wingman sees them. They stay true: a step that comes late still finds its own. */
+function seenByLast(s: Scenario, now: Now, { orders, wing, owed = [] }: Leader & CheckIn, event: EventName): boolean {
+  const { phase, cues, orders: mine } = wing.at(-1)!
+  const cue = cueOf[event]
+  // Those who come before have to be heard first.
+  if (cue) return cues?.[cue] !== undefined && !(cue === 'checkIn' && owed.some((x) => x.checksIn))
+  switch (event) {
+    case 'myTaxi':
+      return phase !== 'parked'
+    case 'myTurnToLineUp':
+      return phase !== 'parked' && phase !== 'queue'
+    case 'leaderRunUp':
+      return Boolean(orders.runUp)
+    case 'leaderRolls':
+      return orders.power === 'takeoff' || !['parked', 'queue', 'lineUp'].includes(phase)
+    case 'flightAirborne':
+      return cues?.airborne !== undefined && !owesCue(wing, 'airborne')
+    case 'leaderBreaks':
+      return phase === 'straight' || AFTER_BREAK.includes(phase)
+    case 'myDownwind':
+      return AFTER_BREAK.includes(phase) && (phase !== 'break' && (phase !== 'downwind' || mine.gearDown))
+    case 'myTaxiBack':
+      return phase === 'taxi'
+    default:
+      return reachedBy(s, now, event)
+  }
+}
 const ofLeader: Partial<Record<EventName, EventName>> = { flightClear: 'vacated', flightParked: 'parked' }
 const landed = (s: Scenario, { flight, orders, wing, detours }: Now & { wing: readonly Wingman[] }, event: EventName): boolean =>
   reachedBy(s, { flight, orders, detours }, ofLeader[event] ?? event) &&
-  (event !== 'flightClear' || wing.every(isOut)) &&
+  (event !== 'flightClear' || (wing.every(isOut) && !owesCue(wing, 'clear'))) &&
   (event !== 'flightParked' || wingDone(wing)) &&
   (event !== 'readyToTaxi' || !wing.length || (waits({ flight, orders }) && wing.every((x) => isOut(x) && waits(x))))
 /** Stopped, and turned aside from the one before it. */

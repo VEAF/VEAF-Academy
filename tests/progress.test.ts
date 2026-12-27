@@ -3,6 +3,9 @@ import { everyLesson, lessonScenario } from '../src/exercise/lesson'
 import { finishNow, flyLiveOn, startLive } from '../src/exercise/live'
 import { emptyProgress, entryOf, fitting, LARGEST, merge, readProgress, record, startAgain, stateOf, writeProgress, type Attempt, type Progress } from '../src/progress/progress'
 import { liveOutcome, stepsOutcome } from '../src/progress/results'
+import { roleOf } from '../src/progress/role'
+import { exercises } from '../src/data'
+import { loadScenario } from '../src/exercise/scenario'
 
 const attempt = (at: number, errors: number): Attempt => ({ at, errors, review: errors ? [{ lesson: 'depart', step: 'take-off', message: 1 }] : [] })
 const flown = (lesson: string, at: number, errors: number, progress = emptyProgress(), role?: string) =>
@@ -158,5 +161,24 @@ describe('a flight', () => {
     expect(outcome).toMatchObject({ errors: 3, complete: true })
     expect(outcome.review).toHaveLength(1)
     expect(stepsOutcome(s, { route, scores: [] }, true)).toMatchObject({ errors: 0, complete: false, review: [] })
+  })
+})
+
+describe('the last wingman', () => {
+  const flights = Object.keys(exercises).filter((id) => exercises[id]!.follows).flatMap((id) => (['parking', 'arrival'] as const).flatMap((start) => ([1, 3] as const).map((wingmen) => [id, start, wingmen] as const)))
+  it.each(flights)('gets their own lesson, and only their own cards: %s, %s, %i others', (id, start, wingmen) => {
+    const s = loadScenario(id, undefined, { start, wingmen, from: 'north', weatherKnown: true, others: [] })
+    const done = flyLiveOn(s, startLive(s))
+    const { lesson } = liveOutcome(s, done)
+    expect(lesson).toBe(start === 'parking' ? 'ailier-depart' : 'ailier-break')
+    // Every message is wrong: each one has its card.
+    const calls = done.log.filter((x) => x.who === 'pilot').length
+    const { review } = stepsOutcome(s, { route: done.route, scores: done.route.map((step) => ({ step, lap: 1, actionErrors: 1, radioErrors: 0, missed: [] })) }, false)
+    expect(review.length).toBeGreaterThanOrEqual(Math.min(calls, 3))
+    for (const x of review) expect(roleOf(x.lesson), x.lesson).toBe('wingman')
+  })
+  it('keeps their results under their own name', () => {
+    for (const { id, exercise } of everyLesson) expect(roleOf(id)).toBe(exercises[exercise]!.follows ? 'wingman' : 'lead')
+    expect(everyLesson.filter((x) => roleOf(x.id) === 'wingman').map((x) => x.id)).toEqual(['ailier-depart', 'ailier-break'])
   })
 })

@@ -9,7 +9,8 @@ import { shallowRef } from 'vue'
 import { readAccountProgress, Refusal, saveAccountProgress } from '../account/client'
 import { lessons } from '../data'
 import type { Outcome } from './results'
-import { emptyProgress, entryOf, fitting, isEmpty, latestAt, merge, readProgress, record, ROLE, startAgain, writeProgress, type Attempt, type Entry, type Progress } from './progress'
+import { roleOf } from './role'
+import { emptyProgress, entryOf, fitting, isEmpty, latestAt, merge, readProgress, record, startAgain, writeProgress, type Attempt, type Entry, type Progress } from './progress'
 
 export interface Owner {
   id: number
@@ -187,11 +188,11 @@ function note(lesson: string, what: (at: number) => Entry, role: string, key: st
   void syncProgress()
 }
 
-export const lessonStarted = (lesson: string, role = ROLE) => note(lesson, (at) => ({ started: at }), role, keyNow())
-export const lessonSeen = (lesson: string, key = keyNow(), role = ROLE) => note(lesson, (at) => ({ seen: at }), role, key)
+export const lessonStarted = (lesson: string, role = roleOf(lesson)) => note(lesson, (at) => ({ started: at }), role, keyNow())
+export const lessonSeen = (lesson: string, key = keyNow(), role = roleOf(lesson)) => note(lesson, (at) => ({ seen: at }), role, key)
 
 /** A flight of the exercise of this lesson. A part that was not done, without any mistake, says nothing. */
-export function lessonFlown(lesson: string, { errors, review, complete }: Outcome, key = keyNow(), role = ROLE) {
+export function lessonFlown(lesson: string, { errors, review, complete }: Outcome, key = keyNow(), role = roleOf(lesson)) {
   if (!complete && !errors) return
   const attempt = (at: number): Attempt => ({ at, errors, review })
   note(lesson, (at) => ({ last: attempt(at), best: attempt(at) }), role, key)

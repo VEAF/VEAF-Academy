@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useAccount } from '../account/useAccount'
 import { lessonGroups } from '../data/schema'
 import { isEmpty, stateOf, type Review, type State } from '../progress/progress'
+import { roleOf } from '../progress/role'
 import { forgetProgress, useProgress } from '../progress/store'
 import { everyLesson, lessonScenario } from '../exercise/lesson'
 import { format, ui } from '../ui'
@@ -27,7 +28,7 @@ function cardOf({ lesson, step, message }: Review) {
   return at < 0 ? undefined : { lesson, at, title: lessonScenario(of, { aircraft: props.aircraft }).interpolate(of.pauses[at]!.title), of: of.title }
 }
 function standing(id: string) {
-  const entry = entryOf(progress.value, id)
+  const entry = entryOf(progress.value, id, roleOf(id))
   const state = stateOf(entry)
   const errors = entry.last?.errors ?? 0
   const text = state === 'retry' ? format(errors === 1 ? ui.progress.retryOne : ui.progress.retry, { n: errors }) : ui.progress.states[state]

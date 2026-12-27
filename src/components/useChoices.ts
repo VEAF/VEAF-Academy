@@ -1,14 +1,15 @@
 import { computed, shallowRef, watch } from 'vue'
 import type { Lesson } from '../data/schema'
-import { lessons } from '../data'
+import { aircraft, exercises, lessons } from '../data'
 import { everyLesson, lessonScenario } from '../exercise/lesson'
-import { exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf, type ChosenCallsign } from '../exercise/scenario'
+import { aircraftFor, exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf, type ChosenCallsign, type Role } from '../exercise/scenario'
 import type { Field } from './PlaceChoice.vue'
 import { useStored } from './useStored'
 
 export interface Pilot {
   callsign: ChosenCallsign
   aircraft: string
+  role: Role
 }
 
 /** What the pilot chooses on the home page, and the flight it gives. `keep`: where the choices go. The tutorial has its own, that nobody keeps. */
@@ -34,7 +35,15 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
       manned.value = x === 'manned' ? 'on' : 'off'
     },
   })
-  const exerciseOn = (x: Field) => exerciseFor(from.value, x === 'controlled', x === 'manned')
+  const wingmen = keep('wingmen', ['0', '1', '3'])
+  const ledOn = (x: Field) => exerciseFor(from.value, x === 'controlled', x === 'manned')
+  /** The place of the last wingman, in a flight only. */
+  const seatOn = (x: Field) => {
+    const leads = ledOn(x)
+    const flies = leads && wingmen.value !== '0' && wingmenOf(exercises[leads]!, aircraft[aircraftFor(exercises[leads]!, pilot.aircraft)]!).length
+    return flies ? exerciseFor(from.value, x === 'controlled', x === 'manned', 'wingman') : undefined
+  }
+  const exerciseOn = (x: Field) => (pilot.role === 'wingman' && seatOn(x)) || ledOn(x)
   /** The choice is kept while it has no exercise: it comes back with the other beginning. */
   const field = computed<Field>({ get: () => (exerciseOn(wantedField.value) ? wantedField.value : 'free'), set: (x) => (wantedField.value = x) })
   const exercise = computed(() => {
@@ -45,7 +54,6 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const direction = keep('from', ['any', 'north', 'east', 'south', 'west'])
   const traffic = keep('traffic', ['any', 'some', 'none'])
   const points = keep('points', ['off', 'on'])
-  const wingmen = keep('wingmen', ['0', '1', '3'])
   const takeoff = keep('takeoff', ['apart', 'together'])
   /** The engine draws nothing by itself: the weather of each flight is drawn here. */
   const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: slips.value === 'on' && mode.value === 'live', points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), together: takeoff.value === 'together', ...chosen() })
@@ -53,12 +61,13 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   // The mode too: after a lesson, the scenario is the one of the lesson.
   watch([exercise, mode, () => pilot.callsign, () => pilot.aircraft], () => (scenario.value = draw()), { deep: true })
   const hasWingmen = computed(() => wingmenOf(scenario.value.exercise, scenario.value.aircraft).length > 0)
+  const hasSeat = computed(() => Boolean(seatOn(field.value)))
   const summaryOf = (id: string | undefined) => {
     if (!id) return undefined
     const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen() })
     return s.interpolate(s.texts.summary)
   }
   const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), manned: summaryOf(exerciseOn('manned')), controlled: summaryOf(exerciseOn('controlled')) }))
-  return { pilot, mode, goal, level, slips, lessonId, lesson, drawLesson, from, field, direction, traffic, points, wingmen, takeoff, draw, scenario, hasWingmen, summaries }
+  return { pilot, mode, goal, level, slips, lessonId, lesson, drawLesson, from, field, direction, traffic, points, wingmen, takeoff, draw, scenario, hasWingmen, hasSeat, summaries }
 }
 export type Choices = ReturnType<typeof useChoices>

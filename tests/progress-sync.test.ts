@@ -71,6 +71,14 @@ describe('without an account', () => {
     expect([state(progress.value, 'depart'), state(progress.value, 'tour-de-piste-a10'), state(progress.value, 'arrivee-points')]).toEqual(['started', 'seen', 'retry'])
     expect(server.puts).toBe(0)
   })
+  it('keeps a lesson of the last wingman under their own role', async () => {
+    const page = await browser().open()
+    page.lessonSeen('ailier-depart')
+    page.lessonFlown('ailier-break', bad)
+    page.lessonSeen('depart')
+    const { lessons } = page.useProgress().progress.value
+    expect(Object.entries(lessons).map(([id, roles]) => [id, Object.keys(roles)])).toEqual([['ailier-break', ['wingman']], ['ailier-depart', ['wingman']], ['depart', ['lead']]])
+  })
   it('says nothing of a flight that was not all done, unless it had mistakes', async () => {
     const page = await browser().open()
     page.lessonFlown('depart', { ...ok, complete: false })

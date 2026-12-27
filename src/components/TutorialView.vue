@@ -19,7 +19,7 @@ import { useUnsaved } from './useStored'
 const props = defineProps<{ pilot: Pilot; asking: boolean }>()
 const emit = defineEmits<{ leave: []; lesson: [] }>()
 
-const choices = useChoices(reactive({ callsign: { ...props.pilot.callsign }, aircraft: props.pilot.aircraft }), useUnsaved)
+const choices = useChoices(reactive({ callsign: { ...props.pilot.callsign }, aircraft: props.pilot.aircraft, role: 'leader' as const }), useUnsaved)
 // Nobody else in this flight: the page says so too.
 choices.traffic.value = 'none'
 const scenario = shallowRef<ReturnType<typeof tutorialScenario>>()

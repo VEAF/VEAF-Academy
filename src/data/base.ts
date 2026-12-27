@@ -1,3 +1,5 @@
+import type { Exercise, ExerciseTexts } from './schema'
+
 type Step = { id: string }
 type Steps = Step[] | Record<string, object>
 export type WithBase = { base?: string; steps: Steps }
@@ -21,3 +23,31 @@ export function withBases<T>(files: Record<string, unknown>): Record<string, T> 
     return [name, { ...from, ...rest, steps: Array.isArray(from.steps) ? all.map(([, x]) => x) : Object.fromEntries(all) } as T]
   }))
 }
+
+/**
+ * The exercise of the last wingman says which one the leader flies (`follows`). It takes everything from it but the steps: the
+ * rules that replace one step by another are the ones of the leader, and the wingman does not need them. The leader always
+ * knows the runway: finding it is not the work of a wingman.
+ */
+export function withLeaders(files: Record<string, Exercise>): Record<string, Exercise> {
+  return Object.fromEntries(Object.entries(files).map(([name, own]) => {
+    if (!own.follows) return [name, own]
+    const lead = files[own.follows]
+    if (!lead?.flights || !lead.arrival || !own.arrival) throw new Error(`${name} needs an exercise that a leader flies: ${own.follows}`)
+    const { points } = lead.arrival.value
+    const tower = points?.tower && { ...points.tower, wait: { ...points.tower.wait, instead: {} }, ...(points.tower.taken && { taken: { ...points.tower.taken, instead: {} } }) }
+    return [name, {
+      ...lead, ...own,
+      arrival: { ...lead.arrival, value: { ...lead.arrival.value, ...own.arrival.value, noWeather: 0, ...(points && { points: { ...points, instead: {}, ...(tower && { tower }) } }) } },
+      flights: { ...lead.flights, value: { wingmen: lead.flights.value.wingmen, offsetM: lead.flights.value.offsetM, instead: {} } },
+      ...(lead.landsFirst && { landsFirst: { ...lead.landsFirst, value: { ...lead.landsFirst.value, instead: {} } } }),
+    }]
+  }))
+}
+
+/** The same for the texts: only what is about the airfield and the flight. */
+export const textsWithLeaders = (files: Record<string, ExerciseTexts>, exercises: Record<string, Exercise>): Record<string, ExerciseTexts> =>
+  Object.fromEntries(Object.entries(files).map(([name, own]) => {
+    const lead = files[exercises[name]?.follows ?? '']
+    return [name, lead ? { ...own, wingmen: { ...lead.wingmen!, ...own.wingmen } } : own]
+  }))

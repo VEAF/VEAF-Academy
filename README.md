@@ -23,6 +23,7 @@ Il y a trois façons de s'entraîner :
 
 Le pilote vole en A-10C, F-16C, F/A-18C, F-14, F-15E ou M-2000C.
 Il vole seul, ou il mène une patrouille de deux ou de quatre.
+Dans une patrouille, il peut aussi prendre la place du dernier ailier : l'app joue alors le leader.
 Il s'entraîne sur deux terrains de la carte Caucase :
 
 - **Kobuleti, sans contrôleur** : circuit, départ en patrouille et arrivée en auto-information, avec parfois d'autres avions. Un contrôleur peut aussi répondre pendant une arrivée.

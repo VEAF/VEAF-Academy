@@ -84,8 +84,9 @@ describe('the account', () => {
     expect(puts()).toEqual([])
     settings.beep = false
     settings.keys.talk = 'n'
+    settings.role = 'wingman'
     await vi.advanceTimersByTimeAsync(5000)
-    expect(puts()).toEqual([{ ...ninja, beep: false, keys: { ...ninja.keys, talk: 'n' } }])
+    expect(puts()).toEqual([{ ...ninja, role: 'wingman', beep: false, keys: { ...ninja.keys, talk: 'n' } }])
   })
   it('replaces a choice that no longer exists, keeps the others, and saves what is right at the next change', async () => {
     const old = { ...ninja, callsign: { name: 'Gone', number: 2 }, aircraft: 'gone', chart: 'gone', keys: { ...ninja.keys, talk: 'n', gone: 'x' }, slips: true, gone: { break: 'alone' } }

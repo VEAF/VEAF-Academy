@@ -1,4 +1,5 @@
 /** A journal in plain words: for the pilot before they send it, and for who reads it. */
+import { worldOf } from '../exercise/scenario'
 import { lessons } from '../data'
 import { titleOf } from '../components/titles'
 import { circuitGivesRunway, laps, stepAt, textsAt } from '../exercise/route'
@@ -36,6 +37,7 @@ const versionOf = ({ version, date }: Journal) => format(texts.version, { versio
 function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[] {
   const { flight, callsign } = { flight: s, callsign: s.callsign.short }
   const { conditions } = journal
+  const world = worldOf(s)
   /** What the pilot still has to find by themselves. */
   const secret = !whole && isGoingOn(journal)
   /** The tower gives it later: until the end, it stays a secret too. */
@@ -43,12 +45,12 @@ function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[]
   const noRunway = secret && circuitGivesRunway(s, end)
   return [
     `${modeOf(journal)} : ${(journal.lesson && lessons[journal.lesson]?.title) ?? s.texts.title}`,
-    format(texts.plane, { aircraft: s.aircraft.name, callsign, wingmen: ui.flight.wing[String(s.wingmen) as '0' | '1' | '3'] }),
+    format(texts.plane, { aircraft: s.aircraft.name, callsign, wingmen: ui.flight.wing[String(s.wingmen) as '0' | '1' | '3'] + (s.leads ? `. ${s.interpolate(texts.seat)}` : '') }),
     format(texts.place, { airfield: s.airfield.name, start: ui.flight.starts[flight.start], runway: noRunway ? ui.feedback.unknownRunway : s.runway }) + (s.start === 'arrival' ? ` ${ui.flight.directions[s.from]}.` : ''),
     ...(noRunway ? [] : [format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (qnhHpa === undefined ? '' : `, QNH ${qnhHpa}`) + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`)]),
     ...(!secret && s.gate ? [format(texts.gate, { gate: s.gate.name })] : []),
-    ...(!secret && (s.others.length || s.first || s.slips?.visitor || s.helicopter)
-      ? [format(texts.others, { others: [...s.others.map((x) => x.callsign.short), s.first?.short, s.slips?.visitor?.callsign.short, s.helicopter?.callsign.short].filter(Boolean).join(', ') })]
+    ...(!secret && (world.others.length || world.first || world.slips?.visitor || world.helicopter)
+      ? [format(texts.others, { others: [...world.others.map((x) => x.callsign.short), world.first?.short, world.slips?.visitor?.callsign.short, world.helicopter?.callsign.short].filter(Boolean).join(', ') })]
       : []),
     versionOf(journal),
   ]

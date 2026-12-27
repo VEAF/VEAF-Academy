@@ -1,0 +1,957 @@
+{
+  "title": "Dernier ailier, en auto-information",
+  "summary": "Vous êtes le dernier ailier. Le leader mène et parle pour tous ; vous répondez à votre tour.",
+  "intro": [
+    "Vous êtes en {aircraft}, indicatif {self}, le dernier ailier de la patrouille {callsign}. L'app joue le leader[!two: et les autres ailiers].",
+    "Vous écoutez deux fréquences : celle de la patrouille, et celle du terrain. Avant chaque message, choisissez la bonne.",
+    "Un ailier parle peu. Il attend son tour, et ne parle jamais à la place du leader."
+  ],
+  "wingmen": {
+    "wrongFrequency": {
+      "common": "Vous avez parlé sur la fréquence du terrain. Ce message est pour le leader : choisissez « Ma patrouille », puis dites-le.",
+      "flight": "Vous avez parlé sur la fréquence de la patrouille. Ce message se dit sur la fréquence du terrain : choisissez « Mon annonce », puis dites-le."
+    }
+  },
+  "briefing": {
+    "leader": {
+      "value": "Briefing décollage. Impairs à {odd}, pairs à {even}. Run up à mon annonce. Décollage {rhythm}, rotation {rotate}. Le {last} annonce airborne.",
+      "ref": {
+        "toValidate": "Phrase donnée par la VEAF, sans document publié. La même que dans la leçon du leader."
+      }
+    },
+    "first": {
+      "value": "{number}, impairs à {odd}, pairs à {even}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, le {last} annonce airborne.",
+      "ref": {
+        "toValidate": "Règle donnée par la VEAF, sans document publié : le 2 répète tout le briefing. Les mots reprennent ceux du leader."
+      }
+    },
+    "next": {
+      "value": "{number}.",
+      "ref": {
+        "toValidate": "Règle donnée par la VEAF, sans document publié : après le 2, chacun dit seulement son numéro."
+      }
+    }
+  },
+  "ofFour": {
+    "taxi": {
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Le 2 a répété le briefing, puis le 3 a répondu. À vous.",
+          "when": "Ce message se passe après la réponse du 3, jamais avant.",
+          "elements": [
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "{number}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites votre numéro une seule fois.",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
+              },
+              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{number}, impairs à {odd}, pairs à {even}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, j'annonce airborne.",
+              "why": "Le 2 a déjà tout répété. Votre numéro suffit : il confirme que vous avez entendu la même chose deux fois."
+            },
+            {
+              "text": "Reçu.",
+              "why": "Il manque votre numéro : le leader ne sait pas qui a compris."
+            },
+            {
+              "text": "{callsign}.",
+              "why": "« {callsign} » désigne toute la patrouille. Dites votre numéro."
+            }
+          ],
+          "traps": [
+            {
+              "text": "impairs à {odd}",
+              "why": "Le 2 a déjà tout répété. Votre numéro suffit."
+            },
+            {
+              "text": "reçu",
+              "why": "Votre numéro suffit : « {number} ». Il dit que vous avez entendu la même chose deux fois."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Leader",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            },
+            {
+              "text": "Flight",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            }
+          ],
+          "ref": {
+            "toValidate": "Règle donnée par la VEAF, sans document publié : à quatre, le 2 répète tout le briefing. Les autres disent seulement leur numéro."
+          }
+        }
+      ]
+    },
+    "run-up": {
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Le 2 et le 3 ont répondu, et vos moteurs sont bons. À vous.",
+          "when": "Ce message se passe après la réponse du 3.",
+          "elements": [
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "{number}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites votre numéro une seule fois.",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
+              },
+              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{number}, run up, green.",
+              "why": "Le 2 l'a dit en entier. Après lui, votre numéro suffit : vos moteurs sont bons aussi."
+            },
+            {
+              "text": "Green.",
+              "why": "Il manque votre numéro : le leader ne sait pas qui répond."
+            },
+            {
+              "text": "{number}, airborne.",
+              "why": "Vous êtes encore arrêté sur la piste. « Airborne » se dit une fois en l'air."
+            }
+          ],
+          "traps": [
+            {
+              "text": "run up, green",
+              "why": "Le 2 l'a dit en entier. Votre numéro suffit."
+            },
+            {
+              "text": "airborne",
+              "why": "Vous êtes encore arrêté sur la piste."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Leader",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            },
+            {
+              "text": "Flight",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié : après le premier ailier, chacun donne seulement son numéro."
+          }
+        }
+      ]
+    }
+  },
+  "steps": {
+    "check-in": {
+      "title": "S'annoncer",
+      "situation": "Vous êtes le dernier ailier de la patrouille : {self}. Vous êtes au parking, moteurs en marche, derrière {before}. Le leader va parler le premier.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "wait": {
+          "text": "J'attends que le leader demande qui est là, puis je réponds à mon tour.",
+          "explain": "Exact. Le leader parle sur la fréquence de la patrouille, et vous répondez sur la fréquence {common}. Il sait ainsi que vous êtes sur la bonne fréquence."
+        },
+        "call": {
+          "text": "J'appelle sur la fréquence {common} pour annoncer le roulage.",
+          "explain": "Vous parlez à la place du leader. Il appelle au nom de toute la patrouille."
+        },
+        "roll": {
+          "text": "Je commence à rouler pour gagner du temps.",
+          "explain": "Le leader n'a encore appelé personne. Vous roulez avant lui, et personne ne le sait."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : avant le premier appel, le leader demande à chaque ailier de s'annoncer."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Le leader demande qui est là. Répondez sur la fréquence {common}.",
+          "when": "Ce message se passe quand le leader a dit « Flight, on s'annonce »[!two:, et que les ailiers d'avant ont répondu]. Jamais avant.",
+          "elements": [
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{self}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{callsign}.",
+              "why": "« {callsign} » désigne toute la patrouille : c'est le leader qui parle en son nom. Dites aussi votre numéro."
+            },
+            {
+              "text": "{number}.",
+              "why": "Sur la fréquence {common}, d'autres écoutent : ils ne savent pas de quelle patrouille vous êtes. Dites « {self} »."
+            },
+            {
+              "text": "{station}, {callsign}, bonjour.",
+              "why": "Vous parlez à la place du leader. Il appelle au nom de tous, une fois que chaque ailier a répondu."
+            }
+          ],
+          "traps": [
+            {
+              "text": "{callsign}",
+              "why": "« {callsign} » désigne toute la patrouille. Dites votre indicatif complet, « {self} »."
+            },
+            {
+              "text": "{number}",
+              "why": "Le numéro seul ne sert que sur la fréquence de la patrouille. Dites « {self} »."
+            },
+            {
+              "text": "{station}",
+              "why": "Vous n'appelez personne : le leader compte ses ailiers. Votre indicatif suffit."
+            }
+          ],
+          "ref": {
+            "toValidate": "Règle donnée par la VEAF, sans document publié : quand le leader le demande, chaque ailier donne son indicatif, sur la fréquence du terrain ou de la tour."
+          }
+        }
+      ]
+    },
+    "taxi": {
+      "title": "Roulage et briefing",
+      "situation": "Le leader roule, et la place devant vous se libère. Il va donner le briefing décollage sur la fréquence de la patrouille.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "follow": {
+          "text": "Je roule derrière {before}, et j'écoute le briefing.",
+          "explain": "Exact. Le leader a annoncé le roulage de tous. Retenez votre côté de la piste et votre moment de décollage."
+        },
+        "wait": {
+          "text": "J'attends que le leader me dise de rouler.",
+          "explain": "Le leader a parlé pour toute la patrouille : cela vaut pour vous. Les autres vont vous attendre au point d'attente."
+        },
+        "announce": {
+          "text": "J'annonce mon roulage sur la fréquence {common}.",
+          "explain": "Le leader l'a fait pour tous. Un message de plus occupe la fréquence, et les autres croient qu'un deuxième vol part."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : le leader parle pour tous, et donne le briefing pendant le roulage ou au point d'attente."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Le leader a donné le briefing. Répétez-le en entier.",
+          "when": "Ce message se passe dès que le leader a fini son briefing, pendant le roulage ou au point d'attente.",
+          "elements": [
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "{number}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites votre numéro une seule fois.",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
+              },
+              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
+            },
+            {
+              "role": "Côté des impairs",
+              "block": "situation",
+              "text": "impairs à {odd}"
+            },
+            {
+              "role": "Côté des pairs",
+              "block": "situation",
+              "text": "pairs à {even}"
+            },
+            {
+              "role": "Essai des moteurs",
+              "block": "situation",
+              "text": "run up à ton annonce"
+            },
+            {
+              "role": "Rythme",
+              "block": "situation",
+              "text": "décollage {rhythm}"
+            },
+            {
+              "role": "Vitesse",
+              "block": "situation",
+              "text": "rotation {rotate}"
+            },
+            {
+              "role": "Dernier message",
+              "block": "situation",
+              "text": "j'annonce airborne"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{number}.",
+              "why": "À deux, personne d'autre ne répète : le leader ne sait pas si vous avez bien compris. Répétez tout le briefing."
+            },
+            {
+              "text": "{number}, impairs à {even}, pairs à {odd}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, j'annonce airborne.",
+              "why": "Vous avez inversé les côtés : les impairs sont à {odd}, et vous êtes à {even}."
+            },
+            {
+              "text": "{number}, impairs à {odd}, pairs à {even}, run up à ton annonce, rotation {rotate}, j'annonce airborne.",
+              "why": "Il manque le rythme des décollages : le leader ne sait pas quand vous lâcherez les freins."
+            },
+            {
+              "text": "Reçu.",
+              "why": "« Reçu » ne dit ni qui parle, ni ce que vous avez compris. Répétez tout le briefing."
+            }
+          ],
+          "traps": [
+            {
+              "text": "impairs à {even}",
+              "why": "Vous avez inversé les côtés : les impairs sont à {odd}."
+            },
+            {
+              "text": "pairs à {odd}",
+              "why": "Vous avez inversé les côtés : vous êtes pair, donc à {even}."
+            },
+            {
+              "text": "reçu",
+              "why": "« Reçu » ne dit pas ce que vous avez compris. Répétez le briefing."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Leader",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            },
+            {
+              "text": "Flight",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            }
+          ],
+          "ref": {
+            "toValidate": "Règle donnée par la VEAF, sans document publié : à deux, l'ailier répète tout le briefing. Les mots reprennent ceux du leader, et leur ordre est proposé pour l'exercice."
+          }
+        }
+      ]
+    },
+    "line-up": {
+      "title": "Alignement",
+      "situation": "Le leader a annoncé l'alignement de la patrouille. {Before} entre sur la piste devant vous.",
+      "question": "Où vous placez-vous ?",
+      "options": {
+        "mine": {
+          "text": "À {even} de l'axe, derrière {before}.",
+          "explain": "Exact. Les pairs sont à {even} : le leader l'a dit au briefing. Chacun garde sa moitié de piste."
+        },
+        "other-side": {
+          "text": "À {odd} de l'axe, derrière {before}.",
+          "explain": "Les impairs sont à {odd}. Vous êtes le {number}, donc à {even}."
+        },
+        "hold": {
+          "text": "Au point d'attente, jusqu'au décollage de ceux qui sont devant.",
+          "explain": "Toute la patrouille s'aligne avant le premier décollage. Le leader attend que vous soyez en place."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : tous s'alignent ensemble avant le premier décollage. Le côté des pairs dépend du vent : c'est un choix de l'exercice."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Vous êtes arrêté à votre place. Dites-le au leader.",
+          "when": "Ce message se passe une fois arrêté à votre place sur la piste. Seul le dernier ailier le dit.",
+          "elements": [
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "{number}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites votre numéro une seule fois.",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
+              },
+              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "aligné"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Aligné.",
+              "why": "Il manque votre numéro : le leader ne sait pas qui est en place."
+            },
+            {
+              "text": "{station}, {callsign}, on s'aligne piste {runway}.",
+              "why": "Le leader l'a déjà dit pour tous, sur la fréquence {common}. Dites seulement au leader que vous êtes en place."
+            },
+            {
+              "text": "{number}, prêt au départ.",
+              "why": "Le leader attend de savoir si vous êtes en place. Il dira lui-même que la patrouille est prête."
+            }
+          ],
+          "traps": [
+            {
+              "text": "prêt au départ",
+              "why": "C'est au leader de le dire, pour tous. Dites « aligné »."
+            },
+            {
+              "text": "on s'aligne",
+              "why": "Le leader l'a déjà dit pour tous. Vous êtes en place : dites « aligné »."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Leader",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            },
+            {
+              "text": "Flight",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place."
+          }
+        }
+      ]
+    },
+    "run-up": {
+      "title": "Essai des moteurs",
+      "situation": "Vous êtes aligné. Le leader vient de dire « Run up » sur la fréquence de la patrouille.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "try": {
+          "text": "J'essaie mes moteurs, et je réponds à mon tour.",
+          "explain": "Exact. Le leader attend toutes les réponses avant de décoller."
+        },
+        "go": {
+          "text": "Je mets plein gaz et je décolle.",
+          "explain": "Le leader demande un essai des moteurs, pas un décollage. Il est encore devant vous."
+        },
+        "quiet": {
+          "text": "J'essaie mes moteurs. Si tout va bien, je ne dis rien.",
+          "explain": "Le leader ne sait pas si vos moteurs sont bons. Il attend votre réponse, et la piste reste occupée."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : chaque ailier répond au run-up, dans l'ordre des numéros."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Vos moteurs sont bons. Répondez au leader.",
+          "when": "Ce message se passe après l'essai des moteurs demandé par le leader.",
+          "elements": [
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "{number}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites votre numéro une seule fois.",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
+              },
+              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
+            },
+            {
+              "role": "Essai",
+              "block": "situation",
+              "text": "run up"
+            },
+            {
+              "role": "Résultat",
+              "block": "situation",
+              "text": "green"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Run up, green.",
+              "why": "Il manque votre numéro : le leader ne sait pas qui répond."
+            },
+            {
+              "text": "{number}, airborne.",
+              "why": "Vous êtes encore arrêté sur la piste. « Airborne » se dit une fois en l'air."
+            },
+            {
+              "text": "{number}.",
+              "why": "À deux, vous êtes le premier à répondre : dites aussi le résultat, « run up, green »."
+            }
+          ],
+          "traps": [
+            {
+              "text": "airborne",
+              "why": "Vous êtes encore arrêté sur la piste."
+            },
+            {
+              "text": "aligné",
+              "why": "Vous l'avez déjà dit. Le leader demande maintenant l'état de vos moteurs."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Leader",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            },
+            {
+              "text": "Flight",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié : le premier ailier répond ainsi au run-up du leader."
+          }
+        }
+      ]
+    },
+    "take-off": {
+      "title": "Décollage",
+      "situation": "Le leader met les gaz. Vous êtes aligné à {even} de l'axe.",
+      "question": "Quand décollez-vous, et où ?",
+      "options": {
+        "count": {
+          "text": "Je décolle {rollAt}, et je garde ma moitié de piste.",
+          "explain": "Exact. C'est le rythme donné au briefing. Vous n'attendez aucun ordre."
+        },
+        "after": {
+          "text": "J'attends que {before} ait quitté le sol.",
+          "explain": "C'est trop long : la patrouille s'étire, et la piste reste occupée. Le rythme a été donné au briefing."
+        },
+        "middle": {
+          "text": "Je décolle {rollAt}, au milieu de la piste.",
+          "explain": "Gardez votre moitié de piste. Si un avion devant vous arrête son décollage, il vous reste la place de passer."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : chacun décolle 5 secondes après le précédent. À deux, ils peuvent décoller en même temps."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Vous avez quitté le sol. Dites-le au leader.",
+          "when": "Ce message se passe dès que vous avez quitté le sol. Seul le dernier ailier le dit.",
+          "elements": [
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "{number}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites votre numéro une seule fois.",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
+              },
+              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "airborne"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Airborne.",
+              "why": "Il manque votre numéro. C'est lui qui dit au leader que le dernier a décollé."
+            },
+            {
+              "text": "{station}, {callsign}, airborne.",
+              "why": "C'est le leader qui l'annonce pour tous. Il attend votre message pour le faire."
+            },
+            {
+              "text": "{number}, aligné.",
+              "why": "Vous avez quitté la piste. Le leader attend « airborne »."
+            }
+          ],
+          "traps": [
+            {
+              "text": "{callsign}",
+              "why": "« {callsign} » désigne toute la patrouille. Dites « {number} »."
+            },
+            {
+              "text": "aligné",
+              "why": "Vous avez quitté la piste. Dites « airborne »."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Leader",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            },
+            {
+              "text": "Flight",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié. Seul le dernier ailier la dit : c'est le signal pour le leader."
+          }
+        }
+      ]
+    },
+    "gather": {
+      "title": "Rassemblement",
+      "situation": "Vous avez décollé, et le leader le sait. Il est devant vous.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "join": {
+          "text": "Je rejoins ma place à côté du leader, et je me tais.",
+          "explain": "Exact. Le leader annonce maintenant « airborne » pour tous, puis il parle seul jusqu'à la sortie."
+        },
+        "announce": {
+          "text": "J'annonce sur la fréquence {common} que la patrouille a décollé.",
+          "explain": "Vous parlez à la place du leader. Il attendait votre message pour le dire lui-même."
+        },
+        "alone": {
+          "text": "Je vire tout de suite vers la sortie de la zone.",
+          "explain": "La patrouille sort groupée. Restez avec le leader."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : le leader annonce « airborne » pour tous, après le dernier ailier."
+      },
+      "silence": "Pas de message ici : le leader parle pour toute la patrouille."
+    },
+    "formation": {
+      "title": "Arrivée en patrouille",
+      "situation": "Vous arrivez vers {airfield}, à votre place dans la patrouille. Le leader va appeler, puis mener tout le monde à l'initial pour un break.",
+      "question": "Que faites-vous jusqu'au break ?",
+      "options": {
+        "keep": {
+          "text": "Je garde ma place, j'écoute la radio et je me tais.",
+          "explain": "Exact. Le leader parle pour tous. En écoutant, vous savez où vous allez, et qui d'autre est là."
+        },
+        "call": {
+          "text": "J'appelle à mon tour, après le leader.",
+          "explain": "Le leader a parlé pour toute la patrouille. À l'arrivée, les ailiers ne s'annoncent pas."
+        },
+        "spread": {
+          "text": "Je m'écarte dès maintenant, pour préparer le break.",
+          "explain": "Le break commence au seuil de la piste. D'ici là, la patrouille reste groupée : les autres la comptent pour un seul avion."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : à l'arrivée, le leader parle seul jusqu'au break."
+      },
+      "silence": "Pas de message ici : le leader parle pour toute la patrouille, jusqu'au break."
+    },
+    "break": {
+      "title": "Break",
+      "situation": "Le leader vient de virer. Vous volez dans l'axe de la piste {runway}, à {initial} ft et {arrival.speed} kt.",
+      "question": "Quand virez-vous ?",
+      "options": {
+        "count": {
+          "text": "Je continue tout droit, et je vire {breakAfter} secondes après le leader.",
+          "explain": "Exact. {breakEvery} secondes entre deux avions : chacun aura la place de se poser. Depuis le break, vous parlez pour vous."
+        },
+        "together": {
+          "text": "Je vire tout de suite, en même temps que le leader.",
+          "explain": "Vous restez collé à lui, et vous arrivez ensemble sur la piste. Laissez {breakEvery} secondes entre deux avions."
+        },
+        "far": {
+          "text": "Je continue jusqu'au bout de la piste, puis je vire.",
+          "explain": "C'est trop loin : vous vous éloignez de la patrouille. Comptez {breakAfter} secondes après le leader."
+        }
+      },
+      "ref": {
+        "source": "veaf-a10",
+        "where": "Break d'une patrouille : 10 secondes entre deux avions",
+        "match": "exact"
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous virez. Annoncez votre break, sur la fréquence {common}.",
+          "when": "Ce message se passe au moment où vous virez, {breakAfter} secondes après le leader. Chacun annonce le sien.",
+          "elements": [
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{self}"
+            },
+            {
+              "role": "Manœuvre",
+              "block": "intentions",
+              "text": "break"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Break.",
+              "why": "Il manque votre indicatif : on ne sait pas qui vire."
+            },
+            {
+              "text": "{callsign}, break.",
+              "why": "« {callsign} » désigne toute la patrouille. Vous virez seul : dites « {self} »."
+            },
+            {
+              "text": "{lead}, break.",
+              "why": "Le leader a déjà annoncé son break. Donnez votre indicatif, « {self} »."
+            },
+            {
+              "text": "{number}, break.",
+              "why": "Sur la fréquence {common}, d'autres écoutent : dites « {self} »."
+            }
+          ],
+          "traps": [
+            {
+              "text": "{callsign}",
+              "why": "« {callsign} » désigne toute la patrouille. Vous virez seul : dites « {self} »."
+            },
+            {
+              "text": "vent arrière main {side} piste {runway}",
+              "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{station}",
+              "block": "station"
+            },
+            {
+              "text": "pour un complet",
+              "block": "intentions"
+            }
+          ],
+          "ref": {
+            "toValidate": "« Break » vient de la VEAF. Chaque avion annonce son break sur la fréquence du terrain ou de la tour."
+          }
+        }
+      ]
+    },
+    "last-turn": {
+      "title": "Vent arrière et dernier virage",
+      "situation": "Vous êtes en vent arrière. {Before} est devant vous.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "wait": {
+          "text": "Je descends à {patternAgl} et je me tais. Je vire quand le seuil est à 45° derrière moi, si l'avion d'avant est assez loin.",
+          "explain": "Exact. Entre le break et le dernier virage, on ne dit rien. Si l'écart est trop court, prolongez un peu la vent arrière."
+        },
+        "now": {
+          "text": "Je vire tout de suite vers la piste.",
+          "explain": "Vous coupez le circuit, et vous arrivez sur l'avion qui se pose devant vous."
+        },
+        "announce": {
+          "text": "J'annonce « vent arrière », puis je vire.",
+          "explain": "Après un break, la vent arrière ne s'annonce pas. Votre prochain message est celui du dernier virage."
+        }
+      },
+      "ref": {
+        "source": "afh",
+        "where": "Virage en base quand le seuil est à environ 45°",
+        "match": "adapted",
+        "note": "Décision de la VEAF : la règle vaut aussi pour le dernier virage après un break. L'écart avec l'avion d'avant est celui de la fiche de l'avion."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous virez vers la piste. Annoncez-le, pour votre avion seul.",
+          "when": "Ce message se passe au moment du dernier virage. Si la fréquence est occupée, attendez qu'elle se libère.",
+          "elements": [
+            {
+              "role": "Terrain",
+              "block": "station",
+              "text": "{station}",
+              "spare": true
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{self}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "dernier virage et finale"
+            },
+            {
+              "role": "Piste",
+              "block": "situation",
+              "text": "piste {runway}"
+            },
+            {
+              "role": "Intention",
+              "block": "intentions",
+              "text": "complet"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, dernier virage et finale, piste {runway}, complet.",
+              "why": "« {callsign} » désigne toute la patrouille. Depuis le break, vous parlez pour vous : dites « {self} »."
+            },
+            {
+              "text": "{station}, {self}, vent arrière main {side} piste {runway}, pour un complet.",
+              "why": "Après un break, la vent arrière ne s'annonce pas."
+            },
+            {
+              "text": "{station}, {self}, dernier virage et finale, piste {otherRunway}, complet.",
+              "why": "Vous vous posez sur la {runway}."
+            },
+            {
+              "text": "{station}, {self}, dernier virage et finale, piste {runway}.",
+              "why": "Il manque votre intention : celui qui vous suit doit savoir si vous restez sur la piste."
+            }
+          ],
+          "traps": [
+            {
+              "text": "{callsign}",
+              "why": "« {callsign} » désigne toute la patrouille. Depuis le break, vous parlez pour vous : dites « {self} »."
+            },
+            {
+              "text": "vent arrière",
+              "why": "Après un break, la vent arrière ne s'annonce pas."
+            },
+            {
+              "text": "base",
+              "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe."
+            },
+            {
+              "text": "piste {otherRunway}",
+              "why": "Vous vous posez sur la {runway}."
+            }
+          ],
+          "ref": {
+            "source": "veaf-radio",
+            "where": "Break d'une patrouille : messages de chaque avion",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    "landing": {
+      "title": "Atterrissage",
+      "situation": "Vos roues sont sur la piste. Ceux qui se sont posés avant vous roulent devant.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "roll": {
+          "text": "Je garde mes distances, je freine tard, et je dégage à la dernière bretelle.",
+          "explain": "Exact. Toute la patrouille sort au même endroit, et repart ensemble."
+        },
+        "stop": {
+          "text": "Je m'arrête sur la piste pour laisser les autres sortir.",
+          "explain": "Vous occupez la piste plus longtemps. Ralentissez derrière eux, sans vous arrêter."
+        },
+        "first-exit": {
+          "text": "Je dégage à la première bretelle.",
+          "explain": "La patrouille se regroupe à la dernière bretelle. Le leader vous y attend."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Donné par la VEAF : une patrouille sort à la dernière bretelle, et freine le plus tard possible."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "flight": true,
+          "cue": "Vous êtes sorti de la piste. Dites-le au leader.",
+          "when": "Ce message se passe dès que vous êtes sorti de la piste, jamais avant.",
+          "elements": [
+            {
+              "role": "Qui parle",
+              "block": "self",
+              "text": "{number}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites votre numéro une seule fois.",
+                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
+              },
+              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "sorti"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, piste dégagée.",
+              "why": "Vous parlez à la place du leader. Il le dira pour tous, dès que vous aurez dit « {number}, sorti »."
+            },
+            {
+              "text": "Sorti.",
+              "why": "Il manque votre numéro : le leader ne sait pas qui est sorti."
+            },
+            {
+              "text": "{number}, piste dégagée.",
+              "why": "« Piste dégagée » vaut pour toute la patrouille, et c'est le leader qui le dit. Dites « sorti »."
+            }
+          ],
+          "traps": [
+            {
+              "text": "piste dégagée",
+              "why": "« Piste dégagée » vaut pour toute la patrouille, et c'est le leader qui le dit."
+            },
+            {
+              "text": "au parking",
+              "why": "Vous venez de quitter la piste. Le leader attend « sorti »."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Leader",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            },
+            {
+              "text": "Flight",
+              "block": "station",
+              "one": "Un seul nom suffit : « Flight » ou « Leader »."
+            }
+          ],
+          "ref": {
+            "toValidate": "« Sorti » vient de la VEAF. Le numéro seul, sur la fréquence de la patrouille, est une décision de la VEAF."
+          }
+        }
+      ]
+    },
+    "taxi-back": {
+      "title": "Retour au parking",
+      "situation": "Vous avez dit « sorti ». Le leader annonce que la piste est dégagée, puis il roule.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "follow": {
+          "text": "Je roule derrière {before} jusqu'au parking, et je me tais.",
+          "explain": "Exact. Le leader parle pour tous jusqu'à l'arrêt des moteurs."
+        },
+        "ask": {
+          "text": "J'annonce mon roulage sur la fréquence {common}.",
+          "explain": "Le leader l'a fait pour toute la patrouille."
+        },
+        "leave": {
+          "text": "Je coupe la radio : le vol est fini.",
+          "explain": "Vous roulez encore, et le leader peut vous parler. Restez à l'écoute jusqu'au parking."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié : le leader parle pour tous, et la patrouille roule ensemble au parking."
+      },
+      "silence": "Pas de message ici : le leader parle pour toute la patrouille."
+    }
+  }
+}

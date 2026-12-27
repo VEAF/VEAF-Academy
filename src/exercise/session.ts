@@ -9,10 +9,11 @@ import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isEarly, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { asSeen, lineAt } from './direction'
-import { hasWords, isDeparting, sentence, startState, type Scenario } from './scenario'
+import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
 import { landerCall, landerOnFinal, towerWaits, wrongTurn } from './lander'
 import { othersStart } from './slips'
+import { answered, freshSaid, listens, nextLed, placed, startLed, untilRead, type Led } from './follow'
 import { nextCall, sightOf, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
@@ -60,6 +61,7 @@ interface Checkpoint {
   log: readonly Said[]
   detours: readonly Detour[]
   wing: readonly Wingman[]
+  led?: Led
 }
 
 export type Phase =
@@ -87,6 +89,8 @@ export interface Session extends Announced {
   detours: readonly Detour[]
   /** The wingmen of the pilot. Alone: empty. */
   wing: readonly Wingman[]
+  /** For a pilot who flies the last wingman: the flight of their leader. */
+  led?: Led
   phase: Phase
   /** While flying: what comes next. */
   next: 'decision' | 'radio' | 'end'
@@ -124,10 +128,15 @@ const ofWing = ({ callsign, text, flight, then = [] }: WingCall, t: number): Sai
   ...then.map((x): Said => (x.who === 'tower' ? { who: 'tower', to: callsign, text: x.text, t } : { who: 'other', callsign, text: x.text, t })),
 ]
 
+/** For a pilot who follows: what the others have just said. The tower talks to the leader. */
+const saidIn = (s: Scenario, led: Led): Said[] => freshSaid(s, led).map(({ who, callsign, text, t, flight }) =>
+  ({ who, text, t, ...(callsign && { callsign }), ...(who === 'tower' && { to: memberOf(s.callsign.short, 1) }), ...(flight && { flight }) }))
+
 const ofOther = ({ callsign, text, t }: OtherCall): Said => ({ who: 'other', callsign, text, t })
 
 export function startSession(s: Scenario): Session {
   const flight = startState(s)
+  const led = s.leads && startLed(s)
   return settle(s, {
     route: [firstStep(s)],
     stepIndex: 0,
@@ -142,6 +151,7 @@ export function startSession(s: Scenario): Session {
     trail: [{ x: flight.x, y: flight.y, altitudeFt: flight.altitudeFt, distance: 0 }],
     lineIndex: 0,
     scores: [],
+    ...(led && { ...placed(led), log: saidIn(s, led) }),
   })
 }
 
@@ -190,6 +200,8 @@ function settle(s: Scenario, session: Session): Session {
   }
   if (!step.radioAt || !textsAt(s, session.route, session.stepIndex).radio) return nextStep(s, session)
   if (!happened(s, session, step.radioAt)) return session
+  // Somebody else is on the common frequency: the pilot waits for the end.
+  if (session.led?.world.onAir && radioLines(s, session).some((x) => x.who === 'pilot' && !x.flight)) return session
   // Somebody has the place: the pilot has to say that they wait. The app judges it here, as in real time.
   const forced = forcedIntent(s, step, session.flight, session.orders, session.detours)
   if (forced) session = { ...session, ...announce(session, forced, forced) }
@@ -260,7 +272,7 @@ export function isMoving(s: Scenario, session: Session, heard = false): boolean 
   if (session.phase !== 'radioDone' && !(session.phase === 'radio' && heard)) return false
   const after = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
-  return !session.flight.onGround && !(next && reached(s, session.flight, session.orders, next.decideAt))
+  return !session.flight.onGround && !(next && (session.led ? happened(s, session, next.decideAt) : reached(s, session.flight, session.orders, next.decideAt)))
 }
 
 /** After a message, the aircraft that lands first leaves this much silence, in seconds of flight. They go fast here: a second or two for the pilot. */
@@ -269,6 +281,7 @@ const PAUSE_S = 10
 /** One step of the simulation. `heard`: see `isMoving`. */
 export function tick(s: Scenario, session: Session, heard = false): Session {
   if (!isMoving(s, session, heard)) return session
+  if (session.led) return tickLed(s, session, session.led)
   const flight = fly(session.flight, session.orders, s.world)
   const flown = flyWing(s, session.wing, { flight, orders: session.orders, astray: session.phase === 'consequence', detours: session.detours })
   const { wing } = flown
@@ -286,12 +299,22 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
   return settle(s, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
 }
 
+/** The same for a pilot who follows. After a mistake, the flight goes on without them for a moment. */
+function tickLed(s: Scenario, session: Session, before: Led): Session {
+  const led = untilRead(s, nextLed(s, before))
+  const now = { ...session, ...placed(led), ...(session.phase === 'consequence' && { flight: fly(session.flight, session.orders, s.world), orders: session.orders }) }
+  const said = saidIn(s, led)
+  return settle(s, { ...now, log: said.length ? [...session.log, ...said] : session.log, trail: extendTrail(session.trail, session.flight, now.flight) })
+}
+
 /** Longest time between two decisions, in simulated seconds. Beyond that, the data are wrong. */
 const PATIENCE_S = 600
+/** A wingman has nothing to decide while the leader waits out of the zone. */
+const FOLLOWS_S = 1800
 
 /** Goes straight to the next moment that needs the pilot. `visit` sees what happens on the way. */
 export function skipAhead(s: Scenario, session: Session, visit?: (session: Session) => void): Session {
-  for (let i = 0; i < PATIENCE_S / STEP_S && onItsWay(session); i++) {
+  for (let i = 0; i < (session.led ? FOLLOWS_S : PATIENCE_S) / STEP_S && onItsWay(session); i++) {
     session = tick(s, session)
     visit?.(session)
   }
@@ -311,7 +334,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   if (session.phase !== 'decision') return session
   const option = currentStep(s, session).options.find((o) => o.id === optionId)
   if (!option) throw new Error(`No option ${optionId}`)
-  const { flight, trail, log, detours, wing } = session
+  const { flight, trail, log, detours, wing, led } = session
   const orders = giveOrders(s, flight, session.orders, option.orders, session.intent)
   if (option.correct) {
     return settle(s, { ...session, orders, pending: option.then, phase: 'flying', next: 'radio' })
@@ -323,7 +346,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
     mistake: {
       optionId,
       untilT: flight.t + (option.showForS ?? 30),
-      resume: { flight, orders: session.orders, trail, log, detours, wing },
+      resume: { flight, orders: session.orders, trail, log, detours, wing, ...(led && { led }) },
     },
     scores: countError(session, 'actionErrors'),
   }
@@ -364,6 +387,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
   return waitForPilot(s, {
     ...session,
     lineIndex: session.lineIndex + 1,
+    ...(session.led && { led: listens(answered(session.led), text) }),
     ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!), isEarly(line))),
     log: [...session.log, { who: 'pilot', text, t: session.flight.t, ...(line.flight && { flight: line.flight }) }],
   })

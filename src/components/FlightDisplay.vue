@@ -67,7 +67,7 @@ const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boo
   ...othersAt(props.scenario, props.flight.t, props.detours).map((x) => (x.helicopter ? x : { ...x, label: `${x.callsign} (${theirsOf(props.scenario, x.callsign).aircraft.name})` })),
   // Close to each other: only the number, and nothing at all beside the leader.
   // Landed in formation, nobody says « sorti »: the leader has to see that wingman leave the runway.
-  ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, n: x.n, pair: x.pair && x.phase !== 'taxi', label: x.phase === 'formation' ? '' : String(x.n) })),
+  ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, n: x.n, pair: x.pair && x.phase !== 'taxi', label: x.phase === 'formation' ? '' : x.n === 1 ? 'leader' : String(x.n) })),
 ])
 
 </script>

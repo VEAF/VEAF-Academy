@@ -122,7 +122,10 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     expect(last.flight.onGround).toBe(!endsInFlight.includes(id))
     // With slow sentences, the aircraft is closer when the pilot says how far it is.
     const words = (x: LessonSession) => x.log.map(({ text }) => text.replace(/à \d minutes?/, 'à … minutes'))
-    expect(words(last)).toEqual(words(end))
+    // The time for the first call of the other aircraft may then be over: it has just taken off when the flight begins.
+    const early = /, airborne\.$|appell?ez? vent arrière/
+    const heard = (x: LessonSession) => (s.first ? words(x).filter((text) => !(text.includes(s.first!.short) && early.test(text.replace(`, ${s.first!.short}.`, '.')))) : words(x))
+    expect(heard(last)).toEqual(heard(end))
     expect(last.log.some((x) => x.text.includes('remise de gaz'))).toBe(false)
   })
   it('begins with its first explanation, before anything moves', () => {

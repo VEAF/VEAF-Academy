@@ -792,10 +792,14 @@ La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p.
 - **La condition est obligatoire** dans le collationnement. L'ordre est libre, et la phrase du manuel, avec « derrière » deux fois, est juste aussi.
 - **S'aligner avant le passage de l'avion** est la faute la plus grave de l'étape, au pas à pas. En temps réel, l'avion du pilote attend tout seul.
 - **En patrouille**, la condition vaut pour tous : les ailiers s'alignent après le leader. Le « run up » et « prêt au départ » ne changent pas. La tour attend que la piste soit dégagée pour autoriser le décollage.
-- **L'autre avion vole vraiment**, dès la première seconde : il est en vent arrière quand l'exercice commence. Il se pose, dégage la piste et roule au parking. Son type est celui de sa patrouille.
-- **On l'entend à chaque branche** : vent arrière pendant que le pilote est au parking ou commence à rouler, base pendant le roulage, finale au point d'attente. La tour lui répond, et il collationne. Ce sont les phrases du tour de piste.
+- **L'autre avion vole vraiment**, dès la première seconde : il est dans le circuit quand l'exercice commence, juste après son décollage ou en vent arrière. Il se pose, dégage la piste et roule au parking. Son type est celui de sa patrouille.
+- **On l'entend à chaque branche** : parfois « airborne », puis vent arrière pendant que le pilote est au parking ou commence à rouler, base pendant le roulage, finale au point d'attente. La tour lui répond, et il collationne. Ce sont les phrases du tour de piste.
 - **Il ne coupe personne** : ni un échange avec la tour, ni l'appel des ailiers. Il laisse 3 secondes de silence après un message. En temps réel, un pilote qui hésite plus de 8 secondes avant d'appeler lui laisse la fréquence.
-- **Il arrive au bon moment** : l'app connaît la durée du roulage. Dès que le pilote roule, elle fixe le virage en base de l'autre avion. Il allonge son vent arrière de 5 à 45 secondes, sans jamais attendre en l'air. Le pilote attend moins d'une minute au point d'attente.
+- **Il vit sa vie** (décision de la VEAF) : c'est le pilote qui s'adapte, et la tour.
+  - Tout son vol est connu à la première seconde : le circuit normal, l'atterrissage, puis le parking. Il ne ralentit pas, n'allonge pas et n'attend pas le pilote.
+  - Sa place au début est calculée pour que la rencontre soit probable. L'app compte le roulage, et 45 secondes de radio en temps réel. Un pilote ordinaire est alors au point d'attente 10 secondes avant la finale de l'autre avion.
+  - Au pas à pas, le temps ne passe pas pendant que le pilote réfléchit : la rencontre a toujours lieu.
+  - Quand le pilote le plus rapide est prêt, l'autre avion est déjà près de sa base, et il sera en finale avant que le pilote ait décollé. La tour ne laisse donc jamais partir le pilote devant lui. Elle attend sa finale, moins d'une minute.
 - **Un pilote beaucoup trop lent** trouve l'avion déjà posé. La tour attend alors que la piste soit dégagée, puis le départ est celui d'un pilote sans autre avion.
 - Ces durées sont des choix de l'exercice, à valider.
 - **Les données** : `landsFirst` dans l'exercice donne la part des vols, les types et les étapes qui en remplacent d'autres. Une ligne de radio `other` est dite par cet avion, et `comes` attend qu'il soit en finale. `calls` nomme les étapes qui ont ses phrases dans le circuit. Le code est dans `src/exercise/lander.ts`. `onceClear` fait attendre la tour jusqu'à ce que la piste soit dégagée. Les événements `firstPassed` et `firstClear` parlent de lui.
@@ -875,18 +879,18 @@ Quand la tour fait attendre (`waits`) ou envoie faire un circuit blanc (`taken`)
 C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`).
 Les durées sont des choix de l'app, à valider.
 
-- **Attente au point** : si le pilote appelle tôt, l'avion est déjà en vent arrière au début du vol, à 6 NM du travers du seuil au plus. Sinon, il décolle d'abord, au moins 80 secondes avant « attendez » : il est donc en l'air quand la tour parle de lui.
-- **Circuit blanc** : l'avion décolle toujours d'abord.
+- **Attente au point** : l'avion décolle au moins 110 secondes avant « attendez », dans le vol simulé. Il est donc en l'air quand la tour parle de lui, même si le pilote appelle un peu plus tôt. Souvent, il a déjà décollé quand l'exercice commence.
+- **Il ne s'adapte pas au pilote**, comme au départ : il vole le circuit normal, sans allonger son vent arrière.
 - Quand il décolle, il part d'où il faut. Selon le temps qu'il reste, il commence au parking, au roulage ou en montée.
 - Il annonce « prêt au départ », « airborne », puis chaque branche. La tour lui répond, et il collationne. Tout est dans le journal radio, dans les trois modes.
 - **La tour ne fait attendre le pilote que si l'autre avion le gêne vraiment** (demande de la VEAF).
   - Elle compare deux heures : celle où l'autre avion aura dégagé la piste, et celle où elle devra autoriser le pilote à atterrir s'il entre maintenant. Les deux viennent de vols simulés (`isInTheWay`).
   - Il faut 50 secondes entre les deux. Pour une patrouille qui vient faire un break, la piste doit être libre au plus tard 50 secondes après l'autorisation du break : l'autre avion est alors en courte finale, sous la patrouille.
-  - Quand la tour le fait attendre (`waits`), l'app place l'autre avion pour que le conflit soit réel : le pilote qui entrerait aussitôt trouverait la piste prise. Il y a alors toujours de la place après une minute.
+  - Quand la tour le fait attendre (`waits`), l'app place l'autre avion pour que le conflit soit réel : le pilote qui entrerait aussitôt trouverait la piste prise, ou libre depuis moins de 50 secondes. Il y a alors toujours de la place après une minute.
   - La tour laisse entrer le pilote dès que l'autre avion ne gêne plus (`onceRoom`), mais jamais au milieu d'un échange avec lui. L'autre avion est alors souvent encore en vent arrière.
   - Si l'autre avion ne gêne plus quand le pilote appelle, la tour dit le message habituel (`whileThere`). C'est le cas d'un pilote en retard. C'est aussi le cas d'une patrouille qui annonce un atterrissage, et qui arrive plus tard au point.
   - Il n'y a pas de message avec un numéro dans le circuit : « entrez vent arrière » suffit, car la place est libre.
-  - Mesuré sur 864 arrivées en temps réel, avec les six avions, seul, à deux et à quatre, avec 0, 15 ou 45 secondes de retard : l'attente dure de 29 à 134 secondes, et 89 en médiane. Aucun vol n'a de faute.
+  - Mesuré sur 864 arrivées en temps réel, avec les six avions, seul, à deux et à quatre, avec 0, 15 ou 45 secondes de retard : l'attente dure de 29 à 137 secondes, et 89 en médiane. Aucun vol n'a de faute.
 - Avant un circuit blanc, l'avion vire en base 30 secondes avant le message de la tour. Il est donc en base ou en finale quand elle donne sa raison.
 - La tour n'autorise jamais le pilote à atterrir tant que l'autre avion est sur la piste (`onceClear`).
 - Après l'atterrissage, l'avion roule jusqu'au parking et y reste, loin de la place du pilote.

@@ -68,18 +68,23 @@ describe('another aircraft lands before the departure', () => {
     expect(x.log.some((l) => l.text === 'Kutaisi, Bengal, finale piste 07.' && l.who === 'other' && l.callsign === 'Bengal')).toBe(true)
   })
 
-  /** The words of the one that lands first, up to the clearance of the pilot. */
+  /** The words of the one that lands first, up to the clearance of the pilot. It may also have just taken off. */
+  const TAKEN_OFF = ['Kutaisi, Bengal, airborne.', 'Bengal, rappelez vent arrière main gauche piste {r}.', 'Je rappelle vent arrière main gauche piste {r}, Bengal.']
   const CIRCUIT = [
     'Kutaisi, Bengal, vent arrière main gauche piste {r}.', 'Bengal, rappelez base main gauche piste {r}.', 'Je rappelle base main gauche piste {r}, Bengal.',
     'Kutaisi, Bengal, base main gauche piste {r}.', 'Bengal, rappelez finale piste {r}.', 'Je rappelle finale piste {r}, Bengal.',
     'Kutaisi, Bengal, finale piste {r}.', 'Bengal, piste {r}, autorisé atterrissage, vent', "Piste {r}, j'atterris, Bengal.",
   ]
   const itsWords = (log: LiveSession['log'] | Session['log']) => log.filter((x) => x.text.includes('Bengal'))
-  const inOrder = (log: LiveSession['log'] | Session['log'], runway: string) => itsWords(log).map((x, i) => x.text.startsWith((CIRCUIT[i] ?? 'nothing').replace('{r}', runway)))
+  const inOrder = (log: LiveSession['log'] | Session['log'], runway: string) => {
+    const words = itsWords(log)
+    const from = words[0]!.text.endsWith('airborne.') ? TAKEN_OFF : []
+    return words.map((x, i) => x.text.startsWith(([...from, ...CIRCUIT][i] ?? 'nothing').replaceAll('{r}', runway))).slice(from.length)
+  }
   /** Is it where it says? */
   function told(s: Scenario, x: Pick<LiveSession, 'detours'>, { text, t }: { text: string; t: number }) {
     const { along, out } = firstAt(s, { flight: { t }, detours: x.detours })
-    if (text.includes('vent arrière main')) return Math.abs(out - (s.theirs ?? s).spacingM) < 200
+    if (text.includes('Bengal, vent arrière main')) return Math.abs(out - (s.theirs ?? s).spacingM) < 200
     if (text.includes('Bengal, base main')) return along < -3000 && out > 500 && out < (s.theirs ?? s).spacingM
     return !text.includes('Bengal, finale') || (along < 0 && Math.abs(out) < 300)
   }
@@ -98,6 +103,21 @@ describe('another aircraft lands before the departure', () => {
       expect(itsWords(x.log).filter((l) => l.t < there).length).toBeGreaterThanOrEqual(6)
       // It never makes the pilot wait for long, nor has it landed before them.
       expect(x.log.find((l) => l.text.includes('Bengal, finale'))!.t - there).toBeLessThan(60)
+    }
+  })
+  it.each(planes.flatMap((theirs) => (['07', '25'] as const).map((runway) => ({ theirs, runway }))))('a $theirs, runway $runway: it flies the same whether the pilot is fast or slow, along the usual circuit', ({ theirs, runway }) => {
+    for (const wingmen of [0, 3] as const) {
+      const s = flight({ wingmen, theirs }, { runway })
+      const flown = ([{}, { all: 12 }, { all: 25, contact: 55 }] as Record<string, number>[]).map((lateS) => flyCase(s, { contact: 'point' }, undefined, lateS))
+      const detours = flown[0]!.detours.filter((x) => x.callsign === 'Bengal')
+      for (const x of flown) expect(x.detours.filter((y) => y.callsign === 'Bengal')).toEqual(detours)
+      const { spacingM } = s.theirs ?? s
+      for (let t = 0; t < flown[0]!.flight.t; t += 5) {
+        const { along, out } = firstAt(s, { flight: { t }, detours })
+        // Between the turns of the usual circuit: its final is about 4 NM long.
+        expect(along, `${t}`).toBeGreaterThan(-8000)
+        expect(out, `${t}`).toBeLessThan(spacingM + 400)
+      }
     }
   })
   it('leaves a silence after the pilot, and cuts no exchange', () => {

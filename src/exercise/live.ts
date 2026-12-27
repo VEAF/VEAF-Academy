@@ -13,7 +13,7 @@ import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, ins
 import { inFull, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { landerCall, landerOnFinal, landerTurns, reasonGone, towerWaits } from './lander'
+import { landerCall, landerOnFinal, reasonGone, towerWaits } from './lander'
 import { firstHas, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -234,7 +234,7 @@ export function startLive(s: Scenario): LiveSession {
     faults: [],
     heardT: 0,
     slips: [],
-    detours: othersStart(s),
+    detours: othersStart(s, true),
     wing: startWing(s, flight, startOrders(s)),
     owed: [],
   })
@@ -316,7 +316,7 @@ export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveS
   const owed = common.length ? [...session.owed, ...common] : session.owed
   const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))
   const log = between.length ? [...session.log, ...between] : session.log
-  const flown = { ...session, flight, wing, owed, log, detours: landerTurns(s, flight, session.detours, log), trail: extendTrail(session.trail, session.flight, flight) }
+  const flown = { ...session, flight, wing, owed, log, trail: extendTrail(session.trail, session.flight, flight) }
   return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route), lastSaid(s, session)), fast))
 }
 

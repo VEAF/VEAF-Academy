@@ -11,7 +11,7 @@ import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isL
 import { lineAt } from './direction'
 import { isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { landerCall, landerOnFinal, landerTurns, towerWaits } from './lander'
+import { landerCall, landerOnFinal, towerWaits } from './lander'
 import { othersStart } from './slips'
 import { nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
@@ -259,7 +259,7 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
   const flown = flyWing(s, session.wing, { flight, orders: session.orders, astray: session.phase === 'consequence', detours: session.detours })
   const { wing } = flown
   const way = giveWay(s, session.detours, flight, session.orders, wing, session.route)
-  const detours = landerTurns(s, flight, way ? [...session.detours, way.detour] : session.detours, session.log)
+  const detours = way ? [...session.detours, way.detour] : session.detours
   const said: Said[] = [
     ...flown.says.flatMap((x) => ofWing(x, flight.t)),
     ...(way?.says ? [{ who: 'other', callsign: way.detour.callsign, text: way.says, t: flight.t } as const] : []),

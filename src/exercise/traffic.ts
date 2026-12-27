@@ -6,7 +6,7 @@
  */
 import type { EventName, ExerciseStep, Later, OrderData, PilotLine, RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
-import { fromAxis, KT_TO_MS, NM_TO_M, norm360, turnTo } from '../sim/geo'
+import { fromAxis, KT_TO_MS, NM_TO_M, turnTo } from '../sim/geo'
 import { fromField, usualExit } from './arrival'
 import { reached } from './events'
 import { helicopterAt, helicopterCalls } from './helicopter'
@@ -146,7 +146,7 @@ function startOf(mine: Scenario, other: Other): number {
 /**
  * What an aircraft does out of its laps. It may begin with the exercise, or before it. Another aircraft leaves its laps, or somebody new comes, because of what happens in the exercise: see `slips.ts`.
  * `parked`: on the parking. `circuit`: takes off, and flies up to the downwind leg, then straight on.
- * `straightIn`: on a long final. `downwind`: on that leg, `fromNm` before the threshold is abeam, and straight on. `base`: from there, to the
+ * `straightIn`: on a long final. `base`: from the downwind leg, to the
  * runway, out of it and to the parking. `taxi`: from the parking to the holding point. `goAround`: climbs along the runway, straight on. `delay`: a 360 on the outside of the circuit, before a leg where somebody else is.
  * `lap`: from there, flies the circuit again. `lineUp`: from the holding point, and waits on the runway. `depart`: takes off from
  * there, and leaves the zone.
@@ -155,10 +155,9 @@ export interface Detour {
   callsign: string
   /** Second of the exercise when it begins. */
   t: number
-  path: 'parked' | 'circuit' | 'straightIn' | 'downwind' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart'
+  path: 'parked' | 'circuit' | 'straightIn' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart'
   /** For a 360, and for the lap after it: the turn that the aircraft was about to make. */
   before?: { leg: SharedLeg; from: number }
-  fromNm?: number
 }
 
 /** Where somebody new on the final appears, from the threshold. */
@@ -179,9 +178,6 @@ function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[
       const { orders, then } = rightOf(s, (x) => x.do === 'leg' && x.leg === 'final')
       return [{ at: 'now', orders }, ...stagesOf(then)]
     }
-    // Level: without it, the aircraft would come down at once, and never land.
-    case 'downwind':
-      return [{ at: 'now', orders: [{ do: 'level' }, ...rightOf(s, (x) => x.do === 'leg' && x.leg === 'downwind').orders] }]
     case 'base': {
       const [landing] = s.exercise.steps.flatMap(({ decideAt, options }) =>
         options.filter((o) => o.correct && stagesOf(o.then).some((x) => x.orders.some((y) => y.do === 'vacate'))).map((o) => [{ at: decideAt, orders: o.orders }, ...stagesOf(o.then)]))
@@ -221,11 +217,6 @@ function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): F
   const before = detours.filter((x) => x !== detour && x.callsign === detour.callsign && x.t <= detour.t)
   if (detour.path === 'parked' || (detour.path === 'taxi' && !before.length)) return { ...parked, ...fromAxis({ ...parked, deg: s.world.runway.deg }, (STAND - 1) * STAND_M, 0) }
   if (detour.path === 'circuit' && !before.length) return { ...parked, x: s.world.runway.x, y: s.world.runway.y, headingDeg: s.world.runway.deg }
-  if (detour.path === 'downwind') {
-    const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'downwind')
-    const { runway } = s.world
-    return { ...parked, ...fromAxis(runway, detour.fromNm! * NM_TO_M, s.spacingM * s.circuitSign), headingDeg: norm360(runway.deg + 180), altitudeFt: s.patternAltitudeFt, speedKt, flapsDeg, gearDown, onGround: false }
-  }
   if (detour.path === 'straightIn') {
     const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'final')
     const place = fromAxis(s.world.runway, -STRAIGHT_IN_M, 0)

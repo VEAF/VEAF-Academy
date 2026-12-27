@@ -149,9 +149,13 @@ const entries = (progress: Progress): Entry[] => Object.values(progress.lessons)
 export const latestAt = (progress: Progress): number =>
   Math.max(0, ...entries(progress).flatMap(({ started, seen, last, best }) => [started ?? 0, seen ?? 0, last?.at ?? 0, best?.at ?? 0]))
 
-/** One thing done in a lesson. `what` gets the date, which is never before the last « start again ». */
+/**
+ * One thing done in a lesson. `what` gets the date: after the last « start again », and after what this entry already holds.
+ * So a result dated by a clock that was ahead does not hide those that come after it.
+ */
 export function record(progress: Progress, lesson: string, what: (at: number) => Entry, now: number, role = ROLE): Progress {
-  const when = Math.max(now, progress.resetAt + 1)
+  const { started = 0, seen = 0, last, best } = entryOf(progress, lesson, role)
+  const when = Math.max(now, progress.resetAt + 1, started + 1, seen + 1, (last?.at ?? 0) + 1, (best?.at ?? 0) + 1)
   return merge(progress, { version: VERSION, resetAt: progress.resetAt, lessons: { [lesson]: { [role]: what(when) } } })
 }
 

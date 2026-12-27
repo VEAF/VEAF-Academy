@@ -26,22 +26,23 @@ const TRIES = 4
 
 const renames = new Map(Object.values(lessons).flatMap(({ id, formerIds = [] }) => formerIds.map((x) => [x, id] as const)))
 
-/** When the browser blocks its storage, everything lasts as long as the page. */
-const memory = new Map<string, string>()
+/** What the browser did not take (storage blocked, or full): it lasts as long as the page. `null`: removed. */
+const memory = new Map<string, string | null>()
 function readText(key: string): string | null {
+  if (memory.has(key)) return memory.get(key)!
   try {
     return localStorage.getItem(key)
   } catch {
-    return memory.get(key) ?? null
+    return null
   }
 }
 function writeText(key: string, text: string | null) {
   try {
     if (text === null) localStorage.removeItem(key)
     else localStorage.setItem(key, text)
+    memory.delete(key)
   } catch {
-    if (text === null) memory.delete(key)
-    else memory.set(key, text)
+    memory.set(key, text)
   }
 }
 
@@ -109,6 +110,10 @@ function change(key: string, how: (data: Progress) => Progress) {
   refresh()
 }
 
+/** The service no longer takes this account for the one of the page: whoever keeps the session looks again. */
+let onRefused = () => {}
+export const whenRefused = (handler: () => void) => void (onRefused = handler)
+
 /** One exchange with the service after the other. */
 let exchanges: Promise<void> = Promise.resolve()
 
@@ -149,7 +154,10 @@ export function syncProgress(): Promise<void> {
     failed = !ok
     refresh()
   }
-  return (exchanges = exchanges.then(() => exchange(of)).then(() => tried(true), () => tried(false)))
+  return (exchanges = exchanges.then(() => exchange(of)).then(() => tried(true), (error) => {
+    tried(false)
+    if (error instanceof Refusal && (error.code === 'other-account' || error.code === 'logged-out') && owner?.id === of.id) onRefused()
+  }))
 }
 
 /** Who is logged in. `undefined`: nobody, or nobody knows. */
@@ -171,19 +179,22 @@ export function dropProgressOf(of: Owner, deleted = false) {
   writeText(APART_KEY, JSON.stringify(apart))
 }
 
-function note(lesson: string, what: (at: number) => Entry, role: string) {
-  change(keyNow(), (data) => record(data, lesson, what, Date.now(), role))
+/** Whose progress is on screen. A flight keeps it from its beginning: another tab may change the account meanwhile. */
+export const progressKey = () => keyNow()
+
+function note(lesson: string, what: (at: number) => Entry, role: string, key: string) {
+  change(key, (data) => record(data, lesson, what, Date.now(), role))
   void syncProgress()
 }
 
-export const lessonStarted = (lesson: string, role = ROLE) => note(lesson, (at) => ({ started: at }), role)
-export const lessonSeen = (lesson: string, role = ROLE) => note(lesson, (at) => ({ seen: at }), role)
+export const lessonStarted = (lesson: string, role = ROLE) => note(lesson, (at) => ({ started: at }), role, keyNow())
+export const lessonSeen = (lesson: string, key = keyNow(), role = ROLE) => note(lesson, (at) => ({ seen: at }), role, key)
 
 /** A flight of the exercise of this lesson. A part that was not done, without any mistake, says nothing. */
-export function lessonFlown(lesson: string, { errors, review, complete }: Outcome, role = ROLE) {
+export function lessonFlown(lesson: string, { errors, review, complete }: Outcome, key = keyNow(), role = ROLE) {
   if (!complete && !errors) return
   const attempt = (at: number): Attempt => ({ at, errors, review })
-  note(lesson, (at) => ({ last: attempt(at), best: attempt(at) }), role)
+  note(lesson, (at) => ({ last: attempt(at), best: attempt(at) }), role, key)
 }
 
 /** « Start again »: on every device, once it has reached the account. */
@@ -198,8 +209,11 @@ export function takeOffered() {
   if (!of || !offered.value) return
   // Its own « start again » was about what was done without an account: it must not erase the account.
   const alone = { ...offered.value, resetAt: 0 }
-  change(accountKey(of), (data) => merge(data, alone))
-  writeText(ANONYMOUS_KEY, null)
+  const key = accountKey(of)
+  change(key, (data) => merge(data, alone))
+  // Removed only once the browser really holds it under the account: not when a later version wrote there, or when it is full.
+  const { data } = read(key)
+  if (data !== 'newer' && !memory.has(key) && writeProgress(merge(data, alone)) === writeProgress(data)) writeText(ANONYMOUS_KEY, null)
   refresh()
   void syncProgress()
 }

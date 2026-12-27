@@ -288,6 +288,36 @@ describe('on a shared computer', () => {
     expect(server.accounts.get(2)).toBeUndefined()
     expect(server.puts).toBe(0)
   })
+  it('asks who is logged in when the service refuses this account', async () => {
+    const page = await browser().open()
+    let asked = 0
+    page.whenRefused(() => asked++)
+    await page.setProgressOwner(archer)
+    server.cookie = 2
+    page.lessonSeen('depart')
+    await page.syncProgress()
+    expect(asked).toBeGreaterThan(0)
+  })
+  it('gives a flight to the pilot who began it, not to the one another tab has brought', async () => {
+    const page = await browser().open()
+    await page.setProgressOwner(archer)
+    const began = page.progressKey()
+    server.cookie = 2
+    await page.setProgressOwner(ninja)
+    page.lessonFlown('depart', ok, began)
+    await page.syncProgress()
+    expect(server.accounts.get(2)!.progress).toBeNull()
+    expect(page.useProgress().progress.value.lessons).toEqual({})
+  })
+  it('keeps the progress made without an account when the browser cannot take it under the account', async () => {
+    const pc = browser()
+    const page = await pc.open()
+    page.lessonSeen('depart')
+    await page.setProgressOwner(archer)
+    pc.saved.set(page.accountKey(archer), JSON.stringify({ data: { version: 9 } }))
+    page.takeOffered()
+    expect(pc.saved.has(page.ANONYMOUS_KEY)).toBe(true)
+  })
   it('removes all of a deleted account, and keeps what was done without one', async () => {
     const pc = browser()
     const page = await pc.open()

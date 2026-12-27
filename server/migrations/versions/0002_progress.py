@@ -16,6 +16,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("users") as users:
-        users.drop_column("progress_revision")
-        users.drop_column("progress")
+    # Not by copying the table: dropping the old one would delete the logins with it.
+    op.drop_column("users", "progress_revision")
+    op.drop_column("users", "progress")

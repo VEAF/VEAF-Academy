@@ -25,7 +25,7 @@ import { lessonSeen, type LessonPlace } from './exercise/lesson'
 import type { Scenario } from './exercise/scenario'
 import type { Context, Moment } from './feedback'
 import type { Outcome } from './progress/results'
-import { lessonFlown, lessonSeen as lessonSeenNow, lessonStarted } from './progress/store'
+import { lessonFlown, lessonSeen as lessonSeenNow, lessonStarted, progressKey } from './progress/store'
 import { slipsBefore, useSettings } from './settings/useSettings'
 import { ui } from './ui'
 
@@ -36,6 +36,8 @@ const { mode, goal, level, slips, lessonId, lesson, drawLesson, draw, scenario }
 const flown = shallowRef<Scenario>()
 /** The lesson of that flight: its result goes to it. */
 let flownLesson = ''
+/** Whose progress the flight began under. */
+let flightOf = ''
 /** The lesson seen again from a report, which waits behind it. */
 const review = shallowRef<LessonPlace & { scenario: Scenario; example?: string }>()
 /** Changes each time a lesson is seen again: it starts from there. */
@@ -169,12 +171,13 @@ function flyLesson(x: Scenario, of: Lesson) {
 /** A flight of the pilot is over: its lesson keeps the result. */
 function keepResult(outcome: Outcome) {
   const id = flown.value ? flownLesson : outcome.lesson
-  if (id) lessonFlown(id, outcome)
+  if (id) lessonFlown(id, outcome, flightOf)
 }
 function begin(next: Scenario) {
   review.value = undefined
   cards.value = undefined
   scenario.value = next
+  flightOf = progressKey()
   flight.value++
   started.value = true
   window.scrollTo(0, 0)
@@ -260,7 +263,7 @@ useBack(() => away.value || feedbackOpen.value, () => {
     <TutorialView v-if="tutorialOn" ref="tutorialView" :pilot="settings" :asking="feedbackOpen" @leave="leaveTutorial" @lesson="toFirstLesson" />
     <LessonView
       v-if="review" ref="reviewShown" :key="`review ${reviews}`" v-model:show-reference="showReference" :asking="feedbackOpen" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
-      @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.scenario, review.lesson)" @seen="lessonSeenNow(review.lesson.id)"
+      @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.scenario, review.lesson)" @seen="lessonSeenNow(review.lesson.id, flightOf)"
     />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
@@ -269,7 +272,7 @@ useBack(() => away.value || feedbackOpen.value, () => {
     />
     <LessonView
       v-else-if="started && mode === 'lesson' && !flown" ref="flightShown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :asking="feedbackOpen" :lesson="lesson" :scenario="scenario"
-      @again="start" @yours="flyLesson(scenario, lesson)" @seen="lessonSeenNow(lesson.id)"
+      @again="start" @yours="flyLesson(scenario, lesson)" @seen="lessonSeenNow(lesson.id, flightOf)"
     />
     <LiveView
       v-else-if="started" v-show="!review" ref="flightShown" :key="-flight" v-model:show-reference="showReference"

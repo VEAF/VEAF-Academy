@@ -101,6 +101,12 @@ describe('starting again', () => {
     expect(fresh.resetAt).toBe(1000)
     expect(entryOf(flown('depart', 600, 2, fresh), 'depart').last?.errors).toBe(2)
   })
+  it('does not let a result dated by a clock that was ahead hide the next ones', () => {
+    const next = (p: Progress, errors: number) => record(p, 'depart', (at) => ({ last: attempt(at, errors), best: attempt(at, errors) }), 100)
+    const ahead = flown('depart', 100_000, 2)
+    expect(entryOf(next(ahead, 0), 'depart').last?.errors).toBe(0)
+    expect(entryOf(next(next(startAgain(ahead, 100), 2), 0), 'depart').last?.errors).toBe(0)
+  })
   it('keeps the latest start', () => {
     expect(both(startAgain(emptyProgress(), 10), startAgain(emptyProgress(), 20)).resetAt).toBe(20)
   })

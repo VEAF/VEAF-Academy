@@ -2484,10 +2484,6 @@
           ],
           "wrong": [
             {
-              "text": "Je maintiens, no joy sur {theFirstType}, {callsign}.",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
-            {
               "text": "{firstType} en vue, je m'aligne piste {runway}, {callsign}.",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
             },
@@ -2497,10 +2493,6 @@
             }
           ],
           "traps": [
-            {
-              "text": "no joy sur {theFirstType}",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
             {
               "text": "je m'aligne piste {runway}",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
@@ -2518,7 +2510,7 @@
             "source": "dgac",
             "where": "p. 54, « Je maintiens », et p. 58, réponse du pilote qui voit l'avion",
             "match": "adapted",
-            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic ». « No joy » refusé pour un trafic : règle donnée par la VEAF."
+            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic »."
           }
         },
         {
@@ -2545,10 +2537,6 @@
           ],
           "wrong": [
             {
-              "text": "{station}, {callsign}, no joy sur {theFirstType}.",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
-            {
               "text": "{station}, {callsign}, je m'aligne piste {runway}.",
               "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion : elle vous dira de passer derrière lui."
             },
@@ -2558,10 +2546,6 @@
             }
           ],
           "traps": [
-            {
-              "text": "no joy sur {theFirstType}",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
             {
               "text": "je m'aligne piste {runway}",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
@@ -2793,10 +2777,6 @@
           ],
           "wrong": [
             {
-              "text": "Je maintiens, no joy sur {theFirstType}, {callsign}.",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
-            {
               "text": "{firstType} en vue, je m'aligne piste {runway}, {callsign}.",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
             },
@@ -2806,10 +2786,6 @@
             }
           ],
           "traps": [
-            {
-              "text": "no joy sur {theFirstType}",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
             {
               "text": "je m'aligne piste {runway}",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."
@@ -2827,7 +2803,7 @@
             "source": "dgac",
             "where": "p. 54, « Je maintiens », et p. 58, réponse du pilote qui voit l'avion",
             "match": "adapted",
-            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic ». « No joy » refusé pour un trafic : règle donnée par la VEAF."
+            "note": "Phrase validée par la VEAF. « Pas visuel sur le trafic » : manuel de phraséologie de la DGAC, p. 212 et 213, avec le type de l'avion à la place de « trafic »."
           }
         },
         {
@@ -2854,10 +2830,6 @@
           ],
           "wrong": [
             {
-              "text": "{station}, {callsign}, no joy sur {theFirstType}.",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
-            {
               "text": "{station}, {callsign}, je m'aligne piste {runway}.",
               "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion : elle vous dira de passer derrière lui."
             },
@@ -2867,10 +2839,6 @@
             }
           ],
           "traps": [
-            {
-              "text": "no joy sur {theFirstType}",
-              "why": "« No joy » se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel »."
-            },
             {
               "text": "je m'aligne piste {runway}",
               "why": "La tour vous a dit de maintenir. Elle ne vous a pas encore autorisé à entrer sur la piste."

@@ -117,9 +117,9 @@
       "gist": "Vous restez avant la piste, et vous cherchez l'avion en finale.",
       "doing": "Regardez dans l'axe de la piste, du côté de l'arrivée. L'avion est encore loin : dites « je maintiens », puis « pas visuel sur {theFirstType} ».",
       "why": "La tour vous fera passer derrière cet avion. Elle sait maintenant que vous attendez, et que vous ne le voyez pas encore.",
-      "note": "Vous le voyez déjà ? Dites tout de suite « {firstType} en vue ». « No joy » se dit d'une cible ou d'un ennemi, pas d'un trafic.",
+      "note": "Vous le voyez déjà ? Dites tout de suite « {firstType} en vue ».",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58, et p. 212 et 213 pour « pas visuel ». « No joy » : règle donnée par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 54, 57 et 58, et p. 212 et 213 pour « pas visuel »."
       }
     },
     {

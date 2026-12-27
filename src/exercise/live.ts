@@ -1204,7 +1204,7 @@ export function lookedFor(s: Scenario, session: LiveSession): ReturnType<typeof 
   const lines = wholeScript(s, session)
   const asks = lines.findIndex(({ who, line }, i) => who === 'tower' && (line.inBase || line.comes) && session.log.some((x) => x.line === i))
   const sees = lines.findIndex(({ who, line }) => who === 'pilot' && line.unlessSaid)
-  if (asks < 0 || lineIndex <= asks || (sees >= 0 && lineIndex > sees) || firstHas(s, 'firstPassed', flight.t, detours)) return undefined
+  if (asks < 0 || lineIndex <= asks || lineIndex > sees || firstHas(s, 'firstPassed', flight.t, detours)) return undefined
   return needless(s, session, lines[sees]!) ? undefined : sightOf(s, flight, detours)
 }
 

@@ -134,9 +134,11 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - **Le journal est la seule source du son** (`heard.ts`) : ce qui est écrit est ce qu'on entend, dans le même ordre et avec la même voix. Les messages s'enchaînent, sur les deux fréquences : aucun ne couvre ni ne coupe un autre. C'est vrai aussi dans les leçons, où une fiche attend la fin de l'échange.
   - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange. L'examen blanc n'a pas d'accélération : il ne change pas.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
-  - « Envoyer » prend la place du gros bouton. « Fermer » est un petit bouton à côté.
-  - Tant que la radio est ouverte, la météo tient sur une ligne, et le journal et les cases à cocher sont cachés. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
-  - Le message auquel il faut répondre est répété au-dessus des réponses, avec « Écouter ». En examen, il n'y a que « Écouter ».
+  - **Tout est ensemble** (demande de la VEAF du 2026-12-27) : « Envoyer », « Garder prête », « Tout effacer » et « Fermer » sont dans un seul bloc, juste sous les étiquettes, et le journal radio est en dessous. Avant, « Envoyer » était tout en bas du panneau et le journal était caché : le pilote cherchait le bouton, et ne pouvait plus relire ce qu'il venait d'entendre.
+  - Ce bloc reste en vue quand les étiquettes défilent. Sur téléphone, seuls « Envoyer » et « Garder prête » restent collés en bas. Au niveau « choisir une phrase », « Fermer » est sous les phrases, et à côté de la question sur téléphone.
+  - La barre du bas ne garde alors que la ligne « Qui parle ». Une phrase gardée prête s'envoie toujours avec le gros bouton de cette barre.
+  - Tant que la radio est ouverte, la météo tient sur une ligne, et les cases à cocher sont cachées. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px, et une longue liste est plus serrée. Le journal montre au moins ses deux derniers messages courts. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
+  - En examen, le journal est caché : un bouton « Écouter », au-dessus des réponses, rejoue le dernier message. En pas à pas, le message auquel il faut répondre est répété à cet endroit.
   - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`), même si les mots n'y sont pas dans le même ordre. Les deux restent acceptées en composition.
 - **Qui parle** : une ligne au-dessus du bouton radio dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
 - **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
@@ -1146,7 +1148,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - Un message du pilote qui était faux, trop tôt ou inutile est en rouge, avec le mot « Refusé ».
 - Un message sur la fréquence de la patrouille a un bord en pointillés et l'étiquette « Fréquence patrouille ».
 - Il suit la barre de temps et « Recommencer ce message ».
-- Il prend la place libre du panneau. Pendant le choix des mots, il est caché. Il reste, réduit, dans un examen sans les voix.
+- Il prend la place libre du panneau, aussi pendant que le pilote prépare son message. Il est réduit dans un examen sans les voix.
 - En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
 
 ### Le break avec du trafic

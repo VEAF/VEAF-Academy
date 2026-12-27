@@ -244,21 +244,21 @@ const offer = computed((): Offer | undefined => {
   }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
-/** The button at the bottom sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */
-const toTheButton = () => talkButton.value?.focus({ preventScroll: true })
+/** The button at the bottom, hidden until then, sends the sentence once it is ready: the focus goes there, and stays while the tower talks. */
+const toTheButton = () => nextTick(() => talkButton.value?.focus({ preventScroll: true }))
 function keep(message: engine.Message) {
   if (draft.value) {
     const { toOther, index } = draft.value
     const about = toOther || index === undefined ? undefined : engine.lineIdAt(s, session.value, index)
     draft.value = { ...draft.value, message: { ...message, ...(about && { about }) }, ...(!toOther && { own: undefined }) }
   }
-  toTheButton()
+  void toTheButton()
 }
 function closeTalk() {
   // The answer does not cost the pilot the message they had prepared.
   const now = draft.value
   draft.value = now?.toOther && now.own ? { ...now, toOther: false, reply: [], own: undefined, message: now.own } : undefined
-  toTheButton()
+  void toTheButton()
 }
 /** Too early, on time or too late: only this instant counts. */
 function send(message = draft.value?.message) {
@@ -287,13 +287,8 @@ function send(message = draft.value?.message) {
   if (over) return keep(message)
   closeTalk()
 }
-/** The labels placed so far, for who composes. */
-const placed = computed(() => (props.level === 'compose' && composing.value ? (draft.value!.toOther ? draft.value!.reply : draft.value!.chosen) : []))
-const canSend = computed(() => !held.value && (!composing.value || placed.value.length > 0))
 function pressTalk() {
   if (!draft.value) openTalk()
-  else if (!canSend.value) return
-  else if (composing.value) send(offer.value!.compose(placed.value))
   else send()
 }
 /** Who is on the frequency of the airfield, for who does not hear the voices. */
@@ -301,9 +296,9 @@ const talking = computed(() => {
   const now = onAir.value
   return now && (now.who === 'pilot' ? ui.talk.youTalk : format(ui.talk.talks, { who: now.callsign ?? s.interpolate('{station}') }))
 })
-/** The last message on this frequency, from those the pilot is about to talk to. It is there whether they have to answer it or not. */
+/** Exam only, where the radio log is hidden: the last message on this frequency, from those the pilot is about to talk to. It is there whether they have to answer it or not. */
 const heardLast = computed(() => {
-  if (!composing.value) return undefined
+  if (!composing.value || !props.exam) return undefined
   const from = (x: engine.Transmission) => {
     if (recipient.value === 'toFlight') return x.flight && x.who === 'other'
     if (x.flight || x.who === 'pilot') return false
@@ -616,23 +611,23 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </template>
       </div>
 
-      <!-- The sentences need its room. In an exam without the voices, it is the only way to know what was said. -->
-      <RadioLog v-if="log" v-show="!composing || exam" :lines="log" :compact="composing || pile !== undefined" @listen="listen" />
-      <div v-if="!log || (composing && !exam)" class="flex-1"></div>
+      <!-- In an exam without the voices, it is the only way to know what was said. -->
+      <RadioLog v-if="log" :lines="log" :compact="(composing && exam) || pile !== undefined" :below="composing" @listen="listen" />
+      <div v-else class="flex-1"></div>
 
       <!-- Always there, and never says when to talk, nor to whom. -->
       <div v-if="!over || shown !== undefined" class="bottom-0 z-10 flex shrink-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5" :class="pile ? 'sticky' : 'max-lg:sticky'">
         <p role="status" class="flex min-h-5 basis-full justify-between gap-3 text-sm font-bold">
           <span>{{ talking }}</span><span v-if="praised" class="text-good">{{ ui.talk.right }}</span>
         </p>
+        <!-- While the pilot prepares a message, its buttons are with its labels. -->
         <button
-          ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying" :aria-disabled="draft !== undefined && !canSend"
+          v-show="!composing" ref="talkButton" type="button" class="btn-talk flex-1" :disabled="!flying" :aria-disabled="draft !== undefined && held"
           @keydown.enter="$event.repeat && $event.preventDefault()" @click="pressTalk"
         >
-          <template v-if="draft">{{ ui.talk.send }} <span v-if="canSend" class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
+          <template v-if="draft">{{ ui.talk.send }} <span v-if="!held" class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.sendKey, keys) }})</span></template>
           <template v-else>{{ ui.talk.button }} <span class="block text-sm font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.talk.key, keys) }})</span></template>
         </button>
-        <button v-if="composing" type="button" class="btn-second px-3" @click="closeTalk">{{ ui.close }}</button>
         <button
           v-for="x in exam || composing ? [] : engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
           :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"

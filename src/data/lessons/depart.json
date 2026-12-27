@@ -1,0 +1,147 @@
+{
+  "id": "depart",
+  "order": 2,
+  "group": "alone",
+  "exercise": "auto-information",
+  "title": "Le départ",
+  "summary": "Du parking à la sortie de zone, en {aircraft} : le roulage, le décollage, puis le message de sortie.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "parking",
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    }
+  },
+  "announces": {
+    "airborne": "leave"
+  },
+  "reviews": {
+    "auto-information": {
+      "through": [
+        "leave",
+        "exit-point"
+      ],
+      "onlyBefore": {
+        "airborne": [
+          "leave",
+          "exit-point"
+        ],
+        "touch-and-go": [
+          "leave",
+          "exit-point"
+        ]
+      },
+      "cards": {
+        "exit-point": "airborne",
+        "to-exit": "zone-exit",
+        "touch-and-go": "airborne"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Au parking",
+      "step": "contact",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous vous annoncez, et vous écoutez si quelqu'un répond.",
+      "doing": "Vous lisez la météo et vous écoutez la fréquence. Vous vous annoncez, puis vous attendez quelques secondes.",
+      "why": "Votre message dit aux autres que vous êtes là. Si un contrôleur est en service, il vous répondra : vous suivrez alors ses instructions.",
+      "quietS": 5,
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Prise de contact : usage de la VEAF. Écoute avant de se déplacer : info sécurité DGAC 2022/02, annexe 1. Attente d'une réponse : demande de la VEAF. Les 5 secondes sont un choix de l'app."
+      }
+    },
+    {
+      "title": "Choisir la piste",
+      "step": "taxi",
+      "at": "call",
+      "mark": "runway",
+      "gist": "Vous partez face au vent, et vous dites où vous roulez.",
+      "doing": "Vous annoncez la piste {runway}, puis vous roulez vers son point d'attente.",
+      "why": "Le vent vient du {windDeg}°. On décolle et on se pose face au vent.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Piste face au vent : principe général, déjà à valider dans l'exercice."
+      }
+    },
+    {
+      "title": "Point d'attente",
+      "step": "line-up",
+      "at": "call",
+      "mark": "holdingPoint",
+      "gist": "Vous vous arrêtez avant la ligne jaune, et vous regardez.",
+      "doing": "Vous vous arrêtez avant la ligne jaune peinte en travers du taxiway : c'est le point d'attente. Vous vérifiez que la piste et la finale sont libres, puis vous vous annoncez.",
+      "why": "Après cette ligne, vous êtes dans la zone de la piste. Personne ne la surveille pour vous.",
+      "drawing": "holdingPoint",
+      "landmark": {
+        "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « {runways} ». À côté, un panneau noir et jaune donne la lettre du point.",
+        "ref": {
+          "source": "icao-an14",
+          "where": "§ 5.2.1.5 et 5.2.10 (marques), 5.4.2.6, 5.4.2.8, 5.4.2.12, 5.4.2.14, 5.4.3.21 et 5.4.3.26 (panneaux)",
+          "match": "adapted",
+          "note": "Près d'un bout de piste, le panneau rouge peut porter un seul numéro. Les panneaux de Kobuleti dans DCS ne sont pas vérifiés."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b)."
+      }
+    },
+    {
+      "title": "Aligné",
+      "step": "take-off",
+      "at": "call",
+      "mark": "runway",
+      "gist": "Vous annoncez le décollage, puis vous mettez plein gaz.",
+      "doing": "Vous annoncez votre décollage. Puis vous mettez plein gaz, et vous tirez sur le manche à {rotate} kt.",
+      "why": "Les autres savent ainsi que la piste est occupée.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b). Vitesse de rotation : manuel de l'A-10C de DCS."
+      }
+    },
+    {
+      "title": "Dire que vous partez",
+      "step": "airborne",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous avez quitté le sol, et vous dites que vous sortez.",
+      "doing": "Vous rentrez le train[flaps: et les volets], et vous montez dans l'axe à {climb.speed} kt. Après « airborne », vous ajoutez « je rappelle en sortie de zone ».",
+      "why": "Les autres savent que vous ne restez pas dans le circuit. Ils ne vous attendent pas en vent arrière.",
+      "note": "Si vous suivez les points de report de la carte, vous annoncez ensuite votre point de sortie.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. « Airborne » après chaque envol, et la phrase de départ : décisions de la VEAF."
+      }
+    },
+    {
+      "title": "S'éloigner",
+      "step": "leave",
+      "at": "now",
+      "mark": "aircraft",
+      "gist": "Vous gardez l'axe, et vous quittez le circuit tout droit.",
+      "doing": "Vous accélérez vers {arrival.speed} kt, et vous montez à {transit} ft MSL au plus.",
+      "why": "À {airfield}, {transitBy} limite les départs à {transit} ft MSL. Tout droit, vous ne gênez pas ceux qui restent dans le circuit.",
+      "note": "Ailleurs, la limite peut être différente. Sans carte ou sans précision, montez à 2 000 ft au-dessus du circuit : 3 000 ft MSL sur un terrain au niveau de la mer.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Altitude : carte VAC de Kobuleti dans DCS. Vitesse : VEAF. Sans carte, 2 000 ft au-dessus du circuit : règle de la VEAF, aucun texte trouvé pour le départ. Règles voisines, pour la verticale à l'arrivée : « au-dessus du plus haut des circuits », avec 500 ft au moins en pratique (aeroVFR, sur l'arrêté du 12 juillet 2019), et 2 000 ft au-dessus du terrain au Royaume-Uni (CAA, CAP 413)."
+      }
+    },
+    {
+      "title": "Sortie de zone",
+      "step": "zone-exit",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous sortez de la zone, et vous dites par où.",
+      "doing": "Vous gardez votre cap. Vous annoncez la direction de votre sortie, puis vous quittez la fréquence.",
+      "why": "Les autres savent par où vous partez. Ils savent aussi que vous ne les écoutez plus.",
+      "note": "On sort de la zone par le côté, ou par le haut, à {ceiling} ft MSL. Si vous suivez les points de report, ce message se passe au point de sortie.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase donnée par la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b)."
+      }
+    }
+  ]
+}

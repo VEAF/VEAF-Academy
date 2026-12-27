@@ -5,7 +5,7 @@
  * the exercise and for the others.
  */
 import type { PilotLine } from '../data/schema'
-import { isTurning, TOUCHDOWN_M, turnRadius, type FlightState } from '../sim/flight'
+import { isTurning, TOUCHDOWN_M, usualRadius, type FlightState } from '../sim/flight'
 import { KT_TO_MS, norm360, turnTo } from '../sim/geo'
 import { inCircuit, planeNames as names, turnsAtM, type Scenario } from './scenario'
 
@@ -69,7 +69,7 @@ export function toGo(s: Scenario, flight: FlightState): number | undefined {
   const leg = legOf(s, here)
   if (leg === 2) return out > spacingM / 2 && out < spacingM * 1.6 && along > -2 * spacingM ? fromDownwind(s, flight) : undefined
   // The turn to the base leg goes past the corner by one radius, and the last turn comes back from it.
-  const corner = Math.max(spacingM, -along - turnRadius(here.speedKt, s.world.performance.bankDeg))
+  const corner = Math.max(spacingM, -along - usualRadius(here.speedKt, s.world.performance))
   const rest = Math.max(out, 0) + Math.min(corner, -along)
   if (leg === 3) return along < 0 && along > -2 * spacingM && out < spacingM * 1.6 ? rest : undefined
   if (leg !== 0 || Math.abs(out) > spacingM / 2 || along < -2 * spacingM) return undefined

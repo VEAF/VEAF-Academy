@@ -13,6 +13,31 @@ export function taxiwaysOf(s: Scenario): { lines: Point[][]; parking: Point } | 
   return { lines, parking }
 }
 
+/** The windsock, seen from above, around its pole: the wide opening is at the pole, the thin end up. In pixels. */
+export const WINDSOCK_PX = 46
+/** Five bands, as in Annex 14: the first and the last ones are red. */
+export const WINDSOCK = Array.from({ length: 5 }, (_, i) => {
+  const [near, far] = [i, i + 1].map((x) => ({ y: ((-x * WINDSOCK_PX) / 5).toFixed(1), half: 9 - x })) as [{ y: string; half: number }, { y: string; half: number }]
+  return { red: i % 2 === 0, d: `M${-near.half} ${near.y} H${near.half} L${far.half} ${far.y} H${-far.half} Z` }
+})
+
+/**
+ * Where the chart draws the windsock: beside the middle of the runway, always as big on screen, and never over the runway,
+ * wherever the wind comes from. `right`: on the right of the runway, from `start` to `end`. Its thin end goes with the wind.
+ */
+export function windsockAt({ start, end, width }: { start: Point; end: Point; width: number }, right: boolean, fromDeg: number): { x: number; y: number; turnDeg: number; name: Point } {
+  const length = Math.hypot(end.x - start.x, end.y - start.y)
+  const sign = right ? 1 : -1
+  const out = { x: (-(end.y - start.y) / length) * sign, y: ((end.x - start.x) / length) * sign }
+  const away = width / 2 + WINDSOCK_PX + 8
+  const [x, y] = [(start.x + end.x) / 2 + out.x * away, (start.y + end.y) / 2 + out.y * away]
+  const turnDeg = (fromDeg + 180) % 360
+  // The name is on the other side from the runway, clear of the thin end.
+  const tip = { x: Math.sin((turnDeg * Math.PI) / 180) * WINDSOCK_PX, y: -Math.cos((turnDeg * Math.PI) / 180) * WINDSOCK_PX }
+  const up = out.y < 0 ? -1 : 1
+  return { x, y, turnDeg, name: { x: x + tip.x / 2, y: y + up * (Math.max(up * tip.y, 9) + 13) } }
+}
+
 /** The angle at which the pilot sees a place behind them, on a picture: `a` the aircraft, `b` the place, `c` straight behind. Points of the screen, `room` pixels from the aircraft to its label. */
 export function angleOf([a, b, c]: readonly [Point, Point, Point], room: number): { text: string; x: number; y: number } {
   const [toB, toC] = [b, c].map((p) => Math.atan2(p.y - a.y, p.x - a.x)) as [number, number]

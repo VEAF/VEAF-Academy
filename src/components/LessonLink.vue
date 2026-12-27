@@ -6,9 +6,9 @@ import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
 /** In a mistake: the card of the lesson about this step. Nothing without such a card. */
-const props = defineProps<{ scenario: Scenario; route: Route; step: number }>()
+const props = defineProps<{ scenario: Scenario; route: Route; step: number; /** The line of this step it is about. Absent: the first message. */ nth?: number }>()
 const emit = defineEmits<{ open: [place: LessonPlace] }>()
-const place = computed(() => cardOfStep(props.scenario, props.route, props.step))
+const place = computed(() => cardOfStep(props.scenario, props.route, props.step, props.nth))
 const label = computed(() => place.value && format(ui.lesson.seeCardOf, { title: place.value.lesson.pauses[place.value.card!]!.title }))
 </script>
 

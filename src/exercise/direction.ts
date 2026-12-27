@@ -6,8 +6,8 @@
  */
 import type { PilotLine } from '../data/schema'
 import { groundVelocity, type FlightState } from '../sim/flight'
-import { turnTo, type Point } from '../sim/geo'
-import { baseIsOnTheWay, bearingFromField, fromField } from './arrival'
+import { NM_TO_M, turnTo, type Point } from '../sim/geo'
+import { baseIsOnTheWay, bearingFromField, fromField, metresTo, servingPoints } from './arrival'
 import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, sentence, type Scenario } from './scenario'
 import { offeredTurns } from './turn'
@@ -146,14 +146,30 @@ function inOrder({ traps, wrong }: PilotLine, away: PilotLine['traps'], minutes?
 export const closestIsBest = (s: Scenario, line: PilotLine): boolean =>
   choicesOf(line).length > 1 && choicesOf(line).length === s.chart?.points.length && choicesOf(line).every((x) => s.chart?.points.some((p) => p.name === x.intent))
 
-/** The choice of a reporting point, from the closest one. */
+/** Does this message choose a way in, knowing the runway in use? */
+function choosesEntry(s: Scenario, line: PilotLine): boolean {
+  const names = servingPoints(s, 'entries').map((x) => x.name)
+  return choicesOf(line).length > 1 && choicesOf(line).every((x) => names.includes(x.intent))
+}
+
+/** The choice of a way in, from the closest one. */
 function closestFirst(s: Scenario, line: PilotLine, flight: Point): PilotLine {
-  if (!closestIsBest(s, line)) return line
-  const away = (intent: string) => {
-    const { x, y } = s.chart!.points.find((p) => p.name === intent)!
-    return Math.hypot(x - flight.x, y - flight.y)
-  }
+  if (!closestIsBest(s, line) && !choosesEntry(s, line)) return line
+  const metres = new Map(s.chart!.points.map((p) => [p.name, metresTo(s, flight, p)]))
+  const away = (intent: string) => metres.get(intent)!
   return { ...line, elements: line.elements.map((e) => ('choices' in e ? { ...e, choices: e.choices.toSorted((a, b) => away(a.intent) - away(b.intent)) } : e)) }
+}
+
+/** Two ways in that are almost as far: nothing to tell. */
+const AS_FAR_M = NM_TO_M
+/** The pilot has announced a way in that is right, but another one was closer: what to tell them. It is not a mistake. */
+export function closerEntry(s: Scenario, line: PilotLine, flight: Point, intent?: string | null): string | undefined {
+  const { closerPoint } = s.texts
+  if (!closerPoint || !choosesEntry(s, line)) return undefined
+  const [best, ...others] = choicesOf(closestFirst(s, line, flight)).map((x) => s.chart!.points.find((p) => p.name === x.intent)!)
+  const said = others.find((x) => x.name === intent)
+  if (!said || metresTo(s, flight, said) - metresTo(s, flight, best!) < AS_FAR_M) return undefined
+  return s.fill(closerPoint.value, { point: best!.said })
 }
 
 /** This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose. */

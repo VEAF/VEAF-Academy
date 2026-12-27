@@ -11,6 +11,7 @@ import { FT_TO_M, fromAxis, KT_TO_MS, norm360, onAxis, turnTo, type Point } from
 import { baseTurnM, lastTurnM, reached } from './events'
 import { giveOrders, halfOfRunway, isComingBack, LINE_UP_KT, lineUpPath, queuePath, STAND_M, takeoffLine, taxiPath, wingSide } from './orders'
 import { inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, memberOf, phaseOf, places, sentence, type Scenario } from './scenario'
+import { mayDelay, othersAt, type Detour } from './traffic'
 import { legNow } from './turn'
 
 export type WingPhase =
@@ -122,8 +123,9 @@ function placeOf(s: Scenario, n: number, leader: FlightState, now?: { flight: Fl
 const AIM_S = 8
 const KT_PER_M = 0.25
 const MOST_KT = 30
-/** More than the leader: it also has to get back to its place. */
+/** More than the leader, by that much at least: it also has to get back to its place. */
 const FORMATION_BANK_DEG = 60
+const MORE_BANK_DEG = 8
 const LEVEL_FPM = 4000
 
 /** Before the break. Never after a take-off: along the runway, on the way of the chart to the initial point, which leaves no time after it, and all around when the flight has to come back. Nobody then turns towards somebody else. */
@@ -155,7 +157,7 @@ function keepPlace(s: Scenario, { n, flight }: Wingman, leader: Leader, wing: re
   return {
     ...leader.orders,
     lateral: { mode: 'heading', deg: heading },
-    bankDeg: FORMATION_BANK_DEG,
+    bankDeg: Math.max(FORMATION_BANK_DEG, (leader.orders.bankDeg ?? 0) + MORE_BANK_DEG),
     power: 'speed',
     speedKt: Math.min(Math.max(leader.flight.speedKt + faster, 1.1 * stallSpeed(p, flight.flapsDeg)), mostKt),
     // Catching up, it may still be too fast for what the leader has already lowered.
@@ -224,6 +226,8 @@ interface Leader {
   orders: Orders
   /** The consequence of a mistake is shown: this way may never lead to the runway. */
   astray?: boolean
+  /** What the other aircraft of the circuit do instead of their laps. */
+  detours?: readonly Detour[]
 }
 
 /** The same for the leader. Nothing: it has not turned to the runway yet. */
@@ -315,8 +319,11 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
     case 'straight':
       if (flight.t < w.breakT!) return { wingman: w }
       return { ...next('break', [{ do: 'break' }, { do: 'speed', phase: 'approach' }], { short: true, breakT: undefined }), says: wingCall(s, 'break', n) }
-    case 'break':
-      return at('downwindJoined') ? next('downwind', [{ do: 'climb', abovePatternFt: 0 }]) : { wingman: w }
+    case 'break': {
+      if (!at('downwindJoined')) return { wingman: w }
+      const down = next('downwind', [{ do: 'climb', abovePatternFt: 0 }])
+      return isFree(s, down.wingman, leader.detours) ? down : { wingman: w }
+    }
     case 'downwind': {
       if (!w.short && orders.speedKt > phaseOf(s, 'approach').speedKt && at('slowDown')) return next('downwind', [{ do: 'speed', phase: 'approach' }])
       if (!orders.gearDown && at('flapSpeed')) return next('downwind', [{ do: 'configure', phase: 'approach' }])
@@ -389,6 +396,27 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       return { ...next('formation', [{ do: 'configure', phase: 'climb' }]), ...(n === s.wingmen + 1 && { says: flightCall(s, 'airborne') }) }
   }
 }
+/**
+ * Is the place below free? The last ones of a flight may break above whoever turns to the downwind leg, or is already there.
+ * They stay above until their whole descent, and a moment after it, is clear of where everybody else really is, or would be
+ * in a 360 to give way.
+ */
+function isFree(s: Scenario, { flight, orders }: Wingman, known: readonly Detour[] = []): boolean {
+  if (!othersAt(s, flight.t, known).length) return true
+  const ways = mayDelay(s, flight.t, CLEAR_S, known)
+  for (let i = 0; i <= CLEAR_S; i++) {
+    for (const { flight: other } of ways.flatMap((detours) => othersAt(s, flight.t, detours))) {
+      const near = Math.hypot(other.x - flight.x, other.y - flight.y) < CLEAR_M
+      if (near && !other.onGround && Math.abs(other.altitudeFt - flight.altitudeFt) < CLEAR_FT) return false
+    }
+    for (let k = 0; k < 1 / STEP_S; k++) flight = fly(flight, orders, s.world)
+  }
+  return true
+}
+const CLEAR_S = 40
+/** A little more than the distance that everybody keeps: 900 m, or 400 ft. */
+const CLEAR_M = 1000
+const CLEAR_FT = 420
 /** The one before has moved by that much, on its way out of the parking. */
 const LEAVES_M = 20
 const rolls = (orders: Orders, speedKt: number, lateral: Orders['lateral']): Orders => ({ ...orders, power: 'speed', speedKt, lateral })

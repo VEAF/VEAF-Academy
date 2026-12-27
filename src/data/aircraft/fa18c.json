@@ -1,0 +1,33 @@
+{
+  "id": "fa18c",
+  "name": "F/A-18C",
+  "radioName": { "value": {"short": "F/A-18", "spoken": "F dix-huit"}, "ref": {"toValidate": "Écrit « F/A-18 » et dit « F dix-huit », sans le A : prononciation proposée, sans document publié. À confirmer par les pilotes."} },
+  "rotateKt": { "value": 140, "ref": {"toValidate": "140 kt : estimation. Le manuel DCS (p. 100) dit de tirer « à la vitesse de rotation », sans la donner."} },
+  "climbFpm": { "value": 3000, "ref": {"toValidate": "Vitesse verticale dans le circuit, estimée : bien moins que ce que l'avion sait faire, pour ne pas dépasser l'altitude du circuit."} },
+  "stallCleanKt": { "value": 130, "ref": {"toValidate": "Décrochage volets rentrés : absent des manuels lus. Valeur estimée à partir de la vitesse de finale, 140 kt. Elle dépend de la masse."} },
+  "stallLandingKt": { "value": 107, "ref": {"toValidate": "Décrochage volets et train sortis : absent des manuels lus. Valeur estimée : la vitesse de finale, 140 kt, divisée par 1,3."} },
+  "flapLimits": { "value": [{"name": "HALF", "deg": 30, "maxKt": 250}, {"name": "FULL", "deg": 45, "maxKt": 250}], "ref": {"source": "dcs-fa18c", "where": "Flaps, p. 58 : HALF 30°, FULL 45°, 250 kt au maximum", "match": "exact"} },
+  "gear": { "value": {"type": "retractable", "maxKt": 250}, "ref": {"source": "dcs-fa18c", "where": "Landing, p. 102 : train et volets sortis en dessous de 250 kt", "match": "exact"} },
+  "airKtS": { "value": 4, "ref": {"toValidate": "4 kt par seconde en vol, moteurs au ralenti : estimation. Les manuels ne donnent pas cette valeur."} },
+  "takeoffKtS": { "value": 5, "ref": {"toValidate": "5 kt par seconde au décollage : estimation. Les manuels ne donnent pas cette valeur."} },
+  "bankDeg": { "value": 30, "ref": {"source": "dcs-fa18c", "where": "Landing, p. 103 : 30° d'inclinaison en virage de base", "match": "exact"} },
+  "circuitBankDeg": { "value": 45, "ref": {"toValidate": "Même inclinaison que pour l'A-10C, choisie pour les virages rapides du circuit. Aucune valeur publiée pour cet avion."} },
+  "breakTurn": { "value": {"spacingM": 3150}, "ref": {"toValidate": "1,7 NM, comme pour l'A-10C : ainsi, tous les avions volent le même circuit. Le manuel DCS (p. 102) donne environ 1,2 NM, pour un break bien plus serré et un circuit à 600 ft."} },
+  "initialHeightFt": { "value": 1500, "ref": {"toValidate": "1 500 ft au-dessus du sol, comme pour l'A-10C : c'est la hauteur de la VEAF."} },
+  "speedBrakes": {
+    "final": { "value": 0, "ref": {"source": "dcs-fa18c", "where": "Landing, figure 38, p. 101 : aérofrein rentré avant l'atterrissage", "match": "exact"} },
+    "rollOut": { "value": 1, "ref": {"toValidate": "Aérofreins grands ouverts au roulage, après le toucher : choix de l'app, comme pour l'A-10C."} }
+  },
+  "landingGapFt": { "value": 3000, "ref": {"toValidate": "3 000 ft entre deux avions au toucher, comme pour l'A-10C : aucune règle publiée trouvée pour cet avion."} },
+  "afterburner": { "value": true, "ref": {"toValidate": "Cet avion a une postcombustion : page du manuel à relever."} },
+  "runUp": { "value": true, "ref": {"toValidate": "Règle donnée par la VEAF, sans document publié : en patrouille, les jets font un run-up sur la piste avant de décoller."} },
+  "phases": {
+    "takeoff": { "value": {"speedKt": 140, "flapsDeg": 30, "gearDown": true}, "ref": {"source": "dcs-fa18c", "where": "Liste avant le roulage, p. 98 : volets sur HALF", "match": "adapted", "note": "La vitesse est estimée : voir la vitesse de rotation."} },
+    "climb": { "value": {"speedKt": 250, "flapsDeg": 0, "gearDown": false}, "ref": {"toValidate": "250 kt dans le circuit : estimation, la limite du train et des volets."} },
+    "arrival": { "value": {"speedKt": 350, "flapsDeg": 0, "gearDown": false}, "ref": {"source": "dcs-fa18c", "where": "Landing, p. 102 : initial à 350 kt", "match": "adapted", "note": "Le manuel DCS le vole à 800 ft, une habitude du porte-avions. La VEAF vole l'initial à 1 500 ft."} },
+    "downwind": { "value": {"speedKt": 250, "flapsDeg": 0, "gearDown": false}, "ref": {"source": "dcs-fa18c", "where": "Landing, p. 102 : train et volets en dessous de 250 kt en vent arrière", "match": "adapted", "note": "La vitesse la plus haute avant de tout sortir, pour ne pas ralentir ceux qui suivent."} },
+    "approach": { "value": {"speedKt": 150, "flapsDeg": 45, "gearDown": true}, "ref": {"toValidate": "150 kt, train et volets sortis : estimation, pour 33 000 lb. Le manuel DCS (p. 102) demande une incidence de 8,1°, volets sur FULL, sans donner de vitesse."} },
+    "base": { "value": {"speedKt": 150, "flapsDeg": 45, "gearDown": true}, "ref": {"toValidate": "150 kt en base : estimation, pour 33 000 lb. Le manuel DCS (p. 103) demande de garder l'incidence de 8,1°, sans donner de vitesse."} },
+    "final": { "value": {"speedKt": 140, "flapsDeg": 45, "gearDown": true}, "ref": {"toValidate": "140 kt en finale, pour 33 000 lb : estimation. Le manuel DCS (p. 103) demande une incidence de 8,1°, sans donner de vitesse. La vitesse exacte dépend de la masse."} }
+  }
+}

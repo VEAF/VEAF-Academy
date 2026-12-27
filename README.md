@@ -8,13 +8,13 @@ Il y a trois façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis passe le message radio qui va avec.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio, et doit savoir quand parler et quoi dire. Il choisit une phrase (niveau 1) ou la compose avec des étiquettes (niveau 2).
 
-Dans les **réglages**, le pilote choisit son indicatif, son avion, ses touches et l'affichage de la carte VAC.
+Dans les **réglages**, le pilote choisit son indicatif, ses touches et l'affichage de la carte VAC.
 Ils restent dans son navigateur.
 
 Le temps réel se fait en exercice, où chaque erreur est expliquée tout de suite, ou en examen blanc, sans aide et avec un bilan à la fin.
 
-**État : essai jouable.** Tout se vole en A-10C.
-Le pilote choisit sa position initiale, au sol ou en arrivée, et le terrain :
+**État : essai jouable.** Les exercices se volent en A-10C, F-16C, F/A-18C, F-14 ou M-2000C, au choix du pilote. Les leçons se volent aussi avec l'avion choisi.
+Le pilote choisit aussi sa position initiale, au sol ou en arrivée, et le terrain :
 
 - **Non contrôlé** : circuit et arrivée en auto-information, à Kobuleti. Personne n'autorise le pilote : il annonce ce qu'il fait, et l'avion le fait. Il part du parking ou arrive de l'extérieur, de la direction de son choix. Il vole seul, ou il mène une patrouille de deux ou de quatre. Depuis le parking, la patrouille décolle, se rassemble et sort de la zone. Il trouve la piste en service, puis choisit comment rejoindre le circuit : vent arrière, base, finale, verticale terrain ou break. Un autre avion est parfois là : on le voit, on l'entend, et il faut attendre son tour. En temps réel, un autre avion se trompe de temps en temps à la radio : le pilote doit l'entendre et lui répondre. Il peut supprimer ces erreurs à l'accueil. Un hélicoptère vient parfois se poser au parking. Le journal radio garde tous les messages du vol.
 - **Contrôlé** : tour de piste, départ et arrivée à Kutaisi, seul. La tour répond au pilote, lui donne la météo et l'autorise. Le pilote sort de la zone ou y entre par un point de report.

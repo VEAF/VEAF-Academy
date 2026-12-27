@@ -55,8 +55,7 @@ const ON_LINE_M = 5
  * The circuit, for the map, as on a chart: the straight legs that the aircraft flies, extended until they meet, with corners a
  * little round. It is a picture: no aircraft follows it, and the wind moves them away from it.
  */
-export function circuitOutline(s: Scenario): Point[] {
-  const corners = circuitCorners(s)
+export function circuitOutline(corners: Point[]): Point[] {
   return corners.flatMap((corner, i) => {
     const towards = (to: Point) => {
       const m = Math.hypot(to.x - corner.x, to.y - corner.y)
@@ -85,3 +84,19 @@ export function circuitCorners(s: Scenario): [Point, Point, Point, Point] {
   const corner = (a: number, out: number) => fromAxis(s.world.runway, a, out * s.circuitSign)
   return [corner(far, 0), corner(far, s.spacingM), corner(near, s.spacingM), corner(near, 0)]
 }
+
+/**
+ * The circuit for a pilot who does not know the runway in use: as long on both sides of the runway, so the same picture for
+ * both of them, corner by corner. Nothing: each runway has its own side, or the tower gives it. Any picture would tell it.
+ */
+export function neutralCorners(s: Scenario): Point[] | undefined {
+  const { circuits } = s.airfield
+  if (s.gate || circuits[s.runway]!.value.side === circuits[s.otherRunway]!.value.side) return undefined
+  const middle = s.runwayLengthM / 2
+  const longest = Math.max(...circuitCorners(s).map((p) => Math.abs(inCircuit(s, p).along - middle)))
+  // The flights of the two runways are not the same to the metre.
+  const half = Math.ceil(longest / NEUTRAL_STEP_M) * NEUTRAL_STEP_M * (s.runway < s.otherRunway ? 1 : -1)
+  const corner = (a: number, out: number) => fromAxis(s.world.runway, middle + a, out * s.circuitSign)
+  return [corner(half, 0), corner(half, s.spacingM), corner(-half, s.spacingM), corner(-half, 0)]
+}
+const NEUTRAL_STEP_M = 200

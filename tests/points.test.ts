@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { soundFile, soundOf } from '../src/audio/lines'
-import { directions, fromField } from '../src/exercise/arrival'
+import { directions, fromField, metresTo, usualEntry } from '../src/exercise/arrival'
 import { rightWords } from '../src/components/titles'
-import { closestIsBest, lineAt, minutesAway, MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
-import { comeBack, compose, dueIntent, judged, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { closerEntry, closestIsBest, lineAt, minutesAway, MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
+import { comeBack, compose, dueIntent, judged, labels, lineNow, lineOver, nextWords, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { reached } from '../src/exercise/events'
 import { knowsRunway } from '../src/exercise/route'
 import { callsignOf, inCircuit, initialFt, loadScenario, newFlight, phaseOf, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
@@ -241,7 +241,7 @@ describe('an arrival by the reporting points', () => {
     let x = startLive(s)
     while (idOf(s, x) !== 'overhead') x = tickLive(s, x)
     expect(x.faults.map((f) => f.kind)).toEqual(['late', 'late'])
-    expect(closest(x, at(s, 'Black Sea'))).toBeLessThan(NM)
+    expect(closest(x, at(s, 'South'))).toBeLessThan(NM)
   })
   it('works with somebody in the circuit', () => {
     for (const runway of RUNWAYS) {
@@ -250,6 +250,37 @@ describe('an arrival by the reporting points', () => {
       expect(end.faults).toEqual([])
       expect(ids(s, end).at(-1)).toBe('taxi-back')
     }
+  })
+})
+
+describe('the way in that is the closest', () => {
+  const CLOSEST = { '07': { north: 'Black Sea', east: 'South', south: 'South', west: 'Black Sea' }, '25': { north: 'North-East', east: 'East', south: 'East', west: 'North-East' } }
+  it.each(RUNWAYS.flatMap((runway) => directions.map((from) => [runway, from] as const)))('runway %s, from the %s', (runway, from) => {
+    const s = flight(runway, { from })
+    const start = startLive(s)
+    const best = CLOSEST[runway][from]
+    const [other] = ENTRIES[runway].filter((x) => x !== best)
+    expect(usualEntry(s, start.flight)!.name).toBe(best)
+    expect(metresTo(s, start.flight, at(s, best))).toBeLessThan(metresTo(s, start.flight, at(s, other!)))
+    // The one that the app says, and the one it flies to.
+    expect(nextWords(s, start).text).toContain(`au point d'entrée ${SAID[best]}`)
+    const end = flyLive(s, { 'to-point': 'overhead', overhead: 'downwind' })
+    expect(end.faults).toEqual([])
+    expect(closest(end, at(s, best))).toBeLessThan(NM)
+    // The other one is right too. The app only tells which one was closer, except when they are almost as far.
+    const line = raw(s, 'entry-point')
+    expect(speak(s, start, start.lineIndex, rightMessage(s, lineNow(s, start), other)).faults).toEqual([])
+    expect(closerEntry(s, line, start.flight, best)).toBeUndefined()
+    const further = metresTo(s, start.flight, at(s, other!)) - metresTo(s, start.flight, at(s, best))
+    const told = closerEntry(s, line, start.flight, other)
+    if (further < NM) expect(told).toBeUndefined()
+    else expect(told).toContain(`Le point d'entrée ${SAID[best]} était plus près`)
+  })
+  it('is not told to a pilot who cannot know the runway, nor about a way out', () => {
+    const s = flight('07', { from: 'south', weatherKnown: false })
+    for (const x of ENTRIES['07']) expect(closerEntry(s, raw(s, 'entry-point'), startState(s), x)).toBeUndefined()
+    const leaving = flight('07', { start: 'parking' })
+    for (const x of EXITS['07']) expect(closerEntry(leaving, raw(leaving, 'exit-point'), startState(leaving), x)).toBeUndefined()
   })
 })
 

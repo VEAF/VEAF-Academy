@@ -50,11 +50,28 @@
   },
   "dcs-a10c": {
     "title": "DCS A-10C II, manuel de vol (Eagle Dynamics), livré avec le module",
-    "edition": "Version anglaise, DCS World 2.9"
+    "edition": "Version anglaise, DCS World 2.9",
+    "aircraft": "a10c"
+  },
+  "dcs-f16c": {
+    "title": "DCS F-16C Viper, guide d'accès anticipé (Eagle Dynamics), livré avec le module",
+    "edition": "Version anglaise, DCS World 2.9",
+    "aircraft": "f16c"
+  },
+  "dcs-fa18c": {
+    "title": "DCS F/A-18C, guide d'accès anticipé (Eagle Dynamics), livré avec le module",
+    "edition": "Version anglaise, 24 mars 2024",
+    "aircraft": "fa18c"
+  },
+  "hb-f14": {
+    "title": "Heatblur F-14 Tomcat, manuel du module (Heatblur Simulations)",
+    "edition": "Version anglaise, livrée avec le module",
+    "aircraft": "f14"
   },
   "afman-a10c": {
     "title": "AFMAN 11-2A-10C, volume 3, A-10C Operations Procedures (US Air Force)",
     "edition": "22 janvier 2020, certifié à jour le 6 novembre 2023",
+    "aircraft": "a10c",
     "url": "https://static.e-publishing.af.mil/production/1/af_a3/publication/afman11-2a-10cv3/afman11-2a-10cv3.pdf"
   },
   "3rd-wing-sim": {
@@ -64,7 +81,8 @@
   },
   "veaf-a10": {
     "title": "Valeurs de circuit de l'A-10C, données par la VEAF pour VEAF-Academy",
-    "edition": "23 décembre 2026, non publiées"
+    "edition": "23 décembre 2026, non publiées",
+    "aircraft": "a10c"
   },
   "veaf-radio": {
     "title": "Usages radio de la VEAF en auto-information, donnés pour VEAF-Academy",

@@ -1,9 +1,9 @@
 import type { EventName, ExerciseStep } from '../data/schema'
-import { AIR_KT_S, BRAKE_KT_S, flapLimit, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, turnRadius, type FlightState, type Orders } from '../sim/flight'
+import { BRAKE_KT_S, groundVelocity, headingForTrack, heightFt, isTurning, linedUp, step as fly, turnRadius, usualBank, usualRadius, type FlightState, type Orders } from '../sim/flight'
 import { onAxis, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { AROUND_POINT_M, atInitial, atInitialDescent, atEntry, fromField, INITIAL_ASIDE_M, pointAhead, slopeHeightFt } from './arrival'
 import { crosswindM, TURNS_BELOW_FT } from './crosswind'
-import { inCircuit, phaseOf, places, turnsAtM, type Scenario } from './scenario'
+import { gearKt, inCircuit, outKt, phaseOf, places, turnsAtM, type Scenario } from './scenario'
 
 /** Rolling out of the turn. */
 const JOINING_DEG = 30
@@ -49,7 +49,7 @@ function onLeg(s: Scenario, state: FlightState, fromRunwayDeg: number, tolerance
 }
 
 /** A fast aircraft rolls out far from the runway line: the room it has depends on its turn. */
-const rollOutM = (s: Scenario, speedKt: number) => turnRadius(speedKt, s.world.performance.bankDeg) * 0.75
+const rollOutM = (s: Scenario, speedKt: number) => usualRadius(speedKt, s.world.performance) * 0.75
 
 /** Metres flown in that time. */
 const soonM = ({ speedKt }: FlightState) => speedKt * KT_TO_MS * SOON_S
@@ -134,7 +134,7 @@ const READY_S = 3
 function slowsDownM(s: Scenario, state: FlightState): number {
   const v = groundVelocity(state, s.world.wind)
   const lost = Math.max(state.speedKt - phaseOf(s, 'approach').speedKt, 0)
-  const seconds = lost / AIR_KT_S
+  const seconds = lost / s.world.performance.airKtS
   return (Math.hypot(v.x, v.y) - lost * KT_TO_MS) * (seconds + READY_S) + (lost * KT_TO_MS * seconds) / 2
 }
 
@@ -204,11 +204,11 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'abeamThreshold':
       return onLeg(s, state, 180, LANDING_DEG) && along <= 0
     case 'flapSpeed':
-      return state.speedKt <= flapLimit(s.world.performance, phaseOf(s, 'approach').flapsDeg)
+      return state.speedKt <= outKt(s.aircraft)
     case 'slowDown':
       return onLeg(s, state, 180) && -along >= baseTurnM(s, out) - slowsDownM(s, state)
     case 'gearSpeed':
-      return state.speedKt <= (s.world.performance.gearMaxKt ?? Infinity)
+      return state.speedKt <= gearKt(s.aircraft)
     case 'nearBase':
       return onLeg(s, state, 180) && -along >= baseTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
     case 'baseTurn':
@@ -222,7 +222,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'baseEstablished':
       return onLeg(s, state, 270)
     case 'finalTurn':
-      return onLeg(s, state, 270) && along < 0 && out <= lead(state, s.world.performance.bankDeg)
+      return onLeg(s, state, 270) && along < 0 && out <= lead(state, usualBank(state.speedKt, s.world.performance))
     case 'finalRollOut':
       return onLeg(s, state, 0, JOINING_DEG) && along < 0 && Math.abs(out) < rollOutM(s, state.speedKt)
     case 'finalLevel':

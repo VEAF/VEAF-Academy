@@ -5,9 +5,9 @@ import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
-import { cardNow, lessonOfFlight, type LessonCard, type LessonPlace } from '../exercise/lesson'
-import { circuitCorners } from '../exercise/reference'
-import { offeredAt, politeExtras } from '../exercise/direction'
+import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import { circuitCorners, neutralCorners } from '../exercise/reference'
+import { closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
 import { isDeparting, type Scenario } from '../exercise/scenario'
@@ -43,7 +43,8 @@ const s = props.scenario
 const circuit = circuitCorners(s)
 const chart = useChart(s, () => view.value.route)
 // An exam begins without the circuit, whatever the pilot likes in the other modes.
-const { shown: circuitShown, hidden: circuitHidden, locked: circuitLocked } = useCircuit(props.exam ? ref(false) : showReference, () => circuitGivesRunway(s, view.value), props.exam)
+const hidesRunway = computed(() => circuitGivesRunway(s, view.value))
+const { shown: circuitShown, note: circuitNote, locked: circuitLocked } = useCircuit(props.exam ? ref(false) : showReference, () => hidesRunway.value, { exam: props.exam, neutral: Boolean(neutralCorners(s)) })
 
 const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
@@ -236,14 +237,14 @@ function send(message = draft.value?.message) {
   const { index, toOther, toFlight } = draft.value
   // Another frequency is never taken.
   const over = onAir.value !== undefined && (toOther || !toFlight)
-  const before = session.value.faults.length
+  const { faults: { length: before }, flight } = session.value
   if (toOther) {
     session.value = engine.reply(s, session.value, message as Reply)
     if (!props.exam) advice.value = session.value.slip?.advice
   }
   else if (index !== undefined) {
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight })
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = message.advice ?? closerEntry(s, engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value)), flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   if (over) return keep(message)
@@ -387,10 +388,10 @@ watch(still, (now) => now || player.stop(), { flush: 'sync' })
 /** During a pause, the cards of the lesson that shows such a flight, from the one of now. */
 const pile = computed(() => {
   if (!paused.value || !flying.value || composing.value) return undefined
-  const place = cardNow(s, route.value, session.value.stepIndex)
+  const place = cardAt(s, session.value)
   return place && { ...cardsBeside(s, place.lesson, knows.value), now: place.card! }
 })
-const hear = (scenario: Scenario, { said }: LessonCard) => said && void player.play([soundOf(scenario, said)])
+const hear = (scenario: Scenario, said: engine.Transmission) => void player.play([soundOf(scenario, said)])
 /** The lesson that shows such a flight. The report stays there, for the pilot to come back to it. */
 const lesson = computed(() => (over.value ? lessonOfFlight(s, session.value.route) : undefined))
 function see(place: LessonPlace) {
@@ -426,7 +427,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
+    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -492,7 +493,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <div v-else-if="explained" role="status">
             <FaultNote :scenario="s" :fault="explained">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
-              <LessonLink v-if="explained.id" :scenario="s" :route="route" :step="explained.id.step" @open="readCard" />
+              <LessonLink v-if="explained.id" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
             </FaultNote>
             <div class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>
@@ -540,7 +541,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="!exam || isDeparting(s)" />
-        <CircuitBox v-model="circuitShown" :hidden="circuitHidden" :locked="circuitLocked" />
+        <CircuitBox v-model="circuitShown" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>

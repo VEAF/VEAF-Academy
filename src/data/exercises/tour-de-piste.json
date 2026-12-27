@@ -2,7 +2,7 @@
   "id": "tour-de-piste",
   "order": 2,
   "controlled": true,
-  "aircraft": ["a10c"],
+  "aircraft": ["a10c", "f16c", "fa18c", "f14", "m2000c"],
   "airfield": "kutaisi",
   "callsign": "chosen",
   "spoken": { "1\\s150": "mille cent cinquante", "1\\s500": "mille cinq cents", "airborne": "èrborne", "OQIZO": "Okizo", "UMZEL": "Oumzel", "ZINDE": "Zinndé", "1013": "mille treize" },
@@ -79,7 +79,8 @@
         { "id": "normal", "correct": true, "orders": [{ "do": "takeoff" }] },
         { "id": "line-up-and-wait", "orders": [{ "do": "lineUp" }], "showForS": 30 },
         { "id": "pull-early", "orders": [{ "do": "takeoff", "rotateFactor": 0.7 }], "showForS": 55 },
-        { "id": "full-flaps", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }], "showForS": 95 }
+        { "id": "pull-late", "for": "!fullFlapsLimit", "orders": [{ "do": "takeoff", "rotateFactor": 1.2 }], "showForS": 60 },
+        { "id": "full-flaps", "for": "fullFlapsLimit", "orders": [{ "do": "takeoff" }, { "do": "flaps", "phase": "final" }], "showForS": 95 }
       ],
       "radioAt": "now",
       "calls": [
@@ -131,7 +132,7 @@
       ],
       "radioAt": "midDownwind",
       "calls": [
-        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
+        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold", "leastS": 18 }, "ref": { "toValidate": "Règle donnée par la VEAF : on annonce une branche une fois établi, pas en virage. La tolérance de 10° sur la fin du virage est à valider, comme la fin de l'appel, au travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions. Le manuel de la DGAC (p. 150) cite la position, sans dire quand appeler." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ]
     },
@@ -155,7 +156,7 @@
           "then": { "at": "gearSpeed", "orders": [{ "do": "gear", "phase": "approach" }], "then": { "at": "flapSpeed", "orders": [{ "do": "configure", "phase": "approach" }] } },
           "showForS": 40
         },
-        { "id": "flaps-first", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
+        { "id": "flaps-first", "for": "downwindFlapsLimit", "orders": [{ "do": "flaps", "phase": "approach" }], "showForS": 15 },
         { "id": "turn-now", "orders": [{ "do": "leg", "leg": "base" }, { "do": "descend", "fpm": 500 }], "showForS": 40 },
         { "id": "unchanged", "orders": [{ "do": "level" }], "showForS": 40 }
       ]
@@ -188,7 +189,7 @@
         { "id": "late", "orders": [{ "do": "leg", "leg": "base" }], "showForS": 35 },
         { "id": "too-fast", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speed", "phase": "downwind" }], "showForS": 25 },
         { "id": "too-slow", "orders": [{ "do": "leg", "leg": "final" }, { "do": "speedFactorOfStall", "factor": 0.9 }], "showForS": 60 },
-        { "id": "no-brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
+        { "id": "no-brakes", "for": "brakes", "orders": [{ "do": "leg", "leg": "final" }, { "do": "configure", "phase": "final" }, { "do": "speedBrakes", "phase": "base" }], "then": { "at": "descentPoint", "orders": [{ "do": "land" }] }, "showForS": 40 }
       ],
       "radioAt": "finalEstablished",
       "calls": [
@@ -330,7 +331,7 @@
       ],
       "radioAt": "downwindLevel",
       "calls": [
-        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold" }, "ref": { "toValidate": "Même règle que dans le tour de piste : on annonce une branche une fois établi, pas en virage, et avant le travers du seuil." } },
+        { "opens": "downwindLevel", "closes": { "at": "abeamThreshold", "leastS": 18 }, "ref": { "toValidate": "Même règle que dans le tour de piste : on annonce une branche une fois établi, pas en virage, et avant le travers du seuil. Les 18 secondes au moins sont le temps qu'un A-10C laisse pour parler : un choix de l'app, le même pour tous les avions." } },
         { "closes": { "afterS": 12 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée." } }
       ],
       "next": "abeam"

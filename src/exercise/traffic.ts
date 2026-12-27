@@ -7,14 +7,14 @@
 import type { EventName, ExerciseStep, Later, OrderData, PilotLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, NM_TO_M, turnTo } from '../sim/geo'
-import { fromField, usualPoint } from './arrival'
+import { fromField, usualExit } from './arrival'
 import { reached } from './events'
 import { helicopterAt, helicopterCalls } from './helicopter'
 import { giveOrders, isComingBack, startOrders } from './orders'
 import { choicesOf, stepAfter } from './route'
 import { givesTurn, toGo, turnsBehind, withTurn, type Seen } from './turn'
 import type { Wingman } from './wingmen'
-import { callsignOf, phaseOf, sentence, startState, type Other, type Scenario } from './scenario'
+import { callsignOf, phaseOf, sentence, startState, theirsOf, type Other, type Scenario } from './scenario'
 
 /** What another pilot says. */
 export interface OtherCall {
@@ -94,7 +94,7 @@ function flySteps(s: Scenario, from: { index: number; flight: FlightState; order
           if (line && !line.direction && !line.optional) {
             const text = sentence(line, choicesOf(line).some((x) => x.intent === intent) ? intent : null)
             // By the reporting points: the one it flies to.
-            film.calls.push({ t: film.states.length - 1 + (i + 1) * STEP_S, step: id, text: text.replaceAll('{point}', () => usualPoint(s, 'exits')?.said ?? '{point}') })
+            film.calls.push({ t: film.states.length - 1 + (i + 1) * STEP_S, step: id, text: text.replaceAll('{point}', () => usualExit(s)?.said ?? '{point}') })
           }
           toSay = undefined
         }
@@ -116,7 +116,8 @@ function takeoffFilm(s: Scenario, intents: Intents): Film {
   return flySteps(s, { index, flight, orders: giveOrders(s, flight, startOrders(parked), orders) }, intents)
 }
 
-function filmOf(s: Scenario): Film {
+function filmOf(mine: Scenario): Film {
+  const s = theirsOf(mine)
   const film = films.get(s) ?? takeoffFilm(s, always)
   films.set(s, film)
   return film
@@ -125,7 +126,8 @@ function filmOf(s: Scenario): Film {
 const starts = new WeakMap<Other, WeakMap<Scenario, number>>()
 
 /** Second of the film when the exercise begins, for this aircraft. */
-function startOf(s: Scenario, other: Other): number {
+function startOf(mine: Scenario, other: Other): number {
+  const s = theirsOf(mine)
   const known = starts.get(other)?.get(s)
   if (known !== undefined) return known
   const film = filmOf(s)
@@ -201,7 +203,8 @@ function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): F
 const detourFilms = new WeakMap<Scenario, WeakMap<Detour, Film>>()
 
 /** The states of the aircraft since the beginning of this detour, once per second. */
-function detourFilm(s: Scenario, detour: Detour, detours: readonly Detour[]): Film {
+function detourFilm(mine: Scenario, detour: Detour, detours: readonly Detour[]): Film {
+  const s = theirsOf(mine)
   const ofScenario = detourFilms.get(s) ?? new WeakMap<Detour, Film>()
   detourFilms.set(s, ofScenario)
   const known = ofScenario.get(detour)
@@ -344,6 +347,20 @@ export function courseAt(s: Scenario, callsign: string, t: number, detours: read
 /** About as many as in one lap: the mistakes drawn for the calls are not those of the start again. */
 const CALLS_PER_LAP = 4
 
+/**
+ * What may still happen to an aircraft of the circuit in that many seconds: it goes on, or it flies a 360 before its next turn
+ * for whoever has the place. Each one is a list of detours, with those that are already known.
+ */
+export function mayDelay(s: Scenario, t: number, withinS: number, detours: readonly Detour[]): (readonly Detour[])[] {
+  return [detours, ...lappingAt(s, t, detours).flatMap(({ callsign, detour }) => {
+    if (detour === 'delay') return []
+    const { film, start } = courseAt(s, callsign, t, detours)!
+    film.upTo(t + withinS + start)
+    const next = film.turns.find((x) => x.t > t + start && x.t <= t + withinS + start)
+    return next ? [[...detours, { callsign, t: Math.max(next.t - start - 1, t), path: 'delay' as const, before: { leg: next.leg, from: next.from } }]] : []
+  })]
+}
+
 const coursesAt = (s: Scenario, t: number, detours: readonly Detour[]): Course[] =>
   [...new Set([...s.others.map((x) => x.callsign.short), ...detours.map((x) => x.callsign)])].flatMap((x) => courseAt(s, x, t, detours) ?? [])
 
@@ -435,7 +452,7 @@ export function everyCall(s: Scenario): string[] {
   // All the calls of the first lap, and the ones after a touch.
   for (let t = film.states.length + 60; film.calls.length < steps.length; t += 60) film.upTo(t)
   // Who came for one landing leaves after a touch, and may talk until it is gone.
-  const last = takeoffFilm(s, thenLeaves)
+  const last = takeoffFilm(theirsOf(s), thenLeaves)
   for (let t = 60; !isFar(s, last.states.at(-1)!); t += 60) last.upTo(t)
   const texts = [...new Set([...film.calls, ...last.calls].map((x) => x.text))]
   return [...texts.map((x) => s.fill(x, { callsign: callsignOf().short })), delayCall(s, callsignOf().short)]

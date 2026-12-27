@@ -61,12 +61,20 @@ SEEDS = {
     "0c383ae4dc25f4ae": 3,
     "3bc19122065c8530": 3,
     "3f0ec4339d753295": 7,
+    # The type of the aircraft: « F quatorze » and « deux mille » were not heard as such.
+    "a3aba38964aa4563": 3,
+    "f83d079b08934711": 3,
+    "a2defe22d41d513c": 3,
+    "1c42e6ccb817cd0e": 3,
+    "598883ee063777f8": 3,
 }
 QWEN = [
     "--index", "https://download.pytorch.org/whl/cu128", "--index-strategy", "unsafe-best-match",
     "--with", "torch==2.8.0+cu128", "--with", "torchaudio==2.8.0+cu128", "--with", "qwen-tts==0.1.1",
 ]  # fmt: skip
 RATE = 16_000
+# Of the labels, see `main`. Fixed: measured each time, it moved with every new sentence, and all the files changed.
+PART_GAIN = {"clean": 1.107, "radio": 0.327}
 
 
 def click(start: bool) -> np.ndarray:
@@ -113,14 +121,6 @@ def say(uv: str, ffmpeg: str, lines: list[dict], work: Path) -> None:
         )  # fmt: skip
 
 
-def rms(ffmpeg: str, sound: Path) -> float:
-    pcm = subprocess.run(
-        [ffmpeg, "-loglevel", "error", "-i", str(sound), "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-"],
-        check=True, capture_output=True,
-    ).stdout  # fmt: skip
-    return float(np.sqrt(np.mean(np.frombuffer(pcm, dtype="<i2").astype(np.float64) ** 2)))
-
-
 def export(ffmpeg: str, source: Path, name: str, volume: str) -> None:
     subprocess.run(
         [ffmpeg, "-y", "-loglevel", "error", "-i", str(source),
@@ -152,7 +152,6 @@ def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     wanted = set()
     for kind in ("clean", "radio"):
-        gains = []
         for line in lines:
             if "margin" in line:
                 continue
@@ -160,7 +159,6 @@ def main() -> None:
             wanted.add(f"{name}.mp3")
             # Same loudness for every file, so that switching the effect does not change the volume.
             export(ffmpeg, work / f"{name}.wav", name, "loudnorm=I=-18:TP=-2:LRA=11")
-            gains.append(rms(ffmpeg, OUTPUT / f"{name}.mp3") / rms(ffmpeg, work / f"{name}.wav"))
         # The labels all get the same gain, the usual one of a sentence. Setting the loudness of each one
         # would also move its background noise, and the joins would be heard.
         parts = [f"{line['name']}-{kind}" for line in lines if "margin" in line]
@@ -168,7 +166,7 @@ def main() -> None:
             parts += ["ptt-press-radio", "ptt-release-radio"]
         for name in parts:
             wanted.add(f"{name}.mp3")
-            export(ffmpeg, work / f"{name}.wav", name, f"volume={np.median(gains):.3f},alimiter=limit=0.8:level=0")
+            export(ffmpeg, work / f"{name}.wav", name, f"volume={PART_GAIN[kind]},alimiter=limit=0.8:level=0")
     for old in OUTPUT.glob("*.mp3"):
         if old.name not in wanted:
             print("Removing", old.name)

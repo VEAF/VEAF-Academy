@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import type { LessonCard } from '../exercise/lesson'
+import type { Transmission } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import type { Point } from '../sim/geo'
 import { format, ui } from '../ui'
 import HoldingPointPicture from './HoldingPointPicture.vue'
 import LessonPicture from './LessonPicture.vue'
+import WindsockPicture from './WindsockPicture.vue'
 
 /** A card of a lesson: its picture and one sentence on the front, the explanation on the back. */
 const props = defineProps<{
@@ -21,7 +23,7 @@ const props = defineProps<{
   example?: string
 }>()
 const turned = defineModel<boolean>('turned', { required: true })
-const emit = defineEmits<{ listen: []; review: [] }>()
+const emit = defineEmits<{ listen: [said: Transmission]; review: [] }>()
 const { interpolate } = props.scenario
 /** Anywhere on the card. Not when the pilot has just selected a few words. */
 const turn = () => window.getSelection()?.isCollapsed === false || (turned.value = !turned.value)
@@ -46,8 +48,9 @@ watch(turned, async () => {
         <p v-if="example" class="px-3 text-sm text-ink-soft">{{ example }}</p>
         <template v-if="side === 'front'">
           <div class="mt-2 min-h-16 flex-1 overflow-hidden border-y border-line bg-land">
-            <HoldingPointPicture v-if="card.pause.drawing" :runways="interpolate('{runways}')" />
-            <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" />
+            <HoldingPointPicture v-if="card.pause.drawing === 'holdingPoint'" :runways="interpolate('{runways}')" />
+            <WindsockPicture v-else-if="card.pause.drawing === 'windsock'" />
+            <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" :entries="card.pause.mark === 'point'" />
           </div>
           <p class="px-3 pt-2">{{ interpolate(card.pause.gist) }}</p>
         </template>
@@ -56,11 +59,12 @@ watch(turned, async () => {
             <dt class="text-sm font-bold text-magenta">{{ ui.lesson.doing }}</dt>
             <dd>{{ interpolate(card.pause.doing) }}</dd>
           </div>
-          <div v-if="card.said">
-            <dt class="text-sm font-bold text-magenta">{{ ui.lesson.saying }}</dt>
-            <dd>
-              <strong>« {{ card.said.text }} »</strong>
-              <button type="button" class="ml-2 min-h-6 text-sm underline decoration-line underline-offset-4 hover:decoration-ink" @click.stop="emit('listen')">{{ ui.listen }}</button>
+          <div v-if="card.exchange.length">
+            <dt class="text-sm font-bold text-magenta">{{ card.said?.flight ? ui.lesson.sayingToFlight : ui.lesson.saying }}</dt>
+            <dd v-for="said in card.exchange" :key="said.line">
+              <template v-if="card.exchange.length > 1">{{ said.who === 'tower' ? ui.tower : ui.you }} : </template>
+              <component :is="said.who === 'pilot' ? 'strong' : 'span'">« {{ said.text }} »</component>
+              <button type="button" class="ml-2 min-h-6 text-sm underline decoration-line underline-offset-4 hover:decoration-ink" :aria-label="`${ui.listen} : ${said.text}`" @click.stop="emit('listen', said)">{{ ui.listen }}</button>
             </dd>
           </div>
           <div v-if="card.pause.landmark">

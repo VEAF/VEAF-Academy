@@ -130,10 +130,12 @@ export interface LiveSession extends OthersState, Announced {
   /** The window of that line is over. */
   late: boolean
   /**
-   * While somebody talked, the window of this line has opened, and maybe ended. Kept from then on: the aircraft goes past a
-   * place, and may be there only at that time.
+   * While somebody talked, the window of this line has opened, and the aircraft is maybe past the place where it ends. Kept
+   * from then on: the aircraft may be at that place only at that time.
    */
-  window?: { id: LineId; ended: boolean }
+  window?: { id: LineId; sinceT: number; past: boolean }
+  /** The aircraft went past the place where the window of that line ends. It may be open for a moment more: see `leastS`. */
+  past?: true
   /** The tower has already given this instruction again: the pilot did not answer. */
   asked?: LineId
   /** A wrong message was sent in that window. */
@@ -286,7 +288,7 @@ function lastSaid(s: Scenario, session: LiveSession): ExerciseStep | undefined {
 export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
   const flight = fly(session.flight, session.orders, s.world)
-  const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders })
+  const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders, detours: session.detours })
   const common = says.filter((x) => !x.flight)
   const owed = common.length ? [...session.owed, ...common] : session.owed
   const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))
@@ -382,7 +384,7 @@ const nearly = (s: Scenario, session: LiveSession, x: ScriptLine) =>
 const leftOut = ({ intent }: Announced, { line }: ScriptLine) => isLeftOut(line, intent)
 
 const goTo = (session: LiveSession, lineIndex: number): LiveSession => ({
-  ...session, lineIndex, openSinceT: undefined, dueSinceT: undefined, late: false, tried: false,
+  ...session, lineIndex, openSinceT: undefined, dueSinceT: undefined, past: undefined, late: false, tried: false,
 })
 
 /** Is this the last step, with the aircraft where the exercise ends? */
@@ -419,11 +421,12 @@ function watchWindow(s: Scenario, session: LiveSession): LiveSession {
   if (now?.who !== 'pilot') return session
   const { closes } = now.call
   const known = session.window && sameLine(session.window.id, now.id) ? session.window : undefined
-  if (known?.ended || (known && !('at' in closes))) return session
-  const open = known !== undefined || (index === session.lineIndex && session.openSinceT !== undefined)
+  if (known?.past || (known && !('at' in closes))) return session
+  const here = index === session.lineIndex && session.openSinceT !== undefined
+  const open = known !== undefined || here
   if (!open && !opened(s, session, now, now.opens ?? 'now') && !nearly(s, session, now)) return session
-  const ended = 'at' in closes && reached(s, session.flight, session.orders, closes.at)
-  return known?.ended === ended ? session : { ...session, window: { id: now.id, ended } }
+  const past = 'at' in closes && ((here && session.past === true) || reached(s, session.flight, session.orders, closes.at))
+  return known?.past === past ? session : { ...session, window: { id: now.id, sinceT: known?.sinceT ?? (here ? session.openSinceT! : session.flight.t), past } }
 }
 
 /** Moves the exchange on: the tower speaks when it has to, windows open and close. */
@@ -484,7 +487,9 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.late && overHere) return { ...session, phase: 'finished' }
   if (now.who !== 'pilot' || session.late) return session
   const { closes } = now.call
-  const over = 'at' in closes ? seen?.ended || reached(s, session.flight, session.orders, closes.at) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
+  if ('at' in closes && !session.past && (seen?.past || reached(s, session.flight, session.orders, closes.at))) session = { ...session, past: true }
+  // A fast aircraft is soon past the place: the pilot has the time to talk all the same.
+  const over = 'at' in closes ? session.past && t - (seen?.sinceT ?? session.openSinceT!) >= (closes.leastS ?? 0) : session.dueSinceT !== undefined && t - session.dueSinceT >= closes.afterS
   if (!over) return session
   session = { ...session, late: true }
   const again = session.asked && sameLine(session.asked, now.id)

@@ -213,13 +213,13 @@ describe('a flight that takes off', () => {
 })
 
 describe('the lessons, for a flight that takes off', () => {
-  it('have no card for it: a pause shows none, and only the messages of an aircraft alone have one', () => {
+  it('have their own, with a card for each message, by the reporting points too', () => {
     for (const points of [false, true]) {
       const s = flight('07', { points })
       const { route } = flyLive(s)
-      expect(route.map((_, i) => cardNow(s, route, i))).toEqual(route.map(() => undefined))
-      const explained = route.filter((x) => cardOfStep(s, route, x)).map((x) => s.exercise.steps[x]!.id)
-      expect(explained).toEqual(['contact', 'taxi', 'line-up'])
+      for (const [i] of route.entries()) expect(cardNow(s, route, i)?.lesson.id).toBe('depart-a-quatre')
+      const titles = route.map((x) => cardOfStep(s, route, x)!).map((x) => x.lesson.pauses[x.card!]!.title)
+      expect(titles).toEqual(['Parler pour la patrouille', 'Rouler ensemble', "Point d'attente", 'Run-up', 'Annoncer le décollage', 'Airborne, pour tous', 'Sortie de zone'])
     }
   })
 })

@@ -2,8 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import { usePlayer } from '../audio/player'
-import { circuitCorners } from '../exercise/reference'
-import { lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import { circuitCorners, neutralCorners } from '../exercise/reference'
+import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import * as history from '../exercise/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
 import { isDeparting, type Scenario } from '../exercise/scenario'
@@ -36,7 +36,8 @@ const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 const circuit = circuitCorners(s)
 const chart = useChart(s, () => viewRoute.value)
-const { shown: circuitShown, hidden: circuitHidden } = useCircuit(showReference, () => circuitGivesRunway(s, view.value))
+const hidesRunway = computed(() => circuitGivesRunway(s, view.value))
+const { shown: circuitShown, note: circuitNote } = useCircuit(showReference, () => hidesRunway.value, { neutral: Boolean(neutralCorners(s)) })
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }
@@ -163,7 +164,16 @@ const waiting = computed(() => {
   return step.waitsFor && busy(s, step.waitsFor, flight, orders, detours) ? ui.waiting : undefined
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
-const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap) })))
+const nth = computed(() => engine.lineOfStep(s, session.value))
+const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap), about: cardsAbout(score) })))
+/** Two wrong messages of a step may have the same card: one link is enough. */
+function cardsAbout({ step, missed }: engine.Score): (number | undefined)[] {
+  const card = (line: number) => {
+    const place = cardOfStep(s, session.value.route, step, line)
+    return place && `${place.lesson.id} ${place.card}`
+  }
+  return missed.length ? missed.filter((x, i) => missed.findIndex((y) => card(y) === card(x)) === i) : [undefined]
+}
 
 // The tower speaks as soon as its lines appear. A sentence that was picked is heard first.
 // After the last line, the exercise goes on by itself.
@@ -240,8 +250,16 @@ function closeCard() {
 const choose = guard((id: string) => void (session.value = engine.chooseAction(s, session.value, id)))
 const skip = guard(() => void (session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now)))))
 const retry = () => (session.value = engine.backToDecision(session.value))
-const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight))
-function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
+const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight, nth.value))
+/** After a message that is right: another choice was better. It stays until the pilot decides again. */
+const remark = ref<{ text: string; stepIndex: number }>()
+const remarkNow = computed(() => {
+  const { stepIndex: now, phase } = session.value
+  const after = now - (remark.value?.stepIndex ?? Infinity)
+  return shown.value === undefined && (after === 0 || (after === 1 && phase === 'decision')) ? remark.value?.text : undefined
+})
+function passed(alreadyHeard: boolean, intent?: string | null, text?: string, better?: string) {
+  remark.value = better ? { text: better, stepIndex: session.value.stepIndex } : undefined
   sayAloudFirst = !alreadyHeard
   session.value = engine.messagePassed(s, session.value, intent, text)
 }
@@ -250,7 +268,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
@@ -273,6 +291,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
+        <p v-if="remarkNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ remarkNow }}</p>
         <template v-if="shown !== undefined">
           <p v-if="view.phase === 'decision'" class="mb-4">{{ s.interpolate(texts.situation) }}</p>
           <template v-if="mistake">
@@ -334,7 +353,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             v-model:mode="mode" :detours="session.detours" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="player" @missed="missed" @passed="passed"
           >
-            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" class="block" @open="readCard" />
+            <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" :nth="nth" class="block" @open="readCard" />
           </RadioPanel>
         </template>
 
@@ -351,7 +370,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
             </thead>
             <tbody>
               <tr v-for="e in errors" :key="e.title" class="border-b border-line">
-                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink :scenario="s" :route="session.route" :step="e.step" class="block" @open="readCard" /></td>
+                <td class="py-1.5 pr-2">{{ e.title }} <LessonLink v-for="message in e.about" :key="message" :scenario="s" :route="session.route" :step="e.step" :nth="message" class="block" @open="readCard" /></td>
                 <td class="py-1.5 pr-2 text-right font-mono">{{ e.actionErrors }}</td>
                 <td class="py-1.5 text-right font-mono">{{ e.radioErrors }}</td>
               </tr>
@@ -364,7 +383,7 @@ function passed(alreadyHeard: boolean, intent?: string | null, text?: string) {
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="isDeparting(s)" />
-        <CircuitBox v-model="circuitShown" :hidden="circuitHidden" />
+        <CircuitBox v-model="circuitShown" :note="circuitNote" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>

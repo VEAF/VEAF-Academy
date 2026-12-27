@@ -20,8 +20,9 @@ function hashOf(text: string): string {
 const trace = ({ trail, log, flight }: Pick<LiveSession, 'trail' | 'flight'> & { log: readonly { text: string; t: number }[] }) =>
   hashOf([...trail.map((p) => [p.x, p.y, p.altitudeFt].map((n) => n.toFixed(1)).join()), ...log.map((x) => `${x.t.toFixed(1)} ${x.text}`), flight.t.toFixed(1)].join('\n'))
 
+/** The others in A-10C like the pilot: then, their type was not drawn. */
 const drawn = (seed: number, wishes: Partial<Wishes>): Scenario =>
-  newFlight('auto-information', numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes })
+  ({ ...newFlight('auto-information', numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes }), theirs: undefined })
 
 /**
  * The flights as they were before the reporting points and the wingmen, which are off here. These words change with the

@@ -6,6 +6,7 @@
   "magneticVariationDeg": { "value": 7, "ref": { "source": "aip-ugsb", "where": "AD 2.2, ligne 5 (7° Est en 2023)", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
   "towerMhz": { "value": 131.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 118,600 (AIP, AD 2.18)." } },
   "apron": { "value": { "runway": "13", "side": "left" }, "ref": { "source": "vmct", "where": "Positions de parking, au nord-est de la piste", "match": "adapted" } },
+  "windsock": { "value": { "runway": "13", "side": "right" }, "ref": { "toValidate": "Place choisie pour l'exercice : à côté du milieu de la piste, en face du parking principal. La vraie place dans DCS n'est pas relevée." } },
   "runway": {
     "value": {
       "widthM": 60,

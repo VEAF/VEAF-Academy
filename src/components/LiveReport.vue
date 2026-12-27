@@ -42,7 +42,7 @@ const words = ({ id, line }: Result) =>
         <!-- Nowhere to go back to, for a part of the flight that the pilot did again otherwise. -->
         <div class="flex flex-wrap gap-x-4">
           <button v-if="canRetry && r.line !== undefined && i === r.faults.length - 1" type="button" class="link" @click="emit('retry', f)">{{ ui.faults.retry }}</button>
-          <LessonLink :scenario="s" :route="session.route" :step="r.id.step" @open="emit('card', $event)" />
+          <LessonLink :scenario="s" :route="session.route" :step="r.id.step" :nth="r.id.nth" @open="emit('card', $event)" />
         </div>
       </FaultNote>
     </li>

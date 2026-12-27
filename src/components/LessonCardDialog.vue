@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef } from 'vue'
 import { soundOf, type Sound } from '../audio/lines'
 import type { LessonPlace } from '../exercise/lesson'
+import type { Transmission } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import { ui } from '../ui'
 import LessonCard from './LessonCard.vue'
@@ -42,7 +43,7 @@ function whole() {
   dialog.value?.close()
   if (wanted) emit('lesson', wanted)
 }
-const listen = () => seen.value?.card.said && emit('play', soundOf(seen.value.scenario, seen.value.card.said))
+const listen = (said: Transmission) => seen.value && emit('play', soundOf(seen.value.scenario, said))
 </script>
 
 <template>

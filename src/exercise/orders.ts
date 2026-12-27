@@ -1,9 +1,15 @@
 import type { OrderData } from '../data/schema'
-import { headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, type FlightState, type FullTurn, type Orders } from '../sim/flight'
+import { flapLimit, headingForTrack, stallSpeed, step as fly, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, at, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, TIGHT_DEG, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnFt } from './arrival'
+import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt } from './arrival'
 import { reached } from './events'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, type Scenario } from './scenario'
+
+/** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
+function configured(before: Orders, { speedKt }: FlightState, p: Performance, phase: ReturnType<typeof phaseOf>): Orders {
+  const tooFast = speedKt > flapLimit(p, phase.flapsDeg) || (phase.gearDown && speedKt > (p.gearMaxKt ?? Infinity))
+  return { ...before, ...phase, whenSlow: tooFast || undefined }
+}
 
 export function startOrders(s: Scenario): Orders {
   const parked: Orders = {
@@ -143,7 +149,7 @@ export const TURN_ROOM = 1.05
 function fullTurn(s: Scenario, state: FlightState, before: Orders, towards: 'circuit' | 'outside'): FullTurn {
   const side = towards === 'circuit' ? s.circuitSign : -s.circuitSign
   // At the speed the aircraft will have: it may still be slowing down.
-  const radius = TURN_ROOM * turnRadius(before.speedKt, s.world.performance.bankDeg)
+  const radius = TURN_ROOM * usualRadius(before.speedKt, s.world.performance)
   const deg = trackOf(state, s.world.wind)
   return { mode: 'fullTurn', centre: fromAxis({ x: state.x, y: state.y, deg }, 0, radius * side), radius, turn: side === 1 ? 'right' : 'left', deg, sinceT: state.t }
 }
@@ -152,7 +158,7 @@ function fullTurn(s: Scenario, state: FlightState, before: Orders, towards: 'cir
 const CIRCLE_POINTS = 36
 /** A tight circle from here. On the side of the circuit, unless it goes further into the control zone. */
 function circleOutside(s: Scenario, state: FlightState): FullTurn {
-  const radius = TURN_ROOM * turnRadius(state.speedKt, TIGHT_DEG)
+  const radius = TURN_ROOM * turnRadius(state.speedKt, circleDeg(state.speedKt))
   const deg = trackOf(state, s.world.wind)
   const [best] = ([1, -1] as const)
     .map((side) => {
@@ -208,7 +214,7 @@ function finalRoute(s: Scenario, state: FlightState, orders: Orders): Way | unde
   if (!ahead || !turn) return undefined
   const { x, y } = ahead.point
   const from = [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }]
-  const radius = turnRadius(phaseOf(s, 'downwind').speedKt, s.world.performance.bankDeg)
+  const radius = usualRadius(phaseOf(s, 'downwind').speedKt, s.world.performance)
   let best: { way: Way; turnedDeg: number } | undefined
   const course = ahead.pastM < 0 ? (Math.atan2(x - state.x, y - state.y) * 180) / Math.PI : state.headingDeg
   // An aircraft that has to turn back at the point does it at once, on one side: it would cross the way of the chart otherwise.
@@ -300,7 +306,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
         vertical: { mode: 'altitude', ft: s.patternAltitudeFt, fpm: p.climbFpm },
       }
     case 'tighten':
-      return { ...before, bankDeg: TIGHT_DEG, toInitial: 'back' }
+      return { ...before, bankDeg: tightDeg(s), toInitial: 'back' }
     case 'leg':
       return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : legOrder(s, order.leg) }
     case 'followEntry': {
@@ -311,7 +317,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       if (before.toInitial === 'entry') return before
       const lateral = entryRoute(s, state, before)
       if (!lateral) return before
-      return giveOrders(s, state, { ...before, bankDeg: TIGHT_DEG, toInitial: 'entry', lateral }, [{ do: 'speed', phase: 'arrival' }])
+      return giveOrders(s, state, { ...before, bankDeg: tightDeg(s), toInitial: 'entry', lateral }, [{ do: 'speed', phase: 'arrival' }])
     }
     case 'goTo': {
       // Already on the way of the chart, or about to be.
@@ -319,7 +325,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       if (route.toInitial === 'entry') return route.lateral.mode === 'path' ? { ...route, lateral: { ...route.lateral, descentFpm: order.descentFpm } } : route
       if (order.timed && order.place === 'initial' && s.points) {
         const away = wayAway(s, state)
-        return { ...before, bankDeg: TIGHT_DEG, toInitial: 'away', lateral: { mode: 'path', points: away, arriveT: initialTime(s, state, away, TIGHT_DEG) } }
+        return { ...before, bankDeg: tightDeg(s), toInitial: 'away', lateral: { mode: 'path', points: away, arriveT: initialTime(s, state, away, tightDeg(s)) } }
       }
       // Already on the way of the chart.
       const onFinal = order.place === 'final' && before.lateral.mode === 'path' && before.lateral.toFinal ? before.lateral : undefined
@@ -332,12 +338,15 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       }
       return { ...before, lateral: { mode: 'path', points, ...(order.timed && { arriveT: order.descentFpm ? initialTimeByZone(s, state, points, order.descentFpm) : initialTime(s, state, points), descentFpm: order.descentFpm }) } }
     }
-    case 'orbit':
-      return { ...before, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, before) }
+    case 'orbit': {
+      const bankDeg = wideTurnBank(s, before.speedKt)
+      const banked = bankDeg === undefined ? before : { ...before, bankDeg }
+      return { ...banked, lateral: (order.place === 'entry' ? wideTurn : waitingTurn)(s, state, banked) }
+    }
     case 'fullTurn':
       return { ...before, bankDeg: undefined, lateral: fullTurn(s, state, before, order.towards) }
     case 'waitOutside':
-      return { ...before, bankDeg: TIGHT_DEG, lateral: circleOutside(s, state) }
+      return { ...before, bankDeg: circleDeg(state.speedKt), lateral: circleOutside(s, state) }
     case 'straightOn':
       return { ...before, lateral: { mode: 'track', deg: trackOf(state, s.world.wind) } }
     case 'break': {
@@ -352,11 +361,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return { ...before, lateral: { mode: 'track', deg, turn: sign === 1 ? 'right' : 'left' } }
     }
     case 'configure':
-      return { ...before, ...phaseOf(s, order.phase) }
+      return configured(before, state, p, phaseOf(s, order.phase))
     case 'flaps':
-      return { ...before, flapsDeg: phaseOf(s, order.phase).flapsDeg }
+      return { ...before, whenSlow: undefined, flapsDeg: phaseOf(s, order.phase).flapsDeg }
     case 'gear':
-      return { ...before, gearDown: phaseOf(s, order.phase).gearDown }
+      return { ...before, whenSlow: undefined, gearDown: phaseOf(s, order.phase).gearDown }
     case 'speedBrakes':
       return { ...before, speedBrake: phaseOf(s, order.phase).speedBrake }
     case 'speed':

@@ -1,7 +1,7 @@
 {
   "base": "tour-de-piste",
   "title": "Kobuleti, un contrôleur en service",
-  "summary": "Kobuleti, en A-10C, seul. Un contrôleur est en service : il vous répond, et il vous autorise à entrer.",
+  "summary": "Kobuleti, en {aircraft}, seul. Un contrôleur est en service : il vous répond, et il vous autorise à entrer.",
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, seul autour de {airfield}. Ce terrain n'est pas toujours contrôlé : un contrôleur peut être en service. Faites votre première annonce en auto-information. Dès qu'on vous répond, passez aux échanges contrôlés.",
     "Quand un contrôleur est en service, la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
@@ -125,7 +125,7 @@
           "direction": {
             "offered": 2,
             "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.",
-            "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À 250 kt, on parcourt un peu plus de 4 NM par minute."
+            "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute."
           },
           "wrong": [
             {

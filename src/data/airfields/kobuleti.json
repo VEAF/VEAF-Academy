@@ -8,6 +8,7 @@
   "magneticVariationDeg": { "value": 6, "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : VAR 6° E (2010)", "match": "exact", "note": "La carte annonce la piste au 064°. L'axe relevé sur ses seuils est au 076° vrai, soit 070° avec cette déclinaison : l'écart de 6° vient sans doute du nord de la grille DCS. La déclinaison de DCS dépend aussi de la date de la mission." } },
   "towerMhz": { "value": 133.0, "ref": { "toValidate": "133,0 MHz en VHF est la fréquence de la tour, sur la carte DCS (VAD 01). La fréquence à utiliser en auto-information reste à confirmer." } },
   "apron": { "value": { "runway": "07", "side": "right" }, "ref": { "source": "dcs-kobuleti", "where": "GND 01 : Apron South, postes 1 à 21", "match": "adapted", "note": "Parking principal au sud. D'autres postes sont au nord de la piste." } },
+  "windsock": { "value": { "runway": "07", "side": "left" }, "ref": { "toValidate": "Place choisie pour l'exercice : à côté du milieu de la piste, en face du parking principal. La vraie place dans DCS n'est pas relevée." } },
   "runway": {
     "value": {
       "widthM": 60,

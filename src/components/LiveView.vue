@@ -571,7 +571,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice)))" :brief="composing || (draft !== undefined && !wide)" />
+      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice || sight)))" :brief="composing || (draft !== undefined && !wide)" />
 
       <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->
       <div class="shrink-0 px-4 pt-4 sm:px-5" :class="composing ? 'lg:px-3 lg:pt-2' : flying && 'lg:pt-3 lg:pb-3'">

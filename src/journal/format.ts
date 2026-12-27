@@ -2,6 +2,7 @@
  * The journal of a flight: what was drawn, and what the pilot did. The engine always does the same with the same orders,
  * so this is enough to fly it again: see `replay.ts`. No position is kept, and nothing about the pilot or their browser.
  */
+import { withoutBase } from '../exercise/lesson'
 import type { Reply } from '../exercise/slips'
 import type { FastSpeed, Message } from '../exercise/live'
 import { loadScenario, type Flight, type Scenario } from '../exercise/scenario'
@@ -115,7 +116,11 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
     },
   }
 }
-export const scenarioOf = ({ exercise, conditions, flight }: Pick<Journal, 'exercise' | 'conditions' | 'flight'>): Scenario => loadScenario(exercise, conditions, flight)
+/** A lesson leaves out some messages of its exercise: the same ones again. */
+export function scenarioOf({ mode, exercise, conditions, flight }: Pick<Journal, 'mode' | 'exercise' | 'conditions' | 'flight'>): Scenario {
+  const s = loadScenario(exercise, conditions, flight)
+  return mode === 'lesson' ? withoutBase(s) : s
+}
 
 type Flown = { phase: string; stepIndex: number; flight: { t: number; x: number; y: number; altitudeFt: number }; log: readonly unknown[] } & ({ faults: readonly unknown[] } | { scores: readonly { actionErrors: number; radioErrors: number }[] })
 const rounded = (x: number) => Math.round(x * 10) / 10

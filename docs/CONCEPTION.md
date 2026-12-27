@@ -148,7 +148,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
     - Sur ordinateur, « Parler à la radio » est en haut du panneau, à la place exacte que prend ensuite « Envoyer » (demande de la VEAF du 2026-12-27). « Répondre à un autre avion » est à côté. La barre du bas ne garde que les vitesses.
     - Une ligne au-dessus de la phrase dit la fréquence, et « Fréquence occupée : attendez. ». Sa place est réservée : les boutons ne bougent pas quand quelqu'un commence à parler.
     - Un double-clic n'envoie rien : pendant 0,4 s après un changement dans le panneau, le second clic ne compte pas. Les touches ne sont pas concernées.
-    - Au sol, l'explication d'une erreur replie la météo, pour avoir sa place.
+    - Au sol, l'explication d'une erreur et la distance de l'avion à chercher replient la météo, pour avoir leur place.
     - Sur téléphone, le seul « Envoyer » reste le gros bouton collé en bas, sous le pouce.
   - Tant que la radio est ouverte, la météo tient sur une ligne, et les cases à cocher sont cachées. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px, et une longue liste est plus serrée. Le journal montre au moins ses deux derniers messages courts. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
   - En examen, le journal est caché : un bouton « Écouter », au-dessus des réponses, rejoue le dernier message. En pas à pas, le message auquel il faut répondre est répété à cet endroit.

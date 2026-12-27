@@ -50,7 +50,7 @@ describe('what was drawn', () => {
   it('gives the same lesson again', () => {
     for (const x of everyLesson) {
       const s = lessonScenario(x, { slips: true })
-      expect(seen(scenarioOf(JSON.parse(JSON.stringify(drawnFor(s))) as Journal)), x.id).toEqual(seen(s))
+      expect(seen(scenarioOf(JSON.parse(JSON.stringify({ mode: 'lesson', ...drawnFor(s) })) as Journal)), x.id).toEqual(seen(s))
     }
   })
 })
@@ -212,7 +212,8 @@ describe('a flight of each kind', () => {
     expect(session.faults).toEqual([])
     const at = said.findIndex((x) => x.includes('pas visuel'))
     expect(at).toBeGreaterThan(0)
-    expect(said[at + 1]).toContain('en vue')
+    // The tower may speak of it on its base, then on its final: the pilot answers each time.
+    expect(said.slice(at).find((x) => !x.includes('pas visuel'))).toContain('en vue')
   })
   it('tells an oversight without a word about an error shown, and only at the end', () => {
     const { session, journal, said } = outBehind('en vue')

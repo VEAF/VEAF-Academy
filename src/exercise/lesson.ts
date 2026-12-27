@@ -45,7 +45,7 @@ export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own
  * A lesson has the same messages whatever the time its sentences take. Whether the tower has the time to speak of an aircraft on its base
  * depends on that time: a lesson only has the final, that is always there.
  */
-function withoutBase(s: Scenario): Scenario {
+export function withoutBase(s: Scenario): Scenario {
   const ofBase = (radio: readonly RadioLine[], i: number) => [radio[i], radio[i - 1]].some((x) => x?.who === 'tower' && x.inBase)
   const steps = Object.entries(s.texts.steps).map(([id, x]) => [id, x.radio?.some((_, i) => ofBase(x.radio!, i)) ? { ...x, radio: x.radio.filter((_, i) => !ofBase(x.radio!, i)) } : x])
   return { ...s, texts: { ...s.texts, steps: Object.fromEntries(steps) as Scenario['texts']['steps'] } }

@@ -33,25 +33,28 @@ describe('the approach by the ILS', () => {
     expect(loadScenario(exercise, conditions, flight).ils).toEqual(s.ils)
   })
 
-  it.each(cases)('is flown to the parking in the %s, from the %s of the line', (plane, side) => {
+  // A pilot who answers at once, then slower ones.
+  it.each(cases.flatMap(([plane, side]) => [0, 5, 10].map((lateS) => [plane, side, lateS] as const)))('is flown to the parking in the %s, from the %s of the line, %i seconds late', (plane, side, lateS) => {
     const s = ils(plane, side)
     const seen: string[] = []
     let onLine: number | undefined
     let gear: number | undefined
     let last: FlightState | undefined
-    const end = flyCase(s, {}, ({ flight: f, route }) => {
+    const end = flyCase(s, {}, ({ flight: f, route, log }) => {
       const id = s.exercise.steps[route.at(-1)!]!.id
       if (seen.at(-1) !== id) seen.push(id)
       if (f.onGround) return
       const { along, right } = place(s, f)
       expect(warnings(f, s.world.performance)).toEqual([])
       if (onLine === undefined && Math.abs(right) < 100 && Math.abs(turnTo(f.headingDeg, s.world.runway.deg)) < 5) onLine = along
+      // Nobody turns before the controller gives the heading.
+      if (!log.some((x) => x.text.includes(`cap ${s.interpolate('{vector}')}`))) expect(Math.abs(turnTo(f.headingDeg, s.world.runway.deg))).toBeLessThan(3)
       if (f.gearDown) gear ??= along
       // It does not go through the line, and never climbs.
       if (onLine === undefined) expect(right * (side === 'left' ? -1 : 1)).toBeGreaterThan(-150)
       if (last) expect(f.altitudeFt).toBeLessThan(last.altitudeFt + 5)
       last = f
-    })
+    }, { all: lateS })
     expect(end.phase).toBe('finished')
     expect(end.faults).toEqual([])
     expect(seen).toEqual(reachable(s))

@@ -441,7 +441,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if ((step.radioAt === 'flightClear' || step.radioAt === 'flightAirborne') && open?.stepIndex === session.stepIndex && !session.late) return session
   const after = stepAfter(s, present, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
-  if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
+  // Not while a message of this step, or of one before it, is still to come: the tower may give the way.
+  if (next?.onTheWay && !session.onAir && !(open && open.stepIndex <= session.stepIndex)) {
     session = { ...session, orders: giveOrders(s, flight, session.orders, next.onTheWay, session.intent) }
   }
   if (after === undefined || !next || !(happened(s, session, next.decideAt) || leavesCircle(s, session, next, lines))) return session

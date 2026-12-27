@@ -28,9 +28,10 @@ class FakeDiscord:
 
     def __call__(self, request):
         self.asked.append(request)
-        if isinstance(self.answer, Exception):
-            raise self.answer
-        return self.answer
+        answer = self.answer(request) if callable(self.answer) else self.answer
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
     @property
     def last(self):
@@ -45,6 +46,7 @@ class FakeDiscord:
 def fake(environment, monkeypatch):
     environment.setenv("ACADEMY_FEEDBACK_WEBHOOK", WEBHOOK)
     server = FakeDiscord()
+    monkeypatch.setattr(feedback, "channel", feedback.Channel())
     monkeypatch.setattr(feedback, "client", lambda: httpx.Client(transport=httpx.MockTransport(server)))
     return server
 
@@ -364,3 +366,126 @@ def test_only_a_remark_may_be_that_long(fake, browser):
     assert someone.post("/api/login", json={"name": long, "password": long}).status_code == 413
     assert someone.post("/api/feedback", json=REMARK | {"flight": long}).status_code == 422
     assert someone.post("/api/feedback", json=REMARK | {"flight": long * 20}).status_code == 413
+
+
+def refused(code, status=400, **more):
+    return httpx.Response(status, json={"message": f"No, {SECRET}", "code": code, **more})
+
+
+def said_in(request):
+    """The message, with a file or without."""
+    if request.headers["content-type"].startswith("multipart"):
+        return attached(request)[0]
+    return json.loads(request.content)
+
+
+def as_a_forum(request):
+    return httpx.Response(200, json={}) if "thread_name" in said_in(request) else refused(220001)
+
+
+def as_a_channel(request):
+    return refused(220003) if "thread_name" in said_in(request) else httpx.Response(200, json={})
+
+
+def test_a_usual_channel_never_gets_a_thread(fake, browser):
+    fake.answer = as_a_channel
+    assert browser().post("/api/feedback", json=REMARK).status_code == 204
+    assert ["thread_name" in said_in(x) for x in fake.asked] == [False]
+
+
+@pytest.mark.parametrize("more", [{}, {"flight": FLIGHT}])
+def test_a_forum_gets_a_thread_for_each_remark(fake, browser, caplog, more):
+    fake.answer = as_a_forum
+    someone = browser()
+    assert someone.post("/api/feedback", json=REMARK | more).status_code == 204
+    first, second = fake.asked
+    assert said_in(second) == said_in(first) | {"thread_name": "Idée : Un vent plus fort ?"}
+    if more:
+        assert attached(second)[1:] == attached(first)[1:]
+    assert "Feedback" not in caplog.text
+    # It is known from then on. And a remark counts once, whatever it took.
+    answers = [someone.post("/api/feedback", json=REMARK | more).status_code for _ in range(5)]
+    assert answers == [204] * 4 + [429]
+    assert len(fake.asked) == 6
+
+
+def test_a_forum_that_becomes_a_usual_channel(fake, browser):
+    feedback.channel.is_forum = True
+    fake.answer = as_a_channel
+    someone = browser()
+    for _ in range(2):
+        assert someone.post("/api/feedback", json=REMARK).status_code == 204
+    assert ["thread_name" in said_in(x) for x in fake.asked] == [True, False, False]
+
+
+def test_it_is_tried_twice_at_most(fake, browser, caplog):
+    fake.answer = refused(220001)
+    assert browser().post("/api/feedback", json=REMARK).status_code == 502
+    assert len(fake.asked) == 2
+    assert "Feedback not sent: answer 400, code 220001" in caplog.text
+
+
+def test_it_is_not_tried_again_once_the_app_has_stopped_waiting(fake, browser, monkeypatch):
+    now = iter([0, feedback.IN_ALL_S])
+    monkeypatch.setattr(feedback, "time", type("Clock", (), {"monotonic": staticmethod(lambda: next(now))}))
+    fake.answer = as_a_forum
+    assert browser().post("/api/feedback", json=REMARK).status_code == 502
+    assert len(fake.asked) == 1
+
+
+def test_a_forum_that_requires_a_tag_is_explained(fake, browser, caplog):
+    fake.answer = lambda x: refused(40067) if "thread_name" in said_in(x) else refused(220001)
+    assert browser().post("/api/feedback", json=REMARK).status_code == 502
+    assert "answer 400, code 40067 (the forum requires a tag" in caplog.text
+    assert SECRET not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        (httpx.Response(400, text=f"<html>{SECRET}</html>"), "answer 400"),
+        (httpx.Response(400, content=b"\xff\xfe"), "answer 400"),
+        (httpx.Response(400, json=[SECRET]), "answer 400"),
+        (refused(SECRET), "answer 400"),
+        (refused(True), "answer 400"),
+        (refused(-1), "answer 400"),
+        (refused(10**30), "answer 400"),
+        (
+            refused(10015, 404),
+            "answer 404, code 10015 (this webhook does not exist any more: create another one)",
+        ),
+        (refused(50027, 401), "answer 401, code 50027 (the address of the webhook is wrong: copy it again)"),
+        (refused(50035), "answer 400, code 50035"),
+        (refused(50035, errors=[SECRET]), "answer 400, code 50035"),
+        (
+            refused(
+                50035, errors={SECRET: {}, "embeds": {"0": {"title": {"_errors": [{"message": SECRET}]}}}}
+            ),
+            "answer 400, code 50035, fields: embeds, title",
+        ),
+    ],
+)
+def test_the_log_says_why_with_nothing_of_the_answer(fake, browser, caplog, answer, said):
+    fake.answer = answer
+    assert browser().post("/api/feedback", json=REMARK).status_code == 502
+    assert [x.getMessage() for x in caplog.records if "Feedback" in x.getMessage()] == [
+        f"Feedback not sent: {said}"
+    ]
+    assert SECRET not in caplog.text
+    assert REMARK["text"] not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("La tour\n\nse tait.", "Problème : La tour se tait."),
+        ("# **Gras** et <@1> `code`", "Problème : Gras et @1 code"),
+        ("***", "Problème"),
+        ("x" * 89, "Problème : " + "x" * 89),
+        ("x" * 90, "Problème : " + "x" * 88 + "…"),
+        ("👩" * 60, "Problème : " + "👩" * 44 + "…"),
+    ],
+)
+def test_the_name_of_a_thread(text, name):
+    assert feedback.thread_name("problem", text) == name
+    assert len(name.encode("utf-16-le")) // 2 <= feedback.LONGEST_THREAD

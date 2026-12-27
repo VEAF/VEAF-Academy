@@ -6,7 +6,7 @@ import type { Journal } from '../journal/format'
 import { onScreen } from '../journal/record'
 import { kept, saveNow } from '../journal/store'
 import { isGoingOn, linesOf as toldLines, tell } from '../journal/tell'
-import { asText, bodyOf, linesOf, LONGEST_NAME, LONGEST_TEXT, type Context, type Kind } from '../feedback'
+import { asText, bodyOf, fileOf, linesOf, LONGEST_NAME, LONGEST_TEXT, type Context, type Kind } from '../feedback'
 import { ui } from '../ui'
 
 /** An idea or a problem, for those who make the app. What is written stays until it is sent, even with the window closed. */
@@ -97,6 +97,16 @@ async function copy() {
     byHand.value?.select()
   }
 }
+/** The same file as the one that the service sends. */
+function download() {
+  if (!flight.value) return
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(flight.value)], { type: 'application/json' }))
+  link.download = fileOf(flight.value)
+  link.click()
+  // The browser may read it a little later.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+}
 </script>
 
 <template>
@@ -155,6 +165,11 @@ async function copy() {
         <span class="mb-1 block">{{ texts.copyByHand }}</span>
         <textarea ref="byHand" class="field block py-2 text-sm" rows="4" readonly :value="asText(remark())"></textarea>
       </label>
+      <div v-if="offersCopy && joined && flight" class="grid gap-2 text-sm">
+        <p>{{ texts.flight.byFile }}</p>
+        <p v-if="goesOn" class="font-bold">{{ texts.flight.fileTells }}</p>
+        <button type="button" class="btn-second" @click="download">{{ texts.flight.download }}</button>
+      </div>
       <div class="flex flex-wrap gap-3">
         <button v-if="canSend" type="submit" class="btn-main flex-1" :disabled="state === 'sending'">{{ state === 'sending' ? texts.sending : texts.send }}</button>
         <button v-if="offersCopy" :type="canSend ? 'button' : 'submit'" class="flex-1" :class="canSend ? 'btn-second' : 'btn-main'" @click="canSend && copy()">{{ texts.copy }}</button>

@@ -10,8 +10,10 @@ from pydantic import ValidationError
 
 from accounts import feedback
 from accounts.config import Config
+from accounts.flight import MOST_ENTRIES
 from accounts.main import app
 from accounts.security import feedback_in_all
+from accounts.web import LARGEST_FEEDBACK
 from tests.conftest import SITE
 
 SECRET = "a-token_Of-the-tests"
@@ -302,6 +304,23 @@ def test_a_long_flight_goes_too(fake, browser):
         == 204
     )
     assert len(attached(fake.asked[0])[2]["entries"]) == 4000
+
+
+def test_the_longest_flight_fits_in_a_file_of_discord(fake, browser):
+    """20 MiB for one file: https://docs.discord.com/developers/reference#uploading-files"""
+    # Short values: the spaces that are added make the file grow the most.
+    entries = [{"do": "fly", "a": [1] * 20} for _ in range(MOST_ENTRIES)]
+    body = REMARK | {"flight": FLIGHT | {"entries": entries}}
+    content = json.dumps(body, separators=(",", ":")).encode()
+    room = LARGEST_FEEDBACK - len(content)
+    assert room > 0
+    entries[0]["b"] = ["x" * 900] * (room // 903 - 1)
+    content = json.dumps(body, separators=(",", ":")).encode()
+    assert LARGEST_FEEDBACK - 2000 < len(content) <= LARGEST_FEEDBACK
+    answer = browser().post("/api/feedback", content=content, headers={"Content-Type": "application/json"})
+    assert answer.status_code == 204
+    # The file and the message, together.
+    assert len(fake.asked[0].content) < 20 * 1024 * 1024 / 10
 
 
 @pytest.mark.parametrize(

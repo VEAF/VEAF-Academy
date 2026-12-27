@@ -238,7 +238,7 @@ L'app n'a pas besoin de bot.
 Le bouton « Suggérer / signaler » envoie les remarques dans un salon Discord.
 Tout le monde peut s'en servir, avec ou sans compte.
 Il faut que [le service des comptes](#installer-les-comptes) tourne, même avec 0 place publique.
-Sans lui, ou sans l'adresse ci-dessous, l'app propose de copier la remarque.
+Sans lui, ou sans l'adresse ci-dessous, l'app propose de copier la remarque, et de télécharger le vol pour le joindre.
 
 **L'adresse du webhook est un secret** : toute personne qui l'a peut écrire dans le salon.
 
@@ -268,6 +268,22 @@ Le service limite le nombre de remarques par adresse IP et au total, et n'en gar
 Si une remarque ne part pas, son journal dit pourquoi, sans montrer l'adresse du webhook.
 
 Si l'adresse est connue de quelqu'un d'autre, supprimez le webhook dans Discord, puis créez-en un nouveau.
+
+#### Essayer l'envoi sur votre PC
+
+Créez de préférence un webhook à part, dans un salon d'essai.
+Dans le dépôt, lancez cette commande :
+
+```powershell
+uv run --project server python tools/try_accounts.py --feedback
+```
+
+1. Collez l'adresse du webhook quand l'outil la demande, puis appuyez sur Entrée. Rien ne s'affiche : c'est normal.
+2. Attendez la fin de la construction de l'app, puis ouvrez <http://localhost:5226>.
+3. Envoyez une remarque : elle arrive vraiment dans le salon.
+
+L'outil garde l'adresse en mémoire seulement. Il la redemande à chaque lancement.
+Sans `--feedback`, il n'envoie rien à Discord.
 
 ### Sauvegarder les comptes
 

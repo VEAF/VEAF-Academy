@@ -246,7 +246,7 @@
     },
     {
       "id": "gather",
-      "decideAt": "now",
+      "decideAt": "flightAirborne",
       "options": [
         {
           "id": "join",

@@ -22,6 +22,8 @@ describe('the account', () => {
   /** What the service answers to each path. */
   let service: Record<string, () => Response>
   const puts = () => calls.filter((x) => x.method === 'PUT').map((x) => x.body)
+  /** Without the exchanges about the progress: see `progress-sync.test.ts`. */
+  const settingsCalls = () => calls.filter((x) => x.path !== '/api/account/progress')
 
   beforeEach(() => {
     vi.resetModules()
@@ -172,7 +174,7 @@ describe('the account', () => {
     await nextTick()
     service['/api/session'] = session(null)
     await logOut()
-    expect(calls.map((x) => x.path)).toEqual(['/api/session', '/api/account/settings', '/api/logout', '/api/session'])
+    expect(settingsCalls().map((x) => x.path)).toEqual(['/api/session', '/api/account/settings', '/api/logout', '/api/session'])
     expect(account.value).toBeUndefined()
     expect(settings).toMatchObject({ callsign: { name: 'Ninja' }, beep: false })
   })
@@ -184,12 +186,12 @@ describe('the account', () => {
     service['/api/account/settings'] = service['/api/account'] = () => json({ code: 'other-account' }, 409)
     settings.beep = false
     await vi.advanceTimersByTimeAsync(5000)
-    expect(calls.slice(1).map((x) => [x.path, x.shown])).toEqual([['/api/account/settings', '7'], ['/api/session', '7']])
+    expect(settingsCalls().slice(1).map((x) => [x.path, x.shown])).toEqual([['/api/account/settings', '7'], ['/api/session', '7']])
     expect(account.value?.name).toBe('Autre')
     expect(settings).toMatchObject({ callsign: { name: 'Bengal' }, beep: true })
     service['/api/session'] = session(pilot(ninja))
     await expect(deleteAccount()).rejects.toMatchObject({ code: 'other-account' })
-    expect(calls.at(-2)).toMatchObject({ method: 'DELETE', path: '/api/account', shown: '8' })
+    expect(settingsCalls().at(-2)).toMatchObject({ method: 'DELETE', path: '/api/account', shown: '8' })
     expect(account.value?.name).toBe('Moi')
   })
   it('is recognised by the shape of the answer', () => {

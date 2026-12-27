@@ -7,6 +7,7 @@ import * as history from '../journal/history'
 import * as engine from '../journal/live'
 import { useJournal } from '../journal/useJournal'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import { liveOutcome, type Outcome } from '../progress/results'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { judgeWait, waitOffer } from '../exercise/waiting'
@@ -44,7 +45,7 @@ import WeatherMessage from './WeatherMessage.vue'
 
 /** `asking`: the app asks the pilot something, over this flight. `tutorial`: it shows how to use the app, so this flight is not one of the pilot's. */
 const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose'; asking?: boolean; tutorial?: boolean }>()
-const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
+const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace]; result: [outcome: Outcome] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 /** At the moment shown, and in the flight itself: on some airfields, the runway changes on the way. */
@@ -64,6 +65,8 @@ const { keys } = useSettings()
 const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
 watch(() => session.value.phase === 'flying' && !broken.value, (now) => emit('flying', now), { immediate: true })
+// The tutorial is not a flight of the pilot. A flight taken again after its report counts again.
+watch(() => session.value.phase !== 'flying', (over) => over && !props.tutorial && emit('result', liveOutcome(s, session.value)))
 const talkButton = ref<HTMLButtonElement>()
 /** On a computer, at the same place as the one that opens the choice: right below the sentence that is ready. On a phone, the one of the bar does both, under the thumb. */
 const openButton = ref<HTMLButtonElement>()

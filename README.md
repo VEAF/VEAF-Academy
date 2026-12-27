@@ -30,7 +30,8 @@ Il s'entraîne sur trois terrains de la carte Caucase :
 - **Kutaisi, avec la tour** : tour de piste, départ et arrivée. La tour donne la météo et les autorisations.
 - **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Après un départ, on peut revenir se poser. Le tour de piste viendra ensuite.
 
-Les réglages restent dans le navigateur.
+Sous chaque leçon, le menu dit où vous en êtes.
+Les réglages et cette progression restent dans le navigateur.
 Un compte facultatif les garde d'un appareil à l'autre.
 
 ## Lancer l'app en local

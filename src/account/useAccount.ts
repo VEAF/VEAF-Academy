@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch, type Ref } from 'vue'
+import { dropProgressOf, setProgressOwner, syncProgress, whenRefused } from '../progress/store'
 import { writeSettings } from '../settings/settings'
 import { replaceSettings, useSettings } from '../settings/useSettings'
 import { deleteAccount, logOut, readSession, Refusal, saveSettings, setShown, type Account, type Offer } from './client'
@@ -80,6 +81,17 @@ async function followOtherTab(error: unknown) {
   if (error instanceof Refusal && error.code === 'other-account') await connect()
 }
 
+/** Says to the other tabs who is logged in: they share the cookie. Written only when it changes, so they do not answer back for ever. */
+const SESSION_KEY = 'veaf-academy.session'
+function tellOtherTabs() {
+  try {
+    const now = account.value ? String(account.value.id) : ''
+    if (localStorage.getItem(SESSION_KEY) !== now) localStorage.setItem(SESSION_KEY, now)
+  } catch {
+    // Storage blocked by the browser: the service still refuses what is for another account.
+  }
+}
+
 /** Asks the service what it offers and who is logged in. Without a service, nothing happens. */
 async function connect() {
   try {
@@ -87,6 +99,7 @@ async function connect() {
     offer.value = rest
     if (pilot) welcome(pilot)
     else forget()
+    tellOtherTabs()
   } catch {
     offer.value = undefined
     forget()
@@ -117,17 +130,41 @@ export function startAccount(flying: Ref<boolean>): Promise<void> {
       clearTimeout(timer)
       timer = setTimeout(push, 800)
     })
-    if (typeof window !== 'undefined') window.addEventListener('pagehide', () => timer && void push())
+    whenRefused(() => void connect())
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', () => timer && void push())
+      // Another tab has logged in or out: this one must not go on under the former name.
+      window.addEventListener('storage', (event) => event.key === SESSION_KEY && void connect())
+    }
+    // Once the service has answered: until then, nobody knows whose progress it is.
+    watch(() => !pending.value && (account.value ? `${account.value.id} ${account.value.name}` : ''), (now) => {
+      if (now !== false) void setProgressOwner(account.value)
+    })
   }
   return connect()
 }
 
 export const useAccount = () => ({
-  offer, account, pending, unsaved, welcome, connect,
-  logOut: () => leave(async () => {
-    // A change of the last second.
-    if (timer) await push()
-    await logOut()
-  }),
-  deleteAccount: () => leave(deleteAccount),
+  offer, account, pending, unsaved, connect,
+  /** After a login on this page. */
+  welcome: (pilot: Account) => {
+    welcome(pilot)
+    tellOtherTabs()
+  },
+  logOut: async () => {
+    const pilot = account.value
+    await leave(async () => {
+      // A change of the last second.
+      if (timer) await push()
+      await syncProgress()
+      await logOut()
+    })
+    // The next one at this computer must not find it. What the account did not get stays, under its name.
+    if (pilot) dropProgressOf(pilot)
+  },
+  deleteAccount: async () => {
+    const pilot = account.value
+    await leave(deleteAccount)
+    if (pilot) dropProgressOf(pilot, true)
+  },
 })

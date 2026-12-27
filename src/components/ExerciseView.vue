@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import { stepsOutcome, type Outcome } from '../progress/results'
 import * as history from '../journal/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAt, stepBack, textsAt } from '../exercise/route'
 import { isAnswer, talksToFlight } from '../exercise/live'
@@ -35,7 +36,7 @@ import WeatherMessage from './WeatherMessage.vue'
 
 /** `asking`: the app asks the pilot something, over this flight. */
 const props = defineProps<{ scenario: Scenario; asking?: boolean }>()
-const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace] }>()
+const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace]; result: [outcome: Outcome] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 /** At the moment shown: on some airfields, the runway changes on the way. */
@@ -170,6 +171,7 @@ const waiting = computed(() => {
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
 const nth = computed(() => engine.lineOfStep(s, session.value))
+watch(() => session.value.phase === 'finished', (over) => over && emit('result', stepsOutcome(s, session.value, skipped.value !== '')))
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap), about: cardsAbout(score) })))
 /** Two wrong messages of a step may have the same card: one link is enough. */
 function cardsAbout({ step, missed }: engine.Score): (number | undefined)[] {

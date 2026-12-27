@@ -81,7 +81,7 @@
       "message": 2,
       "mark": "aircraft",
       "gist": "Vous dites combien vous êtes, et que vous voulez un break.",
-      "doing": "Vous donnez le nombre d'avions, votre direction et votre altitude. Vous finissez par « pour un break par {gate} ».",
+      "doing": "Vous donnez le nombre d'avions, votre direction et votre altitude. Vous finissez par « pour un break par {gateThe} ».",
       "why": "La tour prépare ainsi l'arrivée. À quatre, il faut un break : deux avions au plus se posent ensemble.",
       "note": "La distance en minutes est facultative.",
       "ref": {
@@ -95,7 +95,7 @@
       "message": 3,
       "mark": "point",
       "gist": "Vous répétez la piste, le QNH et le point de rappel.",
-      "doing": "Vous répétez ces trois informations, avec « on » pour la patrouille. Vous continuez vers {gate}.",
+      "doing": "Vous répétez ces trois informations, avec « on » pour la patrouille. Vous continuez vers {gateThe}.",
       "why": "Vous n'avez pas encore le droit d'entrer. La tour vous a seulement demandé de la rappeler au point.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34 et 149."
@@ -109,6 +109,7 @@
       "gist": "Vous rappelez la tour environ une minute avant le point.",
       "doing": "Vous descendez à {transit} ft MSL avant la zone, vous gardez {arrival.speed} kt, et vous dites le nom du point. La tour vous donne la piste et le côté du break, et vous les répétez.",
       "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, la patrouille attend devant.",
+      "note": "Quand le nom du point est aussi une direction, dites « point » devant : « au point Sud ». Sinon, on ne sait pas si vous parlez du point ou d'une direction. Sans ce mot, c'est moins clair, mais pas faux.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF. Le moment de l'appel est un choix de l'exercice."
       }

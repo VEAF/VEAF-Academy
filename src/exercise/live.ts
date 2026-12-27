@@ -10,7 +10,7 @@ import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, withoutLander, type Announced, type Route } from './route'
-import { sentence, startState, wordsOf, type Scenario } from './scenario'
+import { inFull, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
 import { landerCall, landerOnFinal, landerStarts, landerTurns } from './lander'
@@ -798,7 +798,8 @@ export function shownText(s: Scenario, line: PilotLine, text: string): string {
 }
 
 /** The sentence of the list with these words, or with the same ones but for the spare ones. */
-function sentenceOf(s: Scenario, line: PilotLine, { text }: Message): Message | undefined {
+function sentenceOf(s: Scenario, line: PilotLine, said: Message): Message | undefined {
+  const text = inFull(s, said.text)
   const all = sentences(s, line)
   const bare = all.find((x) => withoutSpare(s, line, x.text) === text)
   return all.find((x) => x.text === text) ?? (bare && { ...bare, text })
@@ -1005,7 +1006,8 @@ function misplaced(s: Scenario, { elements }: PilotLine, parts: string[], places
 }
 
 /** The message made of these labels, in this order. */
-export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
+export function compose(s: Scenario, line: PilotLine, words: string[]): Message {
+  const parts = words.map((x) => inFull(s, x))
   const waits = composeWait(s, line, parts)
   if (waits) return waits
   const station = s.interpolate('{station}')

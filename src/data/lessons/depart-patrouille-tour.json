@@ -73,7 +73,7 @@
       "message": 2,
       "mark": "parking",
       "gist": "Vous dites combien vous êtes, et par où vous sortez.",
-      "doing": "Vous donnez le nombre d'avions et leur type, puis « pour une sortie par {gate} ». Vous finissez par « demande roulage ».",
+      "doing": "Vous donnez le nombre d'avions et leur type, puis « pour une sortie par {gateThe} ». Vous finissez par « demande roulage ».",
       "why": "La tour garde la place qu'il faut à quatre avions, sur le taxiway et sur la piste.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrases validées par la VEAF."

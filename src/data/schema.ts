@@ -137,7 +137,8 @@ export const airfieldSchema = z.strictObject({
   zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
   /** `name`: on the chart. `radio`: how pilots say it, when it is not the same. */
-  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional() })).min(1)).optional(),
+  /** `likeDirection`: its name on the radio is also a direction. The pilots and the tower say « point » before it: « au point Sud ». */
+  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), likeDirection: z.literal(true).optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
   /** From the threshold to the initial point, where the chart has none. */
@@ -673,7 +674,7 @@ const elementSchema = z.union([
     choices: z.array(z.strictObject({
       intent: text,
       text,
-      /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. */
+      /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. {thePoint}: see `pointForms`. */
       eachPoint: z.literal(true).optional(),
       /** Only for a flight, in an aircraft that has the values of a break. */
       breaks: z.literal(true).optional(),

@@ -4,7 +4,7 @@
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Au parking, vous choisissez dans votre demande de roulage : un tour de piste, ou une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
     "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
-    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gate} ». La tour répond toujours avec le nom du point, et vous le répétez."
+    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez."
   ],
   "answers": {
     "nameFirst": "Dans une réponse, votre indicatif se dit à la fin.",
@@ -51,7 +51,7 @@
               "block": "intentions",
               "choices": [
                 { "intent": "taxi:circuit", "text": "un {type} au parking, pour un tour de piste, demande roulage" },
-                { "intent": "taxi:point", "text": "un {type} au parking, pour une sortie par {gate}, demande roulage" },
+                { "intent": "taxi:point", "text": "un {type} au parking, pour une sortie par {gateThe}, demande roulage" },
                 { "intent": "taxi:by", "text": "un {type} au parking, pour une sortie par {gateBy}, demande roulage" }
               ],
               "whyOne": "Faites une seule demande.",
@@ -90,7 +90,7 @@
               "block": "intentions",
               "choices": [
                 { "intent": "circuit", "text": "pour un tour de piste" },
-                { "intent": "point", "text": "pour une sortie par {gate}" },
+                { "intent": "point", "text": "pour une sortie par {gateThe}" },
                 { "intent": "by", "text": "pour une sortie par {gateBy}" }
               ],
               "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle."
@@ -196,7 +196,7 @@
         {
           "who": "tower",
           "unless": "circuit",
-          "text": "{callsign}, après décollage, sortie par {gate}, {transit} pieds maximum.",
+          "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.",
           "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)." }
         },
         {
@@ -205,22 +205,22 @@
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Sortie", "text": "Sortie par {gate}" },
+            { "role": "Sortie", "text": "Sortie par {gateThe}" },
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
-          "also": ["Je sors par {gate}, {transit} pieds maximum, {callsign}."],
+          "also": ["Je sors par {gateThe}, {transit} pieds maximum, {callsign}."],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
-            { "text": "Sortie par {gate}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
-            { "text": "Je décolle, sortie par {gate}, {callsign}.", "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller." },
-            { "text": "Sortie par {gateBy}, {transit} pieds maximum, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Sortie par {gateThe}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
+            { "text": "Je décolle, sortie par {gateThe}, {callsign}.", "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller." },
+            { "text": "Sortie par {gateBy}, {transit} pieds maximum, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             { "text": "Je décolle", "why": "La tour ne vous a pas encore autorisé à décoller." },
             { "text": "{pattern} pieds maximum", "why": "C'est l'altitude du circuit. La tour a donné {transit} pieds." },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
-            { "text": "Sortie par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Sortie par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : niveaux et instructions de la clairance", "match": "adapted" }
         },
@@ -302,7 +302,7 @@
         {
           "who": "tower",
           "unless": "circuit",
-          "text": "{callsign}, rappelez {gate}.",
+          "text": "{callsign}, rappelez {gateAt}.",
           "ref": { "source": "dgac", "where": "p. 149, « rappelez E », et p. 179, « rappelez EN pour quitter »", "match": "adapted" }
         },
         {
@@ -311,20 +311,20 @@
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Ce que vous allez faire", "text": "Je rappelle {gate}" },
+            { "role": "Ce que vous allez faire", "text": "Je rappelle {gateAt}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, {gate}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
+            { "text": "{station}, {callsign}, {gateAt}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
             { "text": "Reçu, {callsign}.", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
             { "text": "Je quitte la fréquence, {callsign}.", "why": "La tour attend encore un message de vous, à la sortie de la zone." },
-            { "text": "Je rappelle en sortie de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Je rappelle en sortie de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
-            { "text": "{gate}", "why": "Vous annoncez une position où vous n'êtes pas encore. Dites « je rappelle »." },
+            { "text": "{gateAt}", "why": "Vous annoncez une position où vous n'êtes pas encore. Dites « je rappelle »." },
             { "text": "Je quitte la fréquence", "why": "La tour attend encore un message de vous, à la sortie de la zone." },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
-            { "text": "Je rappelle en sortie de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Je rappelle en sortie de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "ref": { "source": "dgac", "where": "p. 149, « Je rappelle E »", "match": "adapted" }
         }
@@ -765,12 +765,12 @@
     },
     "to-exit": {
       "title": "Vers la sortie",
-      "situation": "Vous montez dans l'axe à {climb.speed} kt. La tour vous a donné une sortie par {gate}, à {transit} ft au plus.",
+      "situation": "Vous montez dans l'axe à {climb.speed} kt. La tour vous a donné une sortie par {gateThe}, à {transit} ft au plus.",
       "question": "Que faites-vous ?",
       "options": {
-        "to-the-point": { "text": "Je vire vers {gate}, et je monte à {transit} ft, pas plus haut.", "explain": "Exact. C'est la sortie autorisée, sous le plafond donné par la tour. Vous la rappellerez là-bas." },
+        "to-the-point": { "text": "Je vire vers {gateThe}, et je monte à {transit} ft, pas plus haut.", "explain": "Exact. C'est la sortie autorisée, sous le plafond donné par la tour. Vous la rappellerez là-bas." },
         "crosswind": { "text": "Je vire en vent traversier et je reste à l'altitude du circuit.", "explain": "Vous entrez dans le circuit, alors que la tour vous attend à la sortie de la zone." },
-        "too-high": { "text": "Je vire vers {gate}, et je monte plus haut pour avoir de la marge.", "explain": "Vous dépassez {transit} ft. La tour vous a donné ce maximum : un autre avion peut passer au-dessus." }
+        "too-high": { "text": "Je vire vers {gateThe}, et je monte plus haut pour avoir de la marge.", "explain": "Vous dépassez {transit} ft. La tour vous a donné ce maximum : un autre avion peut passer au-dessus." }
       },
       "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : sortie par les points de la CTR, à 1 500 ft MSL au plus. UMZEL, OQIZO et ZINDE sans point intermédiaire", "match": "adapted" },
       "radio": [
@@ -781,20 +781,20 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "{gate}" }
+            { "role": "Position", "block": "situation", "text": "{gateAt}" }
           ],
-          "also": ["{station}, {callsign}, {gate}, pour quitter la fréquence."],
+          "also": ["{station}, {callsign}, {gateAt}, pour quitter la fréquence."],
           "extra": [{ "text": "pour quitter la fréquence", "block": "intentions" }, { "text": "airborne", "block": "situation" }],
           "wrong": [
-            { "text": "{station}, {callsign}, {gate}, je quitte la fréquence.", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
-            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." },
+            { "text": "{station}, {callsign}, {gateAt}, je quitte la fréquence.", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
+            { "text": "{station}, {gateAt}.", "why": "Il manque votre indicatif : la tour ne sait pas qui parle." },
             { "text": "{station}, pour quitter la fréquence.", "why": "Il manque votre indicatif et votre position." },
-            { "text": "{station}, {callsign}, sortie de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "{station}, {callsign}, sortie de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "traps": [
             { "text": "je quitte la fréquence", "why": "La tour n'a pas encore donné son accord. Dites où vous êtes, et attendez sa réponse." },
             { "text": "vent arrière", "why": "Vous n'êtes plus dans le circuit." },
-            { "text": "sortie de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "sortie de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la tour a dit « rappelez », donc dire où l'on est suffit. « Pour quitter la fréquence » est un raccourci, juste aussi (manuel de la DGAC, p. 179, « rappelez EN pour quitter »). La direction à la place du point est à valider." }
         },
@@ -815,10 +815,10 @@
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Dites ce que vous faites : « je quitte la fréquence »." },
             { "text": "Je quitte la fréquence.", "why": "Il manque votre indicatif." },
-            { "text": "Je rappelle {gate}, {callsign}.", "why": "Vous y êtes déjà, et la tour n'attend plus d'appel." }
+            { "text": "Je rappelle {gateAt}, {callsign}.", "why": "Vous y êtes déjà, et la tour n'attend plus d'appel." }
           ],
           "traps": [
-            { "text": "Je rappelle {gate}", "why": "Vous y êtes déjà, et la tour n'attend plus d'appel." },
+            { "text": "Je rappelle {gateAt}", "why": "Vous y êtes déjà, et la tour n'attend plus d'appel." },
             { "text": "Demande à quitter la fréquence", "why": "La tour vient de vous donner son accord." },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
           ],
@@ -902,7 +902,7 @@
             { "role": "Station appelée", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avion et position", "block": "situation", "text": "{planes} au parking" },
-            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point", "text": "pour une sortie par {gate}" }, { "intent": "by", "text": "pour une sortie par {gateBy}" }], "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle." },
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point", "text": "pour une sortie par {gateThe}" }, { "intent": "by", "text": "pour une sortie par {gateBy}" }], "whyOne": "Dites une seule intention : la tour prépare votre départ avec elle." },
             { "role": "Demande", "block": "intentions", "text": "demande roulage" }
           ],
           "wrong": [
@@ -979,29 +979,29 @@
             { "text": "prêt au départ", "why": "Ce n'est pas faux, mais c'est tôt : une patrouille s'aligne d'abord, puis se dit prête une fois tout le monde aligné." }
           ]
         },
-        { "who": "tower", "unless": "circuit", "text": "{callsign}, après décollage, sortie par {gate}, {transit} pieds maximum.", "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)." } },
+        { "who": "tower", "unless": "circuit", "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.", "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)." } },
         {
           "who": "pilot",
           "unless": "circuit",
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Sortie", "text": "Sortie par {gate}" },
+            { "role": "Sortie", "text": "Sortie par {gateThe}" },
             { "role": "Altitude maximale", "text": "{transit} pieds maximum", "needed": "L'altitude maximale se répète toujours." },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
-          "also": ["On sort par {gate}, {transit} pieds maximum, {callsign}."],
+          "also": ["On sort par {gateThe}, {transit} pieds maximum, {callsign}."],
           "wrong": [
             { "text": "Reçu, {callsign}.", "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris." },
-            { "text": "Sortie par {gate}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
-            { "text": "Je décolle, sortie par {gate}, {callsign}.", "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller." },
-            { "text": "Sortie par {gateBy}, {transit} pieds maximum, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Sortie par {gateThe}, {callsign}.", "why": "Il manque l'altitude maximale. Une altitude se répète toujours." },
+            { "text": "Je décolle, sortie par {gateThe}, {callsign}.", "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller." },
+            { "text": "Sortie par {gateBy}, {transit} pieds maximum, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             { "text": "Je décolle", "why": "La tour ne vous a pas encore autorisé à décoller." },
             { "text": "{pattern} pieds maximum", "why": "C'est l'altitude du circuit. La tour a donné {transit} pieds." },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
-            { "text": "Sortie par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Sortie par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : niveaux et instructions de la clairance", "match": "adapted" }
         },
@@ -1185,26 +1185,26 @@
           ],
           "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié : le leader l'annonce pour tous, après le dernier ailier." }
         },
-        { "who": "tower", "text": "{callsign}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 149, « rappelez E », et p. 179, « rappelez EN pour quitter »", "match": "adapted" } },
+        { "who": "tower", "text": "{callsign}, rappelez {gateAt}.", "ref": { "source": "dgac", "where": "p. 149, « rappelez E », et p. 179, « rappelez EN pour quitter »", "match": "adapted" } },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Ce que vous allez faire", "text": "Je rappelle {gate}" },
+            { "role": "Ce que vous allez faire", "text": "Je rappelle {gateAt}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "{station}, {callsign}, {gate}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
+            { "text": "{station}, {callsign}, {gateAt}.", "why": "Vous annoncez une position où vous n'êtes pas encore." },
             { "text": "Reçu, {callsign}.", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
             { "text": "Je quitte la fréquence, {callsign}.", "why": "La tour attend encore un message de vous, à la sortie de la zone." },
-            { "text": "On rappelle en sortie de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "On rappelle en sortie de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
-            { "text": "{gate}", "why": "Vous annoncez une position où vous n'êtes pas encore. Dites « je rappelle »." },
+            { "text": "{gateAt}", "why": "Vous annoncez une position où vous n'êtes pas encore. Dites « je rappelle »." },
             { "text": "Je quitte la fréquence", "why": "La tour attend encore un message de vous, à la sortie de la zone." },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." },
-            { "text": "On rappelle en sortie de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "On rappelle en sortie de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "ref": { "source": "dgac", "where": "p. 149, « Je rappelle E »", "match": "adapted" }
         }
@@ -1260,7 +1260,7 @@
               "role": "Intention",
               "block": "intentions",
               "choices": [
-                { "intent": "point", "text": "pour un atterrissage par {gate}" },
+                { "intent": "point", "text": "pour un atterrissage par {gateThe}" },
                 { "intent": "by", "text": "pour un atterrissage par {gateBy}" }
               ],
               "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction."
@@ -1281,7 +1281,7 @@
         {
           "who": "tower",
           "givesWeather": true,
-          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.",
+          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gateAt}.",
           "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" }
         },
         {
@@ -1291,19 +1291,19 @@
           "elements": [
             { "role": "Piste", "text": "Piste {runway}" },
             { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
-            { "role": "Rappel", "text": "je rappelle {gate}" },
+            { "role": "Rappel", "text": "je rappelle {gateAt}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "Je rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
-            { "text": "Piste {otherRunway}, QNH {qnh}, je rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Je rappelle {gateAt}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
+            { "text": "Piste {otherRunway}, QNH {qnh}, je rappelle {gateAt}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
             { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." },
-            { "text": "Piste {runway}, QNH {qnh}, je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Piste {runway}, QNH {qnh}, je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
             { "text": "Je rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
-            { "text": "je rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "je rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "extra": [
             { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
@@ -1314,10 +1314,10 @@
     },
     "to-point": {
       "title": "Entrée de zone",
-      "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
+      "situation": "La tour vous attend {gateTo}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je descends à {transit} ft avant {gate}, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL. La tour a le temps de répondre, et vous serez à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je descends à {transit} ft avant {gateThe}, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL. La tour a le temps de répondre, et vous serez à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
@@ -1327,23 +1327,23 @@
         {
           "who": "pilot",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "when": "Ce message se passe environ une minute avant {gateThe} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "{gate}" }
+            { "role": "Position", "block": "situation", "text": "{gateAt}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
-            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
-            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "{station}, {gateAt}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
+            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "traps": [
             { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
             { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." },
-            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
         },
@@ -1376,10 +1376,10 @@
     },
     "to-point-wait": {
       "title": "Entrée de zone",
-      "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
+      "situation": "La tour vous attend {gateTo}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "slow-down": { "text": "Je descends à {transit} ft avant {gate}, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL. La tour a le temps de répondre, et vous serez à la bonne vitesse pour le circuit." },
+        "slow-down": { "text": "Je descends à {transit} ft avant {gateThe}, je ralentis vers {downwind.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL. La tour a le temps de répondre, et vous serez à la bonne vitesse pour le circuit." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
@@ -1389,29 +1389,29 @@
         {
           "who": "pilot",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "when": "Ce message se passe environ une minute avant {gateThe} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "{gate}" }
+            { "role": "Position", "block": "situation", "text": "{gateAt}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
-            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
-            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "{station}, {gateAt}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
+            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "traps": [
             { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
             { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." },
-            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
         },
         {
           "who": "tower",
-          "text": "{callsign}, attendez à vue verticale {gate}, je vous rappelle.",
+          "text": "{callsign}, attendez à vue verticale {gatePoint}, je vous rappelle.",
           "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" }
         },
         {
@@ -1419,13 +1419,13 @@
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Attente", "text": "J'attends verticale {gate}" },
+            { "role": "Attente", "text": "J'attends verticale {gatePoint}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
             { "text": "Je rappelle vent arrière, {callsign}.", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
             { "text": "Reçu, {callsign}.", "why": "Répétez où vous attendez : la tour doit savoir où vous êtes." },
-            { "text": "J'attends verticale {gate}.", "why": "Il manque votre indicatif." }
+            { "text": "J'attends verticale {gatePoint}.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
             { "text": "Je rappelle vent arrière", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
@@ -1438,12 +1438,12 @@
     },
     "wait-over-point": {
       "title": "Attente",
-      "situation": "La tour vous fait attendre à {gate} : un autre avion est dans le circuit. Elle vous rappellera.",
+      "situation": "La tour vous fait attendre {gateTo} : un autre avion est dans le circuit. Elle vous rappellera.",
       "question": "Que faites-vous ?",
       "options": {
-        "circle": { "text": "Je tourne à {gate}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },
+        "circle": { "text": "Je tourne {gateTo}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },
         "go-in": { "text": "J'entre en vent arrière : elle m'a vu.", "explain": "Vous entrez dans le circuit sans autorisation. La tour vous a fait attendre pour une raison." },
-        "go-away": { "text": "Je m'éloigne, et je reviendrai plus tard.", "explain": "La tour vous cherche à {gate}. Restez-y : elle va vous rappeler." }
+        "go-away": { "text": "Je m'éloigne, et je reviendrai plus tard.", "explain": "La tour vous cherche {gateTo}. Restez-y : elle va vous rappeler." }
       },
       "ref": { "source": "dgac", "where": "p. 148, attente à vue", "match": "adapted" },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : rappelez-la quand vous arrivez au point.",
@@ -1477,7 +1477,7 @@
     },
     "join-downwind": {
       "title": "Vers le vent arrière",
-      "situation": "La tour vous a autorisé à entrer en vent arrière main {side}, piste {runway}. Vous êtes à {gate}, à {transit} ft.",
+      "situation": "La tour vous a autorisé à entrer en vent arrière main {side}, piste {runway}. Vous êtes {gateTo}, à {transit} ft.",
       "question": "Que faites-vous ?",
       "options": {
         "beginning": { "text": "Je rejoins le début du vent arrière par l'extérieur du circuit.", "explain": "Exact. Vous ferez tout le vent arrière, et vous verrez la piste sur votre {side}." },
@@ -1594,7 +1594,7 @@
             { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
             { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
-            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gate}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gate}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gateThe}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gateThe}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
@@ -1608,7 +1608,7 @@
           "extra": [{ "text": "{station}", "block": "station" }],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
         },
-        { "who": "tower", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gate}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
+        { "who": "tower", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gateAt}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",
@@ -1616,19 +1616,19 @@
           "elements": [
             { "role": "Piste", "text": "Piste {runway}" },
             { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
-            { "role": "Rappel", "text": "on rappelle {gate}" },
+            { "role": "Rappel", "text": "on rappelle {gateAt}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "On rappelle {gate}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
-            { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {gate}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "On rappelle {gateAt}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
+            { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {gateAt}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
             { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." },
-            { "text": "Piste {runway}, QNH {qnh}, on rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "Piste {runway}, QNH {qnh}, on rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
             { "text": "On rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
-            { "text": "on rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le." }
+            { "text": "on rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "extra": [
             { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
@@ -1639,10 +1639,10 @@
     },
     "lead-to-point": {
       "title": "Entrée de zone",
-      "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
+      "situation": "La tour vous attend {gateTo}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "keep-speed": { "text": "Je descends à {transit} ft avant {gate}, je garde {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL, et la tour a le temps de répondre. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "keep-speed": { "text": "Je descends à {transit} ft avant {gateThe}, je garde {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL, et la tour a le temps de répondre. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
@@ -1652,23 +1652,23 @@
         {
           "who": "pilot",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "when": "Ce message se passe environ une minute avant {gateThe} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "{gate}" }
+            { "role": "Position", "block": "situation", "text": "{gateAt}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
-            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
-            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "{station}, {gateAt}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
+            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "traps": [
             { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
             { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." },
-            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
         },
@@ -1698,10 +1698,10 @@
     },
     "lead-to-point-wait": {
       "title": "Entrée de zone",
-      "situation": "La tour vous attend à {gate}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
+      "situation": "La tour vous attend {gateTo}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
-        "keep-speed": { "text": "Je descends à {transit} ft avant {gate}, je garde {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL, et la tour a le temps de répondre. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
+        "keep-speed": { "text": "Je descends à {transit} ft avant {gateThe}, je garde {arrival.speed} kt, et j'appelle une minute avant.", "explain": "Exact. Dans la zone, {transitBy} limite les arrivées à {transit} ft MSL, et la tour a le temps de répondre. Pour un break, la patrouille garde sa vitesse : elle ralentira après." },
         "direct": { "text": "Je vais droit vers le terrain : la tour sait que j'arrive.", "explain": "Vous entrez dans la zone ailleurs qu'au point prévu, et sans autorisation. La tour vous a seulement demandé de la rappeler." },
         "high": { "text": "Je reste haut, pour voir le terrain de plus loin.", "explain": "À {airfield}, {transitBy} limite les arrivées à {transit} ft MSL. Finissez de descendre avant la zone." }
       },
@@ -1711,39 +1711,39 @@
         {
           "who": "pilot",
           "cue": "Vous arrivez à l'entrée de la zone. Dites à la tour où vous êtes.",
-          "when": "Ce message se passe environ une minute avant {gate} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
+          "when": "Ce message se passe environ une minute avant {gateThe} : la tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position", "block": "situation", "text": "{gate}" }
+            { "role": "Position", "block": "situation", "text": "{gateAt}" }
           ],
           "wrong": [
             { "text": "{station}, {callsign}, j'entre dans la zone.", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}.", "why": "Vous n'êtes pas encore dans le circuit." },
-            { "text": "{station}, {gate}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
-            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "{station}, {gateAt}.", "why": "Il manque votre indicatif. La tour ne sait pas qui parle." },
+            { "text": "{station}, {callsign}, en entrée de zone par {gateBy}.", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "traps": [
             { "text": "j'entre dans la zone", "why": "Vous n'avez pas encore l'autorisation d'entrer. Dites où vous êtes, et attendez la réponse." },
             { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'êtes pas encore dans le circuit." },
             { "text": "je quitte la fréquence", "why": "Vous arrivez : la tour a besoin de vous parler jusqu'au parking." },
-            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gate} » : il est précis, et il est sur la carte." }
+            { "text": "en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. Dites le nom du point, « {gatePoint} » : il est précis, et il est sur la carte." }
           ],
           "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
         },
-        { "who": "tower", "text": "{callsign}, attendez à vue verticale {gate}, je vous rappelle.", "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" } },
+        { "who": "tower", "text": "{callsign}, attendez à vue verticale {gatePoint}, je vous rappelle.", "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" } },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Attente", "text": "On attend verticale {gate}" },
+            { "role": "Attente", "text": "On attend verticale {gatePoint}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
             { "text": "Je rappelle vent arrière, {callsign}.", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
             { "text": "Reçu, {callsign}.", "why": "Répétez où vous attendez : la tour doit savoir où vous êtes." },
-            { "text": "On attend verticale {gate}.", "why": "Il manque votre indicatif." }
+            { "text": "On attend verticale {gatePoint}.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
             { "text": "Je rappelle vent arrière", "why": "La tour ne vous a pas encore autorisé à entrer. Elle vous fait attendre." },
@@ -1756,12 +1756,12 @@
     },
     "lead-wait-over-point": {
       "title": "Attente",
-      "situation": "La tour vous fait attendre à {gate} : un autre avion est dans le circuit. Elle vous rappellera.",
+      "situation": "La tour vous fait attendre {gateTo} : un autre avion est dans le circuit. Elle vous rappellera.",
       "question": "Que faites-vous ?",
       "options": {
-        "circle": { "text": "Je tourne avec mes ailiers à {gate}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },
+        "circle": { "text": "Je tourne avec mes ailiers {gateTo}, hors de la zone, à {transit} ft, en gardant le sol en vue.", "explain": "Exact. Vous restez là où la tour vous attend, sans entrer dans la zone, jusqu'à son appel." },
         "go-in": { "text": "J'entre en vent arrière : elle m'a vu.", "explain": "Vous entrez dans le circuit sans autorisation. La tour vous a fait attendre pour une raison." },
-        "go-away": { "text": "Je m'éloigne, et je reviendrai plus tard.", "explain": "La tour vous cherche à {gate}. Restez-y : elle va vous rappeler." }
+        "go-away": { "text": "Je m'éloigne, et je reviendrai plus tard.", "explain": "La tour vous cherche {gateTo}. Restez-y : elle va vous rappeler." }
       },
       "ref": { "source": "dgac", "where": "p. 148, attente à vue", "match": "adapted" },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : rappelez-la quand vous arrivez au point.",
@@ -2333,7 +2333,7 @@
         {
           "who": "tower",
           "unless": "circuit",
-          "text": "{callsign}, après décollage, sortie par {gate}, {transit} pieds maximum.",
+          "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.",
           "ref": {
             "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)."
           }
@@ -2346,7 +2346,7 @@
           "elements": [
             {
               "role": "Sortie",
-              "text": "Sortie par {gate}"
+              "text": "Sortie par {gateThe}"
             },
             {
               "role": "Altitude maximale",
@@ -2359,7 +2359,7 @@
             }
           ],
           "also": [
-            "Je sors par {gate}, {transit} pieds maximum, {callsign}."
+            "Je sors par {gateThe}, {transit} pieds maximum, {callsign}."
           ],
           "wrong": [
             {
@@ -2367,16 +2367,16 @@
               "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris."
             },
             {
-              "text": "Sortie par {gate}, {callsign}.",
+              "text": "Sortie par {gateThe}, {callsign}.",
               "why": "Il manque l'altitude maximale. Une altitude se répète toujours."
             },
             {
-              "text": "Je décolle, sortie par {gate}, {callsign}.",
+              "text": "Je décolle, sortie par {gateThe}, {callsign}.",
               "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller."
             },
             {
               "text": "Sortie par {gateBy}, {transit} pieds maximum, {callsign}.",
-              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le."
+              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le."
             }
           ],
           "traps": [
@@ -2394,7 +2394,7 @@
             },
             {
               "text": "Sortie par {gateBy}",
-              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le."
+              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le."
             }
           ],
           "ref": {
@@ -2595,7 +2595,7 @@
         {
           "who": "tower",
           "unless": "circuit",
-          "text": "{callsign}, après décollage, sortie par {gate}, {transit} pieds maximum.",
+          "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.",
           "ref": {
             "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)."
           }
@@ -2608,7 +2608,7 @@
           "elements": [
             {
               "role": "Sortie",
-              "text": "Sortie par {gate}"
+              "text": "Sortie par {gateThe}"
             },
             {
               "role": "Altitude maximale",
@@ -2621,7 +2621,7 @@
             }
           ],
           "also": [
-            "On sort par {gate}, {transit} pieds maximum, {callsign}."
+            "On sort par {gateThe}, {transit} pieds maximum, {callsign}."
           ],
           "wrong": [
             {
@@ -2629,16 +2629,16 @@
               "why": "Répétez la sortie et l'altitude : la tour vérifie que vous avez bien compris."
             },
             {
-              "text": "Sortie par {gate}, {callsign}.",
+              "text": "Sortie par {gateThe}, {callsign}.",
               "why": "Il manque l'altitude maximale. Une altitude se répète toujours."
             },
             {
-              "text": "Je décolle, sortie par {gate}, {callsign}.",
+              "text": "Je décolle, sortie par {gateThe}, {callsign}.",
               "why": "La tour vous dit quoi faire après le décollage. Elle ne vous a pas encore autorisé à décoller."
             },
             {
               "text": "Sortie par {gateBy}, {transit} pieds maximum, {callsign}.",
-              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le."
+              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le."
             }
           ],
           "traps": [
@@ -2656,7 +2656,7 @@
             },
             {
               "text": "Sortie par {gateBy}",
-              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gate} », qui est sur la carte. Répétez-le."
+              "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le."
             }
           ],
           "ref": {

@@ -874,7 +874,7 @@
                   "intent": "leave",
                   "eachPoint": true,
                   "text": "je rappelle au point de sortie {point}",
-                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {point}. Sortez par {exits}." }
+                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {thePoint}. Sortez par {exits}." }
                 }
               ],
               "whyOne": "Annoncez un seul point de sortie."
@@ -1074,7 +1074,7 @@
                   "intent": "arrive",
                   "eachPoint": true,
                   "text": "je rappelle au point d'entrée {point}",
-                  "needs": { "entry": "Sur la carte VAC, {point} mène à la piste {otherRunway}. La piste en service est la {runway}. Entrez par {entries}." }
+                  "needs": { "entry": "Sur la carte VAC, {thePoint} mène à la piste {otherRunway}. La piste en service est la {runway}. Entrez par {entries}." }
                 }
               ],
               "whyOne": "Annoncez un seul point d'entrée."
@@ -2308,7 +2308,7 @@
                   "intent": "leave",
                   "eachPoint": true,
                   "text": "je rappelle au point de sortie {point}",
-                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {point}. Sortez par {exits}." }
+                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {thePoint}. Sortez par {exits}." }
                 }
               ],
               "whyOne": "Annoncez un seul point de sortie."

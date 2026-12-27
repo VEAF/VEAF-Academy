@@ -46,7 +46,7 @@
       "message": 2,
       "mark": "parking",
       "gist": "Vous dites par quel point vous voulez sortir.",
-      "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gate}, puis vous demandez le roulage.",
+      "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gateThe}, puis vous demandez le roulage.",
       "why": "La tour sait ainsi où vous allez avant votre départ.",
       "note": "Vous pouvez aussi demander une direction : « pour une sortie par {gateBy} ». La tour vous répond avec le nom du point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
       "ref": {
@@ -131,7 +131,7 @@
       "at": "now",
       "mark": "point",
       "gist": "Vous quittez l'axe pour rejoindre votre point de sortie.",
-      "doing": "Vous allez vers {gate}, à {transit} ft MSL au plus.",
+      "doing": "Vous allez vers {gateThe}, à {transit} ft MSL au plus.",
       "why": "La tour vous a donné ce maximum. Un autre avion peut passer au-dessus.",
       "note": "À {airfield}, cette limite vient de {transitBy}. Ailleurs, la limite peut être différente. Sans carte ou sans précision, montez à 2 000 ft au-dessus du circuit : 3 000 ft MSL sur un terrain au niveau de la mer.",
       "ref": {

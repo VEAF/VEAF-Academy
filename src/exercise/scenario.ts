@@ -317,9 +317,22 @@ function noWord(key: string, text: string): string {
 /** What is true of a flight. For a reporting point, it depends on which one the pilot announces. */
 export type Holds = Record<Need, boolean | ((intent: string) => boolean)>
 
+/** A reporting point in a sentence, after each kind of word. « Point » comes before a name that is also a direction: « au point Sud ». */
+export const pointForms = ({ said, likeDirection }: Pick<ApproachChart['points'][number], 'said' | 'likeDirection'>) =>
+  likeDirection
+    ? { at: `au point ${said}`, to: `au point ${said}`, the: `le point ${said}`, bare: `point ${said}` }
+    : { at: said, to: `à ${said}`, the: said, bare: said }
+
+/** Without « point », the name is less clear, not wrong: the same words in full, to judge them. */
+export function inFull({ gate }: Pick<Scenario, 'gate'>, text: string): string {
+  if (!gate?.likeDirection) return text
+  const { at, the, bare } = pointForms(gate)
+  return text.replace(new RegExp(`(^|, |rappelle |par |verticale )${gate.said}(?=[,.]|$)`, 'g'), (_, before: string) => before + (before === 'par ' ? the : before === 'verticale ' ? bare : at))
+}
+
 /** The message with a choice for each of these reporting points, where it asks for them. */
 function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine {
-  const named = (text: string, point: string) => text.replaceAll('{point}', point)
+  const named = (text: string, point: ApproachChart['points'][number]) => text.replaceAll('{point}', point.said).replaceAll('{thePoint}', pointForms(point).the)
   return {
     ...line,
     elements: line.elements.map((x) =>
@@ -328,7 +341,7 @@ function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine
             ...x,
             choices: x.choices.flatMap(({ eachPoint, ...c }): typeof x.choices =>
               eachPoint
-                ? points.map(({ name, said }) => ({ intent: name, text: named(c.text, said), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, said)])) }))
+                ? points.map((p) => ({ intent: p.name, text: named(c.text, p), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, p)])) }))
                 : [c],
             ),
           }
@@ -485,7 +498,7 @@ export function buildScenario(
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
   const arrivalFt = arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
-  const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => chart?.points.find((p) => p.name === x)?.said ?? x).join(' ou ')
+  const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => pointForms(chart!.points.find((p) => p.name === x)!).the).join(' ou ')
   const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
   const runwayKnown = flight.weatherKnown || flight.others.length > 0
@@ -529,7 +542,7 @@ export function buildScenario(
     }),
     ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
-    ...(gate && { gate: gate.said, gateBy: way!.by }),
+    ...(gate && { gate: gate.said, gateAt: pointForms(gate).at, gateTo: pointForms(gate).to, gateThe: pointForms(gate).the, gatePoint: pointForms(gate).bare, gateBy: way!.by }),
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     // What gives this limit: each airfield has its own.
     transitBy: field.visualRoutes ? 'la carte VAC' : "l'AIP",

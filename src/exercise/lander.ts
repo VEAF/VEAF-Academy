@@ -251,6 +251,10 @@ function landerInBase(s: Scenario, t: number, detours: readonly Detour[], log: L
   return isSaid(legs(s).base, log) ? 'now' : 'wait'
 }
 
+/** Is this the other number in the landing sequence? The tower leaves it out: the aircraft that lands first is ahead of the pilot until it is down. */
+export const wrongTurn = (s: Scenario, line: RadioLine, t: number, detours: readonly Detour[]): boolean =>
+  line.who === 'tower' && line.turn !== undefined && (line.turn === 'behind') !== (s.first !== undefined && !firstHas(s, 'firstPassed', t, detours))
+
 /** What the tower says about this aircraft waits for it, so nobody keeps it from talking. */
 export const isAboutLander = (line: RadioLine): boolean => line.who === 'tower' && Boolean(line.comes || line.inBase || line.whileComes)
 

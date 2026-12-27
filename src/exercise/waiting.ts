@@ -2,11 +2,12 @@
  * A pilot at the holding point may tell the others that they wait: « j'ai visuel sur un appareil en base, je maintiens
  * point d'attente 07 ». Never due, and never asked for. Real time only: step by step, the app waits in place of the pilot.
  */
+import type { Detour } from './traffic'
 import type { PilotLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
 import { compose, type LiveSession, type Message } from './live'
-import { HOLDING_POINT_M, inCircuit, type Scenario } from './scenario'
-import { legsTaken, waitsOnGroundFor, type Blocker, type Where } from './spacing'
+import { hasWords, HOLDING_POINT_M, inCircuit, othersOf, type Scenario } from './scenario'
+import { legsTaken, runwayTaken, waitsOnGroundFor, type Blocker, type Where } from './spacing'
 
 /** The legs that a pilot may name. Once on the runway, an aircraft has already passed. */
 export const waitLegs = ['downwind', 'base', 'final'] as const satisfies readonly Where[]
@@ -66,4 +67,10 @@ export function judgeWait(s: Scenario, session: LiveSession, { waiting }: PilotL
   if (!blocker) return { advice: waiting.free }
   if (!moments.some((x) => legsTaken(s, x, detours).includes(waits))) return { blocker, why: s.fill(waiting.wrongLeg, { other: blocker.callsign, where: s.texts.where![blocker.where]! }) }
   return { blocker, ...(!problems && log.some((x) => x.waitsFor === blocker.callsign) && { advice: s.fill(waiting.again, { other: blocker.callsign }) }) }
+}
+
+/** « Je m'aligne et j'attends », when nobody is on the runway, now or when the pilot began to prepare it: right, but useless. Why. */
+export function waitsForNobody(s: Scenario, line: PilotLine, said: string | undefined, detours: readonly Detour[], ...moments: FlightState[]): string | undefined {
+  const words = said === undefined ? undefined : line.elements.flatMap(othersOf).find((x) => x.whenFree && hasWords(s, said, x.text))
+  return words?.whenFree && !moments.some((x) => runwayTaken(s, x, detours)) ? s.interpolate(words.whenFree) : undefined
 }

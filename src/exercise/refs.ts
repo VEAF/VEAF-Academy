@@ -2,7 +2,7 @@ import { aircraft, callsigns, sources } from '../data'
 import type { Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
-import { breakBankDeg, flapsName, sentence, type Scenario, wingmenOf } from './scenario'
+import { breakBankDeg, flapsName, othersOf, sentence, type Scenario, wingmenOf } from './scenario'
 
 export interface NamedRef {
   /** What the reference is about, in words a pilot understands. */
@@ -140,9 +140,14 @@ function refsOf(s: Scenario): NamedRef[] {
     let calls = 0
     for (const line of texts.radio ?? []) {
       const intents = line.who === 'pilot' ? intentsOf(line) : []
-      const said = line.who !== 'pilot' ? [line.text] : (intents.length ? intents : [undefined]).map((x) => sentence(line, x))
+      const said = line.who !== 'pilot' ? [line.text] : (intents.length ? intents : [undefined]).filter((x) => x === null || !line.elements.some((e) => 'choices' in e && e.ref)).map((x) => sentence(line, x))
       const words = said.map((x) => s.interpolate(anywhere(x))).join(' » ou « ')
       list.push({ about: `${({ tower: 'Tour', pilot: 'Pilote', other: 'Autre avion' })[line.who]} : « ${words} »`, ref: line.ref })
+      for (const e of line.who === 'pilot' ? line.elements : []) {
+        const own = 'choices' in e ? [{ ref: e.ref, texts: e.choices.map((c) => [c.text, ...(c.then ? [c.then.text] : [])].join(', ')) }] : othersOf(e).map((x) => ({ ref: x.ref, texts: [x.text] }))
+        for (const { ref, texts } of own) if (ref) list.push({ about: `Pilote, s'il le veut : « ${texts.map(s.interpolate).join(' » ou « ')} »`, ref })
+      }
+      for (const x of line.who === 'pilot' ? (line.extra ?? []) : []) if ('ref' in x && x.ref) list.push({ about: `Pilote, s'il le veut : « ${s.interpolate(x.text)} »`, ref: x.ref })
       if (line.who === 'pilot' && line.waiting) list.push({ about: `Pilote, s'il attend : « ${line.waiting.elements.map((x) => x.text).join(', ')} »`, ref: line.waiting.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })

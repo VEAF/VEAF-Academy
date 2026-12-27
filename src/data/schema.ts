@@ -665,7 +665,8 @@ export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', '
 export const blocks = ['station', 'self', 'situation', 'intentions'] as const
 export type Block = (typeof blocks)[number]
 
-const orSchema = z.strictObject({ text, twice: text, why: text.optional() })
+/** `unseen`: what the app itself says while the pilot is too far from the aircraft that lands first, see `seenNm`. */
+const orSchema = z.strictObject({ text, twice: text, why: text.optional(), unseen: z.literal(true).optional() })
 
 /** A piece of a message. With `choices`, each one is right: the pilot announces what the aircraft will do. */
 const elementSchema = z.union([

@@ -10,6 +10,7 @@ import { NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { baseIsOnTheWay, bearingFromField, fromField, metresTo, servingPoints } from './arrival'
 import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, othersOf, sentence, type Scenario } from './scenario'
+import { sightOf, type Detour } from './traffic'
 import { offeredTurns } from './turn'
 
 /** The eight directions, clockwise from the north. */
@@ -179,6 +180,22 @@ export function closerEntry(s: Scenario, line: PilotLine, flight: Point, intent?
   if (!said || metresTo(s, flight, said) - metresTo(s, flight, best!) < AS_FAR_M) return undefined
   return s.fill(closerPoint.value, { point: best!.said })
 }
+
+const unseen = (x: PilotLine['elements'][number]) => othersOf(x).find((o) => o.unseen)
+/** The pilot does not see the aircraft yet: the app says so, and « en vue » becomes one of the other right words. */
+export const asUnseen = (line: PilotLine): PilotLine => ({
+  ...line,
+  elements: line.elements.map((x) => {
+    const own = unseen(x)
+    return own && 'text' in x ? { ...x, text: own.text, or: othersOf(x).map((o) => (o === own ? { text: x.text, twice: own.twice } : o)) } : x
+  }),
+})
+/** Is this message about an aircraft that the pilot cannot see yet? */
+export const isUnseen = (s: Scenario, line: PilotLine, flight: FlightState, detours: readonly Detour[]): boolean =>
+  line.elements.some(unseen) && sightOf(s, flight, detours)?.seen === false
+/** This message, with what the pilot can see from there. */
+export const asSeen = (s: Scenario, line: PilotLine, flight: FlightState, detours: readonly Detour[]): PilotLine =>
+  isUnseen(s, line, flight, detours) ? asUnseen(line) : line
 
 /**
  * This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose.

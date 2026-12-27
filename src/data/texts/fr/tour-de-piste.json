@@ -2462,6 +2462,7 @@
               "or": [
                 {
                   "text": "pas visuel sur {theFirstType}",
+                  "unseen": true,
                   "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
                 },
                 {
@@ -2770,6 +2771,7 @@
               "or": [
                 {
                   "text": "pas visuel sur {theFirstType}",
+                  "unseen": true,
                   "twice": "Dites une seule chose de cet avion : vous l'avez en vue, vous ne le voyez pas encore, ou vous rappellerez."
                 },
                 {

@@ -7,7 +7,7 @@ import * as history from '../exercise/history'
 import * as engine from '../exercise/live'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
-import { closerEntry, offeredAt, politeExtras } from '../exercise/direction'
+import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { judgeWait, waitOffer } from '../exercise/waiting'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
@@ -209,7 +209,7 @@ const rawLine = computed(() =>
 )
 /** To tell the others that the pilot waits: always in the list, or it would tell that somebody comes. */
 const waits = computed(() => (draft.value && rawLine.value ? waitOffer(s, rawLine.value, session.value, draft.value.at) : undefined))
-const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, rawLine.value, draft.value.at, waits.value?.labels.length))
+const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, asSeen(s, rawLine.value, draft.value.at, session.value.detours), draft.value.at, waits.value?.labels.length))
 /** Who the answers name: the last one that talked. */
 const answered = computed(() => replyName(s, session.value.log))
 /** The callsign of the pilot in the answers: their own aircraft once they have left their flight for a break. */

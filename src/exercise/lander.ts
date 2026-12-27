@@ -8,8 +8,7 @@
  * for the meeting to be likely. After that, it does not wait for the pilot, nor hurry: the tower and the pilot adapt to it.
  */
 import type { EventName, RadioLine } from '../data/schema'
-import { step as fly, type FlightState } from '../sim/flight'
-import { NM_TO_M } from '../sim/geo'
+import { step as fly } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { flyOn } from './reference'
@@ -260,13 +259,6 @@ function isInTheWay(s: Scenario, line: TowerLine, t: number, detours: readonly D
   const { clearT } = planOf(s)
   // An aircraft flies over the circuit without its break as long as the runway is not free.
   return clearT === undefined || clearT + SPARE_S > t + landsS(s, line)
-}
-
-/** How far it is from the pilot, in nautical miles, and whether they can see it from there. */
-export function sightOf(s: Scenario, { x, y, t }: FlightState, detours: readonly Detour[]): { nm: number; seen: boolean } {
-  const { flight } = othersAt(s, t, detours).find((o) => o.callsign === s.first!.short)!
-  const nm = Math.hypot(flight.x - x, flight.y - y) / NM_TO_M
-  return { nm, seen: nm <= s.exercise.landsFirst!.value.seenNm }
 }
 
 /** Does the tower still wait for this aircraft, before it says this to the pilot? */

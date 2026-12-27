@@ -13,9 +13,9 @@ import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, ins
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { landerCall, landerOnFinal, reasonGone, sightOf, towerWaits } from './lander'
-import { firstHas, nextCall, turnNow, turnProblem } from './traffic'
-import { lineAt } from './direction'
+import { landerCall, landerOnFinal, reasonGone, towerWaits } from './lander'
+import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
+import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
@@ -115,6 +115,8 @@ export interface Fault {
   blocker?: Blocker
   /** The place that the message had to give then. */
   turn?: string
+  /** The message was about an aircraft that was still too far to be seen. */
+  unseen?: true
   /** Where the aircraft was. */
   flight: FlightState
   /** Too late, but said in the end. Otherwise it was forgotten. */
@@ -629,7 +631,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
     // Back to a little before the window, or to what the tower had just asked. Never before the last message: it would have to be said again.
     const asked = now.opens ? undefined : session.log.findLast((x) => x.who === 'tower' && x.line >= 0)
     const backToT = asked?.t ?? Math.max(session.openSinceT! - BEFORE_S, session.quietSinceT ?? 0)
-    session = { ...session, faults: [...session.faults, { kind: 'late', ...(repeats && { quiet: true }), line: session.lineIndex, id: now.id, turn: turnNow(s, now.line, session.flight, session.detours), flight: session.flight, backToT }] }
+    session = { ...session, faults: [...session.faults, { kind: 'late', ...(repeats && { quiet: true }), line: session.lineIndex, id: now.id, turn: turnNow(s, now.line, session.flight, session.detours), ...(isUnseen(s, now.line, session.flight, session.detours) && { unseen: true }), flight: session.flight, backToT }] }
   }
   if (repeats) {
     // Not what it has said to somebody else.
@@ -841,7 +843,7 @@ function sentenceOf(s: Scenario, line: PilotLine, said: Message): Message | unde
 
 /** This message, or the next one, for the aircraft as it is now. */
 export const lineNow = (s: Scenario, session: LiveSession, index = session.lineIndex): PilotLine =>
-  lineAt(s, pilotLine(s, index, wholeRouteOf(s, session)), session.flight)
+  lineAt(s, asSeen(s, pilotLine(s, index, wholeRouteOf(s, session)), session.flight, session.detours), session.flight)
 
 /** The message as it is judged now: the aircraft has moved since the pilot prepared it. */
 export function judged(s: Scenario, line: PilotLine, flight: FlightState, message: Message): Message {
@@ -937,7 +939,7 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
   let { faults } = session
   // A message in its window is tried again in its window: before, it would be too early.
   const backToT = Math.max(t - 1, open ? session.openSinceT! : 0)
-  if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, turn, flight, backToT }]
+  if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, turn, ...(isUnseen(s, line, flight, session.detours) && { unseen: true }), flight, backToT }]
   else if (open && wait) faults = [...faults, { kind: 'busy', line: index, id, message, blocker: blockerAhead(s, step, flight, session.orders, session.detours), flight, backToT }]
   // An exchange that is over was already counted as late.
   else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, turn, waits: whyWait(s, session, step.decideAt), ...(waited?.blocker && { blocker: waited.blocker }), flight, backToT }]
@@ -1251,8 +1253,7 @@ export function dueIntent(s: Scenario, session: LiveSession): string | null | un
 }
 
 /** What the app says now in place of the pilot. `intent`: what it announces, where the message lets it choose. */
-export function nextWords(s: Scenario, session: LiveSession, intent = dueIntent(s, session)): Message {
-  const line = lineNow(s, session)
+export function nextWords(s: Scenario, session: LiveSession, intent = dueIntent(s, session), line = lineNow(s, session)): Message {
   return rightMessage(s, line, intent, turnNow(s, line, session.flight, session.detours))
 }
 

@@ -785,7 +785,7 @@ La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p.
 
 1. L'autre avion : « Kutaisi, Bengal, finale piste 25. » La tour l'autorise à atterrir, et il répète.
 2. La tour : « Archer, maintenez avant point d'attente, F-15E en finale, rappelez en vue. »
-3. Le pilote : « Je maintiens, F-15E en vue, Archer. »
+3. Le pilote : « Je maintiens, pas visuel sur le F-15E, Archer. », puis, quand il le voit : « Kutaisi, Archer, F-15E en vue. » S'il le voit déjà : « Je maintiens, F-15E en vue, Archer. »
 4. La tour : « Archer, derrière F-15E en finale, alignez-vous et attendez piste 25 derrière. »
 5. Le pilote : « Je m'aligne et j'attends piste 25, derrière F-15E en finale, Archer. »
 6. Une fois la piste dégagée, la tour autorise le décollage.
@@ -796,7 +796,7 @@ La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p.
   - « No joy » est une faute : il se dit d'une cible ou d'un ennemi. Pour un trafic, on dit « pas visuel » (manuel de la DGAC, p. 212 et 213).
   - Le pilote qui n'a pas dit « en vue » appelle la tour dès qu'il voit l'avion : « Kutaisi, Archer, F-15E en vue. » La tour donne alors l'alignement derrière lui. L'appel est possible tant que l'avion n'est pas passé.
   - Sans cet appel, la tour attend que la piste soit dégagée, puis le départ est celui d'un pilote sans autre avion. C'est un oubli au bilan, sans écran d'erreur.
-- **Le pilote sait quand l'avion est visible** : une ligne donne sa distance et dit s'il peut le voir. La limite est de 2 NM, un choix à valider : la tour en parle quand il est entre 1 et 3 NM du pilote. En examen, rien n'est affiché. Au pas à pas, l'app demande « en vue » quand l'avion est visible.
+- **Le pilote sait quand l'avion est visible** : une ligne donne sa distance et dit s'il peut le voir. La limite est de 2 NM, un choix à valider : la tour en parle quand il est entre 1 et 3 NM du pilote. En examen, rien n'est affiché. La phrase donnée par l'app suit la même règle : « pas visuel » au-delà de cette distance, « en vue » en deçà. Au pas à pas et en leçon, l'app demande l'appel « en vue » quand l'avion est visible.
 - **S'aligner avant le passage de l'avion** est la faute la plus grave de l'étape, au pas à pas. En temps réel, l'avion du pilote attend tout seul.
 - **En patrouille**, la condition vaut pour tous : les ailiers s'alignent après le leader. Le « run up » et « prêt au départ » ne changent pas. La tour attend que la piste soit dégagée pour autoriser le décollage.
 - **L'autre avion vole vraiment**, dès la première seconde : il est dans le circuit quand l'exercice commence, juste après son décollage ou en vent arrière. Il se pose, dégage la piste et roule au parking. Son type est celui de sa patrouille.

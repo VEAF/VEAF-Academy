@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { closerEntry, lineAt, offeredAt } from '../exercise/direction'
+import { asSeen, closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { usualIntent } from '../exercise/route'
 import { othersOf, type Scenario } from '../exercise/scenario'
@@ -45,12 +45,13 @@ watch(
 
 /** Where the aircraft was when the pilot was asked: the words stay the same while they read them. */
 const asked = computed((before?: { line: PilotLine; flight: FlightState }) => (before?.line === props.line ? before : { line: props.line, flight: props.flight }))
-const here = computed(() => lineAt(props.scenario, asked.value.line, asked.value.flight))
+const seen = computed(() => asSeen(props.scenario, asked.value.line, asked.value.flight, props.detours))
+const here = computed(() => lineAt(props.scenario, seen.value, asked.value.flight))
 /** The place to give now, behind another aircraft. */
 const turn = computed(() => turnNow(props.scenario, props.line, props.flight, props.detours))
 /** Several, when the pilot decides here what comes next. */
 const rights = computed(() => rightMessages(props.scenario, here.value, turn.value))
-const phrases = computed(() => shuffled(shownSentences(props.scenario, offeredAt(props.scenario, asked.value.line, asked.value.flight)), props.seed))
+const phrases = computed(() => shuffled(shownSentences(props.scenario, offeredAt(props.scenario, seen.value, asked.value.flight)), props.seed))
 const lastWrong = computed(() => tried.value.at(-1))
 const wasTried = ({ text }: Message) => tried.value.some((x) => x.text === text)
 

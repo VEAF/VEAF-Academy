@@ -511,3 +511,11 @@ export function everyCall(s: Scenario): string[] {
   const texts = [...new Set([...film.calls, ...last.calls].map((x) => x.text))]
   return [...texts.map((x) => s.fill(x, { callsign: callsignOf().short })), delayCall(s, callsignOf().short)]
 }
+
+/** How far the aircraft that lands first is from the pilot, in nautical miles, and whether they can see it from there. Nothing once it is parked. */
+export function sightOf(s: Scenario, { x, y, t }: FlightState, detours: readonly Detour[]): { nm: number; seen: boolean } | undefined {
+  const flight = othersAt(s, t, detours).find((o) => o.callsign === s.first?.short)?.flight
+  if (!flight) return undefined
+  const nm = Math.hypot(flight.x - x, flight.y - y) / NM_TO_M
+  return { nm, seen: nm <= s.exercise.landsFirst!.value.seenNm }
+}

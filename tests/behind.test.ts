@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { allSpokenLines, soundOf } from '../src/audio/lines'
 import { callsigns } from '../src/data'
 import { compose, lineNow, lineOver, results, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
-import { sightOf } from '../src/exercise/lander'
 import { flyOn, flyPerfectly } from '../src/exercise/reference'
 import { everyFlight, inCircuit, newFlight, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
 import { chooseAction, currentLine, messagePassed, skipAhead, startSession, type Session } from '../src/exercise/session'
-import { firstHas, othersAt } from '../src/exercise/traffic'
+import { firstHas, othersAt, sightOf } from '../src/exercise/traffic'
 import { warnings } from '../src/sim/flight'
 import { flyCase, scenarioOf } from './fly'
 
@@ -22,12 +21,13 @@ describe('another aircraft lands before the departure', () => {
     const texts = flyCase(flight({ wingmen })).log.map((x) => x.text)
     const on = wingmen > 0
     const from = texts.indexOf('Kutaisi, Bengal, finale piste 07.')
-    expect(texts.slice(from, from + 7)).toEqual([
+    expect(texts.slice(from, from + 8)).toEqual([
       'Kutaisi, Bengal, finale piste 07.',
       'Bengal, piste 07, autorisé atterrissage, vent 090 degrés 10 nœuds.',
       "Piste 07, j'atterris, Bengal.",
       "Archer, maintenez avant point d'attente, F-15E en finale, rappelez en vue.",
-      `${on ? 'On maintient' : 'Je maintiens'}, F-15E en vue, Archer.`,
+      `${on ? 'On maintient' : 'Je maintiens'}, pas visuel sur le F-15E, Archer.`,
+      'Kutaisi, Archer, F-15E en vue.',
       'Archer, derrière F-15E en finale, alignez-vous et attendez piste 07 derrière.',
       `${on ? "On s'aligne et on attend" : "Je m'aligne et j'attends"} piste 07, derrière F-15E en finale, Archer.`,
     ])
@@ -277,11 +277,13 @@ describe('the words of the pilot', () => {
     const held = messagePassed(s, x, undefined, 'Je maintiens, Archer.')
     const asked = held.phase === 'radio' ? held : skipAhead(s, held)
     expect(currentLine(s, asked)!.unlessSaid).toBeDefined()
-    expect(sightOf(s, asked.flight, asked.detours).seen).toBe(true)
+    expect(sightOf(s, asked.flight, asked.detours)!.seen).toBe(true)
     const next = messagePassed(s, asked)
     expect(next.log.at(-1)!.text).toContain('derrière F-15E en finale')
     // Said at once, the exercise does not ask for it.
-    expect(messagePassed(s, x).log.at(-1)!.text).toContain('derrière F-15E en finale')
+    expect(messagePassed(s, x, undefined, 'Je maintiens, F-15E en vue, Archer.').log.at(-1)!.text).toContain('derrière F-15E en finale')
+    // What the app gives as the right words is true from there.
+    expect(messagePassed(s, x).log.at(-1)!.text).toBe('Je maintiens, pas visuel sur le F-15E, Archer.')
   })
 })
 

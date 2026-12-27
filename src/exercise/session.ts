@@ -8,12 +8,12 @@ import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
-import { lineAt } from './direction'
+import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { landerCall, landerOnFinal, sightOf, towerWaits } from './lander'
+import { landerCall, landerOnFinal, towerWaits } from './lander'
 import { othersStart } from './slips'
-import { nextCall, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
+import { nextCall, sightOf, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
 
@@ -207,7 +207,7 @@ function waitForPilot(s: Scenario, session: Session): Session {
       if (!words) break
       if (log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
       // The pilot says that they see it once they do.
-      if (sightOf(s, flight, detours).seen) break
+      if (sightOf(s, flight, detours)?.seen !== false) break
       return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     }
     if (landerOnFinal(s, line, flight.t, detours, log) === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
@@ -353,7 +353,7 @@ export function messageMissed(session: Session, words?: string, flight?: true, n
 export function messagePassed(s: Scenario, session: Session, intent?: string | null, words?: string): Session {
   const line = currentLine(s, session)
   if (!line) return session
-  const here = lineAt(s, line, session.flight)
+  const here = lineAt(s, asSeen(s, line, session.flight, session.detours), session.flight)
   const said = usualIntent(here, intent === undefined ? session.intent : intent)
   const text = words ?? withTurn(s.interpolate(sentence(here, said)), turnNow(s, line, session.flight, session.detours))
   return waitForPilot(s, {

@@ -485,7 +485,7 @@
     "summit": "{ft} ft"
   },
   "chart": "Le circuit vu de dessus",
-  "close": { "title": "Le terrain vu de près, autour de votre avion", "hide": "Masquer la vue de près", "show": "Vue de près" },
+  "closeView": { "title": "Le terrain vu de près, autour de votre avion", "hide": "Masquer la vue de près", "show": "Vue de près" },
   "or": "ou",
   "optional": "facultatif",
   "weather": "Météo",

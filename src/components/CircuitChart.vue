@@ -279,7 +279,7 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
 
     <template v-if="needsClose">
       <CloseView v-if="closeChoice === 'on'" :scenario="s" :flight="flight" :orders="orders" :others="others" :moving="moving" :pilot="PILOT" :size="closeUp" :owed="owed" class="absolute" :style="closePlace" @hide="closeChoice = 'off'" />
-      <button v-else type="button" class="view-button absolute rounded border border-line bg-white/85" :style="closePlace" :title="ui.close.show" :aria-label="ui.close.show" @click="closeChoice = 'on'">
+      <button v-else type="button" class="view-button absolute rounded border border-line bg-white/85" :style="closePlace" :title="ui.closeView.show" :aria-label="ui.closeView.show" @click="closeChoice = 'on'">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M12 12 L17 17 M7.5 1.5 A6 6 0 1 1 7.5 13.5 A6 6 0 1 1 7.5 1.5 M7.5 5 V10 M5 7.5 H10" class="fill-none stroke-ink" stroke-width="1.8" /></svg>
       </button>
     </template>

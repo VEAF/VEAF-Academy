@@ -115,7 +115,7 @@ watch(() => props.size, redraw, { flush: 'post' })
 
 <template>
   <div class="overflow-hidden rounded border border-ink bg-land shadow">
-    <svg :width="size.width" :height="size.height" role="img" :aria-label="ui.close.title" class="pointer-events-none block">
+    <svg :width="size.width" :height="size.height" role="img" :aria-label="ui.closeView.title" class="pointer-events-none block">
       <g ref="ground">
         <path v-if="apron" :d="apron" class="fill-none stroke-[#9aa19d]" stroke-width="64" />
         <path v-for="(points, i) in [...(field?.lines ?? []), ...entries]" :key="i" :d="path(points)" class="fill-none stroke-[#9aa19d]" :stroke-width="TAXIWAY_M" stroke-linejoin="round" />
@@ -140,6 +140,6 @@ watch(() => props.size, redraw, { flush: 'post' })
         <g :ref="keep(icons, pilot)"><path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" /></g>
       </g>
     </svg>
-    <button type="button" class="absolute right-0 top-0 grid size-8 place-items-center rounded-bl bg-white/85 text-lg leading-none hover:bg-white" :title="ui.close.hide" :aria-label="ui.close.hide" @click="$emit('hide')">×</button>
+    <button type="button" class="absolute right-0 top-0 grid size-8 place-items-center rounded-bl bg-white/85 text-lg leading-none hover:bg-white" :title="ui.closeView.hide" :aria-label="ui.closeView.hide" @click="$emit('hide')">×</button>
   </div>
 </template>

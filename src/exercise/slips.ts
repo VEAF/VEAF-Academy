@@ -58,6 +58,8 @@ export interface Owed {
   who?: 'tower' | 'other'
   /** Then, the answer of the tower to this wingman, and its read-back. */
   then?: readonly { who: 'tower' | 'other'; text: string }[]
+  /** The end of an exchange with the tower, that nobody cuts. */
+  goesOn?: true
 }
 
 /** What a session keeps about the other aircraft. */

@@ -542,9 +542,10 @@ export const exerciseSchema = z.strictObject({
   flights: sourced(z.strictObject({ wingmen: z.array(z.union([z.literal(1), z.literal(3)])).min(1), offsetM: positive, first: text.optional(), instead: z.record(text, text), insteadAfter: z.record(text, z.record(text, text)).optional() })).optional(),
   /**
    * With a tower, another aircraft may land while the pilot is at the holding point: they line up behind it. `share`: how often, from 0
-   * to 1. `aircraft`: its types. `instead`: the steps of such a flight, by the name of the usual one.
+   * to 1. `aircraft`: its types. `instead`: the steps of such a flight, by the name of the usual one. `calls`: the steps with the
+   * sentences that the other one says in the circuit.
    */
-  landsFirst: sourced(z.strictObject({ share, aircraft: z.array(text).min(1), instead: z.record(text, text) })).optional(),
+  landsFirst: sourced(z.strictObject({ share, aircraft: z.array(text).min(1), instead: z.record(text, text), calls: z.strictObject({ downwind: text, base: text, final: text }) })).optional(),
   /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
   pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
   /**
@@ -698,7 +699,7 @@ const lineSchema = z.discriminatedUnion('who', [
    */
   /** `onceClear`: behind an aircraft that lands first, the tower waits until it has left the runway. */
   z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), ref: refSchema }),
-  /** The aircraft that lands before a departure: see `landsFirst`. `comes`: it appears on the final as it says this. */
+  /** The aircraft that lands before a departure: see `landsFirst`. `comes`: it says this once it is on the final. */
   z.strictObject({ who: z.literal('other'), text, unless, comes: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),

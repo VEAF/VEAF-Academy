@@ -768,9 +768,14 @@ La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p.
 - **La condition est obligatoire** dans le collationnement. L'ordre est libre, et la phrase du manuel, avec « derrière » deux fois, est juste aussi.
 - **S'aligner avant le passage de l'avion** est la faute la plus grave de l'étape, au pas à pas. En temps réel, l'avion du pilote attend tout seul.
 - **En patrouille**, la condition vaut pour tous : les ailiers s'alignent après le leader. Le « run up » et « prêt au départ » ne changent pas. La tour attend que la piste soit dégagée pour autoriser le décollage.
-- **L'autre avion vole vraiment** : il apparaît à 3,5 NM en finale, se pose, dégage la piste et roule au parking. Son type est celui de sa patrouille.
-- **Les données** : `landsFirst` dans l'exercice donne la part des vols, les types et les étapes qui en remplacent d'autres. Une ligne de radio `other` est dite par cet avion, et `comes` le fait apparaître. `onceClear` fait attendre la tour jusqu'à ce que la piste soit dégagée. Les événements `firstPassed` et `firstClear` parlent de lui.
-- **Mesuré** sur 138 vols, avec six types d'avion, seul ou en patrouille : tous finissent. La tour dit « derrière » 41 s au moins avant le passage de l'avion, même avec un pilote lent.
+- **L'autre avion vole vraiment**, dès la première seconde : il est en vent arrière quand l'exercice commence. Il se pose, dégage la piste et roule au parking. Son type est celui de sa patrouille.
+- **On l'entend à chaque branche** : vent arrière pendant que le pilote est au parking ou commence à rouler, base pendant le roulage, finale au point d'attente. La tour lui répond, et il collationne. Ce sont les phrases du tour de piste.
+- **Il ne coupe personne** : ni un échange avec la tour, ni l'appel des ailiers. Il laisse 3 secondes de silence après un message. En temps réel, un pilote qui hésite plus de 8 secondes avant d'appeler lui laisse la fréquence.
+- **Il arrive au bon moment** : l'app connaît la durée du roulage. Dès que le pilote roule, elle fixe le virage en base de l'autre avion. Il allonge son vent arrière de 5 à 45 secondes, sans jamais attendre en l'air. Le pilote attend moins d'une minute au point d'attente.
+- **Un pilote beaucoup trop lent** trouve l'avion déjà posé. La tour attend alors que la piste soit dégagée, puis le départ est celui d'un pilote sans autre avion.
+- Ces durées sont des choix de l'exercice, à valider.
+- **Les données** : `landsFirst` dans l'exercice donne la part des vols, les types et les étapes qui en remplacent d'autres. Une ligne de radio `other` est dite par cet avion, et `comes` attend qu'il soit en finale. `calls` nomme les étapes qui ont ses phrases dans le circuit. Le code est dans `src/exercise/lander.ts`. `onceClear` fait attendre la tour jusqu'à ce que la piste soit dégagée. Les événements `firstPassed` et `firstClear` parlent de lui.
+- **Vérifié** avec six types d'avion, sur les deux pistes, seul ou en patrouille, avec un pilote rapide ou lent : tous les vols finissent, et chaque position annoncée est celle de la carte (`tests/behind.test.ts`).
 - **La leçon** « S'aligner derrière un avion » explique la condition, et pourquoi la tour dit « derrière » deux fois. Les autres leçons gardent leur vol sans autre avion.
 
 ### La patrouille avec la tour

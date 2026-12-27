@@ -98,6 +98,13 @@ export const isFork = (s: Scenario, step: number) => typeof s.exercise.steps[ste
 /** Another step takes the place of the present one, which never was. */
 export const insteadOf = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), indexOf(s, named)]
 
+/** The aircraft that was to land first is already down, or almost: the pilot has the usual step, with nobody to line up behind. */
+export function withoutLander(s: Scenario, route: Route): Route {
+  const { id } = stepAt(s, route, route.length - 1)
+  const usual = Object.entries(s.exercise.landsFirst!.value.instead).find(([, x]) => x === id)![0]
+  return [...route.slice(0, -1), s.exercise.steps.findIndex((x) => x.id === usual)]
+}
+
 /** This step comes after the present one, whatever the data say of what follows it. */
 export const thenGoTo = (s: Scenario, route: Route, named: string): Route => [...route, indexOf(s, named)]
 

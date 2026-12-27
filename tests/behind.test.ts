@@ -40,7 +40,7 @@ describe('another aircraft lands before the departure', () => {
       for (const { flight: f } of [now, ...now.wing]) {
         expect(warnings(f, s.world.performance)).toEqual([])
         // Before the other one has passed, nobody is beyond the holding point.
-        if (now.detours.length && !firstHas(s, 'firstPassed', f.t, now.detours)) expect(Math.abs(inCircuit(s, f).out)).toBeGreaterThan(60)
+        if (!firstHas(s, 'firstPassed', f.t, now.detours)) expect(Math.abs(inCircuit(s, f).out)).toBeGreaterThan(60)
         if (!firstHas(s, 'firstClear', f.t, now.detours)) expect(f.onGround).toBe(true)
       }
     }, { 'holding-point-behind': 20, 'lead-holding-point-behind': 20, 'line-up-behind': 20 })
@@ -65,6 +65,67 @@ describe('another aircraft lands before the departure', () => {
     const x = flyPerfectly(s)
     expect(x.phase).toBe('finished')
     expect(x.log.some((l) => l.text === 'Kutaisi, Bengal, finale piste 07.' && l.who === 'other' && l.callsign === 'Bengal')).toBe(true)
+  })
+
+  /** The words of the one that lands first, up to the clearance of the pilot. */
+  const CIRCUIT = [
+    'Kutaisi, Bengal, vent arrière main gauche piste {r}.', 'Bengal, rappelez base main gauche piste {r}.', 'Je rappelle base main gauche piste {r}, Bengal.',
+    'Kutaisi, Bengal, base main gauche piste {r}.', 'Bengal, rappelez finale piste {r}.', 'Je rappelle finale piste {r}, Bengal.',
+    'Kutaisi, Bengal, finale piste {r}.', 'Bengal, piste {r}, autorisé atterrissage, vent', "Piste {r}, j'atterris, Bengal.",
+  ]
+  const itsWords = (log: LiveSession['log'] | Session['log']) => log.filter((x) => x.text.includes('Bengal'))
+  const inOrder = (log: LiveSession['log'] | Session['log'], runway: string) => itsWords(log).map((x, i) => x.text.startsWith((CIRCUIT[i] ?? 'nothing').replace('{r}', runway)))
+  /** Is it where it says? */
+  function told(s: Scenario, x: Pick<LiveSession, 'detours'>, { text, t }: { text: string; t: number }) {
+    const { along, out } = firstAt(s, { flight: { t }, detours: x.detours })
+    if (text.includes('vent arrière main')) return Math.abs(out - (s.theirs ?? s).spacingM) < 200
+    if (text.includes('Bengal, base main')) return along < -3000 && out > 500 && out < (s.theirs ?? s).spacingM
+    return !text.includes('Bengal, finale') || (along < 0 && Math.abs(out) < 300)
+  }
+  const late: Record<string, number>[] = [{}, { all: 8 }, { contact: 25, 'lead-contact': 25, 'lead-check-in': 15 }]
+  it.each(cases)('$plane, runway $runway, $wingmen wingmen, behind a $theirs: it is in the circuit from the beginning, and says where it is', ({ plane, runway, wingmen, theirs }) => {
+    const s = flight({ wingmen, theirs }, { plane, runway })
+    const slow = late[(planes.indexOf(plane) + wingmen) % late.length]
+    expect(startLive(s).log).toEqual([])
+    const flights = [flyPerfectly(s), flyCase(s, { contact: 'point' }, undefined, slow)]
+    for (const x of flights) {
+      expect(x.phase).toBe('finished')
+      expect(othersAt(s, 0, x.detours)).toHaveLength(1)
+      expect(inOrder(x.log, runway)).toEqual(CIRCUIT.map(() => true))
+      for (const said of itsWords(x.log)) expect(told(s, x, said), said.text).toBe(true)
+      const there = x.log.find((l) => l.who === 'pilot' && l.text.includes("point d'attente piste") && !l.text.includes('roule'))!.t
+      expect(itsWords(x.log).filter((l) => l.t < there).length).toBeGreaterThanOrEqual(6)
+      // It never makes the pilot wait for long, nor has it landed before them.
+      expect(x.log.find((l) => l.text.includes('Bengal, finale'))!.t - there).toBeLessThan(60)
+    }
+  })
+  it('leaves a silence after the pilot, and cuts no exchange', () => {
+    for (const wingmen of [0, 3] as const) for (const lateS of late) {
+      const s = flight({ wingmen })
+      const { log } = flyCase(s, { contact: 'point' }, undefined, lateS)
+      for (const call of [0, 3]) {
+        const at = log.findIndex((x) => x === itsWords(log)[call])
+        expect(log.slice(at, at + 3)).toEqual(itsWords(log).slice(call, call + 3))
+        const before = log[at - 1]
+        if (before) expect(log[at]!.t - before.t).toBeGreaterThanOrEqual(SENTENCE_S + 2.9)
+        // The tower has nothing to say to the pilot before the next message of the pilot.
+        const next = log.slice(at + 3).find((x) => !x.text.includes('Bengal') && x.who !== 'other')
+        expect(next?.who).toBe('pilot')
+      }
+    }
+  })
+  it('a pilot who takes far too long finds the runway free, and leaves like any other', () => {
+    for (const wingmen of [0, 1, 3] as const) {
+      const step = wingmen ? 'lead-holding-point-behind' : 'holding-point-behind'
+      const s = flight({ wingmen })
+      const x = flyCase(s, { contact: 'point' }, undefined, { all: 0, contact: 55, 'lead-contact': 55, 'lead-check-in': 55, [step]: 118 })
+      expect(x.phase).toBe('finished')
+      const texts = x.log.map((l) => l.text)
+      expect(inOrder(x.log, '07').slice(0, 9)).toEqual(CIRCUIT.map(() => true))
+      expect(texts.some((t) => t.includes('maintenez avant'))).toBe(false)
+      const cleared = x.log.find((l) => l.who === 'tower' && l.text.startsWith('Archer, alignez-vous'))!
+      expect(firstHas(s, 'firstClear', cleared.t, x.detours)).toBe(true)
+    }
   })
 
   it('never has the callsign of the pilot, even in a lesson', () => {

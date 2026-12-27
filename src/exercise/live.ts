@@ -9,16 +9,17 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { comesFirst, nextCall, stillLanding, turnNow, turnProblem } from './traffic'
+import { landerCall, landerOnFinal, landerStarts, landerTurns } from './lander'
+import { firstHas, nextCall, stillLanding, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
-import { flightDone, flyWing, happened, reachedBy, startWing, whyWait, type Wingman } from './wingmen'
+import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -233,7 +234,7 @@ export function startLive(s: Scenario): LiveSession {
     faults: [],
     heardT: 0,
     slips: [],
-    detours: [],
+    detours: landerStarts(s),
     wing: startWing(s, flight, startOrders(s)),
     owed: [],
   })
@@ -315,7 +316,7 @@ export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveS
   const owed = common.length ? [...session.owed, ...common] : session.owed
   const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))
   const log = between.length ? [...session.log, ...between] : session.log
-  const flown = { ...session, flight, wing, owed, log, trail: extendTrail(session.trail, session.flight, flight) }
+  const flown = { ...session, flight, wing, owed, log, detours: landerTurns(s, flight, session.detours), trail: extendTrail(session.trail, session.flight, flight) }
   return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route), lastSaid(s, session)), fast))
 }
 
@@ -564,9 +565,14 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
     if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who !== 'pilot') {
       if (stillLanding(s, now.line, t, session.detours)) return session
+      const lander = landerOnFinal(s, now.line, t, session.detours)
+      // The pilot is not the one who keeps everybody waiting.
+      const waiting = { ...session, waitingSinceT: undefined }
+      if (lander === 'wait') return waiting
+      // A pilot who took their time: the runway has to be free, then it is a departure like any other.
+      if (lander === 'gone') return firstHas(s, 'firstClear', t, session.detours) ? talk(s, { ...waiting, route: withoutLander(s, session.route) }, fast) : waiting
       const about = now.who === 'other' && { callsign: s.first!.short }
-      const detours = comesFirst(s, now.line, t, session.detours)
-      return transmit({ ...session, detours }, { who: now.who, text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t, ...about })
+      return transmit(session, { who: now.who, text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t, ...about })
     }
     session = { ...session, openSinceT: t }
   }
@@ -623,6 +629,20 @@ function withTower(s: Scenario, session: LiveSession): boolean {
   return !now.opens || session.openSinceT !== undefined
 }
 
+/** A silence before the aircraft that lands first talks, in seconds. */
+const PAUSE_S = 3
+/** A pilot who has not begun to call after that long leaves the frequency to the others. */
+const HESITATES_S = 8
+
+/** The aircraft that lands first cuts neither an exchange of the pilot with the tower, nor one with the wingmen. */
+function landerMayTalk(s: Scenario, session: LiveSession): boolean {
+  const { t } = session.flight
+  if (!s.first || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
+  const now = wholeScript(s, session)[session.lineIndex]
+  if (!withTower(s, session) || (now?.who === 'other' && 'comes' in now.line)) return true
+  return Boolean(now?.who === 'pilot' && now.opens && session.openSinceT !== undefined && t - session.openSinceT >= HESITATES_S)
+}
+
 /** The leader has broken: from there, they talk for their own aircraft, except to say that the whole flight has landed. */
 export function talksAlone(s: Scenario, { route, stepIndex, ordered }: Pick<LiveSession, 'route' | 'stepIndex' | 'ordered'>): boolean {
   if (!s.wingmen) return false
@@ -655,7 +675,7 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
   const { owed: [owed, ...later], flight } = session
   if (owed) {
     // Before the first answer of the tower, there is no exchange to disturb.
-    if (withTower(s, session) && !(owed.checksIn && session.log.every((x) => x.who !== 'tower'))) return undefined
+    if (withTower(s, session) && !owed.goesOn && !(owed.checksIn && session.log.every((x) => x.who !== 'tower'))) return undefined
     const { callsign, path, onceTurned, then } = owed
     const by = onceTurned && session.wing.find((x) => x.n === onceTurned.n)
     const text = by && isOutOfLastTurn(s, by.flight) ? onceTurned.text : owed.text
@@ -676,6 +696,11 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
       return otherSays({ ...heard, ...later }, callsign, call.text)
     }
     return otherSays({ ...heard, slip, ...(slip && slip.kind === session.putOff && { putOff: undefined }) }, call.callsign, slip?.heard ?? call.text)
+  }
+  const exchange = landerMayTalk(s, session) && landerCall(s, flight.t, session.detours, session.log)
+  if (exchange) {
+    const [first, ...then] = exchange
+    return otherSays({ ...session, dueSinceT: undefined, owed: then.map((x): Owed => ({ callsign: s.first!.short, ...x, goesOn: true })) }, s.first!.short, first!.text)
   }
   const visit = fast ? undefined : visitorSlip(s, session, pilot)
   if (!visit) return undefined

@@ -8,6 +8,7 @@ import { everyBriefing } from '../exercise/lesson'
 import { callsignOf, memberOf, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
+import { everyLanderCall } from '../exercise/lander'
 import { everyKeptPlace } from '../exercise/spacing'
 import { everyWingCall } from '../exercise/wingmen'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
@@ -139,6 +140,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...slipSounds(s),
     ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
     ...everyWingCall(s).map((x) => soundOf(s, x)),
+    ...everyLanderCall(s).map((x) => soundOf(s, x)),
     ...everyBriefing(s).map((text) => soundOf(s, { who: 'pilot', text })),
     ...everyCall(s).map((text) => soundOf(s, { who: 'other', text })),
     ...everyKeptPlace(s).map((text) => soundOf(s, { who: 'other', text })),

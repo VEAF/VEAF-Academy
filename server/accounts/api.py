@@ -36,6 +36,8 @@ from .web import (
 router = APIRouter(prefix="/api")
 
 LARGEST_SETTINGS = 8 * 1024
+# `web.py` and `nginx.conf` let a little more through, for what is around it.
+LARGEST_PROGRESS = 48 * 1024
 
 
 def _good_name(value: str) -> str:
@@ -59,6 +61,12 @@ class SignUp(BaseModel):
 class Credentials(BaseModel):
     name: Annotated[str, StringConstraints(max_length=100)]
     password: Annotated[str, StringConstraints(max_length=LONGEST_PASSWORD)]
+
+
+class ProgressSave(BaseModel):
+    # The revision that the app read: see `User.progress_revision`.
+    revision: int
+    progress: dict[str, Any]
 
 
 class PasswordChange(BaseModel):
@@ -153,6 +161,27 @@ def save_settings(body: dict[str, Any], user: CurrentPilot, db: Db) -> None:
         raise Refused("too-large", 413)
     user.settings = text
     db.commit()
+
+
+@router.get("/account/progress")
+def read_progress(user: CurrentPilot) -> dict[str, Any]:
+    progress = json.loads(user.progress) if user.progress else None
+    return {"revision": user.progress_revision, "progress": progress}
+
+
+@router.put("/account/progress")
+def save_progress(body: ProgressSave, user: CurrentPilot, db: Db) -> dict[str, int]:
+    """The app puts the two copies together itself, then saves here. Refused when another device saved in
+    between: it reads again. So no save writes over one it has not seen."""
+    text = json.dumps(body.progress, ensure_ascii=False, separators=(",", ":"))
+    if len(text.encode()) > LARGEST_PROGRESS:
+        raise Refused("too-large", 413)
+    if body.revision != user.progress_revision:
+        raise Refused("stale")
+    user.progress = text
+    user.progress_revision += 1
+    db.commit()
+    return {"revision": user.progress_revision}
 
 
 @router.delete("/account", status_code=204)

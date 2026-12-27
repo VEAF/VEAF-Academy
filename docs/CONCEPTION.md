@@ -1049,7 +1049,7 @@ Le nom dit à la radio (« un A-10 ») vient de la fiche de l'avion.
 
 Demande de la VEAF du 2026-12-25.
 
-- **L'app est ouverte à tous**, et on peut voler sans compte. Le compte garde seulement les réglages d'un appareil à l'autre. Il ne garde aucun historique des vols : le [journal des vols](#le-journal-des-vols) reste dans le navigateur.
+- **L'app est ouverte à tous**, et on peut voler sans compte. Le compte garde les réglages et la [progression dans les leçons](#la-progression-du-pilote) d'un appareil à l'autre. Il ne garde pas les vols : le [journal des vols](#le-journal-des-vols) reste dans le navigateur.
 - **Trois façons d'en créer un** : l'inscription publique, en nombre limité ; Discord, avec une place assurée pour les membres et les cadets ; un lien d'inscription donné par l'administrateur, hors quota.
 
 ### Les comptes facultatifs : comment c'est fait
@@ -1057,7 +1057,7 @@ Demande de la VEAF du 2026-12-25.
 Ces choix restent à valider.
 
 - **Un service à part**, dans `server` : FastAPI et SQLite. L'app l'appelle une fois à l'ouverture. Sans réponse valable, elle ne parle pas de compte.
-- **Données gardées** : pseudo, mot de passe haché avec argon2 ou identifiant Discord, réglages, façon d'entrer, date de création, date de dernière connexion. Pas d'adresse mail : un mot de passe oublié se change avec un lien de l'administrateur.
+- **Données gardées** : pseudo, mot de passe haché avec argon2 ou identifiant Discord, réglages, progression dans les leçons, façon d'entrer, date de création, date de dernière connexion. Pas d'adresse mail : un mot de passe oublié se change avec un lien de l'administrateur.
 - **Réglages** : un compte neuf prend ceux de l'appareil. Ensuite, ceux du compte remplacent ceux de l'appareil à l'ouverture, mais jamais pendant un vol. Un changement que le service n'a pas reçu est donc perdu à l'ouverture suivante. L'écran le dit tant que le compte ne l'a pas.
 - **Quota** : chaque requête prend le verrou d'écriture de la base avant sa première lecture. Deux inscriptions simultanées passent l'une après l'autre, et ne voient jamais la même dernière place. Le quota vaut 0 au départ.
 - **Discord** : OAuth2 avec `state` et PKCE, portées `identify` et `guilds.members.read`. Les rôles sont lus à la connexion et ne sont pas gardés. Si Discord ne donne pas les rôles, l'app ne crée pas de compte : un membre prendrait une place publique.
@@ -1071,6 +1071,34 @@ Ces choix restent à valider.
 - **Suppression** : SQLite efface vraiment ce qui est supprimé (`secure_delete`). Une sauvegarde faite après une suppression ne contient plus le compte.
 - **En-têtes** : aucun autre site ne peut afficher l'app dans un cadre, et la page ne charge rien d'ailleurs.
 - **Administrateur** : il n'y en a qu'un, créé au premier démarrage. Son compte ne peut pas être supprimé depuis l'app.
+
+### La progression du pilote
+
+Demande de la VEAF du 2026-12-26 : le menu montre à chaque pilote où il en est, leçon par leçon.
+
+**Décidé.**
+
+- Les états : « pas commencée », « commencée », « vue », puis, selon l'exercice lié, « à retravailler » (nombre d'erreurs, et fiches à revoir) ou « réussie » (sans erreur).
+- Pendant une leçon, c'est l'app qui vole et parle : les erreurs viennent donc de l'exercice lié.
+- L'app garde le meilleur et le dernier résultat, pas les vols.
+- Sans compte, dans le navigateur. Avec un compte, sur le serveur, avec une fusion à la connexion.
+- Un bouton efface tout, avec une confirmation.
+
+**Comment c'est fait.**
+Ces choix restent à valider.
+
+- **Le résultat d'un exercice** va à la leçon d'où le pilote l'a lancé avec « À vous ». Lancé depuis l'accueil, il va à la leçon qui montre ce vol (`lessonOfFlight`).
+- **Compte** : les erreurs sont celles du bilan. Une erreur refaite avec « Réessayer » en temps réel ne compte plus, comme au bilan.
+- **Un vol incomplet** (étape sautée, message dit par l'app) sans erreur ne dit rien. Un vol arrêté faute d'autorisation est à retravailler.
+- **L'état affiché** vient du dernier résultat. Une leçon déjà réussie le dit à côté.
+- **Le format** (`src/progress/progress.ts`) a un numéro de version. Chaque valeur est contrôlée à la lecture. Une version plus récente n'est ni lue ni écrasée.
+- **Par leçon et par rôle** : les leçons du dernier ailier gardent leurs résultats sous le rôle `wingman`, les autres sous `lead`. L'exercice de la leçon donne le rôle (`role.ts`). Un autre rôle ne changera pas le format.
+- **Leçon renommée** : sa fiche de données liste ses anciens noms dans `formerIds`. Une leçon retirée reste enregistrée, pour un appareil qui l'a encore.
+- **Fusion** : deux copies se combinent dans n'importe quel ordre sans rien perdre. « Repartir de zéro » garde sa date, et efface aussi les résultats plus anciens d'un autre appareil. Une horloge en avance ou en retard peut faire perdre un résultat fait juste après.
+- **Deux appareils** : chaque envoi donne le numéro de la version lue. Le service refuse s'il a changé, et l'app relit, fusionne et renvoie.
+- **Ordinateur partagé** : la progression faite sans compte n'entre dans un compte que si le pilote le dit, à la connexion. La copie d'un compte sur l'appareil est rangée sous son nom. Elle est effacée à la déconnexion, sauf si le compte n'a pas tout reçu.
+- **Sans réseau** : l'app garde les résultats et les envoie au prochain échange.
+- **Taille** : 48 Kio au plus par compte.
 
 ### Suggérer ou signaler
 
@@ -1669,7 +1697,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 |---|---|
 | D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
 | Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. S'aligner derrière un avion. 8. L'arrivée |
-| Enfin en patrouille | Sans contrôleur, à Kobuleti : 9. Le départ, à quatre. 10. Le break à quatre. Avec la tour, à Kutaisi : 11. Le break à quatre. 12. Le départ, à quatre |
+| Enfin en patrouille | Sans contrôleur, à Kobuleti : 9. Le départ, à quatre. 10. Le break à quatre. Avec la tour, à Kutaisi : 11. Le break à quatre. 12. Le départ, à quatre. Comme dernier ailier, à deux : 13. Le départ, à Kobuleti. 14. Le break, à Kutaisi |
 
 - **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
   Un test échoue si un message n'en a pas.

@@ -900,6 +900,8 @@ const otherWords = z.strictObject({ gist: text, doing: text, why: text, note: te
  */
 export const lessonSchema = z.strictObject({
   id: text,
+  /** The names this lesson had before: the progress of the pilots follows it. */
+  formerIds: z.array(text).optional(),
   /** Place in the list of all the lessons: from the first one that a beginner should see, to the last one. */
   order: z.number(),
   group: z.enum(lessonGroups),

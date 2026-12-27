@@ -43,7 +43,7 @@ let shown: number | undefined
 export const setShown = (id?: number) => (shown = id)
 
 /** `anonymous`: neither the cookie nor the number of the account go with it. */
-async function ask(method: string, path: string, body?: unknown, anonymous = false): Promise<unknown> {
+async function ask(method: string, path: string, body?: unknown, anonymous = false, as = shown): Promise<unknown> {
   let answer: Response
   let content: unknown
   try {
@@ -51,10 +51,10 @@ async function ask(method: string, path: string, body?: unknown, anonymous = fal
       method,
       signal: AbortSignal.timeout(10_000),
       ...(anonymous && { credentials: 'omit' as const }),
-      // The last change of a pilot who closes the page is still sent.
-      keepalive: method === 'PUT',
+      // The last change of a pilot who closes the page is still sent. The browser refuses a large body with it.
+      keepalive: method === 'PUT' && JSON.stringify(body).length < 30_000,
       headers: {
-        ...(shown !== undefined && !anonymous && { 'X-Academy-Account': String(shown) }),
+        ...(as !== undefined && !anonymous && { 'X-Academy-Account': String(as) }),
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
@@ -84,6 +84,14 @@ export const changePassword = (token: string, password: string) => ask('POST', '
 export const logOut = () => ask('POST', 'logout')
 export const deleteAccount = () => ask('DELETE', 'account')
 export const saveSettings = (settings: object) => ask('PUT', 'account/settings', settings)
+/** The progress of the account `id`, whatever the page shows by then: the service refuses if the cookie is another one's. */
+export async function readAccountProgress(id: number): Promise<{ revision: number; progress: unknown }> {
+  const answer = await ask('GET', 'account/progress', undefined, false, id)
+  if (!isObject(answer) || typeof answer.revision !== 'number') throw new Refusal('unavailable')
+  return { revision: answer.revision, progress: answer.progress }
+}
+/** `revision`: the one that was read. `stale`: another device has saved since. */
+export const saveAccountProgress = (id: number, revision: number, progress: object) => ask('PUT', 'account/progress', { revision, progress }, false, id)
 export const sendFeedback = (feedback: object) => ask('POST', 'feedback', feedback, true)
 export const discordUrl = `${import.meta.env.BASE_URL}api/discord/start`
 

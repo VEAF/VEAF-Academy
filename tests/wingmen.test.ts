@@ -336,9 +336,10 @@ describe('the ordinary way in, with wingmen', () => {
     })
     expect(end.faults).toEqual([])
     expect(Math.abs(seen.landed.get(2)! - seen.landed.get(1)!)).toBeLessThan(2)
+    const side = runway === '07' ? 'droite' : 'gauche'
     expect(end.log.slice(1).map((x) => x.text)).toEqual([
-      `Kobuleti, Archer, début de vent arrière ${runway}, pour un complet.`,
-      `Kobuleti, Archer, base ${runway}.`,
+      `Kobuleti, Archer, début de vent arrière main ${side} piste ${runway}, pour un complet.`,
+      `Kobuleti, Archer, base main ${side} piste ${runway}.`,
       `Kobuleti, Archer, finale ${runway}, pour un complet.`,
       // Nobody says « sorti ».
       'Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, on roule pour le parking.',
@@ -457,7 +458,7 @@ describe('the ordinary way in, with wingmen', () => {
       said.push(...next.says.map((x) => x.text))
     }
     // Alone in the usual circuit: the direct turn, and its words, are only for after a break.
-    expect(said).toEqual(['Archer 2, remise de gaz.', 'Kobuleti, Archer 2, vent arrière 07, pour un complet.', 'Kobuleti, Archer 2, base 07.', 'Kobuleti, Archer 2, finale 07, pour un complet.', '2, sorti.'])
+    expect(said).toEqual(['Archer 2, remise de gaz.', 'Kobuleti, Archer 2, vent arrière main droite piste 07, pour un complet.', 'Kobuleti, Archer 2, base main droite piste 07.', 'Kobuleti, Archer 2, finale 07, pour un complet.', '2, sorti.'])
   })
 })
 

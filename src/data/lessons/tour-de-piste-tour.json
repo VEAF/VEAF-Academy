@@ -139,10 +139,22 @@
       "mark": "downwind",
       "gist": "Vous êtes à l'endroit demandé, et vous rappelez la tour.",
       "doing": "On n'appelle pas pendant le virage : attendez d'être sur la branche, ailes à plat. Vous volez parallèlement à la piste, à {patternFull} et {downwind.speed} kt.",
-      "why": "La tour vous donne alors le rappel suivant : la base. Vous le répétez, comme à chaque fois.",
+      "why": "La tour vous donne alors votre numéro et le rappel suivant : la base. Vous répétez les deux.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 151. Appel une fois établi sur la branche : règle de la VEAF."
       }
+    },
+    {
+      "title": "Votre numéro",
+      "step": "downwind",
+      "at": "call",
+      "message": 2,
+      "mark": "downwind",
+      "gist": "La tour vous donne votre place pour l'atterrissage, et vous la répétez.",
+      "doing": "« Numéro 1 » : personne ne se pose avant vous. « Numéro 2 » : cherchez l'avion qui vous précède, et réglez votre espacement sur lui.",
+      "why": "Vous savez ainsi qui suivre jusqu'à la piste. La tour donne toujours ce numéro, même à un avion seul.",
+      "note": "Une patrouille qui vient pour un break reçoit un seul numéro, à l'initial. Après le break, chaque avion compte : derrière deux avions, le suivant est « numéro 3 ».",
+      "ref": { "toValidate": "Texte à relire par la VEAF. Le manuel de phraséologie de la DGAC (p. 151) donne « numéro 3 » à un avion qui en suit d'autres. « Numéro 1 » pour un avion seul, et un seul numéro pour une patrouille au break : pratiques données par un pilote, sans document vérifié. Elles peuvent changer selon l'armée." }
     },
     {
       "title": "Base",
@@ -164,6 +176,7 @@
       "gist": "Vous êtes face à la piste, et vous appelez tout de suite.",
       "doing": "Attendez d'être sur la branche, ailes à plat, puis appelez sans attendre. Vous descendez ensuite à {final.speed} kt[flaps:, volets sur {final.flaps}].",
       "why": "Vous n'êtes pas encore autorisé à atterrir. La tour doit avoir le temps de vous répondre.",
+      "note": "Vous pouvez ajouter « train sorti, verrouillé », en base ou en finale. Des pilotes militaires le disent à chaque atterrissage. La tour ne vous le demande pas.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 150 et 151. Vitesse et volets : fiche de l'avion."
       }

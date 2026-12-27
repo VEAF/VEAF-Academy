@@ -1,9 +1,9 @@
 import { backToDecision, chooseAction, currentLine, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
-import { intentsOf, stepAt } from './route'
+import { intentsOf, isEarly, stepAt } from './route'
 import { buildScenario, inCircuit, type Scenario } from './scenario'
 import { fromAxis, type Point } from '../sim/geo'
 
-/** Flies the rest of the exercise without a mistake, or until this is true. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. */
+/** Flies the rest of the exercise without a mistake, or until this is true. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. What they may say before its time is left out: a leader would only announce a departure there. */
 export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void, says?: string, until?: (session: Session) => boolean): Session {
   const now = (next: Session) => {
     session = next
@@ -17,7 +17,7 @@ export function flyOn(s: Scenario, session: Session, visit?: (session: Session) 
     } else if (session.phase === 'correction') now(backToDecision(session))
     else if (session.phase === 'radio') {
       const line = currentLine(s, session)
-      const intent = line?.who === 'pilot' ? intentsOf(line).find((x) => x && x === says) : undefined
+      const intent = line?.who === 'pilot' ? intentsOf(line).find((x) => x && x === says) ?? (isEarly(line) && null) : undefined
       now(messagePassed(s, session, intent))
     }
     else if (session.phase === 'radioDone') now(leaveRadio(s, session))

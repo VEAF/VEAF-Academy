@@ -722,7 +722,7 @@
               "why": "« {callsign} » désigne toute la patrouille. Vous virez seul : dites « {self} »."
             },
             {
-              "text": "vent arrière {runway}",
+              "text": "vent arrière main {side} piste {runway}",
               "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien."
             }
           ],
@@ -805,7 +805,7 @@
               "why": "« {callsign} » désigne toute la patrouille. Depuis le break, vous parlez pour vous : dites « {self} »."
             },
             {
-              "text": "{station}, {self}, vent arrière {runway}, pour un complet.",
+              "text": "{station}, {self}, vent arrière main {side} piste {runway}, pour un complet.",
               "why": "Après un break, la vent arrière ne s'annonce pas."
             },
             {

@@ -121,6 +121,15 @@ export function keepsOnGround(s: Scenario, flight: FlightState, goesAround = fal
   return along < 0 ? along > -BEHIND_M : goesAround && along < AHEAD_M
 }
 
+/** Is there still an aircraft on the runway, for a pilot who lines up behind it? */
+export const runwayTaken = (s: Scenario, { t }: FlightState, detours?: readonly Detour[]): boolean =>
+  othersAt(s, t, detours).some((x) => !x.helicopter && (keepsOnGround(s, x.flight, x.detour === 'goAround') || isTouchingDown(s, x.flight)))
+/** Past the threshold, and not on the ground yet: it is about to roll in front of the pilot. */
+function isTouchingDown(s: Scenario, flight: FlightState): boolean {
+  const { along, out } = inCircuit(s, flight)
+  return !flight.onGround && flight.verticalFpm < 0 && Math.abs(out) <= ON_AXIS_M && along >= 0 && along < s.runwayLengthM
+}
+
 /**
  * Who is about to use this place, if anybody. To line up, the runway belongs to an aircraft from its turn to the base leg until
  * it has passed in front of the holding point. A leg belongs to who is on it. An arrival looks at who gets to the downwind leg before it.

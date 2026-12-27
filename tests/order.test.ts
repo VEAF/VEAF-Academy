@@ -21,7 +21,7 @@ const calls = pilotLines.filter((x) => x.line.elements.some((e) => e.block))
 const inParts = (s: Scenario, line: PilotLine) =>
   (intentsOf(line).length ? intentsOf(line) : [undefined]).map((intent) => {
     const words = wordsOf(line, intent).map(s.interpolate)
-    const blockOf = (word: string) => line.elements.find((x) => ('text' in x ? [x] : x.choices).some((y) => s.interpolate(y.text) === word))!.block
+    const blockOf = (word: string) => line.elements.find((x) => ('text' in x ? [x] : x.choices.flatMap((c) => [c, ...(c.then ? [c.then] : [])])).some((y) => s.interpolate(y.text) === word))!.block
     return { intent, words, parts: blocks.map((b) => words.filter((x) => blockOf(x) === b)) }
   })
 const situation = blocks.indexOf('situation')

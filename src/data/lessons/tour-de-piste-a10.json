@@ -183,6 +183,7 @@
       "gist": "Vous êtes établi en base, et vous le dites.",
       "doing": "Attendez d'être sur la branche, ailes à plat, puis annoncez-vous. C'est vrai pour chaque branche : on ne s'annonce pas pendant le virage.",
       "why": "On n'est jamais deux en base, ni deux en finale. Votre message dit que la place est prise.",
+      "note": "Dites le côté du circuit : « main {side} ». Les autres savent ainsi de quel côté de la piste vous chercher. Sans lui, votre message reste juste.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : on s'annonce une fois établi sur la branche. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 a). Un seul avion par branche : règle de la VEAF."
       }

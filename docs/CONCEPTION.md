@@ -959,7 +959,7 @@ La piste 12/30 de l'AIP et de la carte DCS est la 13/31 de DCS.
 
 #### Le vol à deux sens
 
-Un pilote sorti de la zone de Batumi peut revenir se poser, avec le bouton « Retour vers le terrain ».
+Un pilote sorti de la zone de Batumi peut revenir se poser, avec le bouton « Revenir au terrain ».
 Il a décollé en 31, et il se pose en 13.
 
 Un `Scenario` a une seule piste, et toute la géométrie en dépend : le circuit, les ordres, les événements, l'espacement et les ailiers.

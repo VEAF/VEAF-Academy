@@ -9,6 +9,30 @@
     "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez."
   ],
   "steps": {
+    "contact": {
+      "situation": "Vous êtes au parking, moteurs en marche, prêt à rouler. Le terrain a une tour. La tour vous donnera la piste, le vent et le QNH."
+    },
+    "lead-contact": {
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche, prêts à rouler. Le terrain a une tour. La tour vous donnera la piste, le vent et le QNH."
+    },
+    "arrival": {
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. La tour vous donnera la piste, le vent et le QNH.",
+      "ref": {
+        "source": "aip-ugsb",
+        "where": "AD 2.22, § 4 : contact radio avec la tour avant de voler dans la CTR",
+        "match": "adapted",
+        "note": "L'AIP demande d'appeler au moins 5 minutes avant l'entrée. L'exercice commence plus près : demande de la VEAF."
+      }
+    },
+    "lead-arrival": {
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. La tour vous donnera la piste, le vent et le QNH.",
+      "ref": {
+        "source": "aip-ugsb",
+        "where": "AD 2.22, § 4 : contact radio avec la tour avant de voler dans la CTR",
+        "match": "adapted",
+        "note": "L'AIP demande d'appeler au moins 5 minutes avant l'entrée. L'exercice commence plus près : demande de la VEAF."
+      }
+    },
     "to-exit": {
       "ref": {
         "source": "dcs-batumi",

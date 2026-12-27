@@ -33,7 +33,7 @@
       "doing": "Vous appelez tôt, bien avant la zone. Vous dites bonjour, et vous attendez la réponse.",
       "why": "Il faut l'accord de la tour pour entrer. Elle peut aussi vous faire attendre dehors.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. L'AIP de Géorgie (UGSB, AD 2.22) demande d'appeler au moins 5 minutes avant l'entrée ; la VEAF préfère un vol plus court."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. L'AIP de Géorgie (UGSB, AD 2.22, § 4) demande d'appeler au moins 5 minutes avant l'entrée ; la VEAF préfère un vol plus court."
       }
     },
     {

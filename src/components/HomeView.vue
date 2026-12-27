@@ -10,7 +10,7 @@ import type { Choices } from './useChoices'
 /** The home page. The slot is above the choices. */
 const props = defineProps<{ choices: Choices }>()
 const emit = defineEmits<{ start: []; cards: [id: string] }>()
-const { pilot, mode, goal, level, slips, lessonId, from, field, direction, traffic, points, wingmen, takeoff, scenario, hasWingmen, summaries } = props.choices
+const { pilot, mode, goal, level, slips, lessonId, from, field, direction, traffic, points, wingmen, takeoff, scenario, hasWingmen, hasSeat, summaries } = props.choices
 </script>
 
 <template>
@@ -24,11 +24,11 @@ const { pilot, mode, goal, level, slips, lessonId, from, field, direction, traff
       </div>
       <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" :aircraft="pilot.aircraft" class="md:row-span-3 xl:col-span-2 xl:row-span-2" @cards="emit('cards', $event)" />
       <template v-else>
-        <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" />
+        <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" :follows="Boolean(scenario.leads)" />
         <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">
           <FlightChoice
-            v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips"
-            :live="mode === 'live'" :start="from" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen"
+            v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips" v-model:role="pilot.role"
+            :live="mode === 'live'" :start="from" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen" :has-seat="hasSeat"
             :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)"
           />
         </div>

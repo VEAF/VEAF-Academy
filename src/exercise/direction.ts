@@ -8,6 +8,7 @@ import type { PilotLine } from '../data/schema'
 import { groundVelocity, type FlightState } from '../sim/flight'
 import { NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { baseIsOnTheWay, bearingFromField, fromField, metresTo, servingPoints } from './arrival'
+import { isOutOfLastTurn } from './events'
 import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, othersOf, sentence, type Scenario } from './scenario'
 import { sightOf, type Detour } from './traffic'
@@ -195,7 +196,7 @@ export const isUnseen = (s: Scenario, line: PilotLine, flight: FlightState, deto
   line.elements.some(unseen) && sightOf(s, flight, detours)?.seen === false
 /** This message, with what the pilot can see from there. */
 export const asSeen = (s: Scenario, line: PilotLine, flight: FlightState, detours: readonly Detour[]): PilotLine =>
-  isUnseen(s, line, flight, detours) ? asUnseen(line) : line
+  isUnseen(s, line, flight, detours) ? asUnseen(line) : line.onceTurned && isOutOfLastTurn(s, flight) ? { ...line, also: undefined, ...line.onceTurned } : line
 
 /**
  * This message for an aircraft that is there, with everything that would be wrong. `said`: near a limit, the direction the pilot chose.
@@ -247,7 +248,7 @@ function shortened(s: Scenario, line: PilotLine, taken = 0): PilotLine {
 
 /** This message from everywhere, for the sounds. */
 export function everywhere(s: Scenario, raw: PilotLine): PilotLine[] {
-  if (!raw.direction) return [raw]
+  if (!raw.direction) return raw.onceTurned ? [raw, { ...raw, also: undefined, ...raw.onceTurned }] : [raw]
   const all = byPoint(raw) ? (s.chart?.points ?? []).map((x) => named(x.said)) : directions
   const other = (x: Words) => (byPoint(raw) ? all.find((y) => y !== x)! : opposite(x))
   // Each piece has its own sound: every number once is enough.

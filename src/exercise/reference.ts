@@ -37,6 +37,7 @@ const flights = new WeakMap<Scenario, Point[]>()
 
 /** The last lap of the exercise from the parking, alone and without wind, as the model flies it: from the runway line and back to it. */
 function lapOf(s: Scenario): Point[] {
+  if (s.leads) return lapOf(s.leads)
   const known = flights.get(s)
   if (known) return known
   const calm: Scenario = { ...s, start: 'parking', others: [], first: undefined, wingmen: 0, world: { ...s.world, wind: { ...s.world.wind, kt: 0 } } }

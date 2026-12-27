@@ -1,0 +1,118 @@
+{
+  "base": "auto-information-ailier",
+  "title": "Dernier ailier, avec la tour",
+  "summary": "Vous êtes le dernier ailier. Le leader parle à la tour pour tous ; vous répondez à votre tour.",
+  "intro": [
+    "Vous êtes en {aircraft}, indicatif {self}, le dernier ailier de la patrouille {callsign}. L'app joue le leader[!two: et les autres ailiers].",
+    "Vous écoutez deux fréquences : celle de la patrouille, et celle de la tour. Avant chaque message, choisissez la bonne.",
+    "Un ailier parle peu. Il attend son tour, et ne parle jamais à la place du leader."
+  ],
+  "wingmen": {
+    "wrongFrequency": {
+      "common": "Vous avez parlé sur la fréquence de la tour. Ce message est pour le leader : choisissez « Ma patrouille », puis dites-le.",
+      "flight": "Vous avez parlé sur la fréquence de la patrouille. Ce message se dit sur la fréquence de la tour : choisissez « Mon annonce », puis dites-le."
+    }
+  },
+  "steps": {
+    "last-turn": {
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous virez vers la piste. Dites-le à la tour, pour votre avion seul.",
+          "when": "Ce message se passe au moment du dernier virage. Si la fréquence est occupée, attendez qu'elle se libère. Une fois le virage fini, dites « finale ».",
+          "elements": [
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{self}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "dernier virage"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{callsign}, dernier virage.",
+              "why": "« {callsign} » désigne toute la patrouille. Depuis le break, vous parlez pour vous : dites « {self} »."
+            },
+            {
+              "text": "{self}, vent arrière.",
+              "why": "Après un break, la vent arrière ne s'annonce pas."
+            },
+            {
+              "text": "{number}, dernier virage.",
+              "why": "Sur la fréquence {common}, d'autres écoutent : dites « {self} »."
+            }
+          ],
+          "traps": [
+            {
+              "text": "{callsign}",
+              "why": "« {callsign} » désigne toute la patrouille. Depuis le break, vous parlez pour vous : dites « {self} »."
+            },
+            {
+              "text": "vent arrière",
+              "why": "Après un break, la vent arrière ne s'annonce pas."
+            },
+            {
+              "text": "base",
+              "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{station}",
+              "block": "station"
+            }
+          ],
+          "onceTurned": {
+            "elements": [
+              {
+                "role": "Indicatif",
+                "block": "self",
+                "text": "{self}"
+              },
+              {
+                "role": "Position",
+                "block": "situation",
+                "text": "finale"
+              }
+            ],
+            "wrong": [
+              {
+                "text": "{self}, dernier virage.",
+                "why": "Votre virage est fini : vous êtes déjà en finale. Dites où vous êtes maintenant."
+              },
+              {
+                "text": "{callsign}, finale.",
+                "why": "« {callsign} » désigne toute la patrouille. Depuis le break, vous parlez pour vous : dites « {self} »."
+              },
+              {
+                "text": "{number}, finale.",
+                "why": "Sur la fréquence {common}, d'autres écoutent : dites « {self} »."
+              }
+            ],
+            "traps": [
+              {
+                "text": "dernier virage",
+                "why": "Votre virage est fini : vous êtes déjà en finale."
+              },
+              {
+                "text": "{callsign}",
+                "why": "« {callsign} » désigne toute la patrouille. Depuis le break, vous parlez pour vous : dites « {self} »."
+              },
+              {
+                "text": "vent arrière",
+                "why": "Après un break, la vent arrière ne s'annonce pas."
+              }
+            ]
+          },
+          "ref": {
+            "toValidate": "Décision de la VEAF : chaque ailier annonce son dernier virage à la tour, qui ne répond pas. L'autorisation d'atterrir a été donnée au leader pour tous. « Finale », une fois le virage fini : proposé pour l'exercice, et accepté par la VEAF."
+          }
+        }
+      ]
+    }
+  }
+}

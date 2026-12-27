@@ -1540,6 +1540,76 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 
 **Dans les données**, le bloc `formationTakeoff` donne les 5 secondes, l'écart sur la piste et l'angle de l'attente. `flights.instead` remplace les étapes d'un avion seul après l'alignement.
 
+### Le dernier ailier : ce qui est décidé
+
+Dans une patrouille, le pilote peut prendre la place du dernier ailier : le 2 à deux, le 4 à quatre.
+L'app joue alors le leader et les autres ailiers.
+Cela vaut au départ et à l'arrivée, à Kobuleti sans contrôleur et à Kutaisi avec la tour, pour les six avions.
+
+Ce qu'il dit (décisions de la VEAF, sans document publié) :
+
+| Moment | À quatre | À deux | Fréquence |
+|---|---|---|---|
+| Premier contact | « Archer 4. » | « Archer 2. » | terrain ou tour |
+| Briefing | « 4. » | tout le briefing, répété | patrouille |
+| Alignement | « 4, aligné. » | « 2, aligné. » | patrouille |
+| Run-up | « 4. » | « 2, run up, green. » | patrouille |
+| Décollage | « 4, airborne. » | « 2, airborne. » | patrouille |
+| Break | « Archer 4, break. » | « Archer 2, break. » | terrain ou tour |
+| Dernier virage | « Archer 4, dernier virage. » | « Archer 2, dernier virage. » | tour |
+| Virage fini avant d'avoir pu parler | « Archer 4, finale. » | « Archer 2, finale. » | tour |
+| Piste quittée | « 4, sorti. » | « 2, sorti. » | patrouille |
+
+- **Il apprend aussi à se taire.** Il attend son tour, et ne parle jamais à la place du leader.
+- **Le briefing** : à quatre, le 2 répète tout, puis les autres disent leur numéro. Ils confirment qu'ils ont entendu deux fois la même chose.
+- À l'arrivée, les ailiers ne s'annoncent pas : le leader parle seul jusqu'au break.
+- Sans contrôleur, le message du dernier virage est celui de l'app pour un ailier, avec la piste et « complet ».
+- « Flight » ou « Leader », pour s'adresser au leader sur la fréquence de la patrouille, n'est pas une faute. « Archer 4 » au lieu de « 4 » n'y est qu'une remarque.
+- **Les leçons** montrent le cas le plus difficile, à deux. Une fiche dit ce qui change à quatre.
+- **Le choix** est à l'accueil, seulement avec des ailiers. Il est gardé dans les réglages, donc dans le compte.
+
+### Le dernier ailier : comment c'est fait
+
+**Le vol du leader ne change pas.**
+Le vol de l'ailier contient un vol de leader ordinaire, en temps réel : `Scenario.leads`, puis `led.world` dans la session.
+L'app y pilote le leader et parle à sa place, comme dans une leçon.
+Le pilote occupe le dernier avion de ce vol : c'est `seat`.
+Il n'y a donc pas de deuxième règle pour le leader, la tour, le trafic ou les autres ailiers.
+`tests/leader-unchanged.test.ts` compare les vols du leader à ceux d'avant ce lot, à la décimale près.
+
+**Le rôle est une donnée.**
+L'exercice de l'ailier est un fichier de plus, avec `follows` : le nom de l'exercice du leader.
+Il en reprend le terrain, la météo, le trafic et les règles de la patrouille (`withLeaders`, dans `src/data/base.ts`).
+Il n'écrit que ses étapes, ses messages et ses erreurs.
+`ofFour` donne les messages qui changent à quatre.
+Le journal garde le nom de l'exercice, donc le rôle. Son format ne change pas, et les anciens vols se rejouent.
+
+**Le leader attend le pilote.**
+Là où l'app aurait fait parler le dernier ailier, elle donne un signal (`Cue`, dans `wingmen.ts`) et se tait.
+Ce signal ouvre la fenêtre du message du pilote.
+Le leader ne passe à la suite qu'une fois le message dit, ou compté comme oublié : aucun vol ne reste bloqué.
+Les événements `my…` et `leader…` des données lisent ces signaux.
+
+- `follow.ts` fait avancer le vol du leader, le fait parler, et donne le briefing. Il laisse 4 secondes au pilote quand c'est à lui de parler sur la fréquence commune.
+- L'avion du pilote suit les ordres de ce vol : l'ordre `follow` ne change rien. En pas à pas, un mauvais choix est montré, puis le vol reprend.
+- Les autres avions, la tour et l'hélicoptère sont dans le vol du leader : `worldOf` le donne à l'écran, au journal et au compte rendu.
+
+**Pour la suite.**
+Un autre rôle, le 3 par exemple, demande un autre `seat` et ses textes.
+Un terrain où chaque avion a son plan de vol et ses messages peut reprendre la même idée : un avion se tait et attend, parce que quelqu'un d'autre parle pour lui.
+
+**À valider par la VEAF.**
+
+- Les mots du briefing répété : « run up à ton annonce » et « j'annonce airborne ».
+- Les délais : 20 secondes en général, 30 pour le briefing, 25 pour le dernier virage, 8 pour le break.
+- Le leader annonce toujours un break : c'est là que l'ailier a le plus à dire.
+- L'ailier ne cherche jamais la piste en service : le leader s'en charge.
+
+**Pas encore fait.**
+À Kobuleti avec un contrôleur, le pilote est toujours le leader, et l'accueil le dit.
+La remise de gaz de l'ailier n'a pas d'étape : l'app espace les avions, et le cas ne se présente pas.
+Sur 234 arrivées tirées au hasard, il n'est jamais arrivé.
+
 ### La leçon : ce qui est décidé
 
 Le but : un mode pour découvrir une procédure avant d'être interrogé, où « on ne joue pas, on regarde ».

@@ -340,7 +340,8 @@ export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = no
   return others
 }
 
-function placesAt(s: Scenario, t: number, detours: readonly Detour[]): OtherNow[] {
+function placesAt(s: Scenario, t: number, detours: readonly Detour[]): readonly OtherNow[] {
+  if (s.leads) return othersAt(s.leads, t, detours)
   const lapping = s.others.filter((x) => !detourAt(x.callsign.short, t, detours)).map((other): OtherNow => {
     const film = filmOf(s)
     const at = t + startOf(s, other)

@@ -1,0 +1,161 @@
+{
+  "id": "approche-ils",
+  "order": 9,
+  "group": "tower",
+  "exercise": "approche-ils",
+  "title": "L'approche ILS",
+  "summary": "À {airfield}, en {aircraft}, par plafond bas. Le contrôleur vous guide jusqu'à l'axe, puis vous suivez l'ILS.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "west",
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "announces": {},
+  "reviews": {},
+  "pauses": [
+    {
+      "title": "Appeler tôt",
+      "step": "arrival",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous appelez le contrôleur bien avant la zone.",
+      "doing": "Vous dites bonjour, et vous attendez sa réponse. Le plafond est à 800 ft : vous ne pouvez pas arriver à vue.",
+      "why": "Une approche ILS se prend de loin. Le contrôleur doit avoir le temps de vous guider jusqu'à l'axe.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Limite du VFR : SERA.5005 b)."
+      }
+    },
+    {
+      "title": "Demander l'ILS",
+      "step": "arrival",
+      "at": "call",
+      "message": 2,
+      "mark": "aircraft",
+      "gist": "Vous dites où vous êtes, et vous demandez une approche ILS.",
+      "doing": "Vous donnez votre avion, votre direction et votre altitude. Vous finissez par « pour une approche ILS ».",
+      "why": "Si vous dites seulement « pour un atterrissage », le contrôleur prévoit une arrivée à vue, par le circuit.",
+      "note": "La distance en minutes est facultative.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. « Pour une approche ILS » : accepté par la VEAF."
+      }
+    },
+    {
+      "title": "Piste et QNH",
+      "step": "arrival",
+      "at": "call",
+      "message": 3,
+      "mark": "runway",
+      "gist": "Vous répétez la piste et le QNH.",
+      "doing": "Vous répétez ces deux informations, puis votre indicatif. Vous réglez le QNH, et l'ILS sur {ilsMhz} MHz.",
+      "why": "Avec un mauvais QNH, votre altimètre est faux : dans les nuages, vous ne le verriez pas.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34. Fréquence : DCS."
+      }
+    },
+    {
+      "title": "Suivre le cap donné",
+      "step": "vector",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Le contrôleur vous donne un cap, et vous le répétez.",
+      "doing": "Vous répétez le côté, le cap, l'interception et le rappel. Puis vous virez, et vous gardez {cruise} ft.",
+      "why": "Ce cap coupe l'axe de la piste en biais. Vous pourrez ainsi le rejoindre sans grand virage.",
+      "note": "« Interceptez » veut dire : virez de vous-même quand l'axe arrive. Le contrôleur ne vous le redira pas.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 192 et 197."
+      }
+    },
+    {
+      "title": "Établi",
+      "step": "localizer",
+      "at": "call",
+      "mark": "final",
+      "gist": "Vous êtes dans l'axe, et vous rappelez le contrôleur.",
+      "doing": "Vous virez au {ilsCourse} quand le localizer arrive au centre. Ailes à plat, vous dites « établi ILS ».",
+      "why": "Vous restez à {cruise} ft : on ne descend pas avant le glide, ni sans autorisation.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 197. Altitude : AIP de Géorgie, AD 2.22, § 1.2."
+      }
+    },
+    {
+      "title": "Autorisé approche",
+      "step": "localizer",
+      "at": "call",
+      "message": 2,
+      "mark": "final",
+      "gist": "Vous êtes autorisé à l'approche, pas à l'atterrissage.",
+      "doing": "Vous répétez « autorisé approche ILS » et la piste, puis « je rappelle longue finale ».",
+      "why": "Vous pouvez maintenant descendre avec le glide. Pour vous poser, il faudra une seconde autorisation.",
+      "note": "Ici, le pilote répète « autorisé ». Pour l'atterrissage, il dit « j'atterris ».",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 139 et 148."
+      }
+    },
+    {
+      "title": "Prendre le glide",
+      "step": "glide",
+      "at": "descentPoint",
+      "mark": "final",
+      "gist": "Vous sortez le train, et vous descendez avec le glide.",
+      "doing": "Vous avez ralenti en palier. Quand le glide arrive au centre, vous sortez le train[flaps: et les volets], et vous tenez {final.speed} kt.",
+      "why": "Vous êtes prêt avant de voir la piste. En sortant des nuages, il ne reste plus qu'à regarder dehors.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Le manuel DCS de l'A-10C (p. 602) sort le train à la radiobalise extérieure, que Kutaisi n'a pas dans DCS. La prise du glide est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Longue finale",
+      "step": "long-final",
+      "at": "call",
+      "mark": "final",
+      "gist": "Vous rappelez le contrôleur, à 5 NM de la piste.",
+      "doing": "Vous continuez la descente, et vous dites « longue finale » avec la piste.",
+      "why": "Le contrôleur regarde si la piste est libre. Il lui faut le temps de vous répondre.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148. La distance de 5 NM est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Autorisé atterrissage",
+      "step": "long-final",
+      "at": "call",
+      "message": 2,
+      "mark": "threshold",
+      "gist": "Vous répétez la piste, puis vous vous posez.",
+      "doing": "Vous dites la piste, « j'atterris », puis votre indicatif. Pour l'atterrissage, on ne répète pas « autorisé » : ce mot est réservé au contrôleur.",
+      "why": "Il faut cette autorisation pour se poser. Si elle ne vient pas à temps, vous remettez les gaz.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Piste dégagée",
+      "step": "landing",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous êtes sorti de la piste, et vous le dites.",
+      "doing": "Vous freinez[flaps: en rentrant les volets], vous sortez de la piste, puis vous appelez. Vous attendez l'accord du contrôleur pour rouler vers le parking, et vous le répétez.",
+      "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, le contrôleur croirait la piste libre.",
+      "note": "À la radio, on supprime les petits mots : « roulez parking », et non « roulez au parking ». « Je roule au parking » reste juste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44, 160 et 169. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "taxi-back",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous êtes arrêté, et vous demandez à couper et à quitter.",
+      "doing": "Vous dites « au parking, pour couper et quitter ». Vous attendez la réponse du contrôleur, puis vous la répétez.",
+      "why": "Le contrôleur sait alors que vous n'écoutez plus. Si vous partez sans rien dire, il continue de vous appeler.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange donné par la VEAF, sans document publié."
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "ils": {
+    "value": {
+      "runway": "07",
+      "mhz": 109.75,
+      "ident": "IKS",
+      "courseDeg": 73,
+      "slopeDeg": 3
+    },
+    "ref": {
+      "source": "aip-ugko",
+      "where": "Carte ILS y RWY 07 : axe 073°, pente 3°",
+      "match": "adapted",
+      "note": "La fréquence et l'indicatif sont ceux de DCS (Beacons.lua du terrain Caucasus, et manuel de l'A-10C). Le vrai ILS est sur 110,100. Dans DCS, seule la piste 07 a un ILS. La pente de DCS n'est pas lisible dans ses fichiers : elle reste à vérifier en vol."
+    }
+  }
+}

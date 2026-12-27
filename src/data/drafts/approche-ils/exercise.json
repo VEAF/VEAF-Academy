@@ -1,0 +1,575 @@
+{
+  "id": "approche-ils",
+  "order": 4,
+  "controlled": true,
+  "only": "arrival",
+  "aircraft": [
+    "a10c",
+    "f16c",
+    "fa18c",
+    "f14",
+    "f15e",
+    "m2000c"
+  ],
+  "airfield": "kutaisi",
+  "runway": "07",
+  "callsign": "chosen",
+  "spoken": {
+    "3\\s500": "trois mille cinq cents",
+    "ILS": "i-elle-esse"
+  },
+  "wind": {
+    "value": {
+      "fromDeg": 70,
+      "kt": 8
+    },
+    "ref": {
+      "toValidate": "Vent choisi pour l'exercice, presque dans l'axe : dans DCS, seule la piste 07 a un ILS."
+    }
+  },
+  "qnhHpa": {
+    "value": {
+      "usual": 1013,
+      "drawn": [
+        1005,
+        1025
+      ]
+    },
+    "ref": {
+      "toValidate": "Tiré au hasard à chaque vol, de 1005 à 1025, comme en auto-information : demande de la VEAF. Les leçons gardent 1013. Une réponse fausse propose un QNH à 10 hPa du vrai, un choix de l'exercice. La tour donne la météo : l'app l'affiche après ce message seulement, et jamais en examen."
+    }
+  },
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 250,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié, le même qu'à Kobuleti : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kutaisi. La vitesse de roulage est estimée."
+    }
+  },
+  "ils": {
+    "value": {
+      "step": "arrival",
+      "from": "west",
+      "startNm": 20,
+      "besideNm": 5,
+      "altitudeFt": 3500,
+      "meetsNm": 14,
+      "interceptDeg": 30,
+      "ceilingAglFt": 800
+    },
+    "ref": {
+      "source": "aip-ugko",
+      "where": "AD 2.22, § 1.2 : guidage vers l'ILS de la piste 07, glide pris à 3 500 ft MSL au moins",
+      "match": "adapted",
+      "note": "Le reste est à valider, et choisi pour l'exercice : le vol commence à 20 NM à l'ouest, à 5 NM de l'axe, d'un côté ou de l'autre. Il rejoint l'axe à 14 NM du seuil, sous 30°. À 3 500 ft, une pente de 3° commence à 10,4 NM. Le plafond, 800 ft au-dessus du sol, est sous les 1 500 ft où le VFR s'arrête dans une zone de contrôle (SERA.5005 b)."
+    }
+  },
+  "endsAt": "parked",
+  "steps": [
+    {
+      "id": "arrival",
+      "chart": true,
+      "beforeRunway": true,
+      "decideAt": "inbound",
+      "options": [
+        {
+          "id": "call",
+          "correct": true,
+          "orders": [
+            {
+              "do": "straightOn"
+            },
+            {
+              "do": "configure",
+              "phase": "arrival"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ]
+        },
+        {
+          "id": "below",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "field"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": 0
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "later",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "field"
+            }
+          ],
+          "showForS": 60
+        }
+      ],
+      "radioAt": "now",
+      "calls": [
+        {
+          "opens": "now",
+          "closes": {
+            "afterS": 45
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 45 secondes pour appeler le contrôleur."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 45
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 45 secondes pour faire la demande, après la réponse du contrôleur."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 20
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre au contrôleur, qui répète une fois son message."
+          }
+        }
+      ],
+      "next": "vector"
+    },
+    {
+      "id": "vector",
+      "chart": true,
+      "decideAt": "now",
+      "options": [
+        {
+          "id": "hold-track",
+          "correct": true,
+          "orders": [
+            {
+              "do": "straightOn"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ]
+        },
+        {
+          "id": "to-axis",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "final"
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "descend",
+          "orders": [
+            {
+              "do": "straightOn"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": 0
+            }
+          ],
+          "showForS": 50
+        }
+      ],
+      "radioAt": "vectorPlace",
+      "calls": [
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre au contrôleur. Sans réponse, il répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
+      "next": "localizer"
+    },
+    {
+      "id": "localizer",
+      "chart": true,
+      "onTheWay": [
+        {
+          "do": "interceptHeading"
+        },
+        {
+          "do": "keepAltitude"
+        }
+      ],
+      "decideAt": "nearLocalizer",
+      "options": [
+        {
+          "id": "join",
+          "correct": true,
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "final"
+            },
+            {
+              "do": "configure",
+              "phase": "downwind"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ]
+        },
+        {
+          "id": "cross",
+          "orders": [
+            {
+              "do": "straightOn"
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "descend",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "final"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": 0
+            }
+          ],
+          "showForS": 60
+        }
+      ],
+      "radioAt": "onLocalizer",
+      "calls": [
+        {
+          "opens": "onLocalizer",
+          "closes": {
+            "at": "descentPoint",
+            "leastS": 18
+          },
+          "ref": {
+            "toValidate": "Limites choisies pour l'exercice : de l'instant où l'avion est dans l'axe, ailes à plat, jusqu'à la prise du glide."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre au contrôleur. Sans réponse, il répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
+      "needsClearance": {
+        "waitS": 60,
+        "ref": {
+          "toValidate": "Durée choisie pour l'exercice : sans cap du contrôleur, il s'arrête au bout d'une minute."
+        }
+      },
+      "next": "glide"
+    },
+    {
+      "id": "glide",
+      "decideAt": "nearGlide",
+      "options": [
+        {
+          "id": "configure",
+          "correct": true,
+          "orders": [
+            {
+              "do": "speed",
+              "phase": "approach"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ],
+          "then": {
+            "at": "descentPoint",
+            "orders": [
+              {
+                "do": "configure",
+                "phase": "final"
+              },
+              {
+                "do": "land"
+              }
+            ]
+          }
+        },
+        {
+          "id": "stay-level",
+          "orders": [
+            {
+              "do": "keepAltitude"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "dive",
+          "orders": [
+            {
+              "do": "descend",
+              "fpm": 2500
+            }
+          ],
+          "showForS": 40
+        },
+        {
+          "id": "late",
+          "orders": [
+            {
+              "do": "keepAltitude"
+            }
+          ],
+          "then": {
+            "at": "descentPoint",
+            "orders": [
+              {
+                "do": "land"
+              }
+            ]
+          },
+          "showForS": 60
+        }
+      ],
+      "needsClearance": {
+        "from": "localizer",
+        "waitS": 60,
+        "meanwhile": [
+          {
+            "do": "keepAltitude"
+          }
+        ],
+        "ref": {
+          "toValidate": "Durée choisie pour l'exercice : sans autorisation d'approche, l'avion reste en palier dans l'axe, et l'exercice s'arrête au bout d'une minute."
+        }
+      },
+      "next": "long-final"
+    },
+    {
+      "id": "long-final",
+      "decideAt": "nearLongFinal",
+      "options": [
+        {
+          "id": "ask",
+          "correct": true,
+          "orders": [
+            {
+              "do": "land"
+            }
+          ]
+        },
+        {
+          "id": "cleared",
+          "orders": [
+            {
+              "do": "land"
+            }
+          ],
+          "showForS": 40
+        },
+        {
+          "id": "level",
+          "orders": [
+            {
+              "do": "level"
+            }
+          ],
+          "showForS": 40
+        }
+      ],
+      "radioAt": "longFinal",
+      "calls": [
+        {
+          "opens": "longFinal",
+          "ahead": "nearLongFinal",
+          "closes": {
+            "at": "shortFinal"
+          },
+          "ref": {
+            "toValidate": "Limites choisies pour l'exercice : à partir de 5 NM du seuil, et jusqu'à 200 ft du sol. Le message est accepté quelques secondes plus tôt."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre au contrôleur. Sans réponse, il répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
+      "next": "landing"
+    },
+    {
+      "id": "landing",
+      "decideAt": "shortFinal",
+      "options": [
+        {
+          "id": "flare",
+          "correct": true,
+          "orders": [
+            {
+              "do": "land"
+            }
+          ],
+          "then": {
+            "at": "touchdown",
+            "orders": [
+              {
+                "do": "brake"
+              }
+            ],
+            "then": {
+              "at": "landed",
+              "orders": [
+                {
+                  "do": "vacate"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "pull-up",
+          "orders": [
+            {
+              "do": "level"
+            },
+            {
+              "do": "speedFactorOfStall",
+              "factor": 0.8
+            }
+          ],
+          "showForS": 32
+        },
+        {
+          "id": "dive",
+          "orders": [
+            {
+              "do": "descend",
+              "fpm": 2000
+            },
+            {
+              "do": "speed",
+              "phase": "base"
+            }
+          ],
+          "showForS": 14
+        }
+      ],
+      "radioAt": "vacated",
+      "calls": [
+        {
+          "opens": "offRunway",
+          "closes": {
+            "afterS": 20
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 20 secondes dès que l'avion passe le bord de la piste."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
+      "needsClearance": {
+        "from": "long-final",
+        "waitS": 0,
+        "ref": {
+          "toValidate": "Hauteur choisie pour l'exercice : sans autorisation d'atterrir, il s'arrête à 200 ft du sol."
+        }
+      },
+      "next": "taxi-back"
+    },
+    {
+      "id": "taxi-back",
+      "decideAt": "readyToTaxi",
+      "options": [
+        {
+          "id": "parking",
+          "correct": true,
+          "orders": [
+            {
+              "do": "taxi",
+              "to": "parking"
+            }
+          ]
+        },
+        {
+          "id": "wait",
+          "orders": [
+            {
+              "do": "hold"
+            }
+          ],
+          "showForS": 10
+        },
+        {
+          "id": "runway",
+          "orders": [
+            {
+              "do": "lineUp"
+            }
+          ],
+          "showForS": 35
+        }
+      ],
+      "needsClearance": {
+        "waitS": 60,
+        "ref": {
+          "toValidate": "Durée choisie pour l'exercice : sans autorisation de rouler au parking, il s'arrête 1 minute après que l'avion a dégagé la piste."
+        }
+      },
+      "radioAt": "flightParked",
+      "calls": [
+        {
+          "opens": "flightParked",
+          "closes": {
+            "afterS": 45
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 45 secondes dès que toute la patrouille est arrêtée au parking."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre à la tour. Sans réponse, elle répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
+      "ends": true
+    }
+  ]
+}

@@ -115,6 +115,7 @@
       "gist": "Vous rappelez le contrôleur, à 5 NM de la piste.",
       "doing": "Vous continuez la descente, et vous dites « longue finale » avec la piste.",
       "why": "Le contrôleur regarde si la piste est libre. Il lui faut le temps de vous répondre.",
+      "note": "Vous pouvez ajouter « train sorti, verrouillé ». Des pilotes militaires le disent à chaque atterrissage. Le contrôleur ne vous le demande pas.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148. La distance de 5 NM est un choix de l'exercice."
       }
@@ -125,11 +126,12 @@
       "at": "call",
       "message": 2,
       "mark": "threshold",
-      "gist": "Vous répétez la piste, puis vous vous posez.",
-      "doing": "Vous dites la piste, « j'atterris », puis votre indicatif. Pour l'atterrissage, on ne répète pas « autorisé » : ce mot est réservé au contrôleur.",
+      "gist": "Vous répétez le numéro et la piste, puis vous vous posez.",
+      "doing": "Vous dites « numéro 1 », la piste, « j'atterris », puis votre indicatif. Pour l'atterrissage, on ne répète pas « autorisé » : ce mot est réservé au contrôleur.",
       "why": "Il faut cette autorisation pour se poser. Si elle ne vient pas à temps, vous remettez les gaz.",
+      "note": "« Numéro 1 » : personne ne se pose avant vous.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Numéro 1 » pendant une approche ILS : règle de l'app, sans source. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {

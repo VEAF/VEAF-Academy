@@ -1038,6 +1038,7 @@ Comment c'est fait :
 - **Le début** : à 27 NM du seuil et à 3 NM de l'axe, à gauche ou à droite. Le côté est tiré au hasard. Un avion plus rapide que 250 kt part de plus loin, pour que le pilote ait le même temps pour parler.
 - **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
 - **Quatre événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe) et `nearGlide` (un peu avant la descente).
+- **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
 - **Le train et les volets** sortent à l'interception du glide, vers 10 NM, pour tous les avions : à valider.
 - **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
 - Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.

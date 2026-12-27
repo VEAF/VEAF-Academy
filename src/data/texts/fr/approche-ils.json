@@ -603,15 +603,25 @@
           ],
           "ref": {
             "toValidate": "Phrase acceptée par la VEAF. Le manuel de la DGAC donne la demande du contrôleur, « rappelez longue finale » (p. 148), mais pas l'appel du pilote."
-          }
+          },
+          "also": [
+            "{station}, {callsign}, longue finale piste {runway}, train sorti, verrouillé."
+          ],
+          "extra": [
+            {
+              "text": "train sorti, verrouillé",
+              "block": "situation",
+              "ref": {
+                "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié."
+              }
+            }
+          ]
         },
         {
           "who": "tower",
-          "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.",
+          "text": "{callsign}, numéro 1, piste {runway}, autorisé atterrissage, {wind}.",
           "ref": {
-            "source": "dgac",
-            "where": "p. 154, Atterrissage",
-            "match": "adapted"
+            "toValidate": "Le manuel de la DGAC (p. 154) donne l'autorisation d'atterrissage, sans numéro. Donner « numéro 1 » même à un avion seul est la demande d'un contrôleur, acceptée par la VEAF, sans document publié. Son usage pendant une approche ILS n'est pas sourcé non plus."
           }
         },
         {
@@ -620,8 +630,12 @@
           "when": "On collationne l'autorisation dès que le contrôleur a fini de parler.",
           "elements": [
             {
+              "role": "Numéro",
+              "text": "Numéro 1"
+            },
+            {
               "role": "Piste",
-              "text": "Piste {runway}"
+              "text": "piste {runway}"
             },
             {
               "role": "Clairance",
@@ -633,30 +647,38 @@
             }
           ],
           "orders": [
-            "J'atterris piste {runway}"
+            "Numéro 1, j'atterris piste {runway}"
           ],
           "wrong": [
             {
-              "text": "Autorisé atterrissage, {callsign}.",
+              "text": "Numéro 2, piste {runway}, j'atterris, {callsign}.",
+              "why": "Le contrôleur a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la."
+            },
+            {
+              "text": "Numéro 1, autorisé atterrissage, {callsign}.",
               "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023."
             },
             {
-              "text": "J'atterris, {callsign}.",
+              "text": "Numéro 1, j'atterris, {callsign}.",
               "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir."
             },
             {
               "text": "Reçu, {wind}, {callsign}.",
-              "why": "Il faut répéter la piste, et dire « j'atterris ». Le vent n'a pas besoin d'être répété."
+              "why": "Il faut répéter le numéro et la piste, et dire « j'atterris ». Le vent n'a pas besoin d'être répété."
             }
           ],
           "traps": [
+            {
+              "text": "numéro 2",
+              "why": "Le contrôleur a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la."
+            },
             {
               "text": "autorisé atterrissage",
               "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris »."
             },
             {
               "text": "reçu",
-              "why": "Il faut répéter la piste, et dire « j'atterris ». « Reçu » ne suffit pas."
+              "why": "Il faut répéter le numéro et la piste, et dire « j'atterris ». « Reçu » ne suffit pas."
             }
           ],
           "extra": [
@@ -666,9 +688,7 @@
             }
           ],
           "ref": {
-            "source": "dgac",
-            "where": "p. 154, « Piste 26 gauche, j'atterris »",
-            "match": "adapted"
+            "toValidate": "Le manuel de la DGAC (p. 154) donne l'autorisation d'atterrissage, sans numéro. Donner « numéro 1 » même à un avion seul est la demande d'un contrôleur, acceptée par la VEAF, sans document publié. Son usage pendant une approche ILS n'est pas sourcé non plus."
           }
         }
       ]

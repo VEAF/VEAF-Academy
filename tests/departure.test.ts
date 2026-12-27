@@ -83,7 +83,7 @@ describe('a flight that takes off', () => {
     expect(end.log.map((x) => x.text)).toEqual([
       "Flight, on s'annonce.", 'Archer 2.', ...(wingmen === 3 ? ['Archer 3.', 'Archer 4.'] : []),
       `Kobuleti, Archer, ${wingmen === 1 ? 'deux' : 'quatre'} A-10 au parking, bonjour.`,
-      `Kobuleti, Archer, on roule pour la ${runway}, pour une sortie ${out(runway, points)}, 2 000 ft.`,
+      `Kobuleti, Archer, on roule pour la ${runway}, pour une sortie ${out(runway, points)}, 2\u00a0000\u00a0ft.`,
       `Kobuleti, Archer, point d'attente ${runway}, on s'aligne.`,
       `${last}, aligné.`,
       'Run up.',

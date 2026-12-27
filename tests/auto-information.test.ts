@@ -221,7 +221,8 @@ describe('the messages', () => {
       const r = sc.runway
       expect(said).toEqual([
         ['Kobuleti, Archer, un A-10 au parking, bonjour.'],
-        [`Kobuleti, Archer, je roule pour la ${r}, pour un tour de piste.`],
+        // What they will do is optional.
+        [`Kobuleti, Archer, je roule pour la ${r}, pour un tour de piste.`, `Kobuleti, Archer, je roule pour la ${r}, pour une sortie par ${{ '07': "l'est", '25': "l'ouest" }[r]}, 2\u00a0000\u00a0ft.`, `Kobuleti, Archer, je roule pour la ${r}.`],
         [`Kobuleti, Archer, point d'attente ${r}, je m'aligne.`],
         [`Kobuleti, Archer, aligné ${r}, je décolle.`],
         AIRBORNE,

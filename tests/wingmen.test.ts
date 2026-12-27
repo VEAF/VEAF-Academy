@@ -1,3 +1,4 @@
+import { whoDoes } from '../src/exercise/participants'
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { directions } from '../src/exercise/arrival'
@@ -539,6 +540,6 @@ describe('the choice of the pilot', () => {
   it('brings nobody who would land between the aircraft of the flight', () => {
     let state = 3
     const random = () => (state = (state * 16807) % 2147483647) / 2147483647
-    for (let i = 0; i < 60; i++) expect(newFlight(ID, random, { start: 'arrival', from: 'any', traffic: 'any', slips: true, wingmen: 1 }).slips?.visitor).toBeUndefined()
+    for (let i = 0; i < 60; i++) expect(whoDoes(newFlight(ID, random, { start: 'arrival', from: 'any', traffic: 'any', slips: true, wingmen: 1 }), 'visits')).toBeUndefined()
   })
 })

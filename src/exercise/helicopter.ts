@@ -5,6 +5,7 @@
 import type { FlightState } from '../sim/flight'
 import { fromAxis, KT_TO_MS, NM_TO_M, norm360, type Point } from '../sim/geo'
 import { placeFrom } from './direction'
+import type { Participant, PlanFor } from './participants'
 import { places, type Scenario } from './scenario'
 
 /** Its place on the apron, from the place of the pilot: along the runway, and away from it. */
@@ -12,13 +13,14 @@ const PAD = { along: 300, out: 150 }
 /** How it slows down before landing, in m/s²: gently. */
 const SLOWS = 0.9
 
+type ToParking = PlanFor<'toParking'>
 /** Its own way: where it lands, and the way it comes from. */
-function wayOf(s: Scenario) {
-  if (!s.helicopter || !s.exercise.helicopter) return undefined
+function wayOf(s: Scenario, { offDeg }: ToParking) {
+  if (!s.exercise.helicopter) throw new Error(`${s.exercise.id} has no helicopter`)
   const { speedKt, heightFt, fromNm } = s.exercise.helicopter.value
   const { at } = places(s)
   const pad = at(s.runwayLengthM / 2 + PAD.along, (s.exercise.ground?.value.parkingM ?? 0) + PAD.out)
-  const fromDeg = norm360(s.world.runway.deg + 90 * s.apronSign + s.helicopter.offDeg)
+  const fromDeg = norm360(s.world.runway.deg + 90 * s.apronSign + offDeg)
   const v = speedKt * KT_TO_MS
   const slowM = (v * v) / (2 * SLOWS)
   const cruiseS = (fromNm * NM_TO_M - slowM) / v
@@ -26,11 +28,10 @@ function wayOf(s: Scenario) {
   return { v, heightFt, fromM: fromNm * NM_TO_M, slowM, cruiseS, landS: cruiseS + v / SLOWS, headingDeg: norm360(fromDeg + 180), place }
 }
 
-/** Where it is at this second. Nothing: no helicopter in this flight. Before its first call, it is further away on the same way. After its landing, it stays on the parking. */
-export function helicopterAt(s: Scenario, t: number): FlightState | undefined {
-  const way = wayOf(s)
-  const since = t - (s.helicopter?.t ?? 0)
-  if (!way) return undefined
+/** Where it is at this second. Before its first call, it is further away on the same way. After its landing, it stays on the parking. */
+export function helicopterAt(s: Scenario, plan: ToParking, t: number): FlightState {
+  const way = wayOf(s, plan)
+  const since = t - plan.t
   const { v, slowM, cruiseS, landS, headingDeg } = way
   const left = Math.max(landS - since, 0)
   const m = since < cruiseS ? way.fromM - v * since : (SLOWS * left * left) / 2
@@ -49,10 +50,9 @@ const textOf = (s: Scenario, which: 'arriving' | 'landed', callsign: string, fro
 }
 
 /** What it says, and when. */
-export function helicopterCalls(s: Scenario): { t: number; text: string }[] {
-  const way = wayOf(s)
-  if (!way || !s.helicopter) return []
-  const { t, callsign } = s.helicopter
+export function helicopterCalls(s: Scenario, { callsign, plan }: Participant<ToParking>): { t: number; text: string }[] {
+  const way = wayOf(s, plan)
+  const { t } = plan
   const from = way.place(way.fromM)
   return [
     { t: t + 1, text: textOf(s, 'arriving', callsign.short, from) },
@@ -66,5 +66,5 @@ export function everyHelicopterCall(s: Scenario, callsign: string): string[] {
   if (!helicopter) return []
   const { offDeg } = helicopter.value
   const ways = Array.from({ length: 2 * offDeg + 1 }, (_, i) => i - offDeg)
-  return [...new Set(ways.flatMap((off) => helicopterCalls({ ...s, helicopter: { callsign: { short: callsign, spoken: callsign }, t: 0, offDeg: off } }).map((x) => x.text)))]
+  return [...new Set(ways.flatMap((off) => helicopterCalls(s, { callsign: { short: callsign, spoken: callsign }, plan: { does: 'toParking', t: 0, offDeg: off } }).map((x) => x.text)))]
 }

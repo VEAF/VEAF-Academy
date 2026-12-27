@@ -7,14 +7,16 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
+import { whoDoes } from './participants'
 import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isEarly, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { landerCall, landerOnFinal, towerWaits, wrongTurn } from './lander'
+import { landerCall } from './lander'
+import { landerOnFinal, stillLanding, towerWaits, wrongTurn } from './tower'
 import { othersStart } from './slips'
 import { answered, freshSaid, listens, nextLed, placed, startLed, untilRead, type Led } from './follow'
-import { nextCall, sightOf, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
+import { nextCall, sightOf, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
 
@@ -165,7 +167,7 @@ export function extendTrail(trail: TrailPoint[], before: FlightState, after: Fli
 
 /** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. A leader first talks to the wingmen. */
 export const listensForRunway = (s: Scenario, { route, stepIndex, phase, next, log }: Session): boolean =>
-  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && s.others.length > 0 && !runwayClue(s, log)
+  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && whoDoes(s, 'laps') !== undefined && !runwayClue(s, log)
 
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
 function settle(s: Scenario, session: Session): Session {
@@ -294,7 +296,7 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
   const call = nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)
   const lander = session.phase === 'flying' && !said.length && !call && !stillCheckingIn(session) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
     ? landerCall(s, flight.t, detours, session.log) ?? [] : []
-  const exchange = lander.map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: s.first!.short }) }))
+  const exchange = lander.map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: whoDoes(s, 'lands')!.callsign.short }) }))
   const log = call || said.length || exchange.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : []), ...exchange] : session.log
   return settle(s, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
 }

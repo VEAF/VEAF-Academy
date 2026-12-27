@@ -14,6 +14,7 @@ import { slopeHeightFt } from '../src/exercise/arrival'
 import { turnNow } from '../src/exercise/traffic'
 import { warnings } from '../src/sim/flight'
 import { inside, turnTo } from '../src/sim/geo'
+import { whoDoes } from '../src/exercise/participants'
 
 const ID = 'auto-information'
 const NM = 1852
@@ -458,7 +459,7 @@ function drawnBy(seed: number): () => number {
 
 describe('somebody who leaves by the reporting points', () => {
   const flights = Array.from({ length: 120 }, (_, i) => newFlight(ID, drawnBy(i + 1), { start: 'parking', from: 'any', traffic: 'any', slips: true, points: true }))
-    .filter((s) => s.slips?.visitor?.when === 'takeoff')
+    .filter((s) => whoDoes(s, 'visits')?.plan.when === 'takeoff')
   it('names a point that serves the runway in use, with its sound, and the flight goes on', () => {
     const heard: Record<string, string[]> = { '07': [], '25': [] }
     for (const s of flights) {

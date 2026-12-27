@@ -12,6 +12,7 @@ import { legNow } from '../src/exercise/turn'
 import { everyWingCall, isGathered, wingCallsign, type Wingman } from '../src/exercise/wingmen'
 import { warnings, type FlightState } from '../src/sim/flight'
 import { inside } from '../src/sim/geo'
+import { allWho, whoDoes } from '../src/exercise/participants'
 
 const ID = 'auto-information'
 const field = loadScenario(ID).airfield
@@ -330,8 +331,8 @@ describe('the choice of a departure', () => {
   it('is never drawn, and changes nothing else in the flight', () => {
     const [alone, four] = [drawn(undefined), drawn(3)]
     expect([alone.wingmen, four.wingmen]).toEqual([0, 3])
-    expect([four.others, four.conditions]).toEqual([alone.others, alone.conditions])
-    expect(four.slips?.visitor).toBeUndefined()
+    expect([allWho(four, 'laps'), four.conditions]).toEqual([allWho(alone, 'laps'), alone.conditions])
+    expect(whoDoes(four, 'visits')).toBeUndefined()
     expect(wingCallsign(four, 4)).toBe('Nickel 4')
   })
   it('lets only two aircraft take off at the same time', () => {

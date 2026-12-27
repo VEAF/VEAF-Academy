@@ -40,7 +40,7 @@ function lapOf(s: Scenario): Point[] {
   if (s.leads) return lapOf(s.leads)
   const known = flights.get(s)
   if (known) return known
-  const calm: Scenario = { ...s, start: 'parking', others: [], first: undefined, wingmen: 0, world: { ...s.world, wind: { ...s.world.wind, kt: 0 } } }
+  const calm: Scenario = { ...s, start: 'parking', others: [], sequence: undefined, wingmen: 0, world: { ...s.world, wind: { ...s.world.wind, kt: 0 } } }
   const { trail } = flyPerfectly(calm)
   const out = trail.map((p) => inCircuit(s, p).out)
   const downwind = out.findLastIndex((x) => x > s.spacingM / 2)

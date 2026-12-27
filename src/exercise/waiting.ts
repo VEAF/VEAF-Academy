@@ -15,7 +15,7 @@ type Leg = (typeof waitLegs)[number]
 type Waiting = NonNullable<PilotLine['waiting']>
 
 /** With nobody else around, there is nobody to wait for. */
-export const mayWait = (s: Scenario, line: PilotLine): line is PilotLine & { waiting: Waiting } => line.waiting !== undefined && (s.others.length > 0 || s.slips?.visitor !== undefined)
+export const mayWait = (s: Scenario, line: PilotLine): line is PilotLine & { waiting: Waiting } => line.waiting !== undefined && s.others.some(({ plan }) => plan.does === 'laps' || plan.does === 'visits')
 
 const onLeg = (s: Scenario, text: string, leg: Where) => text.replaceAll('{where}', s.texts.where?.[leg] ?? '')
 const elementsOn = (s: Scenario, { waiting }: { waiting: Waiting }, leg: Where) => waiting.elements.map((x) => ({ ...x, text: onLeg(s, x.text, leg) }))

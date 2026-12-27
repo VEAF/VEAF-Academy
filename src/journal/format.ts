@@ -5,6 +5,7 @@
 import { withoutBase } from '../exercise/lesson'
 import type { Reply } from '../exercise/slips'
 import type { FastSpeed, Message } from '../exercise/live'
+import { drawnOthers } from '../exercise/participants'
 import { loadScenario, worldOf, type Flight, type Scenario } from '../exercise/scenario'
 import type { Conditions } from '../exercise/conditions'
 
@@ -92,7 +93,7 @@ export interface Last {
 /** What was drawn for this flight, to make it again. */
 export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' | 'flight'> {
   // The exercise gives the role of the pilot. The other aircraft are in the flight of their leader.
-  const world = worldOf(s)
+  const { others, slips, helicopter, first } = drawnOthers(worldOf(s))
   return {
     exercise: s.exercise.id,
     conditions: s.conditions,
@@ -100,17 +101,17 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
       start: s.start,
       from: s.from,
       weatherKnown: s.weatherKnown,
-      others: world.others,
+      others,
       theirs: (s.theirs ?? s).aircraft.id,
       callsign: { name: s.callsign.short },
       aircraft: s.aircraft.id,
-      slips: world.slips,
-      helicopter: world.helicopter,
+      slips,
+      helicopter,
       points: s.points,
       gate: s.gate?.name,
-      waits: s.waits,
-      taken: s.taken,
-      first: world.first?.short,
+      waits: s.sequence === 'waits',
+      taken: s.sequence === 'around',
+      first,
       wind: s.wind,
       qnhHpa: s.qnhHpa,
       wingmen: s.wingmen,

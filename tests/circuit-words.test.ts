@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine, RadioLine } from '../src/data/schema'
 import { offeredAt } from '../src/exercise/direction'
-import { wrongTurn } from '../src/exercise/lander'
+import { wrongTurn } from '../src/exercise/tower'
 import { compose, labels, sentences } from '../src/exercise/live'
 import { callsignOf, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { flyCase, scenarioOf } from './fly'

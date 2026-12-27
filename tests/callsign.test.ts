@@ -26,7 +26,7 @@ describe.each(planeNames)('the callsign $short, chosen by the pilot', ({ short, 
       const s = newFlight(id, draws(seed * 7919), { start, from: 'any', callsign: { name: short }, traffic: 'some', slips: true })
       expect(s.callsign.short).toBe(short)
       expect(s.interpolate('{callsign}')).toBe(short)
-      const others = [...s.others, ...(s.helicopter ? [s.helicopter] : []), ...(s.slips?.visitor ? [s.slips.visitor] : [])].map((x) => x.callsign.short)
+      const others = s.others.map((x) => x.callsign.short)
       expect(others).not.toContain(short)
       expect(new Set(others).size).toBe(others.length)
     }

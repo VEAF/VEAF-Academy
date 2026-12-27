@@ -88,7 +88,7 @@ describe('the weather', () => {
   })
   it('is written as in DCS', () => {
     const lines = weatherMessage({ wind: { fromDeg: 65, kt: 8 }, temperatureC: 18, dewPointC: 11, qnhHpa: 1016 })
-    expect(lines).toEqual(['Vent 065°M @ 8kts', 'Plafond et visibilité OK, CAVOK', 'Température 18°C, point de rosée 11°C', 'QNH 1016Hpa|30.00inHg'])
+    expect(lines).toEqual(['Vent 065°M @ 8kts', 'CAVOK (aucun nuage sous 5\u00a0000\u00a0ft, visibilité 10\u00a0km ou plus)', 'Température 18°C, point de rosée 11°C', 'QNH 1016Hpa|30.00inHg'])
   })
 })
 

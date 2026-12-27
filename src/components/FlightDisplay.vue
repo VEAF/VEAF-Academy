@@ -30,7 +30,6 @@ const props = defineProps<{
   approach: boolean
   mistakeFrom?: number
   /** The aircraft that the pilot waits for, out of the zone. */
-  ahead?: OtherNow
   /** Where the others left their laps: real-time mode only. */
   detours?: readonly Detour[]
   wing?: readonly Wingman[]
@@ -67,7 +66,7 @@ watch(() => props.flight, () => {
 onBeforeUnmount(() => clearTimeout(later))
 
 const others = computed((): (OtherNow & { label?: string })[] => [
-  ...[...othersAt(props.scenario, props.flight.t, props.detours), ...(props.ahead ? [props.ahead] : [])].map((x) => (x.helicopter ? x : { ...x, label: `${x.callsign} (${theirsOf(props.scenario, x.callsign).aircraft.name})` })),
+  ...othersAt(props.scenario, props.flight.t, props.detours).map((x) => (x.helicopter ? x : { ...x, label: `${x.callsign} (${theirsOf(props.scenario, x.callsign).aircraft.name})` })),
   // Close to each other: only the number, and nothing at all beside the leader.
   ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, label: x.phase === 'formation' ? '' : String(x.n) })),
 ])

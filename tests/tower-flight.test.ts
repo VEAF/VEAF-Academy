@@ -185,8 +185,10 @@ describe('the tower makes the flight wait', () => {
     const x = flyCase(s, {})
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     expect(stepsOf(s, x).slice(2, 7)).toEqual(['tower-initial-taken', 'tower-taken-call', 'tower-taken-again', 'tower-initial-call', 'tower-break'])
-    const from = said(x).indexOf('Archer, circuit blanc, rappelez initial piste 07.')
-    expect(said(x).slice(from, from + 4)).toEqual([
+    // The other aircraft talks in between.
+    const ours = said(x).filter((text) => !text.includes(s.first!.short))
+    const from = ours.indexOf('Archer, circuit blanc, rappelez initial piste 07.')
+    expect(ours.slice(from, from + 4)).toEqual([
       'Archer, circuit blanc, rappelez initial piste 07.', 'Circuit blanc, on rappelle initial piste 07, Archer.',
       'Kutaisi, Archer, initial piste 07.', 'Archer, autorisé break main gauche, rappelez dernier virage.',
     ])

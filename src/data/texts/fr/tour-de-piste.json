@@ -1410,7 +1410,7 @@
         },
         {
           "who": "tower",
-          "text": "{callsign}, attendez à vue verticale {gatePoint}, je vous rappelle.",
+          "text": "{callsign}, attendez à vue verticale {gatePoint}, je vous rappelle.", "whileThere": "to-point",
           "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" }
         },
         {
@@ -1449,7 +1449,7 @@
       "radio": [
         {
           "who": "tower",
-          "text": "{callsign}, entrez vent arrière main {side} piste {runway}, rappelez vent arrière.",
+          "text": "{callsign}, entrez vent arrière main {side} piste {runway}, rappelez vent arrière.", "onceFinal": true,
           "ref": { "source": "dgac", "where": "p. 149, « entrez vent arrière main droite piste 33 droite, rappelez vent arrière »", "match": "adapted" }
         },
         {
@@ -1733,7 +1733,7 @@
           ],
           "ref": { "source": "dgac", "where": "p. 149, « Blagnac Tour, FBX, passe E »", "match": "adapted", "note": "Phrase validée par la VEAF. La direction à la place du point est à valider." }
         },
-        { "who": "tower", "text": "{callsign}, attendez à vue verticale {gatePoint}, je vous rappelle.", "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" } },
+        { "who": "tower", "text": "{callsign}, attendez à vue verticale {gatePoint}, je vous rappelle.", "whileThere": "lead-to-point", "ref": { "source": "dgac", "where": "p. 148, « Attendez à vue 5 minutes verticale SA », et p. 226, « attendez à vue verticale aérodrome de Nevers, je vous rappelle »", "match": "adapted" } },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",
@@ -1768,7 +1768,7 @@
       "ref": { "source": "dgac", "where": "p. 148, attente à vue", "match": "adapted" },
       "noClearance": "La tour ne vous a pas autorisé à entrer. Sans son accord, on reste hors de la zone : rappelez-la quand vous arrivez au point.",
       "radio": [
-        { "who": "tower", "text": "{callsign}, rappelez initial piste {runway}, break main {side}.", "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. La FAA donne le même ordre (7110.65, § 3-10-12) : la tour demande de rappeler à l'initial, puis au break." } },
+        { "who": "tower", "text": "{callsign}, rappelez initial piste {runway}, break main {side}.", "onceFinal": true, "ref": { "toValidate": "Échange validé par la VEAF, sans document publié. La FAA donne le même ordre (7110.65, § 3-10-12) : la tour demande de rappeler à l'initial, puis au break." } },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",
@@ -1908,7 +1908,7 @@
           ],
           "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
         },
-        { "who": "tower", "text": "{callsign}, circuit blanc, rappelez initial piste {runway}.", "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc demandé par la tour, puis retour à l'initial", "match": "adapted", "note": "Phrase validée par la VEAF." } },
+        { "who": "tower", "text": "{callsign}, circuit blanc, rappelez initial piste {runway}.", "whileThere": "tower-initial-call", "ref": { "source": "3rd-wing-sim", "where": "§ 3.5.1 : circuit blanc demandé par la tour, puis retour à l'initial", "match": "adapted", "note": "Phrase validée par la VEAF." } },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",

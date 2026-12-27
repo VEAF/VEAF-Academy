@@ -16,7 +16,7 @@
     }
   },
   "announces": {
-    "lead-arrival": "point:break"
+    "lead-arrival": "break"
   },
   "reviews": {
     "tour-de-piste": {

@@ -385,6 +385,11 @@ Décrit par la VEAF le 2026-12-23.
 **Les autres avions.**
 
 - Le trafic est simulé. Il est parfois là, parfois non.
+- **Tous les avions d'un vol sont là dès la première seconde** (demande de la VEAF : un environnement vivant, quel que soit l'exercice).
+  - Chacun est à un endroit plausible : au parking, dans le circuit ou en route vers le terrain. Le modèle de vol le fait voler, on le voit sur la carte et on l'entend.
+  - À la fin, il ne disparaît pas : il se pose et roule jusqu'au parking, ou il quitte la zone.
+  - Un test vole chaque genre d'exercice, en temps réel et pas à pas. Le nombre d'avions ne change pas, sauf si l'un d'eux quitte la zone à plus de 12 NM. Aucun avion ne saute d'une seconde à l'autre.
+  - Une exception reste à traiter : l'avion de passage en longue finale apparaît à 4,5 NM (voir « L'erreur d'un autre avion »). Son arrivée dépend du moment où le pilote est sur la piste.
 - Circuit vide : une entrée directe en base ou en finale est acceptée à la VEAF. L'app précise que les textes sont plus stricts.
 - S'il y a du monde : le pilote entre en début de vent arrière, à la hauteur du circuit, et laisse passer ceux qui y sont.
 - Le pilote attend son tour, et ne parle pas en même temps qu'un autre.
@@ -611,7 +616,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
   - « Au hasard » garde les tirages d'avant : 30 % d'attente, et 25 % de circuits blancs pour une patrouille.
   - « Il y a quelqu'un » : la tour fait attendre à chaque vol. À quatre, elle envoie une fois sur deux faire un circuit blanc à la place.
   - « Personne » : la tour ne fait jamais attendre.
-  - En arrivée, aucun autre avion ne vole vraiment : la tour en parle, et le pilote attend.
+  - En arrivée, l'avion dont parle la tour vole et parle vraiment : voir « Un avion est dans le circuit avant une arrivée ».
   - Au départ de Kutaisi, l'autre avion vole et parle : voir « Un avion se pose avant le départ ». « Au hasard » : 3 vols sur 10.
 - Un choix qui ne s'applique pas à ce vol reste affiché, grisé, avec la raison en une ligne (demande de la VEAF) : « Erreurs des autres avions » et « Par les points de report » avec un contrôleur, par exemple. Le choix du pilote est gardé pour un autre vol. Le choix du décollage à deux n'apparaît qu'au sol, avec un seul ailier.
 - **Une erreur de l'application en vol** : le vol s'arrête, l'erreur va dans la console, et le pilote peut recommencer (`useGuard`).
@@ -725,7 +730,7 @@ Ces choix restent à valider.
   - L'app vole d'avance plusieurs chemins, vent compris (`toDownwind`). Elle garde le plus court qui finit le virage à 300 m au plus du bon endroit.
   - Par UMZEL en 07, et par OQIZO en 25, il longe le vent arrière dans la zone, puis fait demi-tour, à 45° d'inclinaison si la place manque.
   - À Kobuleti, le vent arrière passe à 300 m du bord de la zone : le chemin par l'extérieur du circuit sort donc de la zone.
-- **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle au milieu du tour. Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
+- **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle une fois l'autre avion autorisé à atterrir (voir « Un avion est dans le circuit avant une arrivée »). Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
 - **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Chaque point mène à la piste de la carte VAC : l'avion longe donc le circuit par l'extérieur avant d'entrer en vent arrière.
 - **Mesuré** sur 546 vols simulés en 07 et à Kobuleti, avec un message oublié à chaque endroit possible : tous finissent. À Kutaisi, 160 vols tirés au hasard dans les deux sens finissent aussi, avec un pilote lent ou qui se tait.
 
@@ -854,6 +859,20 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
   - Après le break, deux avions à moins de 400 ft d'écart restent à plus de 1 400 m l'un de l'autre.
   - Un avion qui arrête sa montée dépasse l'altitude demandée de 50 ft, et un ailier qui se rassemble de 100 ft. C'était déjà le cas en auto-information.
 - **Les étapes** du leader ont leurs propres textes, en « on ». `flights.instead` les met à la place de celles d'un avion seul. `reachable` sépare les deux : seules les phrases qu'on peut entendre ont un son.
+
+### Un avion est dans le circuit avant une arrivée
+
+Quand la tour fait attendre (`waits`) ou envoie faire un circuit blanc (`taken`), un autre avion en est la raison.
+C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`).
+Les durées sont des choix de l'app, à valider.
+
+- **Attente au point** : l'avion est déjà en vent arrière au début du vol, à 6 NM du travers du seuil au plus.
+- **Circuit blanc** : l'avion décolle d'abord. Selon le temps qu'il reste, il commence au parking, au roulage ou en montée.
+- Il annonce « prêt au départ », « airborne », puis chaque branche. La tour lui répond, et il collationne. Tout est dans le journal radio, dans les trois modes.
+- L'app calcule son virage en base d'après le vol du pilote sans autre avion : 15 secondes avant « attendez », 30 secondes avant « circuit blanc ». Il est donc en base, ou sur le point d'y virer, quand la tour donne sa raison.
+- La tour laisse entrer le pilote quand elle a autorisé l'autre avion à atterrir (`onceFinal`). Ce n'est plus un délai fixe.
+- Un pilote très en retard arrive parfois après que l'avion a dégagé la piste. La tour n'a alors plus de raison de le faire attendre : elle dit le message habituel (`whileThere`). C'est vrai en temps réel seulement, car le pas à pas attend le pilote.
+- Après l'atterrissage, l'avion roule jusqu'au parking et y reste, loin de la place du pilote.
 
 ### Les autres appareils : ce qui est décidé
 
@@ -992,7 +1011,7 @@ Ces choix restent à valider.
 **Qui se trompe.**
 
 - L'avion qui tourne dans le circuit se trompe de piste, ou oublie sa place. S'il s'annonce en finale quand le pilote est encore sur la piste, le pilote doit aussi le lui dire.
-- Un **avion de passage** fait les deux erreurs les plus graves. Il vient une fois par vol au plus, et pour cela seulement. Il arrive en longue finale, à 4,5 NM, ou il roule du parking au point d'attente. Si un autre avion tourne déjà, il ne vient que du parking : après une remise de gaz, il n'y aurait pas de place pour trois dans le circuit.
+- Un **avion de passage** fait les deux erreurs les plus graves. Il vient une fois par vol au plus, et pour cela seulement. Il arrive en longue finale, à 4,5 NM, ou il roule du parking au point d'attente : il est alors au parking depuis le début du vol. Si un autre avion tourne déjà, il ne vient que du parking : après une remise de gaz, il n'y aurait pas de place pour trois dans le circuit.
 - Cet avion de passage est la solution la plus simple. L'avion du circuit ne se pose jamais pour de bon, et ses tours sont calculés pour rester loin du pilote : il ne pourrait pas être au point d'attente au bon moment.
 - L'avion qui remet les gaz le dit, monte dans l'axe, puis refait un tour. Il retrouve une place dans le circuit, et on peut être numéro 2 derrière lui. Il vire quand il y a la place derrière ou devant le pilote.
 - Ensuite, l'avion du circuit continue ses touchers. L'avion de passage fait un toucher, puis quitte la zone : c'est la fin la plus simple.
@@ -1045,7 +1064,7 @@ La VEAF : les hélicoptères de Blade ne font pas comme les avions, ils arrivent
 Le reste est à valider.
 
 - Un Huey vient dans trois vols sur dix, jamais quand le pilote a demandé à être seul.
-- Il vole à 90 kt et à 300 ft. Il part de 5 NM, du côté du parking. Il ne coupe donc jamais l'axe de la piste, et passe sous le circuit.
+- Il vole à 90 kt et à 300 ft. Il vient du côté du parking, et parle à 5 NM. Avant, on le voit déjà arriver de plus loin. Il ne coupe donc jamais l'axe de la piste, et passe sous le circuit.
 - Il ralentit, se pose au parking à côté du pilote, et y reste.
 - Il dit deux phrases : « Kobuleti, Blade, un Huey au sud, arrivée directe parking. », puis « Kobuleti, Blade, posé parking. » La direction est celle d'où il vient vraiment.
 - Il n'a pas de place dans le circuit : personne n'est numéro 2 derrière lui. Aucune réponse ne le nomme.

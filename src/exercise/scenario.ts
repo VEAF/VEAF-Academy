@@ -139,10 +139,8 @@ export interface Scenario {
   /** The tower makes the pilot wait above it. */
   waits: boolean
   taken: boolean
-  /** With a tower: who lands before this departure. */
+  /** With a tower: who lands before the pilot: before their departure, or before the tower lets an arrival in. See `lander.ts`. */
   first?: Callsign
-  /** The same before an arrival: who keeps the pilot out of the zone, or their flight from a break. */
-  ahead?: Callsign
   wingmen: Wingmen
   /** The two aircraft of the flight take off at the same time. */
   together: boolean
@@ -619,8 +617,7 @@ export function buildScenario(
     gate,
     waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
     taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
-    first: exercise.landsFirst && flight.start === 'parking' && flight.first ? first : undefined,
-    ...(flight.start === 'arrival' && (flight.waits || flight.taken) && { ahead: first }),
+    first: exercise.landsFirst && (flight.start === 'parking' ? flight.first : gate && (flight.waits || (flight.taken && wingmen))) ? first : undefined,
     wingmen,
     together,
     circuitSign: circuitSide === 'right' ? 1 : -1,
@@ -841,6 +838,8 @@ const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => [
   ...(s.exercise.landsFirst && !s.exercise.only ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: otherNames.find((x) => x.short !== callsignOf().short)!.short, theirs })) : []),
   ...(s.exercise.only ? [] : s.exercise.arrival!.value.points!.tower!.gates.flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
   ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
+  // Somebody is in the circuit before them.
+  ...directions.flatMap((from) => [{ start: 'arrival' as const, from, waits: true }, ...wingmenOf(s.exercise, s.aircraft).slice(0, 1).map((wingmen) => ({ start: 'arrival' as const, from, wingmen, taken: true }))]),
 ]
 
 /** The exercises, in the order of the list. */

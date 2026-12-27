@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { directions } from '../src/exercise/arrival'
-import { aircraftInCircuit } from '../src/exercise/holding'
+import { othersAt } from '../src/exercise/traffic'
 import { lineNow, lineOver, rightMessage, silentS, speak, startLive, tickLive, whyOutside, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { choicesOf } from '../src/exercise/route'
@@ -28,7 +28,7 @@ function flyIn(s: Scenario, lateS: number, answerS: number, visit: (x: LiveSessi
     if (x.onAir) x = x.flight.t - x.onAir.t >= silentS(x.onAir) ? lineOver(s, x) : tickLive(s, x)
     else if (line && x.flight.t - x.openSinceT! >= (first && whyOutside(s, x)?.why !== 'clearance' ? lateS : answerS)) {
       called ||= first
-      x = speak(s, x, x.lineIndex, rightMessage(s, line, choicesOf(line).find((c) => c.intent!.endsWith(':land'))?.intent ?? x.intent))
+      x = speak(s, x, x.lineIndex, rightMessage(s, line, choicesOf(line).find((c) => c.intent === 'land')?.intent ?? x.intent))
     } else x = tickLive(s, x)
   }
   return x
@@ -101,7 +101,7 @@ describe('waiting out of the zone', () => {
       const x = flyIn(s, 0, 3, (now) => {
         const why = whyOutside(s, now)?.why
         expect(why).not.toBe('clearance')
-        const other = aircraftInCircuit(s, now)
+        const other = othersAt(s, now.flight.t, now.detours)[0]
         if (why === 'tower' && other) {
           seen++
           expect(other.callsign).not.toBe(s.callsign.short)

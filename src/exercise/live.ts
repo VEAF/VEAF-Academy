@@ -9,14 +9,14 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, withoutLander, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isFork, isLeftOut, knowsRunway, laps, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { inFull, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { landerCall, landerOnFinal, landerStarts, landerTurns } from './lander'
-import { firstHas, nextCall, stillLanding, turnNow, turnProblem } from './traffic'
+import { landerCall, landerOnFinal, landerTurns, reasonGone, towerWaits } from './lander'
+import { firstHas, nextCall, turnNow, turnProblem } from './traffic'
 import { lineAt } from './direction'
-import { afterwards, LATE_REPLY_S, moveOthers, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
+import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
@@ -234,7 +234,7 @@ export function startLive(s: Scenario): LiveSession {
     faults: [],
     heardT: 0,
     slips: [],
-    detours: landerStarts(s),
+    detours: othersStart(s),
     wing: startWing(s, flight, startOrders(s)),
     owed: [],
   })
@@ -316,7 +316,7 @@ export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveS
   const owed = common.length ? [...session.owed, ...common] : session.owed
   const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))
   const log = between.length ? [...session.log, ...between] : session.log
-  const flown = { ...session, flight, wing, owed, log, detours: landerTurns(s, flight, session.detours), trail: extendTrail(session.trail, session.flight, flight) }
+  const flown = { ...session, flight, wing, owed, log, detours: landerTurns(s, flight, session.detours, log), trail: extendTrail(session.trail, session.flight, flight) }
   return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route), lastSaid(s, session)), fast))
 }
 
@@ -564,11 +564,13 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.openSinceT === undefined) {
     if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who !== 'pilot') {
-      if (stillLanding(s, now.line, t, session.detours)) return session
       const lander = landerOnFinal(s, now.line, t, session.detours)
       // The pilot is not the one who keeps everybody waiting.
       const waiting = { ...session, waitingSinceT: undefined }
-      if (lander === 'wait') return waiting
+      if (lander === 'wait' || towerWaits(s, now.line, t, session.detours, session.log)) return waiting
+      // The aircraft that was the reason has landed since: the tower has nothing against it any more.
+      const usual = reasonGone(s, now.line, t, session.detours)
+      if (usual) return now.stepIndex === session.stepIndex ? talk(s, { ...waiting, route: onceGone(s, session.route, usual) }, fast) : waiting
       // A pilot who took their time: the runway has to be free, then it is a departure like any other.
       if (lander === 'gone') return firstHas(s, 'firstClear', t, session.detours) ? talk(s, { ...waiting, route: withoutLander(s, session.route) }, fast) : waiting
       const about = now.who === 'other' && { callsign: s.first!.short }

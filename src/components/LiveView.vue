@@ -4,7 +4,6 @@ import { soundOf, soundOfLabels } from '../audio/lines'
 import { usePlayer } from '../audio/player'
 import { draftFor, tryAgain, type Draft } from '../exercise/draft'
 import * as history from '../exercise/history'
-import { aircraftInCircuit } from '../exercise/holding'
 import * as engine from '../exercise/live'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
@@ -465,7 +464,6 @@ function see(place: LessonPlace) {
 const seeReport = () => (session.value = engine.finishNow(s, session.value))
 
 // --- What is on screen -------------------------------------------------------------------------
-const ahead = computed(() => aircraftInCircuit(s, view.value))
 /** It comes down before the zone on its own: the screen says why. */
 const descends = computed(() => !props.exam && engine.descendsToZone(s, view.value))
 /** Why the aircraft turns out of the zone. */
@@ -504,7 +502,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
   <!-- From 1280 px, wide enough for the longest call of a flight on two lines: the nine sentences are in sight. -->
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :ahead="ahead" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
+    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined">
       <FlownBar v-if="!exam" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 

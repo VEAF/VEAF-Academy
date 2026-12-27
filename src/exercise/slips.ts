@@ -10,6 +10,7 @@ import type { FlightState, Orders } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
+import { landerStarts } from './lander'
 import { startOrders } from './orders'
 import { inCircuit, otherNames, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
@@ -269,6 +270,10 @@ export const afterwards = {
 const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
   othersAt(s, t, detours).every(({ flight, laps }) => !laps || (!flight.onGround && (toGo(s, flight) ?? Infinity) > CLEAR_M))
 
+/** Who is there from the first second, out of the laps of the circuit. The visitor who comes to the holding point is on the parking. */
+export const othersStart = (s: Scenario): readonly Detour[] =>
+  [...landerStarts(s), ...(s.slips?.visitor?.when === 'holding' ? [{ callsign: s.slips.visitor.callsign.short, t: 0, path: 'parked' } as const] : [])]
+
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 
 /** The visitor makes their mistake now. */
@@ -330,7 +335,8 @@ export function moveOthers<T extends OthersState & { orders: Orders; wing: reado
   const m = toGo(s, flight)
   // Early enough to be at the holding point before the pilot lands: they never meet on the taxiway.
   const comes = knows && m !== undefined && m > TIME_TO_TAXI_M
-  if (!last) return comes ? go(callsign, 'taxi', visitorCalls.taxi(s, callsign)) : state
+  if (last?.path === 'parked') return comes ? go(callsign, 'taxi', visitorCalls.taxi(s, callsign)) : state
+  if (!last) return state
   // Lined up: takes off by the rule of the pilot too.
   if (last.path === 'lineUp') {
     const it = othersAt(s, t, state.detours).find((x) => x.callsign === callsign)

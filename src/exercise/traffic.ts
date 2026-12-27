@@ -10,7 +10,7 @@ import { fromAxis, KT_TO_MS, NM_TO_M, norm360, turnTo } from '../sim/geo'
 import { fromField, usualExit } from './arrival'
 import { reached } from './events'
 import { helicopterAt, helicopterCalls } from './helicopter'
-import { giveOrders, isComingBack, startOrders } from './orders'
+import { giveOrders, isComingBack, STAND_M, startOrders, taxiPath } from './orders'
 import { choicesOf, stepAfter } from './route'
 import { givesTurn, toGo, turnsBehind, withTurn, type Seen } from './turn'
 import type { Wingman } from './wingmen'
@@ -144,7 +144,8 @@ function startOf(mine: Scenario, other: Other): number {
 }
 
 /**
- * Another aircraft leaves its laps, or somebody new comes, because of what happens in the exercise: see `slips.ts`.
+ * What an aircraft does out of its laps. It may begin with the exercise, or before it. Another aircraft leaves its laps, or somebody new comes, because of what happens in the exercise: see `slips.ts`.
+ * `parked`: on the parking. `circuit`: takes off, and flies up to the downwind leg, then straight on.
  * `straightIn`: on a long final. `downwind`: on that leg, `fromNm` before the threshold is abeam, and straight on. `base`: from there, to the
  * runway, out of it and to the parking. `taxi`: from the parking to the holding point. `goAround`: climbs along the runway, straight on. `delay`: a 360 on the outside of the circuit, before a leg where somebody else is.
  * `lap`: from there, flies the circuit again. `lineUp`: from the holding point, and waits on the runway. `depart`: takes off from
@@ -154,7 +155,7 @@ export interface Detour {
   callsign: string
   /** Second of the exercise when it begins. */
   t: number
-  path: 'straightIn' | 'downwind' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart'
+  path: 'parked' | 'circuit' | 'straightIn' | 'downwind' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart'
   /** For a 360, and for the lap after it: the turn that the aircraft was about to make. */
   before?: { leg: SharedLeg; from: number }
   fromNm?: number
@@ -188,6 +189,14 @@ function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[
       const { orders } = rightOf(s, (x) => x.do === 'leg' && x.leg === 'final')
       return [{ at: 'now', orders: [{ do: 'level' }, ...rightOf(s, (x) => x.do === 'leg' && x.leg === 'base').orders] }, { at: 'finalTurn', orders }, ...slope, ...landing!, { at: 'readyToTaxi', orders: [{ do: 'taxi', to: 'parking' }] }]
     }
+    case 'parked':
+      return [{ at: 'now', orders: [{ do: 'hold' }] }]
+    case 'circuit':
+      return [
+        { at: 'now', orders: [{ do: 'takeoff' }] },
+        { at: 'airborne', orders: [{ do: 'configure', phase: 'climb' }] },
+        ...(['crosswind', 'downwind'] as const).map((leg) => ({ at: `${leg}Turn` as const, orders: rightOf(s, (x) => x.do === 'leg' && x.leg === leg).orders })),
+      ]
     case 'taxi':
       return [{ at: 'now', orders: [{ do: 'taxi', to: 'holdingPoint' }] }]
     case 'goAround':
@@ -203,9 +212,15 @@ function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[
   }
 }
 
+/** Their place on the parking, further than the last wingman of the pilot. */
+const STAND = 6
+
 function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): FlightState {
   const parked = startState({ ...s, start: 'parking' })
-  if (detour.path === 'taxi') return parked
+  // From where the aircraft was. The way of the others changes nothing to it, and they may be of another type.
+  const before = detours.filter((x) => x !== detour && x.callsign === detour.callsign && x.t <= detour.t)
+  if (detour.path === 'parked' || (detour.path === 'taxi' && !before.length)) return { ...parked, ...fromAxis({ ...parked, deg: s.world.runway.deg }, (STAND - 1) * STAND_M, 0) }
+  if (detour.path === 'circuit' && !before.length) return { ...parked, x: s.world.runway.x, y: s.world.runway.y, headingDeg: s.world.runway.deg }
   if (detour.path === 'downwind') {
     const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'downwind')
     const { runway } = s.world
@@ -216,8 +231,6 @@ function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): F
     const place = fromAxis(s.world.runway, -STRAIGHT_IN_M, 0)
     return { ...parked, ...place, headingDeg: s.world.runway.deg, altitudeFt: s.patternAltitudeFt, speedKt, flapsDeg, gearDown, onGround: false }
   }
-  // From where the aircraft was. The way of the others changes nothing to it, and they may be of another type.
-  const before = detours.filter((x) => x !== detour && x.callsign === detour.callsign)
   return othersAt(s, detour.t, before).find((x) => x.callsign === detour.callsign)!.flight
 }
 
@@ -280,7 +293,12 @@ function planFilm(s: Scenario, path: Planned, flight: FlightState): Film {
   const upTo = (t: number) => {
     while (states.length <= t + 1) {
       for (let i = 0; i < 1 / STEP_S; i++) {
-        if (plan[0] && reached(s, flight, orders, plan[0].at)) orders = giveOrders(s, flight, orders, plan.shift()!.orders)
+        if (plan[0] && reached(s, flight, orders, plan[0].at)) {
+          const { orders: now } = plan.shift()!
+          orders = giveOrders(s, flight, orders, now)
+          // Its own place there: the one of the pilot stays free.
+          if (now.some((x) => x.do === 'taxi' && x.to === 'parking')) orders = { ...orders, lateral: taxiPath(s, flight, 'parking', STAND) }
+        }
         flight = fly(flight, orders, s.world)
       }
       states.push(flight)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { fromField } from '../src/exercise/arrival'
 import { flyLiveOn, startLive } from '../src/exercise/live'
 import { helicopterAt, helicopterCalls } from '../src/exercise/helicopter'
 import { callsignOf, helicopterNames, inCircuit, loadScenario, newFlight, places, runwayDirections, type Flight, type Helicopter } from '../src/exercise/scenario'
@@ -19,7 +20,8 @@ describe('the helicopter', () => {
     for (const offDeg of offs) {
       const s = flight(runway, { offDeg })
       const { parkingM } = s.exercise.ground!.value
-      expect(helicopterAt(s, 9)).toBeUndefined()
+      // There from the first second, further away, and silent.
+      expect(fromField(s, helicopterAt(s, 0)!).m).toBeGreaterThan(fromField(s, helicopterAt(s, 10)!).m)
       let before = helicopterAt(s, 10)!
       for (let t = 11; t < 400; t++) {
         const f = helicopterAt(s, t)!

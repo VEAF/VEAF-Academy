@@ -26,11 +26,11 @@ function wayOf(s: Scenario) {
   return { v, heightFt, fromM: fromNm * NM_TO_M, slowM, cruiseS, landS: cruiseS + v / SLOWS, headingDeg: norm360(fromDeg + 180), place }
 }
 
-/** Where it is at this second. Nothing: not there yet, or no helicopter in this flight. After its landing, it stays on the parking. */
+/** Where it is at this second. Nothing: no helicopter in this flight. Before its first call, it is further away on the same way. After its landing, it stays on the parking. */
 export function helicopterAt(s: Scenario, t: number): FlightState | undefined {
   const way = wayOf(s)
   const since = t - (s.helicopter?.t ?? 0)
-  if (!way || since < 0) return undefined
+  if (!way) return undefined
   const { v, slowM, cruiseS, landS, headingDeg } = way
   const left = Math.max(landS - since, 0)
   const m = since < cruiseS ? way.fromM - v * since : (SLOWS * left * left) / 2

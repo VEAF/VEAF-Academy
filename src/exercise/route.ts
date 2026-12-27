@@ -17,7 +17,7 @@ const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
   const tower = s.exercise.arrival?.value.points?.tower
   const id = (s.waits && tower?.wait.instead[named]) || (s.taken && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
-  const index = s.exercise.steps.findIndex((x) => x.id === ((s.first && s.exercise.landsFirst?.value.instead[id]) || id))
+  const index = s.exercise.steps.findIndex((x) => x.id === ((s.first && s.start === 'parking' && s.exercise.landsFirst?.value.instead[id]) || id))
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
   return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index
@@ -104,6 +104,9 @@ export function withoutLander(s: Scenario, route: Route): Route {
   const usual = Object.entries(s.exercise.landsFirst!.value.instead).find(([, x]) => x === id)![0]
   return [...route.slice(0, -1), s.exercise.steps.findIndex((x) => x.id === usual)]
 }
+
+/** The present step, once the aircraft that was its reason is gone. */
+export const onceGone = (s: Scenario, route: Route, named: string): Route => [...route.slice(0, -1), s.exercise.steps.findIndex((x) => x.id === named)]
 
 /** This step comes after the present one, whatever the data say of what follows it. */
 export const thenGoTo = (s: Scenario, route: Route, named: string): Route => [...route, indexOf(s, named)]

@@ -459,6 +459,9 @@ const nextSchema = z.union([
   }),
 ])
 
+/** An exchange: the lines of these steps, one after the other. */
+const calls = z.array(text).min(1)
+
 export const exerciseSchema = z.strictObject({
   id: text,
   /** Place in the settings and in the sources. */
@@ -546,7 +549,7 @@ export const exerciseSchema = z.strictObject({
    * to 1. `aircraft`: its types. `instead`: the steps of such a flight, by the name of the usual one. `calls`: the steps with the
    * sentences that the other one says in the circuit.
    */
-  landsFirst: sourced(z.strictObject({ share, aircraft: z.array(text).min(1), instead: z.record(text, text), calls: z.strictObject({ downwind: text, base: text, final: text }) })).optional(),
+  landsFirst: sourced(z.strictObject({ share, aircraft: z.array(text).min(1), instead: z.record(text, text), calls: z.strictObject({ ready: calls, airborne: calls, downwind: calls, base: calls, final: calls }) })).optional(),
   /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
   pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
   /**
@@ -698,8 +701,11 @@ const lineSchema = z.discriminatedUnion('who', [
    * `unless`: the line is left out when the pilot has announced this. `givesWeather`: the tower gives the runway in use,
    * the wind and the QNH. The app does not show them before.
    */
-  /** `onceClear`: behind an aircraft that lands first, the tower waits until it has left the runway. */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), ref: refSchema }),
+  /**
+   * About the aircraft that lands before the pilot. `onceClear`, `onceFinal`: the tower waits until it has left the runway, or until it is
+   * cleared to land. `whileThere`: the tower says this because of it. Once it has left the runway, this other step takes the place of the present one.
+   */
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceFinal: z.literal(true).optional(), whileThere: text.optional(), ref: refSchema }),
   /** The aircraft that lands before a departure: see `landsFirst`. `comes`: it says this once it is on the final. */
   z.strictObject({ who: z.literal('other'), text, unless, comes: z.literal(true).optional(), ref: refSchema }),
   z.strictObject({

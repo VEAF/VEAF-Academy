@@ -15,9 +15,7 @@
       "kt": 8
     }
   },
-  "announces": {
-    "arrival": "point"
-  },
+  "announces": {},
   "reviews": {
     "tour-de-piste": {
       "through": [

@@ -6,6 +6,7 @@ import {
   comeBack, compose, dueIntent, labels, lineNow, lineOver, readyToTalk, results, rightMessage, rightMessages, sentences, shownSentences, speak, startLive, tickLive, type LiveSession, type Message,
 } from '../src/exercise/live'
 import { flyOn } from '../src/exercise/reference'
+import { reachable } from '../src/exercise/route'
 import { everyFlight, exerciseIds, loadScenario, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
 import { turnNow } from '../src/exercise/traffic'
@@ -35,7 +36,8 @@ function flyTo(s: Scenario, like: (x: LiveSession) => boolean, plan: Record<stri
 }
 const atExit = (s: Scenario) => flyTo(s, (x) => readyToTalk(s, x) && lineNow(s, x).elements.some((e) => e.role === 'Fréquence'))
 const over = (x: LiveSession) => x.phase === 'finished'
-const pilotLines = (s: Scenario) => Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((l): l is PilotLine => l.who === 'pilot'))
+/** Those of the steps that this flight may go through. */
+const pilotLines = (s: Scenario) => reachable(s).map((id) => s.texts.steps[id]!).flatMap((x) => (x.radio ?? []).filter((l): l is PilotLine => l.who === 'pilot'))
 const said = (by: string): Message => ({ text: `Kobuleti, Archer, je quitte la zone par ${by}, je quitte la fréquence, au revoir.` })
 
 describe('the way out of the zone', () => {

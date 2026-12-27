@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { FlightState, Orders } from '../sim/flight'
+import { heightFt, type FlightState, type Orders } from '../sim/flight'
 import { clamp, fromAxis, NM_TO_M, onAxis, type Point } from '../sim/geo'
 import { neutralCorners } from '../exercise/reference'
 import type { Scenario } from '../exercise/scenario'
@@ -8,7 +8,7 @@ import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
 import ChartBackground from './ChartBackground.vue'
-import { closeSize, cornerBox, cornerFor, needsCloseView, type Corner } from './closeView'
+import { closeSize, closeView, cornerBox, cornerFor, entersBreak, needsCloseView, showsMore, type Corner } from './closeView'
 import CloseView from './CloseView.vue'
 import { boxOf, type Box } from './labels'
 import { angleOf, BLADES, HELICOPTER, PLANE, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
@@ -198,7 +198,12 @@ watch([view, () => props.trail], redraw, { flush: 'post' })
 
 // --- From close ------------------------------------------------------------------------------------
 const closeChoice = useStored('close', ['on', 'off'])
-const needsClose = computed(() => size.width > 0 && needsCloseView(s, props.flight, props.orders, props.hidesRunway ?? false))
+const needsClose = computed(() => {
+  const { flight, orders } = props
+  if (!size.width || !needsCloseView(s, flight, orders, props.hidesRunway ?? false)) return false
+  const close = closeView(s, { ...flight, height: heightFt(flight, s.world) }, [], closeSize(size), entersBreak(s, flight, orders))
+  return showsMore(close, view.value, size, flight)
+})
 /** Hidden, only the button that opens it again is there. */
 const BUTTON_PX = 36
 const closeUp = computed(() => (closeChoice.value === 'on' ? closeSize(size) : { width: BUTTON_PX, height: BUTTON_PX }))

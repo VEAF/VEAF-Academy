@@ -1,10 +1,21 @@
 import { initialFt, isBreaking, type Scenario } from '../exercise/scenario'
 import { heightFt, type FlightState, type Orders } from '../sim/flight'
-import { fromAxis, NM_TO_M, onAxis, turnTo, type Point } from '../sim/geo'
-import { bounds, type Size, type View } from './chartView'
+import { clamp, fromAxis, NM_TO_M, onAxis, turnTo, type Point } from '../sim/geo'
+import { bounds, type ChartMap, type Size, type View } from './chartView'
 import type { Box } from './labels'
 
 /** The close view of the chart: when it is there, what it shows, and where it goes. */
+
+/** What the short side of the view shows, in metres: on the ground, then in the air. The long side is 1.4 times longer. */
+export const GROUND_VIEW_M = 400
+export const AIR_VIEW_M = 800
+/** From one to the other between the ground and this height. */
+const AIR_VIEW_FT = 200
+/** On the ground, two aircraft that wait one behind the other are 26 m apart: on a small picture, the view comes closer, to keep this many pixels between them. */
+const APART_M = 26
+const APART_PX = 14
+/** The view has to be this many times closer than the chart. Otherwise, it shows nothing more. */
+const CLOSER = 1.5
 
 /** On final, it comes at this distance from the threshold: about fifteen seconds before it, and twice as close as the chart. */
 export const FINAL_M = 0.5 * NM_TO_M
@@ -50,18 +61,29 @@ export interface Near extends Point {
 /** Room around the aircraft, in metres, then in pixels for its picture and its number. */
 const ROOM_M = 25
 const ROOM_PX = 18
+/** In the air, a wingman may be alone on the outer side, with its number beyond. */
+const AIR_ROOM_PX = 24
 /** More of it on the right: the button that hides the view is there. */
 const RIGHT_PX = 14
-/** The least that the short side shows: one aircraft alone is not a giant. In metres. */
-const LEAST_M = 170
 /** Up to there, a wingman is in the picture. From twice that distance, it no longer counts: in between, the view lets it go little by little. */
 const NEAR_M = 180
 const PAIR_M = 450
 /** What is seen of the runway past its threshold, on final, for each metre up to it: less and less, and the view grows slowly. */
 const PAST = 0.4
 
-/** The aircraft of the pilot, those that count, and the threshold on final. `alone`: only the aircraft of the pilot, as close as on the runway. No jump: each of them comes and goes little by little. */
-export function closeView(s: Scenario, plane: Point & { onGround: boolean }, wing: Near[], size: Size, alone = false): View {
+/** The closest scale at this height. It changes little by little, by the same part at each foot. */
+function closest(size: Size, height: number): number {
+  const short = Math.min(size.width, size.height)
+  const ground = Math.max(short / GROUND_VIEW_M, APART_PX / APART_M)
+  const part = clamp(height / AIR_VIEW_FT, 0, 1)
+  return ground * (short / AIR_VIEW_M / ground) ** (part * part * (3 - 2 * part))
+}
+
+/** `height`: above the ground, in feet. */
+export type Seen = Point & { onGround: boolean; height: number }
+
+/** The aircraft of the pilot, those that count, and the threshold on final. `alone`: only the aircraft of the pilot. No jump: each of them comes and goes little by little. */
+export function closeView(s: Scenario, plane: Seen, wing: Near[], size: Size, alone = false): View {
   const { along } = onAxis(s.world.runway, plane)
   const points: Point[] = [plane]
   if (!alone && !plane.onGround && along < 0) points.push(fromAxis(s.world.runway, -along * PAST, 0))
@@ -73,8 +95,26 @@ export function closeView(s: Scenario, plane: Point & { onGround: boolean }, win
     points.push({ x: plane.x + dx * part, y: plane.y + dy * part })
   }
   const { minX, maxX, minY, maxY } = bounds(points)
-  const scale = Math.min((size.width - RIGHT_PX - 2 * ROOM_PX) / (maxX - minX + 2 * ROOM_M), (size.height - 2 * ROOM_PX) / (maxY - minY + 2 * ROOM_M), Math.min(size.width, size.height) / LEAST_M)
+  const room = plane.onGround ? ROOM_PX : AIR_ROOM_PX
+  const scale = Math.min((size.width - RIGHT_PX - 2 * room) / (maxX - minX + 2 * ROOM_M), (size.height - 2 * room) / (maxY - minY + 2 * ROOM_M), closest(size, plane.onGround ? 0 : plane.height))
   return { x: (minX + maxX) / 2 + RIGHT_PX / 2 / scale, y: (minY + maxY) / 2, scale }
+}
+
+/** Does it show more than the chart? Not when the pilot has zoomed in there, on their aircraft. */
+export function showsMore(close: View, chart: ChartMap, size: Size, plane: Point): boolean {
+  const { x, y } = chart.px(plane)
+  return close.scale > CLOSER * chart.scale || Math.min(x, y, size.width - x, size.height - y) < 0
+}
+
+/** Where the number of a wingman may be written, from its aircraft, in pixels: beside it first. */
+const NUMBERS: readonly Point[] = [{ x: 17, y: 0 }, { x: -17, y: 0 }, { x: 0, y: 18 }, { x: 0, y: -18 }]
+const CLEAR_PX = 14
+
+/** Where the number is not on another aircraft. It stays where it is as long as it can: `now`. In pixels. */
+export function numberPlace(now: Point | undefined, plane: Point, around: Point[]): Point {
+  const room = (at: Point) => Math.min(Infinity, ...around.map((p) => Math.hypot(plane.x + at.x - p.x, plane.y + at.y - p.y)))
+  const all = now ? [now, ...NUMBERS] : NUMBERS
+  return all.find((at) => room(at) >= CLEAR_PX) ?? all.reduce((best, at) => (room(at) > room(best) ? at : best))
 }
 
 /** What is always in the corners of the chart: the zoom buttons, the ruler, the wind and the source of the map. In pixels. */

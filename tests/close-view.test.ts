@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { closeSize, BREAK_M, closeView, cornerBox, cornerFor, corners, entersBreak, FINAL_M, needsCloseView } from '../src/components/closeView'
+import { AIR_VIEW_M, closeSize, BREAK_M, closeView, cornerBox, cornerFor, corners, entersBreak, FINAL_M, GROUND_VIEW_M, needsCloseView, numberPlace, showsMore } from '../src/components/closeView'
+import { toPx, type View } from '../src/components/chartView'
 import { circuitGivesRunway, stepAt } from '../src/exercise/route'
 import { startOrders } from '../src/exercise/orders'
 import { initialFt, isBreaking, loadScenario, places, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { chooseAction, leaveRadio, messagePassed, startSession, tick } from '../src/exercise/session'
 import { heightFt } from '../src/sim/flight'
-import { fromAxis, onAxis } from '../src/sim/geo'
+import { fromAxis, onAxis, type Point } from '../src/sim/geo'
 import { flyCase } from './fly'
 
 const PHONE = { width: 343, height: 243 }
@@ -18,7 +19,7 @@ function watched(s: Scenario, says: Record<string, string> = {}) {
   const all: { t: number; along: number; onGround: boolean; height: number; needed: boolean; scale: number; plane: number; closest: number }[] = []
   flyCase(s, says, (x) => {
     const { flight, orders, wing } = x
-    const view = closeView(s, flight, wing.map((w) => ({ x: w.flight.x, y: w.flight.y, pair: w.pair && w.phase !== 'taxi' })), size)
+    const view = closeView(s, { ...flight, height: heightFt(flight, s.world) }, wing.map((w) => ({ x: w.flight.x, y: w.flight.y, pair: w.pair && w.phase !== 'taxi' })), size)
     const inside = (p: { x: number; y: number }) => Math.min(size.width / 2 - Math.abs(p.x - view.x) * view.scale, size.height / 2 - Math.abs(p.y - view.y) * view.scale)
     const { along } = onAxis(s.world.runway, flight)
     const near = [flight, ...wing.map((w) => w.flight)]
@@ -64,7 +65,7 @@ describe('the close view', () => {
     expect(all.length - last).toBeGreaterThan(100)
     expect(Math.min(...all.slice(last + 1).map((x) => x.plane))).toBeGreaterThan(8)
   })
-  it.each([['auto-information', 1], ['auto-information', 3], ['tour-de-piste', 3], ['tour-kobuleti', 1]] as const)('is there before the break, as close as on the runway, and goes when it begins: %s, %i wingmen', (id, wingmen) => {
+  it.each([['auto-information', 1], ['auto-information', 3], ['tour-de-piste', 3], ['tour-kobuleti', 1]] as const)('is there before the break, and goes when it begins: %s, %i wingmen', (id, wingmen) => {
     const s = make({ start: 'arrival', from: 'south', wingmen }, id)
     const size = closeSize(PHONE)
     const seen: { t: number; along: number }[] = []
@@ -81,10 +82,13 @@ describe('the close view', () => {
     expect(breakT! - seen.at(-1)!.t).toBeCloseTo(0.1)
     expect(new Set(seen.map((x) => x.t)).size).toBe(Math.round((breakT! - seen[0]!.t) / 0.1))
     expect(breakT! - seen[0]!.t).toBeGreaterThan(6)
-    // Only the aircraft of the pilot counts: the same scale as alone on the runway, wherever the wingmen are.
-    const plane = { ...fromAxis(s.world.runway, 500, 0) }
+    // Only the aircraft of the pilot counts, wherever the wingmen are. The threshold is in sight some seconds before.
+    const plane = { ...fromAxis(s.world.runway, -500, 0), onGround: false, height: 1500 }
     const wing = [{ x: plane.x + 100, y: plane.y + 100 }]
-    expect(closeView(s, { ...plane, onGround: false }, wing, size, true)).toEqual(closeView(s, { ...plane, onGround: true }, [], size))
+    const view = closeView(s, plane, wing, size, true)
+    expect(view).toEqual(closeView(s, plane, [], size, true))
+    expect(Math.min(size.width, size.height) / view.scale).toBeCloseTo(AIR_VIEW_M)
+    expect(Math.abs(s.world.runway.x - view.x) * view.scale).toBeLessThan(size.width / 2)
   })
   it.each(['auto-information', 'tour-de-piste'])('stays while the question of the break stops the flight, step by step: %s', (id) => {
     const s = make({ start: 'arrival', from: 'south', wingmen: 1 }, id)
@@ -122,10 +126,43 @@ describe('the close view', () => {
     expect(needsCloseView(s, at(-500, 900, 150), orders, false)).toBe(false)
     expect(needsCloseView(s, at(500, 0, 300, runway.deg + 90), orders, false)).toBe(false)
     // At the parking, the same place on both sides, whatever the runway in use.
-    const plane = { ...places(s).parking, onGround: true }
+    const plane = { ...places(s).parking, onGround: true, height: 0 }
     const view = closeView(s, plane, [], SCREEN)
     expect(view.y).toBeCloseTo(plane.y)
     expect(Math.abs(view.x - plane.x) * view.scale).toBeLessThan(10)
+  })
+})
+
+describe('its scale', () => {
+  const s = make({})
+  const at = (height: number, size: { width: number; height: number }) => closeView(s, { ...fromAxis(s.world.runway, 500, 0), onGround: height === 0, height }, [], size).scale
+  it('shows as much as decided on the ground and in the air, and goes from one to the other little by little', () => {
+    const size = closeSize({ width: 1100, height: 700 })
+    expect(size.height / at(0, size)).toBeCloseTo(GROUND_VIEW_M)
+    expect(size.height / at(500, size)).toBeCloseTo(AIR_VIEW_M)
+    for (let ft = 0; ft < 300; ft += 5) expect(at(ft, size) / at(ft + 5, size)).toBeLessThan(1.05)
+    expect(at(0, size) / at(1, size)).toBeLessThan(1.01)
+  })
+  it('shows nothing more than a chart that is already close to the aircraft', () => {
+    const plane = fromAxis(s.world.runway, 500, 0)
+    const close = { ...plane, scale: 0.5 }
+    const chart = (view: View) => ({ scale: view.scale, px: (p: Point) => toPx(view, SCREEN, p) })
+    expect(showsMore(close, chart({ ...plane, scale: 0.02 }), SCREEN, plane)).toBe(true)
+    expect(showsMore(close, chart({ ...plane, scale: 0.4 }), SCREEN, plane)).toBe(false)
+    // The pilot looks somewhere else.
+    expect(showsMore(close, chart({ x: plane.x + 5000, y: plane.y, scale: 0.4 }), SCREEN, plane)).toBe(true)
+  })
+})
+
+describe('the number of a wingman', () => {
+  const plane = { x: 100, y: 100 }
+  it('is beside its aircraft, on the side where there is no other one, and does not move without a reason', () => {
+    expect(numberPlace(undefined, plane, [{ x: 100, y: 116 }])).toEqual({ x: 17, y: 0 })
+    const left = numberPlace(undefined, plane, [{ x: 118, y: 100 }])
+    expect(left).toEqual({ x: -17, y: 0 })
+    expect(numberPlace(left, plane, [{ x: 160, y: 100 }])).toEqual(left)
+    // In the middle of a row.
+    expect(numberPlace(undefined, plane, [{ x: 80, y: 104 }, { x: 120, y: 96 }])).toEqual({ x: 0, y: 18 })
   })
 })
 

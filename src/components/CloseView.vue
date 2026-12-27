@@ -2,11 +2,11 @@
 import { useTemplateRef, watch } from 'vue'
 import { HOLDING_ALONG_M, HOLDING_POINT_M, places, type Scenario } from '../exercise/scenario'
 import type { OtherNow } from '../exercise/traffic'
-import type { FlightState, Orders } from '../sim/flight'
+import { heightFt, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, type Point } from '../sim/geo'
 import { ui } from '../ui'
 import { toPx, type Size, type View } from './chartView'
-import { closeView, entersBreak } from './closeView'
+import { closeView, entersBreak, numberPlace } from './closeView'
 import { BLADES, HELICOPTER, PLANE, taxiwaysOf } from './shapes'
 import { useSmooth, type Moving, type Pose, type Poses } from './useSmooth'
 
@@ -64,6 +64,8 @@ const names = [
 const ground = useTemplateRef<SVGGElement>('ground')
 const placed = new Map<string, SVGElement>()
 const icons = new Map<string, SVGElement>()
+const numbers = new Map<string, SVGElement>()
+const besides = new Map<string, Point>()
 const keep = (all: Map<string, SVGElement>, name: string) => (element: unknown) => void (element ? all.set(name, element as SVGElement) : all.delete(name))
 
 /** From the aircraft of the pilot, so that it never lags behind. */
@@ -90,7 +92,7 @@ function draw(now: Poses) {
     const pose = x.n && now.get(`other ${x.callsign}`)
     return pose ? [{ x: pose.x, y: pose.y, pair: x.pair }] : []
   })
-  const view = follow(plane, closeView(s, { x: plane.x, y: plane.y, onGround: props.flight.onGround }, wing, size, entersBreak(s, props.flight, props.orders)))
+  const view = follow(plane, closeView(s, { x: plane.x, y: plane.y, onGround: props.flight.onGround, height: heightFt(props.flight, s.world) }, wing, size, entersBreak(s, props.flight, props.orders)))
   const { scale } = view
   ground.value.setAttribute('transform', `translate(${size.width / 2} ${size.height / 2}) scale(${scale.toFixed(4)}) translate(${(-view.x).toFixed(2)} ${view.y.toFixed(2)})`)
   const put = (name: string, { x, y }: Point) => placed.get(name)?.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)
@@ -103,9 +105,17 @@ function draw(now: Poses) {
     put('parking', { x: p.x, y: p.y + 40 * scale + 12 })
   }
   // About the real size on the ground, and never too small to tell which way it points.
-  const big = Math.min(Math.max(scale * 0.6, 0.5), 0.9).toFixed(3)
+  const big = Math.min(Math.max(scale * 0.6, 0.45), 0.9).toFixed(3)
+  const drawn = new Map([...now].map(([name, pose]) => [name, toPx(view, size, pose)]))
+  for (const [name, number] of numbers) {
+    const p = drawn.get(name)
+    if (!p) continue
+    const at = numberPlace(besides.get(name), p, [...drawn].flatMap(([other, x]) => (other === name ? [] : [x])))
+    besides.set(name, at)
+    number.setAttribute('transform', `translate(${at.x} ${at.y})`)
+  }
   for (const [name, pose] of now) {
-    put(name, toPx(view, size, pose))
+    put(name, drawn.get(name)!)
     icons.get(name)?.setAttribute('transform', `rotate(${pose.headingDeg.toFixed(1)}) scale(${big})`)
   }
 }
@@ -132,12 +142,12 @@ watch(() => props.size, redraw, { flush: 'post' })
           <path :d="x.helicopter ? HELICOPTER : PLANE" />
           <path v-if="x.helicopter" :d="BLADES" />
         </g>
-        <!-- Beside it: one behind the other at the holding point, the next one is right below. -->
-        <text v-if="x.n" x="17" dy="0.35em" class="chart-text font-bold">{{ x.n }}</text>
+        <!-- On the side where there is no other aircraft: see `numberPlace`. -->
+        <text v-if="x.n" :ref="keep(numbers, `other ${x.callsign}`)" dy="0.35em" class="chart-text font-bold">{{ x.n }}</text>
         <text v-else y="24" class="chart-text font-bold">{{ x.callsign }}</text>
       </g>
       <g :ref="keep(placed, pilot)">
-        <g :ref="keep(icons, pilot)"><path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" /></g>
+        <g :ref="keep(icons, pilot)"><path :d="PLANE" class="fill-ink stroke-white" stroke-width="3" paint-order="stroke" stroke-linejoin="round" /></g>
       </g>
     </svg>
     <button type="button" class="absolute right-0 top-0 grid size-8 place-items-center rounded-bl bg-white/85 text-lg leading-none hover:bg-white" :title="ui.closeView.hide" :aria-label="ui.closeView.hide" @click="$emit('hide')">×</button>

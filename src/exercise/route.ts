@@ -78,7 +78,8 @@ export function circuitGivesRunway(s: Scenario, { route, flight, trail, log }: {
   return !trail.some((x) => x.altitudeFt > s.world.elevationFt + FLOWN_FT)
 }
 
-const weatherLines = (s: Scenario) => Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather))
+/** A wingman hears what the tower tells the leader. */
+const weatherLines = (s: Scenario): RadioLine[] => (s.leads ? weatherLines(s.leads) : Object.values(s.texts.steps).flatMap((x) => (x.radio ?? []).filter((line) => line.who === 'tower' && line.givesWeather)))
 
 /**
  * Has the tower given the weather? `log`: what was said so far. An exercise where the tower never gives it hides

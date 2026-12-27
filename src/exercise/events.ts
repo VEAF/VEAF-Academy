@@ -333,6 +333,21 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'flightAirborne':
     case 'firstPassed':
     case 'firstClear':
+    case 'myCheckIn':
+    case 'myBriefing':
+    case 'myLineUp':
+    case 'myRunUp':
+    case 'myAirborne':
+    case 'myBreak':
+    case 'myLastTurn':
+    case 'myClear':
+    case 'myTaxi':
+    case 'myTurnToLineUp':
+    case 'leaderRunUp':
+    case 'leaderRolls':
+    case 'leaderBreaks':
+    case 'myDownwind':
+    case 'myTaxiBack':
       throw new Error('One aircraft does not tell for a whole flight: see `happened`')
   }
 }

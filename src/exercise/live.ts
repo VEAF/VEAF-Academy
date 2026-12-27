@@ -19,7 +19,8 @@ import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
-import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
+import { answered as cueAnswered, follow, isAway, leaveRoom, nextLed, sayInWorld, startLed, stopTalk, type Led } from './follow'
+import { cueOf, flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
 export interface Problems {
@@ -173,6 +174,8 @@ export interface LiveSession extends OthersState, Announced {
   faults: Fault[]
   /** The wingmen of the pilot. Alone: empty. */
   wing: readonly Wingman[]
+  /** For a pilot who flies the last wingman: the flight of their leader. */
+  led?: Led
   /** The other aircraft have been heard, or not, up to this second. */
   heardT: number
 }
@@ -222,7 +225,7 @@ export function stillToSay(s: Scenario, session: LiveSession, id: LineId): numbe
 
 export function startLive(s: Scenario): LiveSession {
   const flight = startState(s)
-  return talk(s, {
+  const start: LiveSession = {
     phase: 'flying',
     flight,
     orders: startOrders(s),
@@ -241,7 +244,8 @@ export function startLive(s: Scenario): LiveSession {
     detours: othersStart(s, true),
     wing: startWing(s, flight, startOrders(s)),
     owed: [],
-  })
+  }
+  return talk(s, s.leads ? follow(s, start, startLed(s)) : start)
 }
 
 // --- Time ------------------------------------------------------------------------------------------
@@ -314,6 +318,10 @@ function lastSaid(s: Scenario, session: LiveSession): ExerciseStep | undefined {
 /** One step of the simulation. `fast`: the pilot is not listening, so no other aircraft begins a mistake. */
 export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
+  if (session.led) {
+    const next = follow(s, session, nextLed(s, isDone(s, session) ? cueAnswered(session.led) : session.led, fast))
+    return isAway(next.led!) ? { ...next, phase: 'finished' } : steer(s, talk(s, { ...next, trail: extendTrail(session.trail, session.flight, next.flight) }, fast))
+  }
   const flight = fly(session.flight, session.orders, s.world)
   const { wing, says } = flyWing(s, session.wing, { flight, orders: session.orders, detours: session.detours })
   const common = says.filter((x) => !x.flight)
@@ -322,6 +330,14 @@ export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveS
   const log = between.length ? [...session.log, ...between] : session.log
   const flown = { ...session, flight, wing, owed, log, trail: extendTrail(session.trail, session.flight, flight) }
   return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route), lastSaid(s, session)), fast))
+}
+
+/** What the leader waits for is said, or the pilot has let its time go by. */
+function isDone(s: Scenario, session: LiveSession): boolean {
+  const cue = session.led!.world.wing.at(-1)!.cue
+  if (!cue) return false
+  const index = wholeScript(s, session).findIndex((x) => x.opens && cueOf[x.opens] === cue)
+  return session.lineIndex > index || (session.lineIndex === index && session.late)
 }
 
 // --- The aircraft ----------------------------------------------------------------------------------
@@ -545,7 +561,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
   if (session.onAir) return watchWindow(s, session)
   session = closeSlip(s, session)
-  const talking = othersTalk(s, session, fast)
+  const talking = s.leads ? undefined : othersTalk(s, session, fast)
   if (talking) return watchWindow(s, talking)
   // With the steps to come: the next message may be passed a little ahead of its step.
   const lines = wholeScript(s, session)
@@ -723,6 +739,7 @@ const otherSays = (session: LiveSession, callsign: string, text: string): LiveSe
  */
 function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSession | undefined {
   const { owed: [owed, ...later], flight } = session
+  if (leaveRoom(s, session) && !owed?.goesOn) return undefined
   if (owed) {
     // Before the first answer of the tower, there is no exchange to disturb.
     if (withTower(s, session) && !owed.goesOn && !(owed.checksIn && session.log.every((x) => x.who !== 'tower'))) return undefined
@@ -817,7 +834,8 @@ export function lineOver(s: Scenario, session: LiveSession, fast = false): LiveS
   // The time to answer does not run while somebody else talks.
   const dueSinceT = session.dueSinceT !== undefined && said.who !== 'pilot' ? session.dueSinceT + t - said.t : session.dueSinceT
   const quiet = { ...session, dueSinceT, onAir: undefined, ...(waited && { freeSinceT: t }), ...(slip && { slip: { ...slip, openT } }), ...(said.who === 'pilot' && { quietSinceT: t }) }
-  return talk(s, said.passed ? goTo(quiet, said.line + 1) : quiet, fast)
+  const next = said.passed ? goTo(quiet, said.line + 1) : quiet
+  return talk(s, session.led ? follow(s, next, stopTalk(s, session.led, fast)) : next, fast)
 }
 
 /** Index in the script of the message the pilot has to pass next, whether it is time or not. */
@@ -901,6 +919,12 @@ function nowElsewhere(s: Scenario, session: LiveSession, index: number, { about,
 
 /** `index` is the message the pilot meant: the exchange may have moved on while they were composing. */
 export function speak(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {
+  const next = spoken(s, session, index, message, byApp)
+  // The leader and the others hear it too, and wait for its end.
+  return next.led && next.onAir?.who === 'pilot' && next.onAir !== session.onAir ? { ...next, led: sayInWorld(s, next.led, next.onAir.text) } : next
+}
+
+function spoken(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {
   const { about } = message
   if (about && session.phase === 'flying' && !session.onAir) {
     const now = wholeScript(s, session).findIndex((x) => sameLine(x.id, about))
@@ -1259,6 +1283,12 @@ export function readyToTalk(s: Scenario, session: LiveSession): boolean {
   const step = stepAt(s, route, line.stepIndex)
   if (line.line.optional) return forcedIntent(s, step, session.flight, session.orders, session.detours) !== undefined
   return !step.waitsFor || !busy(s, step.waitsFor, session.flight, session.orders, session.detours)
+}
+
+/** Is it time for the next message? A pilot may call a little ahead; the app waits for the place itself, or until the pilot sees what they say. */
+export function isTime(s: Scenario, session: LiveSession): boolean {
+  if (session.dueSinceT === undefined || !readyToTalk(s, session)) return false
+  return !lineNow(s, session).unlessSaid || lookedFor(s, session)?.seen !== false
 }
 
 /** What the app announces in place of the pilot. */

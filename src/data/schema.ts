@@ -319,7 +319,7 @@ export const orderSchema = z.discriminatedUnion('do', [
    * The way to this place, clear of the circuit. `entryPoint`, `exitPoint`: the reporting point that the pilot has just
    * announced, then on towards the airfield, or away from it.
    */
-  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', 'exitPoint', 'initialAgain', /** The beginning of the downwind leg, from its own side. */ 'downwind']), /** To the initial point, the base leg or the final: when it gets there matters. */ timed: z.literal(true).optional(), /** Then: the rate of the descent on the way. Absent: the one from above the airfield. */ descentFpm: positive.optional() }),
+  z.strictObject({ do: z.literal('goTo'), place: z.enum(['field', 'base', 'final', 'initial', 'entryPoint', /** With a tower: the reporting point where the downwind leg is close, for who comes to land. */ 'downwindPoint', 'exitPoint', 'initialAgain', /** The beginning of the downwind leg, from its own side. */ 'downwind']), /** To the initial point, the base leg or the final: when it gets there matters. */ timed: z.literal(true).optional(), /** Then: the rate of the descent on the way. Absent: the one from above the airfield. */ descentFpm: positive.optional() }),
   /**
    * A wide turn, always towards the circuit side, above the circuit. `entry`: up to the beginning of the downwind
    * leg. `here`: a whole turn from here first. The speed comes before: the time to get there depends on it.

@@ -136,6 +136,8 @@ export interface Scenario {
   points: boolean
   /** With a tower: the reporting point of this flight. */
   gate?: ApproachChart['points'][number]
+  /** For an arrival that lands without a break: the point of that side where the downwind leg begins. It may be the same one. */
+  downwindGate?: ApproachChart['points'][number]
   /** The tower makes the pilot wait above it. */
   waits: boolean
   taken: boolean
@@ -338,8 +340,10 @@ export const pointForms = ({ said, likeDirection }: Pick<ApproachChart['points']
     : { at: said, to: `à ${said}`, the: said, bare: said }
 
 /** Without « point », the name is less clear, not wrong: the same words in full, to judge them. */
-export function inFull({ gate }: Pick<Scenario, 'gate'>, text: string): string {
-  if (!gate?.likeDirection) return text
+export function inFull({ gate, downwindGate }: Pick<Scenario, 'gate' | 'downwindGate'>, text: string): string {
+  return [...new Set([gate, downwindGate])].reduce((all, x) => (x?.likeDirection ? pointInFull(x, all) : all), text)
+}
+function pointInFull(gate: ApproachChart['points'][number], text: string): string {
   const { at, the, bare } = pointForms(gate)
   return text.replace(new RegExp(`(^|, |rappelle |par |verticale )${gate.said}(?=[,.]|$)`, 'g'), (_, before: string) => before + (before === 'par ' ? the : before === 'verticale ' ? bare : at))
 }
@@ -494,6 +498,11 @@ export function buildScenario(
   const usualSide = must(field.circuits[runwayName], `circuit of runway ${runwayName}`).value.side
   // Nobody crosses the runway to join the circuit: from the other side, the tower gives the circuit of that side.
   const circuitSide = gate && flight.start === 'arrival' ? (onAxis(runway, gate).right > 0 ? 'right' : 'left') : usualSide
+  // The downwind leg begins beyond the other end of the runway: by the point next to it, nobody flies along the circuit first, then back.
+  const downwindWay = flight.start === 'arrival' && gate
+    ? byTower!.gates.map((x) => ({ ...x, at: onAxis(runway, chart!.points.find((p) => p.name === x.point)!) })).filter((x) => (x.at.right > 0) === (circuitSide === 'right')).toSorted((a, b) => b.at.along - a.at.along)[0]!
+    : way
+  const downwindGate = downwindWay && chart!.points.find((x) => x.name === downwindWay.point)!
   const apron = field.apron.value
   const apronSide = apron.runway === runwayName ? apron.side : apron.side === 'left' ? 'right' : 'left'
   const variation = field.magneticVariationDeg.value
@@ -557,6 +566,7 @@ export function buildScenario(
     ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
     ...(gate && { gate: gate.said, gateAt: pointForms(gate).at, gateTo: pointForms(gate).to, gateThe: pointForms(gate).the, gatePoint: pointForms(gate).bare, gateBy: way!.by }),
+    ...(downwindGate && { joinAt: pointForms(downwindGate).at, joinTo: pointForms(downwindGate).to, joinThe: pointForms(downwindGate).the, joinPoint: pointForms(downwindGate).bare, joinBy: downwindWay.by }),
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     // What gives this limit: each airfield has its own.
     transitBy: field.visualRoutes ? 'la carte VAC' : "l'AIP",
@@ -615,6 +625,7 @@ export function buildScenario(
     chart,
     points,
     gate,
+    downwindGate,
     waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
     taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
     first: exercise.landsFirst && (flight.start === 'parking' ? flight.first : gate && (flight.waits || (flight.taken && wingmen))) ? first : undefined,

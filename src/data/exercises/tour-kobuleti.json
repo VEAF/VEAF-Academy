@@ -110,7 +110,7 @@
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Kobuleti. Chaque point mène à la piste que donne la carte VAC. Un avion seul entre en vent arrière ; une patrouille passe par l'initial de la carte VAC, pour un break. Le circuit de Kobuleti est au sud : pour un point au nord, il donne un circuit de l'autre côté, pour que l'avion ne coupe pas l'axe de la piste."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Kobuleti. Pour un break, chaque point mène à la piste que donne la carte VAC, par l'initial de la carte. Pour un atterrissage, la tour donne le point du même côté de la piste qui est le plus proche du début du vent arrière : Sud ou Black Sea en 25, Est ou Nord-Est en 07. C'est un choix de la VEAF, adapté de la carte : elle y montre une sortie quand cette piste est en service. La tour n'y envoie donc personne quand un avion sort par ce point. Aucun avion de l'exercice ne le fait. Le circuit de Kobuleti est au sud : pour un point au nord, il donne un circuit de l'autre côté, pour que l'avion ne coupe pas l'axe de la piste."
     }
   },
   "steps": {

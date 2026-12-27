@@ -26,9 +26,10 @@ describe('a reporting point with the name of a direction', () => {
   })
 
   it('has the words that the tower and the pilot say', () => {
-    const s = flying('tour-kobuleti', { from: 'north', waits: true, callsign: { name: 'Nitro' }, aircraft: 'm2000c' })
+    // From the west in 07, the downwind leg begins near the North-East point.
+    const s = flying('tour-kobuleti', { from: 'west', waits: true, callsign: { name: 'Nitro' }, aircraft: 'm2000c' })
     const all = script(s).map((x) => (x.who === 'pilot' ? rightMessages(s, unplaced(x.line))[0]!.text : s.interpolate(x.line.text)))
-    expect(all).toContain('Piste 25, QNH 1013, je rappelle au point Nord-Est, Nitro.')
+    expect(all).toContain('Piste 07, QNH 1013, je rappelle au point Nord-Est, Nitro.')
     expect(all).toContain('Kobuleti, Nitro, au point Nord-Est.')
     expect(all).toContain('Nitro, attendez à vue verticale point Nord-Est, je vous rappelle.')
     expect(all).toContain("J'attends verticale point Nord-Est, Nitro.")
@@ -51,7 +52,7 @@ describe('a reporting point with the name of a direction', () => {
   it('changes nothing for the other names', () => {
     const s = flying('tour-de-piste', { from: 'west' })
     const all = script(s).map((x) => (x.who === 'pilot' ? rightMessages(s, unplaced(x.line))[0]!.text : s.interpolate(x.line.text))).join(' ')
-    expect(all).toContain(`rappelez ${s.gate!.said}.`)
+    expect(all).toContain(`rappelez ${s.downwindGate!.said}.`)
     expect(all).not.toMatch(/au point|le point/)
   })
 })

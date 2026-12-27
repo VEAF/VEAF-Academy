@@ -5,7 +5,7 @@
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Un contrôleur est en service : appelez-le avant d'entrer dans la zone.",
     "Il répond sur {tower}. Écoutez-le bien : c'est lui qui donne la piste en service, le vent et le QNH.",
-    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez."
+    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez. Pour un atterrissage, elle donne le point le plus proche du début du vent arrière."
   ],
   "steps": {
     "arrival": {
@@ -118,7 +118,7 @@
         {
           "who": "tower",
           "givesWeather": true,
-          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gateAt}.",
+          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {joinAt}.",
           "ref": {
             "source": "dgac",
             "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »",
@@ -141,7 +141,7 @@
             },
             {
               "role": "Rappel",
-              "text": "je rappelle {gateAt}"
+              "text": "je rappelle {joinAt}"
             },
             {
               "role": "Indicatif",
@@ -150,19 +150,19 @@
           ],
           "wrong": [
             {
-              "text": "Je rappelle {gateAt}, {callsign}.",
+              "text": "Je rappelle {joinAt}, {callsign}.",
               "why": "Il manque la piste et le QNH. Ils se répètent toujours."
             },
             {
-              "text": "Piste {otherRunway}, QNH {qnh}, je rappelle {gateAt}, {callsign}.",
+              "text": "Piste {otherRunway}, QNH {qnh}, je rappelle {joinAt}, {callsign}.",
               "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}."
             },
-            { "text": "Piste {runway}, QNH {otherQnh}, je rappelle {gateAt}, {callsign}.", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft." },
+            { "text": "Piste {runway}, QNH {otherQnh}, je rappelle {joinAt}, {callsign}.", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft." },
             {
               "text": "Reçu, {callsign}.",
               "why": "Répétez la piste, le QNH et l'endroit où rappeler."
             },
-            { "text": "Piste {runway}, QNH {qnh}, je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
+            { "text": "Piste {runway}, QNH {qnh}, je rappelle en entrée de zone par {joinBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {joinPoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             {
@@ -174,7 +174,7 @@
               "text": "Je rappelle vent arrière",
               "why": "La tour vous attend d'abord à l'entrée de la zone."
             },
-            { "text": "je rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
+            { "text": "je rappelle en entrée de zone par {joinBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {joinPoint} », qui est sur la carte. Répétez-le." }
           ],
           "extra": [
             {
@@ -269,9 +269,9 @@
           "also": ["{callsign}, {planes} {from}, {cruise} pieds, pour un break par {gateThe}.", "{callsign}, {planes} {from}, {cruise} pieds, pour un break par {gateBy}."],
           "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. La position dit déjà d'où l'on arrive : « pour un atterrissage » ou « pour un break » suffit, demande de la VEAF. Ajouter le point ou la direction reste juste." }
         },
-        { "who": "tower", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gateAt}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
+        { "who": "tower", "unless": "land", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gateAt}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
         {
-          "who": "pilot",
+          "who": "pilot", "unless": "land",
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
@@ -291,6 +291,34 @@
             { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
             { "text": "QNH {otherQnh}", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft.", "instead": "QNH" },
             { "text": "on rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
+          ],
+          "extra": [
+            { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 34, éléments à collationner : calage altimétrique, piste ; p. 149, « Je rappelle E »", "match": "adapted" }
+        },
+        { "who": "tower", "unless": "break", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {joinAt}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
+        {
+          "who": "pilot", "unless": "break",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Piste", "text": "Piste {runway}" },
+            { "role": "QNH", "text": "QNH {qnh}", "needed": "Le QNH se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
+            { "role": "Rappel", "text": "on rappelle {joinAt}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "On rappelle {joinAt}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
+            { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {joinAt}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Piste {runway}, QNH {otherQnh}, on rappelle {joinAt}, {callsign}.", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft." },
+            { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." },
+            { "text": "Piste {runway}, QNH {qnh}, on rappelle en entrée de zone par {joinBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {joinPoint} », qui est sur la carte. Répétez-le." }
+          ],
+          "traps": [
+            { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "QNH {otherQnh}", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft.", "instead": "QNH" },
+            { "text": "on rappelle en entrée de zone par {joinBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {joinPoint} », qui est sur la carte. Répétez-le." }
           ],
           "extra": [
             { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }

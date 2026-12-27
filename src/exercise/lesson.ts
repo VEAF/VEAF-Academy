@@ -398,7 +398,7 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
     case 'final':
       return [baseEnd, runway]
     case 'point':
-      return [s.gate ?? pointAhead(s, flight, orders)?.point ?? (s.start === 'arrival' ? usualEntry(s, flight) : usualExit(s)) ?? flight]
+      return [(s.wingmen ? s.gate : (s.downwindGate ?? s.gate)) ?? pointAhead(s, flight, orders)?.point ?? (s.start === 'arrival' ? usualEntry(s, flight) : usualExit(s)) ?? flight]
   }
 }
 

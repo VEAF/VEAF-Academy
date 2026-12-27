@@ -39,6 +39,7 @@
         "lead-arrival:1": "lead-arrival:1",
         "lead-arrival:2": "lead-arrival:2",
         "lead-arrival:3": "lead-arrival:3",
+        "lead-arrival:4": "lead-arrival:3",
         "tower-circuit-again": "tower-break",
         "lead-to-point-wait": "lead-to-point",
         "lead-wait-over-point": "lead-to-point",

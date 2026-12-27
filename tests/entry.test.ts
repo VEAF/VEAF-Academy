@@ -62,7 +62,8 @@ describe('from the reporting point to the downwind leg', () => {
       })
       // The corner of the drawing: the crosswind leg meets the downwind leg there.
       expect(joined, `${lateS} s`).toBeGreaterThan(corner.along)
-      expect(joined, `${lateS} s`).toBeLessThan(corner.along + 1500)
+      // Some points are straight before the downwind leg, further than its beginning.
+      expect(joined, `${lateS} s`).toBeLessThan(Math.max(corner.along + 1500, inCircuit(s, s.downwindGate!).along))
       expect(abeamT - opensT).toBeGreaterThanOrEqual(18)
       // Only who is too late waits out of the zone.
       expect(turned, `${lateS} s`).toBe(lateS === Infinity)
@@ -87,7 +88,7 @@ describe('waiting out of the zone', () => {
         if (atPoint(s, x) && x.openSinceT !== undefined) opensT ||= x.flight.t
         if (x.orders.lateral.mode !== 'fullTurn' || turnsT) return
         turnsT = x.flight.t
-        const { x: px, y: py } = s.gate!
+        const { x: px, y: py } = s.downwindGate!
         expect(Math.hypot(px - x.flight.x, py - x.flight.y) / 1852).toBeLessThan(1.3)
       })
       expect(turnsT - opensT, `${aircraft}, ${from}`).toBeGreaterThan(40)

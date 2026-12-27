@@ -1,5 +1,5 @@
 import type { OrderData } from '../data/schema'
-import { flapLimit, headingForTrack, stallSpeed, step as fly, STEP_S, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
+import { flapLimit, headingForTrack, isTurning, stallSpeed, step as fly, STEP_S, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
 import { downwindLeadM, reached } from './events'
@@ -277,6 +277,8 @@ function settles(s: Scenario, state: FlightState, orders: Orders, most = Infinit
 const ON_DOWNWIND = { m: 250, deg: 10 }
 /** Rolled out this close to the beginning of the leg, the aircraft flies all of it. */
 const NEAR_BEGINNING_M = 300
+/** When no way gets there: a metre of the leg that is missing counts as much as this many metres more. */
+const MISSING = 2
 /** The aim moves towards the right place at each try. */
 const TRIES = 6
 /** Beside the leg, further than a half turn by that much: room for the wind. */
@@ -311,7 +313,8 @@ function toDownwind(s: Scenario, state: FlightState, before: Orders): Pick<Order
         const way = { bankDeg, lateral: { mode: 'path' as const, points: [here, ...first, ...(beside ? [at(s, along, s.spacingM + beside)] : []), at(s, along, s.spacingM), end] } }
         const flown = joinsDownwind(s, state, { ...before, ...way, speedKt })
         if (!flown) break
-        const off = Math.max(Math.abs(flown.along - start) - NEAR_BEGINNING_M, 0)
+        // Before the beginning, the leg is only longer. After it, a part of the leg is missing.
+        const off = Math.max((flown.along - start) * (flown.along < start ? -MISSING : 1) - NEAR_BEGINNING_M, 0)
         if (!best || off < best.off || (off === best.off && flown.cost < best.cost)) best = { way, cost: flown.cost, off }
         if (!off) break
         along += start - flown.along
@@ -368,6 +371,13 @@ const braking = (s: Scenario): Partial<Orders> => ({
   ...(traitsOf(s.aircraft).flaps && { flapsDeg: 0, whenSlow: undefined }),
 })
 
+/** Is the aircraft already on its way to the point where the downwind leg begins, or in a circle out of the zone, which it finishes first? */
+function staysOnTheWay(s: Scenario, state: FlightState, orders: Orders): boolean {
+  if (orders.lateral.mode === 'fullTurn') return s.gate === s.downwindGate || state.turning?.sinceT !== orders.lateral.sinceT || isTurning(state)
+  const ahead = pointAhead(s, state, orders)
+  return ahead?.point.name === s.downwindGate?.name && ahead!.pastM < 0
+}
+
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData, intent?: string): Orders {
   const p = s.world.performance
@@ -410,6 +420,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return giveOrders(s, state, { ...before, bankDeg: tightDeg(s), toInitial: 'entry', lateral }, [{ do: 'speed', phase: 'arrival' }])
     }
     case 'goTo': {
+      if (order.place === 'downwindPoint' && staysOnTheWay(s, state, before)) return before
       // Already on the way of the chart, or about to be.
       const route = order.place === 'initial' ? giveOrder(s, state, before, { do: 'followEntry' }) : before
       if (route.toInitial === 'entry') return route.lateral.mode === 'path' ? { ...route, lateral: { ...route.lateral, descentFpm: order.descentFpm } } : route

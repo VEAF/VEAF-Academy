@@ -686,7 +686,7 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 
 - **Une arrivée dit une seule fois d'où elle vient** (demande de la VEAF) : la position donne déjà la direction, donc la demande finit par « pour un atterrissage » ou « pour un break ».
   - Ajouter le point ou la direction, « par OQIZO » ou « par le nord », reste juste : une précision vraie n'est jamais une faute.
-  - Le point où rappeler ne dépend pas de ce que dit le pilote : la tour donne celui du vol.
+  - Le point où rappeler ne dépend pas du point ou de la direction que dit le pilote : la tour donne celui du vol. Il dépend de l'intention, atterrissage ou break.
   - Au départ, rien ne change : « pour une sortie par OQIZO » dit où l'on veut aller.
 - **Tout se confirme** : chaque instruction attend la réponse du pilote, avec son indicatif. « Je rappelle OQIZO, Archer » et « Archer, je rappelle OQIZO » passent toutes les deux.
 - **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Un second silence ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
@@ -716,7 +716,13 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 Ces choix restent à valider.
 
 - **Un seul exercice** : `tour-de-piste` contient le tour de piste, le départ et l'arrivée. Le pilote choisit entre le tour de piste et la sortie dans sa demande de roulage.
-- **Le point du vol** (`gate`) : tiré au hasard au départ. En arrivée, il dépend de la direction : OQIZO au nord et à l'est, UMZEL à l'ouest, ZINDE au sud. L'avion part du côté de son point, à 40° au plus de la direction choisie.
+- **Le point du vol** (`gate`) : tiré au hasard au départ. En arrivée pour un break, il dépend de la direction : OQIZO au nord et à l'est, UMZEL à l'ouest, ZINDE au sud. L'avion part du côté de son point, à 40° au plus de la direction choisie.
+- **Le point pour un atterrissage** (`downwindGate`) : la tour donne le point du même côté de la piste qui est le plus proche du début du vent arrière. C'est un choix de la VEAF : l'avion contourne la zone par l'extérieur, au lieu de longer tout le circuit puis de faire demi-tour.
+  - À Kutaisi : UMZEL en 25 et OQIZO en 07, pour qui vient du nord, de l'est ou de l'ouest. ZINDE sert aux deux pistes.
+  - À Kobuleti en 25 : Sud pour qui vient de l'est, Black Sea pour qui vient du nord. En 07 : Est pour qui vient du sud, Nord-Est pour qui vient de l'ouest.
+  - Sur la carte VAC, ces points sont des sorties quand cette piste est en service. La tour n'y envoie donc personne quand un avion sort par là. Aucun avion de l'exercice ne le fait.
+  - L'attente éventuelle est à ce point. Aucune donnée ne le nomme : l'app le trouve d'après la carte et la piste.
+  - L'avion arrive au point par l'extérieur, sur les derniers 1 500 m. Sans cette marge, son virage coupait le coin de la zone.
 - **Le côté du circuit** : la tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe. En 07, c'est « main gauche » par OQIZO et UMZEL, « main droite » par ZINDE. En 25, c'est l'inverse. Au départ, le tour de piste est toujours main gauche.
 - **Le vent** (décision de la VEAF du 2026-12-25) : tiré au hasard à chaque vol, comme à Kobuleti. Une piste sur deux, puis un vent à 40° au plus de l'axe, de 5 à 15 kt.
   - La tour le donne par dizaines de degrés. Chaque direction et chaque force a son propre son, et l'app les met bout à bout.
@@ -728,10 +734,9 @@ Ces choix restent à valider.
   - Avant le message de la tour, rien ne donne la piste : ni le vent, ni le circuit, ni le cadrage de la carte. Au sol, la carte laisse la même place des deux côtés de la piste.
 - **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, au coin du vent traversier, puis il descend. Il prend le chemin le plus court dans la zone, toujours à l'extérieur du circuit.
   - L'app vole d'avance plusieurs chemins, vent compris (`toDownwind`). Elle garde le plus court qui finit le virage à 300 m au plus du bon endroit.
-  - Par UMZEL en 07, et par OQIZO en 25, il longe le vent arrière dans la zone, puis fait demi-tour, à 45° d'inclinaison si la place manque.
   - À Kobuleti, le vent arrière passe à 300 m du bord de la zone : le chemin par l'extérieur du circuit sort donc de la zone.
 - **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle une fois l'autre avion autorisé à atterrir (voir « Un avion est dans le circuit avant une arrivée »). Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
-- **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Chaque point mène à la piste de la carte VAC : l'avion longe donc le circuit par l'extérieur avant d'entrer en vent arrière.
+- **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Pour un break, chaque point mène à la piste de la carte VAC.
 - **Mesuré** sur 546 vols simulés en 07 et à Kobuleti, avec un message oublié à chaque endroit possible : tous finissent. À Kutaisi, 160 vols tirés au hasard dans les deux sens finissent aussi, avec un pilote lent ou qui se tait.
 
 | Vol sans faute | Durée |

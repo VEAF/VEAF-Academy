@@ -79,21 +79,7 @@
               "block": "situation",
               "text": "{cruise} pieds"
             },
-            {
-              "role": "Intention",
-              "block": "intentions",
-              "choices": [
-                {
-                  "intent": "point",
-                  "text": "pour un atterrissage par {gateThe}"
-                },
-                {
-                  "intent": "by",
-                  "text": "pour un atterrissage par {gateBy}"
-                }
-              ],
-              "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction."
-            }
+            { "role": "Intention", "block": "intentions", "text": "pour un atterrissage" }
           ],
           "direction": {
             "offered": 2,
@@ -120,12 +106,13 @@
               "why": "Un contrôleur est en service : on ne fait pas d'auto-information. Dites ce que vous voulez, et attendez son autorisation."
             }
           ],
-          "extra": [{ "text": "{station}", "block": "station" }],
+          "extra": [{ "text": "{station}", "block": "station" }, { "text": "par {gateThe}", "block": "intentions" }, { "text": "par {gateBy}", "block": "intentions" }],
+          "also": ["{callsign}, un {type} {from}, {cruise} pieds, pour un atterrissage par {gateThe}.", "{callsign}, un {type} {from}, {cruise} pieds, pour un atterrissage par {gateBy}."],
           "ref": {
             "source": "dgac",
             "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »",
             "match": "adapted",
-            "note": "« À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté."
+            "note": "« À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. La position dit déjà d'où l'on arrive : « pour un atterrissage » ou « pour un break » suffit, demande de la VEAF. Ajouter le point ou la direction reste juste."
           }
         },
         {
@@ -265,7 +252,7 @@
             { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
             { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
-            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "point:break", "text": "pour un break par {gateThe}" }, { "intent": "by:break", "text": "pour un break par {gateBy}" }, { "intent": "point:land", "text": "pour un atterrissage par {gateThe}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }, { "intent": "by:land", "text": "pour un atterrissage par {gateBy}", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule fois par où vous arrivez : le point, ou la direction." }
+            { "role": "Intention", "block": "intentions", "choices": [{ "intent": "break", "text": "pour un break" }, { "intent": "land", "text": "pour un atterrissage", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule intention : un break, ou un atterrissage." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
           "wrong": [
@@ -276,8 +263,9 @@
             { "text": "on entre dans la zone", "why": "La tour ne vous a pas encore autorisé à entrer." },
             { "text": "on rappelle en début de vent arrière", "why": "Un contrôleur est en service : on ne fait pas d'auto-information. Dites ce que vous voulez, et attendez son autorisation." }
           ],
-          "extra": [{ "text": "{station}", "block": "station" }],
-          "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. Nommer le point ou la direction est accepté." }
+          "extra": [{ "text": "{station}", "block": "station" }, { "text": "par {gateThe}", "block": "intentions" }, { "text": "par {gateBy}", "block": "intentions" }],
+          "also": ["{callsign}, {planes} {from}, {cruise} pieds, pour un break par {gateThe}.", "{callsign}, {planes} {from}, {cruise} pieds, pour un break par {gateBy}."],
+          "ref": { "source": "dgac", "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »", "match": "adapted", "note": "« Quatre A-10 » et « pour un break » : phrase validée par la VEAF. « À 3 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute. La position dit déjà d'où l'on arrive : « pour un atterrissage » ou « pour un break » suffit, demande de la VEAF. Ajouter le point ou la direction reste juste." }
         },
         { "who": "tower", "givesWeather": true, "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez {gateAt}.", "ref": { "source": "dgac", "where": "p. 148, ordre des informations : piste en service, vent, QNH ; p. 149, « rappelez E »", "match": "adapted" } },
         {

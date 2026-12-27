@@ -81,9 +81,9 @@
       "message": 2,
       "mark": "aircraft",
       "gist": "Vous dites combien vous êtes, et que vous voulez un break.",
-      "doing": "Vous donnez le nombre d'avions, votre direction et votre altitude. Vous finissez par « pour un break par {gateThe} ».",
+      "doing": "Vous donnez le nombre d'avions, votre direction et votre altitude. Vous finissez par « pour un break ».",
       "why": "La tour prépare ainsi l'arrivée. À quatre, il faut un break : deux avions au plus se posent ensemble.",
-      "note": "La distance en minutes est facultative.",
+      "note": "La distance en minutes est facultative. Votre position dit déjà d'où vous arrivez. Vous pouvez ajouter un point ou une direction, « par {gateThe} » ou « par {gateBy} » : c'est juste aussi.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Phrase validée par la VEAF."
       }

@@ -130,7 +130,7 @@ describe('the first message of an arrival with a tower', () => {
     const s = arrival('tour-de-piste', { wingmen: 1 })
     const x = atArrivalCall(s)
     const line = lineNow(s, x)
-    const [me, planes, minutes, altitude, wish] = wordsOf(line, 'by:land').map(s.interpolate)
+    const [me, planes, minutes, altitude, wish] = wordsOf(line, 'land').map(s.interpolate)
     const parts = [me!, planes!, altitude!, minutes!, wish!]
     const after = speak(s, x, x.lineIndex, compose(s, line, parts))
     expect(after.faults).toEqual([])
@@ -165,11 +165,11 @@ describe('what was right when the pilot began to prepare the message', () => {
     const flight = { ...begun, x: begun.x / 4, y: begun.y / 4 }
     expect(minutesAway(s, flight)).toBeLessThan(n - 1)
     const raw = s.texts.steps.arrival!.radio![2] as PilotLine
-    const message = compose(s, offeredAt(s, raw, begun), wordsOf(offeredAt(s, raw, begun), 'point').map(s.interpolate))
+    const message = compose(s, offeredAt(s, raw, begun), wordsOf(offeredAt(s, raw, begun)).map(s.interpolate))
     expect(judged(s, raw, flight, message).problems!.whys[0]).toMatch(/^Vous êtes à \d minutes? environ/)
     expect(judged(s, raw, flight, { ...message, begun }).problems).toBeUndefined()
     const far = message.text.replace(`${n} minutes`, `${n + 4} minutes`)
-    const wrong = judged(s, raw, flight, { text: far, begun, parts: wordsOf(offeredAt(s, raw, begun), 'point').map((w) => s.interpolate(w).replace(`${n} minutes`, `${n + 4} minutes`)) })
+    const wrong = judged(s, raw, flight, { text: far, begun, parts: wordsOf(offeredAt(s, raw, begun)).map((w) => s.interpolate(w).replace(`${n} minutes`, `${n + 4} minutes`)) })
     expect(wrong.problems).toMatchObject({ order: false })
     expect(wrong.problems!.whys[0]).toMatch(/^Vous êtes à/)
   })
@@ -180,7 +180,7 @@ describe('the right sentence after a mistake', () => {
     const s = arrival('tour-de-piste', { wingmen: 1 })
     const line = lineNow(s, atArrivalCall(s))
     const rights = rightMessages(s, line)
-    expect(rights.length).toBe(4)
+    expect(rights.length).toBe(2)
     for (const right of rights) {
       expect(rightWords(s, line, rights, { intent: right.intent })).toBe(right.text)
       expect(rightWords(s, line, rights, { text: right.text.replace(/à \d minutes de vos installations, /, '') })).toBe(right.text)

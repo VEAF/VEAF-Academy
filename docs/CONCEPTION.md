@@ -673,12 +673,16 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 | | pilote | « Je quitte la fréquence, Archer, au revoir. » | p. 228, adapté |
 | Avant la zone | pilote | « Kutaisi, Archer, bonjour. » | p. 149 |
 | | tour | « Archer, bonjour, j'écoute. » | p. 149 |
-| | pilote | « Archer, un A-10 au nord-est, à 4 minutes de vos installations, 1 500 pieds, pour un atterrissage par OQIZO. » | p. 149, adapté |
+| | pilote | « Archer, un A-10 au nord-est, à 4 minutes de vos installations, 1 500 pieds, pour un atterrissage. » | p. 149, adapté |
 | | tour | « Archer, piste en service 07, vent 070 degrés 8 nœuds, QNH 1013, rappelez OQIZO. » | p. 148 et 149, adapté |
 | Au point | pilote | « Kutaisi, Archer, OQIZO. » | p. 149 |
 | | tour | « Archer, entrez vent arrière main gauche piste 07, rappelez vent arrière. » | p. 149 |
 | Parfois | tour | « Archer, attendez à vue verticale OQIZO, je vous rappelle. » | p. 148 et 226 |
 
+- **Une arrivée dit une seule fois d'où elle vient** (demande de la VEAF) : la position donne déjà la direction, donc la demande finit par « pour un atterrissage » ou « pour un break ».
+  - Ajouter le point ou la direction, « par OQIZO » ou « par le nord », reste juste : une précision vraie n'est jamais une faute.
+  - Le point où rappeler ne dépend pas de ce que dit le pilote : la tour donne celui du vol.
+  - Au départ, rien ne change : « pour une sortie par OQIZO » dit où l'on veut aller.
 - **Tout se confirme** : chaque instruction attend la réponse du pilote, avec son indicatif. « Je rappelle OQIZO, Archer » et « Archer, je rappelle OQIZO » passent toutes les deux.
 - **Sans réponse**, la tour répète une fois, et l'oubli compte comme une faute. Un second silence ne compte pas une deuxième fois. La règle vaut pour tout l'exercice, tour de piste compris.
 - **Quitter la fréquence est une demande** : le pilote attend l'accord de la tour.
@@ -811,7 +815,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 
 | Quand | Fréquence | Ce qui se dit |
 |---|---|---|
-| Premier appel | tour | « Archer, quatre A-10 au nord-est, 1 500 pieds, pour un break par OQIZO. » |
+| Premier appel | tour | « Archer, quatre A-10 au nord-est, 1 500 pieds, pour un break. » |
 | Au point | tour | la tour : « Archer, rappelez initial piste 07, break main gauche. » |
 | À l'initial | tour | la tour : « Archer, autorisé break main gauche, rappelez dernier virage. » |
 | Au break | tour | chacun : « Archer leader, break. », « Archer 2, break. » La tour ne répond pas |

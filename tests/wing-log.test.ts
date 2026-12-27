@@ -95,7 +95,7 @@ const flights: [string, string, Partial<Flight>, boolean, Record<string, string>
     [`${id}, ${wingmen} wingmen out`, id, { start: 'parking', wingmen }, false])),
 ]
 const make = (id: string, flight: Partial<Flight>) => loadScenario(id, undefined, { start: 'arrival', weatherKnown: true, others: [], ...flight })
-const BREAKS = { arrival: 'break', 'lead-arrival': 'by:break' }
+const BREAKS = { arrival: 'break', 'lead-arrival': 'break' }
 const count = (log: readonly { text: string }[], texts: string[]) => log.filter((x) => texts.includes(x.text)).length
 
 describe('what the wingmen say, and what the tower answers them, is in the radio log once', () => {

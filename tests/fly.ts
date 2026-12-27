@@ -94,10 +94,10 @@ const towerFlights: Case[] = [
   { name: '07, two aircraft out by OQIZO', exercise: 'tour-de-piste', runway: '07', flight: { gate: 'OQIZO', wingmen: 1, together: true } },
   { name: '25, four aircraft out by ZINDE', exercise: 'tour-de-piste', runway: '25', flight: { gate: 'ZINDE', wingmen: 3 } },
   { name: '07, two aircraft in for a break, from the south', exercise: 'tour-de-piste', runway: '07', flight: { start: 'arrival', from: 'south', wingmen: 1, taken: true } },
-  { name: '25, two aircraft in without a break, from the west', exercise: 'tour-de-piste', runway: '25', flight: { start: 'arrival', from: 'west', wingmen: 1 }, says: { 'lead-arrival': 'by:land' } },
+  { name: '25, two aircraft in without a break, from the west', exercise: 'tour-de-piste', runway: '25', flight: { start: 'arrival', from: 'west', wingmen: 1 }, says: { 'lead-arrival': 'land' } },
   { name: '25, four aircraft in for a break, from the west', exercise: 'tour-de-piste', runway: '25', flight: { start: 'arrival', from: 'west', wingmen: 3, waits: true } },
   { name: 'Kobuleti Tower, two aircraft in for a break, from the north', exercise: 'tour-kobuleti', runway: '25', flight: { start: 'arrival', from: 'north', wingmen: 1, taken: true } },
-  { name: 'Kobuleti Tower, four aircraft in for a break, from the west', exercise: 'tour-kobuleti', runway: '07', flight: { start: 'arrival', from: 'west', wingmen: 3 }, says: { 'lead-arrival': 'by:break' } },
+  { name: 'Kobuleti Tower, four aircraft in for a break, from the west', exercise: 'tour-kobuleti', runway: '07', flight: { start: 'arrival', from: 'west', wingmen: 3 }, says: { 'lead-arrival': 'break' } },
 ]
 
 export const cases = { circuits, departures, arrivals, towers: [...towers, ...kobuleti], towerFlights }

@@ -494,7 +494,7 @@
         { "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes pour dire d'où vous arrivez, après la réponse de la tour." } },
         { "closes": { "afterS": 20 }, "repeats": true, "ref": { "toValidate": "Délai choisi pour l'exercice : 20 secondes pour répondre à la tour, qui répète une fois son instruction. Ce message est plus long que les autres." } }
       ],
-      "next": { "byIntent": { "point:break": "lead-to-point", "by:break": "lead-to-point", "point:land": "to-point", "by:land": "to-point" }, "otherwise": "point:break", "keeps": true }
+      "next": { "byIntent": { "break": "lead-to-point", "land": "to-point" }, "otherwise": "break", "keeps": true }
     },
     {
       "id": "lead-to-point",

@@ -7,8 +7,9 @@ import { silentWords } from './checks'
 
 /** What the tower and the pilot say, by every way in and out: early or late, with a tower that makes them wait or not. */
 it.each(['tour-de-piste', 'tour-kobuleti'].flatMap((id) => Object.keys(aircraft).flatMap((plane) => ['circuit', 'point', 'by'].map((says) => [id, plane, says] as const))))('has the sound of every sentence really said with a tower: %s, %s, %s', (id, plane, says) => {
-  for (const flight of everyFlight(id).filter((x) => x.aircraft.id === plane)) for (const waits of [false, true]) {
-    const s = { ...flight, waits }
+  // Those with somebody in front of them are what they are: that aircraft is the reason why the tower makes them wait, or fly around.
+  const flights = everyFlight(id).filter((x) => x.aircraft.id === plane).flatMap((s) => (s.first ? [s] : [s, { ...s, waits: true }]))
+  for (const s of flights) {
     let x = startLive(s)
     while (x.phase === 'flying') {
       if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)

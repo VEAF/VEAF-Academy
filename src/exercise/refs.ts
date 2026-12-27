@@ -147,6 +147,7 @@ function refsOf(s: Scenario): NamedRef[] {
         const own = 'choices' in e ? [{ ref: e.ref, texts: e.choices.map((c) => [c.text, ...(c.then ? [c.then.text] : [])].join(', ')) }] : othersOf(e).map((x) => ({ ref: x.ref, texts: [x.text] }))
         for (const { ref, texts } of own) if (ref) list.push({ about: `Pilote, s'il le veut : « ${texts.map(s.interpolate).join(' » ou « ')} »`, ref })
       }
+      for (const x of line.who === 'pilot' ? (line.extra ?? []) : []) if ('ref' in x && x.ref) list.push({ about: `Pilote, s'il le veut : « ${s.interpolate(x.text)} »`, ref: x.ref })
       if (line.who === 'pilot' && line.waiting) list.push({ about: `Pilote, s'il attend : « ${line.waiting.elements.map((x) => x.text).join(', ')} »`, ref: line.waiting.ref })
       const call = line.who === 'pilot' ? step.calls?.[calls++] : undefined
       if (call) list.push({ about: `Temps réel, quand dire « ${words} »`, ref: call.ref })

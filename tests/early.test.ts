@@ -118,8 +118,8 @@ describe('the name of the airfield', () => {
   })
   it('may be left out afterwards, but not put elsewhere', () => {
     const line = lineOf('base')
-    expect(compose(s, line, ['Archer', 'base 07'])).toEqual({ text: 'Archer, base 07.' })
-    expect(compose(s, line, ['Kobuleti', 'Archer', 'base 07'])).toEqual({ text: 'Kobuleti, Archer, base 07.' })
+    expect(compose(s, line, ['Archer', 'base 07'])).toMatchObject({ text: 'Archer, base 07.' })
+    expect(compose(s, line, ['Kobuleti', 'Archer', 'base 07'])).toMatchObject({ text: 'Kobuleti, Archer, base 07.' })
     expect(compose(s, line, ['Archer', 'Kobuleti', 'base 07']).problems?.order).toBe(true)
     expect(compose(s, line, ['Kobuleti', 'base 07']).problems?.missing).toEqual(['Indicatif'])
   })
@@ -139,7 +139,7 @@ describe('the name of the airfield', () => {
     for (const text of [elsewhere, elsewhere.replace('Kobuleti, ', '')]) expect(judged(s, raw, x.flight, { text }).problems, text).toBeDefined()
   })
   it('is shown as a choice', () => {
-    expect(shownText(s, lineOf('base'), 'Kobuleti, Archer, base 07.')).toBe('(Kobuleti,) Archer, base 07.')
+    expect(shownText(s, lineOf('base'), 'Kobuleti, Archer, base main droite piste 07.')).toBe('(Kobuleti,) Archer, base main droite piste 07.')
     expect(shownText(s, lineOf('contact'), 'Kobuleti, Archer, un A-10.')).toBe('Kobuleti, Archer, un A-10.')
   })
 })

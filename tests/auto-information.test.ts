@@ -219,6 +219,7 @@ describe('the messages', () => {
     for (const sc of everyRunway(ID)) {
       const said = script(sc).flatMap((x) => (x.who === 'pilot' ? [rightMessages(sc, x.line).map((m) => m.text)] : []))
       const r = sc.runway
+      const side = { '07': 'droite', '25': 'gauche' }[r]
       expect(said).toEqual([
         ['Kobuleti, Archer, un A-10 au parking, bonjour.'],
         // What they will do is optional.
@@ -230,9 +231,9 @@ describe('the messages', () => {
         ['Kobuleti, Archer, je reste dans le circuit.', 'Kobuleti, Archer, je rappelle en sortie de zone.'],
         // When another aircraft has the next leg.
         [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer, vent arrière ${r}, pour un complet.`, `Kobuleti, Archer, vent arrière ${r}, pour un toucher.`],
+        [`Kobuleti, Archer, vent arrière main ${side} piste ${r}, pour un complet.`, `Kobuleti, Archer, vent arrière main ${side} piste ${r}, pour un toucher.`],
         [`Kobuleti, Archer, 360 de retardement en vent arrière ${r}.`],
-        [`Kobuleti, Archer, base ${r}.`],
+        [`Kobuleti, Archer, base main ${side} piste ${r}.`],
         [`Kobuleti, Archer, finale ${r}, pour un complet.`, `Kobuleti, Archer, finale ${r}, pour un toucher.`],
         // Both in one message, or one after the other.
         ['Kobuleti, Archer, piste dégagée.', 'Kobuleti, Archer, piste dégagée, je roule pour le parking.'],
@@ -291,7 +292,8 @@ describe('the messages', () => {
   })
   it('accept both intentions, chosen or composed, but not at the same time', () => {
     expect(sentences(s, plan).filter((x) => !x.problems && !x.turn)).toEqual(rightMessages(s, plan))
-    const [station, callsign, position, stop, touch] = labels(s, plan) as [string, string, string, string, string]
+    const [station, callsign, position, short, stop, touch] = labels(s, plan) as [string, string, string, string, string, string]
+    expect(compose(s, plan, [station, callsign, short, touch])).toMatchObject({ intent: 'touch' })
     expect(compose(s, plan, [station, callsign, position, touch])).toEqual(rightMessages(s, plan)[1])
     expect(compose(s, plan, [station, callsign, position, stop])).toEqual(rightMessages(s, plan)[0])
     expect(compose(s, plan, [station, callsign, position]).problems?.missing).toEqual(['Intention'])

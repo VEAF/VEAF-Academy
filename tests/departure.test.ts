@@ -149,7 +149,7 @@ describe('a flight that takes off', () => {
   it('lets the leader ask for the run-up while another aircraft talks', () => {
     const s = flight('07')
     const ready = when(s, open('4, aligné.'))
-    const other = { who: 'other', callsign: 'Ninja', text: 'Kobuleti, Ninja, base 07.', line: -1, passed: false, t: ready.flight.t } as const
+    const other = { who: 'other', callsign: 'Ninja', text: 'Kobuleti, Ninja, base main droite piste 07.', line: -1, passed: false, t: ready.flight.t } as const
     const said = say(s, { ...ready, onAir: other })
     expect(said).toMatchObject({ faults: [], onAir: other, lineIndex: ready.lineIndex + 1 })
   })

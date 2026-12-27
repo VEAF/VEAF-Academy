@@ -725,7 +725,7 @@ const lineSchema = z.discriminatedUnion('who', [
    * `whileComes`: said as long as it has not passed. After that, see `ifPassed` in the steps. `inBase`: said only if it is on its base when
    * the pilot is ready, and not about to leave it. `unlessSaid`: left out once the pilot has said these words.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), inBase: z.literal(true).optional(), unlessSaid: text.optional(), ref: refSchema }),
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), inBase: z.literal(true).optional(), unlessSaid: text.optional(), /** The number in the landing sequence. `behind`: said only if the aircraft that lands first is still ahead of the pilot. `first`: only if it is not, or if there is none. */ turn: z.enum(['first', 'behind']).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
     unless,
@@ -767,7 +767,7 @@ const lineSchema = z.discriminatedUnion('who', [
     /** `instead`, not for the data either: the role of the element that this one takes the place of. */
     traps: z.array(z.strictObject({ text, why: text, breaks: z.literal(true).optional(), instead: text.optional(), common: z.literal(true).optional() })).min(1).max(4),
     /** Real-time mode: labels that are useless there, but not wrong. The message passes, and `why` is told. `anywhere`: a polite word that the message does not have by itself, with nothing to tell. `block`: true, or what the pilot will do: right in its part of the call, but the app never says it. */
-    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), /** Only at the beginning, or after the callsign that begins. */ z.strictObject({ text, first: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks), /** Why the message does not have two of those. */ one: text.optional() })])).min(1).optional(),
+    extra: z.array(z.union([z.strictObject({ text, why: text }), z.strictObject({ text, anywhere: z.literal(true) }), /** Only at the beginning, or after the callsign that begins. */ z.strictObject({ text, first: z.literal(true) }), z.strictObject({ text, block: z.enum(blocks), /** Why the message does not have two of those. */ one: text.optional(), ref: refSchema.optional() })])).min(1).optional(),
     /** Another message, made of these labels: useless, but not wrong from this event on. This line is still to be said. */
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** Left out once the pilot has said these words in a message before. Never said, it is only an oversight: nobody stops the pilot for it. */

@@ -13,7 +13,7 @@ import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, ins
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { isAboutLander, landerCall, landerOnFinal, reasonGone, towerWaits } from './lander'
+import { isAboutLander, landerCall, landerOnFinal, reasonGone, towerWaits, wrongTurn } from './lander'
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -326,10 +326,15 @@ export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveS
 
 // --- The aircraft ----------------------------------------------------------------------------------
 
-/** The clearance is the last thing that the tower says in a step. */
-function answered(session: LiveSession, stepIndex: number, lines: ScriptLine[]): boolean {
+/** The clearance is the last thing that the tower says in a step, with one number or the other: see `turn`. */
+function clears(session: LiveSession, stepIndex: number, lines: ScriptLine[]): (index: number) => boolean {
   const last = lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === stepIndex && !leftOut(session, x))
-  return session.log.some((x) => x.who === 'tower' && x.line === last)
+  return (index) => index >= 0 && (index === last || (hasTurn(lines[last]) && lines[index]?.stepIndex === stepIndex && hasTurn(lines[index])))
+}
+const hasTurn = (x?: ScriptLine) => x?.who === 'tower' && x.line.turn !== undefined
+const answered = (session: LiveSession, stepIndex: number, lines: ScriptLine[]): boolean => {
+  const isClearance = clears(session, stepIndex, lines)
+  return session.log.some((x) => x.who === 'tower' && isClearance(x.line))
 }
 
 /** Is the pilot saying the last thing before the clearance? It comes before the aircraft is in the zone. */
@@ -337,7 +342,7 @@ function aboutToClear(session: LiveSession, stepIndex: number, lines: ScriptLine
   const { onAir } = session
   if (onAir?.who !== 'pilot' || !onAir.passed) return false
   const next = lines.findIndex((x, i) => i > onAir.line && !leftOut(session, x))
-  return next >= 0 && next === lines.findLastIndex((x) => x.who === 'tower' && x.stepIndex === stepIndex && !leftOut(session, x))
+  return clears(session, stepIndex, lines)(next)
 }
 
 /** Is this step the one of a pilot who waits out of the zone? */
@@ -477,8 +482,16 @@ function unasked(s: Scenario, session: LiveSession, x: ScriptLine): boolean {
   const asks = lines.findLastIndex((y, i) => y.who === 'tower' && i < lines.findIndex((z) => sameLine(z.id, x.id)))
   return session.lineIndex > asks && !session.log.some((y) => y.who === 'tower' && y.line === asks)
 }
+/** The tower has given the other number in this step: neither this one nor its read-back will be heard. */
+function otherTurn(s: Scenario, { route, log }: LiveSession, x: ScriptLine): boolean {
+  const radio = s.texts.steps[s.exercise.steps[x.id.step]!.id]?.radio ?? []
+  if (!radio.some((y) => y.who === 'tower' && y.turn)) return false
+  const lines = script(s, route)
+  const own = x.who === 'tower' ? x.id.nth : x.id.nth - 1
+  return radio[own]?.who === 'tower' && log.some(({ who, line }) => who === 'tower' && hasTurn(lines[line]) && lines[line]!.stepIndex === x.stepIndex && lines[line]!.id.nth !== own)
+}
 /** Nobody waits for this line: the pilot has announced something else, or has already said it, or the tower has not asked for it. */
-const needless = (s: Scenario, session: LiveSession, x: ScriptLine) => leftOut(session, x) || saidBefore(s, session, x) || unasked(s, session, x)
+const needless = (s: Scenario, session: LiveSession, x: ScriptLine) => leftOut(session, x) || saidBefore(s, session, x) || otherTurn(s, session, x) || unasked(s, session, x)
 /** The window ends there. */
 const isPast = (s: Scenario, { flight, orders, detours }: LiveSession, at: EventName) =>
   at === 'firstPassed' ? firstHas(s, at, flight.t, detours) : reached(s, flight, orders, at)
@@ -593,6 +606,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.openSinceT === undefined) {
     if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who !== 'pilot') {
+      if (wrongTurn(s, now.line, t, session.detours)) return talk(s, goTo(session, session.lineIndex + 1), fast)
       const lander = landerOnFinal(s, now.line, t, session.detours, session.log)
       // The pilot is not the one who keeps everybody waiting.
       const waiting = { ...session, waitingSinceT: undefined }

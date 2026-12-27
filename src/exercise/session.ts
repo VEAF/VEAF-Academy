@@ -11,7 +11,7 @@ import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isE
 import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
-import { landerCall, landerOnFinal, towerWaits } from './lander'
+import { landerCall, landerOnFinal, towerWaits, wrongTurn } from './lander'
 import { othersStart } from './slips'
 import { nextCall, sightOf, stillLanding, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
@@ -212,6 +212,7 @@ function waitForPilot(s: Scenario, session: Session): Session {
       if (sightOf(s, flight, detours)?.seen !== false) break
       return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     }
+    if (wrongTurn(s, line, flight.t, detours)) continue
     const lander = landerOnFinal(s, line, flight.t, detours, log)
     if (line.inBase && lander === 'gone') continue
     if (lander === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }

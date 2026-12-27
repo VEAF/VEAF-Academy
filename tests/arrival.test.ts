@@ -355,12 +355,12 @@ describe('an arrival', () => {
       if (now.onAir && now.onAir.t === now.flight.t) said.push({ text: now.onAir.text, along: inCircuit(s, now.flight).along })
       if (idOf(s, now) === 'enter-downwind') x = now
     })
-    const call = said.find((l) => l.text === 'Kobuleti, Archer, début de vent arrière 25, pour un toucher.')
+    const call = said.find((l) => l.text === 'Kobuleti, Archer, début de vent arrière main gauche piste 25, pour un toucher.')
     expect(call!.along).toBeGreaterThan(s.runwayLengthM + 1500)
     // In the turn, the same sentence is too early, chosen or composed.
     const turn = lineNow(s, x)
     expect(turn.optional).toBe(true)
-    const parts = ['Kobuleti', 'Archer', 'début de vent arrière 25', 'pour un toucher']
+    const parts = ['Kobuleti', 'Archer', 'début de vent arrière main gauche piste 25', 'pour un toucher']
     for (const message of [sentences(s, turn).find((m) => m.text === call!.text)!, compose(s, turn, parts)]) {
       const early = speak(s, x, x.lineIndex, message)
       expect(early.faults).toMatchObject([{ kind: 'early' }])

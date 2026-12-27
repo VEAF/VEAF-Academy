@@ -72,7 +72,7 @@ describe('another aircraft lands before the departure', () => {
   /** The words of the one that lands first, up to the clearance of the pilot. It may also have just taken off. */
   const TAKEN_OFF = ['Kutaisi, Bengal, airborne.', 'Bengal, rappelez vent arrière main gauche piste {r}.', 'Je rappelle vent arrière main gauche piste {r}, Bengal.']
   const CIRCUIT = [
-    'Kutaisi, Bengal, vent arrière main gauche piste {r}.', 'Bengal, rappelez base main gauche piste {r}.', 'Je rappelle base main gauche piste {r}, Bengal.',
+    'Kutaisi, Bengal, vent arrière main gauche piste {r}.', 'Bengal, numéro 1, rappelez base main gauche piste {r}.', 'Numéro 1, je rappelle base main gauche piste {r}, Bengal.',
     'Kutaisi, Bengal, base main gauche piste {r}.', 'Bengal, rappelez finale piste {r}.', 'Je rappelle finale piste {r}, Bengal.',
     'Kutaisi, Bengal, finale piste {r}.', 'Bengal, piste {r}, autorisé atterrissage, vent', "Piste {r}, j'atterris, Bengal.",
   ]

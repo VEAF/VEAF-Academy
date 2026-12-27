@@ -393,7 +393,12 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}", "or": { "text": "vent arrière", "twice": "Dites « vent arrière » une seule fois." } }
+            {
+              "role": "Position, côté et piste",
+              "block": "situation",
+              "text": "vent arrière main {side} piste {runway}",
+              "or": { "text": "vent arrière", "twice": "Dites « vent arrière » une seule fois." }
+            }
           ],
           "also": ["{station}, {callsign}, vent arrière."],
           "wrong": [
@@ -412,28 +417,31 @@
         },
         {
           "who": "tower",
-          "text": "{callsign}, rappelez base main {side} piste {runway}.",
-          "ref": { "source": "dgac", "where": "p. 151, « rappelez base main droite piste 33 droite »", "match": "adapted" }
+          "text": "{callsign}, numéro 1, rappelez base main {side} piste {runway}.",
+          "ref": { "toValidate": "Le manuel de la DGAC (p. 151) donne « numéro 3 » à un avion qui en suit d'autres. Le donner aussi à un avion seul (« numéro 1 ») est la demande d'un pilote, acceptée par la VEAF, sans document publié." }
         },
         {
           "who": "pilot",
           "cue": "Répondez à la tour.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Ce que vous allez faire", "text": "Je rappelle base main {side} piste {runway}" },
+            { "role": "Numéro", "text": "Numéro 1" },
+            { "role": "Ce que vous allez faire", "text": "je rappelle base main {side} piste {runway}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "Je vire en base piste {runway}, {callsign}.", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
-            { "text": "Je rappelle finale piste {runway}, {callsign}.", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
-            { "text": "Je rappelle base main {side} piste {runway}.", "why": "Le message est bon, mais il manque votre indicatif à la fin." }
+            { "text": "Numéro 2, je rappelle base main {side} piste {runway}, {callsign}.", "why": "La tour a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "Numéro 1, je vire en base piste {runway}, {callsign}.", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
+            { "text": "Numéro 1, je rappelle finale piste {runway}, {callsign}.", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
+            { "text": "Numéro 1, je rappelle base main {side} piste {runway}.", "why": "Le message est bon, mais il manque votre indicatif à la fin." }
           ],
           "traps": [
-            { "text": "Je vire en base piste {runway}", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
-            { "text": "Je rappelle finale piste {runway}", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
-            { "text": "Je rappelle base main {otherSide} piste {runway}", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." }
+            { "text": "numéro 2", "why": "La tour a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "je vire en base piste {runway}", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
+            { "text": "je rappelle finale piste {runway}", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
+            { "text": "je rappelle base main {otherSide} piste {runway}", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." }
           ],
-          "ref": { "source": "dgac", "where": "p. 151, « je rappelle base main droite piste 33 droite »", "match": "adapted" }
+          "ref": { "source": "dgac", "where": "p. 151, « Numéro 3, trafic en vue, je rappelle base main droite piste 33 droite »", "match": "adapted" }
         }
       ]
     },
@@ -472,9 +480,14 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "block": "situation", "text": "base main {side} piste {runway}", "or": { "text": "base", "twice": "Dites « base » une seule fois." } }
+            {
+              "role": "Position, côté et piste",
+              "block": "situation",
+              "text": "base main {side} piste {runway}",
+              "or": { "text": "base", "twice": "Dites « base » une seule fois." }
+            }
           ],
-          "also": ["{station}, {callsign}, base."],
+          "also": ["{station}, {callsign}, base.", "{station}, {callsign}, base main {side} piste {runway}, train sorti, verrouillé."],
           "wrong": [
             { "text": "{station}, {callsign}, finale piste {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez perpendiculaire à la piste." },
             { "text": "{station}, {callsign}, base main {otherSide} piste {runway}.", "why": "Vous êtes main {side}. La tour vous chercherait de l'autre côté." },
@@ -485,7 +498,10 @@
             { "text": "finale piste {runway}", "why": "Vous n'êtes pas encore en finale : vous volez perpendiculaire à la piste." },
             { "text": "j'atterris", "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir." }
           ],
-          "ref": { "source": "dgac", "where": "p. 151, « Blagnac Tour, F-BX, base main droite piste 33 droite »", "match": "adapted" }
+          "ref": { "source": "dgac", "where": "p. 151, « Blagnac Tour, F-BX, base main droite piste 33 droite »", "match": "adapted" },
+          "extra": [
+            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié." } }
+          ]
         },
         {
           "who": "tower",
@@ -536,9 +552,14 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "finale piste {runway}", "or": { "text": "finale", "twice": "Dites « finale » une seule fois." } }
+            {
+              "role": "Position et piste",
+              "block": "situation",
+              "text": "finale piste {runway}",
+              "or": { "text": "finale", "twice": "Dites « finale » une seule fois." }
+            }
           ],
-          "also": ["{station}, {callsign}, finale."],
+          "also": ["{station}, {callsign}, finale.", "{station}, {callsign}, finale piste {runway}, train sorti, verrouillé."],
           "wrong": [
             { "text": "Piste {runway}, j'atterris, {callsign}.", "why": "C'est le collationnement de l'autorisation d'atterrir. Vous ne l'avez pas encore reçue." },
             { "text": "{station}, {callsign}, piste dégagée.", "why": "« Piste dégagée » se dit après l'atterrissage, une fois sorti de la piste." },
@@ -549,11 +570,15 @@
             { "text": "j'atterris", "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir." },
             { "text": "piste dégagée", "why": "« Piste dégagée » se dit après l'atterrissage, une fois sorti de la piste." }
           ],
-          "ref": { "source": "dgac", "where": "p. 150 et 151, positions du circuit et modèle de compte rendu", "match": "adapted" }
+          "ref": { "source": "dgac", "where": "p. 150 et 151, positions du circuit et modèle de compte rendu", "match": "adapted" },
+          "extra": [
+            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié." } }
+          ]
         },
         {
           "who": "tower",
-          "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.", "onceClear": true,
+          "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.",
+          "onceClear": true,
           "ref": { "source": "dgac", "where": "p. 154, Atterrissage", "match": "adapted" }
         },
         {
@@ -565,7 +590,7 @@
             { "role": "Clairance", "text": "j'atterris" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
-            "orders": ["J'atterris piste {runway}"],
+          "orders": ["J'atterris piste {runway}"],
           "wrong": [
             { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023." },
             { "text": "J'atterris, {callsign}.", "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir." },
@@ -1509,7 +1534,12 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}", "or": { "text": "vent arrière", "twice": "Dites « vent arrière » une seule fois." } }
+            {
+              "role": "Position, côté et piste",
+              "block": "situation",
+              "text": "vent arrière main {side} piste {runway}",
+              "or": { "text": "vent arrière", "twice": "Dites « vent arrière » une seule fois." }
+            }
           ],
           "also": ["{station}, {callsign}, vent arrière."],
           "wrong": [
@@ -1528,28 +1558,63 @@
         },
         {
           "who": "tower",
-          "text": "{callsign}, rappelez base main {side} piste {runway}.",
-          "ref": { "source": "dgac", "where": "p. 151, « rappelez base main droite piste 33 droite »", "match": "adapted" }
+          "text": "{callsign}, numéro 1, rappelez base main {side} piste {runway}.",
+          "ref": { "toValidate": "Le manuel de la DGAC (p. 151) donne « numéro 3 » à un avion qui en suit d'autres. Le donner aussi à un avion seul (« numéro 1 ») est la demande d'un pilote, acceptée par la VEAF, sans document publié." },
+          "turn": "first"
         },
         {
           "who": "pilot",
           "cue": "Répondez à la tour.",
           "when": "On répond à la tour dès qu'elle a fini de parler.",
           "elements": [
-            { "role": "Ce que vous allez faire", "text": "Je rappelle base main {side} piste {runway}" },
+            { "role": "Numéro", "text": "Numéro 1" },
+            { "role": "Ce que vous allez faire", "text": "je rappelle base main {side} piste {runway}" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "Je vire en base piste {runway}, {callsign}.", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
-            { "text": "Je rappelle finale piste {runway}, {callsign}.", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
-            { "text": "Je rappelle base main {side} piste {runway}.", "why": "Le message est bon, mais il manque votre indicatif à la fin." }
+            { "text": "Numéro 2, je rappelle base main {side} piste {runway}, {callsign}.", "why": "La tour a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "Numéro 1, je vire en base piste {runway}, {callsign}.", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
+            { "text": "Numéro 1, je rappelle finale piste {runway}, {callsign}.", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
+            { "text": "Numéro 1, je rappelle base main {side} piste {runway}.", "why": "Le message est bon, mais il manque votre indicatif à la fin." }
           ],
           "traps": [
-            { "text": "Je vire en base piste {runway}", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
-            { "text": "Je rappelle finale piste {runway}", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
-            { "text": "Je rappelle base main {otherSide} piste {runway}", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." }
+            { "text": "numéro 2", "why": "La tour a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "je vire en base piste {runway}", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
+            { "text": "je rappelle finale piste {runway}", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
+            { "text": "je rappelle base main {otherSide} piste {runway}", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." }
           ],
-          "ref": { "source": "dgac", "where": "p. 151, « je rappelle base main droite piste 33 droite »", "match": "adapted" }
+          "ref": { "source": "dgac", "where": "p. 151, « Numéro 3, trafic en vue, je rappelle base main droite piste 33 droite »", "match": "adapted" },
+          "ifAsked": true
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, numéro 2, suivez un {firstType}, rappelez base main {side} piste {runway}.",
+          "ref": { "source": "dgac", "where": "p. 151, « numéro 3, suivez un Cessna 172, en base, rappelez base main droite piste 33 droite »", "match": "adapted" },
+          "turn": "behind"
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour.",
+          "when": "On répond à la tour dès qu'elle a fini de parler.",
+          "elements": [
+            { "role": "Numéro", "text": "Numéro 2" },
+            { "role": "Ce que vous allez faire", "text": "je rappelle base main {side} piste {runway}" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "Numéro 1, je rappelle base main {side} piste {runway}, {callsign}.", "why": "La tour a dit « numéro 2 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "Numéro 2, je vire en base piste {runway}, {callsign}.", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
+            { "text": "Numéro 2, je rappelle finale piste {runway}, {callsign}.", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
+            { "text": "Numéro 2, je rappelle base main {side} piste {runway}.", "why": "Le message est bon, mais il manque votre indicatif à la fin." }
+          ],
+          "traps": [
+            { "text": "numéro 1", "why": "La tour a dit « numéro 2 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "je vire en base piste {runway}", "why": "La tour vous demande de la rappeler en base. Elle ne vous dit pas de virer maintenant." },
+            { "text": "je rappelle finale piste {runway}", "why": "La tour a dit « base ». Répétez ce qu'elle demande." },
+            { "text": "je rappelle base main {otherSide} piste {runway}", "why": "La tour a dit main {side}. Une erreur de côté peut mettre deux avions face à face." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 151, « Numéro 3, trafic en vue, je rappelle base main droite piste 33 droite »", "match": "adapted" },
+          "ifAsked": true
         }
       ]
     },
@@ -1865,7 +1930,12 @@
           "elements": [
             { "role": "Station appelée", "block": "station", "text": "{station}" },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "initial piste {runway}", "or": { "text": "initial", "twice": "Dites « initial » une seule fois." } }
+            {
+              "role": "Position et piste",
+              "block": "situation",
+              "text": "initial piste {runway}",
+              "or": { "text": "initial", "twice": "Dites « initial » une seule fois." }
+            }
           ],
           "also": ["{station}, {callsign}, initial."],
           "wrong": [
@@ -1880,27 +1950,67 @@
           ],
           "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
         },
-        { "who": "tower", "text": "{callsign}, autorisé break main {side}, rappelez dernier virage.", "ref": { "toValidate": "Phrase choisie par la VEAF. Aucun document trouvé ne dit « autorisé break » : la FAA (7110.65, § 3-10-12) demande seulement de rappeler au break." } },
+        {
+          "who": "tower",
+          "text": "{callsign}, numéro 1, autorisé break main {side}, rappelez dernier virage.",
+          "ref": { "toValidate": "« Autorisé break » est une phrase choisie par la VEAF, sans document trouvé : la FAA (7110.65, § 3-10-12) demande seulement de rappeler au break. Le numéro vaut pour toute la patrouille : pratique de l'armée de l'Air donnée par un pilote, non vérifiée. Elle peut changer selon l'armée." },
+          "turn": "first"
+        },
         {
           "who": "pilot",
           "cue": "Répondez à la tour : répétez son instruction.",
           "when": "On répond à la tour dès qu'elle a fini de parler, avant le break.",
           "elements": [
-            { "role": "Manœuvre", "text": "Break main {side}" },
+            { "role": "Numéro", "text": "Numéro 1" },
+            { "role": "Manœuvre", "text": "break main {side}" },
             { "role": "Rappel", "text": "on rappelle dernier virage" },
             { "role": "Indicatif", "text": "{callsign}" }
           ],
           "wrong": [
-            { "text": "Autorisé break main {side}, on rappelle dernier virage, {callsign}.", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
-            { "text": "Break main {otherSide}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
-            { "text": "Break main {side}, on rappelle vent arrière, {callsign}.", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
+            { "text": "Numéro 2, break main {side}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "Numéro 1, autorisé break main {side}, on rappelle dernier virage, {callsign}.", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
+            { "text": "Numéro 1, break main {otherSide}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
+            { "text": "Numéro 1, break main {side}, on rappelle vent arrière, {callsign}.", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
           ],
           "traps": [
-            { "text": "Autorisé break main {side}", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
-            { "text": "Break main {otherSide}", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
+            { "text": "numéro 2", "why": "La tour a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "autorisé break main {side}", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
+            { "text": "break main {otherSide}", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
             { "text": "on rappelle vent arrière", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
           ],
-          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." }
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." },
+          "ifAsked": true
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, numéro 2, suivez un {firstType}, autorisé break main {side}, rappelez dernier virage.",
+          "ref": { "toValidate": "« Autorisé break » est une phrase choisie par la VEAF, sans document trouvé : la FAA (7110.65, § 3-10-12) demande seulement de rappeler au break. Le numéro vaut pour toute la patrouille : pratique de l'armée de l'Air donnée par un pilote, non vérifiée. Elle peut changer selon l'armée." },
+          "turn": "behind"
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez à la tour : répétez son instruction.",
+          "when": "On répond à la tour dès qu'elle a fini de parler, avant le break.",
+          "elements": [
+            { "role": "Numéro", "text": "Numéro 2" },
+            { "role": "Manœuvre", "text": "break main {side}" },
+            { "role": "Rappel", "text": "on rappelle dernier virage" },
+            { "role": "Indicatif", "text": "{callsign}" }
+          ],
+          "wrong": [
+            { "text": "Numéro 1, break main {side}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit « numéro 2 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "Numéro 2, autorisé break main {side}, on rappelle dernier virage, {callsign}.", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
+            { "text": "Numéro 2, break main {otherSide}, on rappelle dernier virage, {callsign}.", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
+            { "text": "Numéro 2, break main {side}, on rappelle vent arrière, {callsign}.", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
+          ],
+          "traps": [
+            { "text": "numéro 1", "why": "La tour a dit « numéro 2 ». C'est votre place pour l'atterrissage : répétez-la." },
+            { "text": "autorisé break main {side}", "why": "« Autorisé » est réservé au contrôleur. Dites « break main {side} »." },
+            { "text": "break main {otherSide}", "why": "La tour a dit main {side}. Vous partiriez du mauvais côté." },
+            { "text": "on rappelle vent arrière", "why": "La tour vous attend au dernier virage : après un break, on n'annonce pas le vent arrière." }
+          ],
+          "ref": { "toValidate": "Échange validé par la VEAF, sans document publié." },
+          "ifAsked": true
         }
       ]
     },
@@ -2041,9 +2151,18 @@
             { "text": "base main {side} piste {runway}", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
             { "text": "on atterrit", "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir." }
           ],
-          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après un break, chacun parle pour lui, le leader aussi : règle de la VEAF." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après un break, chacun parle pour lui, le leader aussi : règle de la VEAF." },
+          "extra": [
+            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié." } }
+          ],
+          "also": ["{station}, {self}, dernier virage, train sorti, verrouillé."]
         },
-        { "who": "tower", "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.", "onceClear": true, "ref": { "toValidate": "Phrase du manuel de la DGAC (p. 154). Une seule autorisation pour toute la patrouille est une décision de la VEAF : après un break, le CAP 413 (§ 10.54) autorise chaque avion." } },
+        {
+          "who": "tower",
+          "text": "{callsign}, piste {runway}, autorisé atterrissage, {wind}.",
+          "onceClear": true,
+          "ref": { "toValidate": "Phrase du manuel de la DGAC (p. 154). Une seule autorisation pour toute la patrouille est une décision de la VEAF : après un break, le CAP 413 (§ 10.54) autorise chaque avion." }
+        },
         {
           "who": "pilot",
           "cue": "Collationnez l'autorisation. Elle vaut pour toute la patrouille.",
@@ -2051,14 +2170,17 @@
           "elements": [
             { "role": "Piste", "text": "Piste {runway}" },
             { "role": "Clairance", "text": "on atterrit" },
-            { "role": "Indicatif", "text": "{callsign}",
-                "or": {
-                  "text": "{self}",
-                  "twice": "Dites un seul indicatif.",
-                  "why": "C'est accepté. Mais l'autorisation vaut pour toute la patrouille : dites plutôt « {callsign} »."
-                } }
+            {
+              "role": "Indicatif",
+              "text": "{callsign}",
+              "or": {
+                "text": "{self}",
+                "twice": "Dites un seul indicatif.",
+                "why": "C'est accepté. Mais l'autorisation vaut pour toute la patrouille : dites plutôt « {callsign} »."
+              }
+            }
           ],
-            "orders": ["On atterrit piste {runway}"],
+          "orders": ["On atterrit piste {runway}"],
           "wrong": [
             { "text": "Autorisé atterrissage, {callsign}.", "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », ou « on atterrit » pour une patrouille, avec la piste. C'est la règle du manuel de la DGAC de 2023." },
             { "text": "On atterrit, {callsign}.", "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir." },
@@ -2071,7 +2193,12 @@
           "extra": [
             { "text": "{wind}", "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne." }
           ],
-          "ref": { "source": "dgac", "where": "p. 154, « Piste 26 gauche, j'atterris »", "match": "adapted", "note": "« On atterrit » pour une patrouille : phrase validée par la VEAF." }
+          "ref": {
+            "source": "dgac",
+            "where": "p. 154, « Piste 26 gauche, j'atterris »",
+            "match": "adapted",
+            "note": "« On atterrit » pour une patrouille : phrase validée par la VEAF."
+          }
         }
       ]
     },

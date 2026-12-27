@@ -423,11 +423,11 @@
           "wrong": [
             { "text": "{station}, {callsign}, je reste dans le circuit.", "why": "Il manque « airborne ». Dites-le après chaque envol, même après un toucher." },
             { "text": "{station}, {callsign}, aligné {runway}, je décolle.", "why": "Vous avez déjà décollé." },
-            { "text": "{station}, {callsign}, vent arrière {runway}, je reste dans le circuit.", "why": "Vous montez encore dans l'axe de la piste." }
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}, je reste dans le circuit.", "why": "Vous montez encore dans l'axe de la piste." }
           ],
           "traps": [
             { "text": "je décolle", "why": "Vous avez déjà décollé." },
-            { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." },
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous montez encore dans l'axe de la piste." },
             { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." }
           ],
           "ref": { "toValidate": "« Airborne » est obligatoire après chaque envol, et l'intention est facultative : décision de la VEAF, sans document publié." }
@@ -448,11 +448,11 @@
           ],
           "wrong": [
             { "text": "{station}, {callsign}, sortie de zone.", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous montez encore dans l'axe de la piste." }
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}, pour un complet.", "why": "Vous montez encore dans l'axe de la piste." }
           ],
           "traps": [
             { "text": "sortie de zone", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
-            { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." }
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous montez encore dans l'axe de la piste." }
           ],
           "optional": true,
           "ref": { "toValidate": "Décision de la VEAF : le départ peut encore s'annoncer après « airborne » seul, tant que le virage en vent traversier n'a pas commencé." }
@@ -507,14 +507,16 @@
           ],
           "turn": { "trap": "Vous le direz en vent arrière." },
           "wrong": [
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre intention : toucher ou complet." }
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière main {otherSide} piste {runway}, pour un complet.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "traps": [
-            { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position." },
-            { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position." },
+            { "text": "vent arrière main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "vent arrière main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent traversier. Annoncez votre vraie position." }
           ],
           "extra": [
             { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
@@ -553,7 +555,7 @@
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "vent arrière {runway}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "vent arrière main {side} piste {runway}", "or": { "text": "vent arrière {runway}", "twice": "Dites « vent arrière » une seule fois." } },
             {
               "role": "Intention",
               "block": "intentions",
@@ -563,18 +565,19 @@
           ],
           "turn": true,
           "wrong": [
+            { "text": "{station}, {callsign}, vent arrière main {otherSide} piste {runway}, pour un complet.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
             {
-              "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.",
+              "text": "{station}, {callsign}, vent arrière main {side} piste {otherRunway}, pour un complet.",
               "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit."
             },
-            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet. Celui qui vous suit doit savoir si vous restez sur la piste." },
             { "text": "{station}, {callsign}, 360 de retardement en vent arrière {runway}.", "why": "Trop tard : vous êtes déjà en vent arrière. Un 360 de retardement s'annonce avant de virer. Le prochain s'annonce en fin de vent arrière, avant la base." }
           ],
           "traps": [
-            { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "vent arrière main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "vent arrière main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
             { "text": "360 de retardement en vent arrière {runway}", "why": "Trop tard : vous êtes déjà en vent arrière. Un 360 de retardement s'annonce avant de virer. Le prochain s'annonce en fin de vent arrière, avant la base." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice. « Pour un complet » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice. « Pour un complet » vient de la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a). Le côté du circuit est une demande d'un pilote, acceptée par la VEAF : aucun document publié ne le demande sans tour. Avec une tour, le manuel de la DGAC le dit (p. 151, « base main droite piste 33 droite »)." }
         }
       ]
     },
@@ -616,15 +619,17 @@
           ],
           "turn": { "trap": "Vous le direz en base.", "short": true },
           "wrong": [
-            { "text": "{station}, {callsign}, base {runway}.", "why": "Vous n'y êtes pas encore : vous êtes en vent arrière. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'y êtes pas encore : vous êtes en vent arrière. Annoncez votre vraie position.", "turn": true },
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." },
-            { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "{station}, base {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre indicatif." }
+            { "text": "{station}, {callsign}, base main {otherSide} piste {runway}.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "{station}, {callsign}, base main {side} piste {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "traps": [
-            { "text": "base {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent arrière. Annoncez votre vraie position." },
-            { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." }
+            { "text": "base main {side} piste {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent arrière. Annoncez votre vraie position." },
+            { "text": "base main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "base main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." },
+            { "text": "base {runway}", "why": "Vous n'y êtes pas encore : vous êtes en vent arrière. Annoncez votre vraie position." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
@@ -657,20 +662,21 @@
           "cue": "Vous êtes en base. Annoncez votre position.",
           "when": "Ce message se passe une fois établi en base, ailes à plat, à la sortie du virage, avant le dernier virage.",
           "once": "en base",
-          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Position et piste", "block": "situation", "text": "base {runway}" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Position, côté et piste", "block": "situation", "text": "base main {side} piste {runway}", "or": { "text": "base {runway}", "twice": "Dites « base » une seule fois." } }],
           "turn": "short",
           "wrong": [
+            { "text": "{station}, {callsign}, base main {otherSide} piste {runway}.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
-            { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
-            { "text": "{station}, base {runway}.", "why": "Il manque votre indicatif." },
+            { "text": "{station}, {callsign}, base main {side} piste {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
             { "text": "{station}, {callsign}, 360 de retardement en vent arrière {runway}.", "why": "Trop tard : vous êtes déjà en base. Un 360 de retardement s'annonce avant de virer." }
           ],
           "traps": [
-            { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
+            { "text": "base main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "base main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
             { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
             { "text": "360 de retardement en vent arrière {runway}", "why": "Trop tard : vous êtes déjà en base. Un 360 de retardement s'annonce avant de virer." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a). Le côté du circuit est une demande d'un pilote, acceptée par la VEAF : aucun document publié ne le demande sans tour. Avec une tour, le manuel de la DGAC le dit (p. 151, « base main droite piste 33 droite »)." }
         }
       ]
     },
@@ -722,7 +728,7 @@
             { "text": "{station}, {callsign}, finale {otherRunway}, pour un complet.", "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté." }
           ],
           "traps": [
-            { "text": "base {runway}", "why": "Vous avez quitté la base : vous êtes dans l'axe de la piste." },
+            { "text": "base main {side} piste {runway}", "why": "Vous avez quitté la base : vous êtes dans l'axe de la piste." },
             { "text": "finale {otherRunway}", "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté." },
             { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." }
           ],
@@ -789,7 +795,7 @@
           "traps": [
             { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." },
             { "text": "piste dégagée", "why": "« Piste dégagée » se dit au sol, une fois sorti de la piste." },
-            { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." }
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous montez encore dans l'axe de la piste." }
           ],
           "ref": { "toValidate": "« Airborne » est obligatoire après chaque envol, toucher compris, et l'intention est facultative : décision de la VEAF, sans document publié." }
         },
@@ -809,11 +815,11 @@
           ],
           "wrong": [
             { "text": "{station}, {callsign}, sortie de zone.", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous montez encore dans l'axe de la piste." }
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}, pour un complet.", "why": "Vous montez encore dans l'axe de la piste." }
           ],
           "traps": [
             { "text": "sortie de zone", "why": "Vous êtes encore au-dessus du terrain. Dites où vous rappellerez." },
-            { "text": "vent arrière {runway}", "why": "Vous montez encore dans l'axe de la piste." }
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous montez encore dans l'axe de la piste." }
           ],
           "optional": true,
           "ref": { "toValidate": "Décision de la VEAF : le départ peut encore s'annoncer après « airborne » seul, tant que le virage en vent traversier n'a pas commencé." }
@@ -1344,14 +1350,16 @@
           ],
           "turn": { "trap": "Vous le direz en début de vent arrière." },
           "wrong": [
-            { "text": "{station}, {callsign}, début de vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, début de vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, début de vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "{station}, {callsign}, début de vent arrière {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre intention : toucher ou complet." }
+            { "text": "{station}, {callsign}, début de vent arrière main {side} piste {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, début de vent arrière main {side} piste {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, début de vent arrière main {otherSide} piste {runway}, pour un complet.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "{station}, {callsign}, début de vent arrière main {side} piste {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "traps": [
-            { "text": "début de vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position." },
-            { "text": "début de vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+            { "text": "début de vent arrière main {side} piste {runway}", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position." },
+            { "text": "début de vent arrière main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "début de vent arrière main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "début de vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous tournez au-dessus du circuit. Annoncez votre vraie position." }
           ],
           "extra": [
             { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
@@ -1455,14 +1463,16 @@
           ],
           "turn": { "trap": "Vous le direz en vent arrière." },
           "wrong": [
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, vent arrière {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
-            { "text": "{station}, {callsign}, vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "{station}, {callsign}, vent arrière {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre intention : toucher ou complet." }
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}, pour un complet.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {runway}, pour un toucher.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, vent arrière main {otherSide} piste {runway}, pour un complet.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "{station}, {callsign}, vent arrière main {side} piste {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "traps": [
-            { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
-            { "text": "vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
+            { "text": "vent arrière main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "vent arrière main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "vent arrière {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." }
           ],
           "extra": [
             { "text": "pour un complet", "block": "intentions", "one": "Annoncez une seule intention : toucher ou complet." },
@@ -1504,15 +1514,17 @@
           ],
           "turn": { "trap": "Vous le direz en base.", "short": true },
           "wrong": [
-            { "text": "{station}, {callsign}, base {runway}.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
+            { "text": "{station}, {callsign}, base main {side} piste {runway}.", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position.", "turn": true },
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." },
-            { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "{station}, base {runway}.", "why": "Vous n'y êtes pas encore. Et il manque votre indicatif." }
+            { "text": "{station}, {callsign}, base main {otherSide} piste {runway}.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "{station}, {callsign}, base main {side} piste {otherRunway}.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "traps": [
-            { "text": "base {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
-            { "text": "base {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." }
+            { "text": "base main {side} piste {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." },
+            { "text": "base main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "base main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
+            { "text": "finale {runway}", "why": "Vous n'êtes pas encore en finale : vous volez parallèle à la piste." },
+            { "text": "base {runway}", "why": "Vous n'y êtes pas encore : vous finissez votre 360. Annoncez votre vraie position." }
           ],
           "ref": { "toValidate": "Phrase composée pour l'exercice, la même qu'au-dessus du circuit. Un seul avion par branche : décision de la VEAF." }
         }
@@ -1545,7 +1557,7 @@
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Position et piste", "block": "situation", "text": "début de vent arrière {runway}" },
+            { "role": "Position, côté et piste", "block": "situation", "text": "début de vent arrière main {side} piste {runway}", "or": { "text": "début de vent arrière {runway}", "twice": "Dites « début de vent arrière » une seule fois." } },
             {
               "role": "Intention",
               "block": "intentions",
@@ -1558,16 +1570,17 @@
           ],
           "turn": true,
           "wrong": [
+            { "text": "{station}, {callsign}, début de vent arrière main {otherSide} piste {runway}, pour un complet.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
             { "text": "{station}, {callsign}, 360 de retardement en vent arrière {runway}.", "why": "Trop tard : la descente a commencé, et vous entrez dans le circuit. Un 360 s'annonce dans le virage large, avant de descendre." },
-            { "text": "{station}, {callsign}, début de vent arrière {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." },
-            { "text": "{station}, {callsign}, début de vent arrière {runway}.", "why": "Il manque votre intention : toucher ou complet. Celui qui vous suit doit savoir si vous restez sur la piste." }
+            { "text": "{station}, {callsign}, début de vent arrière main {side} piste {otherRunway}, pour un complet.", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "traps": [
+            { "text": "début de vent arrière main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
             { "text": "360 de retardement en vent arrière {runway}", "why": "Trop tard : la descente a commencé, et vous entrez dans le circuit. Un 360 s'annonce dans le virage large, avant de descendre." },
-            { "text": "début de vent arrière {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
+            { "text": "début de vent arrière main {side} piste {otherRunway}", "why": "Vous êtes dans le circuit de la {runway}. Un autre pilote vous chercherait au mauvais endroit." }
           ],
           "ref": {
-            "toValidate": "Phrase donnée par la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)."
+            "toValidate": "Phrase donnée par la VEAF. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a). Le côté du circuit est une demande d'un pilote, acceptée par la VEAF : aucun document publié ne le demande sans tour. Avec une tour, le manuel de la DGAC le dit (p. 151, « base main droite piste 33 droite »)."
           }
         }
       ]
@@ -1591,18 +1604,20 @@
           "who": "pilot",
           "cue": "Vous êtes en base. Annoncez votre position.",
           "when": "Ce message se passe en base, avant le dernier virage.",
-          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Position et piste", "block": "situation", "text": "base {runway}" }],
+          "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Position, côté et piste", "block": "situation", "text": "base main {side} piste {runway}", "or": { "text": "base {runway}", "twice": "Dites « base » une seule fois." } }],
           "wrong": [
+            { "text": "{station}, {callsign}, base main {otherSide} piste {runway}.", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
             { "text": "{station}, {callsign}, finale {runway}.", "why": "Vous n'êtes pas encore en finale : vous n'êtes pas dans l'axe de la piste." },
-            { "text": "{station}, {callsign}, base {otherRunway}.", "why": "Vous êtes en base de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
-            { "text": "{station}, base {runway}.", "why": "Il manque votre indicatif." }
+            { "text": "{station}, {callsign}, base main {side} piste {otherRunway}.", "why": "Vous êtes en base de la {runway}. Un autre pilote vous chercherait de l'autre côté." },
+            { "text": "{station}, base main {side} piste {runway}.", "why": "Il manque votre indicatif." }
           ],
           "traps": [
-            { "text": "base {otherRunway}", "why": "Vous êtes en base de la {runway}." },
+            { "text": "base main {otherSide} piste {runway}", "why": "Le circuit est main {side}. Un autre pilote vous chercherait de l'autre côté de la piste." },
+            { "text": "base main {side} piste {otherRunway}", "why": "Vous êtes en base de la {runway}." },
             { "text": "finale {runway}", "why": "Vous n'êtes pas encore dans l'axe de la piste." },
             { "text": "je décolle", "why": "Vous êtes en l'air, en base. Donnez votre position." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a)." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice. Le moment vient de l'arrêté du 12 juillet 2019, § 8.2 a). Le côté du circuit est une demande d'un pilote, acceptée par la VEAF : aucun document publié ne le demande sans tour. Avec une tour, le manuel de la DGAC le dit (p. 151, « base main droite piste 33 droite »)." }
         }
       ]
     },
@@ -1663,7 +1678,7 @@
             { "text": "{station}, {callsign}, finale {otherRunway}, pour un complet.", "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté." }
           ],
           "traps": [
-            { "text": "base {runway}", "why": "Vous avez quitté la base : vous êtes dans l'axe de la piste." },
+            { "text": "base main {side} piste {runway}", "why": "Vous avez quitté la base : vous êtes dans l'axe de la piste." },
             { "text": "finale {otherRunway}", "why": "Vous êtes en finale de la {runway}. Un avion au point d'attente regarderait du mauvais côté." },
             { "text": "je remets les gaz", "why": "« Je remets les gaz » se dit quand on interrompt une approche." }
           ],
@@ -1761,11 +1776,11 @@
           ],
           "wrong": [
             { "text": "Break.", "why": "Il manque votre indicatif : on ne sait pas qui vire." },
-            { "text": "{station}, {self}, vent arrière {runway}.", "why": "Vous virez à peine. Au break, dites seulement votre indicatif et « break »." },
+            { "text": "{station}, {self}, vent arrière main {side} piste {runway}.", "why": "Vous virez à peine. Au break, dites seulement votre indicatif et « break »." },
             { "text": "{self}, finale {runway}.", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
           ],
           "traps": [
-            { "text": "vent arrière {runway}", "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien." },
+            { "text": "vent arrière main {side} piste {runway}", "why": "Vous virez à peine. Entre le break et le dernier virage, on ne dit rien." },
             { "text": "finale {runway}", "why": "Vous êtes au-dessus de la piste, et vous partez en vent arrière." }
           ],
           "extra": [
@@ -1810,8 +1825,8 @@
             { "role": "Intention", "block": "intentions", "text": "complet" }
           ],
           "wrong": [
-            { "text": "{station}, {self}, vent arrière {runway}, pour un complet.", "why": "Après un break, la vent arrière ne s'annonce pas. Annoncez le dernier virage et la finale." },
-            { "text": "{station}, {self}, base {runway}, pour un complet.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
+            { "text": "{station}, {self}, vent arrière main {side} piste {runway}, pour un complet.", "why": "Après un break, la vent arrière ne s'annonce pas. Annoncez le dernier virage et la finale." },
+            { "text": "{station}, {self}, base main {side} piste {runway}, pour un complet.", "why": "Après un break, il n'y a pas de base : le dernier virage va jusqu'à l'axe." },
             { "text": "{station}, {self}, dernier virage et finale, piste {otherRunway}, complet.", "why": "Vous vous posez sur la {runway}." },
             { "text": "{station}, {self}, dernier virage et finale, piste {runway}.", "why": "Il manque votre intention : celui qui vous suit doit savoir si vous restez sur la piste." }
           ],

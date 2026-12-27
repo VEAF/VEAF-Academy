@@ -132,10 +132,12 @@
           "wrong": [
             { "text": "Je roule point d'attente piste {runway}, je rappelle prêt, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, je rappelle prêt, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Je roule point d'attente piste {runway}, QNH {otherQnh}, je rappelle prêt, {callsign}.", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft." },
             { "text": "Reçu, je roule, {callsign}.", "why": "Il faut répéter la piste et le QNH. « Reçu » ne prouve pas que vous avez bien compris." }
           ],
           "traps": [
             { "text": "Je roule point d'attente piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}.", "instead": "Clairance et piste" },
+            { "text": "QNH {otherQnh}", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft.", "instead": "QNH" },
             { "text": "Je m'aligne piste {runway}", "why": "La tour vous envoie au point d'attente. Elle ne vous a pas autorisé à entrer sur la piste.", "instead": "Clairance et piste" },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
           ],
@@ -930,10 +932,12 @@
           "wrong": [
             { "text": "Je roule point d'attente piste {runway}, {callsign}.", "why": "Il manque le QNH. Il se répète toujours : la tour vérifie ainsi que votre altimètre sera bien réglé." },
             { "text": "Je roule point d'attente piste {otherRunway}, QNH {qnh}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Je roule point d'attente piste {runway}, QNH {otherQnh}, {callsign}.", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft." },
             { "text": "Reçu, je roule, {callsign}.", "why": "Il faut répéter la piste et le QNH. « Reçu » ne prouve pas que vous avez bien compris." }
           ],
           "traps": [
             { "text": "Je roule point d'attente piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}.", "instead": "Clairance et piste" },
+            { "text": "QNH {otherQnh}", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft.", "instead": "QNH" },
             { "text": "Je m'aligne piste {runway}", "why": "La tour vous envoie au point d'attente. Elle ne vous a pas autorisé à entrer sur la piste.", "instead": "Clairance et piste" },
             { "text": "Reçu", "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que la tour a dit." }
           ],
@@ -1290,11 +1294,13 @@
           "wrong": [
             { "text": "Je rappelle {gateAt}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, je rappelle {gateAt}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Piste {runway}, QNH {otherQnh}, je rappelle {gateAt}, {callsign}.", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft." },
             { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." },
             { "text": "Piste {runway}, QNH {qnh}, je rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "QNH {otherQnh}", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft.", "instead": "QNH" },
             { "text": "Je rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
             { "text": "je rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
@@ -1616,11 +1622,13 @@
           "wrong": [
             { "text": "On rappelle {gateAt}, {callsign}.", "why": "Il manque la piste et le QNH. Ils se répètent toujours." },
             { "text": "Piste {otherRunway}, QNH {qnh}, on rappelle {gateAt}, {callsign}.", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "Piste {runway}, QNH {otherQnh}, on rappelle {gateAt}, {callsign}.", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft." },
             { "text": "Reçu, {callsign}.", "why": "Répétez la piste, le QNH et l'endroit où rappeler." },
             { "text": "Piste {runway}, QNH {qnh}, on rappelle en entrée de zone par {gateBy}, {callsign}.", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],
           "traps": [
             { "text": "Piste {otherRunway}", "why": "Ce n'est pas la bonne piste. La tour a donné la piste {runway}." },
+            { "text": "QNH {otherQnh}", "why": "Ce n'est pas le bon QNH : la tour a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft.", "instead": "QNH" },
             { "text": "On rappelle vent arrière", "why": "La tour vous attend d'abord à l'entrée de la zone." },
             { "text": "on rappelle en entrée de zone par {gateBy}", "why": "Une direction est vague : la zone est grande. La tour vous a donné un point précis, « {gatePoint} », qui est sur la carte. Répétez-le." }
           ],

@@ -585,8 +585,8 @@ export const exerciseSchema = z.strictObject({
       withinS: positive,
     }),
   ).optional(),
-  /** With a wind that is always the same. The tower gives it: see `givesWeather`. */
-  qnhHpa: sourced(positive).optional(),
+  /** The tower gives it: see `givesWeather`. `drawn`: from one to the other, for each flight. `usual`: when nothing is drawn, as in a lesson. */
+  qnhHpa: sourced(z.strictObject({ usual: positive, drawn: range })).optional(),
   /** The exercise goes on until the aircraft gets there. Absent: it ends with the last message. */
   endsAt: z.enum(eventNames).optional(),
   steps: z
@@ -731,7 +731,7 @@ const lineSchema = z.discriminatedUnion('who', [
       oneLeg: text, wrongLeg: text, gone: text, free: text, again: text, ref: refSchema,
     }).optional(),
     /** `turn`: the same sentence is also offered with the place of the pilot. `breaks`, here and in the traps: only for who may break. */
-    wrong: z.array(z.strictObject({ text, why: text, breaks: z.literal(true).optional(), turn: z.literal(true).optional(), choice: z.literal(true).optional(), /** In a message for the wingmen: this one is for the airfield, and there the frequency is not what is wrong. In the traps too. */ common: z.literal(true).optional() })).min(2).max(4),
+    wrong: z.array(z.strictObject({ text, why: text, breaks: z.literal(true).optional(), turn: z.literal(true).optional(), choice: z.literal(true).optional(), /** In a message for the wingmen: this one is for the airfield, and there the frequency is not what is wrong. In the traps too. */ common: z.literal(true).optional() })).min(2).max(5),
     // `choice` is not for the data: `lineToday` puts it on a choice that would be wrong today.
     /** The pilot adds their place behind who is ahead: see `turn.ts`. `short`: the number alone is enough. `trap`: it does not belong in this message, and why; `short` then offers the number alone too. */
     turn: z.union([z.literal(true), z.literal('short'), z.strictObject({ trap: text, short: z.literal(true).optional() })]).optional(),

@@ -34,7 +34,7 @@ export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own
   const shape: Flight = { weatherKnown: true, ...rest, ...size, others: [], callsign: own.callsign, ...(own.aircraft && { aircraft: own.aircraft }), ...(own.slips && { slips: { calls: [] } }) }
   if (!like) return loadScenario(exercise, conditions, shape)
   return loadScenario(exercise, like.conditions, {
-    ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind,
+    ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind, qnhHpa: like.qnhHpa,
     from: like.start === 'arrival' ? like.from : rest.from,
     gate: like.start === 'parking' ? (like.gate?.name ?? rest.gate) : rest.gate,
   })

@@ -643,7 +643,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 | | pilote | « Je quitte la fréquence, Archer, au revoir. » | VEAF |
 
 - **Un ou deux messages** : le pilote peut demander à rouler dès son premier appel. La tour répond alors aux deux à la fois. Le manuel ne montre que la version en deux messages : à valider.
-- **Collationnement** : la piste et le QNH sont obligatoires (p. 34). Les oublier, ou se tromper de piste, est une faute expliquée. « Je rappelle prêt » est facultatif.
+- **Collationnement** : la piste et le QNH sont obligatoires (p. 34). Les oublier, ou se tromper de piste ou de QNH, est une faute expliquée. « Je rappelle prêt » est facultatif.
 - **Le vent** n'est pas dans la liste de la page 34. Le répéter n'est pas une faute, mais c'est inutile : l'étiquette passe, et l'app le dit. La même règle vaut pour l'autorisation d'atterrir.
 - **La météo vient de la tour** : l'app ne l'affiche pas avant, ni dans la présentation, ni sur la carte. Une fois la phrase de la tour finie, la piste, le vent et le QNH restent affichés.
 - **En examen**, la météo de la tour ne s'affiche jamais : à valider.
@@ -715,7 +715,11 @@ Ces choix restent à valider.
 - **Le côté du circuit** : la tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe. En 07, c'est « main gauche » par OQIZO et UMZEL, « main droite » par ZINDE. En 25, c'est l'inverse. Au départ, le tour de piste est toujours main gauche.
 - **Le vent** (décision de la VEAF du 2026-12-25) : tiré au hasard à chaque vol, comme à Kobuleti. Une piste sur deux, puis un vent à 40° au plus de l'axe, de 5 à 15 kt.
   - La tour le donne par dizaines de degrés. Chaque direction et chaque force a son propre son, et l'app les met bout à bout.
-  - Le QNH reste fixe, à 1013. À Kobuleti avec un contrôleur, c'est le point d'entrée qui donne la piste, et le vent reste fixe.
+  - **Le QNH** (demande de la VEAF) : tiré au hasard à chaque vol, de 1005 à 1025, à Kutaisi comme à Kobuleti. Les leçons gardent 1013.
+    - Parmi les réponses, il y a toujours un QNH faux d'un seul chiffre, à 10 hPa du vrai. L'app explique l'erreur. Oublier le QNH reste une erreur expliquée aussi.
+    - Le QNH est noté dans le vol (`qnhHpa`). Un vol sans cette note a 1013.
+    - Chaque valeur est un petit son, par voix.
+  - À Kobuleti avec un contrôleur, c'est le point d'entrée qui donne la piste, et le vent reste fixe.
   - Avant le message de la tour, rien ne donne la piste : ni le vent, ni le circuit, ni le cadrage de la carte. Au sol, la carte laisse la même place des deux côtés de la piste.
 - **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, au coin du vent traversier, puis il descend. Il prend le chemin le plus court dans la zone, toujours à l'extérieur du circuit.
   - L'app vole d'avance plusieurs chemins, vent compris (`toDownwind`). Elle garde le plus court qui finit le virage à 300 m au plus du bon endroit.

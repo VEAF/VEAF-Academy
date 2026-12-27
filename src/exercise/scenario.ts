@@ -3,7 +3,7 @@ import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseText
 import { arrivalState, directionOf, directions } from './arrival'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
-import { drawConditions, drawWind, everyWind, runwayIntoWind, type Conditions } from './conditions'
+import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
 import { fromAxis, NM_TO_M, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
 /** What changes from one flight to the next, besides the weather. */
@@ -36,6 +36,8 @@ export interface Flight {
   first?: string
   /** For an exercise that draws it. Absent: a light wind on the first runway. */
   wind?: Wind
+  /** With a tower that gives it. Absent: the usual one of the exercise. */
+  qnhHpa?: number
   /** How many aircraft follow the pilot. */
   wingmen?: Wingmen
   /** Two aircraft take off at the same time. Otherwise, one after the other. */
@@ -99,6 +101,8 @@ export interface Scenario {
   otherRunway: string
   /** As a pilot hears it: magnetic. */
   wind: Wind
+  /** The one that the tower gives. */
+  qnhHpa?: number
   /** The weather of this flight, when it was drawn. The pilot finds the runway from it. */
   conditions?: Conditions
   /** The same flight in the aircraft of the others, when it is not the one of the pilot. */
@@ -518,6 +522,7 @@ export function buildScenario(
 
   // Named even in a flight without it, for the list of the sources.
   const first = otherThan(callsign.short, flight.first)
+  const qnhHpa = exercise.qnhHpa && (flight.qnhHpa ?? exercise.qnhHpa.value.usual)
   const values: Record<string, string> = {
     first: first.short,
     firstType: must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name,
@@ -534,7 +539,7 @@ export function buildScenario(
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
     wind: windText(wind),
     windKt: String(wind.kt),
-    ...(exercise.qnhHpa && { qnh: String(exercise.qnhHpa.value) }),
+    ...(qnhHpa !== undefined && { qnh: String(qnhHpa), otherQnh: String(otherQnh(qnhHpa, exercise.qnhHpa!.value.drawn)) }),
     spacing: (spacingM / 1852).toFixed(1).replace('.', ','),
     pattern: feet(patternAltitudeFt),
     // What a pilot remembers is the height above the ground. The altitude to read changes with the airfield.
@@ -594,6 +599,7 @@ export function buildScenario(
     runway: runwayName,
     otherRunway: otherName,
     wind,
+    qnhHpa,
     conditions,
     start: flight.start,
     from,
@@ -761,7 +767,7 @@ function drawSlips({ slips: shares, aircraft: types }: NonNullable<Exercise['tra
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */
 export function newFlight(id: string, random: () => number, wishes: Wishes = { start: 'parking', from: 'any', traffic: 'any' }): Scenario {
-  const { weather, wind, airfield, arrival, landsFirst } = must(exercises[id], `exercise ${id}`)
+  const { weather, wind, airfield, arrival, landsFirst, qnhHpa } = must(exercises[id], `exercise ${id}`)
   const runways = runwayDirections(must(airfields[airfield], `airfield ${airfield}`)).map((x) => x.deg)
   const byTower = arrival?.value.points?.tower
   if (byTower) {
@@ -779,7 +785,7 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const somebody = lands || (wishes.start === 'arrival' && (drawn.waits || taken))
     const first = somebody ? pick(otherNames.filter((x) => x.short !== callsignOf(wishes.callsign).short)).short : undefined
     const theirs = first && typeOf(first, exercises[id]!.aircraft)
-    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs })
+    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
   }
   if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })
   const conditions = drawConditions(weather.value, runways, random)
@@ -789,6 +795,12 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
 /** Every wind that the tower may give in this exercise, when it is drawn: each direction and each speed at least once. */
 export const everyWindOf = ({ exercise: { wind }, airfield }: Scenario): Wind[] =>
   (wind && 'stepDeg' in wind.value ? everyWind(wind.value, runwayDirections(airfield).map((x) => x.deg)) : [])
+
+/** Every QNH that the tower may give in this exercise. */
+export function everyQnhOf({ exercise: { qnhHpa } }: Scenario): number[] {
+  const [min, max] = qnhHpa?.value.drawn ?? [0, -1]
+  return Array.from({ length: max - min + 1 }, (_, i) => min + i)
+}
 
 /** A light wind along each end of the runway, always the same. */
 const steadyWinds = (field: Airfield, stepDeg = 1): Wind[] => runwayDirections(field).map(({ deg }) => ({ fromDeg: norm360(Math.round(deg / stepDeg) * stepDeg) || 360, kt: 8 }))

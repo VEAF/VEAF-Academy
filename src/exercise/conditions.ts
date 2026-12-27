@@ -9,12 +9,20 @@ export interface Conditions {
   qnhHpa: number
 }
 
+type Limits = readonly [number, number]
+/** A whole number, from one to the other. */
+export const drawWhole = ([min, max]: Limits, random: () => number): number => min + Math.floor(random() * (max - min + 1))
+
+/** A wrong QNH that differs by one digit, and that the exercise may give too. */
+export const otherQnh = (qnhHpa: number, [, max]: Limits): number => qnhHpa + (qnhHpa + QNH_OFF <= max ? QNH_OFF : -QNH_OFF)
+const QNH_OFF = 10
+
 /**
  * Draws the weather of a flight. `random` gives numbers from 0 to 1, 1 excluded: the engine makes none of
  * its own, so the same numbers always give the same flight.
  */
 export function drawConditions(weather: Weather, runwayDegs: number[], random: () => number): Conditions {
-  const between = ([min, max]: readonly [number, number]) => min + Math.floor(random() * (max - min + 1))
+  const between = (limits: Limits) => drawWhole(limits, random)
   // The runway first: both ends are as likely, wherever they point.
   const runwayDeg = runwayDegs[between([0, runwayDegs.length - 1])]!
   const off = between([-weather.offRunwayDeg, weather.offRunwayDeg])

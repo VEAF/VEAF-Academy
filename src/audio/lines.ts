@@ -5,7 +5,7 @@ import { alsoRight, labels, rightMessages } from '../exercise/live'
 import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { everywhere } from '../exercise/direction'
 import { everyBriefing } from '../exercise/lesson'
-import { callsignOf, memberOf, otherNames, planeNames, sentence, everyWindOf, windText, type Scenario } from '../exercise/scenario'
+import { callsignOf, memberOf, otherNames, planeNames, sentence, everyQnhOf, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
 import { everyLanderCall } from '../exercise/lander'
@@ -90,8 +90,8 @@ const callsignPart = (who: SpokenLine['who'], callsign: string): SpokenLine => {
 }
 const chosenCallsign = new RegExp(`\\b((?:${names.map((x) => x.short).join('|')})(?: (?:${members.map((x) => x.short).join('|')}))?)\\b`)
 
-/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point, a number of minutes or « négatif »: each one goes with many others. The wind is cut in two, its direction and its speed. */
-const CUTS = /, (?=numéro \d|vent \d)|(?<=vent \d{3} degrés) |(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations|\d nœuds), /
+/** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point, a number of minutes or « négatif »: each one goes with many others. The wind is cut in two, its direction and its speed. The QNH is a piece of its own: each number is another one. */
+const CUTS = /, (?=numéro \d|vent \d|QNH \d)|(?<=QNH \d{4}), |(?<=vent \d{3} degrés) |(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations|\d nœuds), /
 
 /** The pieces of a text: the callsigns, and what is said around them. */
 function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
@@ -161,6 +161,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
   const tower = Object.values(s.texts.steps).some((step) => step.radio?.some((x) => x.who === 'tower'))
   return [
     ...everyWindOf(s).flatMap((x) => (['tower', 'pilot'] as const).flatMap((who) => cut(s, who, windText(x)))),
+    ...everyQnhOf(s).flatMap((x) => (['tower', 'pilot'] as const).flatMap((who) => cut(s, who, `QNH ${x}`))),
     ...sounds.flatMap((x) => ('parts' in x ? x.parts : [x])),
     // The pilot is alone, leads a flight, or names another aircraft.
     ...(callsign === 'chosen' ? planeNames.flatMap((x) => [x.short, ...(flights ? [memberOf(x.short, 1)] : [])]).map((x) => callsignPart('pilot', x)) : []),

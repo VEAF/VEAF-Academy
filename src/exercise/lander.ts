@@ -192,7 +192,6 @@ const lastPath = (s: Scenario, t: number, detours: readonly Detour[]) => detours
 /** Is it on its way to the runway, or already down? Otherwise it still has to turn to the base leg. */
 export const hasTurned = (s: Scenario, t: number, detours: readonly Detour[]) => lastPath(s, t, detours) === 'base'
 
-
 /** What the lander says there, the answer of the tower, and its read-back: the sentences of the pilot who flies the circuit. */
 function exchangeOn(s: Scenario, steps: readonly string[]): Exchange {
   const callsign = nameOf(s)

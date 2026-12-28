@@ -262,8 +262,8 @@ function callOf(s: Scenario, callsign: string, does: (order: OrderData) => boole
 }
 
 export const visitorCalls = {
-  fromFar: (s: Scenario, callsign: string) => {
-    const it = theirsOf(s, callsign).aircraft
+  /** `it`: what they fly. */
+  fromFar: (s: Scenario, callsign: string, it: Pick<Scenario['aircraft'], 'name' | 'radioName'> = theirsOf(s, callsign).aircraft) => {
     return s.fill(textsOf(s).fromFar.value, { callsign, type: it.radioName?.value.short ?? it.name, from: placeFrom(s, fromAxis(s.world.runway, -CLEAR_M, 0)) })
   },
   straightIn: (s: Scenario, callsign: string) => callOf(s, callsign, (x) => x.do === 'leg' && x.leg === 'final', 'touch'),

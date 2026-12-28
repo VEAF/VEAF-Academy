@@ -16,7 +16,7 @@ export type Exchange = readonly Spoken[]
 /** The tower waits that long for an answer before it asks for one, in seconds. */
 const NO_ANSWER_S = 5
 
-/** The same exchange with this mistake. Unchanged when it cannot be made there: no runway to get wrong, or nothing to repeat. */
+/** The same exchange with this mistake. Unchanged when it cannot be made there: no runway to get wrong, or no read-back at the end. */
 export function withSlip(s: Scenario, callsign: string, exchange: Exchange, kind?: TowerSlipKind): Exchange {
   if (!kind) return exchange
   const { corrections } = s.texts
@@ -24,7 +24,7 @@ export function withSlip(s: Scenario, callsign: string, exchange: Exchange, kind
   const wrong: Spoken = { who: 'tower', text: s.fill(corrections.wrong.value, { callsign }) }
   const [call, ...rest] = exchange
   const readBack = exchange.at(-1)
-  if (!call || !readBack || !rest.length) return exchange
+  if (!call || !rest.length || readBack?.who !== 'other') return exchange
   const before = exchange.slice(0, -1)
   if (kind === 'silent') return [...before, { who: 'tower', text: s.fill(corrections.silent.value, { callsign }), afterS: NO_ANSWER_S }, readBack]
   const said = kind === 'wrongRunway' ? call : readBack

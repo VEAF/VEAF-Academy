@@ -11,9 +11,9 @@
     "station": "Dans une réponse, ne dites pas « {station} » : la tour sait que vous lui parlez."
   },
   "corrections": {
-    "wrong": { "value": "Négatif, {callsign}, piste {runway}.", "ref": { "toValidate": "Sur le modèle de « Négatif, Rapidair 3245, Paris 132,0 », manuel de phraséologie de la DGAC, p. 35, où le contrôleur corrige une fréquence. Ici, il corrige la piste." } },
-    "silent": { "value": "{callsign}, collationnez.", "ref": { "toValidate": "« Rapidair 3245, collationnez », manuel de phraséologie de la DGAC, p. 35. La phrase vient de la source ; son emploi ici, après un silence de 5 secondes, est un choix de l'exercice." } },
-    "again": { "value": "Correction, {said}", "ref": { "toValidate": "« Correction » vient du manuel de phraséologie de la DGAC, p. 19. L'annonce refaite en entier est un choix de l'exercice." } }
+    "wrong": { "value": "Négatif, {callsign}, piste {runway}.", "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié pour ce cas. Le modèle est « Négatif, Rapidair 3245, Paris 132,0 », manuel de phraséologie de la DGAC, p. 35, où le contrôleur corrige une fréquence." } },
+    "silent": { "value": "{callsign}, collationnez.", "ref": { "source": "dgac", "where": "p. 35, « Rapidair 3245, collationnez »", "match": "exact", "note": "Le silence de 5 secondes avant cette phrase est un choix de l'exercice." } },
+    "again": { "value": "Correction, {said}", "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié. Seul « correction » a une source : manuel de phraséologie de la DGAC, p. 19." } }
   },
   "wingmen": {
     "we": { "je m'aligne": "on s'aligne", "je roule": "on roule", "je décolle": "on décolle", "je rappelle": "on rappelle", "je reste": "on reste", "je remets": "on remet", "je quitte": "on quitte", "j'atterris": "on atterrit", "j'attends": "on attend", "j'entre": "on entre", "je maintiens": "on maintient" },

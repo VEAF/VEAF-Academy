@@ -148,7 +148,7 @@
     "wrongName": "Ce n'est pas cet avion qui s'est trompé.",
     "fromFar": {
       "value": "{station}, {callsign}, un {type} {from}, je rappelle en finale {runway}.",
-      "ref": { "toValidate": "Phrase proposée pour l'exercice. « Je rappelle en finale » vient d'un document de la DSAC de 2024. Le reste n'a pas de source : l'avion dit son type et sa direction, sans donner de minutes." }
+      "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié. Seul « je rappelle en finale » a une source : un document de la DSAC de 2024." }
     },
     "goAround": {
       "value": "{station}, {other}, je remets les gaz.",

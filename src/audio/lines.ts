@@ -120,7 +120,10 @@ function slipSounds(s: Scenario): Sound[] {
   if (!s.texts.replies || !s.exercise.traffic) return []
   const other = callsignOf().short
   const said = [
-    ...Object.values(visitorCalls).map((call) => call(s, other)), afterwards.goAround(s, other), afterwards.hold(s, other),
+    ...Object.values(visitorCalls).map((call) => call(s, other)),
+    // Whoever comes from far away says what they fly: any type that may be drawn.
+    ...s.exercise.traffic.value.aircraft.map((id) => visitorCalls.fromFar(s, other, aircraft[id])),
+    afterwards.goAround(s, other), afterwards.hold(s, other),
     // The rest of the sentence is a call like the others.
     afterwards.correct(s, `${other}.`),
   ]

@@ -17,17 +17,17 @@ describe('the Scratchpad', () => {
   it('keeps the notes from one visit to the next', async () => {
     const saved = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: (x: string) => saved.get(x) ?? null, setItem: (x: string, value: string) => void saved.set(x, value) })
-    const notes = await load()
+    const { text: notes } = await load()
     expect(notes.value).toBe('')
     notes.value = 'Piste 25\nQNH 1016'
     vi.resetModules()
-    expect((await load()).value).toBe('Piste 25\nQNH 1016')
+    expect((await load()).text.value).toBe('Piste 25\nQNH 1016')
   })
   it('works when the browser blocks the storage', async () => {
     const blocked = () => { throw new Error('blocked') }
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
-    const notes = await load()
+    const { text: notes } = await load()
     notes.value = 'Piste 07'
-    expect((await load()).value).toBe('Piste 07')
+    expect((await load()).text.value).toBe('Piste 07')
   })
 })

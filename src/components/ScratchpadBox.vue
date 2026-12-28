@@ -1,78 +1,73 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { opensScratchpad } from '../settings/keys'
 import { ui } from '../ui'
 import { useScratchpad } from './useScratchpad'
-import { useStored } from './useStored'
 
-/** The free notes of the pilot, in a corner of the flight, like the mod of the same name in DCS. `ready`: the flight waits, so they may be written at once. `goesOn`: writing does not stop the flight. */
-const props = defineProps<{ ready?: boolean; goesOn?: boolean }>()
-const writing = defineModel<boolean>('writing', { required: true })
-const text = useScratchpad()
-const shown = useStored('scratchpad-shown', ['on', 'off'])
+/** The free notes of the pilot, in a corner of the flight, like the mod of the same name in DCS. They never stop the flight: to write and read while flying is what the pilot learns here. */
+const { text, open, left } = useScratchpad()
 const field = ref<HTMLTextAreaElement>()
-const editable = computed(() => writing.value || Boolean(props.ready))
-const visible = computed(() => editable.value || (text.value !== '' && shown.value === 'on'))
 const MAX_LENGTH = 4000
+const isWriting = () => field.value !== undefined && document.activeElement === field.value
 
-async function toTheField() {
+async function write(at = text.value.length) {
+  open.value = true
   await nextTick()
   field.value?.focus({ preventScroll: true })
-  field.value?.setSelectionRange(text.value.length, text.value.length)
+  field.value?.setSelectionRange(at, at)
 }
-const open = () => (writing.value = true)
 function erase() {
   text.value = ''
-  void toTheField()
+  void write()
 }
 // The button next to the pause opens it too.
-watch(writing, (now) => {
-  if (!now) return field.value?.blur()
-  shown.value = 'on'
-  // A click in the notes keeps its place.
-  if (!field.value || document.activeElement !== field.value) void toTheField()
-})
+watch(open, (now) => now && !isWriting() && void write())
 function onKey(event: KeyboardEvent) {
   if (!opensScratchpad(event) || document.querySelector('dialog[open]')) return
   // Some browsers have their own use for it.
   event.preventDefault()
   if (event.repeat) return
-  if (writing.value) writing.value = false
-  else open()
+  // Back to the flight: the notes stay there to be read.
+  if (isWriting()) field.value!.blur()
+  else void write()
 }
 /** What the pilot writes is not a key of the flight. */
 function onWriting(event: KeyboardEvent) {
-  if (!editable.value || opensScratchpad(event)) return
+  if (opensScratchpad(event)) return
   event.stopPropagation()
   if (event.key !== 'Escape') return
   event.preventDefault()
-  writing.value = false
   field.value?.blur()
 }
+/** The chart is made again when the runway in use changes: the pilot may be writing it down. */
+const REMADE_MS = 500
 onMounted(() => {
   window.addEventListener('keydown', onKey)
-  // The chart is made again when the runway in use changes: the pilot may be writing it down.
-  if (writing.value) void toTheField()
+  if (left.value && performance.now() - left.value.when < REMADE_MS) void write(left.value.at)
+  left.value = undefined
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  left.value = isWriting() ? { at: field.value!.selectionStart, when: performance.now() } : undefined
+})
 </script>
 
 <template>
-  <section :aria-label="ui.scratchpad.title" class="overflow-hidden rounded border bg-white/90 text-sm" :class="[writing ? 'border-magenta' : 'border-line', visible && 'lg:w-64']">
+  <section :aria-label="ui.scratchpad.title" class="overflow-hidden rounded border border-line bg-white/90 text-sm focus-within:border-magenta" :class="open && 'lg:w-64'">
     <div class="flex items-stretch gap-1">
-      <button type="button" class="min-h-11 flex-1 px-2 text-left font-bold hover:bg-white lg:min-h-8" :aria-expanded="writing" :title="ui.scratchpad.open" @click="writing ? (writing = false) : open()">
-        {{ ui.scratchpad.title }} <span v-if="!editable" class="text-xs font-normal text-ink-soft max-lg:hidden">({{ ui.scratchpad.key }})</span>
+      <!-- `mousedown`: the notes keep the focus. -->
+      <button type="button" class="min-h-11 flex-1 px-2 text-left font-bold hover:bg-white lg:min-h-8" :title="ui.scratchpad.write" @mousedown.prevent @click="write()">
+        {{ ui.scratchpad.title }} <span v-if="!open" class="text-xs font-normal text-ink-soft max-lg:hidden">({{ ui.scratchpad.key }})</span>
       </button>
-      <button v-if="editable && text" type="button" class="link px-2" @click="erase">{{ ui.scratchpad.erase }}</button>
-      <button v-if="writing" type="button" class="link px-2" @click="writing = false">{{ ui.scratchpad.close }}</button>
-      <button v-else-if="visible && !editable" type="button" class="link px-2" @click="shown = 'off'">{{ ui.scratchpad.hide }}</button>
+      <template v-if="open">
+        <button v-if="text" type="button" class="link px-2" @mousedown.prevent @click="erase">{{ ui.scratchpad.erase }}</button>
+        <button type="button" class="link px-2" @click="open = false">{{ ui.scratchpad.hide }}</button>
+      </template>
     </div>
-    <p v-if="writing && goesOn" role="status" class="px-2 pb-1 text-xs">{{ ui.scratchpad.goesOn }}</p>
     <!-- 16 px on a phone: with less, some of them zoom on the page. -->
     <textarea
-      v-if="visible" ref="field" v-model="text" :readonly="!editable" :rows="editable ? 7 : 4" :maxlength="MAX_LENGTH" :aria-label="ui.scratchpad.label" :placeholder="ui.scratchpad.placeholder" spellcheck="false" autocomplete="off"
-      class="block w-full resize-none border-t border-line bg-transparent px-2 py-1 font-mono text-base leading-snug [scrollbar-width:thin] lg:text-sm" :class="!editable && 'cursor-pointer'"
-      @keydown="onWriting" @focus="ready && (writing = true)" @click="writing || open()"
+      v-if="open" ref="field" v-model="text" rows="5" :maxlength="MAX_LENGTH" :aria-label="ui.scratchpad.label" :placeholder="ui.scratchpad.placeholder" spellcheck="false" autocomplete="off"
+      class="block w-full resize-none border-t border-line bg-transparent px-2 py-1 font-mono text-base leading-snug [scrollbar-width:thin] lg:text-sm" @keydown="onWriting"
     ></textarea>
   </section>
 </template>

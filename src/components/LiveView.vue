@@ -22,6 +22,7 @@ import { useSettings } from '../settings/useSettings'
 import { momentOf } from '../feedback'
 import SoundBoxes from './SoundBoxes.vue'
 import SoundTrouble from './SoundTrouble.vue'
+import { useScratchpad } from './useScratchpad'
 import { useCircuit } from './useCircuit'
 import { useWideScreen } from './useSize'
 import { useChart } from './useChart'
@@ -64,6 +65,7 @@ const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
 const { broken, guard } = useGuard()
 const wide = useWideScreen()
+const { open: notesOpen } = useScratchpad()
 const { keys } = useSettings()
 const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
@@ -130,14 +132,6 @@ function toNormal() {
 }
 /** Practice only: nothing moves and nobody talks. The pilot may read, and prepare their sentence. */
 const paused = ref(false)
-/** The pilot writes in the Scratchpad. In practice, it stops everything, up to the end of the writing. */
-const writing = ref(false)
-let pausedToWrite = false
-watch(writing, (now) => {
-  if (now && canPause.value && !paused.value) paused.value = pausedToWrite = true
-  else if (!now && pausedToWrite) paused.value = false
-}, { flush: 'sync' })
-watch(paused, (now) => now || (writing.value = pausedToWrite = false), { flush: 'sync' })
 /** Practice only: a card of the lesson is open over the exercise. It stops everything like a pause, and is not one. */
 const reading = ref(false)
 const cardRead = ref(false)
@@ -511,10 +505,7 @@ const marks = computed(() => history.marksOf(film.value, (x) => engine.isRefused
 const look = (index: number) => (shown.value = index === film.value.length - 1 ? undefined : index)
 /** Just before this mistake, where the pilot can take over. */
 const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
-const backToPresent = () => {
-  writing.value = false
-  shown.value = undefined
-}
+const backToPresent = () => (shown.value = undefined)
 const nothingLeft = computed(() => flying.value && engine.nothingLeft(s, session.value))
 const canComeBack = computed(() => session.value.phase === 'finished' && stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
 function comeBack() {
@@ -600,6 +591,7 @@ const title = computed(() => {
 watch([() => session.value.phase, () => shown.value === undefined], async () => {
   await nextTick()
   if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'range') return
+  if (document.activeElement instanceof HTMLTextAreaElement) return // The pilot writes in the Scratchpad.
   if (over.value || shown.value !== undefined) heading.value?.focus({ preventScroll: true })
   if (over.value) heading.value?.scrollIntoView({ block: 'nearest' })
 })
@@ -610,7 +602,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :key="here.runway" :exam="exam" :scenario="here" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined || tutorial">
-      <template v-if="wide && !tutorial" #corner><ScratchpadBox v-model:writing="writing" :ready="paused" :goes-on="exam && flying" /></template>
+      <template v-if="wide && !tutorial" #corner><ScratchpadBox /></template>
       <FlownBar v-if="!exam" data-tutorial="bar" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -620,7 +612,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         <!-- Always there: a reader only tells what changes in it. -->
         <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> <span class="lg:max-xl:hidden">{{ pile ? ui.pause.hintCards : ui.pause.hint }}</span></template></p>
         <!-- On a phone, the Scratchpad itself is right below. -->
-        <button v-if="wide && !tutorial" type="button" class="ml-auto min-h-11 shrink-0 rounded-md border border-ink px-3 font-bold leading-tight" :class="[writing && 'bg-ink text-white', composing && 'lg:min-h-8']" :aria-pressed="writing" :title="ui.scratchpad.open" @click="writing = !writing">
+        <button v-if="wide && !tutorial" type="button" class="ml-auto min-h-11 shrink-0 rounded-md border border-ink px-3 font-bold leading-tight" :class="[notesOpen && 'bg-ink text-white', composing && 'lg:min-h-8']" :aria-pressed="notesOpen" :title="ui.scratchpad.open" @click="notesOpen = !notesOpen">
           {{ ui.scratchpad.title }} <span class="block text-xs font-normal opacity-80" :class="composing && 'hidden'">({{ ui.scratchpad.key }})</span>
         </button>
         <button type="button" data-tutorial="pause" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold leading-tight disabled:opacity-40" :class="[paused && 'bg-ink text-white', composing && 'lg:min-h-8']" :disabled="!canPause" @click="togglePause">
@@ -628,7 +620,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </button>
       </div>
       <!-- On a phone, the chart is too small for it. -->
-      <ScratchpadBox v-if="!wide && !tutorial" v-model:writing="writing" class="mx-4 mt-2 shrink-0 sm:mx-5" :ready="paused" :goes-on="exam && flying" />
+      <ScratchpadBox v-if="!wide && !tutorial" class="mx-4 mt-2 shrink-0 sm:mx-5" />
       <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice || sight)))" :brief="composing || (draft !== undefined && !wide)" />
 
       <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->

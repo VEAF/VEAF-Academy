@@ -147,9 +147,9 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. Les boutons de vitesse sont inactifs.
 - **Scratchpad** (demande de la VEAF du 2026-12-27) : un bloc de notes libres, avec le nom et les touches du mod de DCS, `Ctrl+Maj+X`. Le but est de prendre l'habitude de s'en servir.
   - Il est dans un coin de la carte, en temps réel et en pas à pas. Sur un téléphone, il est sous la carte. Un bouton l'ouvre aussi, sur la carte et à côté de « Pause » : personne ne devine ces touches, et un navigateur peut les garder pour lui.
-  - En exercice, écrire met le vol en pause, et fermer le fait repartir. Une pause demandée avant reste une pause. Pendant une pause, on peut écrire tout de suite.
-  - En examen blanc, le vol continue.
-  - En vol, les notes restent affichées et défilent. « Masquer » ne laisse que le bouton. La vue de près évite ce coin.
+  - **Il n'arrête jamais le temps** (décision de la VEAF du 2026-12-28), en exercice comme en examen. Le but est de noter et de relire en volant. Pour une pause, il y a « Pause ».
+  - Le raccourci donne la main aux notes, puis la rend au vol. Pendant qu'on écrit, les touches du vol sont inactives.
+  - Les notes restent affichées et défilent. « Masquer » ne laisse que le bouton. La vue de près évite ce coin.
   - Les notes restent d'un vol à l'autre, dans le navigateur seulement : ni compte, ni déroulement du vol, ni retour vers Discord.
   - Il n'est ni dans les leçons, ni dans le tutoriel, où l'app décide du temps.
 - **Accélérer** : en exercice, trois boutons passent le temps à ×5, à ×10 et à ×20, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10, `E` pour ×20. Les boutons disent « Maintenir ». Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.

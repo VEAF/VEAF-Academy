@@ -82,7 +82,7 @@
         "ask": "Où noter la piste, le vent ou le QNH ?",
         "answer": [
           "Dans le Scratchpad, sur la carte. Sur un téléphone, il est sous la carte. C'est l'équivalent du mod Scratchpad de DCS, avec les mêmes touches : Ctrl+Maj+X.",
-          "Le vol se met en pause pendant que vous écrivez, et repart quand vous fermez. En examen blanc, le vol continue.",
+          "Le vol continue pendant que vous écrivez, comme dans DCS. Appuyez encore sur ces touches, ou sur Échap, pour revenir au vol. Pour arrêter le temps, il y a « Pause ».",
           "Vos notes restent affichées pendant le vol, et d'un vol à l'autre. « Effacer » les supprime. Elles restent dans ce navigateur : l'app ne les envoie nulle part."
         ]
       },
@@ -426,13 +426,12 @@
   "scratchpad": {
     "title": "Scratchpad",
     "key": "Ctrl+Maj+X",
-    "open": "Ouvrir ou fermer le Scratchpad",
+    "open": "Afficher ou masquer le Scratchpad",
+    "write": "Écrire dans le Scratchpad",
     "label": "Vos notes",
     "placeholder": "Piste, vent, QNH…",
     "erase": "Effacer",
-    "close": "Fermer",
-    "hide": "Masquer",
-    "goesOn": "Examen : le vol continue."
+    "hide": "Masquer"
   },
   "pause": { "pause": "Pause", "resume": "Reprendre", "key": "touche {pause}", "on": "En pause : tout est arrêté.", "hint": "Vous pouvez lire la carte et le journal, et préparer votre phrase. L'envoyer fait repartir le temps.",
     "hintCards": "Relisez les fiches, ou préparez votre phrase." },

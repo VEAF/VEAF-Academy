@@ -89,7 +89,9 @@ describe('mistakes', () => {
   it('flies every wrong option, explains it, and comes back to the same place', () => {
     const arrival = (waits: boolean) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', waits })
     const four = (x: { waits?: true; taken?: true; wingmen?: 1 } = {}) => loadScenario(ID, undefined, { start: 'arrival', weatherKnown: true, others: [], from: 'north', wingmen: 3, ...x })
-    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point'], [four(), 'break'], [four({ waits: true }), 'break'], [four({ taken: true }), 'break'], [four({ wingmen: 1 }), 'land'], [loadScenario(ID, undefined, { start: 'parking', weatherKnown: true, others: [], gate: 'OQIZO', wingmen: 3 }), 'point'], ...([0, 3] as const).map((wingmen) => [loadScenario(ID, undefined, { start: 'parking', weatherKnown: true, others: [], gate: 'OQIZO', wingmen, first: 'Bengal' }), 'point'] as const)] as const
+    const flights = [[s, 'circuit'], [s, 'point'], [arrival(false), 'point'], [arrival(true), 'point'], [four(), 'break'], [four({ waits: true }), 'break'], [four({ taken: true }), 'break'], [four({ wingmen: 1 }), 'land'], [loadScenario(ID, undefined, { start: 'parking', weatherKnown: true, others: [], gate: 'OQIZO', wingmen: 3 }), 'point'], ...([0, 3] as const).map((wingmen) => [loadScenario(ID, undefined, { start: 'parking', weatherKnown: true, others: [], gate: 'OQIZO', wingmen, first: 'Bengal' }), 'point'] as const),
+      // Another aircraft takes off just before the pilot, or before they land.
+      ...(['parking', 'arrival'] as const).map((start) => [loadScenario(ID, undefined, { start, weatherKnown: true, others: [], from: 'north', queue: { departs: { callsign: { short: 'Condor', spoken: 'Condor' }, aircraft: 'f16c' } } }), 'circuit'] as const)] as const
     const flown = flights.map(([sc, says]) => {
       const steps = new Set<string>()
       flyPerfectly(sc, (x) => steps.add(stepAt(sc, x.route, x.stepIndex).id), says)

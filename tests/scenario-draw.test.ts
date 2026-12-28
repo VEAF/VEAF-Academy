@@ -177,7 +177,7 @@ describe('a scenario that cannot be', () => {
     expect(why({ airfield: 'kutaisi', controlled: false })).toContain('« Contrôleur : Non »')
     expect(why({ wingmen: 0, role: 'wingman' })).toContain('« Votre place : Dernier ailier »')
     expect(why({ flight: 'ils', wingmen: { among: [1, 3] } })).toContain('au hasard parmi Patrouille de deux, Patrouille de quatre')
-    expect(why({ airfield: 'batumi', others: 'some' })).toContain("« Autres avions : Il y a quelqu'un »")
+    expect(why({ flight: 'ils', others: 'some' })).toContain("« Autres avions : Il y a quelqu'un »")
     expect(why({ airfield: 'kobuleti', controlled: true, windKt: 12 })).toContain('« Force du vent : 12 kt »')
     expect(why({ windKt: { between: [40, 50] } })).toBe("Aucun vol de l'app n'a « Force du vent : au hasard, de 40 kt à 50 kt ».")
     expect(why({ flight: 'circuit', airfield: 'kutaisi', runway: '07', windFromDeg: 250 })).toContain('« Direction du vent : 250° »')
@@ -190,7 +190,7 @@ describe('a scenario that cannot be', () => {
   it('is refused for a choice that no flight has', () => {
     expect(why({ flight: 'circuit', from: 'north' })).toBe('« Vous arrivez : Du nord » ne sert dans aucun vol de ce scénario.')
     expect(why({ flight: 'arrival', together: true })).toContain('Décollage à deux')
-    expect(why({ airfield: 'batumi', mistakes: true })).toContain('Erreurs des autres avions')
+    expect(why({ flight: 'ils', mistakes: true })).toContain('Erreurs des autres avions')
   })
   it('and every other one gives a flight', () => {
     expect(why({})).toBeUndefined()

@@ -9,6 +9,8 @@ import { everyBriefing } from '../exercise/lesson'
 import { callsignOf, memberOf, otherNames, planeNames, runwayNumber, sentence, everyQnhOf, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
+import { everyDepartingCall } from '../exercise/departing'
+import { everyFlownCall } from '../exercise/flown'
 import { everyLanderCall } from '../exercise/lander'
 import { everyKeptPlace } from '../exercise/spacing'
 import { everyWingCall } from '../exercise/wingmen'
@@ -59,8 +61,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. */
-const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ' }
 
 const typesSpoken = Object.fromEntries(Object.values(aircraft).flatMap(({ radioName }) => (radioName ? [[radioName.value.short, radioName.value.spoken]] : [])))
 
@@ -185,7 +187,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
       ...slipSounds(s),
       ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
       ...everyWingCall(s).map((x) => soundOf(s, x)),
-      ...everyLanderCall(s).map((x) => soundOf(s, x)),
+      ...[...everyLanderCall(s), ...everyFlownCall(s), ...everyDepartingCall(s)].map((x) => soundOf(s, x)),
       ...[...everyCall(s), ...everyKeptPlace(s)].map((text) => soundOf(s, { who: 'other', text })),
     ]),
     ...everyBriefing(s).map((text) => soundOf(s, { who: 'pilot', text })),

@@ -12,8 +12,8 @@ import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isE
 import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace } from './spacing'
-import { landerCall } from './lander'
-import { landerOnFinal, stillLanding, towerWaits, wrongTurn } from './tower'
+import { talksToTower } from './lander'
+import { landerOnFinal, runwayBusy, stillLanding, towerWaits, wrongTurn } from './tower'
 import { heedReply, talksAlone } from './live'
 import { makeWay, moveOthers, othersStart, replyName, replyProblems, replySentences, rightReply, slipOf, visitorSlip, type PilotNow, type Reply, type Slip } from './slips'
 import { answered, freshSaid, listens, nextLed, placed, startLed, untilRead, type Led } from './follow'
@@ -212,7 +212,7 @@ function settle(whole: Scenario, session: Session): Session {
   if (session.next === 'decision') {
     if (listensForRunway(s, session)) return session
     // Nor does the pilot call before the tower can answer, on the ground. In the air, the aircraft goes on.
-    if (session.flight.onGround && radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
+    if (session.flight.onGround && opening(radioLines(s, session)).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) {
@@ -234,6 +234,15 @@ function settle(whole: Scenario, session: Session): Session {
   return radioLines(s, session).length ? waitForPilot(s, session) : nextStep(whole, session)
 }
 
+/** What the pilot waits for before their first message. Where the tower says why they wait, they talk first. */
+const opening = (lines: readonly RadioLine[]) => (lines.some((x) => x.who === 'tower' && x.while) ? lines.slice(0, lines.findIndex((x) => x.who === 'pilot') + 1) : lines)
+
+/** The lines of the tower that this message may be for: the last ones before it, one after the other. Two messages of the pilot may answer the same ones. */
+export function asksOf(lines: readonly Pick<RadioLine, 'who'>[], index: number): { from: number; to: number } {
+  const to = lines.slice(0, index).findLastIndex((x) => x.who === 'tower') + 1
+  return { from: lines.slice(0, to).findLastIndex((x) => x.who === 'pilot') + 1, to }
+}
+
 /** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. One that is not on the final yet does not say so: time goes on until then. */
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
@@ -243,14 +252,14 @@ function waitForPilot(s: Scenario, session: Session): Session {
     const words = line.unlessSaid
     if (words && log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
     if (line.who === 'pilot') {
-      const asks = lines.slice(0, lineIndex).findLast((x) => x.who === 'tower')
-      if (line.ifAsked && !log.some((x) => x.who === 'tower' && x.text === s.interpolate(asks!.text))) continue
+      const asks = asksOf(lines, lineIndex)
+      if (line.ifAsked && !lines.slice(asks.from, asks.to).some((ask) => ask.who === 'tower' && log.some((x) => x.who === 'tower' && x.text === s.interpolate(ask.text)))) continue
       if (!words) break
       // The pilot says that they see it once they do.
       if (sightOf(s, flight, detours)?.seen !== false) break
       return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     }
-    if (wrongTurn(s, line, flight.t, detours)) continue
+    if (wrongTurn(s, line, flight, detours) || runwayBusy(s, line, flight.t, detours) === 'gone') continue
     const lander = landerOnFinal(s, line, flight.t, detours, log)
     if (line.inBase && lander === 'gone') continue
     if (lander === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
@@ -333,9 +342,9 @@ export function tick(whole: Scenario, session: Session, heard = false): Session 
     if (visit.detour) detours = [...detours, visit.detour]
     said.push({ who: 'other', callsign: slip.callsign, text: slip.heard, t: flight.t })
   }
-  const lander = session.phase === 'flying' && !said.length && !call && !stillCheckingIn(session) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
-    ? landerCall(s, flight.t, detours, session.log) ?? [] : []
-  const exchange = lander.map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: whoDoes(s, 'lands')!.callsign.short }) }))
+  const talks = session.phase === 'flying' && !said.length && !call && !stillCheckingIn(session) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
+    ? talksToTower(s, flight.t, detours, session.log) : undefined
+  const exchange = (talks?.exchange ?? []).map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: talks!.callsign }) }))
   const log = call || said.length || exchange.length ? [...session.log, ...said, ...(call ? [ofOther(slip ? { ...call, text: slip.heard } : call)] : []), ...exchange] : session.log
   const now: Session = { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) }
   const theyTalk = others.owed.length || call || visit || exchange.length

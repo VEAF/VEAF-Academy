@@ -18,7 +18,7 @@ const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
   const tower = s.exercise.arrival?.value.points?.tower
   const id = (s.sequence === 'waits' && tower?.wait?.instead[named]) || (s.sequence === 'around' && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
-  const index = s.exercise.steps.findIndex((x) => x.id === ((s.start === 'parking' && whoDoes(s, 'lands') && s.exercise.landsFirst?.value.instead[id]) || id))
+  const index = s.exercise.steps.findIndex((x) => x.id === ((s.queued && tower?.queue?.instead[id]) || (s.start === 'parking' && whoDoes(s, 'lands') && s.exercise.landsFirst?.value.instead[id]) || id))
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
   return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index
@@ -180,6 +180,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     if (wingmen) visit(points?.tower?.taken?.instead[id])
     visit(needsClearance?.instead)
     visit(landsFirst?.value.instead[id])
+    if (!wingmen) visit(points?.tower?.queue?.instead[id])
     visit(ifPassed)
     const after = wingmen ? flights?.value.insteadAfter?.[id] : undefined
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))

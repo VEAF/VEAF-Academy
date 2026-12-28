@@ -148,12 +148,15 @@
             "instead": {
               "tower-initial": "tower-initial-taken"
             }
+          },
+          "beside": {
+            "share": 0.3
           }
         }
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Krasnodar. Le point d'entrée donne la piste, comme sur la carte VAC : Ouest mène à la 05 gauche, Sud à la 05 droite. Le côté d'où vient l'avion donne le point : ouest et nord pour Ouest, sud et est pour Sud. C'est un choix par défaut, à valider par la VEAF lors des essais. On décolle toujours de la 05 droite, la piste à côté des parkings, et on sort par le point Est, comme sur la carte. L'usage des deux pistes dans DCS n'est pas vérifié. Personne ne vole sur l'autre piste pour l'instant. La tour fait attendre environ 3 arrivées sur 10, comme à Kutaisi."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Krasnodar. Le point d'entrée donne la piste, comme sur la carte VAC : Ouest mène à la 05 gauche, Sud à la 05 droite. Le côté d'où vient l'avion donne le point : ouest et nord pour Ouest, sud et est pour Sud. C'est un choix par défaut, à valider par la VEAF lors des essais. On décolle toujours de la 05 droite, la piste à côté des parkings, et on sort par le point Est, comme sur la carte. L'usage des deux pistes dans DCS n'est pas vérifié. Un autre avion utilise parfois l'autre piste : environ 3 vols sur 10, un choix fait pour l'exercice. Il s'y pose, ou il décolle de la 05 droite. Il parle à la tour comme un pilote, et ne change rien pour l'avion du pilote. La tour fait attendre environ 3 arrivées sur 10, comme à Kutaisi."
     }
   },
   "ground": {

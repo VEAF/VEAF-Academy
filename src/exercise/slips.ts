@@ -12,6 +12,8 @@ import type { Fault, Message, Transmission } from './live'
 import type { Spoken } from './corrections'
 import { placeFrom } from './direction'
 import { reached } from './events'
+import { clearsDeparture } from './departing'
+import { besideStarts } from './flown'
 import { landerStarts } from './lander'
 import { startOrders } from './orders'
 import { visitorOf, whoDoes, whoIs } from './participants'
@@ -283,14 +285,16 @@ const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
   othersAt(s, t, detours).every(({ flight, laps }) => !laps || (!flight.onGround && (toGo(s, flight) ?? Infinity) > CLEAR_M))
 
 /** Who is there from the first second, out of the laps of the circuit. The visitor who comes to the holding point is on the parking. */
-export const othersStart = (s: Scenario, live = false): readonly Detour[] =>
-  s.others.flatMap(({ callsign, plan }): readonly Detour[] => {
-    if (plan.does === 'lands') return landerStarts(s, live)
+export const othersStart = (s: Scenario, live = false): readonly Detour[] => [
+  ...besideStarts(s),
+  ...s.others.flatMap(({ callsign, plan }): readonly Detour[] => {
+    if (plan.does === 'lands' || plan.does === 'departs') return landerStarts(s, live)
     const visitor = visitorOf(s)
     // Step by step, somebody who comes for a mistake needs the stops: nobody could answer without them.
     if (plan.does === 'visits' && comesFromFar(visitor)) return live || s.stops ? [visitorStart(s, visitor, live)] : []
     return s.slips && plan.does === 'visits' && plan.when === 'holding' ? [{ callsign: callsign.short, t: 0, path: 'parked' }] : []
-  })
+  }),
+]
 
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 
@@ -333,8 +337,10 @@ const LONG_CLIMB_M = 4 * NM_TO_M
 
 type Moving = OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }
 
-/** Another aircraft gives way with a 360, and says so. Nobody has to: nothing. */
+/** Another aircraft gives way with a 360, and says so, or the tower clears one to take off before the pilot lands. Nobody has to: nothing. */
 export function makeWay<T extends Moving>(s: Scenario, state: T, flight: FlightState, announced?: ExerciseStep): T | undefined {
+  const cleared = clearsDeparture(s, flight, state.detours)
+  if (cleared.length) return { ...state, detours: [...state.detours, ...cleared] }
   const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route, announced)
   if (!way) return undefined
   const { detour, says } = way

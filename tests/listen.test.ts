@@ -83,7 +83,7 @@ describe('the flight stops when the others have talked', () => {
     expect(stops[0]!.flight.t).toBeGreaterThan(first.t)
   })
   it('a number of times that stays bearable, whatever is drawn, and it always ends', () => {
-    for (const [id, most, wishes] of [['auto-information', 20, {}], ['auto-information', 20, { start: 'arrival' }], ['auto-information', 14, { start: 'arrival', wingmen: 1 }], ['tour-de-piste', 6, { start: 'arrival' }], ['tour-kobuleti', 6, { start: 'arrival' }]] as const) {
+    for (const [id, most, wishes] of [['auto-information', 20, {}], ['auto-information', 20, { start: 'arrival' }], ['auto-information', 14, { start: 'arrival', wingmen: 1 }], ['tour-de-piste', 10, { start: 'arrival' }], ['tour-kobuleti', 10, { start: 'arrival' }]] as const) {
       for (let seed = 1; seed <= 6; seed++) {
         const s = drawn(id, seed, wishes)
         const { stops, end } = stopsOf(s)

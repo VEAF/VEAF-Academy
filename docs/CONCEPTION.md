@@ -691,7 +691,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 | **Kobuleti, sans contrôleur** (`auto-information`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | Un avion dans le circuit, et ses erreurs à la radio |
 | **Kobuleti, avec un contrôleur** (`tour-kobuleti`) | Non | Non | Oui, seul ou leader | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** (`tour-de-piste`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | La tour fait attendre, ou envoie faire un circuit blanc |
-| **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | Pas encore d'autre avion |
+| **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | La tour fait attendre |
 | **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
 
 - **Ce tableau n'est pas écrit dans le code** : `everyKind`, dans `src/scenario/draw.ts`, le déduit des exercices. Un nouvel exercice apparaît donc tout seul.
@@ -1055,7 +1055,7 @@ Chaque lecteur devait donc connaître les cinq.
 **Les lots voisins.**
 
 - Batumi : on décolle d'un côté et on se pose de l'autre. Le vol y a deux scénarios, un par piste, et `scenarioAt` rend celui du moment. Tout ce qui mesure une position le prend, les participants aussi.
-  Il n'y a pas encore d'autre avion à Batumi, et il ne faut pas en ajouter avant l'étape 4 : son circuit est celui du scénario lu, donc il changerait de place d'un coup quand le pilote commence son retour. Les données n'ont pas non plus ses phrases, et le calcul de son vol ne finirait pas. L'étape 4 donnera sa piste à chaque plan.
+  Un autre avion a donc son propre scénario, avec sa piste : voir « Chaque avion a sa piste ».
 - ILS : une arrivée ILS sera un plan de plus. La liste ne change pas.
 
 **Les vols de référence.** `tests/others-unchanged.test.ts` garde les autres avions, `tests/flights-unchanged.test.ts` garde le trajet du pilote et chaque phrase : Kobuleti, Kutaisi, Batumi aller-retour et l'ILS.
@@ -1063,16 +1063,47 @@ Un écart se cherche avant de réécrire une référence.
 
 ### Le terrain vivant : la file de la tour
 
-Aujourd'hui, la tour connaît au plus un avion devant le pilote.
-`tower.ts` réunit ce qu'elle en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
-Avec plusieurs avions, elle aura une file. Voici son dessin ; il n'est pas encore codé.
+`queue.ts` calcule l'ordre des avions sur la piste, et le numéro à l'atterrissage en vient.
+`tower.ts` réunit ce que la tour en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
+La file est celle d'une piste : un avion sur la piste d'à côté n'y entre pas.
 
 - **Une entrée** est un participant ou le pilote, avec ce qu'il attend : rouler, s'aligner, décoller, entrer dans le circuit ou se poser. Une patrouille compte pour une entrée.
-- **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre.
-- **Une piste, un avion** : la tour n'autorise que la tête de la file. Un avion quitte la file quand il a dégagé la piste, ou qu'il a décollé et quitté l'axe.
+- **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre. L'avion qui décolle juste avant le pilote est l'exception voulue : il part quand le pilote est en base.
+- **Une piste, un avion** : la tour n'autorise que la tête de la file. Un avion quitte la file quand il a dépassé le point d'attente en roulant après l'atterrissage, ou qu'il a décollé pour partir. Le suivant peut alors s'aligner derrière lui, mais il ne décolle qu'une fois la piste dégagée.
 - **La file est calculée**, pas enregistrée : c'est une fonction de l'heure, des participants, de leurs détours et du dernier message du pilote. Revoir un moment redonne donc la même file.
 - **Ce que la tour dit en vient** : le numéro à l'atterrissage est la place dans la file. « Maintenez », « derrière », « attendez » et « circuit blanc » sont les réponses à une place qui n'est pas la première.
-- **Au roulage**, le même calcul vaut pour le taxiway : un seul avion entre au point d'attente, et les autres suivent.
+- **Au roulage**, le même calcul vaudra pour le taxiway : un seul avion entre au point d'attente, et les autres suivent. Ce n'est pas codé : les heures de départ suffisent à séparer les avions.
+
+**Plusieurs avions devant le pilote.** À Kutaisi et à Kobuleti, un pilote seul trouve parfois plus d'avions devant lui (`queue` dans les données, `Flight.queue` pour le vol tiré).
+
+- **Un avion décolle juste avant** (`departs`), environ 3 vols sur 10 parmi ceux où personne ne se pose avant le pilote.
+  - Au départ, il est au point d'attente avant le pilote. La tour dit « maintenez avant point d'attente, numéro 2 au départ ».
+  - À l'arrivée, il s'aligne quand le pilote est en base. La tour dit « continuez approche, F-16 au départ », puis elle autorise l'atterrissage quand il a quitté le sol, 35 à 42 secondes avant que le pilote se pose.
+- **Deux avions se posent avant** (`leads`), 4 fois sur 10 quand la tour fait attendre une arrivée. Le pilote est « numéro 3 ». Cet avion se pose sur la même piste que le pilote, mais il arrive par un autre point.
+- **L'avion de devant est encore sur la piste** (`close`), 4 fois sur 10 dans le même cas. La tour dit « continuez approche, F-16 dégageant la piste » s'il y est encore quand le pilote annonce sa finale. Au pas à pas, il a souvent déjà dégagé : la tour autorise alors l'atterrissage tout de suite.
+- **Ces avions n'attendent jamais le pilote** : leurs heures sont calculées avant le vol. Un pilote en retard ne trouve donc plus personne, et la tour ne dit que ce qui est vrai à ce moment. Seul le décollage pendant une arrivée dépend du pilote : la tour l'autorise quand celui-ci arrive en base.
+- **Ils ne font pas d'erreur.**
+- **Pas encore** : une patrouille, Batumi et Krasnodar.
+
+Les parts, les durées et les phrases sans modèle complet sont à valider.
+
+### Le terrain vivant : chaque avion a sa piste
+
+Un autre avion peut faire un vol entier, comme un pilote qui ne se trompe pas : de l'extérieur de la zone au parking, ou du parking à la sortie de la zone.
+`flown.ts` calcule ce vol une fois, dans le scénario propre à cet avion (`Participant.flies`), donc sur sa propre piste. Sa place et ses phrases ne dépendent que de l'heure.
+Ses phrases sont celles du pilote, dites par une autre voix. Aucune n'est nouvelle.
+
+- **À Batumi**, l'avion qui se pose avant le pilote vient de l'extérieur, et se pose en 13. Personne ne décolle de cette piste, donc il ne sort pas d'un tour de piste.
+  - Au départ en 31, il arrive face au pilote. La tour ne dit jamais « derrière » : elle garde le pilote au point d'attente jusqu'à ce que la piste soit dégagée. C'est un choix de l'app, à valider par un contrôleur.
+  - En temps réel, le pilote peut attendre longtemps : l'arrêt après 1 min 30 sans autorisation ne compte pas tant que la tour attend cet avion.
+  - À l'arrivée en 13, tout est comme à Kutaisi : attente au-dessus du point, puis « numéro 2 » si l'autre avion est encore devant.
+  - La tour n'envoie pas encore une patrouille faire un circuit blanc à Batumi.
+- **À Krasnodar**, environ 3 vols sur 10 ont un avion sur l'autre piste (`beside` dans les données). Il se pose en 05 gauche ou en 05 droite, ou il décolle de la 05 droite et sort par l'est.
+  - Il ne change rien pour le pilote : ni son numéro, ni ses autorisations. Le pilote doit seulement reconnaître que ces messages ne sont pas pour lui.
+  - Il peut être là en même temps qu'un avion qui se pose avant le pilote. Celui-ci parle alors en premier : le pilote a besoin de l'entendre.
+  - Quand la fréquence reste occupée plus de 30 secondes, il renonce à son message.
+  - Il ne fait pas d'erreur.
+- **Personne n'apparaît en route** : ces avions volent dès la première seconde, et leur premier appel est déjà passé.
 
 ### Le terrain vivant : les étapes
 
@@ -1081,12 +1112,12 @@ Chacune se livre seule.
 1. **Un seul participant** (fait) : le modèle ci-dessus. Le pilote ne voit et n'entend rien de nouveau.
 2. **Le pas à pas à l'écoute** (fait) : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
 3. **Les erreurs des autres partout** (codé) : l'avion de passage n'apparaît plus en longue finale. Il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
-4. **La file et le trafic complet** : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
+4. **La file et le trafic complet** (codé) : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
 5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
 
-**Ce qui ne suit pas encore les règles.**
+**La priorité en auto-information.**
 
-- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous. Mais il laisse aussi la place à une patrouille qui n'est pas encore à l'initial : c'est la décision de la VEAF pour le break, et elle contredit « n'attend jamais le pilote ». La VEAF a tranché : l'étape 4 retire cette exception.
+- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous.
 
 ### Batumi : le vent ne choisit pas la piste
 
@@ -1104,7 +1135,7 @@ La piste 12/30 de l'AIP et de la carte DCS est la 13/31 de DCS.
 - **Le relief** : des sommets de 4 300 à 5 000 ft sont juste à l'est de la zone, et les arrivées volent à 3 000 ft.
   Un coin de zone marqué `high` n'est jamais contourné : l'avion venu du nord ou de l'est passe par la mer.
   Un test vérifie que chaque vol passe à plus de 1 000 ft au-dessus des sommets de la carte, à moins de 1 NM d'eux. Il ne connaît que les sommets : l'app n'a pas le relief entier, et rien n'est vérifié en jeu.
-- **Pas d'autre avion** pour l'instant : un départ et une arrivée se font face, et les règles d'espacement ne connaissent qu'un sens.
+- **Un autre avion** se pose parfois avant le pilote, au départ comme à l'arrivée : voir « Chaque avion a sa piste ». Aucun autre avion ne décolle : les durées entre un départ et une arrivée face à face ne sont pas validées.
 - **Pas de tour de piste** pour l'instant : l'app ne le propose pas, et n'en parle pas. Un choix marqué `circuit` dans les textes n'existe que là où l'on décolle et atterrit dans le même sens.
 
 #### Le vol à deux sens
@@ -1207,7 +1238,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - Le numéro de piste du manuel est remplacé par le nôtre.
 - **Deux erreurs s'ajoutent à chaque message du pilote qui nomme la piste** : l'autre piste, et le numéro seul (« piste 05 »). Elles viennent du bloc `parallel` des textes, et non de chaque phrase.
 - Un message que Kutaisi accepte sans la piste, comme « prêt au départ » ou « finale », l'est aussi ici.
-- **Pas utilisées** : « maintenez avant point d'attente » (p. 46), « finale en cours piste parallèle » (p. 53) et la remise de gaz de la p. 159. Il faudrait un avion sur l'autre piste.
+- **Pas utilisées** : « maintenez avant point d'attente » (p. 46), « finale en cours piste parallèle » (p. 53) et la remise de gaz de la p. 159. L'avion de l'autre piste ne les amène pas : il ne gêne jamais le pilote.
 - **Le manuel n'a pas de phrase pour un avion aligné sur la mauvaise piste.** L'app n'en invente pas.
 - **Les sons ne sont pas fabriqués.** Les phrases sont dans la liste fermée (`sentences.json`) : le service de voix les dira à la demande. D'ici là, l'app affiche leur texte.
 
@@ -1227,7 +1258,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 #### Pas encore fait
 
 - Les pistes 23, donc le vent du sud-ouest.
-- Un avion sur l'autre piste.
+- Les erreurs de l'avion qui vole sur l'autre piste.
 - Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
 
 #### Choix par défaut, à valider par la VEAF lors des essais
@@ -1663,7 +1694,7 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 | Kobuleti, départ à deux | 4, 6, 8 | 0, 0, 3 |
 | Kobuleti, arrivée à deux | 7, 11, 13 | 0, 1, 3 |
 
-Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi et en approche ILS, personne d'autre ne vole : aucun arrêt.
+Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi, sur 70 vols : 2 au départ, 4 à l'arrivée. À Krasnodar, sur 70 vols : 3 au départ et 4 à l'arrivée, mais 7 et 8 quand un avion vole aussi sur l'autre piste. En approche ILS, personne d'autre ne vole : aucun arrêt.
 
 ### L'hélicoptère de passage
 
@@ -1770,11 +1801,12 @@ La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3
 - **Suivre le tracé du circuit** est une décision de la VEAF : aucun des deux documents ne dit par où passe le circuit large. Avant, l'avion revenait entre la piste et le vent arrière.
 - **L'écart au tracé**, mesuré pour les cinq avions, à Kutaisi et à Kobuleti, sur les deux pistes, avec 5 et 15 kt de vent : environ 500 m à l'intérieur de chaque coin, le temps du virage. En vent arrière, 200 m au plus à la sortie du virage, puis environ 50 m au plus après le travers du seuil.
 - **Avec la tour**, « Reçu » est accepté au début de la réponse, comme dans le premier document.
-- Au deuxième initial, les autres laissent passer le pilote : il ne recommence pas sans fin.
+- Au deuxième initial, les autres laissent passer le pilote. Sur les 384 arrivées mesurées, aucune patrouille ne fait deux circuits blancs.
 
 **La patrouille a la priorité.**
 
-- **Les autres la laissent passer** à partir de 60 secondes avant l'initial, jusqu'à ce que son dernier avion ait quitté le vent arrière. Ensuite, elle est un avion comme un autre.
+- **Les autres la laissent passer** à partir de l'initial, jusqu'à ce que son dernier avion ait quitté le vent arrière. Ensuite, elle est un avion comme un autre.
+- **Avant l'initial, personne ne l'attend** (décision de la VEAF du 2026-12-28) : un autre avion vit sa vie. Avant, il lui laissait la place 60 secondes plus tôt.
 - **Un 360 a toujours une raison.** Avant le break, l'autre avion calcule où il sera quand le leader arrivera en vent arrière, puis à son dernier virage. S'il n'est plus sur le chemin, il continue. Celui qui est en base ou en finale se pose d'abord.
 - **Après le break**, il attend si la branche où il entre est prise. Pour virer en base, il regarde aussi si la piste sera libre à son arrivée en finale. Pour virer en vent arrière, l'état de la piste ne compte pas.
 - **Après un 360**, son virage est parfois encore loin. Il juge la place au moment où il y sera, pas à la fin du 360.
@@ -1790,14 +1822,14 @@ En temps réel, l'avion passe sans virer. L'écran ne dit pas quand annoncer le 
 
 À deux et sans break, sur 192 arrivées avec un autre avion : aucun circuit blanc, et l'autre avion reste à 1,9 km au moins, à moins de 400 ft de hauteur d'écart.
 
-Avec une patrouille de deux ou quatre, et un break, aucun circuit blanc :
+Avec une patrouille de deux ou quatre, et un break, sur 192 arrivées par appareil, avec un A-10C dans le circuit :
 
-- 1 440 arrivées avec un avion dans le circuit, contre 297 circuits blancs avant ;
-- 2 400 arrivées avec deux avions dans le circuit, et les 25 couples de types ;
-- 4 320 arrivées où l'initial et le break sont dits 0, 4 ou 8 secondes plus tard, avec ou sans un premier message refusé ;
-- 768 arrivées où le leader parle 0, 6, 14 ou 25 secondes trop tard à chaque message.
+| | A-10C | F/A-18C |
+| --- | --- | --- |
+| Circuits blancs, un par vol au plus | 12 | 5 |
+| Écart le plus petit, à moins de 400 ft de hauteur d'écart | 1 232 m | 988 m |
 
-L'autre avion reste à 980 m au moins, à moins de 400 ft de hauteur d'écart.
+Avant la décision, l'A-10C n'en faisait aucun sur les mêmes arrivées.
 
 Pour les 360 des autres, l'app a volé 756 vols en A-10C avec un A-10C dans le circuit, avant et après le changement de règle.
 Un 360 est utile si, sans lui, deux avions sont dans la même branche, ou si un avion est en finale avec la piste occupée.

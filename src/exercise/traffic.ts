@@ -9,6 +9,7 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { fromAxis, KT_TO_MS, NM_TO_M, turnTo } from '../sim/geo'
 import { fromField, usualExit } from './arrival'
 import { reached } from './events'
+import { flownBy, standOf } from './flown'
 import { helicopterAt, helicopterCalls } from './helicopter'
 import { giveOrders, isComingBack, STAND_M, startOrders, taxiPath } from './orders'
 import { allWho, whoDoes, whoIs, type Participant, type PlanFor } from './participants'
@@ -38,7 +39,7 @@ const INTENT = 'touch'
 export type SharedLeg = 'downwind' | 'base'
 
 /** The laps of an aircraft that never stops flying the circuit. */
-interface Film {
+export interface Film {
   /** Once per second. */
   states: FlightState[]
   /** The orders it had then. */
@@ -153,12 +154,14 @@ function startOf(mine: Scenario, { plan }: Lapping): number {
  * there, and leaves the zone.
  * The visitor who comes from far away: `inbound`, on the line of the runway. `hold`: a 360 there, while somebody lands. `straightIn`, then
  * `final`: once it has called it, up to one touch, then out of the zone. See `visitor.ts`.
+ * `leave`: takes off from the runway, and goes out of the zone by its point. See `departing.ts`.
+ * `flown`: a whole exercise, as a pilot. See `flown.ts`.
  */
 export interface Detour {
   callsign: string
   /** Second of the exercise when it begins. */
   t: number
-  path: 'parked' | 'circuit' | 'straightIn' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart' | 'inbound' | 'hold' | 'final'
+  path: 'parked' | 'circuit' | 'straightIn' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart' | 'inbound' | 'hold' | 'final' | 'flown' | 'leave'
   /** For `inbound`: the second when it is where it looks at the final. */
   arrivesT?: number
   /** For a 360, and for the lap after it: the turn that the aircraft was about to make. */
@@ -181,7 +184,7 @@ const rightOf = (s: Scenario, does: (order: OrderData) => boolean) =>
 const AWAY: OrderData[] = [{ do: 'turn', towards: 'outside', byDeg: 90 }, { do: 'configure', phase: 'climb' }, { do: 'climb', abovePatternFt: 0 }]
 
 /** What the aircraft does there: each group of orders waits for its event, one after the other. */
-type Planned = Exclude<Detour['path'], 'lap' | 'delay' | 'inbound' | 'final'>
+type Planned = Exclude<Detour['path'], 'lap' | 'delay' | 'inbound' | 'final' | 'flown'>
 const stagesOf = (later?: Later): Later[] => (later ? [later, ...stagesOf(later.then)] : [])
 function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[] }[] {
   switch (path) {
@@ -218,17 +221,20 @@ function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[
         { at: 'airborne', orders: [{ do: 'configure', phase: 'climb' }] },
         { at: 'crosswindTurn', orders: AWAY },
       ]
+    case 'leave':
+      return [
+        { at: 'now', orders: [{ do: 'takeoff' }] },
+        { at: 'airborne', orders: [{ do: 'configure', phase: 'climb' }] },
+        { at: 'crosswindTurn', orders: rightOf(s, (x) => x.do === 'goTo' && x.place === 'exitPoint').orders },
+      ]
   }
 }
-
-/** Their place on the parking, further than the last wingman of the pilot. */
-const STAND = 6
 
 function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): FlightState {
   const parked = startState({ ...s, start: 'parking' })
   // From where the aircraft was. The way of the others changes nothing to it, and they may be of another type.
   const before = detours.filter((x) => x !== detour && x.callsign === detour.callsign && x.t <= detour.t)
-  if (detour.path === 'parked' || (detour.path === 'taxi' && !before.length)) return { ...parked, ...fromAxis({ ...parked, deg: s.world.runway.deg }, (STAND - 1) * STAND_M, 0) }
+  if (detour.path === 'parked' || (detour.path === 'taxi' && !before.length)) return { ...parked, ...fromAxis({ ...parked, deg: s.world.runway.deg }, (standOf(s) - 1) * STAND_M, 0) }
   if (detour.path === 'circuit' && !before.length) return { ...parked, x: s.world.runway.x, y: s.world.runway.y, headingDeg: s.world.runway.deg }
   if (detour.path === 'straightIn' && !before.length) {
     const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'final')
@@ -250,7 +256,7 @@ function detourFilm(mine: Scenario, detour: Detour, detours: readonly Detour[]):
   const known = ofScenario.get(detour)
   if (known) return known
   const { path } = detour
-  const film = path === 'lap' ? lapFilm(s, detour, detours) : path === 'delay' ? delayFilm(s, detour, detours) : path === 'inbound' ? inboundFilm(s, detour) : path === 'final' ? finalFilm(s, detour, detours) : planFilm(s, path, detourStart(s, detour, detours))
+  const film = path === 'flown' ? flownBy(mine, detour.callsign).film : path === 'lap' ? lapFilm(s, detour, detours) : path === 'delay' ? delayFilm(s, detour, detours) : path === 'inbound' ? inboundFilm(s, detour) : path === 'final' ? finalFilm(s, detour, detours) : planFilm(s, path, detourStart(s, detour, detours))
   ofScenario.set(detour, film)
   return film
 }
@@ -337,7 +343,7 @@ function planFilm(s: Scenario, path: Planned, flight: FlightState): Film {
           const { orders: now } = plan.shift()!
           orders = giveOrders(s, flight, orders, now)
           // Its own place there: the one of the pilot stays free.
-          if (now.some((x) => x.do === 'taxi' && x.to === 'parking')) orders = { ...orders, lateral: taxiPath(s, flight, 'parking', STAND) }
+          if (now.some((x) => x.do === 'taxi' && x.to === 'parking')) orders = { ...orders, lateral: taxiPath(s, flight, 'parking', standOf(s)) }
         }
         flight = fly(flight, orders, s.world)
       }
@@ -372,7 +378,8 @@ export function between(states: FlightState[], at: number): FlightState {
 const isFar = (s: Scenario, flight: FlightState) => fromField(s, flight).m > (s.exercise.arrival?.value.farNm ?? 13) * NM_TO_M
 
 /** Is this aircraft too far to matter any more? */
-const gone = (s: Scenario, { path }: Detour, flight: FlightState) => (path === 'lap' || path === 'depart' || path === 'final') && isFar(s, flight)
+const gone = (s: Scenario, { path, callsign }: Detour, flight: FlightState) =>
+  (path === 'lap' || path === 'depart' || path === 'leave' || path === 'final' || (path === 'flown' && whoIs(s, callsign)!.flies!.start === 'parking')) && isFar(s, flight)
 
 /** The present detour of this aircraft. */
 const detourAt = (callsign: string, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === callsign && x.t <= t)
@@ -425,18 +432,25 @@ export function landerAt(s: Scenario, t: number, detours: readonly Detour[]): Ot
   return lander === undefined ? undefined : othersAt(s, t, detours).find((x) => x.callsign === lander)
 }
 
+/** Does the aircraft that lands first come towards the pilot, from the other end of the runway? */
+export const isFacing = (s: Scenario, callsign: string): boolean => Math.abs(turnTo(s.world.runway.deg, theirsOf(s, callsign).world.runway.deg)) > 90
+
+/** On the ground, and past the holding points. */
+export const isOffRunway = (s: Scenario, flight: FlightState): boolean => flight.onGround && Math.abs(inCircuit(s, flight).out) >= HOLDING_POINT_M
+
 /** The aircraft that lands before the departure of the pilot: has it passed in front of the holding point, or left the runway? */
 export function firstHas(s: Scenario, event: 'firstPassed' | 'firstClear', t: number, detours: readonly Detour[] = []): boolean {
   const now = landerAt(s, t, detours)
   if (!now) return false
-  const isClear = now.flight.onGround && Math.abs(inCircuit(s, now.flight).out) >= HOLDING_POINT_M
-  return isClear || (event === 'firstPassed' && hasPassed(s, now.flight))
+  const isClear = isOffRunway(s, now.flight)
+  // Face to face, nobody lines up behind it.
+  return isClear || (event === 'firstPassed' && !isFacing(s, now.callsign) && hasPassed(s, now.flight))
 }
 
 /** Seconds before the aircraft that lands first is at the runway. */
 export function runwayAheadS(s: Scenario, t: number, detours: readonly Detour[]): number {
-  const { flight } = landerAt(s, t, detours)!
-  return -inCircuit(s, flight).along / (flight.speedKt * KT_TO_MS)
+  const { callsign, flight } = landerAt(s, t, detours)!
+  return -inCircuit(theirsOf(s, callsign), flight).along / (flight.speedKt * KT_TO_MS)
 }
 
 /** Only those who fly the circuit. */

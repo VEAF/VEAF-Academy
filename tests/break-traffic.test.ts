@@ -34,8 +34,8 @@ function flyLive(s: Scenario, visit?: (x: LiveSession) => void, until: (x: LiveS
   return x
 }
 /**
- * The others always give way in time, wherever they are: the flights below say so. So here one is put on the way just before
- * the threshold, too late for its 360.
+ * The others often give way in time once the leader is at the initial point. So here one is put on the way just before the threshold,
+ * too late for its 360.
  */
 function around(runway: '07' | '25' = '25', wingmen: 1 | 3 = 3): { s: Scenario; before: LiveSession; x: LiveSession } {
   const alone = flight([runway, 'south', 5, 0, 25], wingmen)
@@ -70,6 +70,8 @@ describe('a break with somebody in the circuit', () => {
   const TAKEN = [3, '07', 'south', 15, 2, 74] as const
   // It was on its downwind leg before the leader was at the initial point.
   const AHEAD = [3, '07', 'north', 10, 1, 64] as const
+  /** The place is taken at the break: the flight goes around, once. */
+  const goesAround = ['07 east 5 1 55', '25 west 5 1 55']
   it.each([...flights, TAKEN, AHEAD])('lets a flight pass: %i wingmen, runway %s, from %s, wind %i kt, call %i in %i s', (wingmen, ...of) => {
     const s = flight([...of], wingmen)
     let atInitial = 0
@@ -79,7 +81,8 @@ describe('a break with somebody in the circuit', () => {
       const { along } = inCircuit(s, x.flight)
       if (id === 'break' && x.ordered) broke ||= x.flight.t
       if (id === 'lead-initial') atInitial ||= x.flight.t
-      if (!atInitial) return
+      // Until then, nobody in the circuit waits for them.
+      if (!atInitial) return expect(x.detours).toEqual([])
       // Nobody goes on along the runway to wait.
       if (id === 'break' && !x.ordered) expect(along).toBeLessThan(700)
       const mine = [x.flight, ...x.wing.map((w) => w.flight)]
@@ -96,16 +99,16 @@ describe('a break with somebody in the circuit', () => {
     expect(x.phase).toBe('finished')
     expect(x.faults).toEqual([])
     const texts = x.log.map((l) => l.text)
-    // The others have given way, and said it, before the break: nobody goes around.
-    expect(texts.join(' ')).not.toContain('circuit blanc')
-    expect(texts.filter((t) => t.includes(`Archer, initial ${of[0]}, pour un break`))).toHaveLength(1)
+    const around = goesAround.includes(of.join(' ')) ? 1 : 0
+    expect(texts.filter((t) => t.includes('circuit blanc'))).toHaveLength(around)
+    expect(texts.filter((t) => t.includes(`Archer, initial ${of[0]}, pour un break`))).toHaveLength(1 + around)
     for (const i of Array.from({ length: wingmen }, (_, i) => i + 2)) expect(texts.filter((t) => t === `Archer ${i}, break.`), `Archer ${i}`).toHaveLength(1)
     const delay = x.log.find((l) => /360/.test(l.text))
     if (delay && [TAKEN, AHEAD].some((c) => c.slice(1).join() === of.join())) expect(delay.t).toBeLessThan(broke)
     // Whoever waits says it, and does not land before the runway is free.
     const clear = texts.indexOf('Kobuleti, Archer, piste dégagée.')
-    const first = texts.findIndex((t) => t.startsWith('Kobuleti, Archer, initial'))
-    expect(texts.slice(first, clear).filter((t) => /Ninja, base/.test(t)).length).toBeLessThan(2)
+    const last = texts.findLastIndex((t) => t.startsWith('Kobuleti, Archer, initial'))
+    expect(texts.slice(last, clear).filter((t) => /Ninja, base/.test(t)).length).toBeLessThan(2)
   })
   it('lets a flight pass step by step too', () => {
     const at = flySteps(flight(['07', 'south', 15, 2, 45], 3))

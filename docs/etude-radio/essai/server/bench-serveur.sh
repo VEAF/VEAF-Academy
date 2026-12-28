@@ -30,19 +30,23 @@ limite() {
 chrono_site() { curl -o /dev/null -s -m 10 -w '%{time_total}' "$SANTE_URL" || echo échec; }
 
 surveille_site() {
-  while sleep 2; do echo "$(chrono_site)"; done >> travail/site.log
+  while sleep 2; do echo "$(chrono_site)"; done >> "$JOURNAUX/site.log"
 }
 
 nettoie() {
   [ -z "${VEILLE:-}" ] || kill "$VEILLE" 2>/dev/null || true
   docker rm -f "$NOM" >/dev/null 2>&1 || true
-  # Les fichiers du conteneur appartiennent à root : on les efface depuis un conteneur
+  # Effacé depuis un conteneur, qui ne voit que ce dossier
   docker run --rm -u 0 --entrypoint sh -v "$PWD/travail:/t" "$IMAGE" -c 'rm -rf /t/* /t/.[!.]*' || true
   rmdir travail 2>/dev/null || true
+  rm -rf "$JOURNAUX"
 }
+# Les journaux de l'hôte restent hors du dossier monté : un lien symbolique posé par le conteneur
+# ne peut donc pas les détourner
+JOURNAUX=$(mktemp -d)
 trap nettoie EXIT
 
-mkdir -p travail
+mkdir -p travail/voix
 echo "== Machine =="
 grep -m1 'model name' /proc/cpuinfo; echo "processeurs : $(nproc)"
 grep -o -w -m1 -E 'avx2|avx512f|avx512_vnni|avx_vnni' /proc/cpuinfo | sort -u | xargs echo "instructions :"
@@ -51,9 +55,11 @@ free -m; uptime
 
 dans_conteneur() { # mémoire en Mo, commande
   local memoire=$1; shift
-  docker run --rm --name "$NOM" -u 0 --cpus 2 --cpu-shares 2 --blkio-weight 10 \
+  docker run --rm --name "$NOM" -u "$(id -u):$(id -g)" --cap-drop ALL \
+    --security-opt no-new-privileges --cpus 2 --cpu-shares 2 --blkio-weight 10 \
     --memory "${memoire}m" --memory-swap "${memoire}m" --oom-score-adj 1000 \
     -v "$PWD/essai:/essai:ro" -v "$PWD/travail:/travail" \
+    -v "$PWD/essai/voix:/travail/voix:ro" -e HOME=/travail \
     -e COMMS_ASR_DATA=/travail -e PYTHONPATH=/travail/lib -e HF_HUB_DISABLE_TELEMETRY=1 \
     -e PYTHONDONTWRITEBYTECODE=1 -w /essai --entrypoint nice "$IMAGE" -n 19 "$@"
 }
@@ -61,9 +67,8 @@ dans_conteneur() { # mémoire en Mo, commande
 echo "== Installation =="
 dans_conteneur 900 pip install -q --no-cache-dir --root-user-action ignore --target /travail/lib \
   @PAQUETS@
-cp -r essai/voix travail/
 
-touch travail/site.log
+touch "$JOURNAUX/site.log"
 if [ -n "${SANTE_URL:-}" ]; then surveille_site & VEILLE=$!; fi
 
 for modele in "${MODELES[@]}"; do
@@ -75,13 +80,13 @@ for modele in "${MODELES[@]}"; do
     echo "passé : $libre Mo de mémoire disponible, il en faut $((besoin + 500))"; continue
   fi
   if [ "$disque" -lt 6000 ]; then echo "passé : $disque Mo de disque libre, il en faut 6000"; continue; fi
-  dans_conteneur 900 python fetch.py "${modele%+hot}" >/dev/null 2>travail/fetch.log \
-    || { echo "téléchargement raté"; tail -3 travail/fetch.log; continue; }
+  dans_conteneur 900 python fetch.py "${modele%+hot}" >/dev/null 2>"$JOURNAUX/fetch.log" \
+    || { echo "téléchargement raté"; tail -3 "$JOURNAUX/fetch.log"; continue; }
   dans_conteneur "$besoin" python bench.py "$modele" || echo "mesure ratée (mémoire : $besoin Mo)"
   dans_conteneur 300 rm -rf "/travail/models/${modele%+hot}"
 done
 
 if [ -n "${SANTE_URL:-}" ]; then
-  echo "site, pendant les mesures : $(grep -c . travail/site.log) relevés," \
-    "$(grep -c échec travail/site.log || true) échecs, le plus lent $(sort -g travail/site.log | tail -1) s"
+  echo "site, pendant les mesures : $(grep -c . "$JOURNAUX/site.log") relevés," \
+    "$(grep -c échec "$JOURNAUX/site.log" || true) échecs, le plus lent $(sort -g "$JOURNAUX/site.log" | tail -1) s"
 fi

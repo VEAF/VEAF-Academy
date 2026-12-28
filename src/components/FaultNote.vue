@@ -51,7 +51,8 @@ const expectedAs = computed(() => {
   return waits ? ui.faults.expectedLater : ui.faults.expected
 })
 const title = computed(() => {
-  const { kind, saidLate } = props.fault
+  const { kind, saidLate, question } = props.fault
+  if (question) return ui.faults.incomplete
   return kind === 'late' && props.answer && !saidLate ? ui.faults.forgotten : ui.faults[kind]
 })
 const reasons = computed(() => [...mistakes.value.map((x) => withClue(props.scenario, x, props.log?.filter(({ t }) => t <= props.fault.flight.t))), ...(advice.value ? [advice.value] : [])])
@@ -76,6 +77,8 @@ const mistakes = computed(() => {
     ...whys,
     ...(missing.length ? [format(ui.faults.missing, { roles: missing.join(', ').toLowerCase() })] : []),
     ...(order ? [inBlocks ?? ui.faults.order] : []),
+    ...(props.fault.question ? [format(ui.faults.asked, { text: props.fault.question.text })] : []),
+    ...(props.fault.unanswered ? [ui.faults.unanswered] : []),
   ]
 })
 </script>

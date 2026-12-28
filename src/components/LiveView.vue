@@ -11,6 +11,7 @@ import { liveOutcome, type Outcome } from '../progress/results'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direction'
 import { judgeWait, waitOffer, waitsForNobody } from '../exercise/waiting'
+import { answersToChoose } from '../exercise/questions'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { seenInFlight, skipTo, type Seen } from '../exercise/tutorial'
 import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAfter, stepBack } from '../exercise/route'
@@ -276,8 +277,10 @@ const offer = computed((): Offer | undefined => {
   if (draft.value!.toOther) return answers.value
   const line = composedLine.value
   if (!line) return undefined
+  const { question } = session.value
+  const asked = question && question.line === draft.value!.index && !draft.value!.toFlight ? answersToChoose(flown.value, line, question, engine.rightMessages(flown.value, line)) : undefined
   return {
-    sentences: [...engine.shownSentences(flown.value, line), ...(waits.value?.sentences ?? [])],
+    sentences: asked ?? [...engine.shownSentences(flown.value, line), ...(waits.value?.sentences ?? [])],
     labels: [...engine.labels(flown.value, line), ...(waits.value?.labels ?? [])],
     last: politeExtras(line).map(flown.value.interpolate),
     compose: (parts) => engine.compose(flown.value, line, parts),
@@ -571,7 +574,7 @@ const weather = computed(() => hasWeather(here.value, said.value.filter((x) => x
 const log = computed(() => {
   const hidden = props.exam && !over.value
   if (hidden && player.voices.value && !player.failed.value) return undefined
-  return (hidden ? said.value.slice(-1) : said.value).map((x) => ({ ...x, refused: !hidden && engine.isRefused({ faults: faults.value }, x) ? (true as const) : undefined }))
+  return (hidden ? said.value.slice(-1) : said.value).map((x) => ({ ...x, refused: !hidden && !x.lacking && engine.isRefused({ faults: faults.value }, x) ? (true as const) : undefined, ...(hidden && { lacking: undefined }) }))
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : props.exam ? ui.examFinished : ui.finishedTitle

@@ -18,6 +18,8 @@ export function chooseAction(...[s, session, option]: Parameters<typeof engine.c
 export const backToDecision: typeof engine.backToDecision = (session) => act(session, { do: 'retry' }, () => engine.backToDecision(session))
 export const messageMissed: typeof engine.messageMissed = (session, text, flight, nth) =>
   act(session, { do: 'missed', text, flight, nth }, () => engine.messageMissed(session, text, flight, nth))
+export const messageAsked: typeof engine.messageAsked = (s, session, message, nth) =>
+  act(session, { do: 'missed', text: message.text, nth, asked: true }, () => engine.messageAsked(s, session, message, nth))
 export const messagePassed: typeof engine.messagePassed = (s, session, intent, text) =>
   act(session, { do: 'passed', intent, text }, () => engine.messagePassed(s, session, intent, text))
 export const answerOther: typeof engine.answerOther = (s, session, message) =>

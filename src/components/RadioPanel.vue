@@ -6,6 +6,7 @@ import type { PilotLine } from '../data/schema'
 import { asSeen, closerEntry, lineAt, offeredAt } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { usualIntent } from '../exercise/route'
+import { answersToChoose, answerTo, type Question } from '../exercise/questions'
 import { othersOf, type Scenario } from '../exercise/scenario'
 import { waitsForNobody } from '../exercise/waiting'
 import { withClue } from '../exercise/clue'
@@ -27,12 +28,17 @@ const props = defineProps<{
   intent?: string
   seed: number
   mode: 'say' | 'choose'
+  /** What somebody has asked, after a message that lacked something. */
+  question?: Question
+  /** Does somebody ask for what this message lacks? Then the flight has already gone there. */
+  ask: (message: Message) => boolean
   player: ReturnType<typeof usePlayer>
 }>()
 const emit = defineEmits<{ missed: [text?: string]; passed: [heard: boolean, intent?: string | null, text?: string, remark?: string]; 'update:mode': [mode: 'say' | 'choose'] }>()
 
 const revealed = ref(false)
-const tried = ref<{ text: string; why: string; expected: string }[]>([])
+/** `why`: absent when somebody asked for what was missing. */
+const tried = ref<{ text: string; why?: string; expected: string }[]>([])
 /** A sentence that is not wrong, but useless: why. */
 const advice = ref<{ text: string; why: string }>()
 watch(
@@ -52,7 +58,7 @@ const here = computed(() => lineAt(props.scenario, seen.value, asked.value.fligh
 const turn = computed(() => turnNow(props.scenario, props.line, props.flight, props.detours))
 /** Several, when the pilot decides here what comes next. */
 const rights = computed(() => rightMessages(props.scenario, here.value, turn.value))
-const phrases = computed(() => shuffled(shownSentences(props.scenario, offeredAt(props.scenario, seen.value, asked.value.flight)), props.seed))
+const phrases = computed(() => shuffled((props.question && answersToChoose(props.scenario, here.value, props.question, rights.value)) ?? shownSentences(props.scenario, offeredAt(props.scenario, seen.value, asked.value.flight)), props.seed))
 const lastWrong = computed(() => tried.value.at(-1))
 const wasTried = ({ text }: Message) => tried.value.some((x) => x.text === text)
 
@@ -83,13 +89,20 @@ function sayAgain() {
 /** `remark`: a better choice, after one that is right. */
 const pass = (heard: boolean, intent?: string | null, text?: string) => emit('passed', heard, intent, text, closerEntry(props.scenario, props.line, asked.value.flight, intent) ?? waitsForNobody(props.scenario, props.line, text, props.detours, props.flight))
 function choose(message: Message) {
+  const answer = props.question && answerTo(props.scenario, props.line, props.question, props, { ...message, begun: asked.value.flight })
+  if (answer) return pass(false, answer.intent, answer.text)
   const { text, intent, turn, problems, aside, advice: useless = '' } = judged(props.scenario, props.line, props.flight, message)
   if (aside) return void (advice.value = { text, why: useless })
   advice.value = undefined
   // Its own mistake first, then the place: the others have moved since the list appeared.
-  const why = withClue(props.scenario, problems?.whys[0], props.log) ?? turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
+  const misplaced = turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
+  const expected = rightWords(props.scenario, here.value, rights.value, { text, intent })
+  if (problems && !misplaced && props.ask(message)) return void (tried.value = [...tried.value, { text, expected }])
+  // A short answer is made of labels: it says itself what it lacks.
+  const lacks = problems?.missing.length ? format(ui.faults.missing, { roles: problems.missing.join(', ').toLowerCase() }) : undefined
+  const why = withClue(props.scenario, problems?.whys[0], props.log) ?? lacks ?? misplaced
   if (!why) return pass(false, intent, text)
-  tried.value = [...tried.value, { text, why, expected: rightWords(props.scenario, here.value, rights.value, { text, intent }) }]
+  tried.value = [...tried.value, { text, why, expected }]
   emit('missed', text)
 }
 </script>
@@ -149,7 +162,7 @@ function choose(message: Message) {
         </button>
       </div>
       <p v-if="advice" role="status" class="mt-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice.why }}</p>
-      <p v-else-if="lastWrong" role="status" class="mt-3 border-l-4 border-bad bg-bad-pale px-3 py-2">
+      <p v-else-if="lastWrong?.why" role="status" class="mt-3 border-l-4 border-bad bg-bad-pale px-3 py-2">
         <strong>{{ ui.notThatOne }}</strong> {{ lastWrong.why }}
         <span class="mt-1 block font-bold">{{ format(ui.faults.expected, { text: lastWrong.expected }) }}</span>
         <slot></slot>

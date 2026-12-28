@@ -113,7 +113,7 @@ export function replay(journal: Journal): Replay {
       case 'skip': return see(steps.skipAhead(s, session, see))
       case 'choose': return see(steps.chooseAction(s, session, entry.option))
       case 'retry': return see(steps.backToDecision(session))
-      case 'missed': return see(steps.messageMissed(session, entry.text, entry.flight, entry.nth))
+      case 'missed': return see(entry.asked ? steps.messageAsked(s, session, { text: entry.text!, problems: { whys: [], missing: [], order: false } }, entry.nth) : steps.messageMissed(session, entry.text, entry.flight, entry.nth))
       case 'passed': return see(steps.messagePassed(s, session, entry.intent, entry.text))
       case 'answer': return see(steps.answerOther(s, session, entry.message))
       case 'quiet': return see(steps.keepQuiet(s, session))

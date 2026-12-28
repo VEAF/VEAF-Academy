@@ -13,8 +13,9 @@ import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace } from './spacing'
 import { talksToTower } from './lander'
+import { questionAbout, type Question } from './questions'
 import { landerOnFinal, runwayBusy, stillLanding, towerWaits, wrongTurn } from './tower'
-import { heedReply, talksAlone } from './live'
+import { heedReply, talksAlone, type Message } from './live'
 import { makeWay, moveOthers, othersStart, replyName, replyProblems, replySentences, rightReply, slipOf, visitorSlip, type PilotNow, type Reply, type Slip } from './slips'
 import { answered, freshSaid, listens, nextLed, placed, startLed, untilRead, type Led } from './follow'
 import { nextCall, sightOf, turnNow, type Detour, type OtherCall } from './traffic'
@@ -43,6 +44,8 @@ export interface Said {
   t: number
   /** A message of the pilot that was wrong, or not at the right time. */
   refused?: true
+  /** A message of the pilot with nothing wrong in it, but something missing: somebody has asked for it. */
+  lacking?: true
   /** On the frequency of the pilot's flight, which the others do not hear. */
   flight?: true
 }
@@ -124,6 +127,8 @@ export interface Session extends Announced {
   pending?: Later
   /** Index in the radio lines of the step: the line being worked on. */
   lineIndex: number
+  /** What somebody has asked about the message being worked on, which lacked something. */
+  question?: Question
   /** While a mistake is shown or explained. */
   mistake?: { optionId: string; untilT: number; resume: Checkpoint }
   scores: Score[]
@@ -509,6 +514,23 @@ export function messageMissed(session: Session, words?: string, flight?: true, n
   return { ...session, log, scores: countError(session, 'radioErrors', nth) }
 }
 
+/** What somebody asks after this message. Nothing: it is only wrong, or they have already asked. */
+export function questionFor(whole: Scenario, session: Session, message: Message): Question | undefined {
+  const s = scenarioAt(whole, session.route)
+  const line = currentLine(s, session)
+  if (!line || session.question) return undefined
+  return questionAbout(s, line, { ...session, answered: radioLines(s, session)[session.lineIndex + 1]?.who === 'tower' }, message)
+}
+
+/** The message lacked something: it counts, and somebody asks for it. The pilot answers. */
+export function messageAsked(s: Scenario, session: Session, message: Message, nth?: number): Session {
+  const question = session.phase === 'radio' ? questionFor(s, session, message) : undefined
+  if (!question) return messageMissed(session, message.text, undefined, nth)
+  const { t } = session.flight
+  const { who, callsign, text } = question
+  return { ...session, question, log: [...session.log, { who: 'pilot', text: message.text, t, lacking: true }, { who, text, t, ...(callsign && { callsign }) }], scores: countError(session, 'radioErrors', nth) }
+}
+
 /** `intent`: what the pilot announced, for a message that decides what the aircraft does. `words`: what they said. */
 export function messagePassed(s: Scenario, session: Session, intent?: string | null, words?: string): Session {
   s = scenarioAt(s, session.route)
@@ -519,6 +541,7 @@ export function messagePassed(s: Scenario, session: Session, intent?: string | n
   const text = words ?? withTurn(s.interpolate(sentence(here, said)), turnNow(s, line, session.flight, session.detours))
   return waitForPilot(s, {
     ...session,
+    question: undefined,
     lineIndex: session.lineIndex + 1,
     ...(session.led && { led: listens(answered(session.led), text) }),
     ...(said && announce(session, said, waitingIntent(s, session.route[session.stepIndex]!), isEarly(line))),

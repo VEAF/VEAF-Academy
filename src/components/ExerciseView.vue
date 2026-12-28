@@ -8,6 +8,7 @@ import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAt, stepBa
 import { isAnswer, talksToFlight } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../journal/session'
+import type { Message } from '../exercise/live'
 import { useJournal } from '../journal/useJournal'
 import { busy } from '../exercise/spacing'
 import { momentOf } from '../feedback'
@@ -164,7 +165,9 @@ const weather = computed(() => hasWeather(here.value, log.value))
 /** Who is heard now, for who does not hear them well. */
 const talking = computed(() => (onAir.value && onAir.value.who !== 'pilot' ? format(ui.talk.talks, { who: onAir.value.callsign ?? s.interpolate('{station}') }) : undefined))
 /** What the tower said, when the message is an answer to it. */
-const toAnswer = computed(() => (line.value && isAnswer(s, line.value) ? session.value.log.findLast((x) => x.who === 'tower' && !x.to) : undefined))
+const toAnswer = computed(() => (line.value && isAnswer(s, line.value) ? session.value.log.findLast((x) => x.who === 'tower' && !x.to && x !== question.value) : undefined))
+/** What somebody asks about the message of the pilot, which lacked something. */
+const question = computed(() => (session.value.question ? session.value.log.findLast(({ text }) => text === session.value.question!.text) : undefined))
 /** The place is taken: the aircraft waits for the next decision. */
 const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight, orders, detours } = session.value
@@ -246,6 +249,12 @@ const skip = guard(() => {
   session.value = engine.skipAhead(s, session.value, (now) => (film.value = history.record(film.value, now)))
 })
 const retry = () => (session.value = engine.backToDecision(session.value))
+/** Somebody asks for what this message lacks. Otherwise, it is only wrong. */
+function ask(message: Message): boolean {
+  if (!engine.questionFor(s, session.value, message)) return false
+  session.value = engine.messageAsked(s, session.value, message, nth.value)
+  return true
+}
 const missed = (text?: string) => (session.value = engine.messageMissed(session.value, text, line.value?.flight, nth.value))
 /** After a message that is right: another choice was better. It stays until the pilot decides again. */
 const remark = ref<{ text: string; stepIndex: number }>()
@@ -365,10 +374,11 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">
           <LastHeard v-if="toAnswer" :said="toAnswer" @listen="exchange.listen(toAnswer)" />
+          <LastHeard v-if="question" :said="question" role="status" @listen="exchange.listen(question)" />
           <RadioPanel
             v-if="line"
             v-model:mode="mode" :detours="session.detours" :log="session.log" :scenario="here" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
-            :player="exchange.player" @missed="missed" @passed="passed"
+            :question="session.question" :ask="ask" :player="exchange.player" @missed="missed" @passed="passed"
           >
             <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" :nth="nth" class="block" @open="readCard" />
           </RadioPanel>

@@ -169,6 +169,12 @@
       }
     }
   },
+  "questions": {
+    "empty": ["Reçu", "Je suis", "Je roule", "Je continue"],
+    "callsign": { "value": "{other}, qui vient de parler ?", "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié." } },
+    "position": { "value": "{callsign}, {other}, quelle est votre position ?", "ref": { "toValidate": "Phrase validée par la VEAF. Le modèle est « Quelle est votre distance DME de AJO ? », manuel de phraséologie de la DGAC, p. 87. Le manuel n'a pas de question entre deux avions." } },
+    "intentions": { "value": "{callsign}, {other}, quelles sont vos intentions ?", "ref": { "toValidate": "Phrase validée par la VEAF. « Quelles sont vos intentions ? » est dans le manuel de phraséologie de la DGAC, p. 105, dite par un contrôleur. Le manuel n'a pas de question entre deux avions." } }
+  },
   "steps": {
     "contact": {
       "title": "Prise de contact",
@@ -1407,8 +1413,8 @@
           "elements": [
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
-            { "role": "Manœuvre", "block": "situation", "text": "circuit blanc" },
-            { "role": "Piste", "block": "situation", "text": "piste {runway}" },
+            { "role": "Manœuvre", "block": "situation", "text": "circuit blanc", "asks": "nothing" },
+            { "role": "Piste", "block": "situation", "text": "piste {runway}", "asks": "nothing" },
             { "role": "Altitude", "block": "situation", "text": "{initial} ft", "spare": true }
           ],
           "wrong": [
@@ -1816,7 +1822,7 @@
             { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
             { "role": "Indicatif", "block": "self", "text": "{self}" },
             { "role": "Position", "block": "situation", "text": "dernier virage et finale" },
-            { "role": "Piste", "block": "situation", "text": "piste {runway}" },
+            { "role": "Piste", "block": "situation", "text": "piste {runway}", "asks": "nothing" },
             { "role": "Intention", "block": "intentions", "text": "complet" }
           ],
           "wrong": [

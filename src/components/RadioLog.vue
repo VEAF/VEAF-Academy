@@ -39,12 +39,12 @@ onBeforeUnmount(() => sizes?.disconnect())
     <div ref="box" role="log" tabindex="0" :aria-label="ui.log.title" class="min-h-0 flex-1 overflow-y-auto px-4 pb-2 -outline-offset-2 sm:px-5" @scroll="end.scrolled($event.currentTarget as HTMLElement)">
       <p v-if="!lines.length" class="text-sm text-ink-soft">{{ ui.log.empty }}</p>
       <ol>
-        <li v-for="(l, i) in lines" :key="i" class="border-l-4 py-1 pl-2 text-sm" :class="l.refused ? 'border-bad bg-bad-pale' : l.flight ? 'border-dashed border-zone bg-desk' : l.who === 'pilot' ? 'border-magenta' : 'border-line'">
+        <li v-for="(l, i) in lines" :key="i" class="border-l-4 py-1 pl-2 text-sm" :class="l.refused || l.lacking ? 'border-bad bg-bad-pale' : l.flight ? 'border-dashed border-zone bg-desk' : l.who === 'pilot' ? 'border-magenta' : 'border-line'">
           <span class="flex items-center gap-2">
             <span class="font-mono text-ink-soft">{{ clock(l.t) }}</span>
             <strong>{{ l.callsign ?? (l.who === 'tower' ? ui.tower : ui.you) }}</strong>
             <span v-if="l.flight" class="rounded-sm border border-zone px-1 text-xs text-zone">{{ ui.log.flight }}</span>
-            <strong v-if="l.refused" class="text-bad">{{ ui.log.refused }}</strong>
+            <strong v-if="l.refused || l.lacking" class="text-bad">{{ l.lacking ? ui.faults.incomplete : ui.log.refused }}</strong>
             <span v-if="silent?.(l)" class="ml-auto text-ink-soft">{{ ui.review.noVoice }}</span>
             <button v-else type="button" class="ml-auto min-h-6 underline decoration-line underline-offset-4 hover:decoration-ink" :aria-label="`${ui.listen} : ${l.text}`" @click="emit('listen', l)">{{ ui.listen }}</button>
           </span>

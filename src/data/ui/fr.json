@@ -438,6 +438,9 @@
   "seeReport": "Voir le bilan",
   "faults": {
     "wrong": "Message faux",
+    "incomplete": "Incomplet",
+    "asked": "On vous a demandé : « {text} »",
+    "unanswered": "Vous n'avez pas répondu à temps.",
     "early": "Trop tôt",
     "late": "Trop tard",
     "forgotten": "Oublié",
@@ -708,6 +711,7 @@
     "present": "Revient au présent",
     "fault": "Erreur signalée : {kind}. {why}",
     "oversight": "Message oublié : seul le bilan le dit",
+    "incomplete": "Message incomplet : on demande au pilote ce qui manque",
     "noSound": "Son non joué : {files} ({error})",
     "error": "Erreur de l'app : {error}",
     "over": "Fin du vol",

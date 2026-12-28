@@ -2345,12 +2345,12 @@ Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit sa
 
 ## Ce qui est déjà préparé pour la partie vocale
 
-Dans [boarding-pass](https://github.com/davidp57/boarding-pass) :
+Le dossier [`etude-radio/`](etude-radio/README.md) garde l'étude faite avant l'app :
 
-- [`.backlog/COMMS/PRD.md`](https://github.com/davidp57/boarding-pass/blob/develop/.backlog/COMMS/PRD.md) : le prototype, la correction par éléments, les seuils de réussite, l'intégration à la VEAF, le contrôleur simulé sur SRS et les licences ;
-- [`.backlog/COMMS/MODES.md`](https://github.com/davidp57/boarding-pass/blob/develop/.backlog/COMMS/MODES.md) : les modes, et l'ordre de priorité des sources ;
-- cinq tickets, de la reconnaissance vocale à l'exercice de collationnement ;
-- [boarding-pass, PR 33](https://github.com/davidp57/boarding-pass/pull/33) : l'essai de reconnaissance vocale en français, étape 1, avec le script d'enregistrement.
+- les mesures de reconnaissance vocale en français, les seuils de réussite et la marche à suivre pour reprendre ;
+- les scripts de l'essai, avec l'enregistreur ;
+- les modes radio, dont l'AWACS et le JTAC, et l'ordre de priorité des sources ;
+- la piste d'un contrôleur simulé sur SRS.
 
 Les documents de travail de la VEAF ne se publient pas.
 

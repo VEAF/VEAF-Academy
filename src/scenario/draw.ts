@@ -32,8 +32,8 @@ export interface Kind extends Pick<Values, 'aircraft' | 'flight' | 'airfield' | 
   exercise: string
   /** Somebody else may be there. */
   others: boolean
-  /** They may make mistakes that the pilot answers. */
-  mistakes: boolean
+  /** They may make mistakes: who puts them right. */
+  mistakes?: 'pilot' | 'tower'
   /** The pilot may ask for the reporting points. With a controller, there is no choice. */
   points: boolean
 }
@@ -48,7 +48,7 @@ function kindsOf(id: string): Kind[] {
   const tower = arrival?.value.points?.tower
   const shared = {
     exercise: id, airfield, controlled: exercise.controlled || station !== undefined, role: follows ? 'wingman' as const : 'leader' as const,
-    others: Boolean(traffic ?? landsFirst ?? tower?.wait), mistakes: Boolean(traffic), points: Boolean(arrival?.value.points && !tower),
+    others: Boolean(traffic ?? landsFirst ?? tower?.wait), mistakes: traffic ? 'pilot' as const : landsFirst ? 'tower' as const : undefined, points: Boolean(arrival?.value.points && !tower),
   }
   return exercise.aircraft.flatMap((plane) => {
     const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen })
@@ -219,13 +219,13 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
     aircraft: kind.aircraft,
   }
   const drawn = newFlight(id, numbersOf(`${number} flight`), wishes)
-  const changes = { ...weatherFor(file, drawn, id, pick), ...(steps && follows && mistakes && { slips: undefined }) }
+  const changes = { ...weatherFor(file, drawn, id, pick), ...(steps && follows && mistakes && { slips: undefined, firstSlips: undefined }) }
   const scenario = Object.keys(changes).length ? changed(drawn, changes) : drawn
   made.set(scenario, { file, number })
   return { scenario, kind, file, number }
 }
 
-type Changes = Partial<Record<WeatherName, number>> & { slips?: undefined }
+type Changes = Partial<Record<WeatherName, number>> & { slips?: undefined; firstSlips?: undefined }
 /** Only what the scenario asks for. The rest stays as the exercise drew it. */
 function weatherFor(file: ScenarioFile, { wind }: Scenario, id: string, pick: <T>(name: string, items: readonly T[]) => T): Changes {
   const weather = weathers[id]!

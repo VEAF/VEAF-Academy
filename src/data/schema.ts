@@ -623,7 +623,7 @@ export const exerciseSchema = z.strictObject({
    * sentences that the other one says in the circuit.
    */
   /** `seenNm`: a pilot at the holding point sees it from there. */
-  landsFirst: sourced(z.strictObject({ share, seenNm: positive, aircraft: z.array(text).min(1), instead: z.record(text, text), calls: z.strictObject({ ready: calls, airborne: calls, downwind: calls, base: calls, final: calls }) })).optional(),
+  landsFirst: sourced(z.strictObject({ share, seenNm: positive, aircraft: z.array(text).min(1), instead: z.record(text, text), calls: z.strictObject({ ready: calls, airborne: calls, downwind: calls, base: calls, final: calls }), /** How often it makes each mistake, for each exchange with the tower, from 0 to 1: see `corrections.ts`. */ slips: z.strictObject({ readBack: share, silent: share, wrongRunway: share }) })).optional(),
   /** Two aircraft land side by side. With more crosswind than `windSideKt`, the wingman is where the wind comes from. */
   pairLanding: sourced(z.strictObject({ windSideKt: positive, wingtipFt: positive })).optional(),
   /**
@@ -726,6 +726,13 @@ export const exerciseSchema = z.strictObject({
     )
     .min(1),
 }).refine((x) => (x.weather || (x.wind && 'stepDeg' in x.wind.value) ? !x.runway && !(x.weather && x.wind) : x.runway && x.wind), 'Needs a runway and a wind, or a wind or a weather to draw')
+
+/**
+ * The mistakes of another aircraft with a tower, which puts them right: it repeats the wrong runway, it does not answer, or it
+ * calls with the wrong runway. See `corrections.ts`.
+ */
+export const towerSlipKinds = ['readBack', 'silent', 'wrongRunway'] as const
+export type TowerSlipKind = (typeof towerSlipKinds)[number]
 
 /** The mistakes of the others: see `slips.ts`. */
 export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
@@ -905,6 +912,8 @@ export const exerciseTextsSchema = z.strictObject({
   where: z.strictObject({ upwind: text, crosswind: text, downwind: text, base: text, final: text, runway: text }).optional(),
   /** What another aircraft says to a flight that has to go around because of it. {other}: that aircraft. {where}: its place, from `where`. */
   keepsPlace: sourced(text).optional(),
+  /** With a tower: what it says after the mistake of another aircraft, wrong or silent, and what this one says then. {said}: its call, without the mistake. */
+  corrections: z.strictObject({ wrong: sourced(text), silent: sourced(text), again: sourced(text) }).optional(),
   /** What a helicopter says. {from}: where it comes from. */
   helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /**
@@ -941,6 +950,8 @@ export const exerciseTextsSchema = z.strictObject({
     /** {leg}: where the pilot is not. */
     wrongLeg: text,
     wrongName: text,
+    /** The first message of somebody who comes from far away, straight to the runway. {type}: what it flies. {from}: where it is, seen from the airfield. */
+    fromFar: sourced(text),
     /** What the other one says afterwards. {said}: their call, right this time. */
     goAround: sourced(text),
     hold: sourced(text),

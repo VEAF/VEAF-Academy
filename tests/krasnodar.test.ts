@@ -4,10 +4,12 @@ import { allSpokenLines } from '../src/audio/lines'
 import { directions } from '../src/exercise/arrival'
 import * as live from '../src/exercise/live'
 import { circuitCorners, flyOn } from '../src/exercise/reference'
-import { everyFlight, exerciseFor, loadScenario, newFlight, places, type Flight, type Scenario } from '../src/exercise/scenario'
+import { everyFlight, exerciseFor, landerCalls, loadScenario, newFlight, places, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
 import { stripsOf, taxiwaysOf } from '../src/components/shapes'
 import { inside, onAxis, type Point } from '../src/sim/geo'
+import { towerSlipKinds } from '../src/data/schema'
+import { legs } from '../src/exercise/lander'
 import { warnings, type FlightState } from '../src/sim/flight'
 import { flyCase } from './fly'
 
@@ -43,6 +45,14 @@ describe('Krasnodar, with two runways side by side', () => {
     expect([west.runwayLengthM, east.runwayLengthM].map((x) => Math.round(x / 100))).toEqual([22, 30])
     expect([west.circuitSign, east.circuitSign]).toEqual([-1, 1])
     for (const s of [west, east]) for (const p of circuitCorners(s)) expect(onAxis(s.world.runway, p).right * s.circuitSign).toBeGreaterThan(-1)
+  })
+
+  it('hears another aircraft take one for the other, never the end that nobody uses, and the tower puts it right', () => {
+    const [west, east] = (['west', 'south'] as const).map((from) => legs(krasnodar({ from, first: 'Ninja', waits: true, firstSlips: { downwind: 'readBack', base: 'wrongRunway' } })))
+    expect(west!.base.map((x) => x.text).slice(0, 3)).toEqual(['Pashkovsky, Ninja, base main droite piste 05 droite.', 'Négatif, Ninja, piste 05 gauche.', 'Correction, Ninja, base main gauche piste 05 gauche.'])
+    expect(east!.base.map((x) => x.text).slice(0, 3)).toEqual(['Pashkovsky, Ninja, base main gauche piste 05 gauche.', 'Négatif, Ninja, piste 05 droite.', 'Correction, Ninja, base main droite piste 05 droite.'])
+    expect(east!.downwind.map((x) => x.text)).toContain('Négatif, Ninja, piste 05 droite.')
+    for (const s of [west, east]) expect(Object.values(s!).flat().map((x) => x.text).join()).not.toContain('23')
   })
 
   it('has one parking, between them, whichever is in use', () => {
@@ -109,6 +119,11 @@ const cases = [
   ...sizes.flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
   ...sizes.flatMap((wingmen) => (['west', 'south'] as const).map((from) => ({ start: 'arrival' as const, from, wingmen, first: 'Ninja', waits: true }))),
   ...([1, 3] as const).flatMap((wingmen) => (['west', 'south'] as const).map((from) => ({ start: 'arrival' as const, from, wingmen, first: 'Ninja', taken: true }))),
+  // The other one makes this mistake each time that it can.
+  ...towerSlipKinds.flatMap((kind) => {
+    const first = { first: 'Ninja', firstSlips: Object.fromEntries(landerCalls.map((x) => [x, kind])) }
+    return [{ start: 'parking' as const, gate: 'East', ...first }, ...(['west', 'south'] as const).map((from) => ({ start: 'arrival' as const, from, waits: true, ...first }))]
+  }),
 ]
 describe('a flight at Krasnodar', () => {
   it.each(cases)('goes to its end, on its own runway: %o', (flight) => {

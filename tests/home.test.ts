@@ -49,7 +49,7 @@ describe('the choices of the flight', () => {
     for (const [wanted, expected] of [
       [{ aid: 'training' }, words.slipsHint],
       [{ aid: 'training', traffic: 'none' }, words.why.slipsNobody],
-      [{ aid: 'training', airfield: 'kutaisi' }, words.why.slipsTower],
+      [{ aid: 'training', airfield: 'kutaisi' }, words.slipsByTower],
       [{ aid: 'discover' }, words.stopsHint],
       [{ aid: 'discover', airfield: 'kutaisi' }, words.stopsTower],
       [{ aid: 'discover', flight: 'arrival', airfield: 'batumi' }, words.why.traffic],

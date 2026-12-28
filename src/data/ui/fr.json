@@ -490,7 +490,7 @@
     "edit": "Corriger ou commenter : {about}",
     "editAgain": "Revoir votre changement : {about}",
     "noVoice": "Voix à enregistrer",
-    "spokenHint": "Le message est en plusieurs morceaux. Un message changé n'a plus de voix, jusqu'à ce que la VEAF l'enregistre.",
+    "spokenHint": "Vous changez les mots de chaque morceau du message. Un message changé n'a plus de voix, jusqu'à ce que la VEAF l'enregistre.",
     "valuesHint": "L'app écrit elle-même ce qui est entre { } : une vitesse, une piste, un nom. Gardez ces mots tels quels, avec leurs accolades. Ce qui est entre [ ] ne s'affiche que dans certains cas.",
     "weHint": "Pour une patrouille, l'app dit « on » à la place de « je ». Gardez « je » ici.",
     "empty": "Le texte est vide. Pour l'enlever, écrivez-le dans le commentaire.",

@@ -6,7 +6,7 @@ Aucun compte n'est demandé, et les pilotes ne voient pas vos changements.
 
 ## Commencer
 
-1. Ouvrez l'app, puis cliquez sur « Aide », en haut de la page.
+1. Ouvrez l'app, puis cliquez sur « Aide », en haut de l'accueil.
 2. En bas de l'aide, sous « Vous êtes instructeur ? », cliquez sur « Ouvrir la relecture ».
 3. Cliquez sur « Commencer la relecture », puis fermez la fenêtre.
 

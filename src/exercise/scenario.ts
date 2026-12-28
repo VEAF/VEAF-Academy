@@ -755,7 +755,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   const mine = aircraftFor(exercise, flight?.aircraft)
   if (exercise.follows) {
     const own = flownIn(mine)
-    const leads: Scenario = { ...loadScenario(exercise.follows, conditions, { ...(flight ?? QUIET), wingmen: own.wingmen }), seat: own.wingmen + 1 }
+    const leads: Scenario = { ...loadScenario(exercise.follows, conditions, { ...(flight ?? QUIET), stops: undefined, wingmen: own.wingmen }), seat: own.wingmen + 1 }
     // The other aircraft are in the flight of the leader, who answers them.
     return { ...own, theirs: leads.theirs ?? leads, others: [], slips: undefined, stops: undefined, leads }
   }

@@ -18,7 +18,7 @@ Une page d'**aide** répond aux questions courantes.
 Il y a trois façons de s'entraîner :
 
 - **Leçon** : l'app vole et parle à la place du pilote. Elle s'arrête aux moments importants pour expliquer.
-- **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis son message radio.
+- **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis son message radio. Le vol s'arrête aussi quand un autre avion a parlé : le pilote lui répond, ou continue.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio. En exercice, chaque erreur est expliquée tout de suite. En examen blanc, il n'y a aucune aide, et le bilan arrive à la fin.
 
 Le pilote vole en A-10C, F-16C, F/A-18C, F-14, F-15E ou M-2000C.

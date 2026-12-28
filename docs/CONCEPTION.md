@@ -137,7 +137,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - Un message d'un autre avion ne l'arrête pas (demande de la VEAF). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Bip » le coupe. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
   - **Sans les voix** (demande de la VEAF du 2026-12-24), aucun message n'arrête l'accélération, et aucun n'est coupé. Il va dans le journal radio. Il garde sa durée en temps de vol, donc la fréquence reste occupée aussi longtemps dans la simulation. L'ouverture du choix de la phrase, une erreur du pilote et l'erreur d'un autre avion qui attend une réponse arrêtent toujours l'accélération.
   - **En pas à pas, le vol attend le pilote** (demande de la VEAF) : tant qu'il cherche sa phrase, rien ne bouge, ni son avion, ni les ailiers, ni les autres. Le vol avance à ×1 pendant qu'on entend sa phrase et la réponse, puis il attend de nouveau s'il faut répondre.
-  - **En pas à pas, on entend tout le monde** (demande de la VEAF) : le temps passe à ×1 pendant la phrase d'un autre avion ou d'un ailier, puis revient à ×7. Une question ou un message du pilote prévu au même instant attend la fin de la phrase. Mesuré sur 48 vols à Kobuleti avec du monde : 30 à 45 secondes de plus en général, 67 secondes pour un break à quatre.
+  - **En pas à pas, on entend tout le monde** (demande de la VEAF) : le temps passe à ×1 pendant la phrase d'un autre avion ou d'un ailier, puis revient à ×7. Une question ou un message du pilote prévu au même instant attend la fin de la phrase. Quand l'écoute des autres avions est active, le vol s'arrête ensuite : voir « Le pas à pas à l'écoute ». Mesuré sur 48 vols à Kobuleti avec du monde : 30 à 45 secondes de plus en général, 67 secondes pour un break à quatre.
   - **Le journal est la seule source du son** (`heard.ts`) : ce qui est écrit est ce qu'on entend, dans le même ordre et avec la même voix. Les messages s'enchaînent, sur les deux fréquences : aucun ne couvre ni ne coupe un autre. C'est vrai aussi dans les leçons, où une fiche attend la fin de l'échange.
   - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange. L'examen blanc n'a pas d'accélération : il ne change pas.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
@@ -984,7 +984,7 @@ Demande de la VEAF : le terrain vit, et le pilote n'en est qu'un des avions.
 - En auto-information, la priorité va à la finale, puis à la base. Il y a un seul avion par phase du circuit.
 - Aucun avion n'apparaît en route : tous ceux qui serviront sont là dès la première seconde, au parking, dans le circuit ou en arrivée.
 - Tout ce qui est tiré au sort est dans `Flight` : avec la même entrée, le vol est le même.
-- Au pas à pas, l'app s'arrêtera à chaque échange entendu, juste ou faux. Le pilote choisira « répondre » ou « continuer ».
+- Au pas à pas, l'app s'arrête à chaque échange entendu, juste ou faux. Le pilote choisit « répondre » ou « continuer ».
 - Les erreurs des autres viendront dans tous les modes, avec et sans tour.
 
 ### Le terrain vivant : le participant
@@ -1046,7 +1046,7 @@ Avec plusieurs avions, elle aura une file. Voici son dessin ; il n'est pas encor
 Chacune se livre seule.
 
 1. **Un seul participant** (fait) : le modèle ci-dessus. Le pilote ne voit et n'entend rien de nouveau.
-2. **Le pas à pas à l'écoute** : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
+2. **Le pas à pas à l'écoute** (fait) : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
 3. **Les erreurs des autres partout** : les parts d'erreur passent dans le participant. L'avion de passage n'apparaît plus en longue finale : il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
 4. **La file et le trafic complet** : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
 5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
@@ -1385,9 +1385,37 @@ Ces choix restent à valider.
 - Pour une mauvaise piste ou un oubli, l'autre ne se corrige pas : il continue son tour, au bon endroit.
 - Le silence n'est pas reproché si le pilote est sur le point de décoller : la piste sera libre à temps. Sa réponse reste juste.
 
-**Le pas à pas n'a pas ces erreurs.**
-Le vol y attend le pilote à chaque question, et les messages des autres y sont une simple liste affichée.
-Signaler l'erreur à l'écran enlèverait l'exercice : il n'y a rien à trouver si on ne l'entend pas.
+### Le pas à pas à l'écoute
+
+Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pilote de l'entendre.
+
+- Le vol s'arrête après chaque message d'un autre avion, et après chaque échange de la tour avec un autre avion. Un échange entier fait un seul arrêt.
+- L'écran montre les messages, puis demande : « Répondre » ou « Continuer ». Il est le même quand quelqu'un se trompe et quand tout est juste. Le retour vient après le choix.
+- « Continuer » est faux s'il fallait répondre. L'app explique l'erreur, et le vol attend la bonne réponse.
+- « Répondre » montre les réponses du temps réel. Une mauvaise phrase est barrée, avec la raison, et le pilote en essaie une autre. S'il n'y avait rien à répondre, l'app le dit, et le vol continue.
+- Avec une tour, le pilote n'a rien à dire à un autre avion : répondre est toujours inutile. Les erreurs avec une tour viendront à l'étape 3.
+- Une erreur compte comme un message faux de l'étape en cours. Elle ne renvoie à aucune fiche : aucune leçon n'en parle encore.
+- Le temps ne passe pas pendant l'arrêt. Il n'y a donc pas de délai pour répondre.
+
+**Quand le vol ne s'arrête pas.**
+
+- Les ailiers du pilote parlent. L'ailier qui suit un leader n'a aucun arrêt : c'est le leader qui répond.
+- Le pilote ne connaît pas encore la piste en service : il ne pourrait pas répondre, et les réponses la donneraient.
+- L'app montre l'effet d'un mauvais choix, ou le pilote a passé son dernier message.
+- Le pilote a décoché « Écoute des autres avions » à l'accueil. C'est le même réglage que « Erreurs des autres avions » en temps réel.
+
+**Le même vol.** L'arrêt ne change rien au vol : un test compare la trajectoire et le journal avec et sans arrêts. `Flight` garde ce choix (`stops`). Un ancien journal ne l'a pas, et se rejoue comme avant.
+
+**Le nombre d'arrêts**, mesuré sur 40 vols tirés au sort par cas, avec un autre avion (le moins, la médiane, le plus) :
+
+| Vol | Arrêts | Dont erreurs |
+| --- | --- | --- |
+| Kobuleti, du parking, seul | 8, 12, 17 | 0, 2, 5 |
+| Kobuleti, arrivée, seul | 7, 10, 17 | 0, 2, 4 |
+| Kobuleti, départ à deux | 4, 6, 8 | 0, 0, 3 |
+| Kobuleti, arrivée à deux | 7, 11, 13 | 0, 1, 3 |
+
+Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi et en approche ILS, personne d'autre ne vole : aucun arrêt.
 
 ### L'hélicoptère de passage
 

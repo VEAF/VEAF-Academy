@@ -27,7 +27,7 @@
       "part": "choices",
       "target": "mode",
       "title": "Trois façons de voler",
-      "text": ["En leçon, vous regardez. En pas à pas, le vol s'arrête à chaque décision. En temps réel, l'avion vole seul et vous parlez à la radio.", "Ici, choisissez « Temps réel »."],
+      "text": ["En leçon, vous regardez. En pas à pas, le vol s'arrête à chaque décision, et quand un autre avion a parlé. En temps réel, l'avion vole seul et vous parlez à la radio.", "Ici, choisissez « Temps réel »."],
       "until": { "mode": "live" }
     },
     {

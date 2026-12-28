@@ -348,7 +348,7 @@
         "qnh": "QNH {qnh}",
         "nobody": "Pas d'autre avion",
         "mistakes": ". Avec des erreurs à la radio.",
-        "does": { "laps": "{name} fait des tours de piste", "lands": "{name} se pose avant vous", "visits": "{name} passe et vous gêne", "toParking": "{name}, un hélicoptère, va au parking" },
+        "does": { "laps": "{name} fait des tours de piste", "lands": "{name} se pose avant vous", "visits": "{name} passe et vous gêne", "toParking": "{name}, un hélicoptère, va au parking", "beside": "{name} utilise l'autre piste", "leads": "{name} se pose encore avant", "departs": "{name} décolle de votre piste juste avant" },
         "sequence": { "waits": "la tour vous fait attendre", "around": "la tour vous fait faire un circuit blanc" }
       }
     },

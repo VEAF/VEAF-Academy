@@ -23,7 +23,7 @@ describe('what is asked of the voice', () => {
   const [s] = everyFlight(id)
 
   it('is names, never words', () => {
-    expect(voiceAddress(line, true)).toBe(`voice/radio/${soundName(line)}.mp3?v=1`)
+    expect(voiceAddress(line, true)).toBe(`voice/radio/${soundName(line)}.mp3?v=2`)
     expect(voiceAddress(line, false)).toContain('voice/clean/')
   })
   it('keeps what is between the pieces', () => {

@@ -15,7 +15,7 @@ from .sentences import Sentence
 from .sound import finish, mp3
 
 # Change it when the same words must give another sound: the cache then forgets the old ones.
-RECIPE = 1
+RECIPE = 2
 
 
 class Voice(Protocol):

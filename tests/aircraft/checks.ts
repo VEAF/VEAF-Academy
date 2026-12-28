@@ -1,7 +1,6 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { aircraft } from '../../src/data'
-import { soundFile, soundOf, soundOfLabels } from '../../src/audio/lines'
+import { soundOf, soundOfLabels } from '../../src/audio/lines'
 import { lineNow, lineOver, rightMessage, SENTENCE_S, speak, startLive, tickLive, type LiveSession } from '../../src/exercise/live'
 import { choicesOf } from '../../src/exercise/route'
 import { callsignOf, everyFlight, inCircuit, loadScenario, traitsOf, type Scenario } from '../../src/exercise/scenario'
@@ -12,6 +11,7 @@ import { backToDecision, chooseAction, tick, type Session } from '../../src/exer
 import { heightFt, warnings, type FlightState } from '../../src/sim/flight'
 import { cases, flyCase, scenarioOf, type Case } from '../fly'
 import { whoDoes } from '../../src/exercise/participants'
+import { unlisted } from '../listed'
 
 /** An aircraft of the flight, on its way: what it did wrong. */
 function watch(s: Scenario) {
@@ -38,11 +38,9 @@ function watch(s: Scenario) {
   return { found, see }
 }
 
-/** The words said in this flight that have no sound. */
-export const silentWords = (s: Scenario, { log }: LiveSession): string[] => log.flatMap(({ who, text, parts }) => {
-  const sound = parts ? soundOfLabels(s, parts) : soundOf(s, { who, text })
-  return ('parts' in sound ? sound.parts : [sound]).filter((x) => !existsSync(`public/audio/${soundFile(x, true)}`)).map((x) => x.text)
-})
+/** The words said in this flight that the voice cannot say. */
+export const silentWords = (s: Scenario, { log }: LiveSession): string[] =>
+  log.flatMap(({ who, text, parts }) => unlisted(parts ? soundOfLabels(s, parts) : soundOf(s, { who, text })))
 
 /** Flies with these words, where a message lets the pilot choose. `offered`: all that these messages let them say. */
 function flySaying(s: Scenario, says: string): { end: LiveSession; offered: Set<string> } {

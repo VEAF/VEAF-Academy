@@ -11,12 +11,15 @@ import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
 import { momentOf } from '../feedback'
+import { cardOf, pieceOfCard, shownBriefing, shownMessage } from '../review/places'
+import { useReview } from '../review/useReview'
 import { format, ui } from '../ui'
 import FlightDisplay from './FlightDisplay.vue'
 import CircuitBox from './CircuitBox.vue'
 import LessonCards from './LessonCards.vue'
 import LessonSpread from './LessonSpread.vue'
 import SoundBoxes from './SoundBoxes.vue'
+import SoundTrouble from './SoundTrouble.vue'
 import { useStored } from './useStored'
 import { useVoices } from './useVoices'
 import RadioLog from './RadioLog.vue'
@@ -105,6 +108,25 @@ onBeforeUnmount(() => {
   player.stop()
 })
 
+// --- The review of an instructor ---------------------------------------------------------------
+const { on: reviewing, find } = useReview()
+const route = cards[0]!.route
+/** What the changes make of a message: the flight does not know them. */
+function withChanges(said: Transmission) {
+  if (!reviewing.value) return { text: said.text, changed: false }
+  const at = cardOf(lesson.pauses[0]!)
+  const briefed = said.line === -1 ? cards.find((x) => x.said?.line === -1 && x.said.text === said.text) : undefined
+  return (briefed && shownBriefing(s, briefed, cardOf(briefed.pause), find)) ?? shownMessage(s, route, said, at, find)
+}
+const logLines = computed(() => session.value.log.map((x) => {
+  const { text, changed } = withChanges(x)
+  return changed ? { ...x, text, said: x } : x
+}))
+const shownTitle = computed(() => {
+  const piece = pieceOfCard(s, pause.value, 'title')!
+  return piece.render(find(piece, cardOf(pause.value))?.after ?? piece.raw)
+})
+
 // --- What is heard -----------------------------------------------------------------------------
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 let hearing = 0
@@ -115,9 +137,12 @@ watch([() => (paused.value || props.asking ? undefined : engine.saidNow(session.
   const mine = ++hearing
   if (!said) return player.stop()
   const began = performance.now()
-  const heard = await player.hear(said, true)
+  // Changed by an instructor: its words have no voice yet, and the old ones would say something else.
+  const { text, changed } = withChanges(said)
+  if (changed) player.stop()
+  const heard = !changed && await player.hear(said, true)
   // Not heard: leave the time to read it.
-  if (!heard) await wait(Math.max(1500 + 60 * said.text.length - (performance.now() - began), 0))
+  if (!heard) await wait(Math.max(1500 + 60 * text.length - (performance.now() - began), 0))
   await wait(said.flight ? 100 : 400)
   if (mine === hearing) session.value = engine.flyLesson(lesson, s, session.value, true)
 })
@@ -163,7 +188,7 @@ function onKey(event: KeyboardEvent) {
 
 const count = computed(() => format(ui.lesson.count, { n: Math.max(session.value.reached, 1), total: lesson.pauses.length }))
 const state = computed(() => (session.value.explaining ? count.value : paused.value ? ui.pause.on : ui.lesson.flying))
-const title = computed(() => (flying.value ? `${count.value} : ${pause.value.title}` : ui.lesson.over))
+const title = computed(() => (flying.value ? `${count.value} : ${shownTitle.value}` : ui.lesson.over))
 // A lesson hides nothing: its runway is known from the beginning.
 defineExpose({ moment: () => momentOf(s, session.value, title.value, true) })
 // Whoever uses the keyboard or a screen reader follows the lesson: the new explanation. On the time bar, they stay there.
@@ -228,7 +253,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
           {{ ui.log.title }}
           <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true" :class="log === 'open' && 'rotate-180'"><path d="M1 1 L7 7 L13 1" class="fill-none stroke-ink" stroke-width="2" /></svg>
         </button>
-        <div v-if="log === 'open'" class="flex h-40 flex-col"><RadioLog compact :lines="session.log" @listen="listen" /></div>
+        <div v-if="log === 'open'" class="flex h-40 flex-col"><RadioLog compact :lines="logLines" :silent="(x) => 'said' in x" @listen="listen" /></div>
       </section>
 
       <div class="flex shrink-0 flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
@@ -237,7 +262,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
           <CircuitBox v-model="showReference" :axis="Boolean(s.ils)" />
           <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         </template>
-        <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
+        <SoundTrouble :why="player.failed.value" class="pb-2" />
       </div>
     </div>
   </div>

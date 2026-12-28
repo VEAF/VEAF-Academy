@@ -21,6 +21,9 @@ Il y a trois façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis son message radio. Le vol s'arrête aussi quand un autre avion a parlé : le pilote lui répond, ou continue.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio. En exercice, chaque erreur est expliquée tout de suite. En examen blanc, il n'y a aucune aide, et le bilan arrive à la fin.
 
+Le pilote choisit son vol, ou laisse l'app le tirer au hasard.
+Chaque vol tiré a un numéro, pour le refaire. Un vol se partage aussi dans un petit fichier, sans compte.
+
 Le pilote vole en A-10C, F-16C, F/A-18C, F-14, F-15E ou M-2000C.
 Il vole seul, ou il mène une patrouille de deux ou de quatre.
 Dans une patrouille, il peut aussi prendre la place du dernier ailier : l'app joue alors le leader.
@@ -29,7 +32,7 @@ Il s'entraîne sur quatre terrains de la carte Caucase :
 - **Kobuleti, sans contrôleur** : circuit, départ en patrouille et arrivée en auto-information, avec parfois d'autres avions. Un contrôleur peut aussi répondre pendant une arrivée.
 - **Kutaisi, avec la tour** : tour de piste, départ et arrivée. La tour donne la météo et les autorisations.
 - **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Après un départ, on peut revenir se poser. Le tour de piste viendra ensuite.
-- **Krasnodar-Pashkovsky, avec la tour** : deux pistes parallèles, 05 gauche et 05 droite. Il faut dire de laquelle on parle. Les sons ne sont pas encore faits, et l'accueil ne le propose pas encore.
+- **Krasnodar-Pashkovsky, avec la tour** : deux pistes parallèles, 05 gauche et 05 droite. Il faut dire de laquelle on parle. Ses phrases n'ont pas encore de voix : l'app affiche leur texte.
 - **Kutaisi, approche ILS** : le plafond est bas, et un contrôleur guide le pilote jusqu'à l'axe de la piste 07. L'exercice porte sur la procédure et la radio, pas sur le pilotage.
 
 Sous chaque leçon, le menu dit où vous en êtes.
@@ -67,6 +70,8 @@ Il n'y a pas de code à toucher pour ajouter un avion ou un terrain.
 - Pour qu'un pilote puisse choisir un avion, ajoutez son nom à la liste `aircraft` de l'exercice.
 - Un nouvel indicatif, dans [`src/data/callsigns.json`](src/data/callsigns.json), demande de refaire les sons.
 
+Un instructeur peut aussi corriger les textes des leçons dans l'app, sans toucher aux fichiers : voir [docs/RELECTURE.md](docs/RELECTURE.md).
+
 Chaque message et chaque valeur porte sa source.
 Un élément sans source publiée est marqué « à valider ».
 Cette commande affiche la liste complète :
@@ -84,7 +89,8 @@ npm run check
 ## Pour aller plus loin
 
 - [docs/CONCEPTION.md](docs/CONCEPTION.md) : les décisions, et comment l'app est faite.
-- [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) : les comptes en local, la carte et les sons.
+- [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) : les comptes en local, les relectures, la carte et les sons.
+- [docs/RELECTURE.md](docs/RELECTURE.md) : relire les leçons, pour les instructeurs.
 - [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) : la mise en ligne sur un serveur.
 
 ## Licences

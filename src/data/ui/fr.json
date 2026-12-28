@@ -34,8 +34,8 @@
       "Quand vous êtes à l'aise, essayez un examen blanc."
     ],
     "lessons": "Voir les leçons",
-    "modes": "À quoi sert chaque mode",
-    "examOf": "{exam}, en temps réel",
+    "modes": "Trois façons de s'entraîner",
+    "levels": "Le niveau règle l'aide pendant le vol. Il ne change ni le terrain, ni la météo, ni les autres avions.",
     "keys": "Les touches",
     "keysHint": "Voici vos touches pour le temps réel, sur un ordinateur. Vous pouvez aussi tout faire à la souris ou au doigt. Un seul appui suffit, sauf pour ×5, ×10 et ×20 : maintenez la touche.",
     "digits": "Choisir une phrase, ou poser une étiquette",
@@ -49,6 +49,15 @@
           "Vérifiez que la case « {voices} » est cochée. Elle est dans les réglages, et sous le journal radio pendant le vol.",
           "Vérifiez aussi le volume de votre appareil. L'onglet du navigateur ne doit pas être muet.",
           "Si vous accélérez le temps, le message en cours s'arrête. C'est normal : il reste dans le journal radio, et vous pouvez le réentendre avec « {listen} »."
+        ]
+      },
+      {
+        "ask": "Comment refaire un vol, ou le donner à quelqu'un ?",
+        "answer": [
+          "À l'accueil, ouvrez « {more} ». Avec les mêmes choix et le même numéro, vous retrouvez la même situation : même météo, mêmes autres avions.",
+          "Les autres avions réagissent à ce que vous faites. Deux pilotes n'auront donc pas exactement le même vol.",
+          "Pour donner un vol, choisissez « {exportLast} » et envoyez le fichier. L'autre pilote l'ouvre avec « {import} ».",
+          "Après une mise à jour de l'app, un même numéro peut donner un autre vol."
         ]
       },
       {
@@ -73,13 +82,10 @@
     ]
   },
   "modes": {
-    "legend": "Comment voulez-vous voler ?",
     "lesson": "Leçon",
     "lessonHint": "Regardez : l'app vole et parle à votre place. Le vol s'arrête aux moments importants, avec une explication.",
     "steps": "Pas à pas",
-    "stepsHint": "Le schéma se fige à chaque décision. Choisissez ce que fait l'avion, puis votre message. Quand un autre avion parle, le vol s'arrête aussi. Rien ne presse : prenez votre temps.",
-    "live": "Temps réel",
-    "liveHint": "L'avion fait le tour seul et ne s'arrête jamais. Vous ne vous occupez que de la radio : à vous de savoir quand parler et quoi dire."
+    "live": "Temps réel"
   },
   "lesson": {
     "legend": "Quelle leçon ?",
@@ -146,21 +152,9 @@
     "aircraftHint": "Il change les vitesses, les volets et ce que vous dites au parking. Il vaut aussi pour les leçons.",
     "callsign": "Votre indicatif",
     "callsignHint": "Seul ou leader, vous dites ce nom, sans numéro. Le dernier ailier y ajoute le sien.",
-    "start": "Position initiale",
-    "starts": {
-      "parking": "Au sol",
-      "parkingHint": "Décollage, puis tour de piste ou départ.",
-      "departureHint": "Départ de la patrouille : décollage, rassemblement et sortie de zone. Pas de tour de piste.",
-      "wingmanHint": "Départ de la patrouille, à la place du dernier ailier : du premier contact au rassemblement.",
-      "arrival": "En arrivée",
-      "arrivalHint": "Vous êtes en l'air, loin du terrain. Sans tour, vous choisissez comment rejoindre le circuit. Avec une tour, elle vous le dit."
-    },
-    "field": "Terrain",
-    "fields": { "free": "Kobuleti, sans contrôleur", "manned": "Kobuleti, avec un contrôleur", "controlled": "Kutaisi, avec la tour", "batumi": "Batumi, avec la tour", "ils": "Kutaisi, approche ILS" },
-    "ilsArrivalOnly": "En arrivée seulement : l'approche commence en vol.",
-    "arrivalOnly": "En arrivée seulement : ce contrôleur répond à votre premier appel en vol.",
+    "starts": { "parking": "Au sol", "arrival": "En arrivée" },
     "from": "Vous arrivez",
-    "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
+    "directions": { "any": "Au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de la carte VAC, à l'altitude qu'elle autorise. À vous de trouver ceux de la piste en service.",
     "why": {
@@ -211,17 +205,91 @@
       }
     }
   },
-  "goals": {
-    "legend": "Pour vous entraîner, ou pour vous tester ?",
-    "practice": "Exercice",
-    "practiceHint": "Chaque erreur est expliquée tout de suite, et vous pouvez recommencer. La vitesse du temps se règle.",
-    "exam": "Examen blanc",
-    "examHint": "Aucune aide pendant le vol. Le bilan arrive à la fin."
+  "goals": { "exam": "Examen blanc" },
+  "plans": {
+    "legend": "Que voulez-vous faire ?",
+    "lesson": "Leçon",
+    "own": "Vol au choix",
+    "ownHint": "Vous réglez le vol : terrain, patrouille, autres avions. Chaque choix peut être laissé au hasard.",
+    "free": "Entraînement libre",
+    "freeHint": "L'app tire tout au hasard, sauf votre avion, votre indicatif et votre place."
+  },
+  "aid": {
+    "legend": "Niveau d'aide",
+    "names": { "discover": "Découverte", "training": "Entraînement", "confirmed": "Confirmé", "exam": "Examen blanc" },
+    "hints": {
+      "discover": "Pas à pas. Le vol s'arrête à chaque décision, et quand un autre avion a parlé. Prenez votre temps.",
+      "training": "Temps réel. L'avion vole seul, et vous choisissez vos phrases. Chaque erreur est expliquée tout de suite.",
+      "confirmed": "Temps réel. Vous composez vos phrases avec des étiquettes. Chaque erreur est expliquée tout de suite.",
+      "exam": "Temps réel, sans aucune aide. Le bilan arrive à la fin."
+    }
+  },
+  "scenario": {
+    "names": {
+      "aircraft": "Avion", "callsign": "Indicatif", "flight": "Vol", "airfield": "Terrain", "controlled": "Contrôleur", "wingmen": "Patrouille", "role": "Votre place",
+      "together": "Décollage à deux", "from": "Vous arrivez", "points": "Par les points de report", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
+      "runway": "Piste en service", "windFromDeg": "Direction du vent", "windKt": "Force du vent", "temperatureC": "Température", "qnhHpa": "QNH"
+    },
+    "flights": { "departure": "Départ", "circuit": "Tour de piste", "arrival": "Arrivée", "ils": "Approche ILS" },
+    "flightHints": {
+      "departure": "Du parking à la sortie de la zone. À la radio, demandez une sortie.",
+      "wing": "Du parking à la sortie de la zone, avec le rassemblement de la patrouille.",
+      "circuit": "Du parking au parking. À la radio, demandez un tour de piste.",
+      "arrival": "Vous êtes en l'air, loin du terrain. Sans contrôleur, vous choisissez comment rejoindre le circuit. Avec un contrôleur, il vous le dit.",
+      "ils": "L'approche commence en vol, sous un plafond bas."
+    },
+    "control": { "yes": "Oui", "no": "Non" },
+    "together": { "true": "En même temps", "false": "L'un après l'autre, à 5 secondes d'écart" },
+    "yes": "Oui",
+    "no": "Non",
+    "random": "Au hasard",
+    "among": "au hasard parmi {values}",
+    "between": "au hasard, de {min} à {max}",
+    "units": { "windFromDeg": "{x}°", "windKt": "{x} kt", "temperatureC": "{x} °C", "qnhHpa": "{x} hPa" },
+    "only": "Seul choix possible pour ce vol.",
+    "always": "Avec vos autres choix, ce sera toujours : {value}.",
+    "freeTitle": "Un vol tiré au hasard",
+    "freeText": "Le vol, le terrain, le contrôleur, la patrouille, la météo et les autres avions sont tirés au sort. Vous découvrez le vol juste avant de le commencer.",
+    "toDraw": "Une partie de ce vol est tirée au hasard. Vous le découvrez juste avant de le commencer.",
+    "ready": "Votre vol",
+    "fly": "Commencer ce vol",
+    "another": "Tirer un autre vol",
+    "numberIs": "Vol n° {number}",
+    "more": "Refaire ou partager un vol",
+    "number": "Numéro de vol",
+    "numberHint": "Vide : un nouveau vol à chaque fois. Avec les mêmes choix et le même numéro, la situation est la même, à tous les niveaux d'aide.",
+    "numberWrong": "Entrez un nombre entier de 1 à {last}.",
+    "last": "Refaire le dernier vol, n° {number}",
+    "lastHint": "La même situation, au niveau d'aide choisi ici.",
+    "export": "Exporter ces choix",
+    "exportLast": "Exporter le dernier vol",
+    "import": "Importer un scénario",
+    "filesHint": "Un scénario est un petit fichier JSON. Il décrit la situation, pas le niveau d'aide. Il reste sur votre appareil.",
+    "loaded": "Scénario importé",
+    "untitled": "Sans titre",
+    "drawn": "Au hasard : {names}.",
+    "fixedNumber": "Ce scénario donne toujours le même vol, n° {number}.",
+    "close": "Retirer ce scénario",
+    "failed": "Ce fichier n'a pas pu être ouvert.",
+    "refused": {
+      "notJson": "Ce fichier n'est pas un fichier JSON lisible.",
+      "notOne": "Ce fichier n'est pas un scénario de VEAF-Academy.",
+      "newer": "Ce scénario vient d'une version plus récente de l'app. Rechargez la page, puis réessayez.",
+      "tooLong": "Ce fichier est trop gros pour un scénario.",
+      "unknown": "Ce scénario contient un choix inconnu : « {name} ».",
+      "value": "« {label} » ({name}) n'accepte pas la valeur « {value} ».",
+      "draw": "« {label} » ({name}) est mal écrit. Donnez une valeur, « random », une liste « among » ou un intervalle « between ».",
+      "text": "« {name} » doit être un texte de {most} caractères au plus.",
+      "number": "Le numéro de vol doit être un nombre entier de 1 à {last}.",
+      "nowhere": "Aucun vol de l'app n'a {choice}.",
+      "impossible": "Ce vol n'existe pas dans l'app : {choice} ne va pas avec {others}.",
+      "useless": "{choice} ne sert dans aucun vol de ce scénario."
+    }
   },
   "levels": {
     "legend": "Comment passez-vous vos messages ?",
-    "choose": "Niveau 1 : je choisis une phrase",
-    "compose": "Niveau 2 : je compose la phrase"
+    "choose": "Je choisis une phrase",
+    "compose": "Je compose la phrase avec des étiquettes"
   },
   "talk": {
     "button": "Parler à la radio",
@@ -416,6 +484,110 @@
     "copyTitle": "VEAF-Academy, {kind}",
     "line": "{label} : {value}"
   },
+  "review": {
+    "title": "Relecture",
+    "short": "Relire",
+    "button": "Relecture, changements : {n}",
+    "offer": "Vous êtes instructeur ?",
+    "offerText": "Vous pouvez relire les leçons, corriger les textes sur place, puis envoyer vos changements. Aucun compte n'est demandé.",
+    "offerButton": "Ouvrir la relecture",
+    "intro": "Corrigez les textes des leçons sur place, ou laissez un commentaire. Vous voyez tout de suite le résultat. Vos changements restent dans ce navigateur : les pilotes ne les voient pas.",
+    "start": "Commencer la relecture",
+    "stop": "Arrêter la relecture",
+    "isOn": "La relecture est active : un crayon est à côté de chaque texte des fiches.",
+    "isOff": "La relecture est arrêtée : l'app montre ses propres textes. Vos changements sont gardés.",
+    "how": "Comment faire",
+    "howSteps": [
+      "Choisissez « Commencer la relecture », puis fermez cette fenêtre.",
+      "Sur l'accueil, choisissez « {cards} » à côté d'une leçon. Vous pouvez aussi suivre la leçon entière.",
+      "Cliquez sur le crayon à côté d'un texte. Une fiche a deux faces : cliquez dessus pour la retourner.",
+      "Corrigez le texte, ou écrivez seulement un commentaire. Gardez votre changement.",
+      "Quand vous avez fini, revenez ici avec « Relecture », en haut de la page. Choisissez « {download} », puis envoyez le fichier."
+    ],
+    "good": [
+      "Pour un message radio, vous changez les mots, pas l'ordre des morceaux. Pour en ajouter ou en enlever un, écrivez-le dans le commentaire.",
+      "Un message changé n'a plus de voix, jusqu'à ce que la VEAF l'enregistre.",
+      "Le vol ne change pas : ni la trajectoire, ni l'ordre des étapes.",
+      "Un même message sert parfois dans plusieurs leçons : il change alors dans toutes.",
+      "Vos changements se voient dans les leçons et sur leurs fiches. Les exercices gardent les textes de l'app."
+    ],
+    "list": "Mes changements ({n})",
+    "none": "Vous n'avez encore rien changé.",
+    "where": "{lesson}, fiche {n} : {title}",
+    "message": "Message radio",
+    "fields": {
+      "title": "Titre de la fiche",
+      "gist": "Résumé",
+      "doing": "Ce qu'on fait",
+      "landmark": "Repère",
+      "why": "Pourquoi",
+      "note": "À savoir",
+      "briefing": "Briefing",
+      "builds": "Dans quel ordre parler"
+    },
+    "text": "Texte :",
+    "before": "Avant :",
+    "after": "Après :",
+    "commentLabel": "Commentaire :",
+    "standing": {
+      "taken": "L'app dit déjà ce texte : vous pouvez effacer ce changement.",
+      "outdated": "Le texte de l'app a changé depuis : ce changement ne s'affiche plus."
+    },
+    "see": "Voir la fiche",
+    "remove": "Annuler ce changement",
+    "download": "Télécharger mes changements",
+    "downloaded": "Le fichier est dans vos téléchargements.",
+    "send": "Envoyez ensuite le fichier à la personne qui vous a demandé cette relecture, ou sur le Discord de la VEAF.",
+    "open": "Ouvrir un fichier reçu",
+    "clear": "Tout effacer",
+    "clearAsk": "Effacer tous vos changements ? Vous ne pourrez pas les retrouver, sauf dans un fichier déjà téléchargé.",
+    "clearYes": "Tout effacer",
+    "cleared": "Vos changements sont effacés.",
+    "clash": "Le fichier change aussi des textes que vous avez déjà changés ({n}). Que voulez-vous garder pour ces textes ?",
+    "keepMine": "Garder les miens",
+    "takeTheirs": "Prendre ceux du fichier",
+    "imported": "Changements ajoutés : {n}. Le fichier vient de la version {version} de l'app.",
+    "importedSame": "Déjà dans votre liste : {n}.",
+    "importedSkipped": "Changements illisibles, laissés de côté : {n}.",
+    "unreadable": {
+      "notReview": "Ce fichier n'est pas un fichier de relecture.",
+      "newer": "Ce fichier vient d'une autre version de l'app. Rechargez la page, puis réessayez.",
+      "tooLarge": "Ce fichier est trop gros."
+    },
+    "unsaved": "Votre navigateur ne garde pas vos changements. Téléchargez-les avant de fermer la page.",
+    "edit": "Corriger ou commenter : {about}",
+    "editAgain": "Revoir votre changement : {about}",
+    "noVoice": "Voix à enregistrer",
+    "spokenHint": "Vous changez les mots de chaque morceau du message. Un message changé n'a plus de voix, jusqu'à ce que la VEAF l'enregistre.",
+    "valuesHint": "L'app écrit elle-même ce qui est entre { } : une vitesse, une piste, un nom. Gardez ces mots tels quels, avec leurs accolades. Ce qui est entre [ ] ne s'affiche que dans certains cas.",
+    "weHint": "Pour une patrouille, l'app dit « on » à la place de « je ». Gardez « je » ici.",
+    "empty": "Le texte est vide. Pour l'enlever, écrivez-le dans le commentaire.",
+    "unknown": "L'app ne connaît pas « {word} » dans ce texte. Entre { } et [ ], gardez les mots d'origine.",
+    "tooLong": "Le texte est trop long.",
+    "preview": "Sur la fiche :",
+    "original": "Remettre le texte d'origine",
+    "comment": "Commentaire (facultatif)",
+    "keep": "Garder",
+    "cancel": "Annuler",
+    "conditions": {
+      "flaps": "si volets",
+      "!flaps": "sans volets",
+      "takeoffFlaps": "si volets au décollage",
+      "finalFlaps": "si autres volets en finale",
+      "downwindFlapsLimit": "si volets limités en vent arrière",
+      "!downwindFlapsLimit": "si volets non limités en vent arrière",
+      "fullFlapsLimit": "si pleins volets limités en montée",
+      "brakes": "si aérofreins en finale",
+      "!brakes": "sans aérofreins en finale",
+      "afterburner": "si postcombustion",
+      "!afterburner": "sans postcombustion",
+      "ils": "si ILS",
+      "!ils": "sans ILS",
+      "two": "à deux avions",
+      "!two": "si pas à deux avions",
+      "circuit": "si tour de piste possible"
+    }
+  },
   "journal": {
     "plane": "{aircraft}, {callsign}. {wingmen}.",
     "seat": "Le pilote est le dernier ailier, {self}",
@@ -526,6 +698,7 @@
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
       "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement ces résultats.",
       "Avec ou sans compte, ce navigateur garde le déroulement de vos 10 derniers vols. Il ne part que si vous le joignez à un signalement. Vous pouvez l'effacer dans les réglages.",
+      "Si vous relisez les leçons, vos changements restent aussi dans ce navigateur. « Tout effacer », dans la relecture, les efface.",
       "Avec « Suggérer / signaler », votre message part dans un salon Discord de la VEAF, avec les informations montrées avant l'envoi, et le déroulement de votre vol si vous le joignez. L'app n'en garde pas de copie.",
       "Votre adresse IP sert à limiter les essais de mot de passe et le nombre de messages envoyés. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",
       "Avec ou sans compte, le serveur web écrit aussi votre adresse IP dans son journal, comme la plupart des sites. Les anciennes lignes s'effacent au fur et à mesure.",
@@ -700,6 +873,7 @@
   "you": "Vous",
   "listen": "Écouter",
   "soundFailed": "Le son n'a pas pu être joué.",
+  "noVoiceYet": "Cette phrase n'a pas encore de voix.",
   "finishedTitle": "Exercice terminé",
   "finishedPerfect": "Aucune erreur, ni dans les actions ni à la radio.",
   "finishedErrors": "Voici les étapes à revoir. Retrouvez vos erreurs en rouge sur la barre de temps, ou recommencez l'exercice.",

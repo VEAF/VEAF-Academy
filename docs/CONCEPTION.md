@@ -80,6 +80,16 @@ Donc :
 - les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
 - chaque phrase existe aussi sans effet, pour qui la comprend mal.
 
+**Une phrase peut attendre sa voix** (décision de la VEAF du 2026-12-28) : plus aucun son n'est fabriqué d'avance, en attendant une voix à la demande.
+L'app écrit « Cette phrase n'a pas encore de voix. », sans parler d'erreur.
+Le texte s'affiche comme pour un son en panne, et le vol continue après le temps de le lire.
+Une phrase composée est muette en entier s'il lui manque un seul morceau.
+
+Deux contrôles remplacent « un son par phrase » :
+
+- **La liste fermée** (`src/audio/sentences.json`) : tout ce qui se dit en vol doit y être. La voix à la demande ne dira rien d'autre.
+- **Les mots** (`src/audio/words.json`) : un mot absent de ce fichier fait échouer un test, tant que personne ne l'a écouté. Au départ, ce sont les mots des sons déjà dans l'app. Ce contrôle ne voit pas une liaison fausse, ni un mot mal dit dans une seule phrase.
+
 ### Première livraison : un essai jouable
 
 À montrer à quelques pilotes avant d'aller plus loin :
@@ -165,7 +175,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
 - **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
-- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
+- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix. Depuis le 2026-12-28, une phrase nouvelle peut attendre sa voix : voir « Le son ».
 
 Le tour à Kutaisi, volé sans erreur en A-10C, du parking au parking, dure environ 780 secondes de vol.
 Celui de Kobuleti, du parking au parking, en dure environ 690 pour un seul tour.
@@ -653,29 +663,42 @@ Demande de la VEAF du 2026-12-27 : voir le terrain de près dès que c'est utile
 
 ### L'accueil : ce qui est décidé
 
-Demandes de la VEAF des 2026-12-24 et 2026-12-26 : deux choix remplacent la liste des exercices, la position initiale et le terrain.
-Les exercices et les leçons portent les mêmes noms que les terrains.
+Décision de la VEAF du 2026-12-28 : le pilote compose son vol choix par choix, au lieu de prendre un exercice dans une liste.
+Avant, les demandes des 2026-12-24 et 2026-12-26 avaient remplacé la liste des exercices par la position initiale et le terrain.
 
-| Terrain | Au sol | En arrivée | « Autres avions » |
-|---|---|---|---|
-| **Kobuleti, sans contrôleur** | Tour de piste ou départ, en auto-information | Arrivée en auto-information | Un avion dans le circuit, et ses erreurs à la radio en temps réel |
-| **Kobuleti, avec un contrôleur** | Grisé : seulement en arrivée | Premier appel au contrôleur, puis les mêmes échanges qu'à Kutaisi (`tour-kobuleti`) | La tour fait attendre, ou envoie faire un circuit blanc |
-| **Kutaisi, avec la tour** | Tour de piste ou départ | Arrivée | En arrivée seulement : la tour fait attendre, ou envoie faire un circuit blanc |
-| **Batumi, avec la tour** | Départ, en 31, puis retour en 13 | Arrivée, en 13 (`tour-batumi`) | Grisé : pas encore d'autre avion |
-| **Kutaisi, approche ILS** | Grisé : l'approche commence en vol | Approche ILS en 07 (`approche-ils`) | Pas d'autre avion |
+**Trois façons de commencer.**
 
-- Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
-- Si le terrain choisi n'existe pas pour la position initiale, l'app prend « Kobuleti, sans contrôleur ». Le choix du pilote revient avec l'autre position.
-- L'ancienne case « Un contrôleur est en service » est devenue un terrain. Le navigateur garde les deux mêmes valeurs (`field` et `manned`) : chacun retrouve son exercice.
+- **Leçon** : la liste des leçons, sans autre choix que l'avion et l'indicatif.
+- **Vol au choix** : le vol, le terrain, le contrôleur, la patrouille, la place dans la patrouille, les autres avions, et le reste.
+- **Entraînement libre** : tout est tiré au hasard, sauf l'avion et l'indicatif. Le pilote dit aussi quelle place il veut dans une patrouille.
+
+**Seuls les vols qui existent sont proposés.** Chaque choix ne montre que ce qui existe avec les choix qui le précèdent, dans cet ordre : avion, vol, terrain, contrôleur, patrouille, place.
+S'il ne reste qu'une valeur, elle est affichée seule, avec la raison.
+Le choix du pilote est gardé : il revient quand il existe de nouveau.
+
+| Terrain | Départ | Tour de piste | Arrivée | « Autres avions » |
+|---|---|---|---|---|
+| **Kobuleti, sans contrôleur** (`auto-information`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | Un avion dans le circuit, et ses erreurs à la radio |
+| **Kobuleti, avec un contrôleur** (`tour-kobuleti`) | Non | Non | Oui, seul ou leader | La tour fait attendre, ou envoie faire un circuit blanc |
+| **Kutaisi, avec la tour** (`tour-de-piste`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | La tour fait attendre, ou envoie faire un circuit blanc |
+| **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | Pas encore d'autre avion |
+| **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
+
+- **Ce tableau n'est pas écrit dans le code** : `everyKind`, dans `src/scenario/draw.ts`, le déduit des exercices. Un nouvel exercice apparaît donc tout seul.
+- **Départ et tour de piste seul** sont le même exercice. Le pilote dit à la radio ce qu'il veut faire : l'accueil le lui rappelle, et l'app accepte les deux.
+- **« Au hasard »** est possible pour chaque choix. Si les autres choix ne laissent qu'une valeur, l'accueil dit laquelle.
+- **Avant un vol tiré au hasard**, une page dit au pilote ce qu'il va voler : vol, terrain, contrôleur, patrouille, place. Elle ne dit ni la météo ni les autres avions, qu'il découvre en vol. « Tirer un autre vol » en donne un autre.
+- **L'aide est à part** : « Découverte », « Entraînement », « Confirmé » et « Examen blanc ». Elle ne change rien à la situation. Voir [Les scénarios](#les-scénarios).
+- **Les choix enregistrés avant** se retrouvent : `useChoices` lit une fois les anciens noms (`start`, `field`, `manned`). Un test compare l'exercice d'avant et celui d'après, pour chaque combinaison.
 - « Autres avions » avec un contrôleur :
   - « Au hasard » garde les tirages d'avant : 30 % d'attente, et 25 % de circuits blancs pour une patrouille.
   - « Il y a quelqu'un » : la tour fait attendre à chaque vol. À quatre, elle envoie une fois sur deux faire un circuit blanc à la place.
   - « Personne » : la tour ne fait jamais attendre.
   - En arrivée, l'avion dont parle la tour vole et parle vraiment : voir « Un avion est dans le circuit avant une arrivée ».
   - Au départ de Kutaisi, l'autre avion vole et parle : voir « Un avion se pose avant le départ ». « Au hasard » : 3 vols sur 10.
-- Un choix qui ne s'applique pas à ce vol reste affiché, grisé, avec la raison en une ligne (demande de la VEAF) : « Erreurs des autres avions » et « Par les points de report » avec un contrôleur, par exemple. Le choix du pilote est gardé pour un autre vol. Le choix du décollage à deux n'apparaît qu'au sol, avec un seul ailier.
+- Un choix qui ne s'applique pas à ce vol reste affiché, avec la raison en une ligne (demande de la VEAF) : « Erreurs des autres avions » et « Par les points de report » avec un contrôleur, par exemple. Le choix du décollage à deux n'apparaît qu'au départ, avec un seul ailier.
 - **Une erreur de l'application en vol** : le vol s'arrête, l'erreur va dans la console, et le pilote peut recommencer (`useGuard`).
-- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : le mode, puis le lieu, le vol et la présentation. En mode leçon, la liste des leçons remplace tout sauf le mode. À partir de 768 px, « Commencer » reste collé au bas de la fenêtre : il se voit sans défiler, quels que soient les choix affichés.
+- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : la façon de commencer, l'avion et l'aide, puis le vol, puis sa présentation. Pour une leçon, la liste des leçons remplace le vol et l'aide. À partir de 768 px, « Commencer » reste collé au bas de la fenêtre : il se voit sans défiler, quels que soient les choix affichés.
 
 ### Le tour de piste avec la tour, en A-10C : ce qui est décidé
 
@@ -1177,7 +1200,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - Un message que Kutaisi accepte sans la piste, comme « prêt au départ » ou « finale », l'est aussi ici.
 - **Pas utilisées** : « maintenez avant point d'attente » (p. 46), « finale en cours piste parallèle » (p. 53) et la remise de gaz de la p. 159. Il faudrait un avion sur l'autre piste.
 - **Le manuel n'a pas de phrase pour un avion aligné sur la mauvaise piste.** L'app n'en invente pas.
-- **Les sons ne sont pas fabriqués** : un service de voix à la demande est à l'étude. Le test des sons échoue tant qu'ils manquent.
+- **Les sons ne sont pas fabriqués.** Les phrases sont dans la liste fermée (`sentences.json`) : le service de voix les dira à la demande. D'ici là, l'app affiche leur texte.
 
 #### Comment c'est codé
 
@@ -1188,6 +1211,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - **Circuit à 1 600 ft** : avec un virage en base à 45°, la finale de 3 NM serait trop raide. L'avion perd donc 500 ft en base. Élargir le circuit le ferait sortir de la zone, qui s'arrête à 3,1 NM de la piste ouest.
 - **Break à 2 100 ft** (`initialHeightFt`) : 500 ft au-dessus du circuit, comme ailleurs, et le maximum de la carte.
 - **Dessins** : la carte et la vue de près montrent les deux pistes, dans le même ordre quelle que soit celle en service. Les noms y sont écrits « 05L » et « 05R », comme sur la piste.
+- **Scénarios** : un vent ne peut être demandé que si l'exercice le tire lui-même. La piste ne peut pas être demandée ici, car le point d'entrée la donne.
 - **Tests** : `tests/krasnodar.test.ts` vole chaque arrivée et chaque départ, seul, à deux et à quatre. Au sol, personne ne coupe l'autre piste.
 
 #### Pas encore fait
@@ -1195,7 +1219,6 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - Les pistes 23, donc le vent du sud-ouest.
 - Un avion sur l'autre piste.
 - Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
-- L'exercice n'est pas encore proposé sur l'accueil.
 
 #### Choix par défaut, à valider par la VEAF lors des essais
 
@@ -1400,11 +1423,71 @@ Demande de la VEAF du 2026-12-26 : un bouton pour envoyer des remarques, qui arr
 - **Le vol, dans ce cas**, est un fichier à part : « Télécharger le vol » donne le même contenu et le même nom que l'envoi direct. Le pilote le glisse dans son message. La fenêtre prévient encore si le vol n'est pas fini. Avant, le vol était dans le texte copié, et Discord le refusait (retour de la VEAF du 2026-12-27).
 - **Dans le service** (`server/accounts/feedback.py`) : un webhook Discord, dont l'adresse ne sort ni dans une réponse ni dans le journal. Discord montre le texte tel qu'il est écrit, sans lien, sans mise en forme et sans notifier personne. Le nombre d'envois est limité par adresse IP et au total. Rien n'est gardé. Si le salon est un forum, Discord refuse le premier envoi : le service recommence une seule fois avec le nom d'un fil, et s'en souvient jusqu'à son arrêt. Le journal ne note que des nombres et des noms de champs connus. Le déroulement du vol arrive en fichier JSON joint au message, après un contrôle de sa forme et de sa taille (`server/accounts/flight.py`). Le service accepte 300 Kio par remarque. Discord accepte [20 Mio par fichier](https://docs.discord.com/developers/reference#uploading-files).
 
+### Les scénarios
+
+Décision de la VEAF du 2026-12-28 : un vol se décrit dans un petit fichier, que chacun peut refaire et partager.
+Le code est dans `src/scenario`. Il n'a ni horloge ni hasard à lui : `src/sim` et `src/exercise` ne changent pas.
+
+**Un scénario dit la situation, jamais l'aide.**
+Le même scénario se vole en découverte comme en examen blanc.
+
+**Le format** (`format.ts`) est un objet JSON, avec `format`, `version` et un choix par ligne :
+
+```json
+{
+  "format": "veaf-academy-scenario",
+  "version": 1,
+  "title": "Arrivée à deux, vent faible",
+  "flight": "arrival",
+  "airfield": { "among": ["kobuleti", "kutaisi"] },
+  "wingmen": 1,
+  "others": { "random": true },
+  "windKt": { "between": [5, 8] }
+}
+```
+
+| Valeur | Sens |
+|---|---|
+| `"kutaisi"`, `1`, `true` | Cette valeur |
+| `{ "random": true }`, ou rien | Au hasard, parmi tout ce que l'app sait faire |
+| `{ "among": [...] }` | Au hasard parmi cette liste |
+| `{ "between": [min, max] }` | Au hasard dans cet intervalle, pour les nombres de la météo |
+
+- **Les choix** : `aircraft`, `callsign`, `flight`, `airfield`, `controlled`, `wingmen`, `role`, `together`, `from`, `points`, `others`, `mistakes`, `runway`, `windFromDeg`, `windKt`, `temperatureC`, `qnhHpa`. S'y ajoutent `title`, `about` et `number`, facultatifs.
+- **Sans avion ou sans indicatif**, le scénario prend ceux du pilote.
+- **La météo** ne se choisit que dans un fichier, pas à l'accueil. Elle reste dans les limites de l'exercice. Elle est fixe à Kobuleti avec un contrôleur. À l'approche ILS, le vent est fixe. À Batumi, la piste l'est aussi.
+
+**Le tirage** (`draw.ts`) se fait avant le vol, à partir d'un numéro de 1 à 999 999.
+
+- Le même scénario et le même numéro donnent la même situation, à chaque niveau d'aide.
+- Chaque choix a sa propre suite de nombres : fixer le vent ne change pas l'avion tiré.
+- Les choix se tirent l'un après l'autre, parmi ce que les précédents laissent. Un tirage est donc toujours jouable.
+- Le reste du vol vient de `newFlight`, comme avant. Des tests comparent les deux, exercice par exercice.
+- **Un scénario impossible est refusé**, avec la raison : une approche ILS à Batumi, ou un choix qui ne sert dans aucun des vols possibles.
+- **Une différence avec les vols d'avant** : pas à pas, le dernier ailier a maintenant la même situation qu'aux autres niveaux.
+- **Une autre version de l'app** peut donner un autre vol pour le même numéro, si les exercices ont changé.
+
+**Refaire et partager.**
+
+- Le numéro est affiché avant un vol tiré au hasard, et il est gardé dans [le journal des vols](#le-journal-des-vols) avec le scénario.
+- « Refaire ou partager un vol », à l'accueil, refait le dernier vol, prend un numéro, enregistre un fichier et en ouvre un. Aucun compte n'est nécessaire.
+- Un fichier de « Exporter le dernier vol » contient le numéro : tout le monde vole la même situation.
+
+**Un fichier vient de n'importe qui.**
+`readScenario` le vérifie en entier avant de s'en servir : 20 000 caractères au plus, aucun champ inconnu, chaque valeur dans la liste de l'app, textes courts et sans signe invisible.
+Un fichier d'une version plus récente est refusé, avec un message qui le dit.
+Le titre et le texte s'affichent tels quels, jamais comme du HTML.
+
+**Ce que la suite pourra ajouter sans changer ce format** : un éditeur, des scénarios enregistrés sur le serveur, une bibliothèque, puis des examens officiels.
+Un examen officiel sera un objet autour du scénario : ce scénario avec son numéro, un niveau d'aide, une note de réussite et son auteur.
+Rien de cela n'existe encore : il reste à décider qui publie, qui est instructeur, et qui voit les résultats.
+
 ### Le journal des vols
 
 Demande de la VEAF du 2026-12-26 : garder ce qui se passe dans un vol, pour comprendre un problème signalé.
 
 - **De quoi refaire le vol, pas des positions.** Le moteur donne toujours le même vol avec les mêmes ordres. Le journal garde donc ce qui a été tiré au hasard, puis chaque action du pilote avec sa seconde de vol (`src/journal/format.ts`). Une nouvelle valeur tirée au hasard doit être ajoutée à `drawnFor`, et bornée dans `server/accounts/flight.py`. `replay.ts` refait le vol. Un test vérifie, dans chaque mode, que le vol refait finit dans le même état.
+- **Le scénario et le numéro du tirage** (`draw`) y sont aussi, pour refaire la même situation : voir [Les scénarios](#les-scénarios). Une leçon et un ancien journal n'en ont pas. Le service refuse un champ qu'il ne connaît pas : l'app et le service se mettent en ligne ensemble.
 - **Le moteur ne change pas.** Les écrans passent par `src/journal/live.ts`, `session.ts`, `lesson.ts` et `history.ts` : les mêmes fonctions que dans `src/exercise`, qui notent en plus ce qu'on leur donne. Une nouvelle fonction du moteur qui change le vol doit y être ajoutée, sinon le vol refait n'est plus le même.
 - **Ce qui s'ajoute** : pauses, fiches ouvertes, regards sur la barre de temps, erreurs signalées, sons non joués, erreurs de l'app, fin ou abandon. Ni adresse IP, ni navigateur, ni compte.
 - **Un autre navigateur** ne calcule pas les dernières décimales comme Node.js (`Math.sin`, `Math.hypot`). Un évènement tombe alors parfois un pas plus tôt ou plus tard, soit 0,1 seconde. Le vol refait attend donc, pendant 2 secondes au plus, le moment où l'action du pilote est possible. Les tests refont des vols dont ces décimales sont faussées.
@@ -1432,8 +1515,8 @@ Il y a quatre situations.
 - S'il se tait, l'app explique son erreur, avec un trait rouge sur la barre de temps.
 - L'autre avion ne croise jamais le pilote : il finit par remettre les gaz, ou par attendre, de lui-même.
 - Intervenir sans raison est aussi une erreur.
-- La case « Erreurs des autres avions » de l'accueil les supprime. Elle est cochée au départ.
-- C'est un choix de l'exercice, comme le trafic (demande de la VEAF du 2026-12-25). Elle n'apparaît qu'en temps réel, sans contrôle, quand le choix « Autres avions » n'est pas « Personne ».
+- Le choix « Erreurs des autres avions » de l'accueil les supprime. Il est sur « Oui » au départ.
+- C'est un choix de l'exercice, comme le trafic (demande de la VEAF du 2026-12-25). Il ne sert que sans contrôle, quand le choix « Autres avions » n'est pas « Personne ».
 - Avant, c'était un réglage du pilote. L'accueil reprend ce que le pilote avait choisi.
 
 ### L'erreur d'un autre avion : comment c'est fait
@@ -1504,7 +1587,7 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 - Les ailiers du pilote parlent. L'ailier qui suit un leader n'a aucun arrêt : c'est le leader qui répond.
 - Le pilote ne connaît pas encore la piste en service : il ne pourrait pas répondre, et les réponses la donneraient.
 - L'app montre l'effet d'un mauvais choix, ou le pilote a passé son dernier message.
-- Le pilote a décoché « Écoute des autres avions » à l'accueil. C'est le même réglage que « Erreurs des autres avions » en temps réel.
+- Le pilote a choisi « Non » à « Écoute des autres avions », à l'accueil. C'est le même réglage que « Erreurs des autres avions » en temps réel.
 
 **Le même vol.** L'arrêt ne change rien au vol : un test compare la trajectoire et le journal avec et sans arrêts. `Flight` garde ce choix (`stops`). Un ancien journal ne l'a pas, et se rejoue comme avant.
 
@@ -1667,7 +1750,7 @@ Sur les 2 016 arrivées en patrouille pour un break, avec les sept couples, aucu
 
 ### Les ailiers et le break
 
-Le pilote choisit s'il a des ailiers : ce n'est jamais tiré au hasard (décision de la VEAF).
+Le pilote choisit s'il a des ailiers. Depuis le 2026-12-28, ils peuvent aussi être tirés au hasard, mais seulement s'il le demande : « Au hasard », ou l'entraînement libre.
 Il vole seul par défaut, ou il mène une patrouille de deux ou de quatre.
 Pour un avion seul, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
 
@@ -2112,6 +2195,29 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
 
+### Le mode relecture : ce qui est décidé
+
+Un instructeur corrige les textes des leçons dans l'app, sans compte et sans toucher aux fichiers.
+Le mode d'emploi est dans [RELECTURE.md](RELECTURE.md).
+
+- **Discret** : la relecture s'ouvre au bas de l'aide, sous « Vous êtes instructeur ? », ou avec l'adresse `/#relecture`. Un pilote qui ne la cherche pas ne voit rien d'autre.
+- **Sur place** : un crayon est à côté de chaque texte des fiches. Le changement se voit tout de suite, sur la fiche et dans la leçon. Un commentaire seul est possible.
+- **Le vol ne change pas** : ni la trajectoire, ni l'ordre des étapes, ni les textes des exercices.
+- **Un message changé est muet** : l'app affiche « Voix à enregistrer » à la place de « Écouter ».
+- **Ce qui ne se change pas** : le nom d'une leçon et son résumé, les phrases fausses et les explications des exercices. Les morceaux d'un message se corrigent, mais on n'en ajoute pas et on n'en enlève pas.
+- **Les changements restent dans le navigateur**, jusqu'à ce que l'instructeur envoie son fichier. Un fichier ouvert ne remplace jamais un changement déjà fait sans le demander.
+- **Un fichier à télécharger, rien d'autre** : « Suggérer / signaler » n'accepte en pièce jointe que le déroulement d'un vol. Y joindre une relecture demanderait de changer le service.
+
+### Le mode relecture : comment c'est fait
+
+- **`src/review/format.ts`** décrit le fichier : la leçon, la fiche ou le message, le texte avant, le texte après, le commentaire, et la version de l'app. Le fichier peut venir de n'importe qui : l'app ne garde que ce qu'elle sait écrire elle-même.
+- **Le vol garde les textes de l'app.** `src/review/places.ts` ne remplace les mots qu'à l'affichage : la trajectoire ne peut donc pas changer.
+- **D'où vient un texte** : chaque morceau de message et chaque fiche porte une marque invisible, posée au chargement des données. Elle suit les copies que fait le moteur, et dit dans quel fichier le texte est écrit.
+- **Les valeurs** : l'instructeur voit `{07}` là où le fichier dit `{runway}`. L'app fait l'aller-retour, et refuse une valeur que l'ancien texte n'avait pas.
+- **Le texte « avant » sert de garde** : si l'app a changé depuis, le changement ne s'affiche plus, et la liste le dit.
+- **Du texte, jamais du HTML** : Vue affiche ce qui est écrit, signe pour signe. Un test le vérifie.
+- **`tools/apply-review.ts`** met un fichier reçu dans les données. Aucun chemin ne vient du fichier : il ne donne que le nom d'une leçon ou d'un exercice, cherché parmi ceux qui existent. Seul le texte prévu change, et l'outil le vérifie avant d'écrire. Voir [DEVELOPPEMENT.md](DEVELOPPEMENT.md#appliquer-une-relecture).
+
 ### Le tutoriel et l'aide : ce qui est décidé
 
 Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit savoir se servir de l'app sans que personne ne lui explique.
@@ -2123,7 +2229,7 @@ Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit sa
 - **Le vol est toujours le même** : celui de la première leçon, avec l'avion et l'indicatif choisis, sans autre avion. Seules les phrases fausses changent.
 - **Il reste court** : l'app saute deux fois en avant, après le point d'attente et après l'erreur. Elle parle alors à la place du pilote.
 - **Les réglages du pilote ne changent pas**, et ce vol n'entre pas dans les 10 derniers vols. Une exception : les cases du son restent utilisables, pour couper les voix tout de suite, et ce choix est gardé.
-- **La page « Aide »** dit par où commencer, à quoi sert chaque mode, quelles sont les touches, et répond aux questions courantes.
+- **La page « Aide »** dit par où commencer, à quoi servent les trois façons de commencer et les quatre niveaux d'aide, quelles sont les touches, et répond aux questions courantes.
 
 ### Le tutoriel et l'aide : comment c'est fait
 

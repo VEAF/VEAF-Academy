@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { effectScope, ref, shallowRef } from 'vue'
 import { soundFile, soundOf, type Sound } from '../src/audio/lines'
@@ -10,6 +9,7 @@ import { offeredAt } from '../src/exercise/direction'
 import { choicesOf, stepAt } from '../src/exercise/route'
 import { loadScenario, newFlight, type Scenario } from '../src/exercise/scenario'
 import { chooseAction, currentLine, isMoving, leaveRadio, messageMissed, messagePassed, startSession, tick, type Said, type Session } from '../src/exercise/session'
+import { unlisted } from './listed'
 
 interface Played { sound: Sound; frequency: 'common' | 'flight'; end: (heard?: boolean) => void }
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve))
@@ -32,7 +32,7 @@ function radios(s: Scenario, sound = true) {
       expect(playing.size).toBe(1)
     })
     const stop = () => { current[frequency]?.end(false); current = { ...current, [frequency]: undefined } }
-    return { voices, failed: ref(false), play, stop, autoPlay: async (x) => voices.value && play(x), beep: async (kind) => void beeps.push(kind ?? 'common') }
+    return { voices, failed: ref(undefined), play, stop, autoPlay: async (x) => voices.value && play(x), beep: async (kind) => void beeps.push(kind ?? 'common') }
   }
   return { played, playing, beeps, voices, all: useVoices(s, player('common'), player('flight')) }
 }
@@ -94,7 +94,7 @@ describe('step by step, what is on screen is what is heard', () => {
     const { log, played } = await listen(s, says)
     expect(log.some((x) => x.who === 'pilot')).toBe(true)
     expect(heard(played)).toEqual(expected(s, log))
-    expect(log.filter((x) => filesOf(soundOf(s, x)).some((file) => !existsSync(`public/audio/${file}`)))).toEqual([])
+    expect(log.flatMap((x) => unlisted(soundOf(s, x)))).toEqual([])
   })
   it('hears nothing, and nothing waits, without the voices', async () => {
     const s = loadScenario('auto-information')

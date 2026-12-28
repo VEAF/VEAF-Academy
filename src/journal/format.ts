@@ -8,6 +8,7 @@ import type { FastSpeed, Message } from '../exercise/live'
 import { drawnOthers } from '../exercise/participants'
 import { loadScenario, worldOf, type Flight, type Scenario } from '../exercise/scenario'
 import type { Conditions } from '../exercise/conditions'
+import type { ScenarioFile } from '../scenario/format'
 
 /** Changes when an old journal cannot be read any more. */
 export const FORMAT = 1
@@ -74,6 +75,8 @@ export interface Journal {
   exercise: string
   conditions?: Conditions
   flight: Flight
+  /** The scenario of this flight, and the number of its draw: together, they make the same situation again. Absent for a lesson, and in older journals. */
+  draw?: { number: number; scenario: ScenarioFile }
   /** What the pilot chose, and the seed of the order of the choices: it changes what they see, not the flight. */
   settings: Record<string, string | number | boolean>
   entries: Entry[]

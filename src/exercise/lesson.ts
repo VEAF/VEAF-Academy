@@ -233,6 +233,8 @@ export interface LessonCard {
   said?: Transmission
   /** That message among the others of the same exchange with the tower: what it answers, and what follows up to the next card. */
   exchange: Transmission[]
+  /** The steps of the whole lesson: they say where each message is written. */
+  route: Route
   /** What the pilot does next, and the pause explains: the instruments show it while the flight stands still. */
   orders: Orders
 }
@@ -242,7 +244,9 @@ export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.lead
 
 /** One card for each pause, in order. They come from the film: the flight does not change them. */
 export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {
-  const all = film.at(-1)!.session.log
+  const { session: end } = film.at(-1)!
+  const all = end.log
+  const route = wholeRouteOf(s, end)
   const first = pauses.map((_, i) => film.findIndex(({ session }) => session.reached === i + 1))
   /** Where the messages of this card begin. What the tower has just said goes with its answer. */
   const begins = (i: number) => {
@@ -263,7 +267,7 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const briefing = pause.briefing && ({ who: 'pilot', text: briefingText(s, pause.briefing.value), line: -1, passed: true, t: session.flight.t, flight: true } as const)
     const said = briefing ?? after?.session.log.at(-1)
     const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => !notForPilot(s, x)) : said ? [said] : []
-    return { pause, session, said, exchange, orders }
+    return { pause, session, said, exchange, route, orders }
   })
 }
 

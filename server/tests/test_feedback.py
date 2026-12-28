@@ -258,6 +258,15 @@ FLIGHT = {
         "qnhHpa": 1025,
         "slips": {"visitor": {"when": "landing", "aircraft": "m2000c"}},
     },
+    "draw": {
+        "number": 4321,
+        "scenario": {
+            "format": "veaf-academy-scenario",
+            "version": 1,
+            "flight": "circuit",
+            "others": {"among": ["none", "some"]},
+        },
+    },
     "settings": {"voices": True},
     "entries": [
         {"do": "fly", "t": 0, "at": 0.1, "n": 96},
@@ -296,6 +305,11 @@ def test_a_flight_of_before_the_qnh_goes_too(fake, browser):
     before = FLIGHT | {
         "flight": {"start": "arrival", "others": [], "slips": {"visitor": {"when": "landing"}}}
     }
+    assert browser().post("/api/feedback", json=REMARK | {"flight": before}).status_code == 204
+
+
+def test_a_flight_of_before_the_scenarios_goes_too(fake, browser):
+    before = {name: value for name, value in FLIGHT.items() if name != "draw"}
     assert browser().post("/api/feedback", json=REMARK | {"flight": before}).status_code == 204
 
 

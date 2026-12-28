@@ -26,5 +26,14 @@ export function useStored<const T extends string>(name: string, options: readonl
   return choice
 }
 
+/** What was saved under this name, whatever it is: for the choices that have changed since. */
+export function savedAs(name: string): string | undefined {
+  try {
+    return localStorage.getItem(`veaf-academy.${name}`) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** The same, for choices that nobody keeps: they last as long as the page, and never touch those of the pilot. */
 export const useUnsaved: typeof useStored = (_name, [first]) => ref(first) as ReturnType<typeof useStored<typeof first>>

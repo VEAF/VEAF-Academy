@@ -78,6 +78,8 @@ class Flight(BaseModel):
     exercise: Name
     conditions: Values | None = None
     flight: Drawn
+    # The scenario of the flight and the number of its draw: see `src/scenario`.
+    draw: Values | None = None
     settings: Values
     entries: Annotated[list[Entry], Field(max_length=MOST_ENTRIES)]
     full: Literal[True] | None = None

@@ -1,6 +1,6 @@
 # Développer VEAF-Academy
 
-Ce document complète le [README](../README.md) : les comptes facultatifs en local, la carte et les sons.
+Ce document complète le [README](../README.md) : les comptes facultatifs en local, les relectures, la carte et les sons.
 La conception est dans [CONCEPTION.md](CONCEPTION.md), et la mise en ligne dans [DEPLOIEMENT.md](DEPLOIEMENT.md).
 
 ## Essayer les comptes en local
@@ -41,6 +41,31 @@ npm run dev -- --open
 
 Les tests du service se lancent dans le dossier `server`, avec `uv run pytest`.
 
+## Appliquer une relecture
+
+Un instructeur vous envoie le fichier de sa [relecture](RELECTURE.md).
+Pour voir ses changements en place, ouvrez-le dans l'app, avec « Ouvrir un fichier reçu ».
+
+Regardez d'abord ce que le fichier changerait, sans rien écrire :
+
+```powershell
+npm run review:apply -- relecture.json --check
+```
+
+Puis appliquez-le :
+
+```powershell
+npm run review:apply -- relecture.json
+```
+
+L'outil affiche ce qui est appliqué, refusé, déjà dans les données ou seulement commenté.
+Il refuse un changement quand le texte a changé depuis la relecture : reprenez celui-là à la main.
+Il finit avec le code 1 si un changement est refusé ou illisible.
+
+Relisez ensuite le résultat avec `git diff`.
+Une source (`ref`) ne change pas toute seule : vérifiez qu'elle convient encore au nouveau texte.
+Si un message radio a changé, [refaites les sons](#refaire-les-sons).
+
 ## Refaire la carte
 
 Les routes, les villes, les lignes électriques et les sommets viennent d'OpenStreetMap :
@@ -49,10 +74,31 @@ Les routes, les villes, les lignes électriques et les sommets viennent d'OpenSt
 uv run tools/map/make_map.py kobuleti
 ```
 
+## Changer une phrase radio
+
+Un test échoue tant que la liste des phrases n'est pas à jour :
+
+```sh
+npm run audio:lines
+```
+
+La commande dure quelques minutes.
+Elle écrit [`src/audio/sentences.json`](../src/audio/sentences.json), la liste fermée de tout ce que l'app peut dire.
+Relisez ce qui change dans ce fichier, puis ajoutez-le au commit.
+Deux branches ont changé ce fichier ? Relancez la commande après le merge.
+
+La commande donne aussi les mots qui ne sont pas dans [`src/audio/words.json`](../src/audio/words.json).
+Un autre test échoue tant qu'il en reste.
+**N'ajoutez pas un mot que personne n'a écouté** : la voix peut mal le dire.
+
+1. Faites dire le mot par la voix, dans une phrase.
+2. Écoutez-le. S'il est mal dit, écrivez-le autrement pour la voix, dans le champ `spoken` de l'exercice ou dans `src/audio/lines.ts`.
+3. Ajoutez-le à `words.json`, dans l'ordre du fichier.
+
 ## Refaire les sons
 
 Un son dépend de sa phrase.
-Si vous changez un message radio, un test échoue tant que les sons ne sont pas refaits.
+Une phrase nouvelle peut attendre son son : l'app affiche alors « Cette phrase n'a pas encore de voix. », et le vol continue.
 
 Il faut [uv](https://docs.astral.sh/uv/), ffmpeg et Node.js.
 Il faut aussi une carte graphique NVIDIA, pour les voix.

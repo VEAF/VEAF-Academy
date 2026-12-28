@@ -4,16 +4,19 @@ import { lessons, tutorial } from '../data'
 import { actions, keyName } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
+import { aids } from './useChoices'
 
 /** How to use the app, to read. The names of the buttons and the keys come from where they are used. */
-const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: [] }>()
+const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: []; review: [] }>()
 const { keys } = useSettings()
 const texts = ui.help
-const names = { lesson: lessons[tutorial.lesson]!.title, yours: ui.lesson.yours, voices: ui.voices, listen: ui.listen, feedback: ui.feedback.title }
+const names = { lesson: lessons[tutorial.lesson]!.title, yours: ui.lesson.yours, voices: ui.voices, listen: ui.listen, feedback: ui.feedback.title, more: ui.scenario.more, exportLast: ui.scenario.exportLast, import: ui.scenario.import }
 const modes = [
-  ...(['lesson', 'steps', 'live'] as const).map((x) => ({ name: ui.modes[x], text: ui.modes[`${x}Hint`] })),
-  { name: format(texts.examOf, { exam: ui.goals.exam }), text: ui.goals.examHint },
+  { name: ui.plans.lesson, text: ui.modes.lessonHint },
+  { name: ui.plans.own, text: ui.plans.ownHint },
+  { name: ui.plans.free, text: ui.plans.freeHint },
 ]
+const levels = aids.map((x) => ({ name: ui.aid.names[x], text: ui.aid.hints[x] }))
 const heading = ref<HTMLElement>()
 onMounted(() => {
   window.scrollTo(0, 0)
@@ -44,6 +47,14 @@ onMounted(() => {
     </section>
 
     <section class="mb-7">
+      <h3 class="mb-1 font-bold">{{ ui.aid.legend }}</h3>
+      <p class="mb-2">{{ texts.levels }}</p>
+      <dl class="space-y-2">
+        <div v-for="x in levels" :key="x.name"><dt class="font-bold">{{ x.name }}</dt><dd>{{ x.text }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="mb-7">
       <h3 class="mb-1 font-bold">{{ texts.keys }}</h3>
       <p class="mb-3 text-sm text-ink-soft">{{ texts.keysHint }}</p>
       <dl class="border-t border-line">
@@ -65,6 +76,12 @@ onMounted(() => {
         <h4 class="mb-1 font-bold">{{ x.ask }}</h4>
         <p v-for="line in x.answer" :key="line" class="mb-1">{{ format(line, names) }}</p>
       </section>
+    </section>
+
+    <section class="mb-7">
+      <h3 class="mb-1 font-bold">{{ ui.review.offer }}</h3>
+      <p class="mb-2">{{ ui.review.offerText }}</p>
+      <button type="button" class="btn-second max-sm:w-full" @click="emit('review')">{{ ui.review.offerButton }}</button>
     </section>
 
     <button type="button" class="btn-second w-full sm:w-auto" @click="emit('close')">{{ texts.back }}</button>

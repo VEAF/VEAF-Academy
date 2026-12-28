@@ -368,8 +368,8 @@ export function sweepDeg({ wingSweep }: Aircraft, speedKt: number): number | und
 export const runwayDirections = (field: Airfield) =>
   runwayEnds(field).map(({ name, axis }) => ({ name, deg: norm360(axis.deg - field.magneticVariationDeg.value) }))
 
-/** Those that a drawn wind may give. */
-const drawnRunways = (field: Airfield, { into }: DrawnWind) => runwayDirections(field).filter((x) => !into || x.name === into)
+/** Those that a drawn wind may give. No limits: all of them. */
+export const drawnRunways = (field: Airfield, { into }: Partial<DrawnWind> = {}) => runwayDirections(field).filter((x) => !into || x.name === into)
 
 const reported = new Set<string>()
 /** A sentence with a hole must not stop a flight: the console says it once, and any test where it happens fails. */
@@ -493,7 +493,7 @@ function withParallel(line: PilotLine, { other, bare }: NonNullable<ExerciseText
 }
 
 /** In a flight, the leader talks for everybody: « on roule » instead of « je roule ». `we`: these words, for each of those of a pilot alone. */
-const forAll = (we: Record<string, string>) => (text: string) =>
+export const forAll = (we: Record<string, string>) => (text: string) =>
   Object.entries(we).reduce((all, [alone, together]) => all.replace(new RegExp(alone, 'gi'), (x) => (x.startsWith('J') ? together.charAt(0).toUpperCase() + together.slice(1) : together)), text)
 
 /** The message of a pilot alone, as a leader says it. */

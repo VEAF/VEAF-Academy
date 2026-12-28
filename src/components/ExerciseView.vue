@@ -20,6 +20,7 @@ import { useGuard } from './useGuard'
 import FlightBroken from './FlightBroken.vue'
 import { useExchange } from './useExchange'
 import SoundBoxes from './SoundBoxes.vue'
+import SoundTrouble from './SoundTrouble.vue'
 import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
 import CircuitBox from './CircuitBox.vue'
@@ -401,7 +402,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
         <SoundBoxes :beep="talksToFlight(s)" />
         <CircuitBox v-model="circuitShown" :axis="Boolean(s.ils)" :note="circuitNote" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
-        <p v-if="exchange.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
+        <SoundTrouble :why="exchange.failed.value" class="pb-2" />
       </div>
     </div>
     <LessonCardDialog

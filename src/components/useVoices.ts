@@ -26,5 +26,5 @@ export function useVoices(s: Scenario, common: Player = usePlayer(), flight: Pla
     if (mine !== turn) return false
     return auto ? player.autoPlay([soundOf(s, said)]) : player.play([soundOf(s, said)])
   }
-  return { common, voices: common.voices, failed: computed(() => common.failed.value || flight.failed.value), hear, beep: () => flight.beep('flight'), stop }
+  return { common, voices: common.voices, failed: computed(() => common.failed.value ?? flight.failed.value), hear, beep: () => flight.beep('flight'), stop }
 }

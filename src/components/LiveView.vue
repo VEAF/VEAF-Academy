@@ -618,9 +618,13 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
     <div class="flex min-h-0 flex-col rounded-md border border-line bg-paper [scrollbar-width:thin]" :class="pile && 'lg:overflow-y-auto'" @click.capture="onlyOnce">
       <div v-if="!exam && !over" class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2 text-sm sm:px-5 lg:sticky lg:top-0 lg:z-10" :class="[paused && 'bg-magenta-pale', composing && 'lg:py-1']">
         <!-- Always there: a reader only tells what changes in it. -->
-        <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> {{ pile ? ui.pause.hintCards : ui.pause.hint }}</template></p>
-        <button type="button" data-tutorial="pause" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold disabled:opacity-40" :class="[paused && 'bg-ink text-white', composing && 'lg:min-h-8']" :disabled="!canPause" @click="togglePause">
-          {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
+        <p role="status"><template v-if="paused"><strong>{{ ui.pause.on }}</strong> <span class="lg:max-xl:hidden">{{ pile ? ui.pause.hintCards : ui.pause.hint }}</span></template></p>
+        <!-- On a phone, the Scratchpad itself is right below. -->
+        <button v-if="wide && !tutorial" type="button" class="ml-auto min-h-11 shrink-0 rounded-md border border-ink px-3 font-bold leading-tight" :class="[writing && 'bg-ink text-white', composing && 'lg:min-h-8']" :aria-pressed="writing" :title="ui.scratchpad.open" @click="writing = !writing">
+          {{ ui.scratchpad.title }} <span class="block text-xs font-normal opacity-80" :class="composing && 'hidden'">({{ ui.scratchpad.key }})</span>
+        </button>
+        <button type="button" data-tutorial="pause" class="min-h-11 shrink-0 rounded-md border border-ink px-4 font-bold leading-tight disabled:opacity-40" :class="[paused && 'bg-ink text-white', composing && 'lg:min-h-8']" :disabled="!canPause" @click="togglePause">
+          {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="block text-xs font-normal opacity-80 max-lg:hidden" :class="composing && 'lg:hidden'">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
       <!-- On a phone, the chart is too small for it. -->

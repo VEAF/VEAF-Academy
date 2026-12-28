@@ -20,16 +20,18 @@ async function toTheField() {
   field.value?.focus({ preventScroll: true })
   field.value?.setSelectionRange(text.value.length, text.value.length)
 }
-function open() {
-  shown.value = 'on'
-  writing.value = true
-  void toTheField()
-}
+const open = () => (writing.value = true)
 function erase() {
   text.value = ''
   void toTheField()
 }
-watch(writing, (now) => now || field.value?.blur())
+// The button next to the pause opens it too.
+watch(writing, (now) => {
+  if (!now) return field.value?.blur()
+  shown.value = 'on'
+  // A click in the notes keeps its place.
+  if (!field.value || document.activeElement !== field.value) void toTheField()
+})
 function onKey(event: KeyboardEvent) {
   if (!opensScratchpad(event) || document.querySelector('dialog[open]')) return
   // Some browsers have their own use for it.

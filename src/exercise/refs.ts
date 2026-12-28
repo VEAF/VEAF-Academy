@@ -134,6 +134,7 @@ function refsOf(s: Scenario): NamedRef[] {
     for (const { value, ref } of Object.values(corrections)) list.push({ about: `Erreur d'un autre avion avec la tour : « ${s.fill(value, said)} »`, ref })
   }
   if (replies) {
+    list.push({ about: `Avion de passage, de loin : « ${s.fill(replies.fromFar.value, { callsign: '…', type: '…', from: '…' })} »`, ref: replies.fromFar.ref })
     const other = { other: '…', leg: 'base', said: '…' }
     for (const { text, ref } of Object.values(replies.right)) list.push({ about: `Réponse à l'erreur d'un autre avion : « ${s.fill(text, other)} »`, ref })
     for (const { value, ref } of [replies.goAround, replies.hold, replies.correction]) list.push({ about: `Autre avion, après son erreur : « ${s.fill(value, other)} »`, ref })

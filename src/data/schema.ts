@@ -938,6 +938,8 @@ export const exerciseTextsSchema = z.strictObject({
     wrongLeg: text,
     wrongName: text,
     /** What the other one says afterwards. {said}: their call, right this time. */
+    /** The first message of somebody who comes from far away, straight to the runway. {type}: what it flies. {from}: where it is, seen from the airfield. */
+    fromFar: sourced(text),
     goAround: sourced(text),
     hold: sourced(text),
     correction: sourced(text),

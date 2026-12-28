@@ -66,6 +66,8 @@ Il n'y a pas de code à toucher pour ajouter un avion ou un terrain.
 - Pour qu'un pilote puisse choisir un avion, ajoutez son nom à la liste `aircraft` de l'exercice.
 - Un nouvel indicatif, dans [`src/data/callsigns.json`](src/data/callsigns.json), demande de refaire les sons.
 
+Un instructeur peut aussi corriger les textes des leçons dans l'app, sans toucher aux fichiers : voir [docs/RELECTURE.md](docs/RELECTURE.md).
+
 Chaque message et chaque valeur porte sa source.
 Un élément sans source publiée est marqué « à valider ».
 Cette commande affiche la liste complète :
@@ -83,7 +85,8 @@ npm run check
 ## Pour aller plus loin
 
 - [docs/CONCEPTION.md](docs/CONCEPTION.md) : les décisions, et comment l'app est faite.
-- [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) : les comptes en local, la carte et les sons.
+- [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) : les comptes en local, les relectures, la carte et les sons.
+- [docs/RELECTURE.md](docs/RELECTURE.md) : relire les leçons, pour les instructeurs.
 - [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) : la mise en ligne sur un serveur.
 
 ## Licences

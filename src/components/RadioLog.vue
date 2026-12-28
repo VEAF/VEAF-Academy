@@ -10,6 +10,8 @@ const props = defineProps<{
   compact?: boolean
   /** Below a message being prepared: room for the last two at least, without a title. */
   below?: boolean
+  /** Changed by an instructor: its words have no voice yet. */
+  silent?: (line: T) => boolean
 }>()
 const emit = defineEmits<{ listen: [line: T] }>()
 
@@ -43,7 +45,8 @@ onBeforeUnmount(() => sizes?.disconnect())
             <strong>{{ l.callsign ?? (l.who === 'tower' ? ui.tower : ui.you) }}</strong>
             <span v-if="l.flight" class="rounded-sm border border-zone px-1 text-xs text-zone">{{ ui.log.flight }}</span>
             <strong v-if="l.refused" class="text-bad">{{ ui.log.refused }}</strong>
-            <button type="button" class="ml-auto min-h-6 underline decoration-line underline-offset-4 hover:decoration-ink" :aria-label="`${ui.listen} : ${l.text}`" @click="emit('listen', l)">{{ ui.listen }}</button>
+            <span v-if="silent?.(l)" class="ml-auto text-ink-soft">{{ ui.review.noVoice }}</span>
+            <button v-else type="button" class="ml-auto min-h-6 underline decoration-line underline-offset-4 hover:decoration-ink" :aria-label="`${ui.listen} : ${l.text}`" @click="emit('listen', l)">{{ ui.listen }}</button>
           </span>
           {{ l.text }}
         </li>

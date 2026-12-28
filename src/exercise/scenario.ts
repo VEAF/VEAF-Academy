@@ -452,7 +452,7 @@ function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingme
 }
 
 /** In a flight, the leader talks for everybody: « on roule » instead of « je roule ». `we`: these words, for each of those of a pilot alone. */
-const forAll = (we: Record<string, string>) => (text: string) =>
+export const forAll = (we: Record<string, string>) => (text: string) =>
   Object.entries(we).reduce((all, [alone, together]) => all.replace(new RegExp(alone, 'gi'), (x) => (x.startsWith('J') ? together.charAt(0).toUpperCase() + together.slice(1) : together)), text)
 
 /** The message of a pilot alone, as a leader says it. */

@@ -5,7 +5,7 @@
  */
 import type { ExerciseStep, Zone } from '../data/schema'
 import { isTurning, step as fly, STEP_S, TOUCHDOWN_M, usualRadius, type FlightState, type Orders } from '../sim/flight'
-import { fromAxis, KT_TO_MS } from '../sim/geo'
+import { KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
 import { downwindLeadM, lastTurnM, reached } from './events'
@@ -14,7 +14,7 @@ import { callsignOf, inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseO
 import { timingOf } from './timing'
 import { courseAt, delayCall, hasPassed, lappingAt, ON_AXIS_M, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
-import { stepAfter, type Route } from './route'
+import type { Route } from './route'
 import { flyWing, type Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
@@ -240,12 +240,6 @@ function wingHas(s: Scenario, leg: SharedLeg, { phase, flight }: Wingman): boole
   return (toGo(s, flight) ?? 0) / speedOf(flight) > timingOf(theirsOf(s)).baseS + LEAVING_S
 }
 
-/**
- * The others give way to a flight this long before its initial point: they have heard it arrive. Who turns to the base leg just
- * before that has landed when the leader is on the final.
- */
-const HEARD_S = 60
-
 /** What a flight that takes off has just said, before it rolls. */
 const SAYS_S = 5
 
@@ -282,32 +276,25 @@ const takesRunway = (s: Scenario, leader: FlightState, { lateral }: Orders): boo
   !leader.onGround || Math.abs(inCircuit(s, leader).out) < s.airfield.runway.value.widthM / 2 || (lateral.mode === 'path' && lateral.standDeg === undefined && Math.abs(inCircuit(s, leader).out) <= HOLDING_POINT_M)
 
 /**
- * Who has the priority on the others. `coming`: about to reach its initial point, or past it, before its break. `breaking`: from
- * there, until its last aircraft has left the downwind leg. After that, the flight is like anybody else: who comes behind only
+ * Who has the priority on the others. `coming`: past its initial point, before its break. Until then it has no place in the circuit, and
+ * nobody waits for it: the leader goes around if the break is not free. `breaking`: from there, until its last aircraft has left the downwind leg. After that, the flight is like anybody else: who comes behind only
  * waits for an aircraft that is really in the way. A pilot alone has none.
  */
 function placeOfFlight(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): 'coming' | 'breaking' | undefined {
   if (!wing.length) return undefined
   // Step by step, the route already has the next step while the aircraft is still on its way there.
   const times = route.filter((x, i) => s.exercise.steps[x]!.decideAt === 'initial' && (i < route.length - 1 || reached(s, leader, orders, 'initial'))).length
-  const near = comesToInitial(s, leader, route)
-  if (!times) return near ? 'coming' : undefined
+  if (!times) return undefined
   if (isBreaking(s, orders) || route.slice(0, -1).some((x) => s.exercise.steps[x]!.waitsFor === 'break')) {
     return isBreaking(s, orders) || wing.some((x) => beforeLastTurn.includes(x.phase)) ? 'breaking' : undefined
   }
-  // On its way around, above the circuit: it is heard again when it comes back.
-  return isComingBack(orders) && !near ? undefined : 'coming'
+  // On its way around, above the circuit: it has no place until it is back at the initial point.
+  return isComingBack(orders) ? undefined : 'coming'
 }
 const beforeLastTurn: readonly Wingman['phase'][] = ['formation', 'straight', 'break', 'downwind']
 
-/** Seconds before the break at the soonest: straight to the initial point, for who has still to go by it, then along the runway line. */
-function toBreakS(s: Scenario, leader: FlightState): number {
-  const { along } = inCircuit(s, leader)
-  const arrival = phaseOf(s, 'arrival').speedKt * KT_TO_MS
-  if (along >= -s.initialM) return Math.max(-along, 0) / arrival
-  const { x, y } = fromAxis(s.world.runway, -s.initialM, 0)
-  return Math.hypot(leader.x - x, leader.y - y) / Math.max(speedOf(leader), arrival) + s.initialM / arrival
-}
+/** Seconds before the break at the soonest, along the runway line. */
+const toBreakS = (s: Scenario, leader: FlightState): number => Math.max(-inCircuit(s, leader).along, 0) / (phaseOf(s, 'arrival').speedKt * KT_TO_MS)
 
 /**
  * A flight is about to break, and this aircraft is about to turn to that leg. If it goes on, will it still be in the way? On the
@@ -361,14 +348,6 @@ function landsMeanwhile(s: Scenario, leader: FlightState, orders: Orders, wing: 
 /** Nobody takes longer from the end of a 360 on the downwind leg to its final. */
 const TO_FINAL_S = 180
 
-function comesToInitial(s: Scenario, leader: FlightState, route: Route): boolean {
-  const last = route.at(-1)
-  if (last === undefined) return false
-  const after = stepAfter(s, last)
-  if (![last, after].some((x) => x !== undefined && s.exercise.steps[x]!.decideAt === 'initial')) return false
-  const { x, y } = fromAxis(s.world.runway, -s.initialM, 0)
-  return Math.hypot(leader.x - x, leader.y - y) <= speedOf(leader) * HEARD_S
-}
 const saidClear = (s: Scenario, route: Route) => route.slice(0, -1).some((x) => s.exercise.steps[x]!.radioAt === 'flightClear')
 
 /** An arrival that has not passed yet the place where the others turn to the downwind leg. */

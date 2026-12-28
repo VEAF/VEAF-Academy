@@ -1074,9 +1074,9 @@ Chacune se livre seule.
 4. **La file et le trafic complet** : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
 5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
 
-**Ce qui ne suit pas encore les règles.**
+**La priorité en auto-information.**
 
-- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous. Mais il laisse aussi la place à une patrouille qui n'est pas encore à l'initial : c'est la décision de la VEAF pour le break, et elle contredit « n'attend jamais le pilote ». La VEAF a tranché : l'étape 4 retire cette exception.
+- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous.
 
 ### Batumi : le vent ne choisit pas la piste
 
@@ -1743,11 +1743,12 @@ La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3
 - **Suivre le tracé du circuit** est une décision de la VEAF : aucun des deux documents ne dit par où passe le circuit large. Avant, l'avion revenait entre la piste et le vent arrière.
 - **L'écart au tracé**, mesuré pour les cinq avions, à Kutaisi et à Kobuleti, sur les deux pistes, avec 5 et 15 kt de vent : environ 500 m à l'intérieur de chaque coin, le temps du virage. En vent arrière, 200 m au plus à la sortie du virage, puis environ 50 m au plus après le travers du seuil.
 - **Avec la tour**, « Reçu » est accepté au début de la réponse, comme dans le premier document.
-- Au deuxième initial, les autres laissent passer le pilote : il ne recommence pas sans fin.
+- Au deuxième initial, les autres laissent passer le pilote. Sur les 192 arrivées mesurées, aucune patrouille ne fait deux circuits blancs.
 
 **La patrouille a la priorité.**
 
-- **Les autres la laissent passer** à partir de 60 secondes avant l'initial, jusqu'à ce que son dernier avion ait quitté le vent arrière. Ensuite, elle est un avion comme un autre.
+- **Les autres la laissent passer** à partir de l'initial, jusqu'à ce que son dernier avion ait quitté le vent arrière. Ensuite, elle est un avion comme un autre.
+- **Avant l'initial, personne ne l'attend** (décision de la VEAF du 2026-12-28) : un autre avion vit sa vie. Avant, il lui laissait la place 60 secondes plus tôt.
 - **Un 360 a toujours une raison.** Avant le break, l'autre avion calcule où il sera quand le leader arrivera en vent arrière, puis à son dernier virage. S'il n'est plus sur le chemin, il continue. Celui qui est en base ou en finale se pose d'abord.
 - **Après le break**, il attend si la branche où il entre est prise. Pour virer en base, il regarde aussi si la piste sera libre à son arrivée en finale. Pour virer en vent arrière, l'état de la piste ne compte pas.
 - **Après un 360**, son virage est parfois encore loin. Il juge la place au moment où il y sera, pas à la fin du 360.
@@ -1763,14 +1764,12 @@ En temps réel, l'avion passe sans virer. L'écran ne dit pas quand annoncer le 
 
 À deux et sans break, sur 192 arrivées avec un autre avion : aucun circuit blanc, et l'autre avion reste à 1,9 km au moins, à moins de 400 ft de hauteur d'écart.
 
-Avec une patrouille de deux ou quatre, et un break, aucun circuit blanc :
+Avec une patrouille de deux ou quatre, et un break, sur 192 arrivées avec un avion dans le circuit :
 
-- 1 440 arrivées avec un avion dans le circuit, contre 297 circuits blancs avant ;
-- 2 400 arrivées avec deux avions dans le circuit, et les 25 couples de types ;
-- 4 320 arrivées où l'initial et le break sont dits 0, 4 ou 8 secondes plus tard, avec ou sans un premier message refusé ;
-- 768 arrivées où le leader parle 0, 6, 14 ou 25 secondes trop tard à chaque message.
-
-L'autre avion reste à 980 m au moins, à moins de 400 ft de hauteur d'écart.
+| | Avant la décision | Maintenant |
+| --- | --- | --- |
+| Circuits blancs | 0 | 12, un par vol au plus |
+| Écart le plus petit, à moins de 400 ft de hauteur d'écart | 1 299 m | 1 299 m |
 
 Pour les 360 des autres, l'app a volé 756 vols en A-10C avec un A-10C dans le circuit, avant et après le changement de règle.
 Un 360 est utile si, sans lui, deux avions sont dans la même branche, ou si un avion est en finale avec la piste occupée.

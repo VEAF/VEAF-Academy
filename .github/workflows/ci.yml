@@ -58,6 +58,9 @@ jobs:
           curl -fs http://localhost:8080/ | grep -q 'id="app"'
           sound=$(ls public/audio/*.mp3 | head -1 | xargs basename)
           curl -fsI "http://localhost:8080/audio/$sound" | grep -qi 'content-type: audio/mpeg'
+      # The app then says that the sentence has no voice yet, and not that something is broken.
+      - name: A sound that does not exist is not found
+        run: test "$(curl -sI -o /dev/null -w '%{http_code}' http://localhost:8080/audio/none.mp3)" = 404
       - name: The app knows its version
         run: |
           script=$(curl -fs http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -1)

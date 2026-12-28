@@ -60,6 +60,15 @@
           "Après une mise à jour de l'app, un même numéro peut donner un autre vol."
         ]
       },
+        {
+          "ask": "Comment préparer un vol pour d'autres pilotes ?",
+          "answer": [
+            "À l'accueil, ouvrez « {more} », puis choisissez « {prepare} ». Réglez chaque choix : une valeur, ou au hasard. La météo se règle aussi.",
+            "Essayez le vol, puis exportez-le. Envoyez le fichier aux autres pilotes : ils l'ouvrent avec « {import} ».",
+            "Pour que tout le monde ait le même vol, choisissez « {keep} » sous un des exemples.",
+            "Vos scénarios sont gardés dans ce navigateur seulement. Si vous effacez ses données, ceux que vous n'avez pas exportés sont perdus."
+          ]
+        },
       {
         "ask": "Faut-il un compte ?",
         "answer": [

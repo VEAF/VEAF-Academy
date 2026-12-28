@@ -51,8 +51,14 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
   return texts
 }
 
+/** The step where a flight begins in the air. */
+const beginsAt = ({ exercise: { id, arrival, ils } }: Scenario): string => {
+  const begins = arrival ?? ils
+  if (!begins) throw new Error(`${id} never begins in the air`)
+  return begins.value.step
+}
 /** Where the exercise begins. */
-export const firstStep = (s: Scenario): number => indexOf(s, s.start === 'arrival' ? s.exercise.arrival!.value.step : ((isDeparting(s) && s.exercise.flights?.value.first) || s.exercise.steps[0]!.id))
+export const firstStep = (s: Scenario): number => indexOf(s, s.start === 'arrival' ? beginsAt(s) : ((isDeparting(s) && s.exercise.flights?.value.first) || s.exercise.steps[0]!.id))
 /** At this step, the leader asks the wingmen to say that they are there. */
 export const asksWing = ({ options }: ExerciseStep): boolean => options.some((x) => x.correct && x.orders.some((order) => order.do === 'checkIn'))
 
@@ -87,6 +93,8 @@ function runwaySaid(s: Scenario, log: Heard): boolean {
 
 /** Would the circuit tell the runway in use to a pilot who has to find it? Before the take-off too: the weather gives it, for the pilot to read. */
 export function circuitGivesRunway(s: Scenario, { route, flight, trail, log }: { route: Route; flight: FlightState; trail: readonly { altitudeFt: number }[]; log: Heard }): boolean {
+  // The pilot asks for the ILS, and only one runway has it.
+  if (s.ils) return false
   if (runwaySaid(s, log)) return false
   if (!knowsRunway(s, route)) return true
   if (!s.exercise.ground || !flight.onGround || flight.speedKt >= TAXIING_KT) return false
@@ -159,7 +167,7 @@ export const isLeftOut = ({ unless = [] }: Pick<RadioLine, 'unless'>, intent?: s
 export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
   const { steps, arrival, only, controlled, flights, landsFirst } = s.exercise
   if (!only && !(controlled && flights)) return steps.map((x) => x.id)
-  const { step: first, points } = arrival!.value
+  const points = arrival?.value.points
   const seen = new Set<string>()
   const visit = (named: string | undefined) => {
     const id = named && ((wingmen && flights?.value.instead[named]) || named)
@@ -175,7 +183,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     const after = wingmen ? flights?.value.insteadAfter?.[id] : undefined
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }
-  visit(first)
+  visit(beginsAt(s))
   if (!only) visit((wingmen && flights?.value.first) || steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }

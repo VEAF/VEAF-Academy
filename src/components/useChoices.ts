@@ -2,7 +2,7 @@ import { computed, shallowRef, watch } from 'vue'
 import type { Lesson } from '../data/schema'
 import { aircraft, exercises, lessons } from '../data'
 import { everyLesson, lessonScenario } from '../exercise/lesson'
-import { aircraftFor, exerciseFor, loadScenario, newFlight, wingmenCounts, wingmenOf, type ChosenCallsign, type Role } from '../exercise/scenario'
+import { aircraftFor, exerciseFor, ilsExercise, loadScenario, newFlight, wingmenCounts, wingmenOf, type ChosenCallsign, type Role } from '../exercise/scenario'
 import type { Field } from './PlaceChoice.vue'
 import { useStored } from './useStored'
 
@@ -26,7 +26,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   /** What the pilot asks for. */
   const from = keep('start', ['parking', 'arrival'])
   /** Two choices were saved once: the airfield, and a box for the controller. They still are, so everybody finds theirs again. */
-  const savedField = keep('field', ['free', 'controlled', 'batumi'])
+  const savedField = keep('field', ['free', 'controlled', 'batumi', 'ils'])
   const manned = keep('manned', ['off', 'on'])
   const wantedField = computed<Field>({
     get: () => (savedField.value === 'free' && manned.value === 'on' ? 'manned' : savedField.value),
@@ -36,15 +36,14 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
     },
   })
   const wingmen = keep('wingmen', ['0', '1', '3'])
-  const on = (x: Field, role: Role) => exerciseFor(from.value, x === 'controlled' || x === 'batumi', x === 'manned', role, x === 'batumi' ? x : undefined)
-  const ledOn = (x: Field) => on(x, 'leader')
+  const find = (x: Field, role?: Role) => x === 'ils' ? (from.value === 'arrival' ? ilsExercise() : undefined) : exerciseFor(from.value, x === 'controlled' || x === 'batumi', x === 'manned', role, x === 'batumi' ? x : undefined)
   /** The place of the last wingman, in a flight only. */
   const seatOn = (x: Field) => {
-    const leads = ledOn(x)
+    const leads = find(x)
     const flies = leads && wingmen.value !== '0' && wingmenOf(exercises[leads]!, aircraft[aircraftFor(exercises[leads]!, pilot.aircraft)]!).length
-    return flies ? on(x, 'wingman') : undefined
+    return flies ? find(x, 'wingman') : undefined
   }
-  const exerciseOn = (x: Field) => (pilot.role === 'wingman' && seatOn(x)) || ledOn(x)
+  const exerciseOn = (x: Field) => (pilot.role === 'wingman' && seatOn(x)) || find(x)
   /** The choice is kept while it has no exercise: it comes back with the other beginning. */
   const field = computed<Field>({ get: () => (exerciseOn(wantedField.value) ? wantedField.value : 'free'), set: (x) => (wantedField.value = x) })
   const exercise = computed(() => {
@@ -68,7 +67,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
     const s = loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], ...chosen() })
     return s.interpolate(s.texts.summary)
   }
-  const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), manned: summaryOf(exerciseOn('manned')), controlled: summaryOf(exerciseOn('controlled')), batumi: summaryOf(exerciseOn('batumi')) }))
+  const summaries = computed(() => ({ free: summaryOf(exerciseOn('free')), manned: summaryOf(exerciseOn('manned')), controlled: summaryOf(exerciseOn('controlled')), batumi: summaryOf(exerciseOn('batumi')), ils: summaryOf(exerciseOn('ils')) }))
   return { pilot, mode, goal, level, slips, lessonId, lesson, drawLesson, from, field, direction, traffic, points, wingmen, takeoff, draw, scenario, hasWingmen, hasSeat, summaries }
 }
 export type Choices = ReturnType<typeof useChoices>

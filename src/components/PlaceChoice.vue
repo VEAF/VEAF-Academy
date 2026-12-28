@@ -2,8 +2,8 @@
 import type { Wishes } from '../exercise/scenario'
 import { ui } from '../ui'
 
-export type Field = 'free' | 'manned' | 'controlled' | 'batumi'
-const fields: readonly Field[] = ['free', 'manned', 'controlled', 'batumi']
+export type Field = 'free' | 'manned' | 'controlled' | 'batumi' | 'ils'
+const fields: readonly Field[] = ['free', 'manned', 'controlled', 'batumi', 'ils']
 /** Where the flight begins, and on which airfield: together, they give the exercise. */
 const start = defineModel<Wishes['start']>('start', { required: true })
 const field = defineModel<Field>('field', { required: true })
@@ -24,7 +24,7 @@ defineProps<{ summaries: Record<Field, string | undefined>; /** The flight leave
       <legend class="mb-2 font-bold">{{ ui.flight.field }}</legend>
       <label v-for="x in fields" :key="x" class="option" :class="!summaries[x] && 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border-line'">
         <input v-model="field" type="radio" name="field" :value="x" :disabled="!summaries[x]" class="mt-1.5 size-4 shrink-0 accent-ink" />
-        <span><strong>{{ ui.flight.fields[x] }}</strong><span class="block text-sm text-ink-soft">{{ summaries[x] ?? ui.flight.arrivalOnly }}</span></span>
+        <span><strong>{{ ui.flight.fields[x] }}</strong><span class="block text-sm text-ink-soft">{{ summaries[x] ?? (x === 'ils' ? ui.flight.ilsArrivalOnly : ui.flight.arrivalOnly) }}</span></span>
       </label>
     </fieldset>
   </div>

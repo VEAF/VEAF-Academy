@@ -450,7 +450,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   const next = after === undefined ? undefined : s.exercise.steps[after]
   // The next step may be the one that changes the runway.
   const then = after === undefined ? s : scenarioAt(s, [...session.route, after])
-  if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
+  // Not while a message of this step, or of one before it, is still to come: the tower may give the way.
+  if (next?.onTheWay && !session.onAir && !(open && open.stepIndex <= session.stepIndex)) {
     session = { ...session, orders: giveOrders(then, flight, session.orders, next.onTheWay, session.intent) }
   }
   if (after === undefined || !next || !(happened(then, session, next.decideAt) || leavesCircle(s, session, next, lines))) return session

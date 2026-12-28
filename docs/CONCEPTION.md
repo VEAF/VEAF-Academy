@@ -662,6 +662,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 | **Kobuleti, avec un contrôleur** | Grisé : seulement en arrivée | Premier appel au contrôleur, puis les mêmes échanges qu'à Kutaisi (`tour-kobuleti`) | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** | Tour de piste ou départ | Arrivée | En arrivée seulement : la tour fait attendre, ou envoie faire un circuit blanc |
 | **Batumi, avec la tour** | Départ, en 31, puis retour en 13 | Arrivée, en 13 (`tour-batumi`) | Grisé : pas encore d'autre avion |
+| **Kutaisi, approche ILS** | Grisé : l'approche commence en vol | Approche ILS en 07 (`approche-ils`) | Pas d'autre avion |
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
 - Si le terrain choisi n'existe pas pour la position initiale, l'app prend « Kobuleti, sans contrôleur ». Le choix du pilote revient avec l'autre position.
@@ -682,7 +683,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 - **Écartement** : 3 NM, comme à Kobuleti. C'est une valeur à valider. Avec les 0,8 NM d'un avion léger, l'A-10C finit son dernier virage trop près de la piste et trop haut.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. Elle vient du terrain, pas de la fiche de l'avion.
 - **Phraséologie** : celle du manuel de la DGAC, inchangée. Seul l'indicatif change : « Archer, piste 07, autorisé atterrissage ».
-  Le pilote ne dit jamais « autorisé » : ce mot est réservé au contrôleur (règle donnée par la VEAF). Chaque fiche où la tour le dit le rappelle, avec les mots à dire à la place.
+  Pour décoller et pour atterrir, le pilote ne dit jamais « autorisé » : ce mot est réservé au contrôleur (manuel de la DGAC, règle confirmée par la VEAF). Il le dit pour collationner une approche ILS : le manuel l'écrit ainsi. Chaque fiche où la tour le dit le rappelle, avec les mots à dire à la place.
 - La tour peut finir l'autorisation d'atterrir alors que l'avion a déjà passé le seuil : elle compte, si le pilote a appelé à temps.
 - **Du parking au parking** (demande de la VEAF) : l'exercice commence par un premier contact, et finit quand l'avion est revenu à sa place.
 - **Roulage** : le même tracé simplifié qu'à Kobuleti. Ce ne sont pas les vrais taxiways de Kutaisi.
@@ -1021,6 +1022,27 @@ La position de l'avion ne change pas : chaque lieu est mesuré depuis le milieu 
 Une piste libre ne suffit donc plus pour autoriser un décollage : la base et la finale doivent l'être aussi, et le reste jusqu'au virage de l'avion qui part.
 La règle inverse vaut pour une arrivée.
 Les durées seront à mesurer, puis à valider.
+
+### L'approche ILS à Kutaisi
+
+Décidé avec la VEAF :
+
+- **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a ni instrument ILS, ni vue de profil.
+- **Un seul contrôleur**, sur la fréquence de la tour de Kutaisi. Il donne un cap pour rejoindre l'axe.
+- **Tous les avions** peuvent voler l'exercice. Le F/A-18C et le F-14 ne reçoivent pas l'ILS d'un terrain dans DCS : la présentation le dit (`noAirfieldIls`, à confirmer pour le F-14).
+- **« Autorisé »** : le pilote collationne « autorisé approche ILS piste 07 », comme dans le manuel de la DGAC.
+
+Comment c'est fait :
+
+- **Dans les données**, le terrain a un bloc `ils` : piste, fréquence, indicatif et axe. L'exercice a un autre bloc `ils`, à la place de `arrival` : le début du vol, l'altitude, l'endroit où l'avion rejoint l'axe et le plafond.
+- **Le début** : à 27 NM du seuil et à 3 NM de l'axe, à gauche ou à droite. Le côté est tiré au hasard. Un avion plus rapide que 250 kt part de plus loin, pour que le pilote ait le même temps pour parler.
+- **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
+- **Quatre événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe) et `nearGlide` (un peu avant la descente).
+- **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
+- **Le train et les volets** sortent à l'interception du glide, vers 10 NM, pour tous les avions : à valider.
+- **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
+- Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.
+- **Pas d'autre avion, pas de patrouille, pas d'approche interrompue** dans cet exercice.
 
 ### Les autres appareils : ce qui est décidé
 

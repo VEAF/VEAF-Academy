@@ -115,6 +115,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
       qnhHpa: s.qnhHpa,
       wingmen: s.wingmen,
       together: s.together,
+      ilsSide: s.ils?.side,
     },
   }
 }

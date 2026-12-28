@@ -15,7 +15,7 @@ const role = defineModel<Role>('role', { default: 'leader' })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
 /** `live`: in real time, the only mode where the others make mistakes. */
-const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The exercise has other aircraft. */ hasTraffic: boolean; /** The last wingman has an exercise here. */ hasSeat?: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
+const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The last wingman has an exercise here. */ hasSeat?: boolean; /** The exercise has other aircraft. */ hasTraffic: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
 /** What the choice changes with a tower. */
 const byTower = computed(() => {
   if (!props.controlled || !props.hasTraffic) return undefined

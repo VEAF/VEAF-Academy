@@ -35,7 +35,7 @@ describe('the data of the tutorial', () => {
   })
   it('name the buttons as they are', () => {
     const all = steps.flatMap((x) => x.text).join(' ')
-    for (const x of [ui.start, ui.modes.live, ui.talk.button, ui.talk.send, ui.listen, ui.pause.pause, ui.pause.resume, ui.resumeHere, ui.backToPresent, ui.lesson.seeCard, ui.faults.retry, ui.faults.goOn, ui.report.skipped]) expect(all).toContain(`«\u00a0${x}\u00a0»`)
+    for (const x of [ui.start, ui.plans.own, ui.aid.names.training, ui.talk.button, ui.talk.send, ui.listen, ui.pause.pause, ui.pause.resume, ui.resumeHere, ui.backToPresent, ui.lesson.seeCard, ui.faults.retry, ui.faults.goOn, ui.report.skipped]) expect(all).toContain(`«\u00a0${x}\u00a0»`)
   })
   it('ask for a click, and to hold only the speeds: a pilot of DCS holds the key of the radio', () => {
     expect(JSON.stringify(steps)).not.toMatch(/appuy/i)
@@ -148,6 +148,6 @@ describe('the pages', () => {
     const page = await html(HelpView)
     expect(page).not.toMatch(/\{\w+\}/)
     for (const x of Object.values(defaultKeys)) expect(page).toContain(`>${keyName(x)}</kbd>`)
-    expect(page).toContain(ui.goals.examHint)
+    expect(page).toContain(ui.aid.hints.exam)
   })
 })

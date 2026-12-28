@@ -3,6 +3,7 @@ import type { FastSpeed, LiveSession } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import type { Session } from '../exercise/session'
 import { useSettings } from '../settings/useSettings'
+import { drawOf } from '../scenario/draw'
 import { drawnFor, FORMAT, type Journal } from './format'
 import { opened, startRecorder } from './record'
 import { keep } from './store'
@@ -33,8 +34,9 @@ export function useJournal(s: Scenario, session: Readonly<ShallowRef<LiveSession
     keep(journal)
     sendToTrial(journal)
   }
+  const draw = drawOf(s)
   const recorder = startRecorder(
-    { format: FORMAT, id: nameFor(info.mode, now), version: __COMMIT__, date: now.toISOString(), exam, ...info, ...drawnFor(s), settings: { voices, beep, radioEffect, ...settings } },
+    { format: FORMAT, id: nameFor(info.mode, now), version: __COMMIT__, date: now.toISOString(), exam, ...info, ...drawnFor(s), ...(draw && { draw: { number: draw.number, scenario: draw.file } }), settings: { voices, beep, radioEffect, ...settings } },
     session.value, () => performance.now() / 1000, save,
   )
   save(recorder.journal)

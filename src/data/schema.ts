@@ -585,6 +585,8 @@ export const exerciseSchema = z.strictObject({
           wait: z.strictObject({ share, instead: z.record(text, text) }).optional(),
           /** The same for a flight that comes for a break, and finds the place taken: the tower sends it around once. Never both. */
           taken: z.strictObject({ share, instead: z.record(text, text) }).optional(),
+          /** Where two runways are side by side: how often somebody flies on the one that the pilot does not use, from 0 to 1. */
+          beside: z.strictObject({ share }).optional(),
         }).optional(),
       }).optional(),
       /** From above the airfield down to the initial point, and from the beginning down to the control zone. */

@@ -45,6 +45,8 @@ export interface Flight {
   firstSlips?: TowerSlips
   /** It comes from there, from out of the zone. Absent, as in older journals: it has taken off from the runway where it lands. */
   firstFrom?: Direction
+  /** Somebody on the runway beside the one of the pilot. Absent, as in older journals: nobody. */
+  beside?: Beside
   /** For an exercise that draws it. Absent: a light wind on the first runway. */
   wind?: Wind
   /** With a tower that gives it. Absent: the usual one of the exercise. */
@@ -60,6 +62,14 @@ export interface Flight {
 /** The pilot is alone, or leads a flight of two or four. */
 export const wingmenCounts = [0, 1, 3] as const
 export type Wingmen = (typeof wingmenCounts)[number]
+
+/** Who flies on the runway beside. `t`: second when its flight begins, before the first one. `from`: where it comes from. Absent: it takes off. */
+export interface Beside {
+  callsign: Callsign
+  t: number
+  from?: Direction
+  aircraft?: string
+}
 
 /** A helicopter that comes to the parking. `t`: second when it appears. `offDeg`: from the perpendicular of the runway. */
 export interface Helicopter {
@@ -575,6 +585,15 @@ function comesFrom(field: Airfield, gates: Gates, start: Flight['start'], from: 
   return start === 'arrival' && out && to(from) !== out ? directions.filter((x) => to(x) === to(from)) : []
 }
 
+/** Who may fly on the runway beside the one of this flight: from there, or nothing to take off. Empty: there is no such runway. */
+function comesBeside(gates: Gates, start: Flight['start'], from: Direction): (Direction | undefined)[] {
+  const out = gates.find((x) => x.way === 'out')?.runway
+  const to = (x: Direction) => gatesFor(gates, 'arrival').find((gate) => gate.from.includes(x))?.runway
+  const mine = start === 'parking' ? out : to(from)
+  if (!out || !mine) return []
+  return [...directions.filter((x) => to(x) !== mine), ...(out === mine ? [] : [undefined])]
+}
+
 /** The reporting points by which a flight that begins there may go. */
 const gatesFor = (gates: Gates, start: Flight['start']): Gates => gates.filter((x) => x.way !== (start === 'arrival' ? 'out' : 'in'))
 
@@ -769,7 +788,7 @@ export function buildScenario(
     from,
     weatherKnown: flight.weatherKnown,
     runwayKnown,
-    others: participantsOf({ others: flight.others, slips: replies, helicopter: exercise.helicopter && flight.helicopter, firstSlips: flight.firstSlips, firstFrom: flight.firstFrom }, isBehind ? first : undefined),
+    others: participantsOf({ others: flight.others, slips: replies, helicopter: exercise.helicopter && flight.helicopter, firstSlips: flight.firstSlips, firstFrom: flight.firstFrom, beside: byTower?.beside && flight.beside }, isBehind ? first : undefined),
     slips: replies && { calls: replies.calls },
     ...(flight.stops && { stops: true }),
     runwayLengthM: used.lengthM,
@@ -859,16 +878,24 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   const gates = exercise.arrival?.value.points?.tower?.gates
   // Who left by a point comes back from there. Whoever landed before the take-off is down: nobody else comes.
   const landing = use && use.takeoff !== use.landing && flight?.start !== 'arrival' && exercise.steps.some((x) => x.runway)
-    ? loadScenario(id, conditions, { ...(flight ?? QUIET), start: 'arrival', from: (gates?.find((x) => x.point === flight?.gate) ?? gates?.[0])?.from[0], first: undefined, firstFrom: undefined, waits: false, taken: false })
+    ? loadScenario(id, conditions, { ...(flight ?? QUIET), start: 'arrival', from: (gates?.find((x) => x.point === flight?.gate) ?? gates?.[0])?.from[0], first: undefined, firstFrom: undefined, beside: undefined, waits: false, taken: false })
     : undefined
-  /** The arrival of another aircraft, on the runway where it lands. */
-  const arriving = (from: Direction): Scenario =>
-    loadScenario(id, conditions, { ...QUIET, start: 'arrival', from, aircraft: theirs, callsign: flight?.callsign, wind: own.wind, qnhHpa: own.qnhHpa })
+  /** The whole flight of another aircraft, on its own runway. `from`: where it comes from. Absent: it takes off. */
+  const wholeFlight = (type: string, from?: Direction): Scenario =>
+    loadScenario(id, conditions, { ...QUIET, start: from ? 'arrival' : 'parking', from, aircraft: type, callsign: flight?.callsign, wind: own.wind, qnhHpa: own.qnhHpa })
+  const itsOwn = (x: Participant): Scenario | undefined => {
+    if (x.plan.does === 'beside') return wholeFlight(x.aircraft ?? mine, x.plan.from)
+    if (x.plan.does === 'lands' && x.plan.from) return wholeFlight(theirs, x.plan.from)
+    return x.aircraft && x.aircraft !== theirs ? { ...flownIn(x.aircraft), others: [x] } : undefined
+  }
   return {
     ...own,
     ...(landing && { landing }),
     // Alone in its own flight: where the others are is asked in the one of the pilot.
-    others: own.others.map((x) => (x.plan.does === 'lands' && x.plan.from ? { ...x, flies: arriving(x.plan.from) } : x.aircraft && x.aircraft !== theirs ? { ...x, flies: { ...flownIn(x.aircraft), others: [x] } } : x)),
+    others: own.others.map((x) => {
+      const flies = itsOwn(x)
+      return flies ? { ...x, flies } : x
+    }),
     ...(theirs !== mine && { theirs: flownIn(theirs) }),
   }
 }
@@ -950,6 +977,17 @@ function drawSlips({ slips: shares, aircraft: types }: NonNullable<Exercise['tra
   return { calls, visitor: { callsign: { short, spoken }, when, aircraft: typeOf(short, types), ...(when !== 'holding' && { far: true }) } }
 }
 
+/** Its flight began up to that long before the one of the pilot, in seconds. At least the shortest one: its first call is over, and nobody appears on the way. */
+const BESIDE_S = { arrival: [30, 400], parking: [30, 90] } as const
+/** `ways`: where it may come from, or nothing to take off. `taken`: the names of the others. */
+function drawBeside(ways: readonly (Direction | undefined)[], taken: readonly string[], types: readonly string[], random: () => number): Beside {
+  const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
+  const from = pick(ways)
+  const { short, spoken } = pick(otherNames.filter((x) => !taken.includes(x.short)))
+  const [least, most] = BESIDE_S[from ? 'arrival' : 'parking']
+  return { callsign: { short, spoken }, t: -(least + Math.floor(random() * (most - least))), ...(from && { from }), aircraft: typeOf(short, types) ?? types[0]! }
+}
+
 /** One mistake at most in each exchange. */
 function drawTowerSlips(shares: NonNullable<Exercise['landsFirst']>['value']['slips'], random: () => number): TowerSlips {
   return Object.fromEntries(landerCalls.flatMap((call) => {
@@ -985,7 +1023,10 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const firstSlips = first && wishes.slips && landsFirst ? drawTowerSlips(landsFirst.value.slips, random) : undefined
     const comes = first ? comesFrom(field, byTower.gates, wishes.start, from) : []
     const firstFrom = comes.length ? pick(comes) : undefined
-    return loadScenario(id, undefined, { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, ...(firstFrom && { firstFrom }), taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh })
+    const beside = byTower.beside && wishes.traffic !== 'none' && random() < byTower.beside.share
+      ? drawBeside(comesBeside(byTower.gates, wishes.start, from), [callsignOf(wishes.callsign).short, ...(first ? [first] : [])], exercises[id]!.aircraft, random)
+      : undefined
+    return loadScenario(id, undefined, { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, ...(beside && { beside }), ...(firstFrom && { firstFrom }), taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh })
   }
   if (!weather) {
     const ilsSide = ils && ilsSides[Math.floor(random() * ilsSides.length)]
@@ -1046,13 +1087,16 @@ export const everyFlight = (id: string): Scenario[] =>
 
 /** With a tower: out by each point, and in from each direction. */
 const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => {
-  const { gates, wait, taken } = s.exercise.arrival!.value.points!.tower!
+  const { gates, wait, taken, beside } = s.exercise.arrival!.value.points!.tower!
   const comes = (start: Flight['start'], from: Direction) => comesFrom(s.airfield, gates, start, from).slice(0, 1).map((firstFrom) => ({ firstFrom }))[0]
   return [
     // Behind another aircraft: of the same type as the pilot, so that each type is there once.
     ...(s.exercise.landsFirst && !s.exercise.only ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: otherNames.find((x) => x.short !== callsignOf().short)!.short, theirs, ...comes('parking', 'south') })) : []),
     ...(s.exercise.only ? [] : gatesFor(s.exercise.arrival!.value.points!.tower!.gates, 'parking').flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
     ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
+    // Somebody uses the runway beside, in each way.
+    ...(beside ? (['parking', 'arrival'] as const).flatMap((start) => directions.slice(0, start === 'parking' ? 1 : undefined).flatMap((from) =>
+      comesBeside(gates, start, from).map((way) => ({ start, from, beside: { callsign: otherNames.find((x) => x.short !== callsignOf().short)!, t: -30, ...(way && { from: way }), aircraft: theirs } })))) : []),
     // Somebody is in the circuit before them.
     ...(wait ? directions : []).flatMap((from) => [{ start: 'arrival' as const, from, waits: true, ...comes('arrival', from) }, ...(taken ? wingmenOf(s.exercise, s.aircraft).slice(0, 1) : []).map((wingmen) => ({ start: 'arrival' as const, from, wingmen, taken: true, ...comes('arrival', from) }))]),
   ]

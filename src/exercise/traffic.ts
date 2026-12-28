@@ -371,7 +371,8 @@ export function between(states: FlightState[], at: number): FlightState {
 const isFar = (s: Scenario, flight: FlightState) => fromField(s, flight).m > (s.exercise.arrival?.value.farNm ?? 13) * NM_TO_M
 
 /** Is this aircraft too far to matter any more? */
-const gone = (s: Scenario, { path }: Detour, flight: FlightState) => (path === 'lap' || path === 'depart' || path === 'final') && isFar(s, flight)
+const gone = (s: Scenario, { path, callsign }: Detour, flight: FlightState) =>
+  (path === 'lap' || path === 'depart' || path === 'final' || (path === 'flown' && whoIs(s, callsign)!.flies!.start === 'parking')) && isFar(s, flight)
 
 /** The present detour of this aircraft. */
 const detourAt = (callsign: string, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === callsign && x.t <= t)

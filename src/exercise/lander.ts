@@ -11,9 +11,9 @@ import { towerSlipKinds, type EventName, type RadioLine } from '../data/schema'
 import { step as fly } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { flownBy } from './flown'
+import { flownBy, flownCall } from './flown'
 import { flyOn } from './reference'
-import { whoDoes } from './participants'
+import { allWho, whoDoes } from './participants'
 import { isLeftOut } from './route'
 import { withSlip, type Exchange } from './corrections'
 import { landerCalls, sentence, startState, theirsOf, type LanderCall, type Scenario } from './scenario'
@@ -124,7 +124,8 @@ function lapOf(s: Scenario): Lap {
 /** The whole flight, from a take-off at this second. Before the first one: it is already in the circuit. */
 function flightFrom(s: Scenario, takeoffT: number): readonly Detour[] {
   const callsign = nameOf(s)
-  if (comesIn(s)) return [{ callsign, t: takeoffT, path: 'flown' }]
+  // Nobody appears on the way, and its first call is over.
+  if (comesIn(s)) return [{ callsign, t: Math.min(takeoffT, -1), path: 'flown' }]
   const flown = (t: number): Detour[] => [{ callsign, t, path: 'circuit' }, { callsign, t: t + lapOf(s).turnS, path: 'base' }]
   if (takeoffT <= CALLS_BEFORE_S) return flown(Math.min(takeoffT, 0))
   const leavesT = takeoffT - CALLS_BEFORE_S - whenLander(s, 'holdingPoint', 0, [{ callsign, t: 0, path: 'taxi' }])
@@ -236,16 +237,10 @@ export const hasBegun = ([first]: Exchange, log: Log) => log.some((x) => x.text 
 /** To its last word. */
 export const isSaid = (exchange: Exchange, log: Log) => log.some((x) => x.text === exchange.at(-1)!.text)
 
-/** Its call is not made any more after that long. */
-const STALE_S = 15
-/** What who flies a whole exercise says at this second of its flight. */
-const flownCall = (s: Scenario, callsign: string, t: number, log: Log): Exchange | undefined =>
-  flownBy(s, callsign).says.find((x) => x.t <= t && t < x.t + STALE_S && !hasBegun(x.exchange, log))?.exchange
-
 /**
  * What the lander and the tower say to each other now, if nobody else talks. Each call is said on its leg, or not at all.
  */
-export function landerCall(s: Scenario, t: number, detours: readonly Detour[], log: Log): Exchange | undefined {
+function callOfLander(s: Scenario, t: number, detours: readonly Detour[], log: Log): Exchange | undefined {
   if (!whoDoes(s, 'lands')) return undefined
   const { ready, airborne, downwind, base, final } = legs(s)
   const once = (exchange: Exchange, now: () => boolean) => (hasBegun(exchange, log) || !now() ? undefined : exchange)
@@ -263,4 +258,15 @@ export function landerCall(s: Scenario, t: number, detours: readonly Detour[], l
     return runwayAheadS(s, t, detours) >= TOO_LATE_S ? once(final, () => !firstHas(s, 'firstPassed', t, detours)) : undefined
   }
   return once(base, () => has('baseLevel') && !has('finalTurn'))
+}
+
+/** The other aircraft that talks to the tower now, and their exchange. Who lands before the pilot comes first: the pilot needs it. */
+export function talksToTower(s: Scenario, t: number, detours: readonly Detour[], log: Log): { callsign: string; exchange: Exchange } | undefined {
+  const lander = callOfLander(s, t, detours, log)
+  if (lander) return { callsign: nameOf(s), exchange: lander }
+  for (const { callsign: { short: callsign }, plan } of allWho(s, 'beside')) {
+    const exchange = flownCall(s, callsign, t - plan.t, log)
+    if (exchange) return { callsign, exchange }
+  }
+  return undefined
 }

@@ -14,7 +14,7 @@ import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, ins
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { landerCall } from './lander'
+import { talksToTower } from './lander'
 import { isAboutLander, landerOnFinal, reasonGone, towerWaits, wrongTurn } from './tower'
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
@@ -724,10 +724,10 @@ const PAUSE_S = 3
 /** A pilot who has not begun to call after that long leaves the frequency to the others. */
 const HESITATES_S = 8
 
-/** The aircraft that lands first cuts neither an exchange of the pilot with the tower, nor one with the wingmen. */
-function landerMayTalk(s: Scenario, session: LiveSession): boolean {
+/** Who talks to the tower, as the aircraft that lands first, cuts neither an exchange of the pilot with the tower, nor one with the wingmen. */
+function towerMayTalk(s: Scenario, session: LiveSession): boolean {
   const { t } = session.flight
-  if (!whoDoes(s, 'lands') || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
+  if (!(whoDoes(s, 'lands') ?? whoDoes(s, 'beside')) || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
   const now = wholeScript(s, session)[session.lineIndex]
   if (!withTower(s, session) || (now && isAboutLander(now.line))) return true
   return Boolean(now?.who === 'pilot' && now.opens && session.openSinceT !== undefined && t - session.openSinceT >= HESITATES_S)
@@ -790,10 +790,9 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
     }
     return otherSays({ ...heard, slip, ...(slip && slip.kind === session.putOff && { putOff: undefined }) }, call.callsign, slip?.heard ?? call.text)
   }
-  const exchange = landerMayTalk(s, session) && landerCall(s, flight.t, session.detours, session.log)
-  if (exchange) {
-    const [first, ...then] = exchange
-    const callsign = whoDoes(s, 'lands')!.callsign.short
+  const talks = towerMayTalk(s, session) && talksToTower(s, flight.t, session.detours, session.log)
+  if (talks) {
+    const { callsign, exchange: [first, ...then] } = talks
     return otherSays({ ...session, dueSinceT: undefined, owed: then.map((x): Owed => ({ callsign, ...x, goesOn: true })) }, callsign, first!.text)
   }
   const visit = fast ? undefined : visitorSlip(s, session, pilot)

@@ -12,6 +12,7 @@ import type { Fault, Message, Transmission } from './live'
 import type { Spoken } from './corrections'
 import { placeFrom } from './direction'
 import { reached } from './events'
+import { besideStarts } from './flown'
 import { landerStarts } from './lander'
 import { startOrders } from './orders'
 import { visitorOf, whoDoes, whoIs } from './participants'
@@ -283,14 +284,16 @@ const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
   othersAt(s, t, detours).every(({ flight, laps }) => !laps || (!flight.onGround && (toGo(s, flight) ?? Infinity) > CLEAR_M))
 
 /** Who is there from the first second, out of the laps of the circuit. The visitor who comes to the holding point is on the parking. */
-export const othersStart = (s: Scenario, live = false): readonly Detour[] =>
-  s.others.flatMap(({ callsign, plan }): readonly Detour[] => {
+export const othersStart = (s: Scenario, live = false): readonly Detour[] => [
+  ...besideStarts(s),
+  ...s.others.flatMap(({ callsign, plan }): readonly Detour[] => {
     if (plan.does === 'lands') return landerStarts(s, live)
     const visitor = visitorOf(s)
     // Step by step, somebody who comes for a mistake needs the stops: nobody could answer without them.
     if (plan.does === 'visits' && comesFromFar(visitor)) return live || s.stops ? [visitorStart(s, visitor, live)] : []
     return s.slips && plan.does === 'visits' && plan.when === 'holding' ? [{ callsign: callsign.short, t: 0, path: 'parked' }] : []
-  })
+  }),
+]
 
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 

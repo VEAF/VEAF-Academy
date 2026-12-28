@@ -690,7 +690,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 | **Kobuleti, sans contrôleur** (`auto-information`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | Un avion dans le circuit, et ses erreurs à la radio |
 | **Kobuleti, avec un contrôleur** (`tour-kobuleti`) | Non | Non | Oui, seul ou leader | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** (`tour-de-piste`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | La tour fait attendre, ou envoie faire un circuit blanc |
-| **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | Pas encore d'autre avion |
+| **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | La tour fait attendre |
 | **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
 
 - **Ce tableau n'est pas écrit dans le code** : `everyKind`, dans `src/scenario/draw.ts`, le déduit des exercices. Un nouvel exercice apparaît donc tout seul.
@@ -1054,7 +1054,7 @@ Chaque lecteur devait donc connaître les cinq.
 **Les lots voisins.**
 
 - Batumi : on décolle d'un côté et on se pose de l'autre. Le vol y a deux scénarios, un par piste, et `scenarioAt` rend celui du moment. Tout ce qui mesure une position le prend, les participants aussi.
-  Il n'y a pas encore d'autre avion à Batumi, et il ne faut pas en ajouter avant l'étape 4 : son circuit est celui du scénario lu, donc il changerait de place d'un coup quand le pilote commence son retour. Les données n'ont pas non plus ses phrases, et le calcul de son vol ne finirait pas. L'étape 4 donnera sa piste à chaque plan.
+  Un autre avion a donc son propre scénario, avec sa piste : voir « Chaque avion a sa piste ».
 - ILS : une arrivée ILS sera un plan de plus. La liste ne change pas.
 
 **Les vols de référence.** `tests/others-unchanged.test.ts` garde les autres avions, `tests/flights-unchanged.test.ts` garde le trajet du pilote et chaque phrase : Kobuleti, Kutaisi, Batumi aller-retour et l'ILS.
@@ -1066,6 +1066,7 @@ Aujourd'hui, la tour connaît au plus un avion devant le pilote.
 `tower.ts` réunit ce qu'elle en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
 Avec plusieurs avions, elle aura une file. Voici son dessin.
 L'ordre est codé, dans `queue.ts`, et le numéro à l'atterrissage en vient déjà. Le reste attend le trafic complet.
+La file est celle d'une piste : un avion sur la piste d'à côté n'y entre pas.
 
 - **Une entrée** est un participant ou le pilote, avec ce qu'il attend : rouler, s'aligner, décoller, entrer dans le circuit ou se poser. Une patrouille compte pour une entrée.
 - **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre.
@@ -1073,6 +1074,24 @@ L'ordre est codé, dans `queue.ts`, et le numéro à l'atterrissage en vient dé
 - **La file est calculée**, pas enregistrée : c'est une fonction de l'heure, des participants, de leurs détours et du dernier message du pilote. Revoir un moment redonne donc la même file.
 - **Ce que la tour dit en vient** : le numéro à l'atterrissage est la place dans la file. « Maintenez », « derrière », « attendez » et « circuit blanc » sont les réponses à une place qui n'est pas la première.
 - **Au roulage**, le même calcul vaut pour le taxiway : un seul avion entre au point d'attente, et les autres suivent.
+
+### Le terrain vivant : chaque avion a sa piste
+
+Un autre avion peut faire un vol entier, comme un pilote qui ne se trompe pas : de l'extérieur de la zone au parking, ou du parking à la sortie de la zone.
+`flown.ts` calcule ce vol une fois, dans le scénario propre à cet avion (`Participant.flies`), donc sur sa propre piste. Sa place et ses phrases ne dépendent que de l'heure.
+Ses phrases sont celles du pilote, dites par une autre voix. Aucune n'est nouvelle.
+
+- **À Batumi**, l'avion qui se pose avant le pilote vient de l'extérieur, et se pose en 13. Personne ne décolle de cette piste, donc il ne sort pas d'un tour de piste.
+  - Au départ en 31, il arrive face au pilote. La tour ne dit jamais « derrière » : elle garde le pilote au point d'attente jusqu'à ce que la piste soit dégagée. C'est un choix de l'app, à valider par un contrôleur.
+  - En temps réel, le pilote peut attendre longtemps : l'arrêt après 1 min 30 sans autorisation ne compte pas tant que la tour attend cet avion.
+  - À l'arrivée en 13, tout est comme à Kutaisi : attente au-dessus du point, puis « numéro 2 » si l'autre avion est encore devant.
+  - La tour n'envoie pas encore une patrouille faire un circuit blanc à Batumi.
+- **À Krasnodar**, environ 3 vols sur 10 ont un avion sur l'autre piste (`beside` dans les données). Il se pose en 05 gauche ou en 05 droite, ou il décolle de la 05 droite et sort par l'est.
+  - Il ne change rien pour le pilote : ni son numéro, ni ses autorisations. Le pilote doit seulement reconnaître que ces messages ne sont pas pour lui.
+  - Il peut être là en même temps qu'un avion qui se pose avant le pilote. Celui-ci parle alors en premier : le pilote a besoin de l'entendre.
+  - Quand la fréquence reste occupée plus de 30 secondes, il renonce à son message.
+  - Il ne fait pas d'erreur.
+- **Personne n'apparaît en route** : ces avions volent dès la première seconde, et leur premier appel est déjà passé.
 
 ### Le terrain vivant : les étapes
 
@@ -1104,7 +1123,7 @@ La piste 12/30 de l'AIP et de la carte DCS est la 13/31 de DCS.
 - **Le relief** : des sommets de 4 300 à 5 000 ft sont juste à l'est de la zone, et les arrivées volent à 3 000 ft.
   Un coin de zone marqué `high` n'est jamais contourné : l'avion venu du nord ou de l'est passe par la mer.
   Un test vérifie que chaque vol passe à plus de 1 000 ft au-dessus des sommets de la carte, à moins de 1 NM d'eux. Il ne connaît que les sommets : l'app n'a pas le relief entier, et rien n'est vérifié en jeu.
-- **Pas d'autre avion** pour l'instant : un départ et une arrivée se font face, et les règles d'espacement ne connaissent qu'un sens.
+- **Un autre avion** se pose parfois avant le pilote, au départ comme à l'arrivée : voir « Chaque avion a sa piste ». Aucun autre avion ne décolle : les durées entre un départ et une arrivée face à face ne sont pas validées.
 - **Pas de tour de piste** pour l'instant : l'app ne le propose pas, et n'en parle pas. Un choix marqué `circuit` dans les textes n'existe que là où l'on décolle et atterrit dans le même sens.
 
 #### Le vol à deux sens
@@ -1207,7 +1226,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - Le numéro de piste du manuel est remplacé par le nôtre.
 - **Deux erreurs s'ajoutent à chaque message du pilote qui nomme la piste** : l'autre piste, et le numéro seul (« piste 05 »). Elles viennent du bloc `parallel` des textes, et non de chaque phrase.
 - Un message que Kutaisi accepte sans la piste, comme « prêt au départ » ou « finale », l'est aussi ici.
-- **Pas utilisées** : « maintenez avant point d'attente » (p. 46), « finale en cours piste parallèle » (p. 53) et la remise de gaz de la p. 159. Il faudrait un avion sur l'autre piste.
+- **Pas utilisées** : « maintenez avant point d'attente » (p. 46), « finale en cours piste parallèle » (p. 53) et la remise de gaz de la p. 159. L'avion de l'autre piste ne les amène pas : il ne gêne jamais le pilote.
 - **Le manuel n'a pas de phrase pour un avion aligné sur la mauvaise piste.** L'app n'en invente pas.
 - **Les sons ne sont pas fabriqués.** Les phrases sont dans la liste fermée (`sentences.json`) : le service de voix les dira à la demande. D'ici là, l'app affiche leur texte.
 
@@ -1227,7 +1246,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 #### Pas encore fait
 
 - Les pistes 23, donc le vent du sud-ouest.
-- Un avion sur l'autre piste.
+- Les erreurs de l'avion qui vole sur l'autre piste.
 - Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
 
 #### Choix par défaut, à valider par la VEAF lors des essais
@@ -1646,7 +1665,7 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 | Kobuleti, départ à deux | 4, 6, 8 | 0, 0, 3 |
 | Kobuleti, arrivée à deux | 7, 11, 13 | 0, 1, 3 |
 
-Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi et en approche ILS, personne d'autre ne vole : aucun arrêt.
+Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi, sur 70 vols : 2 au départ, 4 à l'arrivée. À Krasnodar, sur 70 vols : 3 au départ et 4 à l'arrivée, mais 7 et 8 quand un avion vole aussi sur l'autre piste. En approche ILS, personne d'autre ne vole : aucun arrêt.
 
 ### L'hélicoptère de passage
 

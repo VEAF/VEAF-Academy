@@ -12,7 +12,7 @@ import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isE
 import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace } from './spacing'
-import { landerCall } from './lander'
+import { talksToTower } from './lander'
 import { landerOnFinal, stillLanding, towerWaits, wrongTurn } from './tower'
 import { heedReply, talksAlone } from './live'
 import { makeWay, moveOthers, othersStart, replyName, replyProblems, replySentences, rightReply, slipOf, visitorSlip, type PilotNow, type Reply, type Slip } from './slips'
@@ -333,9 +333,9 @@ export function tick(whole: Scenario, session: Session, heard = false): Session 
     if (visit.detour) detours = [...detours, visit.detour]
     said.push({ who: 'other', callsign: slip.callsign, text: slip.heard, t: flight.t })
   }
-  const lander = session.phase === 'flying' && !said.length && !call && !stillCheckingIn(session) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
-    ? landerCall(s, flight.t, detours, session.log) ?? [] : []
-  const exchange = lander.map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: whoDoes(s, 'lands')!.callsign.short }) }))
+  const talks = session.phase === 'flying' && !said.length && !call && !stillCheckingIn(session) && flight.t - (session.log.at(-1)?.t ?? 0) >= PAUSE_S
+    ? talksToTower(s, flight.t, detours, session.log) : undefined
+  const exchange = (talks?.exchange ?? []).map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: talks!.callsign }) }))
   const log = call || said.length || exchange.length ? [...session.log, ...said, ...(call ? [ofOther(slip ? { ...call, text: slip.heard } : call)] : []), ...exchange] : session.log
   const now: Session = { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) }
   const theyTalk = others.owed.length || call || visit || exchange.length

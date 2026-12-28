@@ -99,7 +99,7 @@ export interface Last {
 /** What was drawn for this flight, to make it again. */
 export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' | 'flight'> {
   // The exercise gives the role of the pilot. The other aircraft are in the flight of their leader.
-  const { others, slips, helicopter, first, firstSlips, firstFrom } = drawnOthers(worldOf(s))
+  const { others, slips, helicopter, first, firstSlips, firstFrom, beside } = drawnOthers(worldOf(s))
   return {
     exercise: s.exercise.id,
     conditions: s.conditions,
@@ -121,6 +121,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
       first,
       ...(firstSlips && { firstSlips }),
       ...(firstFrom && { firstFrom }),
+      ...(beside && { beside }),
       wind: s.wind,
       qnhHpa: s.qnhHpa,
       wingmen: s.wingmen,

@@ -17,7 +17,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const mode = keep('mode', ['lesson', 'steps', 'live'])
   const goal = keep('goal', ['practice', 'exam'])
   const level = keep('level', ['choose', 'compose'])
-  /** The others may make mistakes at the radio, in real time. */
+  /** The others may make mistakes at the radio. Step by step, the flight also stops when they have talked. */
   const slips = keep('slips', ['on', 'off'], slipsBefore)
   const lessonId = keep('lesson', everyLesson.map((x) => x.id) as [string, ...string[]])
   const lesson = computed(() => lessons[lessonId.value]!)
@@ -55,8 +55,10 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const traffic = keep('traffic', ['any', 'some', 'none'])
   const points = keep('points', ['off', 'on'])
   const takeoff = keep('takeoff', ['apart', 'together'])
+  /** The last wingman answers nobody: their leader does. */
+  const listens = () => mode.value === 'steps' && slips.value === 'on' && !exercises[exercise.value]!.follows
   /** The engine draws nothing by itself: the weather of each flight is drawn here. */
-  const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: slips.value === 'on' && mode.value === 'live', points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), together: takeoff.value === 'together', ...chosen() })
+  const draw = () => newFlight(exercise.value, Math.random, { start: from.value, from: direction.value, traffic: traffic.value, slips: slips.value === 'on' && (mode.value === 'live' || listens()), stops: listens(), points: points.value === 'on', wingmen: wingmenCounts.find((x) => String(x) === wingmen.value), together: takeoff.value === 'together', ...chosen() })
   const scenario = shallowRef(draw())
   // The mode too: after a lesson, the scenario is the one of the lesson.
   watch([exercise, mode, () => pilot.callsign, () => pilot.aircraft], () => (scenario.value = draw()), { deep: true })

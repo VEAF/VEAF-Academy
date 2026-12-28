@@ -5,7 +5,7 @@
 import { flyLiveOn, type LiveSession } from './live'
 import { flyOn } from './reference'
 import type { Scenario } from './scenario'
-import { shownStep, type Said, type Score, type Session } from './session'
+import { mustAnswer, shownStep, type Said, type Score, type Session } from './session'
 
 export interface Moment<S = Session> {
   session: S
@@ -197,7 +197,7 @@ export function retryIndex(film: Moment<LiveSession>[], backToT: number): number
  */
 export function skippedSteps(film: Moment[]): number[] {
   const steps = film.flatMap(({ session }, i) =>
-    film[i + 1]?.skipped && (session.phase === 'decision' || session.phase === 'radio') ? [session.stepIndex] : [],
+    film[i + 1]?.skipped && (session.phase === 'decision' || session.phase === 'radio' || mustAnswer(session)) ? [session.stepIndex] : [],
   )
   return [...new Set(steps)]
 }

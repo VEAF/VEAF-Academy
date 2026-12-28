@@ -28,7 +28,10 @@ export type Move =
   | { do: 'heard'; fast?: true }
   | { do: 'cut' }
   | { do: 'say'; line: number; message: Message }
-  | { do: 'answer'; message: Reply }
+  /** No message: step by step, with a tower, there are no words for it. */
+  | { do: 'answer'; message?: Reply }
+  /** Step by step: nothing to answer to what the others have just said. `wrong`: there was. */
+  | { do: 'quiet'; wrong?: true }
   | { do: 'comeBack' }
   | { do: 'toReport' }
   | { do: 'skip' }
@@ -106,6 +109,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
       callsign: { name: s.callsign.short },
       aircraft: s.aircraft.id,
       slips,
+      ...(s.stops && { stops: true }),
       helicopter,
       points: s.points,
       gate: s.gate?.name,

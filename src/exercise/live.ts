@@ -811,7 +811,7 @@ function closeSlip(s: Scenario, session: LiveSession): LiveSession {
 }
 
 /** What the other aircraft does with the right answer. */
-function heedReply(s: Scenario, { kind, callsign, corrected }: Slip): Owed {
+export function heedReply(s: Scenario, { kind, callsign, corrected }: Slip): Owed {
   if (kind === 'runway') return { callsign, text: afterwards.goAround(s, callsign), path: 'goAround' }
   if (kind === 'final') return { callsign, text: afterwards.hold(s, callsign) }
   return { callsign, text: afterwards.correct(s, corrected!) }

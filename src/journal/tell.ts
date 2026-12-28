@@ -86,7 +86,7 @@ export function tell(journal: Journal, whole = false): Telling {
         const who = x.who === 'pilot' ? ('byApp' in x && x.byApp ? texts.byApp : texts.pilot) : (x.callsign ?? s!.interpolate('{station}'))
         add(entry, x.t, format(x.flight ? texts.saidToFlight : texts.said, { who, text: x.text }))
       }
-      if ((entry.do === 'say' || entry.do === 'answer') && now && !fresh.some((x) => x.who === 'pilot')) add(entry, entry.t, format(texts.notHeard, { text: entry.message.text }))
+      if ((entry.do === 'say' || entry.do === 'answer') && entry.message && now && !fresh.some((x) => x.who === 'pilot')) add(entry, entry.t, format(texts.notHeard, { text: entry.message.text }))
     }
     if (now && s) {
       const title = titleOf(s, now.route[now.stepIndex]!, laps(now.route)[now.stepIndex]!)
@@ -110,8 +110,9 @@ export function tell(journal: Journal, whole = false): Telling {
         case 'missed': return format(texts.missed, { text: entry.text ?? '?' })
         // A lesson begins at the first moment of its film.
         case 'go': return 'film' in entry && !entry.film ? undefined : format(texts.go, { time: clock(now?.flight.t ?? entry.t) })
-        case 'say': case 'answer': return flown ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
+        case 'say': case 'answer': return flown ? undefined : entry.message && format(texts.said, { who: texts.pilot, text: entry.message.text })
         case 'passed': return flown || !entry.text ? undefined : format(texts.said, { who: texts.pilot, text: entry.text })
+        case 'quiet': return entry.wrong ? texts.quietWrong : texts.quiet
         case 'skip': case 'retry': case 'comeBack': case 'toReport': case 'goOn': case 'cut': case 'left': return texts[entry.do]
         case 'pause': case 'compose': case 'card': case 'voices': return texts[entry.do][entry.on ? 'on' : 'off']
         case 'look': return entry.to === undefined ? texts.present : format(texts.look, { time: clock(entry.to) })

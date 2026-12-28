@@ -11,8 +11,8 @@ import { exerciseFor, loadScenario } from '../src/exercise/scenario'
 import { readSettings, savedSlips, writeSettings } from '../src/settings/settings'
 import { ui } from '../src/ui'
 
-const home = (props: { live?: boolean; traffic?: string; hasPoints?: boolean; controlled?: boolean; start?: string; wingmen?: string; hasSeat?: boolean; role?: string }) =>
-  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, controlled: false, ...props })).then((x) => x.replaceAll('&#39;', "'"))
+const home = (props: { live?: boolean; traffic?: string; hasTraffic?: boolean; hasPoints?: boolean; controlled?: boolean; start?: string; wingmen?: string; hasSeat?: boolean; role?: string }) =>
+  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, hasTraffic: true, controlled: false, ...props })).then((x) => x.replaceAll('&#39;', "'"))
 
 it('offers the mistakes of the others only where they change something', async () => {
   expect(await home({})).toContain(ui.flight.slipsHint)
@@ -53,15 +53,22 @@ it('keeps the choices that mean nothing with the tower, off, with the reason', a
   expect(page).not.toContain('disabled')
 })
 
-it('has three airfields, and one of them only for an arrival', async () => {
-  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c' } }))).replaceAll('&#39;', "'")
+it('has five choices of flight, and two of them only for an arrival', async () => {
+  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c', batumi: 'd', ils: undefined } }))).replaceAll('&#39;', "'")
   for (const x of Object.values(ui.flight.fields)) expect(page).toContain(x)
   expect(page).toContain(ui.flight.arrivalOnly)
-  expect(page.match(/disabled/g)).toHaveLength(1)
+  expect(page).toContain(ui.flight.ilsArrivalOnly)
+  expect(page.match(/disabled/g)).toHaveLength(2)
   expect([exerciseFor('parking', false, true), exerciseFor('arrival', false, true)]).toEqual([undefined, 'tour-kobuleti'])
   // The exercise has the name of the choice.
-  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste'] as const).map((id) => loadScenario(id).texts.title)
+  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste', 'tour-batumi', 'approche-ils'] as const).map((id) => loadScenario(id).texts.title)
   expect(titles).toEqual(Object.values(ui.flight.fields))
+})
+
+it('says that nobody else flies at Batumi yet', async () => {
+  const page = await home({ controlled: true, hasTraffic: false })
+  expect(page).toContain(ui.flight.why.traffic)
+  for (const x of [ui.flight.others.some, ui.flight.behindTower.any]) expect(page).not.toContain(x)
 })
 
 afterEach(() => vi.unstubAllGlobals())

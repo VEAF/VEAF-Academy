@@ -27,7 +27,7 @@ export const lessonsOf = (exercise: string): Lesson[] =>
 /**
  * The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make
  * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
- * the callsign and the direction from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size. `exercise`: elsewhere, with the same steps.
+ * the callsign, the direction and the side of an ILS approach from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size. `exercise`: elsewhere, with the same steps.
  */
 export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own: { exercise?: string; callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
   const exercise = own.exercise ?? usual
@@ -39,6 +39,7 @@ export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own
     ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind, qnhHpa: like.qnhHpa,
     from: like.start === 'arrival' ? like.from : rest.from,
     gate: like.start === 'parking' ? (like.gate?.name ?? rest.gate) : rest.gate,
+    ilsSide: like.ils?.side,
   }))
 }
 

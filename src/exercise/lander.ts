@@ -151,7 +151,7 @@ function toldAlone(s: Scenario, says?: string): Told {
 }
 /** The tower clears a flight for its break with these: they take the place of the circuit without a break. */
 function breakLines(s: Scenario): string[] {
-  const waits = Object.values(s.exercise.arrival?.value.points?.tower?.wait.instead ?? {})
+  const waits = Object.values(s.exercise.arrival?.value.points?.tower?.wait?.instead ?? {})
   return Object.entries(s.texts.steps).flatMap(([id, { radio = [] }]) => (waits.includes(id) ? [] : radio))
     .flatMap((line) => (line.who === 'tower' && line.whileThere ? (s.texts.steps[line.whileThere]?.radio ?? []) : []))
     .flatMap((line) => (line.who === 'tower' ? [s.interpolate(line.text)] : []))

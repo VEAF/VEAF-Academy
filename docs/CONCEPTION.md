@@ -65,7 +65,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **Barre de temps** (demande de la VEAF, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas. En temps réel, elle n'a pas les étapes : voir plus bas.
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
 - **Avion** : le module du pilote, en commençant par l'A-10C. Une fiche de valeurs par avion : voir « Les autres appareils ». Le premier essai avait aussi un avion léger, un Cessna : il est retiré (demande de la VEAF du 2026-12-24).
-- **Terrain** : Kutaisi pour commencer, d'abord en piste 07, puis dans les deux sens depuis le 2026-12-25. Batumi viendra ensuite : on y décolle vers la mer en 31 et on y atterrit en 13, ce qui complique le tour de piste (remarque de la VEAF après un essai, 2026-12-22). Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
+- **Terrain** : Kutaisi pour commencer, d'abord en piste 07, puis dans les deux sens depuis le 2026-12-25. À Batumi, on décolle vers la mer en 31 et on atterrit en 13 (remarque de la VEAF après un essai, 2026-12-22) : voir « Batumi : le vent ne choisit pas la piste ». Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
 - **Validation du contenu** : par la VEAF. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
 ### Le son
@@ -661,6 +661,8 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 | **Kobuleti, sans contrôleur** | Tour de piste ou départ, en auto-information | Arrivée en auto-information | Un avion dans le circuit, et ses erreurs à la radio en temps réel |
 | **Kobuleti, avec un contrôleur** | Grisé : seulement en arrivée | Premier appel au contrôleur, puis les mêmes échanges qu'à Kutaisi (`tour-kobuleti`) | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** | Tour de piste ou départ | Arrivée | En arrivée seulement : la tour fait attendre, ou envoie faire un circuit blanc |
+| **Batumi, avec la tour** | Départ, en 31, puis retour en 13 | Arrivée, en 13 (`tour-batumi`) | Grisé : pas encore d'autre avion |
+| **Kutaisi, approche ILS** | Grisé : l'approche commence en vol | Approche ILS en 07 (`approche-ils`) | Pas d'autre avion |
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
 - Si le terrain choisi n'existe pas pour la position initiale, l'app prend « Kobuleti, sans contrôleur ». Le choix du pilote revient avec l'autre position.
@@ -681,7 +683,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 - **Écartement** : 3 NM, comme à Kobuleti. C'est une valeur à valider. Avec les 0,8 NM d'un avion léger, l'A-10C finit son dernier virage trop près de la piste et trop haut.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. Elle vient du terrain, pas de la fiche de l'avion.
 - **Phraséologie** : celle du manuel de la DGAC, inchangée. Seul l'indicatif change : « Archer, piste 07, autorisé atterrissage ».
-  Le pilote ne dit jamais « autorisé » : ce mot est réservé au contrôleur (règle donnée par la VEAF). Chaque fiche où la tour le dit le rappelle, avec les mots à dire à la place.
+  Pour décoller et pour atterrir, le pilote ne dit jamais « autorisé » : ce mot est réservé au contrôleur (manuel de la DGAC, règle confirmée par la VEAF). Il le dit pour collationner une approche ILS : le manuel l'écrit ainsi. Chaque fiche où la tour le dit le rappelle, avec les mots à dire à la place.
 - La tour peut finir l'autorisation d'atterrir alors que l'avion a déjà passé le seuil : elle compte, si le pilote a appelé à temps.
 - **Du parking au parking** (demande de la VEAF) : l'exercice commence par un premier contact, et finit quand l'avion est revenu à sa place.
 - **Roulage** : le même tracé simplifié qu'à Kobuleti. Ce ne sont pas les vrais taxiways de Kutaisi.
@@ -1019,8 +1021,12 @@ Chaque lecteur devait donc connaître les cinq.
 
 **Les lots voisins.**
 
-- Batumi : on décolle d'un côté et on se pose de l'autre. Le vol y a deux scénarios, un par piste. Un participant se lit dans le scénario de l'étape en cours, car sa piste est celle de ce scénario. L'étape 4 donnera sa piste à chaque plan.
+- Batumi : on décolle d'un côté et on se pose de l'autre. Le vol y a deux scénarios, un par piste, et `scenarioAt` rend celui du moment. Tout ce qui mesure une position le prend, les participants aussi.
+  Il n'y a pas encore d'autre avion à Batumi, et il ne faut pas en ajouter avant l'étape 4 : son circuit est celui du scénario lu, donc il changerait de place d'un coup quand le pilote commence son retour. Les données n'ont pas non plus ses phrases, et le calcul de son vol ne finirait pas. L'étape 4 donnera sa piste à chaque plan.
 - ILS : une arrivée ILS sera un plan de plus. La liste ne change pas.
+
+**Les vols de référence.** `tests/others-unchanged.test.ts` garde les autres avions, `tests/flights-unchanged.test.ts` garde le trajet du pilote et chaque phrase : Kobuleti, Kutaisi, Batumi aller-retour et l'ILS.
+Un écart se cherche avant de réécrire une référence.
 
 ### Le terrain vivant : la file de la tour
 
@@ -1049,6 +1055,74 @@ Chacune se livre seule.
 
 - L'avion de passage apparaît en longue finale, à 4,5 NM, quand le pilote est sur la piste. L'étape 3 le corrige.
 - En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous. Mais il laisse aussi la place à une patrouille qui n'est pas encore à l'initial : c'est la décision de la VEAF pour le break, et elle contredit « n'attend jamais le pilote ». À trancher avant l'étape 4.
+
+### Batumi : le vent ne choisit pas la piste
+
+On décolle en 31, vers la mer, et on se pose en 13, en arrivant par la mer.
+L'AIP de Géorgie l'écrit pour les vols d'instruction et d'entraînement (UGSB, AD 2.20, § 7).
+La piste 12/30 de l'AIP et de la carte DCS est la 13/31 de DCS.
+
+- **Dans les données**, `runwayUse` donne la piste de décollage, la piste d'atterrissage et leurs raisons. Sans ce champ, la piste est face au vent, comme avant.
+- **Le vent** souffle à 5 kt au plus, d'un côté ou de l'autre. Il est donc parfois dans le dos. Le vent arrière maximal est une question posée à un contrôleur : 5 kt est une valeur d'attente.
+- **Le circuit** est au sud-ouest de la piste dans les deux sens. `always` interdit l'autre côté : ailleurs, la tour donne le circuit du côté d'où vient l'avion.
+- **Les points** sont ceux de la carte DCS (VAD 07), comme à Kobuleti : Nord, Est et Sud. Le point Est ne sert ni au départ en 31, ni à l'arrivée en 13 : la tour ne le donne pas.
+  - Pour un atterrissage, la tour donne toujours le point Sud. Le point Nord est de l'autre côté de la piste.
+  - Pour un break, elle donne le point du côté d'où vient la patrouille.
+- **Le trajet par le sud** est une courbe sur la carte. `meetsNm` dit où il rejoint l'axe : 2 NM avant l'initial, un choix de l'app.
+- **Le relief** : des sommets de 4 300 à 5 000 ft sont juste à l'est de la zone, et les arrivées volent à 3 000 ft.
+  Un coin de zone marqué `high` n'est jamais contourné : l'avion venu du nord ou de l'est passe par la mer.
+  Un test vérifie que chaque vol passe à plus de 1 000 ft au-dessus des sommets de la carte, à moins de 1 NM d'eux. Il ne connaît que les sommets : l'app n'a pas le relief entier, et rien n'est vérifié en jeu.
+- **Pas d'autre avion** pour l'instant : un départ et une arrivée se font face, et les règles d'espacement ne connaissent qu'un sens.
+- **Pas de tour de piste** pour l'instant : l'app ne le propose pas, et n'en parle pas. Un choix marqué `circuit` dans les textes n'existe que là où l'on décolle et atterrit dans le même sens.
+
+#### Le vol à deux sens
+
+Un pilote sorti de la zone de Batumi peut revenir se poser, avec le bouton « Revenir au terrain ».
+Il a décollé en 31, et il se pose en 13.
+
+Un `Scenario` a une seule piste, et toute la géométrie en dépend : le circuit, les ordres, les événements, l'espacement et les ailiers.
+L'app garde donc un `Scenario` par sens, et change de `Scenario` en vol.
+La position de l'avion ne change pas : chaque lieu est mesuré depuis le milieu de la piste, le même dans les deux sens.
+
+- **Deux scénarios** : `loadScenario` construit celui du décollage, et lui attache celui de l'atterrissage (`landing`). Même avion, même vent, même QNH, même indicatif.
+- **Le changement** : une étape des données porte `runway: "landing"`. À partir d'elle, tout se calcule en 13. Une fonction pure, `scenarioAt(s, route, stepIndex)`, rend le bon scénario. Sur les autres terrains, elle rend toujours le même.
+- **Le moteur** l'appelle au début de ses fonctions, dans `session.ts` et `live.ts`. **Les écrans** l'appellent pour le moment montré : la barre de temps revient à la piste 31 avant le retour.
+- **Les textes** : `{runway}` vaut 31, puis 13.
+- **L'étape en plus** : un exercice qui a une `base` peut maintenant ajouter une étape entière. Dans une étape changée, `null` retire une clé.
+- **La trajectoire du retour** : l'avion vire de 60° vers la mer, s'éloigne à 13 NM, puis revient comme une arrivée. L'ordre `turn` a pour cela un côté `approach` : celui d'où l'on vient pour se poser. Tout droit par le sud, l'avion passait à 650 ft au-dessus d'un sommet, puis à 150 ft d'un autre au retour.
+- **Les tests** (`tests/batumi.test.ts`, `tests/journal.test.ts`) volent ce retour dans les deux modes, par les deux points, seul, à deux et à quatre, avec le vent des deux côtés.
+
+**Ce qui manque pour le tour de piste.** Trois réponses sont demandées à un contrôleur, et l'app ne les invente pas :
+
+1. La trajectoire entre le décollage en 31 et le vent arrière main droite 13. Les deux vont dans la même direction : après le décollage, l'avion est déjà loin du début de cette branche.
+2. Le vent arrière maximal.
+3. La remise de gaz en 13 : l'avion part alors vers le relief.
+
+**Ce qui manque pour les autres avions.** Un départ et une finale occupent la même ligne, en face à face.
+Une piste libre ne suffit donc plus pour autoriser un décollage : la base et la finale doivent l'être aussi, et le reste jusqu'au virage de l'avion qui part.
+La règle inverse vaut pour une arrivée.
+Les durées seront à mesurer, puis à valider.
+
+### L'approche ILS à Kutaisi
+
+Décidé avec la VEAF :
+
+- **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a ni instrument ILS, ni vue de profil.
+- **Un seul contrôleur**, sur la fréquence de la tour de Kutaisi. Il donne un cap pour rejoindre l'axe.
+- **Tous les avions** peuvent voler l'exercice. Le F/A-18C et le F-14 ne reçoivent pas l'ILS d'un terrain dans DCS : la présentation le dit (`noAirfieldIls`, à confirmer pour le F-14).
+- **« Autorisé »** : le pilote collationne « autorisé approche ILS piste 07 », comme dans le manuel de la DGAC.
+
+Comment c'est fait :
+
+- **Dans les données**, le terrain a un bloc `ils` : piste, fréquence, indicatif et axe. L'exercice a un autre bloc `ils`, à la place de `arrival` : le début du vol, l'altitude, l'endroit où l'avion rejoint l'axe et le plafond.
+- **Le début** : à 27 NM du seuil et à 3 NM de l'axe, à gauche ou à droite. Le côté est tiré au hasard. Un avion plus rapide que 250 kt part de plus loin, pour que le pilote ait le même temps pour parler.
+- **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
+- **Quatre événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe) et `nearGlide` (un peu avant la descente).
+- **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
+- **Le train et les volets** sortent à l'interception du glide, vers 10 NM, pour tous les avions : à valider.
+- **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
+- Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.
+- **Pas d'autre avion, pas de patrouille, pas d'approche interrompue** dans cet exercice.
 
 ### Les autres appareils : ce qui est décidé
 

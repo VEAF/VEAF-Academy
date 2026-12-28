@@ -3,6 +3,7 @@ import { flapLimit, headingForTrack, isTurning, stallSpeed, step as fly, STEP_S,
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
 import { downwindLeadM, reached } from './events'
+import { ilsArcM, vectorTrue } from './ils'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
 
 /** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
@@ -411,7 +412,9 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'tighten':
       return { ...before, bankDeg: tightDeg(s), toInitial: 'back' }
     case 'leg':
-      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : order.leg === 'downwind' ? toDownwindLine(s, state) : legOrder(s, order.leg) }
+      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : order.leg === 'downwind' ? toDownwindLine(s, state) : order.leg === 'final' && s.ils ? { mode: 'line', axis: s.world.runway, arcM: ilsArcM(s, state) } : legOrder(s, order.leg) }
+    case 'interceptHeading':
+      return { ...before, bankDeg: undefined, lateral: { mode: 'heading', deg: vectorTrue(s) } }
     case 'followEntry': {
       if (order.to === 'final') {
         if (before.lateral.mode === 'path' && before.lateral.toFinal) return before
@@ -461,7 +464,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'lastTurn':
       return lastTurn(s, state, before)
     case 'turn': {
-      const sign = order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
+      const sign = order.towards === 'approach' ? Math.sign(turnTo(state.headingDeg, s.world.runway.deg + 180)) || 1 : order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
       const deg = norm360(state.headingDeg + sign * order.byDeg)
       return { ...before, lateral: { mode: 'track', deg, turn: sign === 1 ? 'right' : 'left' } }
     }

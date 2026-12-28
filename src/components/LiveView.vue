@@ -13,7 +13,7 @@ import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direct
 import { judgeWait, waitOffer, waitsForNobody } from '../exercise/waiting'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { seenInFlight, skipTo, type Seen } from '../exercise/tutorial'
-import { circuitGivesRunway, hasWeather, knowsRunway, stepAfter, stepBack } from '../exercise/route'
+import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAfter, stepBack } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
@@ -48,10 +48,13 @@ const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' |
 const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace]; result: [outcome: Outcome] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
-const circuit = circuitCorners(s)
+/** At the moment shown, and in the flight itself: on some airfields, the runway changes on the way. */
+const here = computed(() => scenarioAt(s, view.value.route))
+const flown = computed(() => scenarioAt(s, session.value.route))
+const circuit = computed(() => circuitCorners(here.value))
 const chart = useChart(s, () => view.value.route)
 // An exam begins without the circuit, whatever the pilot likes in the other modes.
-const hidesRunway = computed(() => circuitGivesRunway(s, view.value))
+const hidesRunway = computed(() => circuitGivesRunway(here.value, view.value))
 const { shown: circuitShown, note: circuitNote, locked: circuitLocked } = useCircuit(props.exam ? ref(false) : showReference, () => hidesRunway.value, { exam: props.exam, neutral: Boolean(neutralCorners(s)) })
 
 const session = shallowRef(engine.startLive(s))
@@ -72,7 +75,7 @@ const sendButton = ref<HTMLButtonElement>()
 defineExpose({
   moment() {
     const over = view.value.phase !== 'flying'
-    return momentOf(s, view.value, over ? ui.feedback.screens.report : liveTitle(s, view.value), over)
+    return momentOf(here.value, view.value, over ? ui.feedback.screens.report : liveTitle(s, view.value), over)
   },
   /** For the tutorial: what the pilot has done, and who is talking. */
   seen(): Seen {
@@ -254,8 +257,8 @@ const rawLine = computed(() =>
   draft.value?.index !== undefined && composing.value ? engine.pilotLine(s, draft.value.index, engine.wholeRouteOf(s, session.value)) : undefined,
 )
 /** To tell the others that the pilot waits: always in the list, or it would tell that somebody comes. */
-const waits = computed(() => (draft.value && rawLine.value ? waitOffer(s, rawLine.value, session.value, draft.value.at) : undefined))
-const composedLine = computed(() => draft.value && rawLine.value && offeredAt(s, asSeen(s, rawLine.value, draft.value.at, session.value.detours), draft.value.at, waits.value?.labels.length))
+const waits = computed(() => (draft.value && rawLine.value ? waitOffer(flown.value, rawLine.value, session.value, draft.value.at) : undefined))
+const composedLine = computed(() => draft.value && rawLine.value && offeredAt(flown.value, asSeen(flown.value, rawLine.value, draft.value.at, session.value.detours), draft.value.at, waits.value?.labels.length))
 /** Who the answers name: the last one that talked. */
 const answered = computed(() => replyName(s, session.value.log))
 /** The callsign of the pilot in the answers: their own aircraft once they have left their flight for a break. */
@@ -273,10 +276,10 @@ const offer = computed((): Offer | undefined => {
   const line = composedLine.value
   if (!line) return undefined
   return {
-    sentences: [...engine.shownSentences(s, line), ...(waits.value?.sentences ?? [])],
-    labels: [...engine.labels(s, line), ...(waits.value?.labels ?? [])],
-    last: politeExtras(line).map(s.interpolate),
-    compose: (parts) => engine.compose(s, line, parts),
+    sentences: [...engine.shownSentences(flown.value, line), ...(waits.value?.sentences ?? [])],
+    labels: [...engine.labels(flown.value, line), ...(waits.value?.labels ?? [])],
+    last: politeExtras(line).map(flown.value.interpolate),
+    compose: (parts) => engine.compose(flown.value, line, parts),
   }
 })
 const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.value, [draft.value.toOther ? 'reply' : 'chosen']: chosen })
@@ -324,11 +327,11 @@ function send(message = draft.value?.message) {
   }
   else if (index !== undefined) {
     const line = engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value))
-    const { advice: useless } = judgeWait(s, session.value, line, { ...message, begun: draft.value.at })
-    const nobody = waitsForNobody(s, line, message.text, session.value.detours, flight, draft.value.at)
+    const { advice: useless } = judgeWait(flown.value, session.value, line, { ...message, begun: draft.value.at })
+    const nobody = waitsForNobody(flown.value, line, message.text, session.value.detours, flight, draft.value.at)
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
     needed = !useless
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? nobody ?? closerEntry(s, line, flight, message.intent)
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? nobody ?? closerEntry(flown.value, line, flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   sayRight(!props.exam && !over && needed && session.value.faults.length === before)
@@ -517,8 +520,8 @@ watch(still, (now) => now || player.stop(), { flush: 'sync' })
 /** During a pause, the cards of the lesson that shows such a flight, from the one of now. */
 const pile = computed(() => {
   if (!paused.value || !flying.value || composing.value) return undefined
-  const place = cardAt(s, session.value)
-  return place && { ...cardsBeside(s, place.lesson, knows.value), now: place.card! }
+  const place = cardAt(flown.value, session.value)
+  return place && { ...cardsBeside(flown.value, place.lesson, knows.value), now: place.card! }
 })
 /** On a low screen, the card may be under the edge of the panel: the pilot sees it at once. */
 const pileBox = ref<HTMLElement>()
@@ -543,7 +546,7 @@ if (!props.tutorial) useJournal(s, session, { mode: 'live', exam: props.exam, se
 
 // --- What is on screen -------------------------------------------------------------------------
 /** It comes down before the zone on its own: the screen says why. */
-const descends = computed(() => !props.exam && engine.descendsToZone(s, view.value))
+const descends = computed(() => !props.exam && engine.descendsToZone(here.value, view.value))
 /** Why the aircraft turns out of the zone. */
 const outside = computed(() => (props.exam ? undefined : engine.whyOutside(s, view.value)?.why))
 /** Why the flight goes around instead of its break. */
@@ -562,7 +565,7 @@ const over = computed(() => view.value.phase !== 'flying')
 const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
 /** Once the tower has finished its sentence. */
-const weather = computed(() => hasWeather(s, said.value.filter((x) => x !== view.value.onAir)))
+const weather = computed(() => hasWeather(here.value, said.value.filter((x) => x !== view.value.onAir)))
 /** Everything said on the frequency. In an exam, not before the end: only the last sentence, for who cannot hear it. */
 const log = computed(() => {
   const hidden = props.exam && !over.value
@@ -585,7 +588,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
   <!-- From 1280 px, wide enough for the longest call of a flight on two lines: the nine sentences are in sight. -->
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :exam="exam" :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined || tutorial">
+    <FlightDisplay :key="here.runway" :exam="exam" :scenario="here" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined || tutorial">
       <FlownBar v-if="!exam" data-tutorial="bar" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -598,7 +601,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice || sight)))" :brief="composing || (draft !== undefined && !wide)" />
+      <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice || sight)))" :brief="composing || (draft !== undefined && !wide)" />
 
       <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->
       <div class="shrink-0 px-4 pt-4 sm:px-5" :class="composing ? 'lg:px-3 lg:pt-2' : flying && 'lg:pt-3 lg:pb-3'">
@@ -655,7 +658,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
         <template v-else-if="over">
           <template v-if="stopReason">
-            <p class="mb-3 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ s.interpolate(stopReason) }}</p>
+            <p class="mb-3 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ flown.interpolate(stopReason) }}</p>
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
           <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" @card="readCard" />
@@ -690,7 +693,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             @update:chosen="place" @ready="keep" @send="send" @close="closeTalk"
           />
           <div v-else-if="explained" role="status">
-            <FaultNote data-tutorial="fault" :scenario="s" :fault="explained" :log="session.log">
+            <FaultNote data-tutorial="fault" :scenario="flown" :fault="explained" :log="session.log">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
               <LessonLink v-if="explained.id" data-tutorial="card" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
             </FaultNote>
@@ -753,12 +756,12 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
       <div v-show="!composing" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5 lg:[&_label]:min-h-8" :class="draft && 'max-lg:hidden'">
         <div data-tutorial="sounds" class="contents"><SoundBoxes :beep="!exam || hasFlightRadio" /></div>
-        <CircuitBox v-model="circuitShown" :note="circuitNote" :locked="circuitLocked" />
+        <CircuitBox v-model="circuitShown" :axis="Boolean(s.ils)" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
       </div>
     </div>
-    <LessonCardDialog v-if="!exam || over" ref="cardDialog" :scenario="s" :knows="knows" :over="over" @play="player.play([$event])" @lesson="see" @close="closeCard" />
+    <LessonCardDialog v-if="!exam || over" ref="cardDialog" :scenario="flown" :knows="knows" :over="over" @play="player.play([$event])" @lesson="see" @close="closeCard" />
   </div>
 </template>
 

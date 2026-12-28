@@ -2,7 +2,7 @@
 import { worldOf } from '../exercise/scenario'
 import { lessons } from '../data'
 import { titleOf } from '../components/titles'
-import { circuitGivesRunway, laps, stepAt, textsAt } from '../exercise/route'
+import { circuitGivesRunway, laps, scenarioAt, stepAt, textsAt } from '../exercise/route'
 import { clock, format, ui } from '../ui'
 import type { Entry, Journal } from './format'
 import { replay, type Replay } from './replay'
@@ -42,7 +42,7 @@ function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[]
   const secret = !whole && isGoingOn(journal)
   /** The tower gives it later: until the end, it stays a secret too. */
   const qnhHpa = conditions?.qnhHpa ?? (secret ? undefined : s.qnhHpa)
-  const noRunway = secret && circuitGivesRunway(s, end)
+  const noRunway = secret && circuitGivesRunway(scenarioAt(s, end.route), end)
   return [
     `${modeOf(journal)} : ${(journal.lesson && lessons[journal.lesson]?.title) ?? s.texts.title}`,
     format(texts.plane, { aircraft: s.aircraft.name, callsign, wingmen: ui.flight.wing[String(s.wingmen) as '0' | '1' | '3'] + (s.leads ? `. ${s.interpolate(texts.seat)}` : '') }),
@@ -105,7 +105,7 @@ export function tell(journal: Journal, whole = false): Telling {
         case 'choose': {
           const option = flown && before && 'scores' in before ? textsAt(flown.s, before.route, before.stepIndex).options[entry.option]?.text : undefined
           const step = flown && before && stepAt(flown.s, before.route, before.stepIndex)
-          return format(entry.wrong ? texts.wrongChoice : texts.choice, { option: option ? flown!.s.interpolate(option) : `${step?.id ?? ''} ${entry.option}`.trim() })
+          return format(entry.wrong ? texts.wrongChoice : texts.choice, { option: option ? scenarioAt(flown!.s, before!.route, before!.stepIndex).interpolate(option) : `${step?.id ?? ''} ${entry.option}`.trim() })
         }
         case 'missed': return format(texts.missed, { text: entry.text ?? '?' })
         // A lesson begins at the first moment of its film.

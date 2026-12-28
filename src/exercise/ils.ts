@@ -1,0 +1,92 @@
+/**
+ * The approach by the ILS, as an exercise in procedure and radio. The flight begins beside the line of the runway, far from
+ * it. The controller gives a heading that meets that line, then the pilot follows it. Everything is measured `along` the
+ * runway from its threshold, and `right` of its line.
+ */
+import type { Airfield, Exercise } from '../data/schema'
+import { arcM, groundVelocity, heightFt, turnRadius, usualBank, type FlightState, type Orders } from '../sim/flight'
+import { fromAxis, KT_TO_MS, NM_TO_M, norm360, onAxis, turnTo } from '../sim/geo'
+import { slopeHeightFt } from './slope'
+import type { Scenario } from './scenario'
+
+/** Which side of the line the flight comes from, as seen by an aircraft that lands. */
+export const ilsSides = ['left', 'right'] as const
+export type IlsSide = (typeof ilsSides)[number]
+
+export interface IlsApproach {
+  side: IlsSide
+  /** The heading that the controller gives: magnetic. */
+  vectorDeg: number
+}
+
+/** A controller gives headings in tens of degrees. */
+const VECTOR_STEP_DEG = 10
+export function ilsApproach({ ils }: Exercise, field: Airfield, side: IlsSide = 'left'): IlsApproach | undefined {
+  if (!ils) return undefined
+  if (!field.ils) throw new Error(`${field.id} has no ILS`)
+  const { courseDeg } = field.ils.value
+  const wanted = courseDeg + (side === 'left' ? 1 : -1) * ils.value.interceptDeg
+  return { side, vectorDeg: norm360(Math.round(wanted / VECTOR_STEP_DEG) * VECTOR_STEP_DEG) || 360 }
+}
+
+function valuesOf(s: Scenario) {
+  const { ils } = s.exercise
+  if (!ils || !s.ils) throw new Error(`${s.exercise.id} has no ILS approach`)
+  return { ...ils.value, ...s.ils }
+}
+
+/** The heading of the controller, true. */
+export const vectorTrue = (s: Scenario): number => norm360(valuesOf(s).vectorDeg + s.airfield.magneticVariationDeg.value)
+
+/** That far before the threshold, an aircraft beside the line takes the heading to meet it at the right place. */
+function vectorAlong(s: Scenario, rightM: number, speedKt: number): number {
+  const angle = (Math.abs(turnTo(s.world.runway.deg, vectorTrue(s))) * Math.PI) / 180
+  const turnM = turnRadius(speedKt, usualBank(speedKt, s.world.performance)) * Math.tan(angle / 2)
+  return -(valuesOf(s).meetsNm * NM_TO_M + Math.abs(rightM) / Math.tan(angle) + turnM)
+}
+
+/** The speed that `startNm` is for. A faster aircraft begins further: the pilot has as much time to talk. */
+const USUAL_KT = 250
+/** Along the runway line, beside it. */
+export function ilsPlace(s: Scenario, speedKt: number) {
+  const { side, besideNm, startNm } = valuesOf(s)
+  const right = (side === 'left' ? -1 : 1) * besideNm * NM_TO_M
+  const vector = vectorAlong(s, right, speedKt)
+  const along = vector - (startNm * NM_TO_M + vectorAlong(s, right, USUAL_KT)) * Math.max(speedKt / USUAL_KT, 1)
+  return { ...fromAxis(s.world.runway, along, right), headingDeg: s.world.runway.deg }
+}
+
+/** The turn to the runway line begins that far from it, for the angle that is left to turn. */
+const joinM = (s: Scenario, state: FlightState): number => {
+  const v = groundVelocity(state, s.world.wind)
+  const track = (Math.atan2(v.x, v.y) * 180) / Math.PI
+  return ilsArcM(s, state) * (1 - Math.cos((turnTo(track, s.world.runway.deg) * Math.PI) / 180))
+}
+export const ilsArcM = (s: Scenario, { speedKt }: FlightState) => arcM(speedKt, usualBank(speedKt, s.world.performance), s.world.wind)
+
+/** Beyond that, the aircraft is not on its way along the line. */
+const TOWARDS_DEG = 90
+/** On the line: that close to it, and to its direction. */
+const ON_LINE = { m: 100, deg: 5 }
+/** The pilot gets ready this long before the slope. */
+const NEAR_GLIDE_S = 25
+
+/** Has the aircraft reached this place of the approach? */
+export function reachedIls(s: Scenario, state: FlightState, orders: Orders, event: 'vectorPlace' | 'nearLocalizer' | 'onLocalizer' | 'nearGlide'): boolean {
+  const { along, right } = onAxis(s.world.runway, state)
+  if (state.onGround || along >= 0) return false
+  const v = groundVelocity(state, s.world.wind)
+  const offDeg = Math.abs(turnTo((Math.atan2(v.x, v.y) * 180) / Math.PI, s.world.runway.deg))
+  const onLine = Math.abs(right) < ON_LINE.m && offDeg < ON_LINE.deg
+  switch (event) {
+    case 'vectorPlace':
+      return along >= vectorAlong(s, right, state.speedKt)
+    case 'nearLocalizer':
+      // On the heading of the controller, or past the line already.
+      return orders.lateral.mode === 'heading' && offDeg < TOWARDS_DEG && (Math.abs(right) <= joinM(s, state) || right > 0 !== (valuesOf(s).side === 'right'))
+    case 'onLocalizer':
+      return onLine
+    case 'nearGlide':
+      return onLine && heightFt(state, s.world) >= slopeHeightFt(along + state.speedKt * KT_TO_MS * NEAR_GLIDE_S)
+  }
+}

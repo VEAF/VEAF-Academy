@@ -3,7 +3,7 @@ import { exercises } from '../src/data'
 import { offeredAt } from '../src/exercise/direction'
 import { everyLesson, lessonScenario, type LessonSession } from '../src/exercise/lesson'
 import { stepAt } from '../src/exercise/route'
-import { exerciseIds, newFlight, type Scenario, type Wishes } from '../src/exercise/scenario'
+import { exerciseIds, loadScenario, newFlight, type Scenario, type Wishes } from '../src/exercise/scenario'
 import { drawnFor, FORMAT, scenarioOf, type Journal, type JournalMode } from '../src/journal/format'
 import * as history from '../src/journal/history'
 import * as lesson from '../src/journal/lesson'
@@ -514,5 +514,42 @@ describe('the first call to the tower of Kobuleti', () => {
       expect(again.same).toBe(true)
       expect(again.end).toEqual(session)
     }
+  })
+})
+
+describe('a flight that comes back to another runway, at Batumi', () => {
+  const s = loadScenario('tour-batumi', undefined, { start: 'parking', weatherKnown: true, others: [], gate: 'South', wind: { fromDeg: 120, kt: 5 } })
+  it('is the same again in real time, before and after a move in the film', () => {
+    let session = live.startLive(s)
+    let film = history.liveFilm.record([], session)
+    const recorder = recorderOf('live', s, session)
+    const show = (now: live.LiveSession) => {
+      session = now
+      film = history.liveFilm.record(film, now)
+    }
+    const fly = () => {
+      for (let i = 0; i < 60_000 && session.phase === 'flying'; i++) {
+        live.flyFor(s, session, 0.1, show, false, false)
+        const index = live.nextMessage(s, session)
+        if (index !== undefined && session.openSinceT !== undefined && !session.onAir) show(live.speak(s, session, index, { ...live.nextWords(s, session), flight: live.lineNow(s, session, index).flight, begun: session.flight }))
+      }
+      expect(session).toMatchObject({ phase: 'finished', faults: [] })
+    }
+    fly()
+    const out = film.length
+    show(live.comeBack(s, session))
+    fly()
+    expect(session.flight.onGround).toBe(true)
+    // Back to the way out, where the runway is still the other one, then the whole flight again.
+    film = history.liveFilm.resumeFrom(film, Math.floor(out * 0.8))
+    session = film.at(-1)!.session
+    fly()
+    show(live.comeBack(s, session))
+    fly()
+    expectSame(recorder, session)
+    const told = linesOf(tell(saved(recorder), true)).join('\n')
+    expect(told).toContain('piste 31')
+    expect(told).toContain('piste 13')
+    expect(told).not.toMatch(/[{}]/)
   })
 })

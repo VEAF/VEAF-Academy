@@ -4,18 +4,17 @@
  * both runways, whatever the direction the aircraft comes from.
  */
 import type { Direction, OrderData } from '../data/schema'
-import { bankFor, headingForTrack, step as fly, TOUCHDOWN_M, turnRadius, usualBank, usualRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
-import { clamp, fromAxis, FT_TO_M, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
+import { bankFor, headingForTrack, step as fly, turnRadius, usualBank, usualRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
+import { clamp, fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
 import type { Named } from './chart'
+import { ilsPlace } from './ils'
 import { circuitCorners } from './reference'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
+import { slopeHeightFt } from './slope'
 
 type Place = Exclude<Extract<OrderData, { do: 'goTo' }>['place'], 'downwind'>
 
-/** The usual slope of a final. */
-const SLOPE_DEG = 3
-/** Height of that slope at this place, `along` the runway from its threshold. */
-export const slopeHeightFt = (along: number) => ((TOUCHDOWN_M - along) * Math.tan((SLOPE_DEG * Math.PI) / 180)) / FT_TO_M
+export { slopeHeightFt }
 
 export const at = (s: Scenario, along: number, out: number) => fromAxis(s.world.runway, along, out * s.circuitSign)
 const fieldOf = (s: Scenario) => at(s, s.runwayLengthM / 2, 0)
@@ -24,7 +23,7 @@ const fieldOf = (s: Scenario) => at(s, s.runwayLengthM / 2, 0)
 function besideField(s: Scenario, here: Point): Point {
   const field = fieldOf(s)
   const away = Math.hypot(field.x - here.x, field.y - here.y)
-  const { besideM } = s.exercise.arrival!.value
+  const besideM = s.exercise.arrival?.value.besideM ?? 0
   if (away <= besideM) return field
   const deg = (Math.atan2(field.x - here.x, field.y - here.y) * 180) / Math.PI
   return fromAxis({ ...here, deg: norm360(deg + (Math.asin(besideM / away) * 180) / Math.PI) }, Math.sqrt(away ** 2 - besideM ** 2), 0)
@@ -186,19 +185,22 @@ const LINE_END_M = 5000
 const AROUND_ZONE = 1.25
 const LOOK_EVERY_M = 200
 
+/** `high`: mountains, nobody goes around the zone by this corner. */
+type Corner = Point & { high?: true }
+
 const middleOf = (zone: Point[]): Point => ({ x: zone.reduce((sum, p) => sum + p.x, 0) / zone.length, y: zone.reduce((sum, p) => sum + p.y, 0) / zone.length })
 
 /** From one place to another without going through the control zone, both of them out of it. */
-function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
+function aroundZone(zone: Corner[], from: Point, to: Point): Point[] {
   const middle = middleOf(zone)
-  const corners = zone.map((p) => ({ x: middle.x + (p.x - middle.x) * AROUND_ZONE, y: middle.y + (p.y - middle.y) * AROUND_ZONE }))
+  const corners = zone.map((p) => ({ ...p, x: middle.x + (p.x - middle.x) * AROUND_ZONE, y: middle.y + (p.y - middle.y) * AROUND_ZONE }))
   const legs = (way: Point[]) => way.slice(1).map((end, i) => ({ start: way[i]!, end, m: Math.hypot(end.x - way[i]!.x, end.y - way[i]!.y) }))
   const clear = (way: Point[]) =>
     legs(way).every(({ start, end, m }) => {
       const n = Math.ceil(m / LOOK_EVERY_M)
       return Array.from({ length: n + 1 }, (_, i) => i / (n || 1)).every((x) => !inside(zone, { x: start.x + (end.x - start.x) * x, y: start.y + (end.y - start.y) * x }))
     })
-  const ways = [[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])].map((x) => [from, ...x, to])
+  const ways = [[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])].filter((x) => !x.some((p) => p.high)).map((x) => [from, ...x, to])
   return ways.filter(clear).toSorted((a, b) => lengthOf(a) - lengthOf(b))[0] ?? [from, to]
 }
 
@@ -206,7 +208,7 @@ function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
 const STRAIGHT_IN_M = 0.8 * NM_TO_M
 
 /** The way to the point where the downwind leg begins. */
-function toDownwindPoint(s: Scenario, zone: Point[], from: Point, point: Point): Point[] {
+function toDownwindPoint(s: Scenario, zone: Corner[], from: Point, point: Point): Point[] {
   const far = Math.hypot(from.x - point.x, from.y - point.y)
   if (s.gate === s.downwindGate || far < STRAIGHT_IN_M) return aroundZone(zone, from, point)
   const middle = middleOf(zone)
@@ -517,8 +519,9 @@ const MOST_LEAN_DEG = 40
 
 /** On the way to the airfield, coming from there. */
 export function arrivalState(s: Scenario): FlightState {
-  const { points, ...arrival } = s.exercise.arrival!.value
   const { speedKt, flapsDeg, gearDown, speedBrake } = phaseOf(s, 'arrival')
+  if (s.ils) return { ...ilsPlace(s, speedKt), t: 0, altitudeFt: s.arrivalFt!, speedKt, verticalFpm: 0, flapsDeg, gearDown, speedBrake, onGround: false }
+  const { points, ...arrival } = s.exercise.arrival!.value
   // A faster aircraft begins further: the pilot has as much time to talk.
   const startNm = arrival.nearNm + ((s.points ? points!.startNm : arrival.startNm) - arrival.nearNm) * Math.max(speedKt / USUAL_KT, 1)
   // With a tower: from the side of the reporting point, so that the way there does not follow the limit of the zone.

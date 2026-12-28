@@ -6,6 +6,7 @@ import { waysOut } from './compass'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
 import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
+import { ilsApproach, ilsSides, type IlsApproach, type IlsSide } from './ils'
 import { participantsOf, whoIs, type Participant } from './participants'
 import { fromAxis, NM_TO_M, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
@@ -45,6 +46,8 @@ export interface Flight {
   wingmen?: Wingmen
   /** Two aircraft take off at the same time. Otherwise, one after the other. */
   together?: boolean
+  /** For an approach by the ILS: the side of the runway line where it begins. */
+  ilsSide?: IlsSide
 }
 
 /** The pilot is alone, or leads a flight of two or four. */
@@ -102,6 +105,8 @@ export interface Scenario {
   /** Names of the runway in use, and of the same one from the other end. */
   runway: string
   otherRunway: string
+  /** The same flight, on the runway where it comes back to land, when it did not take off from that one. See `scenarioAt`. */
+  landing?: Scenario
   /** As a pilot hears it: magnetic. */
   wind: Wind
   /** The one that the tower gives. */
@@ -124,15 +129,17 @@ export interface Scenario {
   slips?: Pick<Slips, 'calls'>
   runwayLengthM: number
   /** Absent from the data of some airfields. */
-  zone?: { corners: Point[]; ceilingFt: number }
+  zone?: { corners: (Point & { high?: true })[]; ceilingFt: number }
   /** Highest altitude of the arrivals and departures. */
   transitMaxFt?: number
   /** From the initial point to the threshold. */
   initialM: number
   /** To look at the airfield: MSL. */
   overheadFt?: number
-  /** Where an arrival begins, above the control zone. */
+  /** Where an arrival begins: above the control zone, or at the altitude of the ILS approach. */
   arrivalFt?: number
+  /** The pilot comes for an approach by the ILS. */
+  ils?: IlsApproach
   chart?: ApproachChart
   /** The pilot arrives and leaves by the reporting points of the chart. */
   points: boolean
@@ -238,7 +245,7 @@ const noBreak = (text: string) =>
   text.replace(/(\d) (?=\d{3}\b|ft\b|kt\b)/g, '$1\u00a0').replace(/ (?=[»:;?!])/g, '\u00a0').replace(/« /g, '«\u00a0')
 
 /** What the texts and the options may depend on: see `traits` in `schema.ts`. */
-export function traitsOf({ flapLimits, automaticFlaps, phases: { takeoff, climb, downwind, approach, final }, speedBrakes, afterburner }: Aircraft): Record<Trait, boolean> {
+export function traitsOf({ flapLimits, automaticFlaps, phases: { takeoff, climb, downwind, approach, final }, speedBrakes, afterburner, noAirfieldIls }: Aircraft): Record<Trait, boolean> {
   const flaps = flapLimits !== undefined && !automaticFlaps
   const fullKt = flapLimits?.value.at(-1)!.maxKt ?? Infinity
   const takeoffFlaps = flaps && takeoff.value.flapsDeg !== final.value.flapsDeg
@@ -249,6 +256,7 @@ export function traitsOf({ flapLimits, automaticFlaps, phases: { takeoff, climb,
     downwindFlapsLimit: flaps && downwind.value.speedKt > fullKt,
     brakes: (speedBrakes?.final.value ?? 0) > 0,
     afterburner: afterburner !== undefined,
+    ils: noAirfieldIls === undefined,
   }
 }
 const has = (all: Record<string, boolean>, name: string) => (name.startsWith('!') ? !all[name.slice(1) as Trait] : all[name as Trait])
@@ -461,7 +469,7 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
 }
 
 /** The texts of this flight. */
-function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean): ExerciseTexts {
+function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean, circuit: boolean): ExerciseTexts {
   const names = holds.alone ? undefined : texts.wingmen?.names
   const say = forAll(holds.alone ? {} : (texts.wingmen?.we ?? {}))
   const breaksToday = (x: { breaks?: true }) => !x.breaks || breaks
@@ -470,7 +478,7 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
     wrong: line.wrong.filter(breaksToday),
     traps: line.traps.filter(breaksToday),
     elements: line.elements.map((x) => {
-      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names)) }
+      if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names) && (!c.circuit || circuit)) }
       // A pilot alone has only one name. The last wingman has a number too.
       return !names && x.text !== '{number}' && othersOf(x)[0]?.text === '{self}' ? { ...x, or: undefined } : x
     }),
@@ -493,7 +501,7 @@ export const windText = ({ fromDeg, kt }: Wind) => `vent ${String(fromDeg).padSt
 function windOf({ wind }: Exercise, field: Airfield, flight: Flight): Wind | undefined {
   if (!wind) return undefined
   if (!('stepDeg' in wind.value)) return wind.value
-  return flight.wind ?? steadyWinds(field, wind.value.stepDeg)[0]
+  return flight.wind ?? steadyWinds(field, wind.value.stepDeg, wind.value.windKt[1])[0]
 }
 
 /** `conditions` is the weather of this flight, for an exercise that draws it. */
@@ -504,18 +512,23 @@ export function buildScenario(
   airfield: Airfield,
   map: AirfieldMap,
   conditions?: Conditions,
-  flight: Flight = QUIET,
+  given: Flight = QUIET,
 ): Scenario {
+  const ils = ilsApproach(whole, airfield, given.ilsSide)
+  // The approach by the ILS has only one beginning.
+  const flight: Flight = ils ? { ...given, start: 'arrival', from: whole.ils!.value.from } : given
   const traits = traitsOf(plane)
   const exercise = exerciseFrom(whole, traits)
   const wingmen = wingmenOf(exercise, plane).find((x) => x === flight.wingmen) ?? (exercise.follows ? 1 : 0)
-  const all = { ...traits, two: wingmen === 1 }
+  const land = airfield.runwayUse?.value
+  const all = { ...traits, two: wingmen === 1, circuit: !land || land.takeoff === land.landing }
   const texts = textsFrom(exercise.follows && wingmen === 3 ? textsOfFour(allTexts) : allTexts, exercise)
   const field: Airfield = exercise.station ? { ...airfield, station: exercise.station.value, stationSpoken: undefined } : airfield
   const byTower = exercise.arrival?.value.points?.tower
   const way = byTower?.gates.find((x) => (flight.start === 'arrival' ? flight.from && x.from.includes(flight.from) : x.point === flight.gate)) ?? byTower?.gates[0]
   const wind = must(way?.wind ?? conditions?.wind ?? windOf(exercise, field, flight), `wind of ${exercise.id}`)
-  const runwayName = way?.runway ?? exercise.runway ?? runwayIntoWind(runwayDirections(field), wind.fromDeg).name
+  const use = field.runwayUse?.value
+  const runwayName = way?.runway ?? exercise.runway ?? use?.[flight.start === 'arrival' ? 'landing' : 'takeoff'] ?? runwayIntoWind(runwayDirections(field), wind.fromDeg).name
   const ends = runwayEnds(field)
   const used = must(ends.find((e) => e.name === runwayName), `runway ${runwayName} at ${field.id}`)
   const otherName = must(ends.find((e) => e !== used), `other end of runway ${runwayName}`).name
@@ -523,9 +536,9 @@ export function buildScenario(
 
   const chart = approachChart(field, placeOn(field), ends, flight.start === 'arrival' && wingmen > 0)
   const gate = way && must(chart?.points.find((x) => x.name === way.point), `${way.point} on the chart of ${field.id}`)
-  const usualSide = must(field.circuits[runwayName], `circuit of runway ${runwayName}`).value.side
-  // Nobody crosses the runway to join the circuit: from the other side, the tower gives the circuit of that side.
-  const circuitSide = gate && flight.start === 'arrival' ? (onAxis(runway, gate).right > 0 ? 'right' : 'left') : usualSide
+  const { side: usualSide, always } = must(field.circuits[runwayName], `circuit of runway ${runwayName}`).value
+  // Nobody crosses the runway to join the circuit: from the other side, the tower gives the circuit of that side, where there is one.
+  const circuitSide = gate && flight.start === 'arrival' && !always ? (onAxis(runway, gate).right > 0 ? 'right' : 'left') : usualSide
   // The downwind leg begins beyond the other end of the runway: by the point next to it, nobody flies along the circuit first, then back.
   const downwindWay = flight.start === 'arrival' && gate
     ? byTower!.gates.map((x) => ({ ...x, at: onAxis(runway, chart!.points.find((p) => p.name === x.point)!) })).filter((x) => (x.at.right > 0) === (circuitSide === 'right')).toSorted((a, b) => b.at.along - a.at.along)[0]!
@@ -547,7 +560,7 @@ export function buildScenario(
   const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : gate && field.initialNm ? field.initialNm.value * NM_TO_M : INITIAL_M
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
-  const arrivalFt = arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt
+  const arrivalFt = whole.ils?.value.altitudeFt ?? (arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt)
   const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
   const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => pointForms(chart!.points.find((p) => p.name === x)!).the).join(' ou ')
   const middle = fromAxis(runway, used.lengthM / 2, 0)
@@ -574,6 +587,7 @@ export function buildScenario(
     ...(exercise.follows && { lead: memberOf(callsign.short, 1), number: String(wingmen + 1), before: wingmen === 1 ? 'le leader' : `le ${wingmen}`, Before: wingmen === 1 ? 'Le leader' : `Le ${wingmen}`, common: exercise.controlled ? 'de la tour' : 'du terrain', breakAfter: String(wingmen * exercise.breakEveryS!.value) }),
     runway: runwayName,
     otherRunway: otherName,
+    runwayWhy: use ? use.why[flight.start === 'arrival' ? 'landing' : 'takeoff'] : 'face au vent',
     // On a sign, as read from the apron: the end on the left comes first.
     runways: (apron.side === 'right') === (apron.runway === ends[0]!.name) ? `${ends[0]!.name}\u2011${ends[1]!.name}` : `${ends[1]!.name}\u2011${ends[0]!.name}`,
     windDeg,
@@ -609,7 +623,15 @@ export function buildScenario(
     ...(arrival && {
       overhead: feet(overheadFt!),
       initialNm: (initialM / NM_TO_M).toFixed(1).replace('.0', '').replace('.', ','),
-      cruise: feet(arrivalFt!),
+    }),
+    ...(arrivalFt !== undefined && { cruise: feet(arrivalFt) }),
+    ...(ils && {
+      vector: String(ils.vectorDeg).padStart(3, '0'),
+      vectorSide: ils.side === 'left' ? 'à droite' : 'à gauche',
+      otherVectorSide: ils.side === 'left' ? 'à gauche' : 'à droite',
+      ilsMhz: field.ils!.value.mhz.toFixed(2).replace('.', ','),
+      ilsCourse: String(field.ils!.value.courseDeg).padStart(3, '0'),
+      cloudBase: `${feet(whole.ils!.value.ceilingAglFt)} ft`,
     }),
     // Where a departure goes out of the zone: along the runway line, or by the reporting points that it leads to.
     outBy: out.rights[0]!,
@@ -659,11 +681,12 @@ export function buildScenario(
     others: participantsOf({ others: flight.others, slips: replies, helicopter: exercise.helicopter && flight.helicopter }, isBehind ? first : undefined),
     slips: replies && { calls: replies.calls },
     runwayLengthM: used.lengthM,
-    zone: field.zone && { corners: field.zone.value.corners.map(placeOn(field)), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
+    zone: field.zone && { corners: field.zone.value.corners.map((x) => ({ ...placeOn(field)(x), ...(x.high && { high: x.high }) })), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
     initialM,
     overheadFt,
     arrivalFt,
+    ils,
     chart,
     points,
     gate,
@@ -703,7 +726,7 @@ export function buildScenario(
     entry: (point) => !runwayKnown || waysOf('entries').includes(point),
     exit: (point) => waysOf('exits').includes(point),
   }
-  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane) && wingmen > 0)
+  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit)
   return {
     ...scenario,
     texts: today(holds, !flight.weatherKnown),
@@ -739,8 +762,15 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   const types = exercise.traffic?.value.aircraft ?? (flight?.first ? exercise.aircraft : undefined)
   const theirs = types?.find((x) => x === flight?.theirs) ?? types?.[0] ?? mine
   const own = flownIn(mine)
+  const use = field.runwayUse?.value
+  const gates = exercise.arrival?.value.points?.tower?.gates
+  // Who left by a point comes back from there.
+  const landing = use && use.takeoff !== use.landing && flight?.start !== 'arrival' && exercise.steps.some((x) => x.runway)
+    ? loadScenario(id, conditions, { ...(flight ?? QUIET), start: 'arrival', from: (gates?.find((x) => x.point === flight?.gate) ?? gates?.[0])?.from[0], first: undefined })
+    : undefined
   return {
     ...own,
+    ...(landing && { landing }),
     // Alone in its own flight: where the others are is asked in the one of the pilot.
     others: own.others.map((x) => (x.aircraft && x.aircraft !== theirs ? { ...x, flies: { ...flownIn(x.aircraft), others: [x] } } : x)),
     ...(theirs !== mine && { theirs: flownIn(theirs) }),
@@ -824,16 +854,16 @@ function drawSlips({ slips: shares, aircraft: types }: NonNullable<Exercise['tra
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */
 export function newFlight(id: string, random: () => number, wishes: Wishes = { start: 'parking', from: 'any', traffic: 'any' }): Scenario {
-  const { weather, wind, airfield, arrival, landsFirst, qnhHpa, follows } = must(exercises[id], `exercise ${id}`)
+  const { weather, wind, airfield, arrival, landsFirst, qnhHpa, follows, ils } = must(exercises[id], `exercise ${id}`)
   if (follows && !wishes.wingmen) wishes = { ...wishes, wingmen: 1 }
   const runways = runwayDirections(must(airfields[airfield], `airfield ${airfield}`)).map((x) => x.deg)
   const byTower = arrival?.value.points?.tower
   if (byTower) {
     const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
-    const drawn = { gate: pick(byTower.gates).point, from: pick(directions), waits: random() < byTower.wait.share }
+    const drawn = { gate: pick(byTower.gates).point, from: pick(directions), waits: random() < (byTower.wait?.share ?? 0) }
     if (wishes.traffic === 'none') drawn.waits = false
     // Four aircraft always come for a break. The others may not: the tower makes them wait before the zone, or they would see nobody.
-    if (wishes.traffic === 'some') drawn.waits = !byTower.taken || wishes.wingmen !== 3 || random() < 0.5
+    if (wishes.traffic === 'some' && byTower.wait) drawn.waits = !byTower.taken || wishes.wingmen !== 3 || random() < 0.5
     const from = wishes.from === 'any' ? drawn.from : wishes.from
     // Drawn for a flight only: the others stay as they were.
     const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits && wishes.traffic !== 'none') && (wishes.traffic === 'some' || random() < byTower.taken!.share)
@@ -845,7 +875,10 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const theirs = first && typeOf(first, exercises[id]!.aircraft)
     return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
   }
-  if (!weather) return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft })
+  if (!weather) {
+    const ilsSide = ils && ilsSides[Math.floor(random() * ilsSides.length)]
+    return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft, ilsSide, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
+  }
   const conditions = drawConditions(weather.value, runways, random)
   return loadScenario(id, conditions, drawFlight(exercises[id]!, wishes, random))
 }
@@ -860,8 +893,9 @@ export function everyQnhOf({ exercise: { qnhHpa } }: Scenario): number[] {
   return Array.from({ length: max - min + 1 }, (_, i) => min + i)
 }
 
-/** A light wind along each end of the runway, always the same. */
-const steadyWinds = (field: Airfield, stepDeg = 1): Wind[] => runwayDirections(field).map(({ deg }) => ({ fromDeg: norm360(Math.round(deg / stepDeg) * stepDeg) || 360, kt: 8 }))
+const STEADY_KT = 8
+/** A light wind along each end of the runway, always the same. `mostKt`: the exercise draws none stronger. */
+const steadyWinds = (field: Airfield, stepDeg = 1, mostKt = STEADY_KT): Wind[] => runwayDirections(field).map(({ deg }) => ({ fromDeg: norm360(Math.round(deg / stepDeg) * stepDeg) || 360, kt: Math.min(STEADY_KT, mostKt) }))
 
 /** An ordinary weather for each end of the runway, always the same: for the sounds, the sources and the tests. */
 const steadyConditions = (field: Airfield): Conditions[] =>
@@ -874,7 +908,7 @@ export function everyRunway(id: string): Scenario[] {
   const exercise = must(exercises[id], `exercise ${id}`)
   const field = must(airfields[exercise.airfield], `airfield ${exercise.airfield}`)
   if (exercise.weather) return steadyConditions(field).map((x) => loadScenario(id, x))
-  if (exercise.wind && 'stepDeg' in exercise.wind.value) return steadyWinds(field, exercise.wind.value.stepDeg).map((wind) => loadScenario(id, undefined, { ...QUIET, wind }))
+  if (exercise.wind && 'stepDeg' in exercise.wind.value) return steadyWinds(field, exercise.wind.value.stepDeg, exercise.wind.value.windKt[1]).map((wind) => loadScenario(id, undefined, { ...QUIET, wind }))
   return [loadScenario(id)]
 }
 
@@ -882,7 +916,7 @@ export function everyRunway(id: string): Scenario[] {
 export const everyFlight = (id: string): Scenario[] =>
   must(exercises[id], `exercise ${id}`).aircraft.flatMap((plane) =>
     everyRunway(id).flatMap((s): Scenario[] =>
-      (s.gate ? towerFlights(s, plane) : [
+      (s.gate ? towerFlights(s, plane) : s.ils ? ilsSides.map((ilsSide) => ({ ilsSide })) : [
         ...(s.exercise.arrival ? directions : [undefined]).map((from) => ({ from })),
         ...(s.exercise.arrival?.value.points ? [{ points: true }] : []),
         ...wingmenOf(s.exercise, s.aircraft).flatMap((wingmen) => [
@@ -902,7 +936,7 @@ const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => [
   ...(s.exercise.only ? [] : s.exercise.arrival!.value.points!.tower!.gates.flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
   ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
   // Somebody is in the circuit before them.
-  ...directions.flatMap((from) => [{ start: 'arrival' as const, from, waits: true }, ...wingmenOf(s.exercise, s.aircraft).slice(0, 1).map((wingmen) => ({ start: 'arrival' as const, from, wingmen, taken: true }))]),
+  ...(s.exercise.arrival!.value.points!.tower!.wait ? directions : []).flatMap((from) => [{ start: 'arrival' as const, from, waits: true }, ...wingmenOf(s.exercise, s.aircraft).slice(0, 1).map((wingmen) => ({ start: 'arrival' as const, from, wingmen, taken: true }))]),
 ]
 
 /** The exercises, in the order of the list. */
@@ -917,13 +951,16 @@ export type Role = (typeof roles)[number]
 
 /**
  * The exercise with this beginning, on an airfield with a tower or without one. `manned`: a controller is on duty in the tower
- * of an airfield that usually has nobody there. `role`: whom the pilot flies. Absent: there is none yet.
+ * of an airfield that usually has nobody there. `role`: whom the pilot flies. `airfield`: this one. Otherwise, the first of the list. Never an approach by the ILS: see `ilsExercise`. Absent: there is none yet.
  */
-export const exerciseFor = (start: Wishes['start'], controlled: boolean, manned = false, role: Role = 'leader'): string | undefined =>
+export const exerciseFor = (start: Wishes['start'], controlled: boolean, manned = false, role: Role = 'leader', airfield?: string): string | undefined =>
   exerciseIds.find((id) => {
-    const { station, only, arrival, follows, ...x } = exercises[id]!
-    return Boolean(follows) === (role === 'wingman') && Boolean(station) === manned && (manned || x.controlled === controlled) && (start === 'parking' ? !only : arrival)
+    const { station, only, arrival, follows, ils, ...x } = exercises[id]!
+    return !ils && Boolean(follows) === (role === 'wingman') && (!airfield || x.airfield === airfield) && Boolean(station) === manned && (manned || x.controlled === controlled) && (start === 'parking' ? !only : arrival)
   })
+
+/** The approach by the ILS. */
+export const ilsExercise = (): string | undefined => exerciseIds.find((id) => exercises[id]!.ils)
 
 /** Position in the circuit: `along` from the threshold, `out` from the centre line towards the circuit side. */
 export function inCircuit(s: Scenario, p: Point): { along: number; out: number } {

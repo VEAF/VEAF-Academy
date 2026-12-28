@@ -18,7 +18,7 @@ import { allWho, whoDoes } from '../src/exercise/participants'
 
 const all = everyLesson
 /** These ones stop in the air. The others go back to the parking. */
-const endsInFlight = ['ailier-depart', 'depart', 'arrivee-points', 'depart-tour', 'depart-a-quatre', 'depart-patrouille-tour']
+const endsInFlight = ['ailier-depart', 'depart', 'arrivee-points', 'depart-tour', 'depart-batumi', 'depart-a-quatre', 'depart-patrouille-tour']
 const stepOf = (s: ReturnType<typeof lessonScenario>, x: LessonSession) => stepAt(s, x.route, x.stepIndex).id
 
 /** Flies to the end, going on after each pause. `sentenceS`: how long the sentences last. */
@@ -36,11 +36,12 @@ it('the list goes from the first lesson of a beginner to the flights of four', (
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
     ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'depart-derriere-tour'], ['tower', 'arrivee-tour'],
+    ['tower', 'depart-batumi'], ['tower', 'arrivee-batumi'], ['tower', 'approche-ils'],
     ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'], ['flight', 'depart-patrouille-tour'],
     ['flight', 'ailier-depart'], ['flight', 'ailier-break'],
   ])
   expect(all.map((x) => x.order)).toEqual(all.map((_, i) => i + 1))
-  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower' || x.id === 'break-tour' || x.id === 'depart-patrouille-tour'))
+  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => (x.group === 'tower' && x.exercise === 'tour-de-piste') || x.id === 'break-tour' || x.id === 'depart-patrouille-tour'))
 })
 
 describe('each message of the pilot has its card', () => {
@@ -76,10 +77,12 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
   it('has a weather that the exercise could draw', () => {
     const { weather, wind } = s.exercise
     const drawn = weather?.value ?? wind!.value
-    if (!('offRunwayDeg' in drawn)) throw new Error('This wind is not drawn')
+    // The same wind for each flight.
+    if (!('offRunwayDeg' in drawn)) return void expect(s.wind).toEqual(drawn)
     const { windKt, offRunwayDeg } = drawn
-    const { deg } = runwayDirections(s.airfield).find((x) => x.name === s.runway)!
-    expect(cosDeg(deg - s.wind.fromDeg)).toBeGreaterThanOrEqual(cosDeg(offRunwayDeg))
+    // Where the wind does not give the runway, it may blow along the other end.
+    const ends = runwayDirections(s.airfield).filter((x) => x.name === s.runway || s.airfield.runwayUse)
+    expect(Math.max(...ends.map(({ deg }) => cosDeg(deg - s.wind.fromDeg)))).toBeGreaterThanOrEqual(cosDeg(offRunwayDeg))
     expect(s.wind.kt).toBeGreaterThanOrEqual(windKt[0])
     expect(s.wind.kt).toBeLessThanOrEqual(windKt[1])
     if ('stepDeg' in drawn) expect(s.wind.fromDeg % drawn.stepDeg).toBe(0)
@@ -164,7 +167,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
       const { opens } = script(s, wholeRouteOf(s, x))[x.onAir!.line]!
       if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
       expect(opens ?? '').not.toMatch(/^near(?!Point|ExitPoint)/)
-      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi, )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
+      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^((Kutaisi|Batumi), )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
     }
   })
 
@@ -291,17 +294,20 @@ it('the break: everybody lands, and the pilot speaks for the flight at the end',
 })
 
 it('says that « autorisé » belongs to the controller, on every card where the tower says it', () => {
+  // The pilot reads back an approach with this word: see its own card.
+  const isApproach = (title: string) => title === 'Autorisé approche'
   let cards = 0
   for (const lesson of Object.values(lessons)) {
     const s = lessonScenario(lesson)
     for (const { exchange, pause } of cardsOf(lesson, s, lessonFilm(lesson, s))) {
-      if (!exchange.some((x) => x.who === 'tower' && x.text.includes('autorisé'))) continue
-      expect(pause.doing, pause.title).toMatch(/^Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur\. Vous /)
+      if (!exchange.some((x) => x.who === 'tower' && x.text.includes('autorisé')) || isApproach(pause.title)) continue
+      const rule = lesson.id === 'approche-ils' ? /Pour l'atterrissage, on ne répète pas « autorisé » : ce mot est réservé au contrôleur\.$/ : /^Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur\. Vous /
+      expect(pause.doing, pause.title).toMatch(rule)
       cards++
     }
   }
-  expect(cards).toBe(8)
-  for (const x of Object.values(lessons).flatMap((l) => l.pauses)) {
+  expect(cards).toBe(11)
+  for (const x of Object.values(lessons).filter((l) => l.id !== 'approche-ils').flatMap((l) => l.pauses)) {
     if (x.title.startsWith('Autorisé')) expect(x.doing, x.title).toMatch(/^Ne répétez jamais « autorisé »/)
     expect([x.gist, x.doing].join(' '), x.title).not.toContain("répétez l'autorisation")
   }
@@ -466,7 +472,8 @@ describe('a lesson in the flight of the pilot', () => {
     loadScenario(exercise, { wind: { fromDeg, kt }, temperatureC: 21, dewPointC: 9, qnhHpa: 1009 }, { start: 'arrival', from, weatherKnown: true, others: [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 10 } }], callsign: { name: 'Ninja' }, wingmen })
   const NM = 1852
 
-  describe.each(all.map((x) => [x.id, x] as const))('%s', (_, lesson) => {
+  // The ones of Batumi, where the wind does not give the runway, are in `batumi.test.ts`. The approach by the ILS has one runway and one direction: see `ils.test.ts`.
+  describe.each(all.filter((x) => x.exercise !== 'tour-batumi' && x.exercise !== 'approche-ils').map((x) => [x.id, x] as const))('%s', (_, lesson) => {
     it.each(flights)('from the $from, wind $fromDeg° $kt kt', (flight) => {
       const mine = loadScenario(lesson.exercise).exercise.controlled ? towerFlightOf(flight, lesson.flight.start, undefined, lesson.exercise) : flightOf(flight, lesson.flight.wingmen, lesson.exercise)
       const { scenario: s, example } = lessonSeen(lesson, mine, true)

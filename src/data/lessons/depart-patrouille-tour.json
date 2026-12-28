@@ -61,7 +61,9 @@
         "lead-airborne:1": "lead-airborne:1",
         "to-exit:1": "to-exit:1",
         "lead-airborne:2": "lead-airborne:1",
-        "to-exit:2": "to-exit:1"
+        "to-exit:2": "to-exit:1",
+        "lead-holding-point-behind:1": "lead-holding-point:1",
+        "lead-holding-point-behind:2": "lead-holding-point:2"
       }
     }
   },

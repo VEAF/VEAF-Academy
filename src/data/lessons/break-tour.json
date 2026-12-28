@@ -95,7 +95,9 @@
         "tower-last-turn": "tower-last-turn",
         "tower-out": "tower-out",
         "tower-runway-clear": "tower-runway-clear",
-        "taxi-back": "taxi-back"
+        "taxi-back": "taxi-back",
+        "lead-to-point-wait": "lead-to-point",
+        "lead-wait-over-point": "lead-to-point"
       }
     }
   },

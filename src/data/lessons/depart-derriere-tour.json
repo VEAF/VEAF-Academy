@@ -46,6 +46,20 @@
         "lead-holding-point-behind:3": "holding-point-behind:3",
         "lead-holding-point-behind:4": "holding-point-behind:4"
       }
+    },
+    "tour-batumi": {
+      "through": [
+        "holding-point-behind",
+        "lead-holding-point-behind"
+      ],
+      "cards": {
+        "holding-point-behind:3": "holding-point-behind:3",
+        "holding-point-behind:4": "holding-point-behind:4",
+        "holding-point-behind:5": "holding-point-behind:4",
+        "lead-holding-point-behind:3": "holding-point-behind:3",
+        "lead-holding-point-behind:4": "holding-point-behind:4",
+        "lead-holding-point-behind:5": "holding-point-behind:4"
+      }
     }
   },
   "pauses": [

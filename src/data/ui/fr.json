@@ -162,7 +162,6 @@
         "arrival": "Avec la tour, vous passez toujours par un point : elle vous le donne.",
         "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne."
       },
-      "traffic": "Pas encore d'autre avion sur ce terrain : les départs et les arrivées s'y croisent.",
       "slipsLeader": "Votre leader leur répond.",
       "slipsNobody": "Il faut d'autres avions."
     },

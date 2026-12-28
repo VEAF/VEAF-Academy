@@ -2720,7 +2720,7 @@
           "wrong": [
             {
               "text": "{station}, {callsign}, je m'aligne piste {runway}.",
-              "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion : elle vous dira de passer derrière lui."
+              "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion, puis attendez qu'elle vous y autorise."
             },
             {
               "text": "{station}, {firstType} en vue.",
@@ -3096,7 +3096,7 @@
           "wrong": [
             {
               "text": "{station}, {callsign}, je m'aligne piste {runway}.",
-              "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion : elle vous dira de passer derrière lui."
+              "why": "La tour vous a dit de maintenir. Dites d'abord que vous voyez l'avion, puis attendez qu'elle vous y autorise."
             },
             {
               "text": "{station}, {firstType} en vue.",

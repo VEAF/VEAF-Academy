@@ -1,6 +1,6 @@
 import { directions } from '../src/exercise/arrival'
 import { comeBack, dueIntent, lineNow, lineOver, readyToTalk, rightMessage, script, SENTENCE_S, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
-import { choicesOf } from '../src/exercise/route'
+import { choicesOf, scenarioAt } from '../src/exercise/route'
 import { callsignOf, loadScenario, runwayDirections, wingmenCounts, type Flight, type Scenario } from '../src/exercise/scenario'
 import { turnNow } from '../src/exercise/traffic'
 
@@ -57,7 +57,8 @@ export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: 
       }
       readyT = undefined
       const intent = due === 'delay' ? due : (choicesOf(line).find((c) => c.intent === wanted)?.intent ?? due)
-      x = speak(s, x, x.lineIndex, rightMessage(s, line, intent, turnNow(s, line, x.flight, x.detours)))
+      const here = scenarioAt(s, route, stepIndex)
+      x = speak(s, x, x.lineIndex, rightMessage(here, line, intent, turnNow(here, line, x.flight, x.detours)))
     } else x = tickLive(s, x)
     if (x.flight.t > LONGEST_S) throw new Error(`Never ends: ${s.exercise.steps[x.route.at(-1)!]!.id}`)
   }

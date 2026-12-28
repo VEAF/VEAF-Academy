@@ -22,7 +22,10 @@
       "through": [
         "to-exit"
       ],
-      "cards": {}
+      "cards": {
+        "holding-point-behind:1": "holding-point:1",
+        "holding-point-behind:2": "holding-point:2"
+      }
     }
   },
   "pauses": [

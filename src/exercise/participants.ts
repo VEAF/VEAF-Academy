@@ -3,6 +3,7 @@
  * with the place where it begins. What was drawn, `Flight`, keeps its own shape: the journals of before still have it.
  * See « Le terrain vivant » in `docs/CONCEPTION.md`.
  */
+import type { Direction } from '../data/schema'
 import type { Callsign, Flight, Helicopter, Other, Scenario, Slips, TowerSlips } from './scenario'
 
 type Visitor = NonNullable<Slips['visitor']>
@@ -12,7 +13,7 @@ export type Plan =
   /** Touch-and-goes in the circuit, without an end. */
   | { does: 'laps'; before: Other['before'] }
   /** Lands before the pilot, then goes to the parking. With a tower. Where it begins makes the meeting likely: see `lander.ts`. */
-  | { does: 'lands'; slips?: TowerSlips }
+  | { does: 'lands'; slips?: TowerSlips; /** It comes from there, from out of the zone. Absent: it has taken off from the runway of the pilot. */ from?: Direction }
   /** Comes only to make a mistake, once: see `slips.ts`. */
   | { does: 'visits'; when: Visitor['when']; far?: true }
   /** A helicopter, straight to the parking: see `helicopter.ts`. */
@@ -23,24 +24,24 @@ export interface Participant<P extends Plan = Plan> {
   plan: P
   /** What was drawn for this one only. Absent: the type of the others. */
   aircraft?: string
-  /** The same flight in its aircraft, when it is not the one of the others: see `theirsOf`. */
+  /** The same flight in its aircraft, when it is not the one of the others: see `theirsOf`. For who flies a whole exercise, its own one: see `flown.ts`. */
   flies?: Scenario
 }
 export type PlanFor<Does extends Plan['does']> = Extract<Plan, { does: Does }>
 
 /** The participants of this flight. Their order is the same in every list of them. */
-export function participantsOf({ others, slips, helicopter, firstSlips }: Pick<Flight, 'others' | 'slips' | 'helicopter' | 'firstSlips'>, first?: Callsign): Participant[] {
+export function participantsOf({ others, slips, helicopter, firstSlips, firstFrom }: Pick<Flight, 'others' | 'slips' | 'helicopter' | 'firstSlips' | 'firstFrom'>, first?: Callsign): Participant[] {
   const visitor = slips?.visitor
   return [
     ...others.map(({ callsign, before }): Participant => ({ callsign, plan: { does: 'laps', before } })),
-    ...(first ? [{ callsign: first, plan: { does: 'lands', ...(firstSlips && { slips: firstSlips }) } } satisfies Participant] : []),
+    ...(first ? [{ callsign: first, plan: { does: 'lands', ...(firstSlips && { slips: firstSlips }), ...(firstFrom && { from: firstFrom }) } } satisfies Participant] : []),
     ...(visitor ? [{ callsign: visitor.callsign, aircraft: visitor.aircraft, plan: { does: 'visits', when: visitor.when, ...(visitor.far && { far: true }) } } satisfies Participant] : []),
     ...(helicopter ? [{ callsign: helicopter.callsign, plan: { does: 'toParking', t: helicopter.t, offDeg: helicopter.offDeg } } satisfies Participant] : []),
   ]
 }
 
 /** The other way round: what was drawn for them. */
-export function drawnOthers(s: Scenario): Pick<Flight, 'others' | 'slips' | 'helicopter' | 'first' | 'firstSlips'> {
+export function drawnOthers(s: Scenario): Pick<Flight, 'others' | 'slips' | 'helicopter' | 'first' | 'firstSlips' | 'firstFrom'> {
   const visitor = whoDoes(s, 'visits')
   const helicopter = whoDoes(s, 'toParking')
   const lander = whoDoes(s, 'lands')
@@ -50,6 +51,7 @@ export function drawnOthers(s: Scenario): Pick<Flight, 'others' | 'slips' | 'hel
     helicopter: helicopter && { callsign: helicopter.callsign, t: helicopter.plan.t, offDeg: helicopter.plan.offDeg },
     first: lander?.callsign.short,
     ...(lander?.plan.slips && { firstSlips: lander.plan.slips }),
+    ...(lander?.plan.from && { firstFrom: lander.plan.from }),
   }
 }
 

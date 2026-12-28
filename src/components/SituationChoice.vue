@@ -90,7 +90,7 @@ const noPoints = computed(() => (kinds.value.some((x) => x.points) || theFlight.
       <ParamChoice v-if="counts.includes('from')" v-model="direction" :label="words.from" :options="listOf(words.directions)" />
     </div>
     <ParamChoice v-if="counts.includes('others')" v-model="traffic" :label="words.traffic" :options="listOf(words.others)" :hint="othersHint" />
-    <ParamChoice v-else :model-value="'none'" :label="words.traffic" :options="[{ value: 'none', text: words.others.none }]" :why="theFlight === 'ils' ? undefined : words.why.traffic" />
+    <ParamChoice v-else :model-value="'none'" :label="words.traffic" :options="[{ value: 'none', text: words.others.none }]" />
     <ParamChoice v-if="noSlips" :model-value="'off'" :label="steps ? words.stops : words.slips" :options="[{ value: 'off', text: texts.no }]" :why="noSlips" />
     <ParamChoice v-else v-model="slips" :label="steps ? words.stops : words.slips" :options="[{ value: 'on', text: texts.yes }, { value: 'off', text: texts.no }, { value: 'any', text: texts.random }]" :hint="slipsHint" />
     <ParamChoice v-if="counts.includes('points')" v-model="points" :label="words.points" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="words.pointsHint" />

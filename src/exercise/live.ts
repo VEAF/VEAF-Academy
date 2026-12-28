@@ -467,6 +467,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     if (!cleared) {
       // Once: a pilot who never calls does not turn there forever.
       if (instead && !session.route.some((i) => s.exercise.steps[i]!.id === instead)) return { ...session, route: thenGoTo(s, session.route, instead), stepIndex: session.stepIndex + 1, ordered: false }
+      // The tower waits for the runway: the pilot is not the one who keeps everybody waiting.
+      if (!talking && step.radioAt === 'firstClear' && !firstHas(s, 'firstClear', flight.t, session.detours)) return { ...session, waitingSinceT: undefined }
       const since = session.waitingSinceT ?? flight.t
       if (talking) return { ...session, orders: giveOrders(s, flight, session.orders, meanwhile!, session.intent), waitingSinceT: since }
       if (meanwhile) session = { ...session, orders: giveOrders(s, flight, session.orders, meanwhile, session.intent) }

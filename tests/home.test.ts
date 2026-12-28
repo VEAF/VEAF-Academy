@@ -52,7 +52,7 @@ describe('the choices of the flight', () => {
       [{ aid: 'training', airfield: 'kutaisi' }, words.slipsByTower],
       [{ aid: 'discover' }, words.stopsHint],
       [{ aid: 'discover', airfield: 'kutaisi' }, words.stopsTower],
-      [{ aid: 'discover', flight: 'arrival', airfield: 'batumi' }, words.why.traffic],
+      [{ aid: 'discover', flight: 'arrival', airfield: 'batumi' }, words.stopsTower],
       [{ aid: 'discover', flight: 'departure', wingmen: '1', role: 'wingman' }, words.why.slipsLeader],
     ] as [Wanted, string][]) expect(await situation(wanted), JSON.stringify(wanted)).toContain(expected)
   })

@@ -5,12 +5,13 @@
  * - it makes an arrival wait out of the zone (`sequence`: `waits`);
  * - it makes a flight fly over the circuit without its break (`around`): it first takes off.
  * All its flight is known at the first second: the usual circuit, then the landing, and the parking. It begins somewhere in that circuit
- * for the meeting to be likely. After that, it does not wait for the pilot, nor hurry: the pilot adapts to it, and so does the tower: see `tower.ts`.
+ * for the meeting to be likely. Where nobody takes off from the runway of the landings, it comes from out of the zone instead: see `flown.ts`. After that, it does not wait for the pilot, nor hurry: the pilot adapts to it, and so does the tower: see `tower.ts`.
  */
 import { towerSlipKinds, type EventName, type RadioLine } from '../data/schema'
 import { step as fly } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
+import { flownBy } from './flown'
 import { flyOn } from './reference'
 import { whoDoes } from './participants'
 import { isLeftOut } from './route'
@@ -54,13 +55,15 @@ function taxiS(s: Scenario): number {
   return flight.t
 }
 
+/** Does it come from out of the zone? */
+const comesIn = (s: Scenario): boolean => whoDoes(s, 'lands')?.plan.from !== undefined
 const nameOf = (s: Scenario): string => whoDoes(s, 'lands')!.callsign.short
 
 /** Has the lander got there at this second? */
 export function landerHas(s: Scenario, event: EventName, t: number, detours: readonly Detour[]): boolean {
   const course = courseAt(s, nameOf(s), t, detours)
   const now = landerAt(s, t, detours)
-  return Boolean(course && now && reached(theirsOf(s), now.flight, course.film.orders[Math.floor(t + course.start)]!, event))
+  return Boolean(course && now && reached(theirsOf(s, nameOf(s)), now.flight, course.film.orders[Math.floor(t + course.start)]!, event))
 }
 
 function whenLander(s: Scenario, event: EventName, fromT: number, detours: readonly Detour[]): number {
@@ -92,8 +95,10 @@ export function planOf(s: Scenario, radioS = 0): Plan {
   return plan
 }
 
-/** Seconds from its take-off to the turn to the base leg, and to the end of the landing. */
+/** Seconds from its take-off, or from the beginning of its arrival, to the turn to the base leg, and to the end of the landing. */
 interface Lap {
+  /** For who comes from out of the zone: to the downwind leg. */
+  downwindS?: number
   turnS: number
   finalS: number
   clearS: number
@@ -103,13 +108,15 @@ function lapOf(s: Scenario): Lap {
   const known = lapsKnown.get(s)
   if (known) return known
   const callsign = nameOf(s)
+  const comes = comesIn(s)
+  const { downwindS } = comes ? flownBy(s, callsign) : {}
   const circuit: Detour = { callsign, t: 0, path: 'circuit' }
-  const turnS = whenLander(s, 'baseTurn', 0, [circuit])
-  const landing: Detour[] = [circuit, { callsign, t: turnS, path: 'base' }]
+  const turnS = comes ? Math.ceil(flownBy(s, callsign).baseS!) : whenLander(s, 'baseTurn', 0, [circuit])
+  const landing: Detour[] = comes ? [{ callsign, t: 0, path: 'flown' }] : [circuit, { callsign, t: turnS, path: 'base' }]
   const finalS = whenLander(s, 'finalLevel', turnS, landing)
   let clearS = finalS
   while (clearS < LONGEST_S && !firstHas(s, 'firstClear', clearS, landing)) clearS++
-  const lap = { turnS, finalS, clearS }
+  const lap = { ...(downwindS !== undefined && { downwindS }), turnS, finalS, clearS }
   lapsKnown.set(s, lap)
   return lap
 }
@@ -117,6 +124,7 @@ function lapOf(s: Scenario): Lap {
 /** The whole flight, from a take-off at this second. Before the first one: it is already in the circuit. */
 function flightFrom(s: Scenario, takeoffT: number): readonly Detour[] {
   const callsign = nameOf(s)
+  if (comesIn(s)) return [{ callsign, t: takeoffT, path: 'flown' }]
   const flown = (t: number): Detour[] => [{ callsign, t, path: 'circuit' }, { callsign, t: t + lapOf(s).turnS, path: 'base' }]
   if (takeoffT <= CALLS_BEFORE_S) return flown(Math.min(takeoffT, 0))
   const leavesT = takeoffT - CALLS_BEFORE_S - whenLander(s, 'holdingPoint', 0, [{ callsign, t: 0, path: 'taxi' }])
@@ -178,23 +186,27 @@ function arrivalPlan(s: Scenario): Plan {
   flownTo.set(s, { usual: usualWay })
   const { why: told, enters, lands } = usualWay
   if (told === undefined) throw new Error(`${s.exercise.id}: the tower never says why`)
-  const { turnS, clearS } = lapOf(s)
+  const { downwindS, turnS, clearS } = lapOf(s)
   if (s.sequence !== 'waits') return { starts: flightFrom(s, Math.round(told - TURNED_BEFORE_S - turnS)) }
   // The runway is free too late for a pilot who would go in at once. The tower speaks of an aircraft that is in the circuit.
-  const starts = flightFrom(s, Math.round(Math.min(told + WAITS_S + lands! - enters! - SPARE_S - clearS, told - TAKES_OFF_BEFORE_S)))
-  return { starts, clearT: starts.at(-1)!.t - turnS + clearS }
+  const starts = flightFrom(s, Math.round(Math.min(told + WAITS_S + lands! - enters! - SPARE_S - clearS, told - (downwindS ?? TAKES_OFF_BEFORE_S))))
+  return { starts, clearT: starts.at(-1)!.t + clearS - (comesIn(s) ? 0 : turnS) }
 }
 
 /** All that it does. `live`: in real time, the messages of the pilot take time. */
 export const landerStarts = (s: Scenario, live = false): readonly Detour[] => (whoDoes(s, 'lands') ? planOf(s, live && s.start !== 'arrival' ? RADIO_S : 0).starts : [])
 
-const lastPath = (s: Scenario, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === nameOf(s) && x.t <= t)?.path
+const lastDetour = (s: Scenario, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === nameOf(s) && x.t <= t)
 /** Is it on its way to the runway, or already down? Otherwise it still has to turn to the base leg. */
-export const hasTurned = (s: Scenario, t: number, detours: readonly Detour[]) => lastPath(s, t, detours) === 'base'
+export function hasTurned(s: Scenario, t: number, detours: readonly Detour[]): boolean {
+  const last = lastDetour(s, t, detours)
+  return last?.path === 'base' || (last?.path === 'flown' && t - last.t >= lapOf(s).turnS)
+}
 
 /** What the lander says there, the answer of the tower, and its read-back: the sentences of the pilot who flies the circuit. */
-function exchangeOn(s: Scenario, steps: readonly string[]): Exchange {
-  const callsign = nameOf(s)
+function exchangeOn(mine: Scenario, steps: readonly string[]): Exchange {
+  const callsign = nameOf(mine)
+  const s = theirsOf(mine, callsign)
   return steps.flatMap((step) => s.rawTexts.steps[step]!.radio!).filter((line) => !isLeftOut(line, 'circuit')).map((line) => ({
     who: line.who === 'tower' ? 'tower' : 'other',
     text: s.fill(line.who === 'pilot' ? sentence(line, null) : line.text, { callsign }),
@@ -208,7 +220,7 @@ export function legs(s: Scenario): Record<LanderCall, Exchange> {
   if (known) return known
   const { callsign, plan } = whoDoes(s, 'lands')!
   const { calls } = s.exercise.landsFirst!.value
-  const all = Object.fromEntries(landerCalls.map((x) => [x, withSlip(s, callsign.short, exchangeOn(s, calls[x]), plan.slips?.[x])])) as Record<LanderCall, Exchange>
+  const all = Object.fromEntries(landerCalls.map((x) => [x, withSlip(theirsOf(s, callsign.short), callsign.short, exchangeOn(s, calls[x]), plan.slips?.[x])])) as Record<LanderCall, Exchange>
   exchanges.set(s, all)
   return all
 }
@@ -217,12 +229,18 @@ export const everyLanderCall = (s: Scenario) => {
   if (!whoDoes(s, 'lands')) return []
   const { calls } = s.exercise.landsFirst!.value
   const said = landerCalls.filter((x) => x !== 'ready' || s.start === 'arrival').map((x) => exchangeOn(s, calls[x]))
-  return said.flatMap((x) => [x, ...towerSlipKinds.map((kind) => withSlip(s, nameOf(s), x, kind))]).flat()
+  return said.flatMap((x) => [x, ...towerSlipKinds.map((kind) => withSlip(theirsOf(s, nameOf(s)), nameOf(s), x, kind))]).flat()
 }
 
 export const hasBegun = ([first]: Exchange, log: Log) => log.some((x) => x.text === first!.text)
 /** To its last word. */
 export const isSaid = (exchange: Exchange, log: Log) => log.some((x) => x.text === exchange.at(-1)!.text)
+
+/** Its call is not made any more after that long. */
+const STALE_S = 15
+/** What who flies a whole exercise says at this second of its flight. */
+const flownCall = (s: Scenario, callsign: string, t: number, log: Log): Exchange | undefined =>
+  flownBy(s, callsign).says.find((x) => x.t <= t && t < x.t + STALE_S && !hasBegun(x.exchange, log))?.exchange
 
 /**
  * What the lander and the tower say to each other now, if nobody else talks. Each call is said on its leg, or not at all.
@@ -232,8 +250,12 @@ export function landerCall(s: Scenario, t: number, detours: readonly Detour[], l
   const { ready, airborne, downwind, base, final } = legs(s)
   const once = (exchange: Exchange, now: () => boolean) => (hasBegun(exchange, log) || !now() ? undefined : exchange)
   const has = (event: EventName) => landerHas(s, event, t, detours)
-  const path = lastPath(s, t, detours)
+  const last = lastDetour(s, t, detours)
+  if (!last) return undefined
+  const { path } = last
   if (path === 'parked') return undefined
+  // Before the circuit, all that a pilot says there.
+  if (path === 'flown' && t - last.t < lapOf(s).downwindS!) return flownCall(s, nameOf(s), t - last.t, log)
   if (path === 'taxi') return once(ready, () => has('holdingPoint'))
   if (path === 'circuit' && !has('downwindLevel')) return once(airborne, () => has('airborne') && !has('crosswindEstablished'))
   if (!hasTurned(s, t, detours)) return once(downwind, () => has('downwindLevel'))

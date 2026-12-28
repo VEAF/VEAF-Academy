@@ -16,8 +16,8 @@ function commit(): string {
 export default defineConfig({
   define: { __COMMIT__: JSON.stringify(commit()) },
   plugins: [vue(), tailwindcss()],
-  // The accounts are a service apart, in `server/`. Without this address, the app runs without them.
-  server: { proxy: process.env.ACADEMY_ACCOUNTS ? { '/api': process.env.ACADEMY_ACCOUNTS } : undefined },
+  // The accounts and the voice are services apart, in `server/` and `voice/`. Without these addresses, the app runs without them.
+  server: { proxy: Object.fromEntries([['/api', process.env.ACADEMY_ACCOUNTS], ['/voice', process.env.ACADEMY_VOICE]].filter(([, to]) => to)) },
   // Some tests fly dozens of exercises: the machine of the CI is sometimes three times slower than usual.
   // Some tests fly hundreds of flights, and the runner of the CI is slow. A flight that never ends is stopped by `tests/setup.ts`, long before.
   test: { environment: 'node', include: ['tests/**/*.test.ts'], setupFiles: ['tests/setup.ts'], testTimeout: 180_000 },

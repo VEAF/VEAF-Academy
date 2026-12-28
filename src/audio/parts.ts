@@ -83,6 +83,18 @@ export type Beep = 'common' | 'flight'
 /** Seconds, and a level well under that of the voices. */
 const BEEP = { start: 0.02, for: 0.12, hz: { common: 880, flight: 440 }, level: 0.12 }
 
+/** Plays a whole sentence that has just been received. `onStart` receives what stops it. Resolves at its end. */
+export async function playReceived(sound: ArrayBuffer, onStart: (stop: () => void) => void): Promise<void> {
+  context ??= new AudioContext()
+  const audio = context
+  await audio.resume()
+  const source = new AudioBufferSourceNode(audio, { buffer: await audio.decodeAudioData(sound) })
+  source.connect(audio.destination)
+  source.start()
+  onStart(() => source.stop())
+  await new Promise<void>((resolve) => (source.onended = () => resolve()))
+}
+
 /** Plays labels as one sentence. `onStart` receives what stops it. Resolves at its end. */
 export async function playParts(files: string[], effect: boolean, onStart: (stop: () => void) => void): Promise<void> {
   context ??= new AudioContext()

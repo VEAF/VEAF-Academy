@@ -71,7 +71,7 @@ describe('what the last wingman says, and where', () => {
     expect(said(id, 'parking', 3)).toEqual(['common: Archer 4.', 'flight: 4.', 'flight: 4, aligné.', 'flight: 4.', 'flight: 4, airborne.'])
     const [checkIn, briefing, ...rest] = said(id, 'parking', 1)
     expect(checkIn).toBe('common: Archer 2.')
-    expect(briefing).toMatch(/^flight: 2, impairs à (gauche|droite), pairs à (gauche|droite), run up à ton annonce, décollage à 5 secondes, rotation 135, j'annonce airborne\.$/)
+    expect(briefing).toMatch(/^flight: 2, impair à (gauche|droite), run up à ton annonce, décollage à 5 secondes, rotation 135, j'annonce airborne\.$/)
     expect(rest).toEqual(['flight: 2, aligné.', 'flight: 2, run up, green.', 'flight: 2, airborne.'])
   })
   it('on an arrival', () => {

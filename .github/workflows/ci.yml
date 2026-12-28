@@ -45,6 +45,24 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest -q
 
+  voice:
+    name: Voice
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: voice
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - run: docker build --build-context audio=../src/audio -t voice .
+      - name: The voice says every line of the list
+        timeout-minutes: 20
+        run: docker run --rm -v "$PWD/tests:/app/tests:ro" -e PYTHONPATH=/app voice python tests/say_all.py
+
   image:
     name: Docker images
     runs-on: ubuntu-latest
@@ -87,12 +105,13 @@ jobs:
       - name: Without accounts, the app gets an empty answer
         run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/session)" = 204
       - run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy-accounts server
+      - run: docker build --build-context audio=src/audio --label "org.opencontainers.image.revision=$GITHUB_SHA" -t veaf-academy-voice voice
       - run: shellcheck deploy/*.sh .github/*.sh
       - name: The deployment works behind a reverse proxy
         run: .github/check-deploy.sh
       # What is published is the image tested here, not another build of it.
       - if: github.event_name == 'push'
-        run: docker save veaf-academy veaf-academy-accounts | gzip > image.tar.gz
+        run: docker save veaf-academy veaf-academy-accounts veaf-academy-voice | gzip > image.tar.gz
       - if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
@@ -104,7 +123,7 @@ jobs:
   publish:
     name: Publish the images
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [app, accounts, image]
+    needs: [app, accounts, voice, image]
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -120,7 +139,7 @@ jobs:
       - name: Push the tag of the commit, then latest
         run: |
           for tag in "sha-${GITHUB_SHA::7}" latest; do
-            for image in veaf-academy veaf-academy-accounts; do
+            for image in veaf-academy veaf-academy-accounts veaf-academy-voice; do
               docker tag "$image" "ghcr.io/veaf/$image:$tag"
               docker push "ghcr.io/veaf/$image:$tag"
             done

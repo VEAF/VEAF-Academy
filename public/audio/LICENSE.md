@@ -1,5 +1,7 @@
 # Licence des sons
 
+Ces fichiers servent de secours : la [voix à la demande](../../voice/README.md) a sa propre notice.
+
 Tous ces fichiers sont produits par `uv run tools/audio/make_audio.py`.
 Ce sont des voix de synthèse : personne n'a enregistré ces phrases.
 

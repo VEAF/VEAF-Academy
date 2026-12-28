@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { soundFile, soundOfLabels } from '../src/audio/lines'
+import { soundOfLabels } from '../src/audio/lines'
 import { exercises } from '../src/data'
 import type { PilotLine } from '../src/data/schema'
 import { compose, labels, sentences, talksAlone } from '../src/exercise/live'
@@ -9,6 +8,7 @@ import { composeReply, replyLabels, replySentences } from '../src/exercise/slips
 import { everyFlight, loadScenario, wordsOf, worldOf, type Scenario } from '../src/exercise/scenario'
 import { everyWingCall } from '../src/exercise/wingmen'
 import { flyCase, scenarioOf } from './fly'
+import { unlisted } from './listed'
 
 const TOWERS = ['tour-de-piste', 'tour-kobuleti']
 const orders = <T>(all: T[]): T[][] => (all.length < 2 ? [all] : all.flatMap((x, i) => orders(all.toSpliced(i, 1)).map((rest) => [x, ...rest])))
@@ -35,7 +35,7 @@ describe('an answer to the tower', () => {
         expect(message.advice).toBe(x[0] === name ? s.texts.answers!.nameFirst : undefined)
         expect(words(message.text)).toBe(words(x.join(' ')))
         const sound = soundOfLabels(s, x)
-        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+        expect(unlisted(sound)).toEqual([])
         count++
       }
     }
@@ -51,7 +51,7 @@ describe('an answer to the tower', () => {
         expect(compose(s, line, said)).toMatchObject({ text: expect.stringContaining(station), parts: said, advice: why })
         expect(compose(s, line, said).problems).toBeUndefined()
         const sound = soundOfLabels(s, said)
-        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+        expect(unlisted(sound)).toEqual([])
       }
       expect(compose(s, line, [station, all.at(-1)!, ...all.slice(0, -1)]).advice).toBe(`${s.texts.answers!.nameFirst} ${why}`)
       expect(compose(s, line, [all[0]!, station, ...all.slice(1)]).problems, step).toMatchObject({ order: true })
@@ -71,7 +71,7 @@ describe('an answer to the tower', () => {
       expect(compose(s, line, [...all, 'Reçu']).problems).toMatchObject({ order: true })
       expect(compose(s, line, ['Reçu', all.at(-1)!]).problems!.missing).toHaveLength(all.length - 1)
       const sound = soundOfLabels(s, said)
-      for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+      expect(unlisted(sound)).toEqual([])
     }
   })
   it('« on atterrit piste 25 » is as good as « piste 25, on atterrit »', () => {

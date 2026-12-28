@@ -1,10 +1,10 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { soundFile, soundOfLabels } from '../src/audio/lines'
+import { soundOfLabels } from '../src/audio/lines'
 import type { PilotLine } from '../src/data/schema'
 import { offeredAt, politeExtras } from '../src/exercise/direction'
 import { compose, labels, lineNow, lineOver, readyToTalk, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
 import { everyRunway, loadScenario, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
+import { unlisted } from './listed'
 
 const HELLO = 'bonjour'
 const [weather] = everyRunway('auto-information')
@@ -38,7 +38,7 @@ describe('a polite word', () => {
       if (!said.parts) continue
       expect(said.parts).toEqual(parts)
       const sound = soundOfLabels(s, said.parts)
-      for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+      expect(unlisted(sound)).toEqual([])
     }
     expect(compose(s, line, [HELLO, ...rest]).problems).toMatchObject({ missing: [], order: true })
   })

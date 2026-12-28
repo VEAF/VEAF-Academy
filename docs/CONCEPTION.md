@@ -80,6 +80,16 @@ Donc :
 - les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
 - chaque phrase existe aussi sans effet, pour qui la comprend mal.
 
+**Une phrase peut attendre sa voix** (décision de la VEAF du 2026-12-28) : plus aucun son n'est fabriqué d'avance, en attendant une voix à la demande.
+L'app écrit « Cette phrase n'a pas encore de voix. », sans parler d'erreur.
+Le texte s'affiche comme pour un son en panne, et le vol continue après le temps de le lire.
+Une phrase composée est muette en entier s'il lui manque un seul morceau.
+
+Deux contrôles remplacent « un son par phrase » :
+
+- **La liste fermée** (`src/audio/sentences.json`) : tout ce qui se dit en vol doit y être. La voix à la demande ne dira rien d'autre.
+- **Les mots** (`src/audio/words.json`) : un mot absent de ce fichier fait échouer un test, tant que personne ne l'a écouté. Au départ, ce sont les mots des sons déjà dans l'app. Ce contrôle ne voit pas une liaison fausse, ni un mot mal dit dans une seule phrase.
+
 ### Première livraison : un essai jouable
 
 À montrer à quelques pilotes avant d'aller plus loin :
@@ -165,7 +175,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
 - **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
-- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix.
+- **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix. Depuis le 2026-12-28, une phrase nouvelle peut attendre sa voix : voir « Le son ».
 
 Le tour à Kutaisi, volé sans erreur en A-10C, du parking au parking, dure environ 780 secondes de vol.
 Celui de Kobuleti, du parking au parking, en dure environ 690 pour un seul tour.

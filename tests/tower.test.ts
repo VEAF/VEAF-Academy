@@ -1,12 +1,12 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { soundFile, soundOf } from '../src/audio/lines'
+import { soundOf } from '../src/audio/lines'
 import { compose, flyLiveOn, labels, lineNow, lineOver, rightMessage, SENTENCE_S, silentS, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { flyPerfectly } from '../src/exercise/reference'
 import { choicesOf, circuitGivesRunway, hasWeather, knowsRunway } from '../src/exercise/route'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { inside, turnTo } from '../src/sim/geo'
 import { warnings } from '../src/sim/flight'
+import { unlisted } from './listed'
 
 const flight = (x: Partial<Flight>): Scenario => loadScenario('tour-de-piste', undefined, { start: 'parking', weatherKnown: true, others: [], ...x })
 const stepsOf = (s: Scenario, { route }: LiveSession) => route.map((x) => s.exercise.steps[x]!.id)
@@ -125,7 +125,7 @@ describe('the wind that the tower gives', () => {
       const sound = soundOf(s, { who, text: s.interpolate('{callsign}, piste {runway}, autorisé atterrissage, {wind}.') })
       const wind = ('parts' in sound ? sound.parts : [sound]).slice(-2)
       expect(wind.map((x) => x.text)).toEqual([`Vent ${String(s.wind.fromDeg).padStart(3, '0')} degrés.`, `${s.wind.kt} nœuds.`])
-      for (const x of wind) expect(existsSync(`public/audio/${soundFile(x, true)}`), x.text).toBe(true)
+      expect(unlisted({ parts: wind })).toEqual([])
     }
   })
   it('hides the runway until the tower gives it', () => {

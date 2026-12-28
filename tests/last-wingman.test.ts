@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { soundFile, soundOf } from '../src/audio/lines'
+import { soundOf } from '../src/audio/lines'
 import { aircraft, exerciseTexts, lessons } from '../src/data'
 import { briefingText } from '../src/exercise/briefing'
 import { briefingSaid } from '../src/exercise/follow'
@@ -12,6 +11,7 @@ import { loadScenario, newFlight, planeNames, type Flight, type Scenario } from 
 import { othersAt } from '../src/exercise/traffic'
 import { drawnFor, scenarioOf, type Journal } from '../src/journal/format'
 import { drawnOthers } from '../src/exercise/participants'
+import { unlisted } from './listed'
 
 /** Always the same numbers, for the flights that the app draws. */
 function numbers(seed: number) {
@@ -47,8 +47,7 @@ describe('the last wingman', () => {
     const steps = flyPerfectly(s)
     expect(mine(steps.log)).toEqual(mine(live.log))
     expect(mine(live.log)).toHaveLength(s.start === 'arrival' ? 3 : 5)
-    const files = [...live.log, ...steps.log].map((x) => soundOf(s, x)).flatMap((x) => ('parts' in x ? x.parts : [x]))
-    expect([...new Set(files.filter((x) => !existsSync(`public/audio/${soundFile(x, true)}`)).map((x) => `${x.who}: ${x.text}`))], 'without a sound').toEqual([])
+    expect([...live.log, ...steps.log].flatMap((x) => unlisted(soundOf(s, x)))).toEqual([])
     // The app never talks in place of the pilot.
     const self = s.interpolate('{self}')
     expect(live.log.filter((x) => x.who === 'other' && x.callsign === self)).toEqual([])

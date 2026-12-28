@@ -1,8 +1,9 @@
-import { ref, toRefs, watch } from 'vue'
+import { shallowRef, toRefs, watch } from 'vue'
 import { noteNoSound } from '../journal/record'
 import { useSettings } from '../settings/useSettings'
 import { soundAddress, type Sound, type SpokenLine } from './lines'
 import { playBeep, playParts, type Beep } from './parts'
+import { troubleOf, type SoundTrouble } from './trouble'
 
 /** A sound that stalls must not hold the exercise: no sentence lasts that long. */
 const LONGEST_MS = 20_000
@@ -14,7 +15,7 @@ const { voices, beep: beeps, radioEffect: effect } = toRefs(useSettings())
 /** Plays one or more sentences in a row. Starting a new one stops the previous one. `clean`: never with the radio effect. */
 export function usePlayer({ clean = false } = {}) {
   const radio = () => effect.value && !clean
-  const failed = ref(false)
+  const failed = shallowRef<SoundTrouble>()
   let stopCurrent: (() => void) | undefined
   let run = 0
 
@@ -39,7 +40,7 @@ export function usePlayer({ clean = false } = {}) {
   async function play(sounds: Sound[]): Promise<boolean> {
     stop()
     const mine = run
-    failed.value = false
+    failed.value = undefined
     for (const sound of sounds) {
       try {
         if ('parts' in sound) {
@@ -54,9 +55,13 @@ export function usePlayer({ clean = false } = {}) {
       } catch (error) {
         // A sound stopped on purpose also ends up here.
         if (mine === run) {
-          failed.value = true
-          console.warn('Sound not played', error)
-          noteNoSound(('parts' in sound ? sound.parts : [sound]).map((x) => soundAddress(x, radio())), error)
+          const files = ('parts' in sound ? sound.parts : [sound]).map((x) => soundAddress(x, radio()))
+          const why = await troubleOf(files)
+          // Another sentence has begun, or silence was asked for.
+          if (mine !== run) return false
+          failed.value = why
+          if (why === 'broken') console.warn('Sound not played', error)
+          noteNoSound(files, why === 'broken' ? error : 'no voice yet')
         }
         return false
       }

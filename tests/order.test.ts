@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { soundFile, soundOfLabels } from '../src/audio/lines'
+import { soundOfLabels } from '../src/audio/lines'
 import { rightWords } from '../src/components/titles'
 import { exercises } from '../src/data'
 import { blocks, slipKinds, type Block, type PilotLine } from '../src/data/schema'
@@ -8,6 +7,7 @@ import { minutesAway, offeredAt } from '../src/exercise/direction'
 import { compose, isAnswer, judged, labels, lineNow, lineOver, rightMessage, rightMessages, silentS, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
 import { intentsOf, reachable } from '../src/exercise/route'
 import { everyFlight, loadScenario, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
+import { unlisted } from './listed'
 
 const permutations = <T>(all: T[]): T[][] => (all.length < 2 ? [all] : all.flatMap((x, i) => permutations(all.toSpliced(i, 1)).map((rest) => [x, ...rest])))
 /** Every message of every exercise: a new one follows the rule without a change here. */
@@ -58,7 +58,7 @@ describe('the four parts of a call', () => {
           if (intent) expect(message.intent).toBe(intent)
           if (said.join() !== words.join()) expect(message.text.toLowerCase()).toBe(`${said.join(', ')}.`.toLowerCase())
           const sound = soundOfLabels(s, said)
-          for (const x of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(x, true)}`), x.text).toBe(true)
+          expect(unlisted(sound)).toEqual([])
         }
       }
     }

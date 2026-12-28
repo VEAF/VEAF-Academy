@@ -19,6 +19,7 @@ import CircuitBox from './CircuitBox.vue'
 import LessonCards from './LessonCards.vue'
 import LessonSpread from './LessonSpread.vue'
 import SoundBoxes from './SoundBoxes.vue'
+import SoundTrouble from './SoundTrouble.vue'
 import { useStored } from './useStored'
 import { useVoices } from './useVoices'
 import RadioLog from './RadioLog.vue'
@@ -261,7 +262,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
           <CircuitBox v-model="showReference" :axis="Boolean(s.ils)" />
           <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         </template>
-        <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
+        <SoundTrouble :why="player.failed.value" class="pb-2" />
       </div>
     </div>
   </div>

@@ -1,11 +1,11 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { soundFile, soundOfLabels } from '../src/audio/lines'
+import { soundOfLabels } from '../src/audio/lines'
 import { compose, finishNow, labels, lineOver, nextMessage, pilotLine, results, rightMessage, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession, type Message } from '../src/exercise/live'
 import { loadScenario, wordsOf, type Scenario, type Wingmen } from '../src/exercise/scenario'
 import { reachable } from '../src/exercise/route'
 import { chooseAction, startSession, tick } from '../src/exercise/session'
 import { stillCheckingIn } from '../src/exercise/wingmen'
+import { unlisted } from './listed'
 
 const flight = (id: string, wingmen: Wingmen = 3) =>
   loadScenario(id, undefined, { start: 'parking', weatherKnown: true, others: [], wingmen, ...(id === 'tour-de-piste' && { gate: 'OQIZO' }) })
@@ -140,7 +140,7 @@ describe.each(['auto-information', 'tour-de-piste'])('the first call after the c
       x = say(s, x, 1, said)
       expect([x.faults, x.onAir]).toMatchObject([[], { who: 'pilot', passed: true }])
       const sound = soundOfLabels(s, parts)
-      for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+      expect(unlisted(sound)).toEqual([])
     }
   })
   it('still has the name of the flight, and « leader » nowhere else', () => {

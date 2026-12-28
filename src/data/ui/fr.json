@@ -805,6 +805,7 @@
   "you": "Vous",
   "listen": "Écouter",
   "soundFailed": "Le son n'a pas pu être joué.",
+  "noVoiceYet": "Cette phrase n'a pas encore de voix.",
   "finishedTitle": "Exercice terminé",
   "finishedPerfect": "Aucune erreur, ni dans les actions ni à la radio.",
   "finishedErrors": "Voici les étapes à revoir. Retrouvez vos erreurs en rouge sur la barre de temps, ou recommencez l'exercice.",

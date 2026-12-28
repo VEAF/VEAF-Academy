@@ -9,7 +9,7 @@ import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type
 import { composeReply, replyLabels, replyName, replyResults, replySentences, REPLY_S, rightReply, type Reply } from '../src/exercise/slips'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { legNow } from '../src/exercise/turn'
-import { allWho, whoDoes } from '../src/exercise/participants'
+import { allWho, visitorOf, whoDoes } from '../src/exercise/participants'
 
 const NM = 1852
 const ID = 'auto-information'
@@ -193,6 +193,15 @@ describe('an answer that nobody needs', () => {
   it('does not go through while the other one is talking', () => {
     const x = fly(s, { until: (y) => y.onAir?.who === 'other' })
     expect(reply(s, x, list(s, x)[0]!)).toMatchObject({ onAir: { who: 'other' }, faults: [{ kind: 'over' }] })
+  })
+  it('is never needed when the others make no mistake: nobody comes for one', () => {
+    for (const when of ['takeoff', 'landing', 'holding'] as const) {
+      const s: Scenario = { ...flight('07', visit(when)), slips: undefined }
+      expect([whoDoes(s, 'visits')?.callsign.short, visitorOf(s)]).toEqual(['Nitro', undefined])
+      let seen = false
+      const x = fly(s, { visit: (y) => (seen ||= y.slip !== undefined || y.detours.length > 0) })
+      expect([x.phase, seen, x.log.filter((l) => l.who === 'other')]).toEqual(['finished', false, []])
+    }
   })
   it('does not exist when the others make no mistake', () => {
     const off = flight('07', undefined, lapping(1, 15))

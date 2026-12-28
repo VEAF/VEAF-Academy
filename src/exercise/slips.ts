@@ -12,7 +12,7 @@ import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { landerStarts } from './lander'
 import { startOrders } from './orders'
-import { whoDoes, whoIs } from './participants'
+import { visitorOf, whoDoes, whoIs } from './participants'
 import { inCircuit, otherNames, sentence, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
@@ -279,14 +279,14 @@ const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
 export const othersStart = (s: Scenario, live = false): readonly Detour[] =>
   s.others.flatMap(({ callsign, plan }): readonly Detour[] => {
     if (plan.does === 'lands') return landerStarts(s, live)
-    return plan.does === 'visits' && plan.when === 'holding' ? [{ callsign: callsign.short, t: 0, path: 'parked' }] : []
+    return s.slips && plan.does === 'visits' && plan.when === 'holding' ? [{ callsign: callsign.short, t: 0, path: 'parked' }] : []
   })
 
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 
 /** The visitor makes their mistake now. */
 export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): { slip: Slip; detour?: Detour } | undefined {
-  const visitor = whoDoes(s, 'visits')
+  const visitor = visitorOf(s)
   const { flight } = pilot
   const callsign = visitor?.callsign.short
   if (!visitor || !callsign || state.slip || state.slips.some((x) => x.callsign === callsign)) return undefined
@@ -337,7 +337,7 @@ export function moveOthers<T extends OthersState & { orders: Orders; wing: reado
     if (!it || inCircuit(s, it.flight).along < -SEES_M) return state
     return { ...go(sees, 'goAround', afterwards.goAround(s, sees)), sees: undefined }
   }
-  const visitor = whoDoes(s, 'visits')
+  const visitor = visitorOf(s)
   if (visitor?.plan.when !== 'holding' || state.slip || state.owed.length) return state
   const callsign = visitor.callsign.short
   const last = lastDetour(state, callsign)

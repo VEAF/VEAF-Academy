@@ -56,4 +56,6 @@ const comesFor = <Does extends Plan['does']>(does: Does) => (x: Participant): x 
 export const allWho = <Does extends Plan['does']>({ others }: Pick<Scenario, 'others'>, does: Does): Participant<PlanFor<Does>>[] => others.filter(comesFor(does))
 /** The one who does: there is one at most, but for those who fly laps. */
 export const whoDoes = <Does extends Plan['does']>({ others }: Pick<Scenario, 'others'>, does: Does): Participant<PlanFor<Does>> | undefined => others.find(comesFor(does))
+/** The one who comes only to make a mistake. Nobody, when the others make none: the pilot could not answer. */
+export const visitorOf = (s: Pick<Scenario, 'others' | 'slips'>): Participant<PlanFor<'visits'>> | undefined => s.slips && whoDoes(s, 'visits')
 export const whoIs = ({ others }: Pick<Scenario, 'others'>, callsign: string): Participant | undefined => others.find((x) => x.callsign.short === callsign)

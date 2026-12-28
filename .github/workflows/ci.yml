@@ -17,6 +17,8 @@ jobs:
   app:
     name: Lint, types, tests, build
     runs-on: ubuntu-latest
+    # 20 to 30 minutes when all is well. A loop that never ends would hold the runner for six hours.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

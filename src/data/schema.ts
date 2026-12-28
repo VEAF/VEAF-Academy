@@ -1070,6 +1070,8 @@ export const tutorialTargets = [
 export const tutorialSeenSchema = z.strictObject({
   screen: z.enum(['home', 'flight']),
   mode: z.enum(['lesson', 'steps', 'live']),
+  /** What the pilot comes for, on the home page. */
+  plan: z.enum(['lesson', 'own', 'free']),
   /** The step of the exercise that the aircraft has reached. */
   step: text,
   /** The step whose message may be said now. */

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync } from 'node:fs'
-import { soundFile, soundOf } from '../src/audio/lines'
+import { soundOf } from '../src/audio/lines'
 import { exercises, lessons, sources } from '../src/data'
 import { lessonSchema, type Lesson } from '../src/data/schema'
 import { exampleText } from '../src/components/lessonCards'
@@ -15,6 +14,7 @@ import { happened } from '../src/exercise/wingmen'
 import { cosDeg, inside, onAxis, turnTo } from '../src/sim/geo'
 import { heightFt, isTurning, warnings } from '../src/sim/flight'
 import { allWho, whoDoes } from '../src/exercise/participants'
+import { unlisted } from './listed'
 
 const all = everyLesson
 /** These ones stop in the air. The others go back to the parking. */
@@ -489,7 +489,7 @@ describe('a lesson in the flight of the pilot', () => {
       for (const { session: x } of film) expect(warnings(x.flight, s.world.performance)).toEqual([])
       for (const said of end.log) {
         const sound = soundOf(s, said)
-        for (const line of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(line, true)}`), line.text).toBe(true)
+        expect(unlisted(sound)).toEqual([])
       }
 
       // The texts name a height, a speed and a place: they are the same whatever the wind and the direction.
@@ -550,7 +550,7 @@ describe('a lesson in the flight of the pilot', () => {
       const film = lessonFilm(lesson, s)
       const { text } = cardsOf(lesson, s, film).find((x) => x.pause.briefing)!.said!
       expect(text).toContain(`rotation ${s.aircraft.rotateKt.value}. Le 4 annonce airborne.`)
-      expect(existsSync(`public/audio/${soundFile(soundOf(s, { who: 'pilot', text }) as Parameters<typeof soundFile>[0], true)}`), text).toBe(true)
+      expect(unlisted(soundOf(s, { who: 'pilot', text }))).toEqual([])
       // Where they really are, once lined up.
       const { flight, wing } = film.find(({ session: x }) => stepOf(s, x) === 'lead-take-off')!.session
       const onLeft = (p: typeof flight) => onAxis(s.world.runway, p).right < 0

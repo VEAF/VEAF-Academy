@@ -1,47 +1,63 @@
 <script setup lang="ts">
+import type { ScenarioFile } from '../scenario/format'
 import { ui } from '../ui'
+import AidChoice from './AidChoice.vue'
 import AircraftChoice from './AircraftChoice.vue'
-import FlightChoice from './FlightChoice.vue'
 import LessonChoice from './LessonChoice.vue'
-import ModeChoice from './ModeChoice.vue'
-import PlaceChoice from './PlaceChoice.vue'
+import ParamChoice from './ParamChoice.vue'
+import PlanChoice from './PlanChoice.vue'
+import ScenarioSummary from './ScenarioSummary.vue'
+import ScenarioTools from './ScenarioTools.vue'
+import SituationChoice from './SituationChoice.vue'
 import type { Choices } from './useChoices'
 
 /** The home page. The slot is above the choices. */
 const props = defineProps<{ choices: Choices }>()
-const emit = defineEmits<{ start: []; cards: [id: string, at?: number] }>()
-const { pilot, mode, goal, level, slips, lessonId, from, field, direction, traffic, points, wingmen, takeoff, scenario, hasWingmen, hasSeat, summaries } = props.choices
+const emit = defineEmits<{ start: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number] }>()
+const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, numberIsWrong } = props.choices
+const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text: ui.flight.roles[value] })), { value: 'any' as const, text: ui.scenario.random }]
 </script>
 
 <template>
   <section class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-4 sm:p-8 md:max-w-4xl xl:max-w-7xl">
     <slot></slot>
-    <!-- The order of reading is also the one of the keyboard: the mode, alone in the first column, then what it asks for. -->
-    <div class="grid gap-x-8 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
-      <div class="md:row-span-3 xl:row-span-2">
-        <ModeChoice v-model:mode="mode" v-model:goal="goal" v-model:level="level" />
-        <AircraftChoice :exercise="scenario.exercise" :pilot="pilot" />
+    <!-- The order of reading is also the one of the keyboard: what the pilot comes for, alone in the first column, then what it asks for. -->
+    <div class="grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
+      <div>
+        <PlanChoice v-model="plan" />
+        <AircraftChoice :exercise="example.exercise" :pilot="pilot" />
+        <AidChoice v-if="plan !== 'lesson'" v-model:aid="aid" v-model:level="level" />
       </div>
-      <LessonChoice v-if="mode === 'lesson'" v-model="lessonId" :aircraft="pilot.aircraft" class="md:row-span-3 xl:col-span-2 xl:row-span-2" @cards="(id, at) => emit('cards', id, at)" />
-      <template v-else>
-        <PlaceChoice v-model:start="from" v-model:field="field" :summaries="summaries" :departs="hasWingmen && wingmen !== '0'" :follows="Boolean(scenario.leads)" />
-        <div v-if="scenario.exercise.arrival && (from === 'arrival' || scenario.exercise.traffic || hasWingmen)">
-          <FlightChoice
-            v-model:from="direction" v-model:traffic="traffic" v-model:points="points" v-model:wingmen="wingmen" v-model:takeoff="takeoff" v-model:slips="slips" v-model:role="pilot.role"
-            :live="mode === 'live'" :start="from" :controlled="Boolean(scenario.exercise.controlled)" :has-wingmen="hasWingmen" :has-seat="hasSeat"
-            :has-traffic="Boolean(scenario.exercise.traffic || scenario.exercise.landsFirst || scenario.exercise.arrival.value.points?.tower?.wait)"
-            :has-points="Boolean(scenario.chart && scenario.exercise.arrival.value.points)"
-          />
+      <LessonChoice v-if="plan === 'lesson'" v-model="lessonId" :aircraft="pilot.aircraft" class="xl:col-span-2" @cards="(id, at) => emit('cards', id, at)" />
+      <div v-else class="xl:col-span-2 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-x-8">
+        <div v-if="loaded" class="mb-5">
+          <p class="text-sm text-ink-soft">{{ ui.scenario.loaded }}</p>
+          <h2 class="mb-2 text-lg font-bold break-words">{{ loaded.title || ui.scenario.untitled }}</h2>
+          <p v-if="loaded.about" class="mb-3 break-words">{{ loaded.about }}</p>
+          <ScenarioSummary :file="loaded" />
+          <button type="button" class="link" @click="loaded = undefined">{{ ui.scenario.close }}</button>
         </div>
-        <div class="mb-5" :class="scenario.exercise.arrival && 'xl:col-span-2'">
-          <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>
-          <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
+        <SituationChoice v-else-if="plan === 'own'" :choices="choices" />
+        <div v-else class="mb-5">
+          <h2 class="mb-2 font-bold">{{ ui.scenario.freeTitle }}</h2>
+          <p class="mb-4">{{ ui.scenario.freeText }}</p>
+          <ParamChoice v-model="role" :label="ui.flight.role" :options="seats" />
         </div>
-      </template>
+        <div>
+          <div v-if="plan === 'own' && !loaded" class="mb-5">
+            <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>
+            <p v-if="isToDraw" class="mb-3">{{ ui.scenario.toDraw }}</p>
+            <template v-else>
+              <p v-for="p in example.texts.intro" :key="p" class="mb-3">{{ example.interpolate(p) }}</p>
+            </template>
+          </div>
+          <ScenarioTools :choices="choices" @again="emit('again', $event)" />
+        </div>
+      </div>
     </div>
     <!-- Always in sight on a wide window, however many choices there are. -->
     <div class="md:sticky md:-bottom-px md:-mx-8 md:border-t md:border-line md:bg-paper md:px-8 md:py-3">
-      <button type="button" data-tutorial="start" class="btn-main w-full sm:w-auto" @click="emit('start')">{{ ui.start }}</button>
+      <button type="button" data-tutorial="start" class="btn-main w-full disabled:opacity-50 sm:w-auto" :disabled="plan !== 'lesson' && numberIsWrong" @click="emit('start')">{{ ui.start }}</button>
     </div>
     <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>
   </section>

@@ -1,26 +1,38 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { allSpokenLines, CLICKS, soundAddress, soundFile, soundOf, soundOfLabels, type Sound } from '../src/audio/lines'
 import takes from '../src/audio/takes.json'
+import words from '../src/audio/words.json'
 import { callsigns, exercises } from '../src/data'
 import { directions } from '../src/exercise/arrival'
 import { offeredAt } from '../src/exercise/direction'
 import { dueIntent, lineNow, lineOver, readyToTalk, reply, rightMessage, speak, startLive, tickLive } from '../src/exercise/live'
 import { replyName, replySentences, rightReply } from '../src/exercise/slips'
 import { turnNow } from '../src/exercise/traffic'
-import { everyFlight, everyRunway, loadScenario, newFlight, startState, wingmenCounts } from '../src/exercise/scenario'
+import { everyRunway, loadScenario, newFlight, startState, wingmenCounts } from '../src/exercise/scenario'
 import type { PilotLine } from '../src/data/schema'
+import { everyLine, written } from '../tools/audio/list-lines'
+import { newWords, wordsOf } from '../tools/audio/words'
 
-/** The text of each file. Most of them serve in many flights: once is enough. */
-const wanted = new Map(Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
-  allSpokenLines(s).flatMap((line) => [true, false].map((effect) => [soundFile(line, effect), line.text] as const)),
-))
+const lines = everyLine()
+/** The names of all the files that may exist: a sentence may still have none. */
+const wanted = new Set(lines.flatMap(({ name }) => [`${name}-radio.mp3`, `${name}-clean.mp3`]))
 
 describe('sounds', () => {
-  // Fails after a change of text? Run `uv run tools/audio/make_audio.py`.
-  it('has a file for everything that may be heard', () => {
-    expect(wanted.size).toBeGreaterThan(400)
-    expect([...wanted].filter(([file]) => !existsSync(`public/audio/${file}`))).toEqual([])
+  // The only sentences that the voice can say. The other tests look for theirs in it. Changed a text? Run `npm run audio:lines`.
+  it('has everything that may be heard in the closed list', () => {
+    expect(lines.length).toBeGreaterThan(2000)
+    expect(written(lines) === readFileSync('src/audio/sentences.json', 'utf8').replaceAll('\r\n', '\n'), 'Run `npm run audio:lines`, and look at what it changes.').toBe(true)
+  })
+  // A word that the voice says badly is written another way for it: nobody knows before they listen.
+  it('has no word that nobody has listened to', () => {
+    expect([...newWords(lines, words)].map(([word, line]) => `${word}: ${line.who}, « ${line.spoken} »`)).toEqual([])
+    expect(words).toEqual([...new Set(words)].sort())
+  })
+  it('finds a new word, and only once', () => {
+    expect(wordsOf("Vent arrière main gauche piste vingt-cinq, j'atterris à 5 NM.")).toEqual(['vent', 'arrière', 'main', 'gauche', 'piste', 'vingt-cinq', 'j', 'atterris', 'à', '5', 'nm'])
+    const said = [{ spoken: 'Négatif, piste zéro cinq.' }, { spoken: 'Piste zéro cinq.' }]
+    expect([...newWords(said, ['zéro', 'cinq', 'négatif'])]).toEqual([['piste', said[0]]])
   })
   // The voice would leave out the end of « break », and say « main » as in English.
   it('never writes « break » as it is for the voice', () => {
@@ -41,7 +53,10 @@ describe('sounds', () => {
   })
   it('has no file left over', () => {
     const files = readdirSync('public/audio').filter((f) => f.endsWith('.mp3'))
-    expect(files.sort()).toEqual([...wanted.keys(), ...Object.values(CLICKS)].sort())
+    expect(files.filter((file) => !wanted.has(file) && !Object.values(CLICKS).includes(file))).toEqual([])
+    // With the radio effect and without it: never one of the two alone.
+    expect(files.filter((file) => file.endsWith('-clean.mp3') && !files.includes(file.replace('-clean', '-radio')))).toEqual([])
+    expect(files.filter((file) => file.endsWith('-radio.mp3') && !file.startsWith('ptt-') && !files.includes(file.replace('-radio', '-clean')))).toEqual([])
   })
 })
 

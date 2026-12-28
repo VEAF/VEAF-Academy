@@ -29,7 +29,7 @@ const top = ref(props.now)
 const turned = ref(false)
 /** All the cards shown so far, even after a jump back. */
 const last = ref(props.apart ? props.cards.length - 1 : props.now)
-/** The card that lands on the pile. */
+/** The card that lands on the pile, until it is there. Firefox was seen to leave it leaning halfway: without the class, it is drawn again at its place. */
 const landing = ref<number>()
 
 /** A new card shows its front for that long, then its explanation. */
@@ -108,7 +108,7 @@ const pile = computed(() => props.cards.map((card, i) => ({ card, i, depth: top.
   <!-- A card that lands or leans must not give the panel a scrollbar. Upwards, it may go over the edge. -->
   <section :aria-label="ui.lesson.cards" class="flex flex-col overflow-x-clip">
     <div class="pile relative min-h-0 flex-1" :style="{ '--move': `${moveMs}ms` }" @wheel="onWheel">
-      <div v-for="{ card, i, depth } in pile" :key="i" class="place" :class="{ landing: landing === i, under: depth > 0 }" :style="{ '--depth': depth, '--side': i % 2 ? 1 : -1, zIndex: UNDER - depth }" :inert="depth > 0">
+      <div v-for="{ card, i, depth } in pile" :key="i" class="place" :class="{ landing: landing === i, under: depth > 0 }" :style="{ '--depth': depth, '--side': i % 2 ? 1 : -1, zIndex: UNDER - depth }" :inert="depth > 0" @animationend.self="landing = undefined">
         <LessonCard
           :scenario="scenario" :card="card" :n="i + 1" :circuit="circuit" :marked="marks[i]!" :here="apart || (explaining && now === i)" :example="example" :turned="depth === 0 && turned" class="h-full"
           @update:turned="turn" @listen="emit('listen', $event)" @review="emit('review', card)"

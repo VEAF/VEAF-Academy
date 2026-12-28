@@ -121,9 +121,10 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const numberIsWrong = computed(() => Boolean(number.value.trim()) && !isNumber(Number(number.value)))
 
   /** Of this situation again: the same number. */
-  const draw = (again?: { file: ScenarioFile; number: number }): Drawn => {
+  const draw = (again?: { file: ScenarioFile; number?: number }): Drawn => {
     const from = again?.file ?? file.value
-    const asked = number.value.trim() ? Number(number.value) : undefined
+    // Only for the choices of the home page.
+    const asked = !again && number.value.trim() ? Number(number.value) : undefined
     return drawScenario(from, again?.number ?? from.number ?? asked ?? newNumber(Math.random), { aircraft: pilot.aircraft, callsign: pilot.callsign.name }, { steps: flies.value === 'steps' })
   }
   /** Is there something to tell the pilot before the flight: what kind of flight it is, and from where? */

@@ -13,7 +13,7 @@ import type { Choices } from './useChoices'
 
 /** The home page. The slot is above the choices. */
 const props = defineProps<{ choices: Choices }>()
-const emit = defineEmits<{ start: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number] }>()
+const emit = defineEmits<{ start: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number]; prepare: [file?: ScenarioFile] }>()
 const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, numberIsWrong } = props.choices
 const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text: ui.flight.roles[value] })), { value: 'any' as const, text: ui.scenario.random }]
 </script>
@@ -35,7 +35,10 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
           <h2 class="mb-2 text-lg font-bold break-words">{{ loaded.title || ui.scenario.untitled }}</h2>
           <p v-if="loaded.about" class="mb-3 break-words">{{ loaded.about }}</p>
           <ScenarioSummary :file="loaded" />
-          <button type="button" class="link" @click="loaded = undefined">{{ ui.scenario.close }}</button>
+          <div class="flex flex-wrap gap-x-4">
+            <button id="edit-scenario" type="button" class="link" @click="emit('prepare', loaded)">{{ ui.scenario.edit }}</button>
+            <button type="button" class="link" @click="loaded = undefined">{{ ui.scenario.close }}</button>
+          </div>
         </div>
         <SituationChoice v-else-if="plan === 'own'" :choices="choices" />
         <div v-else class="mb-5">
@@ -51,7 +54,7 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
               <p v-for="p in example.texts.intro" :key="p" class="mb-3">{{ example.interpolate(p) }}</p>
             </template>
           </div>
-          <ScenarioTools :choices="choices" @again="emit('again', $event)" />
+          <ScenarioTools :choices="choices" @again="emit('again', $event)" @prepare="emit('prepare')" />
         </div>
       </div>
     </div>

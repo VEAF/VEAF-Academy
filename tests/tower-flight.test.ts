@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { lineAt } from '../src/exercise/direction'
-import { compose, labels, lineNow, lineOver, rightMessage, script, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { compose, labels, lineNow, lineOver, rightMessage, script, SENTENCE_S, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession, type Message } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { inCircuit, initialFt, startState, wordsOf, type Flight, type Scenario } from '../src/exercise/scenario'
 import { inside } from '../src/sim/geo'
@@ -15,7 +15,7 @@ const stepsOf = (s: Scenario, { route }: LiveSession) => route.map((x) => s.exer
 const said = (x: LiveSession) => x.log.map((l) => l.text)
 
 /** Says everything right, but waits for `lateS` seconds before some messages, by step and by place of the message in it. */
-function fly(s: Scenario, lateS: Record<string, number>): LiveSession {
+function fly(s: Scenario, lateS: Record<string, number>, sayAt: (now: PilotLine) => Message | undefined = () => undefined): LiveSession {
   let x = startLive(s)
   let since: number | undefined
   let was = -1
@@ -40,7 +40,7 @@ function fly(s: Scenario, lateS: Record<string, number>): LiveSession {
         x = tickLive(s, x)
         continue
       }
-      x = speak(s, x, x.lineIndex, rightMessage(s, lineNow(s, x), x.intent))
+      x = speak(s, x, x.lineIndex, sayAt(lineNow(s, x)) ?? rightMessage(s, lineNow(s, x), x.intent))
     } else x = tickLive(s, x)
   }
   return x
@@ -81,10 +81,20 @@ describe('a flight comes for a break with the tower', () => {
       const long = compose(s, line, [...parts, more])
       expect(long.problems, more).toBeUndefined()
       expect(long.advice, more).toBeUndefined()
-      expect(sentences(s, line).find((x) => x.text.endsWith(`${wish} ${more}.`)), more).not.toHaveProperty('problems')
+      const chosen = sentences(s, line).find((x) => x.text.endsWith(`${wish} ${more}.`))!
+      expect(chosen, more).not.toHaveProperty('problems')
+      expect(chosen.intent, more).toBe(usual.intent)
     }
     // Whatever they say, the tower gives the point of the flight.
     expect(flyCase(s).log.filter((x) => x.who === 'tower').map((x) => x.text).join(' ')).toContain(s.interpolate(wingmen ? 'rappelez {gateAt}.' : 'rappelez {joinAt}.'))
+  })
+
+  it.each(['{gateThe}', '{gateBy}'])('answers once to who asks for a break by %s, and for the break only', (way) => {
+    const s = flight('25', { from: 'east', wingmen: 1 })
+    const x = fly(s, {}, (now) => sentences(s, now).find((y) => !y.problems && y.text.endsWith(s.interpolate(`pour un break par ${way}.`))))
+    expect(said(x).filter((y) => y.includes(s.interpolate(`pour un break par ${way}`)))).toHaveLength(1)
+    expect(x.log.filter((y) => y.who === 'tower' && y.text.includes('piste en service') && y.text.startsWith('Archer')).map((y) => y.text)).toEqual([expect.stringMatching(/rappelez OQIZO\.$/)])
+    expect([x.phase, x.faults]).toEqual(['finished', []])
   })
 
   it('calls the initial point 4 NM before the threshold', () => {

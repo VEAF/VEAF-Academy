@@ -101,11 +101,22 @@ export function askAgain(s: Scenario, line: PilotLine, answered: boolean, heard?
   return { kind: 'again', who: 'tower', roles: [], text: wrong ? s.fill(wrong.value, { said: heard! }) : s.fill(again.value, { callsign: s.callsign.short }) }
 }
 
-/** In a mock exam, after a call that came too early: where to call again. It says no more than the pilot did. */
+/** In a mock exam, after a call that came too early: where to call again. It says no more than the pilot did, so only for the right call: see `tooEarly`. */
 export function callBack(s: Scenario, step: string): string | undefined {
   const place = s.texts.steps[step]?.callBack
   const phrase = s.texts.questions?.callBack
   return place && phrase && s.exercise.controlled && !s.leads ? s.fill(phrase.value, { callsign: s.callsign.short, place: s.interpolate(place) }) : undefined
+}
+
+/**
+ * In a mock exam, what the tower says to a message that comes too early. The place to call again would tell the next message to a
+ * pilot who said something else, and it is past for who reads back an order not given yet: these are only asked to say again.
+ */
+export function tooEarly(s: Scenario, step: string, nth: number, right: boolean): string | undefined {
+  const place = callBack(s, step)
+  const first = s.texts.steps[step]?.radio?.findIndex((x) => x.who === 'pilot') === nth
+  const again = s.texts.questions?.again
+  return place && !(first && right) ? again && s.fill(again.value, { callsign: s.callsign.short }) : place
 }
 
 /** Only what was missing, with the callsign of the pilot. A read-back, or a wrong message, is said again in full: nothing. `line`: as it is now. */

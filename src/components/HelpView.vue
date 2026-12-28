@@ -66,6 +66,10 @@ onMounted(() => {
           <dt class="flex-1">{{ texts.digits }}</dt>
           <dd><kbd class="rounded border border-ink px-2 py-0.5 font-mono text-sm">{{ texts.digitsKeys }}</kbd></dd>
         </div>
+        <div class="flex items-center gap-3 border-b border-line py-1.5">
+          <dt class="flex-1">{{ ui.scratchpad.write }}</dt>
+          <dd><kbd class="rounded border border-ink px-2 py-0.5 font-mono text-sm">{{ ui.scratchpad.key }}</kbd></dd>
+        </div>
       </dl>
       <button type="button" class="link mt-1 text-sm" @click="emit('settings')">{{ texts.changeKeys }}</button>
     </section>

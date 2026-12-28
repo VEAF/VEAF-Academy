@@ -5,7 +5,7 @@ import { allSpokenLines, soundName, soundOf, type SpokenLine } from '../src/audi
 import FaultNote from '../src/components/FaultNote.vue'
 import { MOST_CHOICES } from '../src/exercise/direction'
 import { compose, lineIdAt, lineNow, lineOver, nextMessage, readyToTalk, results, rightMessage, rightMessages, sentences, speak, startLive, tickLive, type LiveSession, type Message } from '../src/exercise/live'
-import { answersToChoose, answerTo, everyQuestion, shortAnswers } from '../src/exercise/questions'
+import { answersToChoose, answerTo, everyQuestion, shortAnswers, tooEarly } from '../src/exercise/questions'
 import * as steps from '../src/exercise/session'
 import { callsignOf, loadScenario, type Flight, type Scenario } from '../src/exercise/scenario'
 
@@ -258,6 +258,18 @@ describe('a wrong message in a mock exam', () => {
     x = heard(ils, speak(ils, x, x.lineIndex, { ...call, exam: true }))
     expect(onAir(x)).toContain('autorisé atterrissage')
     expect(faults(x)).toEqual(['early'])
+  })
+  it('comes too early and is wrong: the tower does not tell the next message', () => {
+    let x = due(ils, 'localizer', 1)
+    x = heard(ils, speak(ils, x, x.lineIndex, { ...rightMessage(ils, lineNow(ils, x)), exam: true }))
+    x = heard(ils, speak(ils, x, x.lineIndex, { ...sentences(ils, lineNow(ils, x)).find((y) => y.problems)!, exam: true }))
+    expect(onAir(x)).toBe('tower: Archer, répétez.')
+  })
+  it('reads back an order that was not given yet: the tower does not ask for the last call again', () => {
+    expect(tooEarly(ils, 'long-final', 0, true)).toBe('Archer, rappelez longue finale.')
+    const nth = ils.texts.steps['long-final']!.radio!.findLastIndex((y) => y.who === 'pilot')
+    expect(nth).toBeGreaterThan(0)
+    expect(tooEarly(ils, 'long-final', nth, true)).toBe('Archer, répétez.')
   })
   it('has no answer in the other modes: the mistake is explained at once', () => {
     let x = due(ils, 'arrival', 1)

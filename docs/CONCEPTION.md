@@ -145,6 +145,13 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Pause** (demande de la VEAF) : en exercice, un bouton arrête tout, et le même bouton fait repartir le temps. Au clavier, au départ : `P`. Il n'y a rien en examen blanc. La pause remplace les vitesses ×1, ×0,5 et ×0,25 : le temps normal est ×1.
   - Les avions, les délais du pilote et le message en cours s'arrêtent. À la reprise, ce message recommence à son début.
   - Le pilote peut lire la carte et le journal, réécouter un message et préparer sa phrase. Envoyer la phrase fait repartir le temps. Les boutons de vitesse sont inactifs.
+- **Scratchpad** (demande de la VEAF du 2026-12-27) : un bloc de notes libres, avec le nom et les touches du mod de DCS, `Ctrl+Maj+X`. Le but est de prendre l'habitude de s'en servir.
+  - Il est dans un coin de la carte, en temps réel et en pas à pas. Sur un téléphone, il est sous la carte. Un bouton l'ouvre aussi, sur la carte et à côté de « Pause » : personne ne devine ces touches, et un navigateur peut les garder pour lui.
+  - **Il n'arrête jamais le temps** (décision de la VEAF du 2026-12-28), en exercice comme en examen. Le but est de noter et de relire en volant. Pour une pause, il y a « Pause ».
+  - Le raccourci donne la main aux notes, puis la rend au vol. Pendant qu'on écrit, les touches du vol sont inactives.
+  - Les notes restent affichées et défilent. « Masquer » ne laisse que le bouton. La vue de près évite ce coin.
+  - Les notes restent d'un vol à l'autre, dans le navigateur seulement : ni compte, ni déroulement du vol, ni retour vers Discord.
+  - Il n'est ni dans les leçons, ni dans le tutoriel, où l'app décide du temps.
 - **Accélérer** : en exercice, trois boutons passent le temps à ×5, à ×10 et à ×20, tant que le pilote les maintient. Au clavier, au départ : `A` pour ×5, `Z` pour ×10, `E` pour ×20. Les boutons disent « Maintenir ». Un nouveau message du pilote ou de la tour arrête l'accélération, comme l'ouverture du choix de la phrase et comme une erreur : il faut appuyer de nouveau.
   - **×10 en continu** (demande de la VEAF du 2026-12-27) : un clic l'enclenche, un autre l'arrête. Au clavier, au départ : `F`. Le bouton enclenché est en magenta et dit « Arrêter ».
     - Il s'arrête comme les boutons maintenus : un message du pilote ou de la tour, une erreur montrée, la pause, l'ouverture du choix de la phrase, un retour en arrière. Il ne reprend pas tout seul ensuite : c'est au pilote de parler ou de lire.
@@ -1130,6 +1137,7 @@ Rien n'est faux dans le message du pilote, mais il manque un élément : on le l
 - **En examen blanc, après un mauvais collationnement**, la tour dit « Négatif », puis redonne tout son message : « Négatif, Archer, tournez à droite cap 100… ». Le pilote collationne de nouveau (demande de la VEAF, 28 décembre 2026).
 - **En examen blanc, après un appel faux**, la tour dit « Archer, répétez. ». Avant, elle se taisait : le pilote croyait à une panne du son, et l'examen s'arrêtait faute d'autorisation. Elle le dit à chaque message faux, sans expliquer. Le bilan compte chaque erreur. À valider.
 - **En examen blanc, après un appel trop tôt**, la tour dit où rappeler : « Archer, rappelez longue finale. » (demande de la VEAF du 2026-12-28). Elle répète seulement l'endroit que le pilote vient d'annoncer (`callBack`, dans les textes).
+  - Si ce message est faux, ou si c'est un collationnement sans ordre reçu, elle dit « Archer, répétez. ». Donner l'endroit soufflerait le prochain message.
 - **Une seule question par message**. Une réponse fausse ou un silence donne l'écran d'erreur.
 - **Personne ne demande rien**, et l'écran d'erreur reste, dans ces cas :
   - un élément est faux, ou dit trop tard dans l'appel ;

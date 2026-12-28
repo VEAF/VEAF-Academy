@@ -113,7 +113,7 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
 
 <template>
   <div class="relative bg-ink text-white">
-    <div class="mx-auto grid max-w-4xl grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,0.9fr)] items-center gap-1 p-1 sm:gap-3 sm:px-3 lg:gap-4 lg:py-2">
+    <div class="mx-auto grid max-w-4xl grid-cols-[repeat(4,minmax(0,1fr))_minmax(4.25rem,0.9fr)] items-center gap-1 p-1 sm:gap-3 sm:px-3 lg:gap-4 lg:py-2">
       <figure class="dial">
         <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.speed} : ${told(`${Math.round(flight.speedKt)} kt`, trends.speed, aims.speed?.toFixed())}`">
           <circle cx="50" cy="50" r="48" class="face" :class="alerts.length ? 'face-bad' : { 'face-moving': trends.speed }" />

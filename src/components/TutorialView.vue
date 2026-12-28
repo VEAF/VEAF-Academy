@@ -50,7 +50,7 @@ function next() {
 defineExpose({
   /** For a remark of the pilot. */
   moment: (): Partial<Moment> & { step: string } => ({ ...flight.value?.moment(), step: step.value.title }),
-  scenario: () => scenario.value ?? choices.scenario.value,
+  scenario: () => scenario.value ?? choices.example.value,
 })
 
 // --- The bubble, and what it shows ----------------------------------------------------------------

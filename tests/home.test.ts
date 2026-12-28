@@ -172,6 +172,11 @@ describe('a flight again', () => {
     choices.loaded.value = undefined
     expect(choices.draw().kind.flight).toBe('circuit')
   })
+  it('leaves the home page to the choices, once flown', async () => {
+    const choices = choose({ flight: 'circuit' })
+    choices.scenario.value = drawScenario(newScenario({ airfield: 'batumi' }), 5, { aircraft: 'a10c', callsign: 'Archer' }, { steps: true }).scenario
+    expect(await page(HomeView, { choices })).toContain('à Kobuleti')
+  })
   it('is told before it begins, when the pilot does not know it: never the weather nor the others', async () => {
     const choices = choose({ flight: 'departure', wingmen: '1' })
     expect(choices.isToDraw.value).toBe(false)

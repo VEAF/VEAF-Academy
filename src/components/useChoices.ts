@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { airfields, lessons } from '../data'
 import type { Lesson } from '../data/schema'
 import { everyLesson, lessonScenario } from '../exercise/lesson'
@@ -133,16 +133,15 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   }
   const isToDraw = computed(() => loaded.value !== undefined || isOpen(file.value))
 
-  /** To show what the choices give, before the draw. */
-  const example = () => drawScenario(own.value, 1, { aircraft: pilot.aircraft, callsign: pilot.callsign.name }, { steps: flies.value === 'steps' }).scenario
-  const scenario = shallowRef(example())
-  // The mode too: after a lesson, the scenario is the one of the lesson.
-  watch([own, mode], () => (scenario.value = example()))
+  /** What the choices give, before the draw: for the home page. */
+  const example = computed(() => drawScenario(own.value, 1, { aircraft: pilot.aircraft, callsign: pilot.callsign.name }, { steps: flies.value === 'steps' }).scenario)
+  /** The flight of the pilot, once it has begun. */
+  const scenario = shallowRef(example.value)
   const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: { ...pilot.callsign }, aircraft: pilot.aircraft, slips: slips.value !== 'off' })
   return {
     pilot, mode, goal, level, flies, aid, plan, lessonId, lesson, drawLesson,
     flight, airfield, control, wingmen, role, direction, traffic, slips, points, takeoff,
-    own, loaded, file, number, numberIsWrong, draw, isToDraw, scenario,
+    own, loaded, file, number, numberIsWrong, draw, isToDraw, example, scenario,
   }
 }
 export type Choices = ReturnType<typeof useChoices>

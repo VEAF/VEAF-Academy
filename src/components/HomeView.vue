@@ -14,7 +14,7 @@ import type { Choices } from './useChoices'
 /** The home page. The slot is above the choices. */
 const props = defineProps<{ choices: Choices }>()
 const emit = defineEmits<{ start: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number] }>()
-const { pilot, plan, aid, level, lessonId, role, scenario, loaded, isToDraw, numberIsWrong } = props.choices
+const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, numberIsWrong } = props.choices
 const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text: ui.flight.roles[value] })), { value: 'any' as const, text: ui.scenario.random }]
 </script>
 
@@ -25,7 +25,7 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
     <div class="grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
       <div>
         <PlanChoice v-model="plan" />
-        <AircraftChoice :exercise="scenario.exercise" :pilot="pilot" />
+        <AircraftChoice :exercise="example.exercise" :pilot="pilot" />
         <AidChoice v-if="plan !== 'lesson'" v-model:aid="aid" v-model:level="level" />
       </div>
       <LessonChoice v-if="plan === 'lesson'" v-model="lessonId" :aircraft="pilot.aircraft" class="xl:col-span-2" @cards="(id, at) => emit('cards', id, at)" />
@@ -48,7 +48,7 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
             <h2 class="mb-2 font-bold">{{ ui.flight.title }}</h2>
             <p v-if="isToDraw" class="mb-3">{{ ui.scenario.toDraw }}</p>
             <template v-else>
-              <p v-for="p in scenario.texts.intro" :key="p" class="mb-3">{{ scenario.interpolate(p) }}</p>
+              <p v-for="p in example.texts.intro" :key="p" class="mb-3">{{ example.interpolate(p) }}</p>
             </template>
           </div>
           <ScenarioTools :choices="choices" @again="emit('again', $event)" />

@@ -33,7 +33,7 @@ import { ui } from './ui'
 
 const settings = useSettings()
 const choices = useChoices(settings, useStored, slipsBefore)
-const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, scenario } = choices
+const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario } = choices
 /** The flight of a lesson that the pilot does in their turn, as an exercise. */
 const flown = shallowRef<Scenario>()
 /** The lesson of that flight: its result goes to it. */
@@ -107,13 +107,11 @@ async function leaveTutorial() {
   window.scrollTo(0, 0)
 }
 /** The end of the tutorial: the pilot asks for this lesson, as on the home page. */
-async function toFirstLesson() {
+function toFirstLesson() {
   tutorialOffer.value = 'done'
   tutorialOn.value = false
   plan.value = 'lesson'
   lessonId.value = tutorial.lesson
-  // The home page draws a flight for these choices first: the lesson comes after it.
-  await nextTick()
   start()
 }
 const { account, offer } = useAccount()
@@ -225,7 +223,7 @@ function context(): Context {
   if (!review.value && !started.value && !wait && !away.value && mode.value !== 'lesson' && isToDraw.value) {
     return { mode: goal.value === 'exam' && mode.value === 'live' ? exam : modes[mode.value], exercise: ui.scenario.freeTitle, aircraft: '', airfield: '', version: __COMMIT__, step: screens.home }
   }
-  const seen = review.value?.scenario ?? wait ?? (started.value || mode.value !== 'lesson' ? scenario.value : drawLesson(lesson.value))
+  const seen = review.value?.scenario ?? wait ?? (started.value ? scenario.value : mode.value === 'lesson' ? drawLesson(lesson.value) : example.value)
   const inLesson = review.value?.lesson ?? (mode.value === 'lesson' && !(started.value && flown.value) ? lesson.value : undefined)
   const flies = started.value && flown.value ? 'live' : mode.value
   return {

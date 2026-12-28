@@ -3,7 +3,7 @@
  * With a tower, it is the tower. Without one, another aircraft. The pilot says only what was missing, or the whole message again.
  */
 import { questionKinds, type PilotLine, type QuestionKind } from '../data/schema'
-import { asSeen, lineAt } from './direction'
+import { asSeen, lineAt, MOST_CHOICES } from './direction'
 import type { FlightState } from '../sim/flight'
 import { compose, isAnswer, isMisplaced, labels, type Message } from './live'
 import { whoDoes, whoIs } from './participants'
@@ -114,7 +114,7 @@ export function answersToChoose(s: Scenario, line: PilotLine, question: Question
   const others = line.elements.filter((x) => x !== name && x.block !== 'station' && !question.roles.includes(x.role) && !('anywhere' in x && x.anywhere)).map((x) => waysOf(x)[0]!.text)
   const wrong = [...others.slice(0, 2), ...line.traps.slice(0, 2).map((x) => x.text)].map((x) => s.interpolate(x))
     .map((x) => compose(s, line, question.kind === 'callsign' ? [x] : question.who === 'tower' ? [x, mine] : [mine, x]))
-  return [...right, ...wrong.filter((x) => x.problems && !right.some((y) => y.text === x.text)), ...whole]
+  return [...right, ...wrong.filter((x) => x.problems && !right.some((y) => y.text === x.text)), ...whole].slice(0, MOST_CHOICES)
 }
 
 /** The short answer that the pilot gives, whatever the order. Nothing: their words are judged like the whole message. */

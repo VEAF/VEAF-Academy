@@ -1,5 +1,5 @@
 import type { Aircraft, Airfield, AirfieldMap, Callsigns, Exercise, ExerciseTexts, Lesson, Sources, Tutorial } from './schema'
-import { textsWithLeaders, withBases, withLeaders } from './base'
+import { textsWithLeaders, withBases, withLeaders, type WithBase } from './base'
 import callsignsFile from './callsigns.json'
 import sourcesFile from './sources.json'
 import tutorialFile from './tutorial.json'
@@ -14,7 +14,9 @@ export const aircraft = load<Aircraft>(import.meta.glob('./aircraft/*.json', { e
 export const airfields = load<Airfield>(import.meta.glob('./airfields/*.json', { eager: true, import: 'default' }))
 export const maps = load<AirfieldMap>(import.meta.glob('./maps/*.json', { eager: true, import: 'default' }))
 export const exercises = withLeaders(withBases<Exercise>(load(import.meta.glob('./exercises/*.json', { eager: true, import: 'default' }))))
-export const exerciseTexts = textsWithLeaders(withBases<ExerciseTexts>(load(import.meta.glob('./texts/fr/*.json', { eager: true, import: 'default' }))), exercises)
+/** As they are in their files, before their bases: where a sentence is really written. */
+export const textFiles = load<WithBase>(import.meta.glob('./texts/fr/*.json', { eager: true, import: 'default' }))
+export const exerciseTexts = textsWithLeaders(withBases<ExerciseTexts>(textFiles), exercises)
 export const lessons = load<Lesson>(import.meta.glob('./lessons/*.json', { eager: true, import: 'default' }))
 export const callsigns = callsignsFile as Callsigns
 export const sources = sourcesFile as Sources

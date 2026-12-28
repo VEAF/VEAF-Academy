@@ -133,6 +133,7 @@ function refsOf(s: Scenario): NamedRef[] {
   if (questions) {
     const said = { callsign: '…', other: '…' }
     for (const { value, ref } of questionKinds.flatMap((x) => questions[x] ?? [])) list.push({ about: `Question après un message incomplet : « ${s.fill(value, said)} »`, ref })
+    if (questions.callBack) list.push({ about: `Après un appel trop tôt, en examen : « ${s.fill(questions.callBack.value, { callsign: '…', place: '…' })} »`, ref: questions.callBack.ref })
   }
   if (corrections) {
     const said = { callsign: '…', said: '…' }

@@ -27,8 +27,6 @@ export const politeExtras = ({ elements, extra = [] }: PilotLine): string[] =>
 const MOST_MINUTES = 10
 /** A pilot counts in their head: one minute more or less is right too. */
 const MINUTES_OFF = 1
-/** The wrong number of the lists: this much more than the right one. */
-const WRONG_BY = 3
 const everyMinute = Array.from({ length: MOST_MINUTES }, (_, i) => i + 1)
 
 /** Whole minutes to the airfield, at the speed of now. */
@@ -36,12 +34,10 @@ export function minutesAway(s: Scenario, flight: FlightState): number {
   const v = groundVelocity(flight, s.world.wind)
   return Math.min(Math.max(Math.round(fromField(s, flight).m / Math.max(Math.hypot(v.x, v.y), 1) / 60), 1), MOST_MINUTES)
 }
-/** The right number of minutes in a message, and the wrong ones. */
+/** The right number of minutes in a message, and the wrong ones. The lists offer the right one only: a pilot can hardly tell, and it is not what they learn here. */
 interface Minutes {
   right: number
   wrong: number[]
-  /** There may not be room for both in a list: which wrong label comes first, the minutes or the direction. */
-  first?: boolean
 }
 const inMinutes = (n: number) => (n === 1 ? '1 minute' : `${n} minutes`)
 const sayMinutes = (text: string, n: number) => text.replaceAll('{minutes}', inMinutes(n))
@@ -89,8 +85,8 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
   const why = say(line.direction!.why, right)
   const place = trueTexts(line).find(saysPlace)!
   const intents = intentsOf(line)
-  // The first and the last one: only one of them names the runway, which must not be there too often. A wrong number takes the place of one.
-  const some = every ? intents : [...new Set([intents[0], ...(minutes && raw.direction!.minutesWhy ? [] : [intents.at(-1)])])]
+  // The first and the last one: only one of them names the runway, which must not be there too often.
+  const some = every ? intents : [...new Set([intents[0], intents.at(-1)])]
   const said = (intents.length ? some : [undefined]).map((x) => sentence(line, x))
   const away = wrong.map((x) => ({ text: say(place, x), why }))
   return {
@@ -99,7 +95,7 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
     ...(line.extra && { extra: line.extra.map((x) => ({ ...x, text: say(x.text, right) })) }),
     ...(line.also && { also: line.also.map((x) => say(x, right)) }),
     ...(line.otherWay && { otherWay: { ...line.otherWay, elements: line.otherWay.elements.map((x) => ({ ...x, text: say(x.text, right) })) } }),
-    traps: inOrder(line, away, minutes),
+    traps: inOrder(line, away),
     wrong: [
       ...said.filter(saysPlace).flatMap((text) => wrong.map((x) => ({ text: say(text, x), why }))),
       ...line.wrong.flatMap((w, i) => {
@@ -114,15 +110,11 @@ function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, ev
 }
 
 /** The wrong labels. What does not fit in the list is at the end: never a way to arrive. */
-function inOrder({ traps, wrong }: PilotLine, away: PilotLine['traps'], minutes?: Minutes): PilotLine['traps'] {
-  const count = minutes && traps[0] && minutes.wrong.length
-  if (!count || !/\d minute/.test(traps[0]!.text)) return [...away, ...traps]
-  const numbers = traps.slice(0, count)
-  const others = traps.slice(count)
+function inOrder({ traps, wrong, direction }: PilotLine, away: PilotLine['traps']): PilotLine['traps'] {
+  if (!direction!.minutesWhy) return [...away, ...traps]
   const isChoice = (x: (typeof traps)[number]) => wrong.some((w) => w.choice && w.text.endsWith(`, ${x.text}.`))
-  const [first, second] = minutes.first ? [numbers, away] : [away, numbers]
-  const rest = others.filter((x) => !isChoice(x))
-  return [...first, ...others.filter(isChoice), ...rest.filter((x) => x.instead), ...second, ...rest.filter((x) => !x.instead)]
+  const rest = traps.filter((x) => !isChoice(x))
+  return [...away, ...traps.filter(isChoice), ...rest.filter((x) => x.instead), ...rest.filter((x) => !x.instead)]
 }
 
 /** Any reporting point is right when nothing gives the runway in use, but only the closest one is worth showing. */
@@ -207,9 +199,7 @@ export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState, take
   const [right, next] = places as [Words, Words]
   // Always with the opposite ones: the list only tells a line, not on which side of the airfield the aircraft is.
   const wrong = byPoint(raw) ? places.slice(1, raw.direction.offered) : raw.direction.offered === 4 ? [next, opposite(right), opposite(next)] : [opposite(right)]
-  const now = minutesAway(s, flight)
-  const minutes = { right: now, wrong: [now + WRONG_BY <= MOST_MINUTES ? now + WRONG_BY : now - WRONG_BY], first: Math.floor(directions.indexOf(right) / 2) % 2 === 1 }
-  return shortened(s, lineFor(raw, right, wrong, baseIsOnTheWay(s, flight), false, minutes))
+  return shortened(s, lineFor(raw, right, wrong, baseIsOnTheWay(s, flight), false, { right: minutesAway(s, flight), wrong: [] }))
 }
 
 /** No more labels, nor sentences, than digits. Every way to arrive stays in the list, wrong today or not: the last wrong ones make room. */

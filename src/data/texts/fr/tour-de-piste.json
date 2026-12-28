@@ -36,7 +36,9 @@
     "callsign": { "value": "Station appelant {station}, répétez votre indicatif.", "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié. Seul « répétez » a une source : manuel de phraséologie de la DGAC, p. 20." } },
     "position": { "value": "{callsign}, indiquez votre position.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « position » vient de la VEAF, qui a validé la phrase." } },
     "altitude": { "value": "{callsign}, indiquez votre altitude.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « altitude » vient de la VEAF, qui a validé la phrase." } },
-    "intentions": { "value": "{callsign}, quelles sont vos intentions ?", "ref": { "source": "dgac", "where": "p. 105, « quelles sont vos intentions ? »", "match": "adapted", "note": "Dans le manuel, la question finit un message plus long." } }
+    "intentions": { "value": "{callsign}, quelles sont vos intentions ?", "ref": { "source": "dgac", "where": "p. 105, « quelles sont vos intentions ? »", "match": "adapted", "note": "Dans le manuel, la question finit un message plus long." } },
+    "again": { "value": "{callsign}, répétez.", "ref": { "source": "dgac", "where": "p. 20, « répétez »", "match": "adapted", "note": "En examen blanc, la tour le dit après un message faux. Elle ne dit pas ce qui est faux. C'est un choix de l'exercice, à valider." } },
+    "callBack": { "value": "{callsign}, rappelez {place}.", "ref": { "source": "dgac", "where": "p. 148, « rappelez longue finale », p. 149, « rappelez vent arrière », et p. 151, « rappelez finale »", "match": "adapted", "note": "En examen blanc, la tour le dit après un appel trop tôt. « Rappelez piste dégagée » et « rappelez au parking » suivent le même modèle : à valider." } }
   },
   "steps": {
     "contact": {
@@ -387,6 +389,7 @@
     },
     "downwind": {
       "title": "Vent arrière",
+      "callBack": "vent arrière",
       "next": "vent arrière",
       "situation": "Vous êtes en fin de vent traversier, à {climb.speed} kt.",
       "question": "Que faites-vous ?",
@@ -473,6 +476,7 @@
     },
     "base": {
       "title": "Base",
+      "callBack": "base",
       "next": "base",
       "situation": "Vous êtes en vent arrière à {patternFull}, train sorti[flaps:, volets sur {approach.flaps}]. Le seuil est maintenant loin derrière vous, à 45° environ, sur votre {side}.",
       "question": "Que faites-vous ?",
@@ -544,6 +548,7 @@
     },
     "final": {
       "title": "Finale",
+      "callBack": "finale",
       "next": "finale",
       "situation": "Vous êtes en base, à {patternFull} et {base.speed} kt. L'axe de la piste approche sur votre {side}.",
       "question": "Que faites-vous ?",
@@ -621,6 +626,7 @@
     },
     "landing": {
       "title": "Atterrissage",
+      "callBack": "piste dégagée",
       "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. La tour vous a autorisé à atterrir.",
       "question": "Que faites-vous ?",
       "options": {
@@ -682,6 +688,7 @@
     },
     "taxi-back": {
       "title": "Retour au parking",
+      "callBack": "au parking",
       "situation": "Vous avez dégagé la piste, et la tour vous a autorisé à rouler au parking.",
       "question": "Que faites-vous ?",
       "options": {
@@ -805,6 +812,7 @@
     },
     "to-exit": {
       "title": "Vers la sortie",
+      "callBack": "{gateAt}",
       "situation": "Vous montez dans l'axe à {climb.speed} kt. La tour vous a donné une sortie par {gateThe}, à {transit} ft au plus.",
       "question": "Que faites-vous ?",
       "options": {
@@ -1352,6 +1360,7 @@
     },
     "to-point": {
       "title": "Entrée de zone",
+      "callBack": "{gateAt}",
       "situation": "La tour vous attend {joinTo}, à l'entrée de la zone : c'est le point le plus proche du début du vent arrière. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
@@ -1414,6 +1423,7 @@
     },
     "to-point-wait": {
       "title": "Entrée de zone",
+      "callBack": "{gateAt}",
       "situation": "La tour vous attend {joinTo}, à l'entrée de la zone : c'est le point le plus proche du début du vent arrière. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
@@ -1528,6 +1538,7 @@
     },
     "enter-downwind": {
       "title": "Vent arrière",
+      "callBack": "vent arrière",
       "next": "vent arrière",
       "situation": "Vous arrivez sur le vent arrière à {transit} ft et {downwind.speed} kt. Le circuit est à {patternFull}.",
       "question": "Que faites-vous ?",
@@ -1818,6 +1829,7 @@
     },
     "lead-to-point": {
       "title": "Entrée de zone",
+      "callBack": "{gateAt}",
       "situation": "La tour vous attend {gateTo}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
@@ -1877,6 +1889,7 @@
     },
     "lead-to-point-wait": {
       "title": "Entrée de zone",
+      "callBack": "{gateAt}",
       "situation": "La tour vous attend {gateTo}, à l'entrée de la zone. Vous n'avez pas encore l'autorisation d'entrer.",
       "question": "Que faites-vous ?",
       "options": {
@@ -2349,6 +2362,7 @@
     },
     "tower-runway-clear": {
       "title": "Attendre ses ailiers",
+      "callBack": "piste dégagée",
       "situation": "Vous avez dégagé la piste. Vos ailiers la quittent l'un après l'autre.",
       "question": "Que faites-vous ?",
       "options": {
@@ -3708,6 +3722,7 @@
     },
     "final-continue": {
       "title": "Finale",
+      "callBack": "finale",
       "next": "finale",
       "situation": "Vous êtes en base, à {patternFull} et {base.speed} kt. L'axe de la piste approche sur votre {side}.",
       "question": "Que faites-vous ?",

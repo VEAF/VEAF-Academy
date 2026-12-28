@@ -212,3 +212,42 @@ it('has a sound for each question, and for each short answer', () => {
     }
   }
 })
+
+describe('a wrong message in a mock exam', () => {
+  const ils = loadScenario('approche-ils', undefined, { start: 'arrival', weatherKnown: true, others: [], aircraft: 'f16c' })
+  const wrongAt = (x: LiveSession) => sentences(ils, lineNow(ils, x)).find((y) => y.problems && y.text.includes('minutes'))!
+
+  it('is said again, as often as it is wrong, and then the approach goes on', () => {
+    let x = due(ils, 'arrival', 1)
+    for (let i = 1; i <= 2; i++) {
+      x = heard(ils, speak(ils, x, x.lineIndex, { ...wrongAt(x), exam: true }))
+      expect(onAir(x)).toBe('tower: Archer, répétez.')
+      expect(faults(x)).toEqual(Array(i).fill('wrong'))
+      x = heard(ils, x)
+    }
+    const line = x.lineIndex
+    x = heard(ils, speak(ils, x, line, { ...rightMessage(ils, lineNow(ils, x)), exam: true }))
+    expect(x.log.findLast((y) => y.who === 'pilot')!.passed).toBe(true)
+    expect(onAir(x)).toMatch(/^tower: Archer/)
+    expect(onAir(x)).not.toContain('répétez')
+  })
+  it('comes too early: the tower says where to call again, and the call is right later', () => {
+    let x = due(ils, 'localizer', 1)
+    x = heard(ils, speak(ils, x, x.lineIndex, { ...rightMessage(ils, lineNow(ils, x)), exam: true }))
+    const call = rightMessage(ils, lineNow(ils, x))
+    expect(call.text).toContain('longue finale')
+    x = heard(ils, speak(ils, x, x.lineIndex, { ...call, exam: true }))
+    expect(onAir(x)).toBe('tower: Archer, rappelez longue finale.')
+    expect(faults(x)).toEqual(['early'])
+    x = heard(ils, x)
+    while (!x.flight.gearDown) x = tickLive(ils, x)
+    x = heard(ils, speak(ils, x, x.lineIndex, { ...call, exam: true }))
+    expect(onAir(x)).toContain('autorisé atterrissage')
+    expect(faults(x)).toEqual(['early'])
+  })
+  it('has no answer in the other modes: the mistake is explained at once', () => {
+    let x = due(ils, 'arrival', 1)
+    x = heard(ils, speak(ils, x, x.lineIndex, wrongAt(x)))
+    expect(onAir(x)).toBeUndefined()
+  })
+})

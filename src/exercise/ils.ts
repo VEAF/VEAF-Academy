@@ -6,7 +6,8 @@
 import type { Airfield, Exercise } from '../data/schema'
 import { arcM, groundVelocity, heightFt, turnRadius, usualBank, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, KT_TO_MS, NM_TO_M, norm360, onAxis, turnTo } from '../sim/geo'
-import { slopeHeightFt } from './slope'
+import { fromField } from './arrival'
+import { SLOPE_DEG, slopeHeightFt, slopeSeenDeg } from './slope'
 import type { Scenario } from './scenario'
 
 /** Which side of the line the flight comes from, as seen by an aircraft that lands. */
@@ -90,5 +91,29 @@ export function reachedIls(s: Scenario, state: FlightState, orders: Orders, even
       return onLine && heightFt(state, s.world) >= slopeHeightFt(along + state.speedKt * KT_TO_MS * NEAR_GLIDE_S)
     case 'gearPoint':
       return onLine && along >= -valuesOf(s).gearNm * NM_TO_M
+  }
+}
+
+/** What the DME shows, in miles: to the threshold on an ILS approach, as the calls are given from there. Otherwise to the airfield, like the minutes of a first call. */
+export const dmeNm = (s: Scenario, state: FlightState): number =>
+  (s.ils ? Math.hypot(onAxis(s.world.runway, state).along, onAxis(s.world.runway, state).right) : fromField(s, state).m) / NM_TO_M
+
+/** The needles are at the edge of the dial from this angle on: usual values, for a localizer and for a glide. */
+const FULL_SCALE_DEG = { localizer: 2.5, glide: 0.7 }
+const needle = (deg: number, fullDeg: number) => Math.max(-1, Math.min(1, deg / fullDeg))
+
+/**
+ * What the instrument shows, from -1 to 1: the pilot flies towards the needles. `localizer`: 1, the line is on the right.
+ * `glide`: 1, the slope is above the aircraft. Nothing: not received, on the ground or past the beacon.
+ */
+export function ilsNeedles(s: Scenario, state: FlightState): { localizer?: number; glide?: number } {
+  const { along, right } = onAxis(s.world.runway, state)
+  // The localizer is at the far end of the runway.
+  const toBeaconM = s.runwayLengthM - along
+  if (state.onGround || toBeaconM <= 0) return {}
+  const seenDeg = slopeSeenDeg(along, heightFt(state, s.world))
+  return {
+    localizer: needle((Math.atan2(-right, toBeaconM) * 180) / Math.PI, FULL_SCALE_DEG.localizer),
+    ...(seenDeg !== undefined && { glide: needle(SLOPE_DEG - seenDeg, FULL_SCALE_DEG.glide) }),
   }
 }

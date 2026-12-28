@@ -135,7 +135,7 @@ const cardRead = ref(false)
 const still = computed(() => paused.value || reading.value || (props.asking && !props.exam))
 /** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. An exam does not slow down for it either. */
 const speeding = computed(() => asked.value !== undefined && (props.exam || !session.value.slip))
-/** Practice only: the voices of the others give way to a beep. An exam has no radio log to read them again, so everybody is heard. */
+/** Practice only: the voices of the others give way to a beep. The radio log of an exam keeps one of them only, so everybody is heard. */
 const skims = computed(() => speeding.value && !props.exam)
 /** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */
 const silent = computed(() => !props.exam && !player.voices.value)
@@ -335,7 +335,7 @@ function send(message = draft.value?.message) {
     const line = engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value))
     const { advice: useless } = judgeWait(flown.value, session.value, line, { ...message, begun: draft.value.at })
     const nobody = waitsForNobody(flown.value, line, message.text, session.value.detours, flight, draft.value.at)
-    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at })
+    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at, ...(props.exam && { exam: true }) })
     needed = !useless
     if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? nobody ?? closerEntry(flown.value, line, flight, message.intent)
   }
@@ -353,7 +353,7 @@ const talking = computed(() => {
   const now = onAir.value
   return now && (now.who === 'pilot' ? ui.talk.youTalk : format(ui.talk.talks, { who: now.callsign ?? s.interpolate('{station}') }))
 })
-/** Exam only, where the radio log is hidden: the last message on this frequency, from those the pilot is about to talk to. It is there whether they have to answer it or not. */
+/** Exam only, where the radio log keeps two messages: the last message on this frequency, from those the pilot is about to talk to. It is there whether they have to answer it or not. */
 const heardLast = computed(() => {
   if (!composing.value || !props.exam) return undefined
   const from = (x: engine.Transmission) => {
@@ -574,11 +574,12 @@ const said = computed(() => view.value.log)
 const faults = computed(() => view.value.faults)
 /** Once the tower has finished its sentence. */
 const weather = computed(() => hasWeather(here.value, said.value.filter((x) => x !== view.value.onAir)))
-/** Everything said on the frequency. In an exam, not before the end: only the last sentence, for who cannot hear it. */
+/** Everything said on the frequency. In an exam, not before the end: only the last sentence of the pilot and the last one they heard. */
+const lastSent = computed(() => said.value.findLast((x) => x.who === 'pilot'))
+const lastReceived = computed(() => said.value.findLast((x) => x.who !== 'pilot'))
 const log = computed(() => {
   const hidden = props.exam && !over.value
-  if (hidden && player.voices.value && !player.failed.value) return undefined
-  return (hidden ? said.value.slice(-1) : said.value).map((x) => ({ ...x, refused: !hidden && !x.lacking && engine.isRefused({ faults: faults.value }, x) ? (true as const) : undefined, ...(hidden && { lacking: undefined }) }))
+  return (hidden ? said.value.filter((x) => x === lastSent.value || x === lastReceived.value) : said.value).map((x) => ({ ...x, refused: !hidden && !x.lacking && engine.isRefused({ faults: faults.value }, x) ? (true as const) : undefined, ...(hidden && { lacking: undefined }) }))
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : props.exam ? ui.examFinished : ui.finishedTitle
@@ -727,7 +728,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         </template>
       </div>
 
-      <!-- In an exam without the voices, it is the only way to know what was said. -->
+      <!-- In an exam, only the last message sent and the last one received: is the tower silent, or not heard? -->
       <RadioLog v-if="log" data-tutorial="log" :lines="log" :compact="(composing && exam) || pile !== undefined" :below="composing" @listen="listen" />
       <div v-else class="flex-1"></div>
 

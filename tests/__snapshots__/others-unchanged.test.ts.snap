@@ -247,9 +247,9 @@ exports[`the other aircraft > fly and talk the same as ever: auto-information, s
 
 exports[`the other aircraft > fly and talk the same as ever: auto-information, seed 1, {"start":"parking","traffic":"some","slips":true,"wingmen":3} 1`] = `
 {
-  "late": "636.3 23 db71f779 df8cf344",
-  "live": "604.0 23 4c6dd120 e2dd7764",
-  "steps": "595.5 23 86b2e576 329dd202",
+  "late": "636.3 23 db71f779 768590e6",
+  "live": "604.0 23 4c6dd120 195750b8",
+  "steps": "595.5 23 86b2e576 61b3c114",
 }
 `;
 
@@ -287,9 +287,9 @@ exports[`the other aircraft > fly and talk the same as ever: auto-information, s
 
 exports[`the other aircraft > fly and talk the same as ever: auto-information, seed 2, {"start":"parking","traffic":"some","slips":false,"wingmen":3} 1`] = `
 {
-  "late": "510.5 24 57ee9d1f 4a6a1a07",
-  "live": "465.7 24 24cdd86 d3b0b6b9",
-  "steps": "454.3 24 d602ed5c e782a7ad",
+  "late": "510.5 24 57ee9d1f 57952bf9",
+  "live": "465.7 24 24cdd86 6173253",
+  "steps": "454.3 24 d602ed5c 91127211",
 }
 `;
 
@@ -455,9 +455,9 @@ exports[`the other aircraft > fly and talk the same as ever: tour-de-piste, seed
 
 exports[`the other aircraft > fly and talk the same as ever: tour-de-piste, seed 3, {"start":"parking","traffic":"some","wingmen":3} 1`] = `
 {
-  "late": "628.1 43 bd54e3d2 e9966e6f",
-  "live": "571.1 44 c959e7fd 6cfb869b",
-  "steps": "576.8 44 fb0ecc1e 91336f7b",
+  "late": "628.1 43 bd54e3d2 6ad2fa97",
+  "live": "571.1 44 c959e7fd 8a99cb83",
+  "steps": "576.8 44 fb0ecc1e da4d6dcb",
 }
 `;
 
@@ -519,18 +519,18 @@ exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed
 
 exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed 3, {"start":"parking","traffic":"some","wingmen":3} 1`] = `
 {
-  "late": "703.7 43 495775a1 1d5655b1",
-  "live": "626.1 44 7b4169ee bc65b594",
-  "steps": "541.4 44 26e5ca52 57e1b7c7",
+  "late": "703.7 43 495775a1 308ec927",
+  "live": "626.1 44 7b4169ee 902b0cda",
+  "steps": "541.4 44 26e5ca52 d4686885",
 }
 `;
 
-exports[`the other aircraft > may say the same as ever: auto-information 1`] = `"643 8b2b3356"`;
+exports[`the other aircraft > may say the same as ever: auto-information 1`] = `"643 d435c98c"`;
 
-exports[`the other aircraft > may say the same as ever: auto-information-ailier 1`] = `"292 5996db71"`;
+exports[`the other aircraft > may say the same as ever: auto-information-ailier 1`] = `"291 71e83969"`;
 
-exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"813 b6a97d57"`;
+exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"819 2b1d2824"`;
 
-exports[`the other aircraft > may say the same as ever: tour-de-piste-ailier 1`] = `"426 b7cadfd4"`;
+exports[`the other aircraft > may say the same as ever: tour-de-piste-ailier 1`] = `"425 20cc5f5a"`;
 
-exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"588 b8dc55b2"`;
+exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"594 37b04c47"`;

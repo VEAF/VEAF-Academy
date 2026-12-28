@@ -2,33 +2,33 @@
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"a10c","ilsSide":"left"} 1`] = `
 {
-  "late": "724.0 116c0f0a 811c9dc5 19 9510f53b",
-  "live": "690.4 4d17de61 811c9dc5 19 52e83464",
-  "steps": "670.9 b352c94f 811c9dc5 19 2ea3f886",
+  "late": "703.8 a88153bb 811c9dc5 19 6fc68140",
+  "live": "667.3 a90c733c 811c9dc5 19 cd43ed69",
+  "steps": "650.5 b0b0c489 811c9dc5 19 85d5134d",
 }
 `;
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"a10c","ilsSide":"right"} 1`] = `
 {
-  "late": "725.6 b92904e2 811c9dc5 19 a40d1226",
-  "live": "692.1 ebfb06cf 811c9dc5 19 1d9bf599",
-  "steps": "675.9 de7fa176 811c9dc5 19 9682b253",
+  "late": "703.2 cf6d1eb7 811c9dc5 19 6c8b43f6",
+  "live": "671.6 ca1f6408 811c9dc5 19 4b377872",
+  "steps": "652.2 5e91f307 811c9dc5 19 55965f4f",
 }
 `;
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"f16c","ilsSide":"left"} 1`] = `
 {
-  "late": "740.0 6a9e9f92 811c9dc5 19 38d6ab46",
-  "live": "709.0 11f1742 811c9dc5 19 7ac93ae1",
-  "steps": "630.4 f8ebf30e 811c9dc5 19 9d194a68",
+  "late": "661.9 94aaf980 811c9dc5 19 89ec2d5f",
+  "live": "693.8 f2df70a5 811c9dc5 19 76e39f45",
+  "steps": "679.7 b4876f99 811c9dc5 19 42e43d1c",
 }
 `;
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"f16c","ilsSide":"right"} 1`] = `
 {
-  "late": "745.7 319565e6 811c9dc5 19 33d8c47b",
-  "live": "714.2 c51412e5 811c9dc5 19 3fa40add",
-  "steps": "635.4 fb947630 811c9dc5 19 f3b64fc5",
+  "late": "730.4 3684aadf 811c9dc5 19 4bbb6078",
+  "live": "699.3 49435ff8 811c9dc5 19 ce790d51",
+  "steps": "684.9 a384a614 811c9dc5 19 d3549d56",
 }
 `;
 
@@ -66,9 +66,9 @@ exports[`the flight of the pilot > is the same as ever: auto-information, {"star
 
 exports[`the flight of the pilot > is the same as ever: auto-information, {"start":"parking","wingmen":3} 1`] = `
 {
-  "late": "517.3 6fb681a5 5293e71a 16 38859a24",
-  "live": "472.5 43048f56 5293e71a 16 3f18bceb",
-  "steps": "453.6 5b1c893e 41b9c583 16 b4d89c4",
+  "late": "517.3 6fb681a5 5293e71a 16 f435c9d2",
+  "live": "472.5 43048f56 5293e71a 16 88b7c59f",
+  "steps": "453.6 5b1c893e 41b9c583 16 85f71780",
 }
 `;
 
@@ -162,17 +162,17 @@ exports[`the flight of the pilot > is the same as ever: tour-batumi, {"start":"p
 
 exports[`the flight of the pilot > is the same as ever: tour-batumi, {"start":"parking","gate":"North","wingmen":3,"wind":{"fromDeg":120,"kt":5}} 1`] = `
 {
-  "late": "1551.2 ed58c4a1 b7af0a92 60 9736823a",
-  "live": "501.8 60761f33 60053948 29 b08039e4",
-  "steps": "1315.8 6c0ea64 b7af0a92 60 ec46fab9",
+  "late": "1551.2 ed58c4a1 b7af0a92 60 c794c404",
+  "live": "501.8 60761f33 60053948 29 dc3db730",
+  "steps": "1315.8 6c0ea64 b7af0a92 60 c50bee8f",
 }
 `;
 
 exports[`the flight of the pilot > is the same as ever: tour-batumi, {"start":"parking","gate":"North","wingmen":3,"wind":{"fromDeg":300,"kt":5}} 1`] = `
 {
-  "late": "1541.5 67061121 b7af0a92 60 8facb60c",
-  "live": "498.8 32bf0191 3f1a3e48 29 c1ec5151",
-  "steps": "1311.2 164fb270 b7af0a92 60 56897a17",
+  "late": "1541.5 67061121 b7af0a92 60 6339f04e",
+  "live": "498.8 32bf0191 3f1a3e48 29 62862e5",
+  "steps": "1311.2 164fb270 b7af0a92 60 8325c59d",
 }
 `;
 
@@ -210,17 +210,17 @@ exports[`the flight of the pilot > is the same as ever: tour-batumi, {"start":"p
 
 exports[`the flight of the pilot > is the same as ever: tour-batumi, {"start":"parking","gate":"South","wingmen":3,"wind":{"fromDeg":120,"kt":5}} 1`] = `
 {
-  "late": "1569.7 23a94311 b7af0a92 60 26d398c2",
-  "live": "476.5 ea3982aa a1fc8a72 29 bbca5b09",
-  "steps": "1374.5 b6207b60 b7af0a92 60 e070ae68",
+  "late": "1569.7 23a94311 b7af0a92 60 b4963930",
+  "live": "476.5 ea3982aa a1fc8a72 29 c3fae2ed",
+  "steps": "1374.5 b6207b60 b7af0a92 60 afe57e9e",
 }
 `;
 
 exports[`the flight of the pilot > is the same as ever: tour-batumi, {"start":"parking","gate":"South","wingmen":3,"wind":{"fromDeg":300,"kt":5}} 1`] = `
 {
-  "late": "1558.1 3b81c559 b7af0a92 60 87266287",
-  "live": "474.4 ae9e7402 a5eae3b4 29 52cf85ea",
-  "steps": "1367.0 e1ec77a8 825d0da1 60 e989e411",
+  "late": "1558.1 3b81c559 b7af0a92 60 80de16fd",
+  "live": "474.4 ae9e7402 a5eae3b4 29 3779ddfe",
+  "steps": "1367.0 e1ec77a8 825d0da1 60 1cfa513b",
 }
 `;
 
@@ -258,9 +258,9 @@ exports[`the flight of the pilot > is the same as ever: tour-de-piste, {"start":
 
 exports[`the flight of the pilot > is the same as ever: tour-de-piste, {"start":"parking","wingmen":3} 1`] = `
 {
-  "late": "574.7 d13f7d86 c06af3ef 29 86291c7f",
-  "live": "459.2 456d4c32 3e2f16dc 29 952ee2df",
-  "steps": "475.7 f58e5a4e c3a9f843 29 acd943eb",
+  "late": "574.7 d13f7d86 c06af3ef 29 a55ce6d7",
+  "live": "459.2 456d4c32 3e2f16dc 29 fe50ecb5",
+  "steps": "475.7 f58e5a4e c3a9f843 29 b3e88913",
 }
 `;
 
@@ -306,9 +306,9 @@ exports[`the flight of the pilot > is the same as ever: tour-kobuleti, {"start":
 
 exports[`the flight of the pilot > is the same as ever: tour-kobuleti, {"start":"parking","wingmen":3} 1`] = `
 {
-  "late": "674.8 b4c6ae63 daf4058d 29 ee57662e",
-  "live": "535.6 30d71aa2 e9827728 29 83b4e3ea",
-  "steps": "466.9 bcdc60c5 8d2f3252 29 29bc11ef",
+  "late": "674.8 b4c6ae63 daf4058d 29 1070b2be",
+  "live": "535.6 30d71aa2 e9827728 29 a1733ffa",
+  "steps": "466.9 bcdc60c5 8d2f3252 29 6168f843",
 }
 `;
 

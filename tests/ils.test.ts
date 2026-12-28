@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { aircraft, lessons } from '../src/data'
 import { lessonFilm, lessonSeen } from '../src/exercise/lesson'
-import { ilsSides } from '../src/exercise/ils'
+import { dmeNm, ilsNeedles, ilsSides } from '../src/exercise/ils'
+import { startLive } from '../src/exercise/live'
+import { slopeHeightFt } from '../src/exercise/slope'
 import { reachable } from '../src/exercise/route'
 import { exerciseFor, exerciseIds, ilsExercise, loadScenario, newFlight, phaseOf, type Scenario } from '../src/exercise/scenario'
 import { drawnFor } from '../src/journal/format'
 import { warnings, type FlightState } from '../src/sim/flight'
-import { NM_TO_M, onAxis, turnTo } from '../src/sim/geo'
+import { fromAxis, NM_TO_M, onAxis, turnTo } from '../src/sim/geo'
 import { flyCase } from './fly'
 
 const ID = 'approche-ils'
@@ -55,6 +57,11 @@ describe('the approach by the ILS', () => {
       // It does not go through the line, and never climbs.
       if (onLine === undefined) expect(right * (side === 'left' ? -1 : 1)).toBeGreaterThan(-150)
       if (last) expect(f.altitudeFt).toBeLessThan(last.altitudeFt + 5)
+      // The line is on the other side first. Then both needles stay near the centre, down to the last seconds.
+      const needles = ilsNeedles(s, f)
+      if (onLine === undefined && along < -20) expect(needles.localizer).toBe(side === 'left' ? 1 : -1)
+      if (along < -11) expect(needles.glide).toBeGreaterThan(0)
+      if (along > -9 && along < -1) for (const x of [needles.localizer!, needles.glide!]) expect(Math.abs(x)).toBeLessThan(0.25)
       last = f
     }, { all: lateS })
     expect(end.phase).toBe('finished')
@@ -69,6 +76,25 @@ describe('the approach by the ILS', () => {
     expect(atCall!.gearDown).toBe(true)
     expect(atCall!.speedKt).toBeLessThan(phaseOf(s, 'final').speedKt + 5)
   })
+})
+
+describe('the dial of the ILS', () => {
+  const s = ils('a10c', 'left')
+  const { x, y } = fromAxis(s.world.runway, -5 * NM_TO_M, 0)
+  const onSlope = s.world.elevationFt + slopeHeightFt(-5 * NM_TO_M)
+  const at = (altitudeFt: number) => ilsNeedles(s, { ...startLive(s).flight, x, y, altitudeFt })
+  it('has the glide in the centre, below a high aircraft and above a low one', () => {
+    expect(at(onSlope).glide).toBeCloseTo(0)
+    expect(at(onSlope + 200).glide).toBeLessThan(-0.3)
+    expect(at(onSlope - 200).glide).toBeGreaterThan(0.3)
+    expect(at(onSlope + 2000).glide).toBe(-1)
+  })
+  it('counts the miles to the threshold, and to the airfield without an ILS', () => {
+    expect(dmeNm(s, { ...startLive(s).flight, x, y })).toBeCloseTo(5)
+    const other = loadScenario('tour-kobuleti')
+    expect(dmeNm(other, { ...startLive(other).flight, ...fromAxis(other.world.runway, other.runwayLengthM / 2, 3 * NM_TO_M) })).toBeCloseTo(3)
+  })
+  it('shows nothing on the ground', () => expect(ilsNeedles(s, { ...startLive(s).flight, x, y, onGround: true })).toEqual({}))
 })
 
 describe('its lesson', () => {

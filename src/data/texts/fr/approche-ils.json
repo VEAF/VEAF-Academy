@@ -3,8 +3,8 @@
   "summary": "Le plafond est bas. Un contrôleur vous guide jusqu'à l'axe de la piste, puis vous suivez l'ILS jusqu'au sol.",
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, à l'ouest de {airfield}. Le plafond est à {cloudBase} au-dessus du sol : trop bas pour un tour de piste à vue. Vous demandez une approche ILS.",
-    "Un seul contrôleur s'occupe de l'approche et de l'atterrissage, sur {tower}. Il vous donne un cap pour rejoindre l'axe. Ensuite, vous suivez le localizer et le glide.",
-    "L'exercice porte sur la procédure et la radio, pas sur le pilotage. L'ILS de la piste {runway} est sur {ilsMhz} MHz, axe {ilsCourse}.[!ils: Dans DCS, votre avion ne reçoit pas l'ILS d'un terrain : la procédure et la radio restent les mêmes.]"
+    "Un seul contrôleur s'occupe de l'approche et de l'atterrissage, sur {tower}. Il vous donne un cap pour rejoindre l'axe. Ensuite, vous suivez le localizer et le glide sur le cadran ILS. L'aiguille verticale montre l'axe, l'aiguille horizontale montre le glide. On vole toujours vers les aiguilles : si celle du glide est en bas, vous êtes au-dessus du plan. Le DME, en bas du cadran, donne la distance de la piste.",
+    "L'exercice porte sur la procédure et la radio, pas sur le pilotage. L'ILS de la piste {runway} est sur {ilsMhz} MHz, axe {ilsCourse}.[!ils: Dans DCS, votre avion ne reçoit pas l'ILS d'un terrain. L'app montre quand même le cadran : la procédure et la radio restent les mêmes.]"
   ],
   "answers": {
     "nameFirst": "Dans une réponse, votre indicatif se dit à la fin.",
@@ -16,7 +16,9 @@
     "callsign": { "value": "Station appelant {station}, répétez votre indicatif.", "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié. Seul « répétez » a une source : manuel de phraséologie de la DGAC, p. 20." } },
     "position": { "value": "{callsign}, indiquez votre position.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « position » vient de la VEAF, qui a validé la phrase." } },
     "altitude": { "value": "{callsign}, indiquez votre altitude.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « altitude » vient de la VEAF, qui a validé la phrase." } },
-    "intentions": { "value": "{callsign}, quelles sont vos intentions ?", "ref": { "source": "dgac", "where": "p. 105, « quelles sont vos intentions ? »", "match": "adapted", "note": "Dans le manuel, la question finit un message plus long." } }
+    "intentions": { "value": "{callsign}, quelles sont vos intentions ?", "ref": { "source": "dgac", "where": "p. 105, « quelles sont vos intentions ? »", "match": "adapted", "note": "Dans le manuel, la question finit un message plus long." } },
+    "again": { "value": "{callsign}, répétez.", "ref": { "source": "dgac", "where": "p. 20, « répétez »", "match": "adapted", "note": "En examen blanc, la tour le dit après un message faux. Elle ne dit pas ce qui est faux. C'est un choix de l'exercice, à valider." } },
+    "callBack": { "value": "{callsign}, rappelez {place}.", "ref": { "source": "dgac", "where": "p. 148, « rappelez longue finale », p. 149, « rappelez vent arrière », et p. 151, « rappelez finale »", "match": "adapted", "note": "En examen blanc, la tour le dit après un appel trop tôt. « Rappelez piste dégagée » et « rappelez au parking » suivent le même modèle : à valider." } }
   },
   "steps": {
     "arrival": {
@@ -361,6 +363,7 @@
     },
     "localizer": {
       "title": "Rejoindre l'axe",
+      "callBack": "établi",
       "next": "l'axe",
       "situation": "Vous êtes au cap {vector}, à {cruise} ft MSL. L'aiguille du localizer commence à bouger : l'axe de la piste approche.",
       "question": "Que faites-vous ?",
@@ -538,6 +541,7 @@
     },
     "long-final": {
       "title": "Longue finale",
+      "callBack": "longue finale",
       "next": "longue finale",
       "situation": "Vous descendez avec le glide, à {final.speed} kt, à environ 5 NM de la piste. Le contrôleur vous a dit : « autorisé approche ».",
       "question": "Avez-vous le droit de vous poser ?",
@@ -564,7 +568,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes en longue finale. Le contrôleur attend votre appel.",
-          "when": "Cet appel se fait à environ 5 NM de la piste. N'attendez pas : le contrôleur doit encore vous autoriser à atterrir.",
+          "when": "Cet appel se fait entre 7 et 5 NM de la piste, quand le train est sorti. Le DME donne cette distance. N'attendez pas : le contrôleur doit encore vous autoriser à atterrir.",
           "elements": [
             {
               "role": "Station appelée",
@@ -704,6 +708,7 @@
     },
     "landing": {
       "title": "Atterrissage",
+      "callBack": "piste dégagée",
       "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. Vous voyez la piste, et le contrôleur vous a autorisé à atterrir.",
       "question": "Que faites-vous ?",
       "options": {
@@ -849,6 +854,7 @@
     },
     "taxi-back": {
       "title": "Retour au parking",
+      "callBack": "au parking",
       "situation": "Vous avez dégagé la piste, et le contrôleur vous a autorisé à rouler au parking.",
       "question": "Que faites-vous ?",
       "options": {

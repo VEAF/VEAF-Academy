@@ -153,7 +153,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
     - Un oubli que seul le bilan montre ne l'arrête pas : l'arrêt le dirait. De même, quand un message devient possible, rien ne s'arrête.
     - Maintenir ×5 ou ×20 pendant ce temps passe à cette vitesse, puis ×10 reprend au relâchement.
   - **En examen blanc aussi** (demande de la VEAF du 2026-12-28) : sans cela, le pilote s'ennuie pendant les longues phases sans message.
-    - Chaque message remet le temps normal, quel que soit celui qui parle et sur les deux fréquences. On l'entend en entier : le journal est caché, donc un bip ferait perdre l'information. Les boutons sont inactifs pendant un message.
+    - Chaque message remet le temps normal, quel que soit celui qui parle et sur les deux fréquences. On l'entend en entier : le journal ne garde que le dernier, donc un bip ferait perdre l'information. Les boutons sont inactifs pendant un message.
     - Une erreur du pilote, ou celle d'un autre avion, n'arrête rien : cet arrêt le dirait.
     - Il n'y a toujours pas de pause, et le délai pour parler ne change pas : accélérer trop longtemps fait rater un appel.
   - À ×20, le simulateur avance toujours par pas de 0,1 s : aucun message, délai ni événement n'est sauté. Un test compare les événements à ceux d'un vol à ×1.
@@ -175,7 +175,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
     - Au sol, l'explication d'une erreur et la distance de l'avion à chercher replient la météo, pour avoir leur place.
     - Sur téléphone, le seul « Envoyer » reste le gros bouton collé en bas, sous le pouce.
   - Tant que la radio est ouverte, la météo tient sur une ligne, et les cases à cocher sont cachées. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px, et une longue liste est plus serrée. Le journal montre au moins ses deux derniers messages courts. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
-  - En examen, le journal est caché : un bouton « Écouter », au-dessus des réponses, rejoue le dernier message. En pas à pas, le message auquel il faut répondre est répété à cet endroit.
+  - En examen, le journal montre seulement le dernier message émis et le dernier message reçu (demande de la VEAF du 2026-12-28). Il ne dit jamais si un message est juste. Un bouton « Écouter », au-dessus des réponses, rejoue le dernier message. En pas à pas, le message auquel il faut répondre est répété à cet endroit.
   - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`), même si les mots n'y sont pas dans le même ordre. Les deux restent acceptées en composition.
 - **Qui parle** : une ligne au-dessus du bouton « Parler à la radio » dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
 - **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
@@ -245,8 +245,8 @@ Il décolle après le collationnement, ou à la fin du délai si le pilote l'oub
 Sans autorisation d'atterrir, l'exercice s'arrête à 200 ft du sol.
 
 **L'examen blanc.**
-Le nom de l'étape, le circuit et le texte des messages sont cachés.
-Le texte s'affiche seulement si le son est coupé ou en panne.
+Le nom de l'étape et le circuit sont cachés.
+Le journal radio montre seulement le dernier message émis et le dernier message reçu.
 À la fin, l'écran dit « Examen terminé » et propose « Refaire un examen ».
 
 **Le bilan.**
@@ -818,7 +818,8 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 - **Un contrôleur en service à Kobuleti** : le pilote l'appelle comme à Kutaisi, « Kobuleti, Archer, bonjour. » (demande de la VEAF). Le contrôleur répond, et le pilote donne ensuite ses avions, sa position, son altitude et son intention.
   - Dire tout de suite ses avions, sa position, la distance ou l'altitude n'est pas une faute, si c'est vrai.
   - « Je rappelle au point d'entrée Sud » est refusé : c'est le contrôleur qui donne le point où rappeler.
-  - Dans les données, une étiquette de `extra` avec `block` peut contenir {from} et {minutes} : elle est jugée comme les autres, et la liste propose aussi une direction et une distance fausses.
+  - Dans les données, une étiquette de `extra` avec `block` peut contenir {from} et {minutes} : elle est jugée comme les autres, et la liste propose aussi une direction fausse.
+  - **Les minutes proposées sont toujours justes** (demande de la VEAF du 2026-12-28), dans tous les exercices. Les estimer de tête est difficile, et ce n'est pas le sujet : une fausse durée était un piège.
   - Sans contrôleur, rien ne change : un seul message, avec la position et le point d'entrée.
 
 ### Le départ et l'arrivée avec la tour : comment c'est fait
@@ -1126,6 +1127,8 @@ Rien n'est faux dans le message du pilote, mais il manque un élément : on le l
 - **Le temps** : 12 secondes en temps réel, après la fin de la question. Au pas à pas, le vol attend.
 - **Le bilan** compte une erreur, « Incomplet », avec la question et la phrase complète.
 - **La question ne dit jamais plus que ce qui manque.** En examen blanc, rien n'est expliqué avant le bilan.
+- **En examen blanc, après un message faux**, la tour dit « Archer, répétez. ». Avant, elle se taisait : le pilote croyait à une panne du son, et l'examen s'arrêtait faute d'autorisation. Elle le dit à chaque message faux, sans expliquer. Le bilan compte chaque erreur. À valider.
+- **En examen blanc, après un appel trop tôt**, la tour dit où rappeler : « Archer, rappelez longue finale. » (demande de la VEAF du 2026-12-28). Elle répète seulement l'endroit que le pilote vient d'annoncer (`callBack`, dans les textes).
 - **Une seule question par message**. Une réponse fausse ou un silence donne l'écran d'erreur.
 - **Personne ne demande rien**, et l'écran d'erreur reste, dans ces cas :
   - un élément est faux, ou dit trop tard dans l'appel ;
@@ -1303,7 +1306,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 
 Décidé avec la VEAF :
 
-- **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a ni instrument ILS, ni vue de profil.
+- **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a pas de vue de profil.
 - **Un seul contrôleur**, sur la fréquence de la tour de Kutaisi. Il donne un cap pour rejoindre l'axe.
 - **Tous les avions** peuvent voler l'exercice. Le F/A-18C et le F-14 ne reçoivent pas l'ILS d'un terrain dans DCS : la présentation le dit (`noAirfieldIls`, à confirmer pour le F-14).
 - **« Autorisé »** : le pilote collationne « autorisé approche ILS piste 07 », comme dans le manuel de la DGAC.
@@ -1315,8 +1318,14 @@ Comment c'est fait :
 - **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
 - **Cinq événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe), `nearGlide` (un peu avant la descente) et `gearPoint` (le train et les volets).
 - **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
-- **Le train et les volets** sortent sur la pente, à 7 NM, pour tous les avions. La prise du glide, vers 10 NM, était trop tôt (avis de la VEAF, 28 décembre 2026). Tout est sorti avant l'appel à 5 NM.
+- **Le train et les volets** sortent sur la pente, à 7 NM, pour tous les avions. La prise du glide, vers 10 NM, était trop tôt (avis de la VEAF, 28 décembre 2026). L'appel « longue finale » est attendu à 5 NM, et accepté dès que le train sort.
 - **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
+- **Le cadran ILS** (demande de la VEAF du 2026-12-28) montre le localizer et le glide, dans tous les modes, en examen aussi. Le pilote voit ainsi quand il est établi, et s'il est au-dessus ou au-dessous du plan.
+  - On vole vers les aiguilles. Elles arrivent au bord à 2,5° de l'axe et à 0,7° du glide : valeurs usuelles, à valider.
+  - Le glide de l'aiguille est la pente que suit l'avion, donc l'aiguille est au centre quand la descente commence.
+  - **Le DME** (même demande) est la distance en bas du cadran. Pendant l'approche ILS, elle va jusqu'au seuil : 5,0 est l'endroit où l'on appelle en longue finale.
+  - **Dans les autres exercices**, le cadran est là aussi. Le DME donne la distance du terrain, et les aiguilles restent grises, figées sur le côté.
+  - Tous les avions l'ont, même ceux qui ne reçoivent pas l'ILS d'un terrain dans DCS.
 - Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.
 - **Pas d'autre avion, pas de patrouille, pas d'approche interrompue** dans cet exercice.
 
@@ -1799,7 +1808,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - Un message sur la fréquence de la patrouille a un bord en pointillés et l'étiquette « Fréquence patrouille ».
 - Il suit la barre de temps et « Recommencer ce message ».
 - Il prend la place libre du panneau, aussi pendant que le pilote prépare son message. Il est réduit dans un examen sans les voix.
-- En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
+- En examen blanc, il montre seulement le dernier message émis et le dernier message reçu, jusqu'au bilan. Le pilote sait ainsi si on lui a répondu, même quand il n'a rien entendu.
 
 ### Le break avec du trafic
 

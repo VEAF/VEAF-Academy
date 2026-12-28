@@ -747,8 +747,9 @@ export type TowerSlipKind = (typeof towerSlipKinds)[number]
 
 /**
  * What the pilot is asked for when their message lacks something: a whole read-back, or a part of a call. See `questions.ts`.
+ * `again`: the tower, in a mock exam, after a message with anything wrong in it.
  */
-export const questionKinds = ['readBack', 'callsign', 'position', 'altitude', 'intentions'] as const
+export const questionKinds = ['readBack', 'callsign', 'position', 'altitude', 'intentions', 'again'] as const
 export type QuestionKind = (typeof questionKinds)[number]
 
 /** The mistakes of the others: see `slips.ts`. */
@@ -887,6 +888,8 @@ const stepTextSchema = z.strictObject({
   title: text,
   /** For a leg announced once on it: its name in the title until the message is over. The title must not change when the call becomes possible. */
   next: text.optional(),
+  /** With a tower, in a mock exam: where the pilot has to call again, after the first message of this step came too early. See `questions.callBack`. */
+  callBack: text.optional(),
   situation: text,
   question: text,
   /** By option id. */
@@ -932,7 +935,7 @@ export const exerciseTextsSchema = z.strictObject({
   /** With a tower: what it says after the mistake of another aircraft, wrong or silent, and what this one says then. {said}: its call, without the mistake. */
   corrections: z.strictObject({ wrong: sourced(text), silent: sourced(text), again: sourced(text) }).optional(),
   /** What the tower, or {other} without one, asks {callsign} when their message lacks something. `empty`: words that say nothing, so nothing wrong. */
-  questions: z.strictObject({ empty: z.array(text).min(1), readBack: sourced(text).optional(), callsign: sourced(text), position: sourced(text), altitude: sourced(text).optional(), intentions: sourced(text) }).optional(),
+  questions: z.strictObject({ empty: z.array(text).min(1), readBack: sourced(text).optional(), callsign: sourced(text), position: sourced(text), altitude: sourced(text).optional(), intentions: sourced(text), again: sourced(text).optional(), /** {place}: the `callBack` of the step. */ callBack: sourced(text).optional() }).optional(),
   /** What a helicopter says. {from}: where it comes from. */
   helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /**

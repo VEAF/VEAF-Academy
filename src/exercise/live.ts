@@ -19,7 +19,7 @@ import { isAboutLander, landerOnFinal, reasonGone, runwayBusy, stillLanding, tow
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
-import { answerTo, questionAbout, type Question } from './questions'
+import { answerTo, askAgain, callBack, questionAbout, type Question } from './questions'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
 import { answered as cueAnswered, comeForward, follow, isAway, leaveRoom, listens, nextLed, sayInWorld, startLed, stopTalk, type Led } from './follow'
@@ -60,6 +60,8 @@ export interface Message {
   begun?: FlightState
   /** The line it was prepared for: the flight may go another way before it is sent. */
   about?: LineId
+  /** Sent in a mock exam: the tower has it said again when it is wrong, as nothing else tells the pilot that they are not understood. */
+  exam?: true
 }
 
 export interface Transmission {
@@ -170,6 +172,8 @@ export interface LiveSession extends OthersState, Announced {
   asked?: LineId
   /** What somebody asks about this message, which lacked something. `put`: it has been said. `openT`: when it was heard to its end: the time to answer begins. */
   question?: Question & { id: LineId; line: number; put?: true; openT?: number }
+  /** What the tower says next, out of the script: the pilot has called too early, in a mock exam. */
+  reply?: string
   /** A wrong message was sent in that window. */
   tried: boolean
   /** Since when the aircraft is at a place it cannot pass without a clearance. */
@@ -591,7 +595,8 @@ function watchWindow(s: Scenario, session: LiveSession): LiveSession {
 function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.phase !== 'flying') return session
   if (session.onAir) return watchWindow(s, session)
-  const { question } = session
+  const { question, reply } = session
+  if (reply) return transmit({ ...session, reply: undefined }, { who: 'tower', text: reply, line: -1, passed: false, t: session.flight.t })
   if (question && !question.put) {
     const { who, callsign, text, line } = question
     const said = { text, passed: false, t: session.flight.t }
@@ -990,7 +995,7 @@ export function speak(s: Scenario, session: LiveSession, index: number, message:
 }
 
 function spoken(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {
-  const { about } = message
+  const { about, exam } = message
   if (about && session.phase === 'flying' && !session.onAir) {
     const now = wholeScript(s, session).findIndex((x) => sameLine(x.id, about))
     if (now < 0) return nowElsewhere(s, session, index, { ...message, about })
@@ -1042,6 +1047,8 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   // Once for a message: who is asked, and forgets again, reads what was missing.
   const mayAsk = open && !question && !session.late && !session.slip && !between && !why && !wait
   const asks = mayAsk ? questionAbout(s, line, { flight, detours: session.detours, log: session.log, answered: towerAnswers(s, session, index) }, message) : undefined
+  // Every time: without an answer, the exam would end there, and the pilot would not know why.
+  const again = exam && open && !asks && !between && !session.slip && message.problems ? askAgain(s, line, towerAnswers(s, session, index)) : undefined
   const said: Transmission = {
     who: 'pilot', text: message.text, line: index, passed: open && !message.problems && !wait, t,
     ...(message.parts && { parts: message.parts }), ...(byApp && { byApp }), ...(between && { flight: between }), ...(asks && { lacking: true as const }),
@@ -1064,8 +1071,10 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   // The words themselves give this order, on time or late: until then, the wingmen keep quiet.
   const orders = between && !message.problems && asksWing(step) ? giveOrders(s, flight, session.orders, [{ do: 'checkIn' }]) : session.orders
   // From here, a silence is told at once: see `talk`.
-  const asked = asks ? { question: { ...asks, id, line: index }, asked: id } : question && open && !said.passed ? { question: undefined, asked: undefined } : {}
-  const next = { ...session, faults, tried, orders, ...announced, ...asked }
+  const put = asks ?? again
+  const reply = exam && !open && !between && index >= session.lineIndex ? callBack(s, s.exercise.steps[id.step]!.id) : undefined
+  const asked = put ? { question: { ...put, id, line: index }, asked: id } : question && open && !said.passed ? { question: undefined, asked: undefined } : {}
+  const next = { ...session, faults, tried, orders, ...announced, ...asked, ...(reply && { reply }) }
   if (!between) return transmit(next, said)
   // The common frequency stays free.
   const heard = { ...next, log: [...session.log, said], quietSinceT: t }

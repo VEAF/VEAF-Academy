@@ -909,6 +909,10 @@
     "brakes": "Aérofreins", "wings": "Flèche", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
     "up": "augmente", "down": "diminue", "target": "visé : {value}"
   },
+  "ils": {
+    "title": "ILS / DME", "localizer": "axe {where}", "glide": "glide {where}", "none": "pas de signal ILS",
+    "centred": "au centre", "left": "à gauche", "right": "à droite", "below": "en dessous de vous", "above": "au-dessus de vous"
+  },
   "warnings": {
     "stall": "Décrochage",
     "flaps": "Vitesse trop élevée pour les volets",

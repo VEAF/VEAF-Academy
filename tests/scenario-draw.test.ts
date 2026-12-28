@@ -71,12 +71,12 @@ describe('a number', () => {
     expect(new Set(Array.from({ length: 60 }, (_, i) => situation(drawScenario(free, i + 1, pilot, live).scenario))).size).toBeGreaterThan(50)
   })
   it('gives the same situation at each level of help', () => {
-    const quiet = (x: ReturnType<typeof drawnFor>) => ({ ...x, flight: { ...x.flight, slips: undefined, stops: undefined, theirs: undefined } })
+    const quiet = (x: ReturnType<typeof drawnFor>) => ({ ...x, flight: { ...x.flight, slips: undefined, firstSlips: undefined, stops: undefined, theirs: undefined } })
     for (let n = 1; n <= 120; n++) {
       const [a, b] = [live, steps].map((x) => drawScenario(free, n, pilot, x).scenario) as [Scenario, Scenario]
       expect(quiet(drawnFor(b))).toEqual(quiet(drawnFor(a)))
       // Step by step, the last wingman answers nobody. All the others hear the same mistakes.
-      if (a.exercise.follows) expect([worldOf(b).slips, b.stops]).toEqual([undefined, undefined])
+      if (a.exercise.follows) expect([worldOf(b).slips, whoDoes(worldOf(b), 'lands')?.plan.slips, b.stops]).toEqual([undefined, undefined, undefined])
       else expect(JSON.stringify(drawnFor(b).flight.slips)).toBe(JSON.stringify(drawnFor(a).flight.slips))
     }
   })

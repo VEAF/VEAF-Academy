@@ -41,6 +41,13 @@ describe('sounds', () => {
     expect(spoken.filter((x) => /break/i.test(x))).toEqual([])
     expect(spoken).toContain('brèque.')
   })
+  // The voice said « a di dégageant ». Before « au départ », it says the whole word.
+  it('writes the end of « dix » before a word in « d », and nowhere else', () => {
+    const spoken = lines.map((x) => x.spoken).filter((x) => /\bA di/.test(x))
+    expect(spoken).toContain('Continuez approche, A disse dégageant la piste.')
+    expect(spoken).toContain('Continuez approche, A dix au départ.')
+    expect(spoken.filter((x) => x.includes('disse')).every((x) => x.includes('A disse dégageant'))).toBe(true)
+  })
   it('has another address for each take of the voice, so that no browser keeps the old one', () => {
     const chosen = new Map(takes.flatMap((x) => Object.entries(x.takes)))
     for (const line of Object.keys(exercises).flatMap((id) => allSpokenLines(loadScenario(id)))) for (const effect of [true, false]) {

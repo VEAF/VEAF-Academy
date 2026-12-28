@@ -1395,6 +1395,7 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 - « Répondre » montre les réponses du temps réel. Une mauvaise phrase est barrée, avec la raison, et le pilote en essaie une autre. S'il n'y avait rien à répondre, l'app le dit, et le vol continue.
 - Avec une tour, le pilote n'a rien à dire à un autre avion : répondre est toujours inutile. Les erreurs avec une tour viendront à l'étape 3.
 - Une erreur compte comme un message faux de l'étape en cours. Elle ne renvoie à aucune fiche : aucune leçon n'en parle encore.
+- La barre de temps montre la suite, volée sans erreur. Regarder plus loin donne donc la bonne réponse, comme pour toutes les autres questions du pas à pas.
 - Le temps ne passe pas pendant l'arrêt. Il n'y a donc pas de délai pour répondre.
 
 **Quand le vol ne s'arrête pas.**

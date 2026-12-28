@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { momentAt, places, record, resumeFrom, skippedSteps, toTheEnd } from '../src/exercise/history'
+import { record, resumeFrom, skippedSteps, toTheEnd } from '../src/exercise/history'
 import { flyOn } from '../src/exercise/reference'
 import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type Scenario, type Slips, type Wishes } from '../src/exercise/scenario'
-import { answerOther, backToDecision, heardNow, keepQuiet, mayAnswer, mustAnswer, rightAnswer, skipAhead, startSession, tick, type Session } from '../src/exercise/session'
+import { answerOther, backToDecision, heardNow, keepQuiet, mayAnswer, mustAnswer, rightAnswer, shownStep, skipAhead, startSession, tick, type Session } from '../src/exercise/session'
 import { othersAt } from '../src/exercise/traffic'
 import type { SlipKind } from '../src/data/schema'
 
@@ -125,6 +125,8 @@ describe.each(Object.keys(cases) as SlipKind[])('the mistake « %s »', (kind) =
     const again = answerOther(s, x, wrong)
     expect([again.phase, again.log.at(-1)!.refused, again.scores.map((y) => y.radioErrors)]).toEqual(['heard', true, [1]])
     expect(heardNow(s, again)).toEqual(heardNow(s, x))
+    // Too late to let it go: that would be a second mistake.
+    expect(keepQuiet(s, again)).toBe(again)
     expect(answerOther(s, again, rightAnswer(s, again)).phase).not.toBe('heard')
   })
 })
@@ -180,7 +182,7 @@ describe('the rest of the app', () => {
     const film = record(record([], startSession(s)), x)
     const whole = toTheEnd(s, film)
     expect(whole.at(-1)!.session.phase).toBe('finished')
-    const step = skippedSteps(resumeFrom(whole, momentAt(places(whole), 99)))
-    expect(step).toContain(x.stepIndex)
+    const step = skippedSteps(resumeFrom(whole, whole.findIndex(({ session }) => mustAnswer(session)) + 1))
+    expect(step).toEqual([shownStep(x)])
   })
 })

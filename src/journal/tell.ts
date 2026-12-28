@@ -110,7 +110,7 @@ export function tell(journal: Journal, whole = false): Telling {
         case 'missed': return format(texts.missed, { text: entry.text ?? '?' })
         // A lesson begins at the first moment of its film.
         case 'go': return 'film' in entry && !entry.film ? undefined : format(texts.go, { time: clock(now?.flight.t ?? entry.t) })
-        case 'say': case 'answer': return flown ? undefined : entry.message && format(texts.said, { who: texts.pilot, text: entry.message.text })
+        case 'say': case 'answer': return !entry.message ? texts.answerNobody : flown ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
         case 'passed': return flown || !entry.text ? undefined : format(texts.said, { who: texts.pilot, text: entry.text })
         case 'quiet': return entry.wrong ? texts.quietWrong : texts.quiet
         case 'skip': case 'retry': case 'comeBack': case 'toReport': case 'goOn': case 'cut': case 'left': return texts[entry.do]

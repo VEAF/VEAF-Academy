@@ -13,8 +13,9 @@ const props = defineProps<{ scenario: Scenario; session: Session; seed: number }
 const emit = defineEmits<{ quiet: []; answer: [message?: Reply]; listen: [said: Said] }>()
 
 const answering = ref(false)
-const tried = ref<{ text: string; fault: Fault }[]>([])
 const told = computed(() => props.session.heard?.told)
+/** In the flight itself: a look at the time bar does not lose them. */
+const tried = computed(() => props.session.heard?.tried ?? [])
 const wasTried = ({ text }: Reply) => tried.value.some((x) => x.text === text)
 const heard = computed(() => heardNow(props.scenario, props.session))
 /** With a tower, the pilot has no words for another aircraft. */
@@ -23,16 +24,16 @@ const faultOf = (kind: Fault['kind'], message?: Reply): Fault => {
   const { flight, heard } = props.session
   return { kind, line: -1, slip: heard?.slip, message, flight, backToT: flight.t }
 }
-const lastFault = computed(() => tried.value.at(-1)?.fault ?? (told.value ? faultOf(told.value) : undefined))
+const lastFault = computed(() => {
+  const last = tried.value.at(-1)
+  if (!last) return told.value && faultOf(told.value)
+  const whys = answerProblems(props.scenario, props.session, last) ?? []
+  return faultOf('wrong', { ...last, problems: { whys, missing: [], order: false } })
+})
 
 function answer() {
   if (sentences.value.length) answering.value = true
   else emit('answer')
-}
-function choose(message: Reply) {
-  const whys = answerProblems(props.scenario, props.session, message)
-  if (whys?.length) tried.value = [...tried.value, { text: message.text, fault: faultOf('wrong', { ...message, problems: { whys, missing: [], order: false } }) }]
-  emit('answer', message)
 }
 </script>
 
@@ -47,13 +48,13 @@ function choose(message: Reply) {
       <button type="button" class="btn-main mt-3 w-full" @click="emit('quiet')">{{ ui.faults.goOn }}</button>
     </template>
 
-    <template v-else-if="answering || told">
+    <template v-else-if="answering || told || tried.length">
       <FaultNote v-if="lastFault" role="status" class="mb-3" :scenario="scenario" :fault="lastFault" />
       <p class="mb-3 font-bold">{{ told ? ui.listening.now : ui.listening.which }}</p>
       <div class="grid gap-2">
         <button
           v-for="x in sentences" :key="x.text" type="button" class="choice" :class="wasTried(x) && 'border-bad! bg-bad-pale! text-ink-soft line-through'"
-          :disabled="wasTried(x)" @click="choose(x)"
+          :disabled="wasTried(x)" @click="emit('answer', x)"
         >
           {{ x.text }}
         </button>

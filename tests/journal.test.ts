@@ -560,3 +560,18 @@ describe('a flight that comes back to another runway, at Batumi', () => {
     expect(told).not.toMatch(/[{}]/)
   })
 })
+
+it('tells what the pilot did after each thing that they heard, step by step', () => {
+  const s = newFlight('tour-de-piste', numbers(3), { start: 'parking', from: 'any', traffic: 'some', stops: true })
+  let now = steps.startSession(s)
+  const recorder = recorderOf('steps', s, now)
+  while (now.phase !== 'heard') {
+    if (now.phase === 'decision') now = steps.chooseAction(s, now, stepAt(s, now.route, now.stepIndex).options.find((x) => x.correct)!.id)
+    else if (now.phase === 'radio') now = steps.messagePassed(s, now, undefined)
+    else now = now.phase === 'radioDone' ? steps.leaveRadio(s, now) : steps.tick(s, now)
+  }
+  now = steps.keepQuiet(s, steps.answerOther(s, now))
+  const lines = linesOf(tell(saved(recorder))).join('\n')
+  expect(lines).toContain('Veut répondre')
+  expect(lines).toContain("Écoute l'échange, et continue")
+})

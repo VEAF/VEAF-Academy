@@ -36,6 +36,15 @@ it('explains a mistake that the pilot has let go, and asks for the answer', asyn
   expect(page).not.toContain(ui.listening.back)
 })
 
+it('still shows a wrong answer after a look at the time bar', async () => {
+  const s = kobuleti(true)
+  const x = upTo(s, () => true)
+  const page = await render(s, answerOther(s, x, mayAnswer(s, x).find((y) => y.problems)))
+  expect(page).toContain(ui.faults.wrong)
+  expect(page).toContain('line-through')
+  expect(page).not.toContain(ui.listening.question)
+})
+
 it('explains an answer that nobody needed, with and without a tower', async () => {
   const s = kobuleti(false)
   const x = upTo(s, () => true)

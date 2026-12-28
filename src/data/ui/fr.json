@@ -437,6 +437,7 @@
     "wrongChoice": "Mauvais choix : {option}",
     "missed": "Message refusé : « {text} »",
     "quiet": "Écoute l'échange, et continue",
+    "answerNobody": "Veut répondre, alors que l'échange ne le concerne pas",
     "quietWrong": "Continue, alors qu'il fallait répondre",
     "go": "Reprise du vol à {time}",
     "skip": "Avance jusqu'à la prochaine action",

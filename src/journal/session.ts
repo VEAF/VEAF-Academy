@@ -24,7 +24,7 @@ export const answerOther: typeof engine.answerOther = (s, session, message) =>
   act(session, { do: 'answer', message }, () => engine.answerOther(s, session, message))
 export function keepQuiet(...[s, session]: Parameters<typeof engine.keepQuiet>): engine.Session {
   const next = engine.keepQuiet(s, session)
-  return act(session, { do: 'quiet', ...(next.phase === 'heard' && { wrong: true }) }, () => next)
+  return act(session, { do: 'quiet', ...(next.heard?.told === 'silent' && { wrong: true }) }, () => next)
 }
 export const leaveRadio: typeof engine.leaveRadio = (s, session) => act(session, { do: 'next' }, () => engine.leaveRadio(s, session))
 export const comeBack: typeof engine.comeBack = (s, session) => act(session, { do: 'comeBack' }, () => engine.comeBack(s, session))

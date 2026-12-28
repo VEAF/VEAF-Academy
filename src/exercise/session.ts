@@ -93,6 +93,8 @@ export interface Heard {
   slip?: Slip
   /** The pilot has let it go, or answered nobody: they know now. */
   told?: 'silent' | 'needless'
+  /** The wrong answers so far: from the first one, the pilot has to find the right one. */
+  tried?: readonly Reply[]
 }
 
 export interface Session extends Announced {
@@ -395,7 +397,7 @@ const goOnFrom = (s: Scenario, session: Session, { phase, slip }: Heard): Sessio
 /** The pilot has nothing to answer. If somebody was wrong, they learn it, and answer after all. */
 export function keepQuiet(s: Scenario, session: Session): Session {
   const { heard } = session
-  if (session.phase !== 'heard' || !heard || (heard.told === 'silent')) return session
+  if (session.phase !== 'heard' || !heard || heard.told === 'silent' || heard.tried) return session
   if (!mustAnswer(session) || heard.told) return goOnFrom(s, session, heard)
   return { ...session, heard: { ...heard, told: 'silent' }, scores: countError(session, 'radioErrors') }
 }
@@ -415,7 +417,7 @@ export function answerOther(whole: Scenario, session: Session, message?: Reply):
   const problems = answerProblems(whole, session, message)
   if (!slip || !message || problems?.length) {
     const log = message ? [...session.log, { who: 'pilot', text: message.text, t, refused: true } as const] : session.log
-    return { ...session, log, heard: { ...heard, ...(!slip && { told: 'needless' }) }, scores: countError(session, 'radioErrors') }
+    return { ...session, log, heard: { ...heard, ...(!slip ? { told: 'needless' } : message && { tried: [...(heard.tried ?? []), message] }) }, scores: countError(session, 'radioErrors') }
   }
   // The other one does it at once, and says so.
   const { callsign, text, path } = heedReply(s, slip)

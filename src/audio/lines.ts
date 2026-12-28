@@ -6,7 +6,7 @@ import { waitLabels, waitLegs, waitSentence } from '../exercise/waiting'
 import { asUnseen, everywhere } from '../exercise/direction'
 import { everyBriefingSaid } from '../exercise/follow'
 import { everyBriefing } from '../exercise/lesson'
-import { callsignOf, memberOf, otherNames, planeNames, sentence, everyQnhOf, everyWindOf, windText, type Scenario } from '../exercise/scenario'
+import { callsignOf, memberOf, otherNames, planeNames, runwayNumber, sentence, everyQnhOf, everyWindOf, windText, type Scenario } from '../exercise/scenario'
 import { everyCall } from '../exercise/traffic'
 import { everyHelicopterCall } from '../exercise/helicopter'
 import { everyLanderCall } from '../exercise/lander'
@@ -46,7 +46,7 @@ const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)
 /** Runways, headings and directions are said digit by digit, except the runways with another use in `known`. */
 const spell = (text: string, runways: string[], known: Record<string, string> = {}) =>
   text
-    .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? digitByDigit(x))
+    .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? x.replace(/\d+/, digitByDigit))
     .replace(/\d{3}(?= degrés)|(?<=\bcap )\d{3}\b/g, digitByDigit)
     // « 8 nœuds » is a sound of its own: at the start of one, the voice reads a number in figures badly.
     .replace(/\b\d+(?= nœuds)/g, (n) => upToFifteen[Number(n)] ?? n)
@@ -74,8 +74,11 @@ function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLi
     ...SAID_EVERYWHERE,
     ...s.exercise.spoken,
   }).reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
-  return { who, text, spoken: spell(said, [s.runway, s.otherRunway], s.airfield.runwaysSpoken?.value) }
+  return { who, text, spoken: spell(said, runwaysOf(s), s.airfield.runwaysSpoken?.value) }
 }
+
+/** Every name of a runway in the messages. The pilot may leave out the side of a parallel one: the number alone comes last. */
+const runwaysOf = (s: Scenario) => [s.runway, s.otherRunway, ...(s.parallel ? [s.parallel.runway, runwayNumber(s.runway)] : [])]
 
 /** A piece is said like a short sentence. The same words share one sound, capital letter or not. */
 const spokenPart = (s: Scenario, who: SpokenLine['who'], text: string): SpokenLine => ({

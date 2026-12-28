@@ -66,6 +66,7 @@ function refsOf(s: Scenario): NamedRef[] {
     { about: `${f.name} : place de la manche à air`, ref: f.windsock.ref },
     ...(f.runwayUse ? [{ about: `${f.name} : décollage en ${f.runwayUse.value.takeoff}, atterrissage en ${f.runwayUse.value.landing}`, ref: f.runwayUse.ref }] : []),
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
+    ...(f.initialHeightFt ? [{ about: `${f.name} : hauteur du break, ${f.initialHeightFt.value} ft`, ref: f.initialHeightFt.ref }] : []),
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },
     ...(e.arrival && f.zone ? [{ about: `${f.name} : limite de la zone de contrôle`, ref: f.zone.ref }] : []),
     ...(e.arrival && f.zoneCeilingFt ? [{ about: `${f.name} : plafond de la zone de contrôle, ${f.zoneCeilingFt.value} ft`, ref: f.zoneCeilingFt.ref }] : []),

@@ -278,6 +278,8 @@ const TIGHT_M = 1690
 export const tightDeg = (s: Scenario): number => Math.max(TIGHT_DEG, bankFor(phaseOf(s, 'arrival').speedKt, TIGHT_M))
 /** Around the place where the tower makes the pilot wait, out of the control zone: the radius of an aircraft at 220 kt. */
 const CIRCLE_M = 1310
+/** How far ahead an aircraft looks on its way at least, in radii of a turn. */
+const LEAST_AHEAD = 0.5
 export const circleDeg = (speedKt: number): number => Math.max(TIGHT_DEG, bankFor(speedKt, CIRCLE_M))
 
 /** Where the way of the chart from this reporting point meets the runway line. Nothing: the point does not serve this runway. */
@@ -307,8 +309,9 @@ export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Ext
   const way = {
     mode: 'path' as const,
     points: [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }, ...across, turn, at(s, 0, 0)],
-    // Just what this turn needs: earlier, the aircraft would still be coming to the line at the initial point.
-    aheadM: radius * Math.tan((Math.min(angle, 90) * Math.PI) / 360),
+    // Just what this turn needs: earlier, the aircraft would still be coming to the line at the initial point. For a way that is nearly
+    // straight, that is nothing: an aircraft that has just turned at the point would swing from one side of it to the other.
+    aheadM: radius * Math.max(Math.tan((Math.min(angle, 90) * Math.PI) / 360), LEAST_AHEAD),
   }
   const flown = { ...levelAlong(s, state, way.points, tightDeg(s)), lateral: way }
   return { ...way, arriveT: firstAtInitial(s, state, flown) }

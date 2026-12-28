@@ -1103,16 +1103,16 @@ Une piste libre ne suffit donc plus pour autoriser un décollage : la base et la
 La règle inverse vaut pour une arrivée.
 Les durées seront à mesurer, puis à valider.
 
-### Krasnodar-Pashkovsky : deux pistes parallèles (proposition)
+### Krasnodar-Pashkovsky : deux pistes parallèles
 
-Rien n'est codé : cette partie prépare le lot, et la VEAF doit encore répondre aux questions de la fin.
+L'exercice est `tour-krasnodar`. **L'usage des deux pistes dans DCS n'est pas vérifié** : la VEAF a choisi de les utiliser toutes les deux quand même.
 Le terrain remplace Tbilissi, où une seule piste est ouverte (AIP de Géorgie).
 
 #### Ce que DCS contient
 
 | | Piste ouest | Piste est |
 | --- | --- | --- |
-| Nom proposé | 05 gauche / 23 droite | 05 droite / 23 gauche |
+| Nom dans l'app | 05 gauche / 23 droite | 05 droite / 23 gauche |
 | Nom sur les cartes de DCS | 04L / 22R | 04R / 22L |
 | Taille sur la carte au sol | 2 265 m sur 60 m | 3 100 m sur 60 m |
 | Relevé en jeu par VMCT | absente | 2 968 m sur 60 m, nommée « 23 » |
@@ -1132,11 +1132,11 @@ Le terrain remplace Tbilissi, où une seule piste est ouverte (AIP de Géorgie).
 3. **Ne pas s'aligner sur la mauvaise piste.** Les deux axes sont à 2 020 m l'un de l'autre, et le seuil 05 gauche est 1 600 m avant le seuil 05 droite. En arrivant en 05, le premier seuil visible n'est donc pas toujours le bon.
 4. **Ne pas couper l'axe de l'autre piste** : on vient du côté de son propre circuit.
 
-Les erreurs proposées au pilote : oublier « gauche » ou « droite », répéter l'autre côté, virer en finale sur l'autre piste, entrer dans le circuit de l'autre piste.
+Les erreurs proposées au pilote : oublier « gauche » ou « droite », et nommer l'autre piste.
 
 #### Qui utilise quelle piste
 
-Proposition : le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2).
+Le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2). Pour l'instant, seules les deux premières lignes sont dans l'exercice.
 
 | Vent | Piste | Entrée | Sorties | Circuit |
 | --- | --- | --- | --- | --- |
@@ -1148,7 +1148,7 @@ Proposition : le point de report décide, comme sur les cartes de DCS (VAD 13, 1
 - **Au départ**, toujours la piste est : les parkings y sont. Les sorties sont donc Est en 05 droite, et Sud en 23 gauche.
 - **À l'arrivée**, la tour donne la piste du point d'entrée. Le vent choisit entre 05 et 23.
 - Aucun trajet ne traverse l'autre piste, et aucun roulage non plus depuis la piste est.
-- Après un atterrissage à l'ouest, l'exercice s'arrête une fois la piste dégagée : le roulage jusqu'aux parkings n'est pas vérifié.
+- Après un atterrissage à l'ouest, le pilote roule jusqu'au même parking, sur un tracé simplifié.
 
 #### Les données et leurs sources
 
@@ -1156,54 +1156,53 @@ Proposition : le point de report décide, comme sur les cartes de DCS (VAD 13, 1
 - **Altitude du terrain** : 112 ft. Déclinaison : 6° Est sur les cartes (2010).
 - **Seuils de la piste ouest** : 45°01,991' N 039°08,464' E et 45°02,749' N 039°09,800' E (carte au sol). Ceux de la piste est viennent du relevé en jeu ; ils sont à moins de 80 m de la carte.
 - **Points** : Ouest 44°57,236' N 038°59,757' E ; Nord 45°09,435' N 039°16,950' E ; Est 45°04,360' N 039°22,494' E ; Sud 44°54,829' N 039°04,920' E.
-- **Points « initial »** : à 2,8 NM du seuil en 05 gauche, 3,4 en 05 droite, et 3,0 en 23. La carte ne donne pas leurs coordonnées : ils sont relevés sur le dessin, et tombent à 0,2 ou 0,3 NM de l'axe. L'app les mettra sur l'axe.
+- **Points « initial »** : à 2,8 NM du seuil en 05 gauche, 3,4 en 05 droite, et 3,0 en 23. La carte ne donne pas leurs coordonnées : ils sont relevés sur le dessin, et tombent à 0,2 ou 0,3 NM de l'axe. L'app les met sur l'axe.
 - **Zone** : un rectangle, du sol à 2 600 ft. Ses coins sont relevés sur le dessin : 45,1615 / 39,2491 ; 45,0415 / 39,3849 ; 44,9028 / 39,1392 ; 45,0228 / 39,0034.
 - **Altitudes** : 2 100 ft au plus sur les trajets, 1 600 ft dans le circuit. Ce sont environ 1 500 ft au-dessus du sol : plus haut que les 1 000 ft du circuit sur les autres terrains.
 - **Consignes de la carte** : demander les instructions au plus tard 2 minutes avant le point d'entrée ; rester hors de la zone de Krasnodar-Center, à 10 NM à l'ouest-nord-ouest ; ne pas survoler la ville.
 - **Relief** : la carte ne montre aucun sommet, seulement des antennes à 545 ft au plus. Le grand lac au sud-est sert de repère.
 - **Pas trouvé** : l'AIP russe, donc l'usage réel de chaque piste et son circuit. Les deux seules sources sont DCS et SkyVector.
 
-#### Les phrases nouvelles
+#### Les phrases
+
+Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas d'autre modèle nouveau.
 
 | Phrase | Source |
 | --- | --- |
-| « piste 05 gauche » dans une clairance et dans sa répétition | manuel DGAC, p. 60 |
-| « entrez vent arrière main droite piste 33 droite », puis base et finale | manuel DGAC, p. 149 et 151 |
-| « maintenez avant point d'attente piste 27 gauche » | manuel DGAC, p. 46 |
-| « alignez-vous et attendez piste 33 gauche, finale en cours piste parallèle » | manuel DGAC, p. 53 |
-| « remettez les gaz, rappelez vent arrière main droite piste 33 droite » | manuel DGAC, p. 159 |
+| « piste 05 gauche » dans une autorisation et dans sa répétition | manuel DGAC, p. 60 |
+| « entrez vent arrière main droite piste 05 droite », puis base et finale | manuel DGAC, p. 149 et 151 |
 
 - Le numéro de piste du manuel est remplacé par le nôtre.
-- **Le manuel n'a pas de phrase pour un avion aligné sur la mauvaise piste.** L'app n'en invente pas : la tour dit la remise de gaz de la p. 159, et l'explication écrite dit pourquoi.
-- **Pas de traversée de piste** (p. 48) : aucun trajet n'en demande.
+- **Deux erreurs s'ajoutent à chaque message du pilote qui nomme la piste** : l'autre piste, et le numéro seul (« piste 05 »). Elles viennent du bloc `parallel` des textes, et non de chaque phrase.
+- Un message que Kutaisi accepte sans la piste, comme « prêt au départ » ou « finale », l'est aussi ici.
+- **Pas utilisées** : « maintenez avant point d'attente » (p. 46), « finale en cours piste parallèle » (p. 53) et la remise de gaz de la p. 159. Il faudrait un avion sur l'autre piste.
+- **Le manuel n'a pas de phrase pour un avion aligné sur la mauvaise piste.** L'app n'en invente pas.
+- **Les sons ne sont pas fabriqués** : un service de voix à la demande est à l'étude. Le test des sons échoue tant qu'ils manquent.
 
-**Nombre de sons**, estimé d'après les phrases de Kobuleti et de Batumi qui nomment la piste, le terrain ou un point :
+#### Comment c'est codé
 
-| Contenu | Phrases nouvelles, environ |
-| --- | --- |
-| Vent du nord-est seulement : départ en 05 droite, arrivées en 05 gauche et 05 droite | 400 |
-| Les deux sens de vent | 700 |
+- **Deux pistes** : `parallelRunway`, dans le terrain, donne les seuils de la seconde. Tout se mesure depuis le milieu de la première, comme sur les autres terrains.
+- **Un scénario n'a qu'une piste en service.** L'autre est dans `parallel`, pour les dessins et pour les erreurs du pilote.
+- **Le parking est le même pour les deux pistes**, entre elles. De la piste ouest, le roulage dessiné passe au-delà du bout nord-est et ne coupe aucune piste. Ce n'est pas le vrai taxiway.
+- **Le point d'entrée impose la piste** (`gates`). `way` dit qu'un point ne sert qu'à entrer ou à sortir. `into` limite le vent tiré à une direction de piste.
+- **Circuit à 1 600 ft** : avec un virage en base à 45°, la finale de 3 NM serait trop raide. L'avion perd donc 500 ft en base. Élargir le circuit le ferait sortir de la zone, qui s'arrête à 3,1 NM de la piste ouest.
+- **Break à 2 100 ft** (`initialHeightFt`) : 500 ft au-dessus du circuit, comme ailleurs, et le maximum de la carte.
+- **Dessins** : la carte et la vue de près montrent les deux pistes, dans le même ordre quelle que soit celle en service. Les noms y sont écrits « 05L » et « 05R », comme sur la piste.
+- **Tests** : `tests/krasnodar.test.ts` vole chaque arrivée et chaque départ, seul, à deux et à quatre. Au sol, personne ne coupe l'autre piste.
 
-Chaque phrase donne deux fichiers. Batumi en a demandé 299.
+#### Pas encore fait
 
-#### Ce qui devra changer dans le code
+- Les pistes 23, donc le vent du sud-ouest.
+- Un avion sur l'autre piste.
+- Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
+- L'exercice n'est pas encore proposé sur l'accueil.
 
-À faire après le lot « Terrain vivant », qui refait la gestion des autres avions.
+#### Choix par défaut, à valider par la VEAF lors des essais
 
-- **Données** : `runway` devient une liste de pistes. Le parking et la manche à air disent déjà près de quelle piste ils sont. Les circuits, les points « initial » et les trajets sont déjà rangés par nom de piste.
-- **Scénario** : `buildScenario` cherche la piste dans la liste. Les scénarios gardent une seule piste, comme à Batumi. Une arrivée peut déjà imposer sa piste (`gates`).
-- **Retour au terrain** : à Batumi, les deux sens ont le même milieu de piste. Ici, le milieu change de 2 km : `scenarioAt` devra aussi déplacer le repère.
-- **Dessin** : la carte et la vue de près montrent les deux pistes. Ces dessins ne disent pas laquelle est la bonne.
-- **Voix** : `spell`, dans `src/audio/lines.ts`, lit un nom de piste chiffre par chiffre. Il devra lire « gauche » et « droite ».
-- **Autres avions** : un avion sur l'autre piste ne gêne pas. L'espacement ne compte que ceux de la même piste.
-
-#### Questions ouvertes
-
-1. La piste ouest est-elle utilisable en jeu ? À essayer : voir la consigne donnée à la VEAF.
-2. Le point d'entrée décide-t-il de la piste ?
-3. Un sens de vent pour commencer, ou les deux ?
-4. Circuit à 1 600 ft comme sur la carte de DCS, ou à 1 000 ft au-dessus du terrain comme ailleurs ?
-5. Comment appeler la tour : « Krasnodar », ou « Pashkovsky » comme dans DCS ?
+1. Le point d'entrée donne la piste : Ouest pour la 05 gauche, Sud pour la 05 droite.
+2. Le vent vient toujours du nord-est.
+3. Le circuit est à 1 600 ft, avec 500 ft perdus en base, et le break à 2 100 ft.
+4. La tour s'appelle « Pashkovsky », comme dans DCS.
 
 ### L'approche ILS à Kutaisi
 

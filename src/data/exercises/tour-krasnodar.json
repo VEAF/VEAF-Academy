@@ -1,0 +1,169 @@
+{
+  "id": "tour-krasnodar",
+  "base": "tour-de-piste",
+  "order": 8,
+  "airfield": "krasnodar",
+  "spoken": {
+    "1\\s600": "mille six cents",
+    "2\\s100": "deux mille cent",
+    "airborne": "èrborne",
+    "run up": "reunn-eup",
+    "green": "grine"
+  },
+  "wind": {
+    "value": {
+      "offRunwayDeg": 40,
+      "windKt": [
+        5,
+        15
+      ],
+      "stepDeg": 10,
+      "into": "05 droite"
+    },
+    "ref": {
+      "toValidate": "Mêmes limites qu'à Kutaisi. Le vent vient toujours du nord-est, donc on utilise toujours les pistes 05 : un choix par défaut pour cette première version, à valider par la VEAF lors des essais. Les pistes 23 viendront ensuite."
+    }
+  },
+  "steps": {
+    "base": {
+      "options": [
+        {
+          "id": "turn",
+          "correct": true,
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "base"
+            },
+            {
+              "do": "configure",
+              "phase": "base"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": -500
+            }
+          ]
+        },
+        {
+          "id": "too-far",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "downwind"
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "too-low",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "base"
+            },
+            {
+              "do": "configure",
+              "phase": "base"
+            },
+            {
+              "do": "descend",
+              "fpm": 700
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "wrong-side",
+          "orders": [
+            {
+              "do": "turn",
+              "towards": "outside",
+              "byDeg": 90
+            },
+            {
+              "do": "configure",
+              "phase": "base"
+            }
+          ],
+          "showForS": 35
+        }
+      ]
+    }
+  },
+  "arrival": {
+    "value": {
+      "step": "arrival",
+      "startNm": 16,
+      "nearNm": 8,
+      "farNm": 13,
+      "aboveZoneFt": 2000,
+      "overheadFt": 2000,
+      "noWeather": 0,
+      "descentFpm": 2500,
+      "besideM": 500,
+      "points": {
+        "startNm": 16,
+        "overZoneFt": 500,
+        "instead": {},
+        "tower": {
+          "gates": [
+            {
+              "point": "East",
+              "by": "l'est",
+              "way": "out",
+              "from": [],
+              "runway": "05 droite"
+            },
+            {
+              "point": "West",
+              "by": "l'ouest",
+              "way": "in",
+              "from": [
+                "north",
+                "west"
+              ],
+              "runway": "05 gauche"
+            },
+            {
+              "point": "South",
+              "by": "le sud",
+              "way": "in",
+              "from": [
+                "south",
+                "east"
+              ],
+              "runway": "05 droite"
+            }
+          ],
+          "wait": {
+            "share": 0.3,
+            "instead": {
+              "to-point": "to-point-wait",
+              "lead-to-point": "lead-to-point-wait"
+            }
+          },
+          "taken": {
+            "share": 0.25,
+            "instead": {
+              "tower-initial": "tower-initial-taken"
+            }
+          }
+        }
+      }
+    },
+    "ref": {
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Krasnodar. Le point d'entrée donne la piste, comme sur la carte VAC : Ouest mène à la 05 gauche, Sud à la 05 droite. Le côté d'où vient l'avion donne le point : ouest et nord pour Ouest, sud et est pour Sud. C'est un choix par défaut, à valider par la VEAF lors des essais. On décolle toujours de la 05 droite, la piste à côté des parkings, et on sort par le point Est, comme sur la carte. L'usage des deux pistes dans DCS n'est pas vérifié. Personne ne vole sur l'autre piste pour l'instant. La tour fait attendre environ 3 arrivées sur 10, comme à Kutaisi."
+    }
+  },
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 215,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié, comme à Kutaisi : un taxiway parallèle à chaque piste. Ce ne sont pas les vrais taxiways. Le parking est entre les deux pistes, à 215 m de l'axe de la piste est : la distance des parkings de DCS. De la piste ouest, on y roule sans couper une piste. La vitesse de roulage est estimée."
+    }
+  }
+}

@@ -3,7 +3,7 @@ import { wingCallsign } from '../exercise/wingmen'
 import { servingPoints } from '../exercise/arrival'
 import type { LessonSession } from '../exercise/lesson'
 import { circuitOutline } from '../exercise/reference'
-import type { Scenario } from '../exercise/scenario'
+import { paintedName, type Scenario } from '../exercise/scenario'
 import { fromAxis, type Point } from '../sim/geo'
 import { ui } from '../ui'
 import { bounds } from './chartView'
@@ -24,6 +24,7 @@ const props = defineProps<{
 const { scenario: s, session, circuit, marked, close, entries } = props
 const { flight, trail, wing } = session
 const { runway } = s.world
+const beside = s.parallel
 
 const [WIDTH, HEIGHT, EDGE] = [320, 180, 26]
 const runwayEnd = fromAxis(runway, s.runwayLengthM, 0)
@@ -45,8 +46,8 @@ const [from, to] = [px(runway), px(runwayEnd)]
 const length = Math.hypot(to.x - from.x, to.y - from.y)
 const away = { x: ((to.x - from.x) / length) * 14, y: ((to.y - from.y) / length) * 14 }
 const names = [
-  { name: s.runway, x: from.x - away.x, y: from.y - away.y },
-  { name: s.otherRunway, x: to.x + away.x, y: to.y + away.y },
+  { name: paintedName(s.runway), x: from.x - away.x, y: from.y - away.y },
+  { name: paintedName(s.otherRunway), x: to.x + away.x, y: to.y + away.y },
 ]
 const spots = marked.map(px)
 const angle = spots.length > 2 && angleOf([spots[0]!, spots[1]!, spots[2]!], 38)
@@ -63,6 +64,7 @@ const turned = (p: Point & { headingDeg: number }) => `${place(p)} rotate(${p.he
       <path v-for="(line, i) in field.lines" :key="i" :d="path(line)" class="fill-none stroke-[#9aa19d]" :stroke-width="Math.max(25 * scale, 3)" stroke-linejoin="round" />
     </template>
     <path v-if="!flight.onGround" :d="`${path(circuitOutline(circuit))}Z`" class="fill-none stroke-ink-soft" stroke-width="1.2" stroke-dasharray="6 5" />
+    <path v-if="beside" :d="path([beside.world.runway, fromAxis(beside.world.runway, beside.runwayLengthM, 0)])" class="stroke-tarmac" :stroke-width="Math.max(s.airfield.runway.value.widthM * scale, 6)" />
     <path :d="path([runway, runwayEnd])" class="stroke-tarmac" :stroke-width="Math.max(s.airfield.runway.value.widthM * scale, 6)" />
     <path :d="path([runway, runwayEnd])" class="stroke-white" stroke-width="1" stroke-dasharray="6 5" />
     <template v-if="angle">

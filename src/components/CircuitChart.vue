@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { heightFt, type FlightState, type Orders } from '../sim/flight'
 import { clamp, fromAxis, NM_TO_M, onAxis, type Point } from '../sim/geo'
 import { neutralCorners } from '../exercise/reference'
-import type { Scenario } from '../exercise/scenario'
+import { paintedName, type Scenario, type Strip } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
@@ -11,7 +11,7 @@ import ChartBackground from './ChartBackground.vue'
 import { closeSize, closeView, cornerBox, cornerFor, entersBreak, needsCloseView, showsMore, type Corner } from './closeView'
 import CloseView from './CloseView.vue'
 import { boxOf, type Box } from './labels'
-import { angleOf, BLADES, HELICOPTER, PLANE, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
+import { angleOf, BLADES, HELICOPTER, PLANE, stripsOf, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
 import { framing, toPx, type ChartMap, type View } from './chartView'
 import { linePath } from './clip'
 import { useChartView } from './useChartView'
@@ -88,20 +88,28 @@ const view = computed((): ChartMap => {
   return { scale: now.scale, px: (p: Point) => toPx(now, size, p) }
 })
 
-const strip = computed(() => {
-  const start = view.value.px(runway)
-  const end = view.value.px(fromAxis(runway, s.runwayLengthM, 0))
+/** From the end of the runway to its name, and to the side of it, in pixels. */
+const [AWAY, NAME_ASIDE] = [22, 14]
+function stripPx({ world, runwayLengthM, runway: name, otherRunway }: Strip) {
+  const start = view.value.px(world.runway)
+  const end = view.value.px(fromAxis(world.runway, runwayLengthM, 0))
   const width = Math.max(s.airfield.runway.value.widthM * view.value.scale, 9)
   // Each number is written before its threshold, at the same distance whatever the scale.
   const length = Math.hypot(end.x - start.x, end.y - start.y)
-  const away = { x: ((end.x - start.x) / length) * 22, y: ((end.y - start.y) / length) * 22 }
+  const away = { x: ((end.x - start.x) / length) * AWAY, y: ((end.y - start.y) / length) * AWAY }
+  // Of two runways side by side, each name goes a little to its own side: from far, they would be one over the other.
+  const beside = [s, s.parallel].find((x) => x && x.runway !== name)
+  const outside = beside && s.parallel ? Math.sign(onAxis(beside.world.runway, world.runway).right) * NAME_ASIDE : 0
+  const aside = { x: (-away.y / AWAY) * outside, y: (away.x / AWAY) * outside }
   const names = [
-    { name: s.runway, x: start.x - away.x, y: start.y - away.y },
-    { name: s.otherRunway, x: end.x + away.x, y: end.y + away.y },
+    { name: paintedName(name), x: start.x - away.x + aside.x, y: start.y - away.y + aside.y },
+    { name: paintedName(otherRunway), x: end.x + away.x + aside.x, y: end.y + away.y + aside.y },
     // Always in the same order: the one in use must not come first in the page.
   ].toSorted((a, b) => a.name.localeCompare(b.name))
   return { start, end, width, names }
-})
+}
+const strip = computed(() => stripPx(s))
+const strips = computed(() => stripsOf(s).map(stripPx))
 
 /** On a smaller circuit, seen from far away, the names would cover each other. */
 const LABELS_PX = 100
@@ -142,7 +150,7 @@ onBeforeUnmount(() => clearTimeout(calms))
 
 /** What is written over the approach chart: the runway, the circuit, and the boxes in the corners. */
 const taken = computed((): Box[] => [
-  ...strip.value.names.map((x) => boxOf({ ...x, text: x.name })),
+  ...strips.value.flatMap((x) => x.names).map((x) => boxOf({ ...x, text: x.name })),
   ...(showsLegs.value ? labels.value.map(boxOf) : []),
   ...(s.conditions ? [] : [{ x: 0, y: 0, width: 150, height: 44 }]),
   ...(sock.value ? [boxOf({ ...sock.value.name, text: ui.windsock }), { x: sock.value.x - WINDSOCK_PX, y: sock.value.y - WINDSOCK_PX, width: 2 * WINDSOCK_PX, height: 2 * WINDSOCK_PX }] : []),
@@ -235,7 +243,7 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
   <div ref="element" class="relative h-full w-full overflow-hidden">
     <template v-if="size.width">
       <ChartBackground
-        :scenario="s" :view="view" :size="size" :circuit="showCircuit ? (neutral ?? circuit) : undefined" :approach="approach" :taken="taken" :strip="strip"
+        :scenario="s" :view="view" :size="size" :circuit="showCircuit ? (neutral ?? circuit) : undefined" :approach="approach" :taken="taken" :strips="strips"
       />
       <svg
         :width="size.width" :height="size.height" role="img" :aria-label="ui.chart"
@@ -258,7 +266,7 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
         <circle v-else-if="pointed[0]" :cx="pointed[0].x" :cy="pointed[0].y" r="28" class="fill-magenta stroke-magenta" fill-opacity="0.15" stroke-width="3" />
         <path v-for="(d, i) in flown" :key="i" :d="d" class="fill-none stroke-magenta" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
         <path v-if="mistaken" :d="mistaken" class="fill-none stroke-bad" stroke-width="3" stroke-dasharray="3 4" />
-        <text v-for="end in strip.names" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
+        <text v-for="end in strips.flatMap((x) => x.names)" :key="end.name" :x="end.x" :y="end.y" class="chart-text font-bold" dy="0.35em">{{ end.name }}</text>
         <template v-if="showsLegs">
           <text v-for="l in labels" :key="l.name" :x="l.x" :y="l.y" dy="0.35em" class="chart-text">{{ l.text }}</text>
         </template>

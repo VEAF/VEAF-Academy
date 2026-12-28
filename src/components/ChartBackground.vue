@@ -24,17 +24,19 @@ const props = defineProps<{
   approach: boolean
   /** Where something else is written. */
   taken: Box[]
-  strip: { start: Point; end: Point; width: number }
+  /** Every runway, always in the same order. */
+  strips: { start: Point; end: Point; width: number }[]
 }>()
 const s = props.scenario
 
 const field = taxiwaysOf(s)
 
-// The runway ends are around the reference point, so the map uses the same one.
+// The ends of the first runway are around the reference point, so the map uses the same one.
 const ends = s.airfield.runway.value.ends
 const middle = { lat: (ends[0].lat + ends[1].lat) / 2, lon: (ends[0].lon + ends[1].lon) / 2 }
 const toPoints = (line: [number, number][]) => line.map(([lat, lon]) => project(lat, lon, middle.lat, middle.lon))
 const rivers = s.map.rivers.map(toPoints)
+const lakes = (s.map.lakes ?? []).map(toPoints)
 /** The land is on the left of the coastline: close the shape far away on that side. */
 const land = (() => {
   if (!s.map.coastline) return []
@@ -57,7 +59,7 @@ const px = (points: Point[]) => points.map((p) => props.view.px(p))
 const line = (points: Point[], dash?: number) => linePath(px(points), size.value, dash)
 const outline = (points: Point[], dash?: number) => outlinePath(px(points), size.value, dash)
 /** From the same end for both runways: the first dash would tell the one in use. */
-const stripLine = computed(() => [props.strip.start, props.strip.end].toSorted((a, b) => a.x - b.x || a.y - b.y))
+const stripLines = computed(() => props.strips.map(({ start, end, width }) => ({ width, points: [start, end].toSorted((a, b) => a.x - b.x || a.y - b.y) })))
 const parking = computed(() => field && props.view.px(field.parking))
 /** The taxiways are drawn once they are apart from the runway. */
 const TAXIWAYS_SCALE = 0.05
@@ -66,6 +68,7 @@ const TAXIWAYS_SCALE = 0.05
 <template>
   <svg :width="size.width" :height="size.height" aria-hidden="true" class="pointer-events-none absolute inset-0 will-change-transform" :class="land.length ? 'bg-sea' : 'bg-land'">
     <path :d="areaPath(px(land), size)" class="fill-land stroke-[#6d9db8]" stroke-width="1.5" />
+    <path v-for="(lake, i) in lakes" :key="`lake ${i}`" :d="areaPath(px(lake), size)" class="fill-sea" />
     <path v-for="(river, i) in rivers" :key="i" :d="line(river)" class="fill-none stroke-sea" stroke-width="7" stroke-linejoin="round" />
 
     <ApproachLayer
@@ -82,7 +85,9 @@ const TAXIWAYS_SCALE = 0.05
       />
       <text v-if="view.scale > 3 * TAXIWAYS_SCALE" :x="parking.x" :y="parking.y + 30" class="chart-text">{{ ui.parking }}</text>
     </template>
-    <path :d="linePath(stripLine, size)" class="stroke-tarmac" :stroke-width="strip.width" />
-    <path :d="linePath(stripLine, size, 14)" class="stroke-white" stroke-width="1.2" stroke-dasharray="8 6" />
+    <template v-for="(x, i) in stripLines" :key="i">
+      <path :d="linePath(x.points, size)" class="stroke-tarmac" :stroke-width="x.width" />
+      <path :d="linePath(x.points, size, 14)" class="stroke-white" stroke-width="1.2" stroke-dasharray="8 6" />
+    </template>
   </svg>
 </template>

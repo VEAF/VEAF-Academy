@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useTemplateRef, watch } from 'vue'
-import { HOLDING_ALONG_M, HOLDING_POINT_M, places, type Scenario } from '../exercise/scenario'
+import { HOLDING_ALONG_M, HOLDING_POINT_M, paintedName, places, type Scenario, type Strip } from '../exercise/scenario'
 import type { OtherNow } from '../exercise/traffic'
 import { heightFt, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, type Point } from '../sim/geo'
 import { ui } from '../ui'
 import { toPx, type Size, type View } from './chartView'
 import { closeView, entersBreak, numberPlace } from './closeView'
-import { BLADES, HELICOPTER, PLANE, taxiwaysOf } from './shapes'
+import { BLADES, HELICOPTER, PLANE, stripsOf, taxiwaysOf } from './shapes'
 import { useSmooth, type Moving, type Pose, type Poses } from './useSmooth'
 
 /**
@@ -28,34 +28,36 @@ const props = defineProps<{
 defineEmits<{ hide: [] }>()
 
 const s = props.scenario
-const { runway } = s.world
 const { widthM } = s.airfield.runway.value
 
 // --- What does not move, in metres -----------------------------------------------------------------
 /** The screen goes down, the chart goes up. */
 const path = (points: Point[]) => 'M' + points.map((p) => `${p.x.toFixed(1)} ${(-p.y).toFixed(1)}`).join(' L')
-const { at, parking } = places(s)
-const ends = [runway, fromAxis(runway, s.runwayLengthM, 0)] as const
-// From the same end for both runways: the first dash would tell the one in use.
-const strip = path(ends.toSorted((a, b) => a.x - b.x || a.y - b.y))
+const strips = stripsOf(s).map((x) => {
+  const ends = [x.world.runway, fromAxis(x.world.runway, x.runwayLengthM, 0)] as const
+  // From the same end for both directions: the first dash would tell the one in use.
+  return { ...x, ends, line: path(ends.toSorted((a, b) => a.x - b.x || a.y - b.y)) }
+})
+const { parking } = places(s)
 const field = taxiwaysOf(s)
 /** From the holding points to the runway: the chart is too small to show that they are apart. */
-const entries = field ? [HOLDING_ALONG_M, s.runwayLengthM - HOLDING_ALONG_M].map((along) => [at(along, 0), at(along, HOLDING_POINT_M)]) : []
-const middle = s.runwayLengthM / 2
+const bothEnds = ({ runwayLengthM }: Strip) => [HOLDING_ALONG_M, runwayLengthM - HOLDING_ALONG_M]
+const placesOf = (strip: Strip) => places({ ...strip, exercise: s.exercise })
+const entries = field ? strips.flatMap((x) => bothEnds(x).map((along) => [placesOf(x).at(along, 0), placesOf(x).at(along, HOLDING_POINT_M)])) : []
 const APRON_M = 170
-const apron = field && path([at(middle - APRON_M, s.exercise.ground!.value.parkingM), at(middle + APRON_M, s.exercise.ground!.value.parkingM)])
+const apron = field && path([-APRON_M, APRON_M].map((along) => fromAxis({ ...parking, deg: s.world.runway.deg }, along, 0)))
 /** Where the nose of an aircraft that holds is, at both ends. Two solid lines on its side, two dashed ones on the side of the runway. */
 const TAXIWAY_M = 24
-const holds = field ? [HOLDING_ALONG_M, s.runwayLengthM - HOLDING_ALONG_M].flatMap((along) => [22, 25, 28, 31].map((before, i) => (
-  { d: path([at(along - TAXIWAY_M / 2, HOLDING_POINT_M - before), at(along + TAXIWAY_M / 2, HOLDING_POINT_M - before)]), dash: i > 1 ? '4 3' : undefined }
-))) : []
+const holds = field ? strips.flatMap((x) => bothEnds(x).flatMap((along) => [22, 25, 28, 31].map((before, i) => (
+  { d: path([along - TAXIWAY_M / 2, along + TAXIWAY_M / 2].map((a) => placesOf(x).at(a, HOLDING_POINT_M - before))), dash: i > 1 ? '4 3' : undefined }
+)))) : []
 
 /** Written before each threshold. Always in the same order: the one in use must not come first in the page. */
 const NAME_PX = 20
-const names = [
-  { name: s.runway, end: ends[0], from: ends[1] },
-  { name: s.otherRunway, end: ends[1], from: ends[0] },
-].toSorted((a, b) => a.name.localeCompare(b.name)).map(({ name, end, from }) => {
+const names = strips.flatMap(({ runway, otherRunway, ends }) => [
+  { name: runway, end: ends[0], from: ends[1] },
+  { name: otherRunway, end: ends[1], from: ends[0] },
+]).toSorted((a, b) => a.name.localeCompare(b.name)).map(({ name, end, from }) => {
   const length = Math.hypot(end.x - from.x, end.y - from.y)
   return { name, end, away: { x: ((end.x - from.x) / length) * NAME_PX, y: (-(end.y - from.y) / length) * NAME_PX } }
 })
@@ -131,12 +133,14 @@ watch(() => props.size, redraw, { flush: 'post' })
         <path v-for="(points, i) in [...(field?.lines ?? []), ...entries]" :key="i" :d="path(points)" class="fill-none stroke-[#9aa19d]" :stroke-width="TAXIWAY_M" stroke-linejoin="round" />
         <path v-for="x in holds" :key="x.d" :d="x.d" stroke="#ffd35c" stroke-width="1.6" :stroke-dasharray="x.dash" />
         <!-- Its white edges: past them, an aircraft is off the runway. -->
-        <path :d="strip" stroke="#fff" :stroke-width="widthM" />
-        <path :d="strip" class="stroke-tarmac" :stroke-width="widthM - 6" />
-        <path :d="strip" stroke="#fff" stroke-width="1.5" stroke-dasharray="30 20" />
+        <template v-for="x in strips" :key="x.line">
+          <path :d="x.line" stroke="#fff" :stroke-width="widthM" />
+          <path :d="x.line" class="stroke-tarmac" :stroke-width="widthM - 6" />
+          <path :d="x.line" stroke="#fff" stroke-width="1.5" stroke-dasharray="30 20" />
+        </template>
       </g>
       <g v-if="field" :ref="keep(placed, 'parking')"><text class="chart-text">{{ ui.parking }}</text></g>
-      <g v-for="x in names" :key="x.name" :ref="keep(placed, x.name)"><text dy="0.35em" class="chart-text font-bold">{{ x.name }}</text></g>
+      <g v-for="x in names" :key="x.name" :ref="keep(placed, x.name)"><text dy="0.35em" class="chart-text font-bold">{{ paintedName(x.name) }}</text></g>
       <g v-for="x in others" :key="x.callsign" :ref="keep(placed, `other ${x.callsign}`)">
         <g :ref="keep(icons, `other ${x.callsign}`)" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round">
           <path :d="x.helicopter ? HELICOPTER : PLANE" />

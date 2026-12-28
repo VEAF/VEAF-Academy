@@ -525,12 +525,12 @@ exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed
 }
 `;
 
-exports[`the other aircraft > may say the same as ever: auto-information 1`] = `"633 56a8c36a"`;
+exports[`the other aircraft > may say the same as ever: auto-information 1`] = `"643 8b2b3356"`;
 
 exports[`the other aircraft > may say the same as ever: auto-information-ailier 1`] = `"292 5996db71"`;
 
-exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"802 d37b0d11"`;
+exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"813 b6a97d57"`;
 
 exports[`the other aircraft > may say the same as ever: tour-de-piste-ailier 1`] = `"426 b7cadfd4"`;
 
-exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"577 c41c9636"`;
+exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"588 b8dc55b2"`;

@@ -52,6 +52,15 @@
         ]
       },
       {
+        "ask": "J'ai oublié un élément dans mon message. Que se passe-t-il ?",
+        "answer": [
+          "Si le reste est juste, on vous demande ce qui manque : la tour, ou un autre avion quand il n'y a pas de tour. Dites seulement cet élément avec votre indicatif, ou redites tout le message.",
+          "Pour un collationnement, redites tout.",
+          "En temps réel, répondez dans les 12 secondes. Le bilan compte ce message comme « {incomplete} ».",
+          "Si un élément est faux, ou si personne ne peut vous répondre, l'app compte une erreur et ne pose pas de question."
+        ]
+      },
+      {
         "ask": "Comment refaire un vol, ou le donner à quelqu'un ?",
         "answer": [
           "À l'accueil, ouvrez « {more} ». Avec les mêmes choix et le même numéro, vous retrouvez la même situation : même météo, mêmes autres avions.",
@@ -438,6 +447,9 @@
   "seeReport": "Voir le bilan",
   "faults": {
     "wrong": "Message faux",
+    "incomplete": "Incomplet",
+    "asked": "On vous a demandé : « {text} »",
+    "unanswered": "Vous n'avez pas répondu à temps.",
     "early": "Trop tôt",
     "late": "Trop tard",
     "forgotten": "Oublié",
@@ -708,6 +720,7 @@
     "present": "Revient au présent",
     "fault": "Erreur signalée : {kind}. {why}",
     "oversight": "Message oublié : seul le bilan le dit",
+    "incomplete": "Message incomplet : on demande au pilote ce qui manque",
     "noSound": "Son non joué : {files} ({error})",
     "error": "Erreur de l'app : {error}",
     "over": "Fin du vol",

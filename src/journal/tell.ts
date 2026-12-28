@@ -108,7 +108,7 @@ export function tell(journal: Journal, whole = false): Telling {
           const step = flown && before && stepAt(flown.s, before.route, before.stepIndex)
           return format(entry.wrong ? texts.wrongChoice : texts.choice, { option: option ? scenarioAt(flown!.s, before!.route, before!.stepIndex).interpolate(option) : `${step?.id ?? ''} ${entry.option}`.trim() })
         }
-        case 'missed': return format(texts.missed, { text: entry.text ?? '?' })
+        case 'missed': return entry.asked ? texts.incomplete : format(texts.missed, { text: entry.text ?? '?' })
         // A lesson begins at the first moment of its film.
         case 'go': return 'film' in entry && !entry.film ? undefined : format(texts.go, { time: clock(now?.flight.t ?? entry.t) })
         case 'say': case 'answer': return !entry.message ? texts.answerNobody : flown ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
@@ -118,7 +118,7 @@ export function tell(journal: Journal, whole = false): Telling {
         case 'pause': case 'compose': case 'card': case 'voices': return texts[entry.do][entry.on ? 'on' : 'off']
         case 'look': return entry.to === undefined ? texts.present : format(texts.look, { time: clock(entry.to) })
         // While the flight goes on, the pilot finds it in the results, not here.
-        case 'fault': return entry.quiet ? (whole || !isGoingOn(journal) ? texts.oversight : undefined) : format(texts.fault, { kind: entry.kind === 'late' && !entry.said ? ui.faults.late : ui.faults[entry.kind as 'wrong'], why: (entry.why ?? []).join(' ') }).trim()
+        case 'fault': return entry.quiet ? (whole || !isGoingOn(journal) ? (entry.kind === 'wrong' ? texts.incomplete : texts.oversight) : undefined) : format(texts.fault, { kind: entry.kind === 'late' && !entry.said ? ui.faults.late : ui.faults[entry.kind as 'wrong'], why: (entry.why ?? []).join(' ') }).trim()
         case 'noSound': return format(texts.noSound, { files: entry.files.join(', '), error: entry.error })
         case 'error': return format(texts.error, { error: [entry.error, ...(entry.where ?? [])].join(' < ') })
         case 'over': return entry.phase === 'stopped' ? texts.stopped : texts.over

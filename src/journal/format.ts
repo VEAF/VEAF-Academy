@@ -38,7 +38,8 @@ export type Move =
   | { do: 'skip' }
   | { do: 'choose'; option: string; wrong?: true }
   | { do: 'retry' }
-  | { do: 'missed'; text?: string; flight?: true; nth?: number }
+  /** `asked`: nothing was wrong, but something was missing, and somebody asked for it. */
+  | { do: 'missed'; text?: string; flight?: true; nth?: number; asked?: true }
   | { do: 'passed'; intent?: string | null; text?: string }
   | { do: 'next' }
   /** Somewhere else in the film. `film`: in the one of a lesson, known from its beginning. */

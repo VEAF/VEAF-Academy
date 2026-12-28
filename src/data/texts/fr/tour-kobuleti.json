@@ -77,7 +77,8 @@
             {
               "role": "Altitude",
               "block": "situation",
-              "text": "{cruise} pieds"
+              "text": "{cruise} pieds",
+              "asks": "altitude"
             },
             { "role": "Intention", "block": "intentions", "text": "pour un atterrissage" }
           ],
@@ -253,7 +254,7 @@
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
-            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
+            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds", "asks": "altitude" },
             { "role": "Intention", "block": "intentions", "choices": [{ "intent": "break", "text": "pour un break" }, { "intent": "land", "text": "pour un atterrissage", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule intention : un break, ou un atterrissage." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },

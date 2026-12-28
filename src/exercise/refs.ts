@@ -1,5 +1,5 @@
 import { aircraft, callsigns, sources } from '../data'
-import type { Ref } from '../data/schema'
+import { questionKinds, type Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
 import { breakBankDeg, flapsName, othersOf, sentence, type Scenario, wingmenOf } from './scenario'
@@ -129,7 +129,11 @@ function refsOf(s: Scenario): NamedRef[] {
   if (e.helicopter) list.push({ about: `Hélicoptère de passage : ${e.helicopter.value.speedKt} kt, ${e.helicopter.value.heightFt} ft, droit vers le parking`, ref: e.helicopter.ref })
   if (s.texts.helicopter) for (const { value, ref } of Object.values(s.texts.helicopter)) list.push({ about: `Hélicoptère : « ${s.fill(value, { callsign: '…', from: 'au sud' })} »`, ref })
   if (s.texts.turn) list.push({ about: `« ${s.fill(s.texts.turn.text, { number: '2', ahead: '…' })} »`, ref: s.texts.turn.ref })
-  const { replies, corrections } = s.texts
+  const { replies, corrections, questions } = s.texts
+  if (questions) {
+    const said = { callsign: '…', other: '…' }
+    for (const { value, ref } of questionKinds.flatMap((x) => questions[x] ?? [])) list.push({ about: `Question après un message incomplet : « ${s.fill(value, said)} »`, ref })
+  }
   if (corrections) {
     const said = { callsign: '…', said: '…' }
     for (const { value, ref } of Object.values(corrections)) list.push({ about: `Erreur d'un autre avion avec la tour : « ${s.fill(value, said)} »`, ref })

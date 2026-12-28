@@ -741,6 +741,12 @@ export const exerciseSchema = z.strictObject({
 export const towerSlipKinds = ['readBack', 'silent', 'wrongRunway'] as const
 export type TowerSlipKind = (typeof towerSlipKinds)[number]
 
+/**
+ * What the pilot is asked for when their message lacks something: a whole read-back, or a part of a call. See `questions.ts`.
+ */
+export const questionKinds = ['readBack', 'callsign', 'position', 'altitude', 'intentions'] as const
+export type QuestionKind = (typeof questionKinds)[number]
+
 /** The mistakes of the others: see `slips.ts`. */
 export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 
@@ -764,7 +770,7 @@ const elementSchema = z.union([
   /** `or`: other words that are right in its place. `twice`: why the message does not have both. `why`: right, but the usual ones are better. */
   /** `anywhere`: a polite word. Right at any place but the first one, and right without it. */
   /** `block`: its part of the call. An answer to the tower has none: see `orders`. */
-  z.strictObject({ role: text, block: z.enum(blocks).optional(), text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), /** Other words, as right as these ones. */ or: z.union([orSchema, z.array(orSchema).min(2)]).optional() }),
+  z.strictObject({ role: text, block: z.enum(blocks).optional(), text, spare: z.literal(true).optional(), anywhere: z.literal(true).optional(), needed: text.optional(), /** Without it: what somebody asks, when it is not what its block tells. `nothing`: nobody asks. */ asks: z.enum(['altitude', 'nothing']).optional(), /** Other words, as right as these ones. */ or: z.union([orSchema, z.array(orSchema).min(2)]).optional() }),
   z.strictObject({
     role: text,
     block: z.enum(blocks).optional(),
@@ -921,6 +927,8 @@ export const exerciseTextsSchema = z.strictObject({
   keepsPlace: sourced(text).optional(),
   /** With a tower: what it says after the mistake of another aircraft, wrong or silent, and what this one says then. {said}: its call, without the mistake. */
   corrections: z.strictObject({ wrong: sourced(text), silent: sourced(text), again: sourced(text) }).optional(),
+  /** What the tower, or {other} without one, asks {callsign} when their message lacks something. `empty`: words that say nothing, so nothing wrong. */
+  questions: z.strictObject({ empty: z.array(text).min(1), readBack: sourced(text).optional(), callsign: sourced(text), position: sourced(text), altitude: sourced(text).optional(), intentions: sourced(text) }).optional(),
   /** What a helicopter says. {from}: where it comes from. */
   helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /**

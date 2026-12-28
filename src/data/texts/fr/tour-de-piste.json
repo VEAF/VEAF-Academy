@@ -31,6 +31,14 @@
     "clear": { "value": "{number}, sorti.", "ref": { "toValidate": "« Sorti » vient de la VEAF, pour une patrouille en auto-information. Avec une tour, il se dit sur la fréquence de la patrouille, avec le numéro seul : décisions de la VEAF." } },
     "lateTurn": { "value": "{callsign}, finale.", "ref": { "toValidate": "Proposée pour l'exercice et acceptée par la VEAF : la fréquence était occupée pendant tout le dernier virage de l'ailier." } }
   },
+  "questions": {
+    "empty": ["Reçu", "Je suis", "Je roule", "Je continue"],
+    "readBack": { "value": "{callsign}, collationnez.", "ref": { "source": "dgac", "where": "p. 35, « Rapidair 3245, collationnez », après un « Roger »", "match": "exact" } },
+    "callsign": { "value": "Station appelant {station}, répétez votre indicatif.", "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié. Seul « répétez » a une source : manuel de phraséologie de la DGAC, p. 20." } },
+    "position": { "value": "{callsign}, indiquez votre position.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « position » vient de la VEAF, qui a validé la phrase." } },
+    "altitude": { "value": "{callsign}, indiquez votre altitude.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « altitude » vient de la VEAF, qui a validé la phrase." } },
+    "intentions": { "value": "{callsign}, quelles sont vos intentions ?", "ref": { "source": "dgac", "where": "p. 105, « quelles sont vos intentions ? »", "match": "adapted", "note": "Dans le manuel, la question finit un message plus long." } }
+  },
   "steps": {
     "contact": {
       "title": "Premier contact",
@@ -1291,7 +1299,7 @@
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avion et position", "block": "situation", "text": "un {type} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
-            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
+            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds", "asks": "altitude" },
             { "role": "Intention", "block": "intentions", "text": "pour un atterrissage" }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },
@@ -1735,7 +1743,7 @@
             { "role": "Indicatif", "block": "self", "text": "{callsign}" },
             { "role": "Avions et position", "block": "situation", "text": "{planes} {from}" },
             { "role": "Distance", "block": "situation", "text": "à {minutes} de vos installations", "spare": true },
-            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds" },
+            { "role": "Altitude", "block": "situation", "text": "{cruise} pieds", "asks": "altitude" },
             { "role": "Intention", "block": "intentions", "choices": [{ "intent": "break", "text": "pour un break" }, { "intent": "land", "text": "pour un atterrissage", "needs": { "pair": "On ne se pose pas à quatre ensemble : deux avions au plus par atterrissage. Le break les espace." } }], "whyOne": "Dites une seule intention : un break, ou un atterrissage." }
           ],
           "direction": { "offered": 2, "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.", "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute." },

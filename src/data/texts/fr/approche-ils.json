@@ -10,6 +10,14 @@
     "nameFirst": "Dans une réponse, votre indicatif se dit à la fin.",
     "station": "Dans une réponse, ne dites pas « {station} » : le contrôleur sait que vous lui parlez."
   },
+  "questions": {
+    "empty": ["Reçu", "Je suis", "Je roule", "Je continue"],
+    "readBack": { "value": "{callsign}, collationnez.", "ref": { "source": "dgac", "where": "p. 35, « Rapidair 3245, collationnez », après un « Roger »", "match": "exact" } },
+    "callsign": { "value": "Station appelant {station}, répétez votre indicatif.", "ref": { "toValidate": "Phrase validée par la VEAF, sans document publié. Seul « répétez » a une source : manuel de phraséologie de la DGAC, p. 20." } },
+    "position": { "value": "{callsign}, indiquez votre position.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « position » vient de la VEAF, qui a validé la phrase." } },
+    "altitude": { "value": "{callsign}, indiquez votre altitude.", "ref": { "source": "dgac", "where": "p. 194, « Rapidair 3245, indiquez votre cap »", "match": "adapted", "note": "Le mot « altitude » vient de la VEAF, qui a validé la phrase." } },
+    "intentions": { "value": "{callsign}, quelles sont vos intentions ?", "ref": { "source": "dgac", "where": "p. 105, « quelles sont vos intentions ? »", "match": "adapted", "note": "Dans le manuel, la question finit un message plus long." } }
+  },
   "steps": {
     "arrival": {
       "title": "Premier appel",
@@ -124,7 +132,8 @@
             {
               "role": "Altitude",
               "block": "situation",
-              "text": "{cruise} pieds"
+              "text": "{cruise} pieds",
+              "asks": "altitude"
             },
             {
               "role": "Intention",

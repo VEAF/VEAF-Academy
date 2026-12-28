@@ -183,7 +183,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - Un vol fini et une leçon ne demandent rien : il n'y a rien à perdre.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
-- **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan.
+- **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan. Un message seulement incomplet amène une question, pas cet écran : voir « L'interlocuteur demande ce qui manque ».
 - **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix. Depuis le 2026-12-28, une phrase nouvelle peut attendre sa voix : voir « Le son ».
 
@@ -1105,6 +1105,33 @@ Ses phrases sont celles du pilote, dites par une autre voix. Aucune n'est nouvel
   - Il ne fait pas d'erreur.
 - **Personne n'apparaît en route** : ces avions volent dès la première seconde, et leur premier appel est déjà passé.
 
+### Le terrain vivant : l'interlocuteur demande ce qui manque
+
+Rien n'est faux dans le message du pilote, mais il manque un élément : on le lui demande, et le vol continue.
+`questions.ts` choisit la question, pour le temps réel et pour le pas à pas. Les phrases sont dans les données (`questions`), avec leur source.
+
+| Il manque | La tour | Un autre avion, en auto-information |
+|---|---|---|
+| un élément du collationnement, ou tout (« Reçu ») | « Archer, collationnez. » | |
+| la position | « Archer, indiquez votre position. » | « Archer, Bengal, quelle est votre position ? » |
+| l'altitude | « Archer, indiquez votre altitude. » | |
+| ce que veut le pilote | « Archer, quelles sont vos intentions ? » | « Archer, Bengal, quelles sont vos intentions ? » |
+| l'indicatif | « Station appelant Kutaisi, répétez votre indicatif. » | « Bengal, qui vient de parler ? » |
+
+- **La réponse** : le pilote dit seulement ce qui manque, avec son indicatif, ou redit tout le message. Un collationnement se redit en entier.
+- **Le temps** : 12 secondes en temps réel, après la fin de la question. Au pas à pas, le vol attend.
+- **Le bilan** compte une erreur, « Incomplet », avec la question et la phrase complète.
+- **La question ne dit jamais plus que ce qui manque.** En examen blanc, rien n'est expliqué avant le bilan.
+- **Une seule question par message**. Une réponse fausse ou un silence donne l'écran d'erreur.
+- **Personne ne demande rien**, et l'écran d'erreur reste, dans ces cas :
+  - un élément est faux, ou dit trop tard dans l'appel ;
+  - il manque deux éléments d'un appel ;
+  - il manque le nom du terrain ;
+  - personne d'autre n'est là, en auto-information ;
+  - le message est pour la patrouille, ou le pilote est ailier.
+- **Au parking**, une demande sans la sortie reste juste : la tour ne pose pas de question.
+- **Dans les données**, `asks` dit ce qu'on demande quand le bloc de l'élément ne suffit pas. `nothing` : personne ne le demande.
+
 ### Le terrain vivant : les étapes
 
 Chacune se livre seule.
@@ -1113,7 +1140,7 @@ Chacune se livre seule.
 2. **Le pas à pas à l'écoute** (fait) : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
 3. **Les erreurs des autres partout** (codé) : l'avion de passage n'apparaît plus en longue finale. Il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
 4. **La file et le trafic complet** (codé) : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
-5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
+5. **L'interlocuteur qui demande l'information manquante** (codé) : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
 
 **La priorité en auto-information.**
 

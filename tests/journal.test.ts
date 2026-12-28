@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { exercises } from '../src/data'
 import { offeredAt } from '../src/exercise/direction'
+import { sentences } from '../src/exercise/live'
 import { everyLesson, lessonScenario, type LessonSession } from '../src/exercise/lesson'
 import { stepAt } from '../src/exercise/route'
 import { exerciseIds, loadScenario, newFlight, type Scenario, type Wishes } from '../src/exercise/scenario'
@@ -109,6 +110,7 @@ describe('in real time', () => {
 })
 
 describe('step by step', () => {
+  let asked = 0
   it.each(WISHES.map((x, i) => [i + 1, x] as const))('flies the same flight again, flight %i', (seed, wishes) => {
     const s = flightOf(seed, wishes)
     const random = numbers(200 + seed)
@@ -127,7 +129,11 @@ describe('step by step', () => {
         show(steps.chooseAction(s, session, (random() < 0.3 ? options[Math.floor(random() * options.length)]! : right).id))
       } else if (session.phase === 'correction') show(steps.backToDecision(session))
       else if (session.phase === 'radio') {
-        if (random() < 0.3) show(steps.messageMissed(session, 'Test.', undefined, steps.lineOfStep(s, session)))
+        const lacks = random() < 0.3 ? sentences(s, offeredAt(s, steps.currentLine(s, session)!, session.flight)).find((x) => x.problems && steps.questionFor(s, session, x)) : undefined
+        if (lacks) {
+          show(steps.messageAsked(s, session, lacks, steps.lineOfStep(s, session)))
+          asked++
+        } else if (random() < 0.3) show(steps.messageMissed(session, 'Test.', undefined, steps.lineOfStep(s, session)))
         else show(steps.messagePassed(s, session, undefined))
       } else if (session.phase === 'radioDone') show(steps.leaveRadio(s, session))
       else if (session.phase === 'heard') {
@@ -149,6 +155,7 @@ describe('step by step', () => {
     expect(moves).toBeGreaterThan(1)
     expectSame(recorder, session)
   })
+  it('has asked for what was missing in some of these flights', () => expect(asked).toBeGreaterThan(0))
 })
 
 describe('a flight of each kind', () => {

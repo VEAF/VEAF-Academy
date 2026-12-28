@@ -35,11 +35,12 @@ const alongRunway = ({ world: { runway } }: Scenario, flight: FlightState): numb
   return Math.abs(right) > BESIDE_M || Math.abs(turnTo(flight.headingDeg, runway.deg)) > FINAL_DEG ? undefined : along
 }
 
-/** On the axis of the runway, at the altitude of the initial point, up to the break or the end of the runway. */
+/** At the altitude of the initial point: on the axis of the runway, up to its end, then in the first part of the break. The break begins at the threshold: without it, the view would go before the aircraft turns. */
 export function entersBreak(s: Scenario, flight: FlightState, orders: Orders): boolean {
-  const along = alongRunway(s, flight)
-  return !flight.onGround && along !== undefined && along > -BREAK_M && along < s.runwayLengthM && orders.lateral.mode === 'line' && !isBreaking(s, orders)
-    && Math.abs(flight.altitudeFt - initialFt(s)) < BREAK_FT
+  if (flight.onGround || orders.lateral.mode !== 'line' || Math.abs(flight.altitudeFt - initialFt(s)) >= BREAK_FT) return false
+  const { along } = onAxis(s.world.runway, flight)
+  const above = along > -BREAK_M && along < s.runwayLengthM
+  return above && (isBreaking(s, orders) ? Math.abs(turnTo(flight.headingDeg, s.world.runway.deg)) < FINAL_DEG : alongRunway(s, flight) !== undefined)
 }
 
 /** Does the pilot need to see from close? In the air, being there already tells the runway in use: not to who has to find it. */

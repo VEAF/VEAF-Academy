@@ -229,7 +229,7 @@ export function legs(s: Scenario): Record<LanderCall, Exchange> {
 export const everyLanderCall = (s: Scenario) => {
   if (!whoDoes(s, 'lands')) return []
   const { calls } = s.exercise.landsFirst!.value
-  const said = landerCalls.filter((x) => x !== 'ready' || s.start === 'arrival').map((x) => exchangeOn(s, calls[x]))
+  const said = landerCalls.filter((x) => (x === 'ready' ? s.start === 'arrival' && !comesIn(s) : x !== 'airborne' || !comesIn(s))).map((x) => exchangeOn(s, calls[x]))
   return said.flatMap((x) => [x, ...towerSlipKinds.map((kind) => withSlip(theirsOf(s, nameOf(s)), nameOf(s), x, kind))]).flat()
 }
 

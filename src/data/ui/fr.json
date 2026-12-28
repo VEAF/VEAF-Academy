@@ -344,7 +344,6 @@
       "drawn": {
         "controlled": "avec un contrôleur",
         "free": "sans contrôleur",
-        "from": "Arrivée : {from}",
         "runway": "Piste {runway}",
         "wind": "Vent {from}, {kt}",
         "qnh": "QNH {qnh}",

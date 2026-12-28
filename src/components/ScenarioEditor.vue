@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { checkScenario, drawScenario, kindsLeft, namesThatCount, newNumber, weatherLeft, type WeatherName } from '../scenario/draw'
 import { describeDrawn } from '../scenario/describe'
 import { isRandom, LONGEST_ABOUT, LONGEST_TITLE, plain, Refused, type Name, type ScenarioFile } from '../scenario/format'
@@ -47,6 +47,16 @@ function write(name: 'title' | 'about', event: Event) {
   change({ [name]: field.value || undefined })
 }
 
+/** One flight for everybody, or a new one each time. The button that said so is gone: the other one takes its place. */
+const freeButton = ref<HTMLButtonElement>()
+const moreButton = ref<HTMLButtonElement>()
+async function fix(number?: number) {
+  change({ number })
+  await nextTick()
+  const next = number ? freeButton.value : moreButton.value
+  next?.focus()
+}
+
 const newNumbers = () => Array.from({ length: 5 }, () => newNumber(Math.random))
 const numbers = ref(newNumbers())
 const examples = computed(() =>
@@ -90,12 +100,12 @@ const examples = computed(() =>
             <p v-for="line in x.lines" :key="line" class="text-sm">{{ line }}</p>
             <div class="flex flex-wrap gap-x-4">
               <button type="button" class="link" :aria-label="format(texts.tryAbout, { number: x.number })" @click="emit('try', { file, number: x.number })">{{ texts.try }}</button>
-              <button v-if="!file.number" type="button" class="link" :aria-label="format(texts.keepAbout, { number: x.number })" @click="change({ number: x.number })">{{ texts.keep }}</button>
+              <button v-if="!file.number" type="button" class="link" :aria-label="format(texts.keepAbout, { number: x.number })" @click="fix(x.number)">{{ texts.keep }}</button>
             </div>
           </li>
         </ul>
-        <button v-if="file.number" type="button" class="btn-second mt-3 w-full" @click="change({ number: undefined })">{{ texts.free }}</button>
-        <button v-else-if="!refused" type="button" class="btn-second mt-3 w-full" @click="numbers = newNumbers()">{{ texts.more }}</button>
+        <button v-if="file.number" ref="freeButton" type="button" class="btn-second mt-3 w-full" @click="fix()">{{ texts.free }}</button>
+        <button v-else-if="!refused" ref="moreButton" type="button" class="btn-second mt-3 w-full" @click="numbers = newNumbers()">{{ texts.more }}</button>
       </section>
       <AidChoice v-model:aid="aid" v-model:level="level" />
     </div>

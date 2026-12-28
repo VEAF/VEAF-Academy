@@ -1,6 +1,6 @@
 # Développer VEAF-Academy
 
-Ce document complète le [README](../README.md) : les comptes facultatifs en local, les relectures, la carte et les sons.
+Ce document complète le [README](../README.md) : les comptes facultatifs et la voix en local, les relectures, la carte et les sons.
 La conception est dans [CONCEPTION.md](CONCEPTION.md), et la mise en ligne dans [DEPLOIEMENT.md](DEPLOIEMENT.md).
 
 ## Essayer les comptes en local
@@ -64,7 +64,7 @@ Il finit avec le code 1 si un changement est refusé ou illisible.
 
 Relisez ensuite le résultat avec `git diff`.
 Une source (`ref`) ne change pas toute seule : vérifiez qu'elle convient encore au nouveau texte.
-Si un message radio a changé, [refaites les sons](#refaire-les-sons).
+Si un message radio a changé, [refaites la liste des phrases](#changer-une-phrase-radio).
 
 ## Refaire la carte
 
@@ -95,10 +95,16 @@ Un autre test échoue tant qu'il en reste.
 2. Écoutez-le. S'il est mal dit, écrivez-le autrement pour la voix, dans le champ `spoken` de l'exercice ou dans `src/audio/lines.ts`.
 3. Ajoutez-le à `words.json`, dans l'ordre du fichier.
 
+## Essayer la voix en local
+
+La voix à la demande est un service à part, dans [`voice`](../voice) : son [README](../voice/README.md) dit comment le lancer.
+Sans lui, l'app joue les sons de `public/audio`.
+Une phrase qui n'y est pas est muette : l'app affiche « Cette phrase n'a pas encore de voix. », et le vol continue.
+
 ## Refaire les sons
 
-Un son dépend de sa phrase.
-Une phrase nouvelle peut attendre son son : l'app affiche alors « Cette phrase n'a pas encore de voix. », et le vol continue.
+**Ce n'est plus utile quand une phrase change** : le service dit la nouvelle phrase.
+Les sons de `public/audio` ne servent que de secours, quand il ne répond pas.
 
 Il faut [uv](https://docs.astral.sh/uv/), ffmpeg et Node.js.
 Il faut aussi une carte graphique NVIDIA, pour les voix.

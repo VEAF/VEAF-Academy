@@ -1,0 +1,32 @@
+[project]
+name = "veaf-academy-voice"
+version = "0.1.0"
+description = "The voice of VEAF-Academy, on demand: it says the sentences of a closed list, and nothing else."
+license = "GPL-3.0-only"
+requires-python = ">=3.12"
+dependencies = [
+  "lameenc>=1.8",
+  "numpy>=2.3",
+  "onnxruntime>=1.23",
+  "piper-tts==1.9.2",
+  "soxr>=1.0",
+  "starlette>=0.48",
+  "uvicorn>=0.35",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.28", "pytest>=8.4", "ruff>=0.12"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "S", "UP"]
+ignore = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

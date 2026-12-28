@@ -14,13 +14,13 @@
   },
   "briefing": {
     "leader": {
-      "value": "Briefing décollage. Impairs à {odd}, pairs à {even}. Run up à mon annonce. Décollage {rhythm}, rotation {rotate}. Le {last} annonce airborne.",
+      "value": "Briefing décollage. Impair à {odd}. Run up à mon annonce. Décollage {rhythm}, rotation {rotate}. Le {last} annonce airborne.",
       "ref": {
         "toValidate": "Phrase donnée par la VEAF, sans document publié. La même que dans la leçon du leader."
       }
     },
     "first": {
-      "value": "{number}, impairs à {odd}, pairs à {even}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, le {last} annonce airborne.",
+      "value": "{number}, impair à {odd}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, le {last} annonce airborne.",
       "ref": {
         "toValidate": "Règle donnée par la VEAF, sans document publié : le 2 répète tout le briefing. Les mots reprennent ceux du leader."
       }
@@ -55,7 +55,7 @@
           ],
           "wrong": [
             {
-              "text": "{number}, impairs à {odd}, pairs à {even}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, j'annonce airborne.",
+              "text": "{number}, impair à {odd}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, j'annonce airborne.",
               "why": "Le 2 a déjà tout répété. Votre numéro suffit : il confirme que vous avez entendu la même chose deux fois."
             },
             {
@@ -69,7 +69,7 @@
           ],
           "traps": [
             {
-              "text": "impairs à {odd}",
+              "text": "impair à {odd}",
               "why": "Le 2 a déjà tout répété. Votre numéro suffit."
             },
             {
@@ -268,12 +268,7 @@
             {
               "role": "Côté des impairs",
               "block": "situation",
-              "text": "impairs à {odd}"
-            },
-            {
-              "role": "Côté des pairs",
-              "block": "situation",
-              "text": "pairs à {even}"
+              "text": "impair à {odd}"
             },
             {
               "role": "Essai des moteurs",
@@ -302,11 +297,11 @@
               "why": "À deux, personne d'autre ne répète : le leader ne sait pas si vous avez bien compris. Répétez tout le briefing."
             },
             {
-              "text": "{number}, impairs à {even}, pairs à {odd}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, j'annonce airborne.",
+              "text": "{number}, impair à {even}, run up à ton annonce, décollage {rhythm}, rotation {rotate}, j'annonce airborne.",
               "why": "Vous avez inversé les côtés : les impairs sont à {odd}, et vous êtes à {even}."
             },
             {
-              "text": "{number}, impairs à {odd}, pairs à {even}, run up à ton annonce, rotation {rotate}, j'annonce airborne.",
+              "text": "{number}, impair à {odd}, run up à ton annonce, rotation {rotate}, j'annonce airborne.",
               "why": "Il manque le rythme des décollages : le leader ne sait pas quand vous lâcherez les freins."
             },
             {
@@ -316,12 +311,8 @@
           ],
           "traps": [
             {
-              "text": "impairs à {even}",
+              "text": "impair à {even}",
               "why": "Vous avez inversé les côtés : les impairs sont à {odd}."
-            },
-            {
-              "text": "pairs à {odd}",
-              "why": "Vous avez inversé les côtés : vous êtes pair, donc à {even}."
             },
             {
               "text": "reçu",
@@ -353,7 +344,7 @@
       "options": {
         "mine": {
           "text": "À {even} de l'axe, derrière {before}.",
-          "explain": "Exact. Les pairs sont à {even} : le leader l'a dit au briefing. Chacun garde sa moitié de piste."
+          "explain": "Exact. Le leader a dit « impair à {odd} » : les pairs sont donc à {even}. Chacun garde sa moitié de piste."
         },
         "other-side": {
           "text": "À {odd} de l'axe, derrière {before}.",

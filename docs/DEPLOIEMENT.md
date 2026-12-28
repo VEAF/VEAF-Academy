@@ -9,6 +9,8 @@ Elle n'a ni base de données ni secret : il n'y a rien à sauvegarder.
 Les comptes facultatifs sont une seconde image, avec une base de données.
 L'app marche sans elle : installez d'abord l'app, puis [les comptes](#les-comptes-facultatifs) si vous en voulez.
 
+La voix à la demande est une troisième image, facultative elle aussi : voir [son installation](#la-voix-à-la-demande).
+
 ## Ce qu'il faut
 
 - Un serveur Linux avec Git, Docker et son module Compose.
@@ -17,7 +19,7 @@ L'app marche sans elle : installez d'abord l'app, puis [les comptes](#les-compte
 
 ## Les images publiées
 
-À chaque changement de la branche `main`, la CI contrôle l'app, puis publie deux images : `ghcr.io/veaf/veaf-academy` pour l'app, et `ghcr.io/veaf/veaf-academy-accounts` pour les comptes.
+À chaque changement de la branche `main`, la CI contrôle l'app, puis publie trois images : `ghcr.io/veaf/veaf-academy` pour l'app, `ghcr.io/veaf/veaf-academy-accounts` pour les comptes, et `ghcr.io/veaf/veaf-academy-voice` pour la voix.
 Si un contrôle échoue, rien n'est publié.
 Une pull request ne publie jamais d'image.
 Si plusieurs changements arrivent coup sur coup, les versions du milieu peuvent ne pas avoir d'image.
@@ -29,7 +31,7 @@ Si plusieurs changements arrivent coup sur coup, les versions du milieu peuvent 
 
 **Une seule fois, après la première publication** : GitHub peut créer les images en privé.
 Dans l'organisation VEAF, ouvrez **Packages**, puis `veaf-academy`, puis **Package settings**, et passez l'image en public.
-Faites de même pour `veaf-academy-accounts`.
+Faites de même pour `veaf-academy-accounts` et `veaf-academy-voice`.
 Sinon, le serveur doit se connecter à `ghcr.io` pour les télécharger.
 
 ## Première installation
@@ -119,10 +121,75 @@ Dans ce cas, remettez aussi [la sauvegarde](#remettre-une-sauvegarde) faite avan
 | La page `index.html` | Le navigateur demande chaque fois s'il y a une nouvelle version |
 | `/assets` : le code et les polices | Un an. Leur nom change avec leur contenu |
 | `/audio` : les sons | 30 jours |
+| `/voice` : les phrases dites à la demande | 30 jours. Leur adresse change avec la version de la voix |
 
 Le nom d'un son dépend de sa phrase.
 Si on refait un son mal dit avec un autre numéro d'essai, son adresse change (`?take=3`) : les pilotes entendent tout de suite le nouveau.
 Si on change la voix de tous les sons, les adresses restent les mêmes : un pilote peut entendre l'ancienne voix pendant 30 jours au plus.
+
+## La voix à la demande
+
+Ce service dit chaque phrase au moment où l'app en a besoin.
+S'il est arrêté, en panne ou trop lent, l'app joue les sons qu'elle a déjà. Une phrase sans son s'affiche, et le vol continue.
+
+Il lui faut deux cœurs au plus, 768 Mo de mémoire au plus, et 2 Go de disque : l'image, et 1 Go au plus de phrases gardées.
+Ces limites sont dans `docker-compose.yml`. Il n'a ni secret, ni donnée à sauvegarder.
+
+### Installer la voix
+
+1. Vérifiez que l'image `veaf-academy-voice` est publique : voir [les images publiées](#les-images-publiées).
+2. Dans `.env`, ajoutez `voice` à cette ligne, ou créez-la :
+
+   ```sh
+   COMPOSE_PROFILES=accounts,voice
+   ```
+
+   Sans les comptes, écrivez seulement `COMPOSE_PROFILES=voice`.
+
+3. Mettez à jour, ce qui lance aussi le service :
+
+   ```sh
+   ./update.sh
+   ```
+
+4. Attendez une demi-minute, puis vérifiez que `academy-voice` est `healthy` :
+
+   ```sh
+   docker compose ps
+   ```
+
+5. Vérifiez que l'app l'atteint, avec votre nom de domaine :
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://academy.example.org/voice/health
+   ```
+
+   `200` : la voix répond. `204` : l'app marche, mais ne trouve pas le service.
+
+6. Dans l'app, écoutez une phrase.
+
+Pour voir ce que le service consomme :
+
+```sh
+docker stats --no-stream
+```
+
+### Retirer la voix
+
+1. Dans `.env`, retirez `voice` de `COMPOSE_PROFILES`.
+2. Arrêtez le service :
+
+   ```sh
+   docker compose --profile voice rm --stop --force academy-voice
+   ```
+
+L'app reprend tout de suite ses propres sons.
+
+### Ce que le service accepte
+
+L'app lui envoie des noms de phrases, jamais des mots. Il ne dit que ce qui est dans sa liste.
+Il n'est joint que par le conteneur de l'app, et n'a pas accès à Internet.
+L'app limite aussi ce qu'un même visiteur peut demander.
 
 ## Les comptes facultatifs
 

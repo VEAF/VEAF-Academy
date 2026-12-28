@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Runs the files of deploy/ behind a real nginx-proxy, with HTTPS and visitors who have public addresses.
-# It needs the images `veaf-academy` and `veaf-academy-accounts`. For the CI: it leaves its containers behind.
+# It needs the images `veaf-academy`, `veaf-academy-accounts` and `veaf-academy-voice`. For the CI: it leaves its containers behind.
 set -euo pipefail
 trap 'echo "FAILED at line $LINENO"; docker compose logs --tail 30 || true; docker logs --tail 30 proxy || true' ERR
 
+sentence=$(sed -n '2s/.*"name":"\([0-9a-f]*\)".*/\1/p' "$(dirname "$0")/../src/audio/sentences.json")
 work=$(mktemp -d)
 cp -r "$(dirname "$0")/../deploy/." "$work"
 cd "$work"
-for image in veaf-academy veaf-academy-accounts; do docker tag "$image" "ghcr.io/veaf/$image:check"; done
+for image in veaf-academy veaf-academy-accounts veaf-academy-voice; do docker tag "$image" "ghcr.io/veaf/$image:check"; done
 
 # The addresses of this network are reserved for documentation: neither private, nor of anybody.
 docker network create --subnet 172.30.0.0/24 webproxy
@@ -44,9 +45,10 @@ visitor 10 "$site/" | grep -q 'id="app"'
 expect 'session without accounts' "$(status 10 "$site/api/session")" 204
 expect 'login without accounts' "$(post 10 /api/login '{}')" 502
 expect 'feedback without the service' "$(post 10 /api/feedback '{}')" 502
+expect 'voice without the service' "$(status 10 "$site/voice/radio/$sentence.mp3")" 204
 
 echo '--- With the accounts'
-echo COMPOSE_PROFILES=accounts >> .env
+echo COMPOSE_PROFILES=accounts,voice >> .env
 secret="$(openssl rand -hex 16)"
 # With a « $ », as in the advice of accounts.env.dist.
 password="\$x$secret"
@@ -124,6 +126,24 @@ expect 'after a copy that is cut' "$(places)" '"places":9'
 docker compose up -d --wait
 expect 'after the restoration' "$(places)" '"places":5'
 docker compose exec -T academy-accounts sh -c 'ls /data/accounts-replaced-*.db'
+
+echo '--- The voice says what is in the list, and nothing else'
+heard=$(visitor 15 "$site/voice/radio/$sentence.mp3?v=1" -o /dev/null -w '%{http_code} %{content_type} %{size_download}')
+echo "$heard"
+[[ "$heard" =~ ^200\ audio/mpeg\ [0-9]{4,}$ ]]
+expect 'an unknown sentence' "$(status 15 "$site/voice/radio/0000000000000000.mp3")" 404
+expect 'words' "$(status 15 "$site/voice/radio/bonjour.mp3")" 404
+visitor 15 "$site/voice/radio/$sentence.mp3" -D - -o /dev/null | grep -i '^cache-control: public, max-age=2592000' > /dev/null
+crowd=$(visitor 16 -Z --parallel-max 5 "$site/voice/radio/$sentence.mp3?x=[1-60]" -o /dev/null -w '%{http_code}\n' | sort | uniq -c)
+echo "$crowd"
+grep ' 429$' <<< "$crowd" > /dev/null
+expect 'another visitor' "$(status 17 "$site/voice/radio/$sentence.mp3")" 200
+if docker run --rm --network webproxy curlimages/curl -sS --max-time 5 http://academy-voice:8000/voice/health; then
+    echo 'the voice must not be on the shared network'; exit 1
+fi
+docker compose stop academy-voice
+sleep 11
+expect 'without the voice' "$(status 17 "$site/voice/radio/$sentence.mp3")" 204
 
 echo '--- The service stops: the app goes on'
 docker compose stop academy-accounts

@@ -1,0 +1,44 @@
+"""The closed list. The app sends the names of the pieces, never words: nothing else can be said."""
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from .config import MOST_PIECES
+
+# How a piece follows the one before it: a comma, nothing, or a full stop.
+JOINTS = {"-": ", ", "_": " ", "~": ". "}
+_ASKED = re.compile(r"[0-9a-f]{16}(?:[-_~][0-9a-f]{16})*")
+
+
+@dataclass(frozen=True)
+class Sentence:
+    who: str
+    text: str
+    mhz: float
+
+
+class Unknown(ValueError):
+    """Not in the list, or not a sentence."""
+
+
+class Sentences:
+    def __init__(self, path: Path) -> None:
+        self.lines = {x["name"]: x for x in json.loads(path.read_text(encoding="utf-8"))}
+
+    def find(self, asked: str) -> Sentence:
+        if len(asked) > 17 * MOST_PIECES or not _ASKED.fullmatch(asked):
+            raise Unknown
+        names = re.split("[-_~]", asked)
+        joints = [JOINTS[x] for x in re.findall("[-_~]", asked)]
+        if not all(name in self.lines for name in names):
+            raise Unknown
+        lines = [self.lines[name] for name in names]
+        # A sentence has one voice.
+        if len({x["who"] for x in lines}) > 1:
+            raise Unknown
+        text = lines[0]["spoken"]
+        for joint, line in zip(joints, lines[1:], strict=True):
+            text = text.rstrip(". ") + joint + line["spoken"]
+        return Sentence(lines[0]["who"], text, lines[0]["mhz"])

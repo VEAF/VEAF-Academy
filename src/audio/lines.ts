@@ -27,8 +27,11 @@ export interface SpokenLine {
   part?: true
 }
 
-/** A sentence with its own sound, or one put together from pieces. */
-export type Sound = SpokenLine | { parts: SpokenLine[] }
+/** What is between two pieces: a comma, only a space, or a full stop. */
+export type Joint = '-' | '_' | '~'
+
+/** A sentence with its own sound, or one put together from pieces. `joints`: what comes before each piece but the first. */
+export type Sound = SpokenLine | { parts: SpokenLine[]; joints?: Joint[] }
 
 /**
  * How the pieces of a composed sentence are put together, in seconds. Each sound has `margin` before and
@@ -92,24 +95,42 @@ const callsignPart = (who: SpokenLine['who'], callsign: string): SpokenLine => {
 const chosenCallsign = new RegExp(`\\b((?:${names.map((x) => x.short).join('|')})(?: (?:${members.map((x) => x.short).join('|')}))?)\\b`)
 
 /** The place in the circuit is a piece of its own, and so is what follows a direction, a reporting point, a number of minutes or « négatif »: each one goes with many others. The wind is cut in two, its direction and its speed. The QNH is a piece of its own: each number is another one. */
-const CUTS = /, (?=numéro \d|vent \d|QNH \d)|(?<=QNH \d{4}), |(?<=vent \d{3} degrés) |(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations|\d nœuds), /
+const CUTS = /(, (?=numéro \d|vent \d|QNH \d)|(?<=QNH \d{4}), |(?<=vent \d{3} degrés) |(?<=négatif), |(?<=nord|sud|est|ouest|au point [^,]+|installations|\d nœuds), )/
 
-/** The pieces of a text: the callsigns, and what is said around them. */
-function cut(s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] {
-  // The callsigns are captured, so they stay in the list: words, callsign, words...
-  return text.split(chosenCallsign).flatMap((piece, i) => {
-    if (i % 2) return [callsignPart(who, piece)]
-    const words = piece.split(CUTS).map((x) => x.replace(/^[\s,.]+|[\s,.]+$/g, ''))
-    return words.flatMap((x) => (x ? [spokenPart(s, who, x)] : []))
+const jointOf = (between: string): Joint => (between.includes('.') ? '~' : between.includes(',') ? '-' : '_')
+
+/** The pieces of a text: the callsigns, and what is said around them. Each one with what was before it. */
+function cutWithJoints(s: Scenario, who: SpokenLine['who'], text: string): { line: SpokenLine; joint: Joint }[] {
+  const pieces: { line: SpokenLine; joint: Joint }[] = []
+  let between = ''
+  // The callsigns are captured, so they stay in the list: words, callsign, words... The same for what is between two cuts.
+  text.split(chosenCallsign).forEach((piece, i) => {
+    if (i % 2) {
+      pieces.push({ line: callsignPart(who, piece), joint: jointOf(between) })
+      between = ''
+      return
+    }
+    piece.split(CUTS).forEach((x, n) => {
+      const [, before, words, after] = n % 2 ? ['', x, '', ''] : /^([\s,.]*)(.*?)([\s,.]*)$/s.exec(x)!
+      between += before
+      if (!words) return
+      pieces.push({ line: spokenPart(s, who, words), joint: jointOf(between) })
+      between = after!
+    })
   })
+  return pieces
 }
+const cut = (s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] => cutWithJoints(s, who, text).map((x) => x.line)
+const joined = (pieces: ReturnType<typeof cutWithJoints>): Sound => ({ parts: pieces.map((x) => x.line), joints: pieces.slice(1).map((x) => x.joint) })
 
 /** What is heard for a sentence on screen. With a callsign that the pilot chooses, it is put together from pieces. */
 export const soundOf = (s: Scenario, { who, text }: Pick<SpokenLine, 'who' | 'text'>): Sound =>
-  s.exercise.callsign === 'chosen' && chosenCallsign.test(text) ? { parts: cut(s, who, text) } : spokenText(s, who, text)
+  s.exercise.callsign === 'chosen' && chosenCallsign.test(text) ? joined(cutWithJoints(s, who, text)) : spokenText(s, who, text)
 
 /** The same, for a sentence made of labels. */
-export const soundOfLabels = (s: Scenario, labels: string[]): Sound => ({ parts: labels.flatMap((x) => cut(s, 'pilot', x)) })
+export const soundOfLabels = (s: Scenario, labels: string[]): Sound =>
+  // A comma between two labels.
+  joined(labels.flatMap((x) => cutWithJoints(s, 'pilot', x).map((piece, i) => (i ? piece : { ...piece, joint: '-' as const }))))
 
 /** The words on screen. `intent`: what the pilot announces, for a message that lets them choose. `null`: nothing. `turn`: their place. */
 export const lineText = (s: Scenario, line: RadioLine, intent?: string | null, turn?: string): Pick<SpokenLine, 'who' | 'text'> =>

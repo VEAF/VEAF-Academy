@@ -121,7 +121,7 @@
       "step": "taxi",
       "at": "nearHoldingPoint",
       "briefing": {
-        "value": "Briefing décollage. Impairs à {odd}, pairs à {even}. Run up à mon annonce. Décollage {rhythm}, rotation {rotate}. Le {last} annonce airborne.",
+        "value": "Briefing décollage. Impair à {odd}. Run up à mon annonce. Décollage {rhythm}, rotation {rotate}. Le {last} annonce airborne.",
         "ref": {
           "toValidate": "Phrase donnée par la VEAF, sans document publié. La vitesse de rotation vient de la fiche de l'avion. Le côté des impairs dépend du vent : c'est un choix de l'exercice. « Décollage ensemble », à deux, est proposé pour la leçon."
         }

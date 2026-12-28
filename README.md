@@ -64,7 +64,7 @@ Il n'y a pas de code à toucher pour ajouter un avion ou un terrain.
 
 - Une leçon est un fichier de [`src/data/lessons`](src/data/lessons) : le vol, ce que l'app annonce, et les explications.
 - Pour qu'un pilote puisse choisir un avion, ajoutez son nom à la liste `aircraft` de l'exercice.
-- Un nouvel indicatif, dans [`src/data/callsigns.json`](src/data/callsigns.json), demande de refaire les sons.
+- Un nouvel indicatif, dans [`src/data/callsigns.json`](src/data/callsigns.json), demande de refaire la liste des phrases (`npm run audio:lines`).
 
 Un instructeur peut aussi corriger les textes des leçons dans l'app, sans toucher aux fichiers : voir [docs/RELECTURE.md](docs/RELECTURE.md).
 
@@ -85,7 +85,7 @@ npm run check
 ## Pour aller plus loin
 
 - [docs/CONCEPTION.md](docs/CONCEPTION.md) : les décisions, et comment l'app est faite.
-- [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) : les comptes en local, les relectures, la carte et les sons.
+- [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) : les comptes et la voix en local, les relectures, la carte et les sons.
 - [docs/RELECTURE.md](docs/RELECTURE.md) : relire les leçons, pour les instructeurs.
 - [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) : la mise en ligne sur un serveur.
 
@@ -98,6 +98,7 @@ Elle est publiée sous [licence MIT](LICENSE), sauf ces éléments :
 |---|---|
 | Côtes, rivières, routes, lignes électriques, villes et sommets de [`src/data/maps`](src/data/maps) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) |
 | [`tools/audio/gateway_bridge.py`](tools/audio/gateway_bridge.py), outil qui ne fait pas partie de l'app | [GPL-3.0 ou ultérieure](https://www.gnu.org/licenses/gpl-3.0.html) |
+| [`voice`](voice), service de voix à part, que l'app appelle par HTTP | [GPL-3.0](voice/LICENSE) |
 | Police B612 | [OFL 1.1](https://openfontlicense.org) |
 
-Les voix sont inventées par un modèle de synthèse : [leur origine](public/audio/LICENSE.md) est décrite à côté des sons.
+Les voix sont inventées par un modèle de synthèse : leur origine est décrite [à côté des sons](public/audio/LICENSE.md) et [à côté du service](voice/README.md#le-modèle).

@@ -825,6 +825,7 @@
   "credits": "Crédits",
   "creditsLines": [
     "Voix : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
+    "Voix à la demande : Piper (GPL-3.0), dans un service à part. Son modèle français de départ a été entraîné avec les corpus SIWIS (université d'Édimbourg) et Hi-Fi TTS (NVIDIA), sous licence CC BY 4.0.",
     "Effet radio : VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone.",
     "Côtes, rivières, routes, lignes électriques, villes et sommets : © les contributeurs d'OpenStreetMap (ODbL).",
     "Police : B612, dessinée pour les cockpits d'Airbus (licence OFL)."

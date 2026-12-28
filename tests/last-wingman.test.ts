@@ -11,6 +11,7 @@ import type { PilotLine } from '../src/data/schema'
 import { loadScenario, newFlight, planeNames, type Flight, type Scenario } from '../src/exercise/scenario'
 import { othersAt } from '../src/exercise/traffic'
 import { drawnFor, scenarioOf, type Journal } from '../src/journal/format'
+import { drawnOthers } from '../src/exercise/participants'
 
 /** Always the same numbers, for the flights that the app draws. */
 function numbers(seed: number) {
@@ -148,8 +149,7 @@ describe('the journal of the last wingman', () => {
     for (const [, s] of flights) {
       const again = scenarioOf(JSON.parse(JSON.stringify({ mode: 'live', ...drawnFor(s) })) as Journal)
       expect(again.exercise.follows).toBe(s.exercise.follows)
-      expect(again.leads!.others).toEqual(s.leads!.others)
-      expect(again.leads!.first?.short).toBe(s.leads!.first?.short)
+      expect(drawnOthers(again.leads!)).toEqual(drawnOthers(s.leads!))
       expect(othersAt(again, 60)).toEqual(othersAt(s, 60))
     }
     expect(flights.some(([, s]) => othersAt(s, 60).length)).toBe(true)

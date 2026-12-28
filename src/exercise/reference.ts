@@ -45,7 +45,7 @@ function lapOf(s: Scenario): Point[] {
   const known = flights.get(s)
   if (known) return known
   const whole = asOneWay(s)
-  const calm: Scenario = { ...whole, start: 'parking', others: [], first: undefined, wingmen: 0, world: { ...whole.world, wind: { ...whole.world.wind, kt: 0 } } }
+  const calm: Scenario = { ...whole, start: 'parking', others: [], wingmen: 0, world: { ...whole.world, wind: { ...whole.world.wind, kt: 0 } } }
   const { trail } = flyPerfectly(calm)
   const out = trail.map((p) => inCircuit(s, p).out)
   const downwind = out.findLastIndex((x) => x > s.spacingM / 2)

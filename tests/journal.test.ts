@@ -13,6 +13,7 @@ import { replay } from '../src/journal/replay'
 import { fitting, forgetFlights, keep, kept, LARGEST, MOST, saveNow } from '../src/journal/store'
 import { linesOf, tell } from '../src/journal/tell'
 import * as steps from '../src/journal/session'
+import { whoDoes } from '../src/exercise/participants'
 
 function numbers(seed: number) {
   let state = seed
@@ -146,17 +147,17 @@ describe('step by step', () => {
 describe('a flight of each kind', () => {
   type Kind = [name: string, id: string, wishes: Partial<Wishes>, is: (s: Scenario) => unknown]
   const kinds: Kind[] = [
-    ['Kutaisi, out', 'tour-de-piste', { traffic: 'none' }, (s) => !s.first],
-    ['Kutaisi, out behind another aircraft', 'tour-de-piste', { traffic: 'some', wingmen: 1 }, (s) => s.first],
-    ['Kobuleti Tower, out behind another aircraft', 'tour-kobuleti', { traffic: 'some', wingmen: 1 }, (s) => s.first],
-    ['Kobuleti Tower, in', 'tour-kobuleti', { start: 'arrival', traffic: 'none' }, (s) => !s.first && s.gate !== s.downwindGate],
-    ['Kutaisi, in', 'tour-de-piste', { start: 'arrival', traffic: 'none' }, (s) => !s.first],
-    ['Kutaisi, in, and waits', 'tour-de-piste', { start: 'arrival', traffic: 'some' }, (s) => s.waits && s.first],
-    ['Kutaisi, in, and goes around', 'tour-de-piste', { start: 'arrival', wingmen: 1 }, (s) => s.taken && s.first],
-    ['Kobuleti Tower, in, and waits', 'tour-kobuleti', { start: 'arrival', traffic: 'some' }, (s) => s.waits && s.first],
-    ['Kobuleti Tower, in, and goes around', 'tour-kobuleti', { start: 'arrival', traffic: 'some', wingmen: 3 }, (s) => s.taken && s.first],
-    ['Kobuleti, out, with a visitor', 'auto-information', { slips: true }, (s) => s.slips?.visitor && s.visitors],
-    ['Kobuleti, in, with a visitor', 'auto-information', { start: 'arrival', slips: true }, (s) => s.slips?.visitor],
+    ['Kutaisi, out', 'tour-de-piste', { traffic: 'none' }, (s) => !whoDoes(s, 'lands')],
+    ['Kutaisi, out behind another aircraft', 'tour-de-piste', { traffic: 'some', wingmen: 1 }, (s) => whoDoes(s, 'lands')],
+    ['Kobuleti Tower, out behind another aircraft', 'tour-kobuleti', { traffic: 'some', wingmen: 1 }, (s) => whoDoes(s, 'lands')],
+    ['Kobuleti Tower, in', 'tour-kobuleti', { start: 'arrival', traffic: 'none' }, (s) => !whoDoes(s, 'lands') && s.gate !== s.downwindGate],
+    ['Kutaisi, in', 'tour-de-piste', { start: 'arrival', traffic: 'none' }, (s) => !whoDoes(s, 'lands')],
+    ['Kutaisi, in, and waits', 'tour-de-piste', { start: 'arrival', traffic: 'some' }, (s) => s.sequence === 'waits' && whoDoes(s, 'lands')],
+    ['Kutaisi, in, and goes around', 'tour-de-piste', { start: 'arrival', wingmen: 1 }, (s) => s.sequence === 'around' && whoDoes(s, 'lands')],
+    ['Kobuleti Tower, in, and waits', 'tour-kobuleti', { start: 'arrival', traffic: 'some' }, (s) => s.sequence === 'waits' && whoDoes(s, 'lands')],
+    ['Kobuleti Tower, in, and goes around', 'tour-kobuleti', { start: 'arrival', traffic: 'some', wingmen: 3 }, (s) => s.sequence === 'around' && whoDoes(s, 'lands')],
+    ['Kobuleti, out, with a visitor', 'auto-information', { slips: true }, (s) => whoDoes(s, 'visits')?.flies],
+    ['Kobuleti, in, with a visitor', 'auto-information', { start: 'arrival', slips: true }, (s) => whoDoes(s, 'visits')],
     ['Kobuleti, out, in a flight', 'auto-information', { traffic: 'some', wingmen: 3 }, (s) => s.wingmen === 3],
   ]
   const drawn = ([name, id, wishes, is]: Kind): Scenario => {
@@ -178,7 +179,7 @@ describe('a flight of each kind', () => {
     expect(session.phase).toBe('finished')
     expectSame(recorder, session)
     const about = tell(saved(recorder), true).about.join('\n')
-    for (const x of [s.first, s.slips?.visitor?.callsign]) if (x) expect(about).toContain(x.short)
+    for (const x of s.others) expect(about).toContain(x.callsign.short)
     expect(about).toContain(`QNH ${s.conditions?.qnhHpa ?? s.qnhHpa}`)
   })
   it.each(kinds)('is the same again step by step: %s', (...kind) => {

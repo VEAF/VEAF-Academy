@@ -149,7 +149,7 @@ describe('the circuit on the map', () => {
   it.each([[ID, '07'], [ID, '25'], ['tour-de-piste', '07']])('is where everybody flies, but for the corners, after a take-off and after a touch: %s, runway %s', (id, runway) => {
     for (const [kt, offDeg] of [[0, 0], [15, 85], [15, -85], [15, 0]] as const) {
       const alone = flight(runway, kt, id === ID ? parked : undefined, id, offDeg)
-      const s: Scenario = { ...alone, others: id === ID ? [{ callsign: callsignOf({ name: 'Ninja' }), before: { call: 1, s: 30 } }] : [] }
+      const s: Scenario = { ...alone, others: id === ID ? [{ callsign: callsignOf({ name: 'Ninja' }), plan: { does: 'laps', before: { call: 1, s: 30 } } }] : [] }
       const line = circuitOutline(circuitCorners(s))
       const corners = circuitCorners(s)
       const mine = flyPerfectly(alone).trail

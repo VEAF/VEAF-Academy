@@ -49,8 +49,8 @@ function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[]
     format(texts.place, { airfield: s.airfield.name, start: ui.flight.starts[flight.start], runway: noRunway ? ui.feedback.unknownRunway : s.runway }) + (s.start === 'arrival' ? ` ${ui.flight.directions[s.from]}.` : ''),
     ...(noRunway ? [] : [format(ui.wind, { deg: String(s.wind.fromDeg).padStart(3, '0'), kt: s.wind.kt }) + (qnhHpa === undefined ? '' : `, QNH ${qnhHpa}`) + (s.weatherKnown ? '' : `. ${ui.noWeatherBrief}`)]),
     ...(!secret && s.gate ? [format(texts.gate, { gate: s.gate.name })] : []),
-    ...(!secret && (world.others.length || world.first || world.slips?.visitor || world.helicopter)
-      ? [format(texts.others, { others: [...world.others.map((x) => x.callsign.short), world.first?.short, world.slips?.visitor?.callsign.short, world.helicopter?.callsign.short].filter(Boolean).join(', ') })]
+    ...(!secret && world.others.length
+      ? [format(texts.others, { others: world.others.map((x) => x.callsign.short).join(', ') })]
       : []),
     versionOf(journal),
   ]

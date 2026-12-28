@@ -1,3 +1,4 @@
+import { drawnOthers } from '../src/exercise/participants'
 import { describe, expect, it } from 'vitest'
 import { liveFilm, retryIndex, type Moment } from '../src/exercise/history'
 import { dueIntent, labels, lineNow, lineOver, readyToTalk, rightMessage, sentences, speak, startLive, tickLive, type LiveSession } from '../src/exercise/live'
@@ -176,7 +177,7 @@ describe('the end of the downwind leg', { timeout: 30_000 }, () => {
     const { deg } = runwayDirections(loadScenario('auto-information').airfield).find((x) => x.name === '07')!
     let seen = 0
     for (const call of [0, 1, 2]) {
-      const s = loadScenario('auto-information', { wind: { fromDeg: Math.round(deg), kt: 13 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { ...ARRIVAL, weatherKnown: true, others: flight(call, 10).others })
+      const s = loadScenario('auto-information', { wind: { fromDeg: Math.round(deg), kt: 13 }, temperatureC: 15, dewPointC: 8, qnhHpa: 1013 }, { ...ARRIVAL, weatherKnown: true, others: drawnOthers(flight(call, 10)).others })
       let x = startLive(s)
       let taken = false
       while (stepOf(s, x) !== 'base') {

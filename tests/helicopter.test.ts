@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { fromField } from '../src/exercise/arrival'
 import { flyLiveOn, startLive } from '../src/exercise/live'
-import { helicopterAt, helicopterCalls } from '../src/exercise/helicopter'
-import { callsignOf, helicopterNames, inCircuit, loadScenario, newFlight, places, runwayDirections, type Flight, type Helicopter } from '../src/exercise/scenario'
+import * as engine from '../src/exercise/helicopter'
+import { callsignOf, helicopterNames, inCircuit, loadScenario, newFlight, places, runwayDirections, type Flight, type Helicopter, type Scenario } from '../src/exercise/scenario'
 import { lappingAt, othersAt } from '../src/exercise/traffic'
+import { allWho, whoDoes } from '../src/exercise/participants'
 
 const ID = 'auto-information'
+const helicopterAt = (s: Scenario, t: number) => engine.helicopterAt(s, whoDoes(s, 'toParking')!.plan, t)
+const helicopterCalls = (s: Scenario) => engine.helicopterCalls(s, whoDoes(s, 'toParking')!)
 const blade = callsignOf({ name: 'Blade' }, helicopterNames)
 const bengal: Flight['others'] = [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 15 } }]
 function flight(runway: string, helicopter: Partial<Helicopter> = {}, more: Partial<Flight> = {}) {
@@ -21,10 +24,10 @@ describe('the helicopter', () => {
       const s = flight(runway, { offDeg })
       const { parkingM } = s.exercise.ground!.value
       // There from the first second, further away, and silent.
-      expect(fromField(s, helicopterAt(s, 0)!).m).toBeGreaterThan(fromField(s, helicopterAt(s, 10)!).m)
-      let before = helicopterAt(s, 10)!
+      expect(fromField(s, helicopterAt(s, 0)).m).toBeGreaterThan(fromField(s, helicopterAt(s, 10)).m)
+      let before = helicopterAt(s, 10)
       for (let t = 11; t < 400; t++) {
-        const f = helicopterAt(s, t)!
+        const f = helicopterAt(s, t)
         // Never over the runway, nor over the place of the pilot.
         expect(inCircuit(s, f).out * s.circuitSign * s.apronSign).toBeGreaterThan(parkingM + 100)
         expect(f.altitudeFt - s.world.elevationFt).toBeLessThanOrEqual(300)
@@ -52,7 +55,7 @@ describe('the helicopter', () => {
     const words = (x: typeof s) => flyLiveOn(x, startLive(x)).log.filter((l) => l.callsign !== 'Blade').map((l) => l.text)
     expect(othersAt(s, 60).map((x) => x.callsign)).toEqual(['Bengal', 'Blade'])
     expect(lappingAt(s, 60).map((x) => x.callsign)).toEqual(['Bengal'])
-    expect(words(s)).toEqual(words({ ...s, helicopter: undefined }))
+    expect(words(s)).toEqual(words({ ...s, others: allWho(s, 'laps') }))
   })
 
   it.each(['07', '25'])('stays away from the pilot and from the others, runway %s', (runway) => {
@@ -81,12 +84,12 @@ describe('the helicopter', () => {
       return newFlight(ID, random, { start: 'parking', from: 'any', traffic, slips: true })
     }
     const seeds = Array.from({ length: 200 }, (_, i) => i * 7919 + 1)
-    const comes = seeds.map((x) => draw(x, 'any')).filter((x) => x.helicopter)
+    const comes = seeds.map((x) => draw(x, 'any')).flatMap((x) => whoDoes(x, 'toParking') ?? [])
     expect(comes.length).toBeGreaterThan(30)
     expect(comes.length).toBeLessThan(90)
-    for (const { helicopter } of comes) expect(helicopter!.callsign.short).toBe('Blade')
-    expect(seeds.some((x) => draw(x, 'none').helicopter)).toBe(false)
+    for (const { callsign } of comes) expect(callsign.short).toBe('Blade')
+    expect(seeds.some((x) => whoDoes(draw(x, 'none'), 'toParking'))).toBe(false)
     // No aeroplane has its name.
-    for (const x of seeds.map((x) => draw(x, 'any'))) expect([...x.others.map((o) => o.callsign.short), x.slips?.visitor?.callsign.short, x.callsign.short]).not.toContain('Blade')
+    for (const x of seeds.map((x) => draw(x, 'any'))) expect([...x.others.filter((o) => o.plan.does !== 'toParking').map((o) => o.callsign.short), x.callsign.short]).not.toContain('Blade')
   })
 })

@@ -14,6 +14,7 @@ import { inCircuit, loadScenario, runwayDirections, wingmenOf } from '../src/exe
 import { happened } from '../src/exercise/wingmen'
 import { cosDeg, inside, onAxis, turnTo } from '../src/sim/geo'
 import { heightFt, isTurning, warnings } from '../src/sim/flight'
+import { allWho, whoDoes } from '../src/exercise/participants'
 
 const all = everyLesson
 /** These ones stop in the air. The others go back to the parking. */
@@ -129,7 +130,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     const words = (x: LessonSession) => x.log.map(({ text }) => text.replace(/à \d minutes?/, 'à … minutes'))
     // The time for the first call of the other aircraft may then be over: it has just taken off when the flight begins.
     const early = /, airborne\.$|appell?ez? vent arrière/
-    const heard = (x: LessonSession) => (s.first ? words(x).filter((text) => !(text.includes(s.first!.short) && early.test(text.replace(`, ${s.first!.short}.`, '.')))) : words(x))
+    const heard = (x: LessonSession) => (whoDoes(s, 'lands') ? words(x).filter((text) => !(text.includes(whoDoes(s, 'lands')!.callsign.short) && early.test(text.replace(`, ${whoDoes(s, 'lands')!.callsign.short}.`, '.')))) : words(x))
     expect(heard(last)).toEqual(heard(end))
     expect(last.log.some((x) => x.text.includes('remise de gaz'))).toBe(false)
   })
@@ -273,7 +274,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     const mine = lessonScenario(lesson, { ...own, slips: true })
     const quiet = lessonScenario(lesson, own)
     expect(mine.callsign.short).toBe('Ninja')
-    expect(mine.others).toEqual([])
+    expect(allWho(mine, 'laps')).toEqual([])
     expect(startLive(mine).flight).toEqual(film[0]!.session.flight)
     // Answering the others is possible, and nobody makes a mistake.
     const [a, b] = [mine, quiet].map((x) => flyLiveOn(x, startLive(x)))
@@ -477,7 +478,8 @@ describe('a lesson in the flight of the pilot', () => {
       const mine = loadScenario(lesson.exercise).exercise.controlled ? towerFlightOf(flight, lesson.flight.start, undefined, lesson.exercise) : flightOf(flight, lesson.flight.wingmen, lesson.exercise)
       const { scenario: s, example } = lessonSeen(lesson, mine, true)
       expect(example).toBeUndefined()
-      expect(s).toMatchObject({ runway: flight.runway, conditions: mine.conditions, wingmen: lesson.flight.wingmen ?? 0, others: [] })
+      expect(s).toMatchObject({ runway: flight.runway, conditions: mine.conditions, wingmen: lesson.flight.wingmen ?? 0 })
+      expect(allWho(s, 'laps')).toEqual([])
       expect(s.callsign.short).toBe('Ninja')
       if (lesson.flight.start === 'arrival') expect(s.from).toBe(flight.from)
 

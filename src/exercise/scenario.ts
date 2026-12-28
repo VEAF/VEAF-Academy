@@ -7,6 +7,7 @@ import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
 import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
 import { ilsApproach, ilsSides, type IlsApproach, type IlsSide } from './ils'
+import { participantsOf, whoIs, type Participant } from './participants'
 import { fromAxis, NM_TO_M, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
 /** What changes from one flight to the next, besides the weather. */
@@ -81,7 +82,7 @@ export interface Callsign {
   spoken: string
 }
 
-/** Another aircraft of the circuit. It never stops, and does not see the pilot. */
+/** Another aircraft of the circuit, as it is drawn. It never stops, and does not see the pilot. */
 export interface Other {
   callsign: Callsign
   /** When the exercise begins, it is this long before one of its calls, in seconds. */
@@ -114,8 +115,6 @@ export interface Scenario {
   conditions?: Conditions
   /** The same flight in the aircraft of the others, when it is not the one of the pilot. */
   theirs?: Scenario
-  /** The same for who comes only to make a mistake, when its type is not that one. */
-  visitors?: Scenario
   start: Flight['start']
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
@@ -124,9 +123,10 @@ export interface Scenario {
   runwayKnown: boolean
   /** When nothing gives it: the texts once the pilot has seen the windsock. */
   textsOnceSeen?: ExerciseTexts
-  others: Other[]
-  slips?: Slips
-  helicopter?: Helicopter
+  /** Everybody else, whatever they come for: see `participants.ts`. */
+  others: readonly Participant[]
+  /** The mistakes drawn for their calls. Absent: they make none, and the pilot has nobody to answer. */
+  slips?: Pick<Slips, 'calls'>
   runwayLengthM: number
   /** Absent from the data of some airfields. */
   zone?: { corners: (Point & { high?: true })[]; ceilingFt: number }
@@ -147,11 +147,11 @@ export interface Scenario {
   gate?: ApproachChart['points'][number]
   /** For an arrival that lands without a break: the point of that side where the downwind leg begins. It may be the same one. */
   downwindGate?: ApproachChart['points'][number]
-  /** The tower makes the pilot wait above it. */
-  waits: boolean
-  taken: boolean
-  /** With a tower: who lands before the pilot: before their departure, or before the tower lets an arrival in. See `lander.ts`. */
-  first?: Callsign
+  /**
+   * What the tower does with an arrival that is not the first one. `waits`: above the reporting point. `around`: its flight comes for a
+   * break and finds the place taken, so it flies over the circuit once. Absent: the pilot goes straight in.
+   */
+  sequence?: 'waits' | 'around'
   wingmen: Wingmen
   /** The pilot flies the last wingman: the flight of the leader, that the app flies. See `follow.ts`. */
   leads?: Scenario
@@ -657,6 +657,10 @@ export function buildScenario(
   const fill = (text: string, others: Record<string, string>) =>
     noBreak(text.replace(/\[(!?\w+):([^\]]*)\]/g, (_, name: string, part: string) => (has(all, name) ? part : '')).replace(/«[^»]*»/g, say).replace(/\{([\w.]+)\}/g, (_, key: string) => others[key] ?? (key === 'self' ? others.callsign : undefined) ?? values[key] ?? noWord(key, text)))
 
+  const replies = texts.replies && flight.slips
+  const comesIn = gate && flight.start === 'arrival'
+  const sequence = comesIn && flight.waits ? 'waits' : comesIn && flight.taken && wingmen ? 'around' : undefined
+  const isBehind = exercise.landsFirst && (flight.start === 'parking' ? flight.first : sequence)
   const scenario: Scenario = {
     exercise,
     texts,
@@ -674,9 +678,8 @@ export function buildScenario(
     from,
     weatherKnown: flight.weatherKnown,
     runwayKnown,
-    others: flight.others,
-    slips: texts.replies && flight.slips,
-    helicopter: exercise.helicopter && flight.helicopter,
+    others: participantsOf({ others: flight.others, slips: replies, helicopter: exercise.helicopter && flight.helicopter }, isBehind ? first : undefined),
+    slips: replies && { calls: replies.calls },
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map((x) => ({ ...placeOn(field)(x), ...(x.high && { high: x.high }) })), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
@@ -688,9 +691,7 @@ export function buildScenario(
     points,
     gate,
     downwindGate,
-    waits: Boolean(gate && flight.start === 'arrival' && flight.waits),
-    taken: Boolean(gate && flight.start === 'arrival' && flight.taken && !flight.waits && wingmen),
-    first: exercise.landsFirst && (flight.start === 'parking' ? flight.first : gate && (flight.waits || (flight.taken && wingmen))) ? first : undefined,
+    sequence,
     wingmen,
     together,
     circuitSign: circuitSide === 'right' ? 1 : -1,
@@ -751,7 +752,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     const own = flownIn(mine)
     const leads: Scenario = { ...loadScenario(exercise.follows, conditions, { ...(flight ?? QUIET), wingmen: own.wingmen }), seat: own.wingmen + 1 }
     // The other aircraft are in the flight of the leader, who answers them.
-    return { ...own, theirs: leads.theirs ?? leads, visitors: leads.visitors, others: [], first: undefined, slips: undefined, helicopter: undefined, leads }
+    return { ...own, theirs: leads.theirs ?? leads, others: [], slips: undefined, leads }
   }
   if (flight?.first) {
     // Two flights never have the same name: a lesson has its own, and the pilot may have chosen it.
@@ -760,7 +761,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   }
   const types = exercise.traffic?.value.aircraft ?? (flight?.first ? exercise.aircraft : undefined)
   const theirs = types?.find((x) => x === flight?.theirs) ?? types?.[0] ?? mine
-  const visitor = flight?.slips?.visitor?.aircraft
+  const own = flownIn(mine)
   const use = field.runwayUse?.value
   const gates = exercise.arrival?.value.points?.tower?.gates
   // Who left by a point comes back from there.
@@ -768,10 +769,11 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     ? loadScenario(id, conditions, { ...(flight ?? QUIET), start: 'arrival', from: (gates?.find((x) => x.point === flight?.gate) ?? gates?.[0])?.from[0], first: undefined })
     : undefined
   return {
-    ...flownIn(mine),
+    ...own,
     ...(landing && { landing }),
+    // Alone in its own flight: where the others are is asked in the one of the pilot.
+    others: own.others.map((x) => (x.aircraft && x.aircraft !== theirs ? { ...x, flies: { ...flownIn(x.aircraft), others: [x] } } : x)),
     ...(theirs !== mine && { theirs: flownIn(theirs) }),
-    ...(visitor && visitor !== theirs && { visitors: { ...flownIn(visitor), others: [] } }),
   }
 }
 
@@ -780,7 +782,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
  * of which one. Absent: of the one that flies laps, or that lands first.
  */
 export const theirsOf = (s: Scenario, callsign?: string): Scenario =>
-  (callsign !== undefined && callsign === s.slips?.visitor?.callsign.short && s.visitors) || (s.theirs ?? s)
+  (callsign !== undefined && whoIs(s, callsign)?.flies) || (s.theirs ?? s)
 
 /** What the pilot asks for. The start, the direction and the traffic: for an exercise that has them. */
 export interface Wishes {

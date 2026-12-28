@@ -710,7 +710,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 - L'ordre des mots vient de ce manuel (p. 151 : « numéro 3, suivez un Cessna 172, en base, rappelez base main droite piste 33 droite »). « Numéro 1 » pour un avion seul n'y est pas : c'est à valider.
 - **Au break**, « numéro 1 » vaut pour toute la patrouille, à l'initial. Ses ailiers n'ont pas de numéro. Après le break, chaque avion compte : derrière deux avions en vent arrière, le suivant est « numéro 3 ». L'exercice n'a pas encore ce cas : seules les fiches le disent. Cette pratique peut changer selon l'armée : c'est à valider.
 - À l'initial, l'autre avion s'est toujours déjà posé. C'est mesuré sur 576 arrivées, avec les six avions, à Kutaisi et à Kobuleti.
-- Dans les données, `turn` marque les deux phrases de la tour. Le moteur garde la bonne (`wrongTurn`, dans `lander.ts`).
+- Dans les données, `turn` marque les deux phrases de la tour. Le moteur garde la bonne (`wrongTurn`, dans `tower.ts`).
 
 **« Train sorti, verrouillé »** est accepté en base, en finale et au dernier virage après un break.
 
@@ -957,7 +957,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 ### Un avion est dans le circuit avant une arrivée
 
 Quand la tour fait attendre (`waits`) ou envoie faire un circuit blanc (`taken`), un autre avion en est la raison.
-C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`).
+C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`), et la tour le voit par `tower.ts`.
 Les durées sont des choix de l'app, à valider.
 
 - **Attente au point** : l'avion décolle au moins 110 secondes avant « attendez », dans le vol simulé. Il est donc en l'air quand la tour parle de lui, même si le pilote appelle un peu plus tôt. Souvent, il a déjà décollé quand l'exercice commence.
@@ -975,6 +975,86 @@ Les durées sont des choix de l'app, à valider.
 - Avant un circuit blanc, l'avion vire en base 30 secondes avant le message de la tour. Il est donc en base ou en finale quand elle donne sa raison.
 - La tour n'autorise jamais le pilote à atterrir tant que l'autre avion est sur la piste (`onceClear`).
 - Après l'atterrissage, l'avion roule jusqu'au parking et y reste, loin de la place du pilote.
+
+### Le terrain vivant : ce qui est décidé
+
+Demande de la VEAF : le terrain vit, et le pilote n'en est qu'un des avions.
+
+- Un autre avion vit sa vie et n'attend jamais le pilote. C'est le pilote et la tour qui s'adaptent.
+- En auto-information, la priorité va à la finale, puis à la base. Il y a un seul avion par phase du circuit.
+- Aucun avion n'apparaît en route : tous ceux qui serviront sont là dès la première seconde, au parking, dans le circuit ou en arrivée.
+- Tout ce qui est tiré au sort est dans `Flight` : avec la même entrée, le vol est le même.
+- Au pas à pas, l'app s'arrêtera à chaque échange entendu, juste ou faux. Le pilote choisira « répondre » ou « continuer ».
+- Les erreurs des autres viendront dans tous les modes, avec et sans tour.
+
+### Le terrain vivant : le participant
+
+**Avant**, cinq mécanismes disaient qui est là, chacun avec son champ dans `Scenario` : l'avion qui tourne (`others`), celui qui se pose avant le pilote (`first`), l'avion de passage (`slips.visitor`), son type (`visitors`) et l'hélicoptère (`helicopter`).
+Chaque lecteur devait donc connaître les cinq.
+
+**Maintenant**, il y a une seule sorte de participant, et une seule liste : `Scenario.others` (`src/exercise/participants.ts`).
+
+| Champ | Ce qu'il dit |
+|---|---|
+| `callsign` | l'indicatif |
+| `aircraft`, `flies` | le type tiré, et le même vol dans cet appareil quand ce n'est pas celui des autres |
+| `plan` | ce qu'il vient faire, avec sa place de début |
+
+| Plan (`plan.does`) | Ce qu'il fait | Sa place de début | Ses annonces |
+|---|---|---|---|
+| `laps` | des touchers dans le circuit | `before` : tant de secondes avant une de ses annonces | à tous, sur chaque branche |
+| `lands` | se pose avant le pilote, puis va au parking | calculée pour que la rencontre soit probable (`lander.ts`) | à la tour, qui lui répond |
+| `visits` | vient une fois, pour une erreur (`when`) | au parking (`holding`) ; en longue finale pour les deux autres | celles de son erreur |
+| `toParking` | l'hélicoptère, droit vers le parking | `t`, `offDeg` | à tous, deux phrases |
+
+- **Une seule porte** pour chaque question : `othersAt` dit où ils sont, `nextCall` et `landerCall` ce qu'ils disent, `othersStart` d'où ils partent.
+- **La place d'un participant** dépend de son plan, de l'heure, et de ses détours. Un détour est ce qu'il fait hors de son plan, parce que quelque chose est arrivé.
+- **Ce que la tour fait du pilote** à cause d'un participant est à part : `sequence` vaut `waits` (attendre au point) ou `around` (circuit blanc). Ce champ remplace `waits` et `taken`, qui ne pouvaient jamais être vrais ensemble.
+- **`Flight` ne change pas** : un vol enregistré dans un journal se rejoue. `participantsOf` lit ses champs, et `drawnOthers` les réécrit.
+- Les données d'exercice (`traffic`, `landsFirst`, `helicopter`) ne changent pas non plus : ce sont des parts de tirage et des phrases, pas des avions.
+
+**Pourquoi pas `follow.ts` ?** Il fait déjà voler le leader comme un vol complet, avec sa propre session de temps réel.
+
+- C'est la bonne base pour un avion **de la patrouille du pilote** : le leader attend les mots du pilote, et ses étapes sont celles du pilote.
+- Ce n'est pas la bonne base pour les autres. Une session avance pas à pas depuis le début, et chacune referait la météo, la tour et les autres. La barre de temps, le break et l'espacement demandent au contraire « où sera-t-il dans 40 secondes ? », plusieurs fois par pas.
+- On garde donc un vol calculé une fois, puis lu à n'importe quelle heure. On prend de `follow.ts` son idée : les phrases d'un autre avion sont celles des étapes de l'exercice, dites par lui.
+
+**Les lots voisins.**
+
+- Batumi : on décolle d'un côté et on se pose de l'autre. Le vol y a deux scénarios, un par piste, et `scenarioAt` rend celui du moment. Tout ce qui mesure une position le prend, les participants aussi.
+  Il n'y a pas encore d'autre avion à Batumi, et il ne faut pas en ajouter avant l'étape 4 : son circuit est celui du scénario lu, donc il changerait de place d'un coup quand le pilote commence son retour. Les données n'ont pas non plus ses phrases, et le calcul de son vol ne finirait pas. L'étape 4 donnera sa piste à chaque plan.
+- ILS : une arrivée ILS sera un plan de plus. La liste ne change pas.
+
+**Les vols de référence.** `tests/others-unchanged.test.ts` garde les autres avions, `tests/flights-unchanged.test.ts` garde le trajet du pilote et chaque phrase : Kobuleti, Kutaisi, Batumi aller-retour et l'ILS.
+Un écart se cherche avant de réécrire une référence.
+
+### Le terrain vivant : la file de la tour
+
+Aujourd'hui, la tour connaît au plus un avion devant le pilote.
+`tower.ts` réunit ce qu'elle en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
+Avec plusieurs avions, elle aura une file. Voici son dessin ; il n'est pas encore codé.
+
+- **Une entrée** est un participant ou le pilote, avec ce qu'il attend : rouler, s'aligner, décoller, entrer dans le circuit ou se poser. Une patrouille compte pour une entrée.
+- **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre.
+- **Une piste, un avion** : la tour n'autorise que la tête de la file. Un avion quitte la file quand il a dégagé la piste, ou qu'il a décollé et quitté l'axe.
+- **La file est calculée**, pas enregistrée : c'est une fonction de l'heure, des participants, de leurs détours et du dernier message du pilote. Revoir un moment redonne donc la même file.
+- **Ce que la tour dit en vient** : le numéro à l'atterrissage est la place dans la file. « Maintenez », « derrière », « attendez » et « circuit blanc » sont les réponses à une place qui n'est pas la première.
+- **Au roulage**, le même calcul vaut pour le taxiway : un seul avion entre au point d'attente, et les autres suivent.
+
+### Le terrain vivant : les étapes
+
+Chacune se livre seule.
+
+1. **Un seul participant** (fait) : le modèle ci-dessus. Le pilote ne voit et n'entend rien de nouveau.
+2. **Le pas à pas à l'écoute** : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
+3. **Les erreurs des autres partout** : les parts d'erreur passent dans le participant. L'avion de passage n'apparaît plus en longue finale : il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
+4. **La file et le trafic complet** : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
+5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
+
+**Ce qui ne suit pas encore les règles.**
+
+- L'avion de passage apparaît en longue finale, à 4,5 NM, quand le pilote est sur la piste. L'étape 3 le corrige.
+- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous. Mais il laisse aussi la place à une patrouille qui n'est pas encore à l'initial : c'est la décision de la VEAF pour le break, et elle contredit « n'attend jamais le pilote ». À trancher avant l'étape 4.
 
 ### Batumi : le vent ne choisit pas la piste
 

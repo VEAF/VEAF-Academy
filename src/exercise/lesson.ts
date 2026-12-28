@@ -13,6 +13,7 @@ import { asUnseen } from './direction'
 import { filmOf, sameLiveEvent, type Moment } from './history'
 import { isOthers, isTime, lineNow, lineOver, nextWords, PATIENCE_S, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
+import { allWho } from './participants'
 import { stepAt, type Route } from './route'
 import { loadScenario, places, type ChosenCallsign, type Flight, type Scenario, type Wingmen } from './scenario'
 import { happened } from './wingmen'
@@ -237,7 +238,7 @@ export interface LessonCard {
 }
 
 /** What another aircraft says, or what the tower tells the one that lands first: no card explains it. A wingman has only their own messages. */
-export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.leads !== undefined && said.who !== 'pilot') || (s.first !== undefined && said.who === 'tower' && said.text.startsWith(`${s.first.short}, `)) || isOthers(said)
+export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.leads !== undefined && said.who !== 'pilot') || (said.who === 'tower' && allWho(s, 'lands').some((x) => said.text.startsWith(`${x.callsign.short}, `))) || isOthers(said)
 
 /** One card for each pause, in order. They come from the film: the flight does not change them. */
 export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {

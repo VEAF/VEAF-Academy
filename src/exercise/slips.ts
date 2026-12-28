@@ -12,6 +12,7 @@ import type { Fault, Message, Transmission } from './live'
 import { reached } from './events'
 import { landerStarts } from './lander'
 import { startOrders } from './orders'
+import { visitorOf, whoDoes, whoIs } from './participants'
 import { inCircuit, otherNames, sentence, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
@@ -121,7 +122,7 @@ const legs: Leg[] = ['downwind', 'base', 'final']
 const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.callsign.short
 
 export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
-  const last = log.findLast((x) => x.who === 'other' && x.callsign !== s.helicopter?.callsign.short && !isMine(s, x.callsign))?.callsign ?? s.others[0]?.callsign.short
+  const last = log.findLast((x) => x.who === 'other' && whoIs(s, x.callsign ?? '')?.plan.does !== 'toParking' && !isMine(s, x.callsign))?.callsign ?? whoDoes(s, 'laps')?.callsign.short
   return last ?? otherNames.find((x) => x.short !== s.callsign.short)!.short
 }
 
@@ -235,7 +236,7 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   }
   const drawn = s.slips.calls[call.nth % s.slips.calls.length]!
   // Who came for one mistake only makes that one.
-  if (!pilot.free || !s.others.some((x) => x.callsign.short === call.callsign)) return undefined
+  if (!pilot.free || whoIs(s, call.callsign)?.plan.does !== 'laps') return undefined
   const ahead = toGo(s, flight)
   if ((drawn.turn || putOff === 'turn') && call.turn?.includes(s.callsign.short) && ahead !== undefined && ahead > TIME_TO_ANSWER_M) {
     return { ...base, kind: 'turn', heard: call.text.replace(`, ${call.turn}`, ''), corrected: call.text }
@@ -276,24 +277,28 @@ const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
 
 /** Who is there from the first second, out of the laps of the circuit. The visitor who comes to the holding point is on the parking. */
 export const othersStart = (s: Scenario, live = false): readonly Detour[] =>
-  [...landerStarts(s, live), ...(s.slips?.visitor?.when === 'holding' ? [{ callsign: s.slips.visitor.callsign.short, t: 0, path: 'parked' } as const] : [])]
+  s.others.flatMap(({ callsign, plan }): readonly Detour[] => {
+    if (plan.does === 'lands') return landerStarts(s, live)
+    return s.slips && plan.does === 'visits' && plan.when === 'holding' ? [{ callsign: callsign.short, t: 0, path: 'parked' }] : []
+  })
 
 const lastDetour = (state: OthersState, callsign: string) => state.detours.findLast((x) => x.callsign === callsign)
 
 /** The visitor makes their mistake now. */
 export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): { slip: Slip; detour?: Detour } | undefined {
-  const visitor = s.slips?.visitor
+  const visitor = visitorOf(s)
   const { flight } = pilot
   const callsign = visitor?.callsign.short
   if (!visitor || !callsign || state.slip || state.slips.some((x) => x.callsign === callsign)) return undefined
   const base = { callsign, t: flight.t, flight, ...(pilot.alone && { alone: true as const }) }
-  if (visitor.when === 'holding') {
+  const { when } = visitor.plan
+  if (when === 'holding') {
     const m = toGo(s, flight)
     const ready = lastDetour(state, callsign)?.path === 'taxi' && othersAt(s, flight.t, state.detours).some((x) => x.callsign === callsign && reached(s, x.flight, startOrders(s), 'holdingPoint'))
     if (!ready || !pilot.saidFinal || !pilot.free || legNow(s, flight) !== 'final' || m === undefined || m < TIME_TO_ANSWER_M) return undefined
     return { slip: { ...base, kind: 'final', heard: visitorCalls.lineUp(s, callsign) } }
   }
-  const now = onRunway(s, flight) && ((visitor.when === 'takeoff' && pilot.does('lineUp')) || pilot.does('brake'))
+  const now = onRunway(s, flight) && ((when === 'takeoff' && pilot.does('lineUp')) || pilot.does('brake'))
   if (!now || !nobodyClose(s, flight.t, state.detours)) return undefined
   return { slip: { ...base, kind: 'runway', heard: visitorCalls.straightIn(s, callsign) }, detour: { callsign, t: flight.t, path: 'straightIn' } }
 }
@@ -332,8 +337,8 @@ export function moveOthers<T extends OthersState & { orders: Orders; wing: reado
     if (!it || inCircuit(s, it.flight).along < -SEES_M) return state
     return { ...go(sees, 'goAround', afterwards.goAround(s, sees)), sees: undefined }
   }
-  const visitor = s.slips.visitor
-  if (visitor?.when !== 'holding' || state.slip || state.owed.length) return state
+  const visitor = visitorOf(s)
+  if (visitor?.plan.when !== 'holding' || state.slip || state.owed.length) return state
   const callsign = visitor.callsign.short
   const last = lastDetour(state, callsign)
   const m = toGo(s, flight)

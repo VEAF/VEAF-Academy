@@ -5,6 +5,7 @@
  */
 import type { ExerciseStep, ExerciseTexts, PilotLine, RadioLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
+import { whoDoes } from './participants'
 import { isDeparting, type Scenario } from './scenario'
 
 /** Indexes, in the exercise, of the steps gone through, in order. */
@@ -16,8 +17,8 @@ const LONGEST = 1000
 const indexOf = (s: Scenario, named: string): number => {
   // By the reporting points, or for a leader, some steps take the place of others.
   const tower = s.exercise.arrival?.value.points?.tower
-  const id = (s.waits && tower?.wait?.instead[named]) || (s.taken && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
-  const index = s.exercise.steps.findIndex((x) => x.id === ((s.first && s.start === 'parking' && s.exercise.landsFirst?.value.instead[id]) || id))
+  const id = (s.sequence === 'waits' && tower?.wait?.instead[named]) || (s.sequence === 'around' && tower?.taken?.instead[named]) || (s.points && s.exercise.arrival?.value.points?.instead[named]) || (s.wingmen && s.exercise.flights?.value.instead[named]) || named
+  const index = s.exercise.steps.findIndex((x) => x.id === ((s.start === 'parking' && whoDoes(s, 'lands') && s.exercise.landsFirst?.value.instead[id]) || id))
   if (index < 0) throw new Error(`No step ${id}`)
   const { runUpOnly, next } = s.exercise.steps[index]!
   return runUpOnly && !s.aircraft.runUp ? indexOf(s, next as string) : index

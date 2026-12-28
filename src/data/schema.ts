@@ -126,6 +126,8 @@ export const airfieldSchema = z.strictObject({
       ends: z.tuple([latLon.extend({ name: text }), latLon.extend({ name: text })]),
     }),
   ),
+  /** A second runway beside the first one, as wide. The aircraft park beside the first one, and every place is measured from the middle of it. */
+  parallelRunway: sourced(z.strictObject({ ends: z.tuple([latLon.extend({ name: text }), latLon.extend({ name: text })]) })).optional(),
   /**
    * `turnM`: only where the chart gives it. The turn to the base leg, or the last turn after a break, then begins that far
    * before the threshold. Otherwise, it begins once the threshold is 45° behind.
@@ -138,6 +140,8 @@ export const airfieldSchema = z.strictObject({
    */
   runwayUse: sourced(z.strictObject({ takeoff: text, landing: text, why: z.strictObject({ takeoff: text, landing: text }) })).optional(),
   patternHeightFt: sourced(positive),
+  /** Of a break, above the ground, where the usual one is not above the circuit. */
+  initialHeightFt: sourced(positive).optional(),
   downwindSpacingM: sourced(positive),
   /** Limit of the control zone on the chart, seen from above. `high`: mountains, nobody goes around the zone by this corner. */
   zone: sourced(z.strictObject({ corners: z.array(latLon.extend({ high: z.literal(true).optional() })).min(3) })).optional(),
@@ -180,6 +184,8 @@ export const mapSchema = z.strictObject({
   /** Land is on the left of the coastline. Absent inland. */
   coastline: z.array(z.tuple([z.number(), z.number()])).min(2).optional(),
   rivers: mapLines,
+  /** Each one ends where it begins. */
+  lakes: mapLines.optional(),
   roads: mapLines.optional(),
   powerLines: mapLines.optional(),
   /** The most important ones first. */
@@ -470,6 +476,8 @@ const drawnWindSchema = z.strictObject({
   windKt: range,
   /** Only the multiples of this: the tower says the wind, and each one needs its sound. */
   stepDeg: positive,
+  /** Only the winds that give this runway: the exercise has no flight for the others yet. */
+  into: text.optional(),
 })
 export type DrawnWind = z.infer<typeof drawnWindSchema>
 
@@ -568,10 +576,10 @@ export const exerciseSchema = z.strictObject({
          * On an airfield with a tower: every flight goes by a point. The pilot names it, or the direction it is in (`by`: « le
          * nord »), and the tower answers in the same words. `from`: the arrivals that go by it. `runway`, `wind`: in use then,
          * when they are not the ones of the exercise. A point on the other side of the runway: the tower gives the circuit of
-         * that side.
+         * that side. `way`: only to come in, or only to go out.
          */
         tower: z.strictObject({
-          gates: z.array(z.strictObject({ point: text, by: text, from: z.array(z.enum(['north', 'east', 'south', 'west'])), runway: text.optional(), wind: windSchema.optional() })).min(1),
+          gates: z.array(z.strictObject({ point: text, by: text, way: z.enum(['in', 'out']).optional(), from: z.array(z.enum(['north', 'east', 'south', 'west'])), runway: text.optional(), wind: windSchema.optional() })).min(1),
           /** How often the pilot has to wait above the point, from 0 to 1, and the steps that take the place of others then. */
           /** Absent: nobody else is ever there. */
           wait: z.strictObject({ share, instead: z.record(text, text) }).optional(),
@@ -887,6 +895,11 @@ export const exerciseTextsSchema = z.strictObject({
   turn: z.strictObject({ role: text, text, short: text, missing: text, wrongName: text, nobody: text, twice: text, ref: refSchema }).optional(),
   /** With a tower: a remark, not a mistake, on an answer that begins with the callsign, or that names the station. */
   answers: z.strictObject({ nameFirst: text, station: text }).optional(),
+  /**
+   * Where two runways are side by side, in every message that names the one in use. `other`: why the name of the other one is wrong.
+   * `bare`: why the number alone is.
+   */
+  parallel: z.strictObject({ other: sourced(text), bare: sourced(text) }).optional(),
   /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */

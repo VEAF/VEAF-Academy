@@ -1,0 +1,108 @@
+{
+  "base": "tour-de-piste",
+  "title": "Krasnodar-Pashkovsky, deux pistes",
+  "summary": "Deux pistes parallèles, avec la tour : la 05 gauche et la 05 droite. On dit laquelle, à chaque fois.",
+  "intro": [
+    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Au parking, vous choisissez dans votre demande de roulage : un tour de piste, ou une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
+    "{airfield} a deux pistes parallèles. Elles ont le même numéro : c'est « gauche » ou « droite » qui les distingue. Quand vous nommez la piste, dites son nom entier, comme la tour.",
+    "Le terrain est contrôlé : la tour répond sur {tower}. Écoutez-la bien : c'est elle qui donne la piste en service, le vent et le QNH.",
+    "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez."
+  ],
+  "parallel": {
+    "other": {
+      "value": "C'est l'autre piste. La tour vous a donné la {runway} : la {parallelRunway} est à côté, dans le même sens, et un autre avion peut s'y trouver.",
+      "ref": {
+        "source": "dgac",
+        "where": "p. 34, éléments à collationner : la piste ; p. 60, « piste 05 gauche »",
+        "match": "adapted",
+        "note": "Le manuel donne la règle et la forme. L'explication est écrite pour l'exercice."
+      }
+    },
+    "bare": {
+      "value": "Il manque « gauche » ou « droite » : il y a deux pistes {runwayNumber}. La tour ne sait pas de laquelle vous parlez. Dites « {runway} ».",
+      "ref": {
+        "source": "dgac",
+        "where": "p. 60, 149, 151 et 159 : le nom de la piste est toujours dit avec son côté, « piste 05 gauche », « piste 33 droite »",
+        "match": "adapted",
+        "note": "Le manuel le fait dans tous ses exemples. L'explication est écrite pour l'exercice."
+      }
+    }
+  },
+  "steps": {
+    "base": {
+      "options": {
+        "turn": {
+          "text": "Je vire à {side}, à {bank}° d'inclinaison et {base.speed} kt, et je descends à 1 000 ft AGL.",
+          "explain": "Exact. La base est perpendiculaire à la piste. Ici, le circuit est à {patternFull} : on perd 500 ft en base, pour commencer la finale à 1 000 ft AGL et la descendre à 3°."
+        },
+        "too-far": {
+          "text": "Je continue tout droit encore une minute pour avoir une longue finale.",
+          "explain": "Vous vous éloignez de la piste. Le circuit s'allonge pour tout le monde."
+        },
+        "too-low": {
+          "text": "Je vire à {side}, et je descends tout de suite jusqu'à la piste.",
+          "explain": "Vous seriez trop bas, et encore loin de la piste. Arrêtez la descente à 1 000 ft AGL : en finale, une pente d'environ 3° vous amène au début de la piste."
+        },
+        "wrong-side": {
+          "text": "Je vire à {otherSide}, à {bank}° d'inclinaison et {base.speed} kt.",
+          "explain": "Vous tournez le dos à la piste. Le circuit est main {side} : tous les virages se font à {side}."
+        }
+      },
+      "ref": {
+        "toValidate": "Virage en base quand le seuil est à environ 45° : même règle qu'à Kutaisi (FAA, Airplane Flying Handbook). La descente de 500 ft en base est un choix de l'exercice : du circuit à 1 600 ft de la carte, une finale de 3 NM serait trop raide."
+      }
+    },
+    "final": {
+      "situation": "Vous êtes en base, à 1 000 ft AGL et {base.speed} kt. L'axe de la piste approche sur votre {side}."
+    },
+    "arrival": {
+      "ref": {
+        "toValidate": "Appeler la tour avant d'entrer dans la zone : même règle qu'à Kutaisi (AIP de Géorgie, AD 2.22, § 3). La carte de Krasnodar ne l'écrit pas."
+      }
+    },
+    "lead-arrival": {
+      "ref": {
+        "toValidate": "Appeler la tour avant d'entrer dans la zone : même règle qu'à Kutaisi (AIP de Géorgie, AD 2.22, § 3). La carte de Krasnodar ne l'écrit pas."
+      }
+    },
+    "to-exit": {
+      "ref": {
+        "source": "dcs-krasnodar",
+        "where": "VAD 13 : trajet de départ de la piste 04R vers le point Est, 2 100 ft au plus",
+        "match": "adapted"
+      }
+    },
+    "to-point": {
+      "ref": {
+        "source": "dcs-krasnodar",
+        "where": "VAD 13 : points d'entrée, et 2 100 ft au plus sur les trajets",
+        "match": "adapted",
+        "note": "Ralentir avant le point est un choix fait pour l'exercice."
+      }
+    },
+    "to-point-wait": {
+      "ref": {
+        "source": "dcs-krasnodar",
+        "where": "VAD 13 : points d'entrée, et 2 100 ft au plus sur les trajets",
+        "match": "adapted",
+        "note": "Ralentir avant le point est un choix fait pour l'exercice."
+      }
+    },
+    "lead-to-point": {
+      "ref": {
+        "source": "dcs-krasnodar",
+        "where": "VAD 13 : points d'entrée, et 2 100 ft au plus sur les trajets",
+        "match": "adapted",
+        "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice."
+      }
+    },
+    "lead-to-point-wait": {
+      "ref": {
+        "source": "dcs-krasnodar",
+        "where": "VAD 13 : points d'entrée, et 2 100 ft au plus sur les trajets",
+        "match": "adapted",
+        "note": "Garder la vitesse jusqu'au break est un choix fait pour l'exercice."
+      }
+    }
+  }
+}

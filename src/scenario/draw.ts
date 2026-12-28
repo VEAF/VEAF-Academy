@@ -6,7 +6,7 @@ import { aircraft, airfields, exercises } from '../data'
 import type { Exercise } from '../data/schema'
 import { directions } from '../exercise/arrival'
 import { everyWind, runwayIntoWind } from '../exercise/conditions'
-import { exerciseIds, loadScenario, newFlight, planeNames, runwayDirections, wingmenOf, type Flight, type Scenario, type Wishes } from '../exercise/scenario'
+import { drawnRunways, exerciseIds, loadScenario, newFlight, planeNames, wingmenOf, type Flight, type Scenario, type Wishes } from '../exercise/scenario'
 import { drawnFor } from '../journal/format'
 import { norm360 } from '../sim/geo'
 import { ui } from '../ui'
@@ -73,16 +73,19 @@ const range = ([min, max]: readonly [number, number]) => Array.from({ length: ma
 const unique = <T>(items: T[]) => [...new Set(items)]
 
 /** Every weather that this exercise may draw. A list with nothing: the exercise decides, and nobody chooses. */
-function weatherOf({ airfield, weather, wind, qnhHpa }: Exercise): Record<WeatherName, number[]> & { runwayOf: (fromDeg: number) => string | undefined } {
+function weatherOf({ airfield, weather, wind, qnhHpa, arrival }: Exercise): Record<WeatherName, number[]> & { runwayOf: (fromDeg: number) => string | undefined } {
   const field = airfields[airfield]!
-  const ends = runwayDirections(field)
+  const drawn = wind && 'stepDeg' in wind.value ? wind.value : undefined
+  // Only the winds that the exercise draws: it may have no flight for the other runways.
+  const ends = drawnRunways(field, drawn)
   const degs = ends.map((x) => x.deg)
-  const runwayOf = (fromDeg: number) => (field.runwayUse ? undefined : runwayIntoWind(ends, fromDeg).name)
+  // Elsewhere, the runway comes from the airfield, or from the point where the aircraft comes in: not from the wind.
+  const byWind = !field.runwayUse && !arrival?.value.points?.tower?.gates.some((x) => x.runway)
+  const runwayOf = (fromDeg: number) => (byWind ? runwayIntoWind(ends, fromDeg).name : undefined)
   if (weather) {
     const { offRunwayDeg, windKt, temperatureC, qnhHpa } = weather.value
     return { windFromDeg: unique(degs.flatMap((deg) => range([-offRunwayDeg, offRunwayDeg]).map((off) => norm360(Math.round(deg + off)) || 360))), windKt: range(windKt), temperatureC: range(temperatureC), qnhHpa: range(qnhHpa), runwayOf }
   }
-  const drawn = wind && 'stepDeg' in wind.value ? wind.value : undefined
   return {
     windFromDeg: drawn ? unique(everyWind(drawn, degs).map((x) => x.fromDeg)) : [],
     windKt: drawn ? range(drawn.windKt) : [],

@@ -1,4 +1,4 @@
-import { places, type Scenario } from '../exercise/scenario'
+import { places, type Scenario, type Strip } from '../exercise/scenario'
 import type { Point } from '../sim/geo'
 
 /** Seen from above, nose up, around 0: the same aircraft on the chart and on the cards of a lesson. */
@@ -8,14 +8,23 @@ export const PLANE = 'M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 1
 export const HELICOPTER = 'M0 -10 C5 -10 5 -3 4 1 L1.5 5 L1.5 15 L5 15 L5 17 L-5 17 L-5 15 L-1.5 15 L-1.5 5 L-4 1 C-5 -3 -5 -10 0 -10 Z'
 export const BLADES = 'M-12 -15 L12 9 M12 -15 L-12 9'
 
-/** The airfield, for an exercise that taxis: its taxiway, with the way to the runway and to the parking. */
+/** The airfield, for an exercise that taxis: its taxiway, with the way to the runway and to the parking. With two runways, those of both, in the same order whichever is in use. */
 export function taxiwaysOf(s: Scenario): { lines: Point[][]; parking: Point } | undefined {
-  if (!s.exercise.ground) return undefined
-  const { at, exits, holdingPoint, holdingTurn, otherTurn, otherEnd, parking, parkingTurn } = places(s)
-  const { taxiwayM } = s.exercise.ground.value
-  const lines = [[holdingPoint, holdingTurn, otherTurn, otherEnd], [parkingTurn, parking], ...exits.map((x) => [at(x, 0), at(x, taxiwayM)])]
-  return { lines, parking }
+  const { ground } = s.exercise
+  if (!ground) return undefined
+  const { taxiwayM } = ground.value
+  const linesOf = (strip: Strip) => {
+    const { at, exits, holdingPoint, holdingTurn, otherTurn, otherEnd, parking, parkingTurn, parkingAlong } = places({ ...strip, exercise: s.exercise })
+    const taxiway = [holdingPoint, holdingTurn, otherTurn, otherEnd]
+    // The apron of the other runway is beyond one of the ends.
+    const link = strip.apronAt ? [parkingAlong > strip.runwayLengthM / 2 ? otherTurn : holdingTurn, parkingTurn, parking] : [parkingTurn, parking]
+    return [taxiway, link, ...exits.map((x) => [at(x, 0), at(x, taxiwayM)])]
+  }
+  return { lines: stripsOf(s).flatMap(linesOf), parking: places(s).parking }
 }
+
+/** The runways of the airfield, always in the same order: the one in use must not come first in the page. */
+export const stripsOf = (s: Scenario): Strip[] => (s.parallel ? [s, s.parallel].toSorted((a, b) => Number(Boolean(a.apronAt)) - Number(Boolean(b.apronAt))) : [s])
 
 /** The windsock, seen from above, around its pole: the wide opening is at the pole, the thin end up. In pixels. */
 export const WINDSOCK_PX = 46

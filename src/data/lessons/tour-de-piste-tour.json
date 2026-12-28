@@ -17,6 +17,23 @@
     "contact": "circuit"
   },
   "reviews": {
+    "tour-krasnodar": {
+      "through": [
+        "downwind"
+      ],
+      "cards": {
+        "contact": "contact",
+        "holding-point": "holding-point",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "crosswind": "crosswind",
+        "downwind": "downwind",
+        "base": "base",
+        "final": "final",
+        "landing": "landing",
+        "taxi-back": "taxi-back"
+      }
+    },
     "tour-de-piste": {
       "through": [
         "downwind"

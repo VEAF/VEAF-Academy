@@ -20,6 +20,22 @@
     "contact": "point"
   },
   "reviews": {
+    "tour-krasnodar": {
+      "through": [
+        "line-up-behind"
+      ],
+      "cards": {
+        "contact": "contact",
+        "holding-point-behind": "holding-point-behind",
+        "line-up-behind": "line-up-behind",
+        "wait-behind": "wait-behind",
+        "take-off-behind": "take-off-behind",
+        "lead-holding-point-behind:1": "holding-point-behind:1",
+        "lead-holding-point-behind:2": "holding-point-behind:2",
+        "lead-holding-point-behind:3": "holding-point-behind:3",
+        "lead-holding-point-behind:4": "holding-point-behind:4"
+      }
+    },
     "tour-de-piste": {
       "through": [
         "line-up-behind"

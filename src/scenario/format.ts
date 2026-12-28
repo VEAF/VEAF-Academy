@@ -78,7 +78,7 @@ const allowed: { [N in Name]: readonly Values[N][] | { whole: Limits } } = {
   points: [true, false],
   others: ['none', 'some'],
   mistakes: [true, false],
-  runway: [...new Set(Object.values(airfields).flatMap((x) => x.runway.value.ends.map((end) => end.name)))],
+  runway: [...new Set(Object.values(airfields).flatMap((x) => [x.runway, x.parallelRunway]).flatMap((x) => x?.value.ends.map((end) => end.name) ?? []))],
   windFromDeg: { whole: [1, 360] },
   windKt: { whole: [0, 60] },
   temperatureC: { whole: [-40, 60] },

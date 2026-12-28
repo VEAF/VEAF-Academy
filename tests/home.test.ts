@@ -34,11 +34,11 @@ describe('the choices of the flight', () => {
     const { airfield, controlled, flight } = texts.names
     const circuit = await situation({ flight: 'circuit' })
     expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', texts.random])
-    expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', texts.random])
+    expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Krasnodar-Pashkovsky', texts.random])
     expect(options(circuit, controlled)).toEqual([texts.control.no])
     expect(options(circuit, words.wingmen)).toEqual([words.wing[0]])
     const arrival = await situation({ flight: 'arrival', airfield: 'kobuleti', control: 'yes', wingmen: '1' })
-    expect(options(arrival, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', texts.random])
+    expect(options(arrival, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', 'Krasnodar-Pashkovsky', texts.random])
     expect(options(arrival, controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
     // The wingman has no exercise with this controller: the page says so.
     expect(options(arrival, words.role)).toEqual([words.roles.leader])
@@ -79,7 +79,7 @@ describe('the choices of the flight', () => {
   })
   it('always make a scenario that can be drawn, and read again from its file', () => {
     let n = 0
-    for (const flight of ['circuit', 'departure', 'arrival', 'ils', 'any']) for (const airfield of ['kobuleti', 'kutaisi', 'batumi', 'any']) for (const control of ['no', 'yes', 'any']) for (const wingmen of ['0', '1', '3', 'any']) for (const role of ['leader', 'wingman', 'any']) {
+    for (const flight of ['circuit', 'departure', 'arrival', 'ils', 'any']) for (const airfield of ['kobuleti', 'kutaisi', 'batumi', 'krasnodar', 'any']) for (const control of ['no', 'yes', 'any']) for (const wingmen of ['0', '1', '3', 'any']) for (const role of ['leader', 'wingman', 'any']) {
       const choices = choose({ flight, airfield, control, wingmen, role, traffic: ['any', 'some', 'none'][++n % 3]!, slips: ['on', 'off', 'any'][n % 2]! })
       const { file, number, scenario } = choices.draw()
       expect(file).toEqual(choices.own.value)

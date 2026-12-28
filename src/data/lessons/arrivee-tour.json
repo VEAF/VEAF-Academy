@@ -17,6 +17,23 @@
   },
   "announces": {},
   "reviews": {
+    "tour-krasnodar": {
+      "through": [
+        "arrival"
+      ],
+      "cards": {
+        "arrival": "arrival",
+        "to-point-wait": "to-point-wait",
+        "wait-over-point": "wait-over-point",
+        "enter-downwind": "enter-downwind",
+        "base": "base",
+        "final": "final",
+        "landing": "landing",
+        "taxi-back": "taxi-back",
+        "to-point": "to-point-wait",
+        "to-point:2": "wait-over-point"
+      }
+    },
     "tour-de-piste": {
       "through": [
         "arrival"

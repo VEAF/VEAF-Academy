@@ -234,11 +234,14 @@ function settle(whole: Scenario, session: Session): Session {
   return radioLines(s, session).length ? waitForPilot(s, session) : nextStep(whole, session)
 }
 
-/** What is heard before the pilot has something to say. */
-const opening = (lines: readonly RadioLine[]) => lines.slice(0, lines.findIndex((x) => x.who === 'pilot') + 1 || undefined)
+/** What the pilot waits for before their first message. Where the tower says why they wait, they talk first. */
+const opening = (lines: readonly RadioLine[]) => (lines.some((x) => x.who === 'tower' && x.while) ? lines.slice(0, lines.findIndex((x) => x.who === 'pilot') + 1) : lines)
 
-/** The lines of the tower that this answer may be for: those since the message before. */
-const asksOf = (lines: readonly RadioLine[], index: number) => lines.slice(lines.slice(0, index).findLastIndex((x) => x.who === 'pilot') + 1, index).filter((x) => x.who === 'tower')
+/** The lines of the tower that this message may be for: the last ones before it, one after the other. Two messages of the pilot may answer the same ones. */
+export function asksOf(lines: readonly Pick<RadioLine, 'who'>[], index: number): { from: number; to: number } {
+  const to = lines.slice(0, index).findLastIndex((x) => x.who === 'tower') + 1
+  return { from: lines.slice(0, to).findLastIndex((x) => x.who === 'pilot') + 1, to }
+}
 
 /** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. One that is not on the final yet does not say so: time goes on until then. */
 function waitForPilot(s: Scenario, session: Session): Session {
@@ -249,7 +252,8 @@ function waitForPilot(s: Scenario, session: Session): Session {
     const words = line.unlessSaid
     if (words && log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
     if (line.who === 'pilot') {
-      if (line.ifAsked && !asksOf(lines, lineIndex).some((asks) => log.some((x) => x.who === 'tower' && x.text === s.interpolate(asks.text)))) continue
+      const asks = asksOf(lines, lineIndex)
+      if (line.ifAsked && !lines.slice(asks.from, asks.to).some((ask) => ask.who === 'tower' && log.some((x) => x.who === 'tower' && x.text === s.interpolate(ask.text)))) continue
       if (!words) break
       // The pilot says that they see it once they do.
       if (sightOf(s, flight, detours)?.seen !== false) break

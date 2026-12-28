@@ -12,7 +12,7 @@ import { giveOrders, startOrders } from './orders'
 import { whoDoes } from './participants'
 import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isEarly, isFork, isLeftOut, knowsRunway, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
-import { extendTrail, type TrailPoint } from './session'
+import { asksOf, extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
 import { talksToTower } from './lander'
 import { isAboutLander, landerOnFinal, reasonGone, runwayBusy, stillLanding, towerWaits, wrongTurn } from './tower'
@@ -504,9 +504,8 @@ const saidBefore = (s: Scenario, { log }: LiveSession, { line }: ScriptLine): bo
 function unasked(s: Scenario, session: LiveSession, x: ScriptLine): boolean {
   if (x.who !== 'pilot' || !x.line.ifAsked) return false
   const lines = wholeScript(s, session)
-  const index = lines.findIndex((z) => sameLine(z.id, x.id))
-  const from = lines.slice(0, index).findLastIndex((y) => y.who === 'pilot') + 1
-  return session.lineIndex >= index && !session.log.some((y) => y.who === 'tower' && y.line >= from && y.line < index)
+  const { from, to } = asksOf(lines, lines.findIndex((z) => sameLine(z.id, x.id)))
+  return session.lineIndex >= to && !session.log.some((y) => y.who === 'tower' && y.line >= from && y.line < to)
 }
 /** The tower has given the other number in this step: neither this one nor its read-back will be heard. */
 function otherTurn(s: Scenario, { route, log }: LiveSession, x: ScriptLine): boolean {

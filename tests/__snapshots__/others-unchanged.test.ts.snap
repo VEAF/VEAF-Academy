@@ -84,10 +84,10 @@ exports[`the other aircraft > are drawn the same as ever: auto-information-ailie
 
 exports[`the other aircraft > are drawn the same as ever: tour-de-piste 1`] = `
 {
-  "arrival, any, false, 0": "6da6d87d",
+  "arrival, any, false, 0": "75a0d97a",
   "arrival, any, false, 1": "a92e7c1e",
   "arrival, any, false, 3": "1fc43092",
-  "arrival, any, true, 0": "c2238543",
+  "arrival, any, true, 0": "9dc3b433",
   "arrival, any, true, 1": "fd8cafe",
   "arrival, any, true, 3": "264a166e",
   "arrival, none, false, 0": "cd6b8029",
@@ -96,16 +96,16 @@ exports[`the other aircraft > are drawn the same as ever: tour-de-piste 1`] = `
   "arrival, none, true, 0": "cd6b8029",
   "arrival, none, true, 1": "abcfacc5",
   "arrival, none, true, 3": "260f3ff1",
-  "arrival, some, false, 0": "8b859207",
+  "arrival, some, false, 0": "108a464",
   "arrival, some, false, 1": "6de2b8ab",
   "arrival, some, false, 3": "143f38fe",
-  "arrival, some, true, 0": "3abc3047",
+  "arrival, some, true, 0": "55d17d9d",
   "arrival, some, true, 1": "a37b6c9f",
   "arrival, some, true, 3": "54b5013a",
-  "parking, any, false, 0": "56553011",
+  "parking, any, false, 0": "17deae15",
   "parking, any, false, 1": "55025e8d",
   "parking, any, false, 3": "6fbed0c5",
-  "parking, any, true, 0": "c753d428",
+  "parking, any, true, 0": "ed8ee5a0",
   "parking, any, true, 1": "6b73fb1c",
   "parking, any, true, 3": "e6e80040",
   "parking, none, false, 0": "ac8690b4",
@@ -166,10 +166,10 @@ exports[`the other aircraft > are drawn the same as ever: tour-de-piste-ailier 1
 
 exports[`the other aircraft > are drawn the same as ever: tour-kobuleti 1`] = `
 {
-  "arrival, any, false, 0": "e5d1fc3f",
+  "arrival, any, false, 0": "9f63b554",
   "arrival, any, false, 1": "41521d40",
   "arrival, any, false, 3": "a8c8484c",
-  "arrival, any, true, 0": "4b212f39",
+  "arrival, any, true, 0": "6a7329ab",
   "arrival, any, true, 1": "fca54b0a",
   "arrival, any, true, 3": "dc3f5a8a",
   "arrival, none, false, 0": "59588db2",
@@ -178,16 +178,16 @@ exports[`the other aircraft > are drawn the same as ever: tour-kobuleti 1`] = `
   "arrival, none, true, 0": "59588db2",
   "arrival, none, true, 1": "c97bfc46",
   "arrival, none, true, 3": "ec0d7016",
-  "arrival, some, false, 0": "a19086d9",
+  "arrival, some, false, 0": "3048e005",
   "arrival, some, false, 1": "2f4121d5",
   "arrival, some, false, 3": "c2fd6e80",
-  "arrival, some, true, 0": "7e2ce99e",
+  "arrival, some, true, 0": "3f8527aa",
   "arrival, some, true, 1": "1cf33564",
   "arrival, some, true, 3": "898cd1bd",
-  "parking, any, false, 0": "6cc5941d",
+  "parking, any, false, 0": "4ed3f8b2",
   "parking, any, false, 1": "66120581",
   "parking, any, false, 3": "911745e5",
-  "parking, any, true, 0": "57eb3925",
+  "parking, any, true, 0": "260a2254",
   "parking, any, true, 1": "a44b78e7",
   "parking, any, true, 3": "2a5ac2bb",
   "parking, none, false, 0": "67a23305",
@@ -529,8 +529,8 @@ exports[`the other aircraft > may say the same as ever: auto-information 1`] = `
 
 exports[`the other aircraft > may say the same as ever: auto-information-ailier 1`] = `"292 5996db71"`;
 
-exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"761 7e57c24e"`;
+exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"802 ee6ef46"`;
 
 exports[`the other aircraft > may say the same as ever: tour-de-piste-ailier 1`] = `"426 b7cadfd4"`;
 
-exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"541 3692cc11"`;
+exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"577 9fa3735f"`;

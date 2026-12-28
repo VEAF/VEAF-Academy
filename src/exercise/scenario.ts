@@ -311,6 +311,15 @@ const has = (all: Record<string, boolean>, name: string) => (name.startsWith('!'
 const exerciseFrom = (exercise: Exercise, all: Record<Trait, boolean>): Exercise =>
   ({ ...exercise, steps: exercise.steps.map((x) => (x.options.some((o) => o.for) ? { ...x, options: x.options.filter((o) => !o.for || has(all, o.for)) } : x)) })
 
+/** Without the windows of the messages that nobody says in this flight: see `textsFrom`. */
+const withWindows = (exercise: Exercise, texts: ExerciseTexts): Exercise => ({
+  ...exercise,
+  steps: exercise.steps.map((x) => {
+    const messages = texts.steps[x.id]?.radio?.filter((line) => line.who === 'pilot').length ?? 0
+    return x.calls && x.calls.length > messages ? { ...x, calls: x.calls.slice(0, messages) } : x
+  }),
+})
+
 /** The same options for the texts. */
 /** For the last wingman of four aircraft. */
 const textsOfFour = (texts: ExerciseTexts): ExerciseTexts =>
@@ -791,7 +800,7 @@ export function buildScenario(
   const queue = byTower?.queue && !wingmen && !exercise.follows && (sequence ? flight.queue : flight.queue?.departs && !flight.first ? { departs: flight.queue.departs } : undefined)
   const isBehind = exercise.landsFirst && (flight.start === 'parking' ? flight.first : sequence)
   const scenario: Scenario = {
-    exercise,
+    exercise: withWindows(exercise, texts),
     texts,
     rawTexts: texts,
     aircraft: plane,

@@ -34,7 +34,11 @@
       "through": [
         "to-exit"
       ],
-      "cards": {}
+      "cards": {
+        "holding-point-second:1": "holding-point:1",
+        "holding-point-second:2": "holding-point:2",
+        "holding-point-second:3": "holding-point:1"
+      }
     }
   },
   "pauses": [

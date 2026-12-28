@@ -38,7 +38,13 @@
       "through": [
         "downwind"
       ],
-      "cards": {}
+      "cards": {
+        "holding-point-second:1": "holding-point:1",
+        "holding-point-second:3": "holding-point:1",
+        "final-continue:1": "final:1",
+        "final-continue:2": "final:1",
+        "final-continue:3": "final:2"
+      }
     },
     "tour-batumi": {
       "through": [

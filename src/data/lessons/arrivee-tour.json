@@ -40,7 +40,10 @@
       ],
       "cards": {
         "to-point": "to-point-wait",
-        "to-point:2": "wait-over-point"
+        "to-point:2": "wait-over-point",
+        "final-continue:1": "final:1",
+        "final-continue:2": "final:1",
+        "final-continue:3": "final:2"
       }
     },
     "tour-kobuleti": {
@@ -60,7 +63,10 @@
         "base": "base",
         "final": "final",
         "landing": "landing",
-        "taxi-back": "taxi-back"
+        "taxi-back": "taxi-back",
+        "final-continue:1": "final:1",
+        "final-continue:2": "final:1",
+        "final-continue:3": "final:2"
       }
     },
     "tour-batumi": {

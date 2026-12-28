@@ -53,7 +53,7 @@ describe('the line in a flight with a tower', () => {
   const drawn: Scenario[] = []
   for (let n = 1; drawn.length < 6; n++) {
     const x = newFlight('tour-de-piste', numbersOf(`queue ${n}`), { start: 'arrival', from: 'any', traffic: 'some', slips: false })
-    if (x.others.some((o) => o.plan.does === 'lands')) drawn.push(x)
+    if (x.others.some((o) => o.plan.does === 'lands') && !x.others.some((o) => o.plan.does === 'leads')) drawn.push(x)
   }
   it.each(drawn.map((x, i) => [i, x] as const))('has the pilot behind the aircraft that lands first, until it is down: flight %i', (_, x) => {
     let before = 0

@@ -15,7 +15,7 @@ Le reste du dépôt est sous licence MIT.
 - Le service les cherche dans la liste fermée, [`src/audio/sentences.json`](../src/audio/sentences.json). Il refuse tout le reste.
 - Il dit la phrase en entier, d'une seule traite, puis ajoute l'effet radio et nos deux clics de micro.
 - Il garde les phrases déjà dites sur le disque, 1 Go au plus. Les plus anciennes partent les premières.
-- Il fait deux phrases à la fois, avec un cœur chacune. Les suivantes attendent, et il refuse quand l'attente devient trop longue.
+- Il fait deux phrases à la fois, avec un cœur chacune. Les suivantes attendent. Il refuse quand la file est pleine, ou quand un même visiteur en demande trop.
 
 | Adresse | Réponse |
 |---|---|

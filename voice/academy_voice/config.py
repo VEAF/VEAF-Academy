@@ -13,3 +13,7 @@ AT_ONCE = 2
 # The app waits for two seconds: whoever comes after these would wait for nothing.
 WAITING = 8
 MOST_PIECES = 12
+# Letters in a sentence made of pieces. The memory that Piper takes grows with the length.
+LONGEST = 220
+# What one visitor may have in progress or waiting. The app asks for one sentence at a time, but may leave it.
+MOST_PER_VISITOR = 3

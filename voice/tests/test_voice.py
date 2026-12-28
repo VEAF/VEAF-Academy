@@ -3,6 +3,7 @@
 import asyncio
 import json
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -17,7 +18,7 @@ from academy_voice.speech import for_piper, one_accent
 from academy_voice.studio import Studio
 
 LIST = Path(__file__).parents[2] / "src/audio/sentences.json"
-A, B, C = "a" * 16, "b" * 16, "c" * 16
+A, B, C, D = "a" * 16, "b" * 16, "c" * 16, "e" * 16
 
 
 class FakeVoice:
@@ -50,7 +51,8 @@ def sentences(tmp_path: Path) -> Sentences:
     lines = [
         {"name": A, "who": "pilot", "spoken": "Rocket,", "mhz": 133, "margin": 0.2},
         {"name": B, "who": "pilot", "spoken": "impair à gauche.", "mhz": 133, "margin": 0.2},
-        {"name": C, "who": "tower", "spoken": "Reçu.", "mhz": 133, "margin": 0},
+        {"name": C, "who": "tower", "spoken": "Reçu.", "mhz": 133, "margin": 0.2},
+        {"name": D, "who": "pilot", "spoken": "Une phrase entière.", "mhz": 133},
     ]
     path.write_text(json.dumps(lines), encoding="utf-8")
     return Sentences(path)
@@ -73,10 +75,20 @@ def test_pieces_make_one_sentence(sentences: Sentences) -> None:
     assert sentences.find(f"{B}-{A}").text == "impair à gauche, Rocket,"
 
 
-@pytest.mark.parametrize("asked", ["", "d" * 16, "bonjour", f"{A}-", f"{A}-{C}", "-".join([A] * 13), f"{A}\n"])
+@pytest.mark.parametrize(
+    "asked", ["", "d" * 16, "bonjour", f"{A}-", f"{A}-{C}", "-".join([A] * 13), f"{A}\n", f"{A}-{D}"]
+)
 def test_nothing_else_can_be_said(sentences: Sentences, asked: str) -> None:
     with pytest.raises(Unknown):
         sentences.find(asked)
+
+
+def test_pieces_cannot_make_a_speech(sentences: Sentences) -> None:
+    assert sentences.find(D).text == "Une phrase entière."
+    sentences.lines[A]["spoken"] = "x" * 100
+    assert sentences.find(f"{A}-{A}")
+    with pytest.raises(Unknown):
+        sentences.find(f"{A}-{A}-{A}")
 
 
 def test_the_real_list_can_be_read() -> None:
@@ -148,14 +160,28 @@ def test_two_at_a_time_and_a_short_queue(tmp_path: Path, voice: FakeVoice) -> No
 
     async def scene() -> None:
         transport = httpx.ASGITransport(make_app(studio, Sentences(path)))
-        async with httpx.AsyncClient(transport=transport, base_url="http://voice") as client:
+
+        async def ask(who_of: Callable[[int], str]) -> list[int]:
+            """All the sentences at once, while nobody has finished speaking."""
             voice.go.clear()
-            asked = asyncio.create_task(_get(client, *(f"/voice/clean/{x}.mp3" for x in names)))
+            asked = [
+                client.get(f"/voice/{effect}/{x}.mp3", headers={"x-forwarded-for": who_of(i)})
+                for i, x in enumerate(names)
+            ]
+            waiting = asyncio.gather(*asked)
             await asyncio.sleep(0.3)
             voice.go.set()
-            codes = [x.status_code for x in await asked]
-        assert codes.count(200) == 10
-        assert codes.count(503) == 4
-        assert voice.most == 2
+            return [x.status_code for x in await waiting]
+
+        async with httpx.AsyncClient(transport=transport, base_url="http://voice") as client:
+            effect = "clean"
+            codes = await ask(lambda i: f"visitor {i}")
+            assert (codes.count(200), codes.count(503)) == (10, 4)
+            assert voice.most == 2
+            # One visitor alone cannot take all the places.
+            effect = "radio"
+            codes = await ask(lambda i: "the same" if i < 12 else "another")
+            assert (codes[:12].count(200), codes[12:]) == (3, [200, 200])
+            assert not studio._asked_by
 
     asyncio.run(scene())

@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import MOST_PIECES
+from .config import LONGEST, MOST_PIECES
 
 # How a piece follows the one before it: a comma, nothing, or a full stop.
 JOINTS = {"-": ", ", "_": " ", "~": ". "}
@@ -35,10 +35,12 @@ class Sentences:
         if not all(name in self.lines for name in names):
             raise Unknown
         lines = [self.lines[name] for name in names]
-        # A sentence has one voice.
-        if len({x["who"] for x in lines}) > 1:
+        # Only pieces go together, in one voice: a whole sentence is alone.
+        if len(lines) > 1 and (len({x["who"] for x in lines}) > 1 or not all("margin" in x for x in lines)):
             raise Unknown
         text = lines[0]["spoken"]
         for joint, line in zip(joints, lines[1:], strict=True):
             text = text.rstrip(". ") + joint + line["spoken"]
+        if len(lines) > 1 and len(text) > LONGEST:
+            raise Unknown
         return Sentence(lines[0]["who"], text, lines[0]["mhz"])

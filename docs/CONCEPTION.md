@@ -85,7 +85,7 @@ Donc :
 - **La phrase est dite en entier**, d'une seule traite, même avec un indicatif choisi par le pilote. L'app n'assemble plus de morceaux, sauf en secours.
 - **L'app envoie des noms**, jamais des mots. Le service ne dit que ce qui est dans la liste fermée.
 - **L'app attend 2 secondes au plus.** Ensuite, elle joue le son fait d'avance s'il existe, sinon elle affiche le texte. Elle laisse alors le service tranquille pendant 30 secondes, pour ne pas ralentir chaque phrase.
-- **Les limites** : deux phrases à la fois, un cœur chacune, 768 Mo de mémoire et 1 Go de cache. Mesuré dans un conteneur avec ces limites, avec deux phrases en même temps : 484 Mo au plus, et 0,7 s au plus par phrase.
+- **Les limites** : deux phrases à la fois, un cœur chacune, 768 Mo de mémoire et 1 Go de cache. Mesuré dans un conteneur avec ces limites, avec deux phrases en même temps : 484 Mo et 0,7 s au plus pour les phrases ordinaires, 692 Mo et 1 s pour les plus longues que le service accepte (220 lettres).
 - **« run up »** n'a qu'un accent, sur « up » : avec deux, la voix allonge « run ».
 - **Les sons déjà faits** (`public/audio`) ne changent plus. Ils servent de secours.
 

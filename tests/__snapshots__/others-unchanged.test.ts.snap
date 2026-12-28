@@ -399,9 +399,9 @@ exports[`the other aircraft > fly and talk the same as ever: auto-information, s
 
 exports[`the other aircraft > fly and talk the same as ever: auto-information-ailier, seed 1, {"start":"parking","traffic":"some","slips":true,"wingmen":1} 1`] = `
 {
-  "late": "553.1 20 bd015d53 7d224daf",
-  "live": "535.1 20 1f6d7fe2 655b4717",
-  "steps": "539.1 20 1f6d7fe2 a5d4c640",
+  "late": "553.1 20 bd015d53 2b64cfbe",
+  "live": "535.1 20 1f6d7fe2 e63269b8",
+  "steps": "539.1 20 1f6d7fe2 2cc93353",
 }
 `;
 
@@ -463,9 +463,9 @@ exports[`the other aircraft > fly and talk the same as ever: tour-de-piste, seed
 
 exports[`the other aircraft > fly and talk the same as ever: tour-de-piste-ailier, seed 1, {"start":"parking","traffic":"some","slips":true,"wingmen":1} 1`] = `
 {
-  "late": "662.2 44 4789c5ef 7c0c7a02",
-  "live": "627.2 44 81228a8f 62dd29ca",
-  "steps": "629.0 44 81228a8f 99583a06",
+  "late": "662.2 44 4789c5ef f91db345",
+  "live": "627.2 44 81228a8f 51ec5296",
+  "steps": "629.0 44 81228a8f 4c1e69ad",
 }
 `;
 
@@ -525,12 +525,12 @@ exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed
 }
 `;
 
-exports[`the other aircraft > may say the same as ever: auto-information 1`] = `"619 67cb0fa6"`;
+exports[`the other aircraft > may say the same as ever: auto-information 1`] = `"619 d08ade42"`;
 
-exports[`the other aircraft > may say the same as ever: auto-information-ailier 1`] = `"294 979e5431"`;
+exports[`the other aircraft > may say the same as ever: auto-information-ailier 1`] = `"292 5996db71"`;
 
-exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"756 9f3a56b2"`;
+exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"756 bcefbaee"`;
 
-exports[`the other aircraft > may say the same as ever: tour-de-piste-ailier 1`] = `"428 cab81bc"`;
+exports[`the other aircraft > may say the same as ever: tour-de-piste-ailier 1`] = `"426 b7cadfd4"`;
 
 exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"536 abfa345d"`;

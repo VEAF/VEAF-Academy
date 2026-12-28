@@ -21,7 +21,9 @@ async def _sound(request: Request) -> Response:
     except Unknown:
         return Response(status_code=404)
     try:
-        sound = await request.app.state.studio.sound(sentence, effect == "radio")
+        # Only the container of the app reaches this service, and it writes this address itself: see `nginx.conf`.
+        visitor = request.headers.get("x-forwarded-for", "")
+        sound = await request.app.state.studio.sound(sentence, effect == "radio", visitor)
     except Busy:
         return Response(status_code=503, headers={"Retry-After": "2"})
     # The address has the version of the voice: see `src/audio/voice.ts`.

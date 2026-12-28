@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Protocol
@@ -9,7 +10,7 @@ from typing import Protocol
 import numpy as np
 
 from .cache import Cache
-from .config import AT_ONCE, WAITING
+from .config import AT_ONCE, MOST_PER_VISITOR, WAITING
 from .sentences import Sentence
 from .sound import finish, mp3
 
@@ -24,7 +25,7 @@ class Voice(Protocol):
 
 
 class Busy(Exception):
-    """Too many sentences are already waiting."""
+    """Too many sentences are already waiting, for everybody or for this visitor."""
 
 
 def fingerprint(model: Path) -> str:
@@ -39,6 +40,7 @@ class Studio:
         self._model = model
         self._workers = ThreadPoolExecutor(AT_ONCE, thread_name_prefix="voice")
         self._making: dict[str, asyncio.Task[bytes]] = {}
+        self._asked_by: Counter[str] = Counter()
 
     def _make(self, sentence: Sentence, radio: bool, key: str) -> bytes:
         voice = self._voice.say(sentence.who, sentence.text)
@@ -50,7 +52,13 @@ class Studio:
     async def _run(self, *args: object) -> bytes:
         return await asyncio.get_running_loop().run_in_executor(self._workers, self._make, *args)
 
-    async def sound(self, sentence: Sentence, radio: bool) -> bytes:
+    def _done(self, key: str, visitor: str) -> None:
+        self._making.pop(key, None)
+        self._asked_by[visitor] -= 1
+        if not self._asked_by[visitor]:
+            del self._asked_by[visitor]
+
+    async def sound(self, sentence: Sentence, radio: bool, visitor: str) -> bytes:
         words = f"{RECIPE}|{self._model}|{sentence.who}|{sentence.mhz}|{radio}|{sentence.text}"
         key = hashlib.sha256(words.encode()).hexdigest()[:32]
         known = self._cache.get(key)
@@ -58,10 +66,11 @@ class Studio:
             return known
         task = self._making.get(key)
         if task is None:
-            if len(self._making) >= AT_ONCE + WAITING:
+            if len(self._making) >= AT_ONCE + WAITING or self._asked_by[visitor] >= MOST_PER_VISITOR:
                 raise Busy
             task = asyncio.create_task(self._run(sentence, radio, key))
             self._making[key] = task
-            task.add_done_callback(lambda _: self._making.pop(key, None))
+            self._asked_by[visitor] += 1
+            task.add_done_callback(lambda _: self._done(key, visitor))
         # Somebody who leaves does not stop it: another one may wait for the same, and it goes in the cache.
         return await asyncio.shield(task)

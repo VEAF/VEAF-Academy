@@ -42,6 +42,7 @@ import LastHeard from './LastHeard.vue'
 import LiveReport from './LiveReport.vue'
 import MessageComposer, { type Offer } from './MessageComposer.vue'
 import RadioLog from './RadioLog.vue'
+import ScratchpadBox from './ScratchpadBox.vue'
 import { liveTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
@@ -129,6 +130,14 @@ function toNormal() {
 }
 /** Practice only: nothing moves and nobody talks. The pilot may read, and prepare their sentence. */
 const paused = ref(false)
+/** The pilot writes in the Scratchpad. In practice, it stops everything, up to the end of the writing. */
+const writing = ref(false)
+let pausedToWrite = false
+watch(writing, (now) => {
+  if (now && canPause.value && !paused.value) paused.value = pausedToWrite = true
+  else if (!now && pausedToWrite) paused.value = false
+}, { flush: 'sync' })
+watch(paused, (now) => now || (writing.value = pausedToWrite = false), { flush: 'sync' })
 /** Practice only: a card of the lesson is open over the exercise. It stops everything like a pause, and is not one. */
 const reading = ref(false)
 const cardRead = ref(false)
@@ -502,7 +511,10 @@ const marks = computed(() => history.marksOf(film.value, (x) => engine.isRefused
 const look = (index: number) => (shown.value = index === film.value.length - 1 ? undefined : index)
 /** Just before this mistake, where the pilot can take over. */
 const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
-const backToPresent = () => (shown.value = undefined)
+const backToPresent = () => {
+  writing.value = false
+  shown.value = undefined
+}
 const nothingLeft = computed(() => flying.value && engine.nothingLeft(s, session.value))
 const canComeBack = computed(() => session.value.phase === 'finished' && stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
 function comeBack() {
@@ -598,6 +610,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :key="here.runway" :exam="exam" :scenario="here" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined || tutorial">
+      <template v-if="wide && !tutorial" #corner><ScratchpadBox v-model:writing="writing" :ready="paused" :goes-on="exam && flying" /></template>
       <FlownBar v-if="!exam" data-tutorial="bar" :film="film" :shown="shown" :marks="marks" @look="look" @review="review" />
     </FlightDisplay>
 
@@ -610,6 +623,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="font-normal opacity-80 max-lg:hidden">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
+      <!-- On a phone, the chart is too small for it. -->
+      <ScratchpadBox v-if="!wide && !tutorial" v-model:writing="writing" class="mx-4 mt-2 shrink-0 sm:mx-5" :ready="paused" :goes-on="exam && flying" />
       <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice || sight)))" :brief="composing || (draft !== undefined && !wide)" />
 
       <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->

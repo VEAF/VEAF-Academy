@@ -35,6 +35,7 @@ import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
 import { placesOf, titleOf } from './titles'
 import { useWideScreen } from './useSize'
+import ScratchpadBox from './ScratchpadBox.vue'
 import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
@@ -93,6 +94,8 @@ const mode = useStored('radio-mode', ['choose', 'say'])
 const heldHere = computed(() => session.value.phase === 'flying' && session.value.next === 'radio' && session.value.lineIndex > 0)
 /** A card of the lesson is open over the exercise: the aircraft waits. */
 const reading = ref(false)
+/** The pilot writes in the Scratchpad: it waits too. */
+const writing = ref(false)
 let frame = 0
 let last = 0
 let owed = 0
@@ -100,7 +103,7 @@ let owed = 0
 const sinceStep = () => owed
 const advance = guard((now: number) => {
   const phase = session.value.phase
-  if (shown.value === undefined && !reading.value && !props.asking && engine.isMoving(s, session.value, Boolean(onAir.value)) && phase in PACE) {
+  if (shown.value === undefined && !reading.value && !writing.value && !props.asking && engine.isMoving(s, session.value, Boolean(onAir.value)) && phase in PACE) {
     // At most a quarter of a second: a tab left in the background must not jump ahead.
     // A sentence is heard in its own time: the flight does not run ahead of it. The wingmen answer in turn, at their pace.
     const { runUp, power } = session.value.orders
@@ -285,6 +288,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :key="here.runway" :scenario="here" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+      <template v-if="wide" #corner><ScratchpadBox v-model:writing="writing" /></template>
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
@@ -300,6 +304,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
           ></li>
         </ol>
       </div>
+      <ScratchpadBox v-if="!wide" v-model:writing="writing" class="mx-4 mt-2 shrink-0 sm:mx-5" />
       <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :told="weather" />
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">

@@ -49,6 +49,8 @@ const props = defineProps<{
   wide: boolean
   /** The seconds of flight that have gone by since the last step of the simulation. */
   owed: () => number
+  /** The size of what is in the corner at the bottom left, over the chart. */
+  notes?: { width: number; height: number }
 }>()
 
 const { element, size } = useSize()
@@ -219,13 +221,14 @@ const closeUp = computed(() => (closeChoice.value === 'on' ? closeSize(size) : {
 const corner = ref<Corner>('bottomRight')
 const writesWind = computed(() => !s.conditions && props.weather)
 const PLANE_PX = 26
-watch([needsClose, closeUp, view, () => props.flight, sock], () => {
+watch([needsClose, closeUp, view, () => props.flight, sock, () => props.notes?.width, () => props.notes?.height], () => {
   if (!needsClose.value) return
   const { x, y } = view.value.px(props.flight)
   const wind = sock.value
   corner.value = cornerFor(corner.value, size, closeUp.value, [
     { x: x - PLANE_PX, y: y - PLANE_PX, width: 2 * PLANE_PX, height: 2 * PLANE_PX },
     ...(wind ? [{ x: wind.x - WINDSOCK_PX, y: wind.y - WINDSOCK_PX, width: 2 * WINDSOCK_PX, height: 2 * WINDSOCK_PX }] : []),
+    ...(props.notes?.height ? [cornerBox('bottomLeft', size, props.notes, false)] : []),
   ], writesWind.value)
 }, { immediate: true })
 const closePlace = computed(() => {

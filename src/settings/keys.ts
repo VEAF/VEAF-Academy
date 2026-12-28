@@ -11,6 +11,10 @@ export const actions = Object.keys(defaultKeys) as Action[]
 
 type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>
 
+/** The keys of the Scratchpad in DCS: the same here, and they do not change. */
+export const opensScratchpad = (event: Pick<Pressed, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>) =>
+  event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'x'
+
 /** The key of an event, to compare with those of the pilot. */
 export const keyOf = ({ key }: Pick<KeyboardEvent, 'key'>) => key.toLowerCase()
 

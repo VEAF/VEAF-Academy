@@ -1133,7 +1133,13 @@ export function shownSentences(s: Scenario, line: PilotLine): Message[] {
 }
 
 /** Other words for the same message. */
-export const alsoRight = (s: Scenario, { also = [] }: PilotLine): Message[] => also.map((x) => ({ text: s.interpolate(x) }))
+export function alsoRight(s: Scenario, line: PilotLine): Message[] {
+  return (line.also ?? []).map((x) => {
+    // It announces the same thing as the choice whose words it has. Without that, the tower would answer to all of them.
+    const said = choicesOf(line).find(({ text }) => x.includes(text))
+    return { text: s.interpolate(x), ...(said && { intent: said.intent }) }
+  })
+}
 
 /** Level 2: the labels, the right ones first and in order, then the traps, then what is only useless. */
 export const labels = (s: Scenario, line: PilotLine): string[] =>

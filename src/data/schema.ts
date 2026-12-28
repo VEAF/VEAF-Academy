@@ -935,13 +935,13 @@ export const exerciseTextsSchema = z.strictObject({
    * What the wingmen say by themselves. {callsign}: of the one who talks. `names`: why the name of the flight is wrong
    * for one aircraft (`self`), and the other way round (`flight`). `we`: how a leader says, for the flight, what a pilot
    * alone says for themselves. On the frequency of the flight, with {number} of the one who talks: `linedUp` and `airborne`
-   * for the last one, `runUp` for the first answer and `runUpNext` for the following ones. `waits`: who has still to talk,
+   * for the last one, `runUp` for each one. `waits`: who has still to talk,
    * with their {numbers}. `wrongFrequency`: why this message was not for the ones who heard it.
    */
   wingmen: z.strictObject({
     we: z.record(text, text),
     names: z.strictObject({ self: sourced(text), flight: sourced(text), /** What a call has to have besides the name of the leader: see `checkedIn`. */ lead: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
-    linedUp: sourced(text), runUp: sourced(text), runUpNext: sourced(text), airborne: sourced(text),
+    linedUp: sourced(text), runUp: sourced(text), airborne: sourced(text),
     /** At the parking, once the leader has asked, on the frequency of the airfield: this one is there. */
     checkIn: sourced(text),
     waits: z.strictObject({ checkIn: text, linedUp: text, runUp: text }),

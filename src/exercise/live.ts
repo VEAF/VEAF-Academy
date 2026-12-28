@@ -22,7 +22,7 @@ import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProble
 import { answerTo, questionAbout, type Question } from './questions'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
-import { answered as cueAnswered, follow, isAway, leaveRoom, listens, nextLed, sayInWorld, startLed, stopTalk, type Led } from './follow'
+import { answered as cueAnswered, comeForward, follow, isAway, leaveRoom, listens, nextLed, sayInWorld, startLed, stopTalk, type Led } from './follow'
 import { cueOf, flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, whyWait, type Wingman } from './wingmen'
 
 /** What is wrong in a message. Nothing in it: the message is right. */
@@ -967,10 +967,21 @@ function nowElsewhere(s: Scenario, session: LiveSession, index: number, { about,
   return message.flight ? { ...next, log: [...session.log, { ...said, flight: true }], quietSinceT: flight.t } : transmit(next, said)
 }
 
+/** The last wingman answers as soon as those before them have: see `comeForward`. */
+function inTurn(s: Scenario, session: LiveSession, index: number, { about }: Message): LiveSession {
+  const now = wholeScript(s, session)[session.lineIndex]
+  const cue = now?.opens && cueOf[now.opens]
+  if (!session.led || !cue || session.phase !== 'flying' || session.onAir || session.openSinceT !== undefined || now.stepIndex !== session.stepIndex) return session
+  if (about ? !sameLine(about, now.id) : index !== session.lineIndex) return session
+  const led = comeForward(s, session.led, cue)
+  const { t } = session.flight
+  return led ? { ...session, led, openSinceT: t, dueSinceT: t } : session
+}
+
 /** `index` is the message the pilot meant: the exchange may have moved on while they were composing. */
 export function speak(s: Scenario, session: LiveSession, index: number, message: Message, byApp?: true): LiveSession {
   s = scenarioAt(s, session.route)
-  const next = spoken(s, session, index, message, byApp)
+  const next = spoken(s, inTurn(s, session, index, message), index, message, byApp)
   if (!next.led) return next
   // The leader and the others hear it too, and wait for its end.
   if (next.onAir?.who === 'pilot' && next.onAir !== session.onAir) return { ...next, led: sayInWorld(s, next.led, next.onAir.text) }

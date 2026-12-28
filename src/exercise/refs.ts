@@ -119,7 +119,7 @@ function refsOf(s: Scenario): NamedRef[] {
   if (s.texts.closerPoint) list.push({ about: s.fill(s.texts.closerPoint.value, { point: '…' }), ref: s.texts.closerPoint.ref })
   if (s.texts.wingmen) {
     const { names, ...calls } = s.texts.wingmen
-    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'checkIn', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
+    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'checkIn', 'linedUp', 'runUp', 'airborne'] as const
     for (const { value, ref } of said.flatMap((x) => calls[x] ?? [])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }

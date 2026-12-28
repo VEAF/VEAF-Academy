@@ -57,8 +57,7 @@
     "lastTurn": { "value": "{station}, {callsign}, dernier virage et finale, piste {runway}, complet.", "ref": { "source": "veaf-radio", "where": "Break d'une patrouille : messages de chaque avion", "match": "exact" } },
     "goAround": { "value": "{callsign}, remise de gaz.", "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : piste occupée ou finale instable", "match": "exact" } },
     "linedUp": { "value": "{number}, aligné.", "ref": { "toValidate": "Phrase proposée pour l'exercice, et acceptée par la VEAF. Seul le dernier ailier la dit, une fois arrêté à sa place. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information." } },
-    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Le premier ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information." } },
-    "runUpNext": { "value": "{number}.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après le premier ailier, chacun donne seulement son numéro : ses moteurs sont bons aussi." } },
+    "runUp": { "value": "{number}, run up, green.", "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Chaque ailier répond ainsi au run-up du leader. Sur la fréquence de la patrouille, chaque ailier dit son numéro, puis l'information." } },
     "checkIn": { "value": "{callsign}.", "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : quand le leader le demande, chaque ailier donne son indicatif, sur la fréquence du terrain. Le leader sait ainsi que tout le monde est sur la bonne fréquence." } },
     "waits": {
       "checkIn": "Il manque encore des réponses : {numbers}. Laissez chaque ailier s'annoncer, puis parlez.",

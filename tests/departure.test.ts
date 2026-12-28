@@ -88,7 +88,7 @@ describe('a flight that takes off', () => {
       `Kobuleti, Archer, point d'attente ${runway}, on s'aligne.`,
       `${last}, aligné.`,
       'Run up.',
-      '2, run up, green.', ...(wingmen === 3 ? ['3.', '4.'] : []),
+      '2, run up, green.', ...(wingmen === 3 ? ['3, run up, green.', '4, run up, green.'] : []),
       `Kobuleti, Archer, aligné ${runway}, on décolle.`,
       `${last}, airborne.`,
       `Kobuleti, Archer, airborne, on rappelle ${points ? `au point de sortie ${point}` : `en sortie de zone ${by}`}.`,
@@ -102,7 +102,7 @@ describe('a flight that takes off', () => {
     const between = end.log.filter((x) => x.flight)
     expect(between.map((x) => [x.callsign, x.text])).toEqual([
       [undefined, "Flight, on s'annonce."],
-      ['Archer 4', '4, aligné.'], [undefined, 'Run up.'], ['Archer 2', '2, run up, green.'], ['Archer 3', '3.'], ['Archer 4', '4.'], ['Archer 4', '4, airborne.'],
+      ['Archer 4', '4, aligné.'], [undefined, 'Run up.'], ['Archer 2', '2, run up, green.'], ['Archer 3', '3, run up, green.'], ['Archer 4', '4, run up, green.'], ['Archer 4', '4, airborne.'],
     ])
     // The wingmen are heard by all only to show that they are on the right frequency.
     expect(end.log.filter((x) => x.who === 'other' && !x.flight).map((x) => x.text)).toEqual(['Archer 2.', 'Archer 3.', 'Archer 4.'])
@@ -124,11 +124,11 @@ describe('a flight that takes off', () => {
     const early = say(s, when(s, (x) => next(x, 'line-up') && x.lineIndex === 4 && x.flight.speedKt > 1))
     expect(early.faults).toMatchObject([{ kind: 'early' }])
     expect(s.interpolate(early.faults[0]!.waits!)).toMatch(/Attendez «.4, aligné.»/)
-    const third = say(s, when(s, heard('3.')))
+    const third = say(s, when(s, heard('3, run up, green.')))
     expect(third.faults).toMatchObject([{ kind: 'early', waits: expect.stringMatching(/réponses au run-up.: 4\.$/) }])
     const none = say(s, when(s, (x) => heard('Run up.')(x) && !x.onAir))
     expect(none.faults).toMatchObject([{ kind: 'early', waits: expect.stringMatching(/réponses au run-up.: 2, 3, 4\.$/) }])
-    expect(say(s, when(s, open('4.'))).faults).toEqual([])
+    expect(say(s, when(s, open('4, run up, green.'))).faults).toEqual([])
   })
 
   it('has a mistake for the wrong frequency, both ways, and the message is still to be said', () => {
@@ -139,7 +139,7 @@ describe('a flight that takes off', () => {
     expect(aloud.onAir).toMatchObject({ text: 'Run up.', passed: false })
     expect(aloud.faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('fréquence du terrain')])
     expect(say(s, lineOver(s, aloud)).lineIndex).toBe(ready.lineIndex + 1)
-    const off = when(s, open('4.'))
+    const off = when(s, open('4, run up, green.'))
     const whispered = speak(s, off, off.lineIndex, { ...rightMessage(s, lineNow(s, off)), flight: true })
     expect(whispered.onAir).toBeUndefined()
     expect(whispered.log.at(-1)).toMatchObject({ flight: true, passed: false })
@@ -217,7 +217,7 @@ describe('a flight that takes off', () => {
       }
       expect(tried).toContain('call')
       expect(isGathered(s, x.flight, x.wing)).toBe(true)
-      expect(x.log.filter((l) => l.flight).map((l) => l.text)).toEqual(["Flight, on s'annonce.", '4, aligné.', 'Run up.', '2, run up, green.', '3.', '4.', '4, airborne.'])
+      expect(x.log.filter((l) => l.flight).map((l) => l.text)).toEqual(["Flight, on s'annonce.", '4, aligné.', 'Run up.', '2, run up, green.', '3, run up, green.', '4, run up, green.', '4, airborne.'])
     }
   })
 })

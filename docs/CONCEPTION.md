@@ -117,7 +117,7 @@ La feuille de route de la VEAF, du 2026-12-24 :
    - le choix de l'avion et de l'indicatif ;
    - le décollage, le tour de piste, le départ et l'arrivée, avec et sans contrôle ;
    - les leçons qui vont avec.
-2. **Juste après** : une approche ILS, et le fan break avec sa leçon.
+2. **Juste après** : une approche ILS. Le fan break est abandonné : posé un par un, il diffère trop peu du break classique.
 3. **Puis**, dans cet ordre :
    - le F-16, le F/A-18, le F-14, le F-15E et le M-2000C : faits, sans leçon à eux ;
    - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
@@ -2025,7 +2025,7 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 | Au point d'attente | commune | « Archer, point d'attente 07, on s'aligne. » |
 | Le dernier est à sa place | patrouille | « 4, aligné. » |
 | Juste après | patrouille | le leader : « Run up. » |
-| À tour de rôle | patrouille | « 2, run up, green. », « 3. », « 4. » |
+| À tour de rôle | patrouille | « 2, run up, green. », « 3, run up, green. », « 4, run up, green. » |
 | Tous ont répondu | commune | « Archer, aligné 07, on décolle. » |
 | Le dernier a décollé | patrouille | « 4, airborne. » |
 | Juste après | commune | « Archer, airborne, on rappelle en sortie de zone par l'est. » |
@@ -2048,6 +2048,8 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 **Le run-up.**
 
 - « Run up » avant « 4, aligné. » est trop tôt. « On décolle » avant la dernière réponse aussi. L'explication dit alors qui manque.
+- Chaque ailier donne son résultat en entier : son numéro seul ne suffit pas (règle de la VEAF, 28 décembre 2026). Pour le briefing, le numéro seul suffit après le 2.
+- **Le dernier ailier peut répondre dès que le précédent a fini**, au premier contact, au briefing et au run-up. Le délai de l'app entre deux réponses ne vaut que pour elle : le pilote ne l'attend pas (`comeForward`).
 - Le pilote choisit à qui il parle, avec le même bouton que pour répondre à un autre avion : la fréquence du terrain ou de la tour, ou celle de la patrouille. Le nom de la fréquence est affiché avant l'envoi.
 - Ce choix existe dans tout vol avec des ailiers, du début à la fin, même si aucun message n'est prévu pour eux. Il ne dit donc jamais quand s'en servir (`talksToFlight`). Le réglage du bip suit la même règle.
 - Parler sur la mauvaise fréquence est une erreur expliquée, dans les deux sens. Le message reste à dire.
@@ -2103,7 +2105,7 @@ Ce qu'il dit (décisions de la VEAF, sans document publié) :
 | Premier contact | « Archer 4. » | « Archer 2. » | terrain ou tour |
 | Briefing | « 4. » | tout le briefing, répété | patrouille |
 | Alignement | « 4, aligné. » | « 2, aligné. » | patrouille |
-| Run-up | « 4. » | « 2, run up, green. » | patrouille |
+| Run-up | « 4, run up, green. » | « 2, run up, green. » | patrouille |
 | Décollage | « 4, airborne. » | « 2, airborne. » | patrouille |
 | Break | « Archer 4, break. » | « Archer 2, break. » | terrain ou tour |
 | Dernier virage | « Archer 4, dernier virage. » | « Archer 2, dernier virage. » | tour |
@@ -2231,7 +2233,6 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
 - On s'annonce une fois établi sur la branche.
   Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage. La fiche dit d'attendre d'être sur la branche, ailes à plat, avant de parler (demande de la VEAF).
-- Le fan break aura sa propre leçon, juste après le MVP.
 
 ### La leçon : comment c'est fait
 

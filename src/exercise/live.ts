@@ -15,7 +15,7 @@ import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenari
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
 import { talksToTower } from './lander'
-import { isAboutLander, landerOnFinal, reasonGone, towerWaits, wrongTurn } from './tower'
+import { isAboutLander, landerOnFinal, reasonGone, runwayBusy, stillLanding, towerWaits, wrongTurn } from './tower'
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -468,7 +468,7 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
       // Once: a pilot who never calls does not turn there forever.
       if (instead && !session.route.some((i) => s.exercise.steps[i]!.id === instead)) return { ...session, route: thenGoTo(s, session.route, instead), stepIndex: session.stepIndex + 1, ordered: false }
       // The tower waits for the runway: the pilot is not the one who keeps everybody waiting.
-      if (!talking && step.radioAt === 'firstClear' && !firstHas(s, 'firstClear', flight.t, session.detours)) return { ...session, waitingSinceT: undefined }
+      if (!talking && flight.onGround && ((step.radioAt === 'firstClear' && !firstHas(s, 'firstClear', flight.t, session.detours)) || (open && stillLanding(s, open.line, flight.t, session.detours)))) return { ...session, waitingSinceT: undefined }
       const since = session.waitingSinceT ?? flight.t
       if (talking) return { ...session, orders: giveOrders(s, flight, session.orders, meanwhile!, session.intent), waitingSinceT: since }
       if (meanwhile) session = { ...session, orders: giveOrders(s, flight, session.orders, meanwhile, session.intent) }
@@ -504,8 +504,9 @@ const saidBefore = (s: Scenario, { log }: LiveSession, { line }: ScriptLine): bo
 function unasked(s: Scenario, session: LiveSession, x: ScriptLine): boolean {
   if (x.who !== 'pilot' || !x.line.ifAsked) return false
   const lines = wholeScript(s, session)
-  const asks = lines.findLastIndex((y, i) => y.who === 'tower' && i < lines.findIndex((z) => sameLine(z.id, x.id)))
-  return session.lineIndex > asks && !session.log.some((y) => y.who === 'tower' && y.line === asks)
+  const index = lines.findIndex((z) => sameLine(z.id, x.id))
+  const from = lines.slice(0, index).findLastIndex((y) => y.who === 'pilot') + 1
+  return session.lineIndex >= index && !session.log.some((y) => y.who === 'tower' && y.line >= from && y.line < index)
 }
 /** The tower has given the other number in this step: neither this one nor its read-back will be heard. */
 function otherTurn(s: Scenario, { route, log }: LiveSession, x: ScriptLine): boolean {
@@ -632,7 +633,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.openSinceT === undefined) {
     if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who !== 'pilot') {
-      if (wrongTurn(s, now.line, session.flight, session.detours)) return talk(s, goTo(session, session.lineIndex + 1), fast)
+      if (wrongTurn(s, now.line, session.flight, session.detours) || runwayBusy(s, now.line, t, session.detours) === 'gone') return talk(s, goTo(session, session.lineIndex + 1), fast)
       const lander = landerOnFinal(s, now.line, t, session.detours, session.log)
       // The pilot is not the one who keeps everybody waiting.
       const waiting = { ...session, waitingSinceT: undefined }
@@ -727,7 +728,7 @@ const HESITATES_S = 8
 /** Who talks to the tower, as the aircraft that lands first, cuts neither an exchange of the pilot with the tower, nor one with the wingmen. */
 function towerMayTalk(s: Scenario, session: LiveSession): boolean {
   const { t } = session.flight
-  if (!(whoDoes(s, 'lands') ?? whoDoes(s, 'beside')) || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
+  if (!(whoDoes(s, 'lands') ?? whoDoes(s, 'beside') ?? whoDoes(s, 'departs')) || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
   const now = wholeScript(s, session)[session.lineIndex]
   if (!withTower(s, session) || (now && isAboutLander(now.line))) return true
   return Boolean(now?.who === 'pilot' && now.opens && session.openSinceT !== undefined && t - session.openSinceT >= HESITATES_S)

@@ -16,7 +16,10 @@ import type { Detour, Film } from './traffic'
 
 /** Its place on the parking, further than the last wingman of the pilot. */
 export const STAND = 6
-/** The one of who has landed on the runway beside. */
+/** In a line of aircraft, the pilot is soon behind it on the taxiway: it leaves that way sooner. */
+const STAND_IN_LINE = 16
+export const standOf = (s: Scenario): number => (s.queued && s.start === 'arrival' ? STAND_IN_LINE : STAND)
+/** The one of who has landed on the runway beside, or before the one that lands first. */
 const STAND_BESIDE = 7
 
 export interface Flown {
@@ -54,7 +57,7 @@ export function flownBy(mine: Scenario, callsign: string): Flown {
   // It has its own place on the parking: the one of the pilot stays free.
   const end = flyOn(s, start, see, s.start === 'parking' ? 'point' : undefined, (now) => now.phase === 'decision' && gives(s, now, toParking) && s.start === 'arrival')
   let { flight, orders } = end
-  if (end.phase !== 'finished') orders = { ...giveOrders(s, flight, orders, [{ do: 'taxi', to: 'parking' }]), lateral: taxiPath(s, flight, 'parking', plan.does === 'beside' ? STAND_BESIDE : STAND) }
+  if (end.phase !== 'finished') orders = { ...giveOrders(s, flight, orders, [{ do: 'taxi', to: 'parking' }]), lateral: taxiPath(s, flight, 'parking', plan.does === 'lands' ? STAND : STAND_BESIDE) }
   const film: Film = { states, orders: given, calls: [], turns: [], upTo }
   function upTo(t: number) {
     while (states.length <= t + 1) {
@@ -87,4 +90,4 @@ export const besideStarts = (s: Scenario): readonly Detour[] => allWho(s, 'besid
 
 /** All that they may say in this flight, for the sounds. Their first exchange is always over: they begin before the pilot. */
 export const everyFlownCall = (s: Scenario): Exchange =>
-  s.others.filter((x) => x.plan.does === 'beside' || (x.plan.does === 'lands' && x.plan.from)).flatMap((x) => flownBy(s, x.callsign.short).says.filter(({ t }) => t > 0).flatMap(({ exchange }) => exchange))
+  s.others.filter((x) => x.plan.does === 'beside' || x.plan.does === 'leads' || (x.plan.does === 'lands' && x.plan.from)).flatMap((x) => flownBy(s, x.callsign.short).says.filter(({ t }) => t > 0).flatMap(({ exchange }) => exchange))

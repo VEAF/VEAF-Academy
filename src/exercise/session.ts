@@ -13,7 +13,7 @@ import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace } from './spacing'
 import { talksToTower } from './lander'
-import { landerOnFinal, stillLanding, towerWaits, wrongTurn } from './tower'
+import { landerOnFinal, runwayBusy, stillLanding, towerWaits, wrongTurn } from './tower'
 import { heedReply, talksAlone } from './live'
 import { makeWay, moveOthers, othersStart, replyName, replyProblems, replySentences, rightReply, slipOf, visitorSlip, type PilotNow, type Reply, type Slip } from './slips'
 import { answered, freshSaid, listens, nextLed, placed, startLed, untilRead, type Led } from './follow'
@@ -212,7 +212,7 @@ function settle(whole: Scenario, session: Session): Session {
   if (session.next === 'decision') {
     if (listensForRunway(s, session)) return session
     // Nor does the pilot call before the tower can answer, on the ground. In the air, the aircraft goes on.
-    if (session.flight.onGround && radioLines(s, session).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
+    if (session.flight.onGround && opening(radioLines(s, session)).some((x) => stillLanding(s, x, session.flight.t, session.detours))) return session
     // The app waits in place of the pilot: a decision that needs a free place comes once it is free.
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) {
@@ -234,6 +234,12 @@ function settle(whole: Scenario, session: Session): Session {
   return radioLines(s, session).length ? waitForPilot(s, session) : nextStep(whole, session)
 }
 
+/** What is heard before the pilot has something to say. */
+const opening = (lines: readonly RadioLine[]) => lines.slice(0, lines.findIndex((x) => x.who === 'pilot') + 1 || undefined)
+
+/** The lines of the tower that this answer may be for: those since the message before. */
+const asksOf = (lines: readonly RadioLine[], index: number) => lines.slice(lines.slice(0, index).findLastIndex((x) => x.who === 'pilot') + 1, index).filter((x) => x.who === 'tower')
+
 /** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. One that is not on the final yet does not say so: time goes on until then. */
 function waitForPilot(s: Scenario, session: Session): Session {
   const lines = radioLines(s, session)
@@ -243,14 +249,13 @@ function waitForPilot(s: Scenario, session: Session): Session {
     const words = line.unlessSaid
     if (words && log.some((x) => x.who === 'pilot' && !x.refused && hasWords(s, x.text, words))) continue
     if (line.who === 'pilot') {
-      const asks = lines.slice(0, lineIndex).findLast((x) => x.who === 'tower')
-      if (line.ifAsked && !log.some((x) => x.who === 'tower' && x.text === s.interpolate(asks!.text))) continue
+      if (line.ifAsked && !asksOf(lines, lineIndex).some((asks) => log.some((x) => x.who === 'tower' && x.text === s.interpolate(asks.text)))) continue
       if (!words) break
       // The pilot says that they see it once they do.
       if (sightOf(s, flight, detours)?.seen !== false) break
       return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     }
-    if (wrongTurn(s, line, flight, detours)) continue
+    if (wrongTurn(s, line, flight, detours) || runwayBusy(s, line, flight.t, detours) === 'gone') continue
     const lander = landerOnFinal(s, line, flight.t, detours, log)
     if (line.inBase && lander === 'gone') continue
     if (lander === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }

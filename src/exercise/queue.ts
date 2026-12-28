@@ -61,6 +61,6 @@ export const mayGo = (line: readonly InLine[], callsign: string): boolean =>
 
 /** Those who land, and the pilot, who lands too. */
 export function landingLine(s: Scenario, pilot: FlightState, detours: readonly Detour[]): readonly InLine[] {
-  const landing = othersAt(s, pilot.t, detours).filter((x) => s.others.some((o) => o.callsign.short === x.callsign && o.plan.does === 'lands'))
+  const landing = othersAt(s, pilot.t, detours).filter((x) => s.others.some((o) => o.callsign.short === x.callsign && (o.plan.does === 'lands' || o.plan.does === 'leads')))
   return lineUp(s, [...landing.map((x): Moving => ({ ...x, wants: 'land' })), { callsign: s.callsign.short, flight: pilot, wants: 'land' }])
 }

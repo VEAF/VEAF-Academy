@@ -587,6 +587,11 @@ export const exerciseSchema = z.strictObject({
           taken: z.strictObject({ share, instead: z.record(text, text) }).optional(),
           /** Where two runways are side by side: how often somebody flies on the one that the pilot does not use, from 0 to 1. */
           beside: z.strictObject({ share }).optional(),
+          /**
+           * More aircraft before a pilot who is alone: see `Queue` in `scenario.ts`. `departs`: how often one takes off just before them, when
+           * nobody lands first. `leads`, `close`: for an arrival that waits. `instead`: the steps that take the place of others then.
+           */
+          queue: z.strictObject({ departs: share, leads: share, close: share, instead: z.record(text, text) }).optional(),
         }).optional(),
       }).optional(),
       /** From above the airfield down to the initial point, and from the beginning down to the control zone. */
@@ -811,7 +816,7 @@ const lineSchema = z.discriminatedUnion('who', [
    * `whileComes`: said as long as it has not passed. After that, see `ifPassed` in the steps. `inBase`: said only if it is on its base when
    * the pilot is ready, and not about to leave it. `unlessSaid`: left out once the pilot has said these words.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), inBase: z.literal(true).optional(), unlessSaid: text.optional(), /** The number in the landing sequence. `behind`: said only if the aircraft that lands first is still ahead of the pilot. `first`: only if it is not, or if there is none. */ turn: z.enum(['first', 'behind']).optional(), ref: refSchema }),
+  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), inBase: z.literal(true).optional(), unlessSaid: text.optional(), /** The number in the landing sequence. `behind`: said only if the aircraft that lands first is still ahead of the pilot. `first`: only if it is not, or if there is none. `third`: only if two are. */ turn: z.enum(['first', 'behind', 'third']).optional(), /** Said only while this aircraft keeps the runway busy: who takes off, up to its take-off; who lands, once it is down. */ while: z.enum(['departs', 'lands']).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
     unless,
@@ -860,7 +865,7 @@ const lineSchema = z.discriminatedUnion('who', [
     aside: z.strictObject({ elements: z.array(text).min(1), opens: z.enum(eventNames), why: text }).optional(),
     /** Left out once the pilot has said these words in a message before. Never said, it is only an oversight: nobody stops the pilot for it. */
     unlessSaid: text.optional(),
-    /** Left out when the tower has not said the line before. */
+    /** Left out when the tower has said none of its lines since the message before. */
     ifAsked: z.literal(true).optional(),
     /** The pilot may leave it out. It is asked only from a pilot who has announced nothing yet, or who has to wait: see `whenBusy`. */
     optional: z.literal(true).optional(),

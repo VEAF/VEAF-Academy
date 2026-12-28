@@ -11,6 +11,7 @@ import { towerSlipKinds, type EventName, type RadioLine } from '../data/schema'
 import { step as fly } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
+import { departingCall, departingStarts } from './departing'
 import { flownBy, flownCall } from './flown'
 import { flyOn } from './reference'
 import { allWho, whoDoes } from './participants'
@@ -18,7 +19,7 @@ import { isLeftOut } from './route'
 import { withSlip, type Exchange } from './corrections'
 import { landerCalls, sentence, startState, theirsOf, type LanderCall, type Scenario } from './scenario'
 import { startSession } from './session'
-import { courseAt, firstHas, landerAt, runwayAheadS, type Detour } from './traffic'
+import { courseAt, firstHas, isOffRunway, landerAt, othersAt, runwayAheadS, type Detour } from './traffic'
 import { flyWing, happened, startWing, type Wingman } from './wingmen'
 
 /** Before a departure, it is on its final that long after a usual pilot is at the holding point. */
@@ -29,12 +30,21 @@ const RADIO_S = 45
 const TURNED_BEFORE_S = 30
 /** An arrival waits that long out of the zone, if it calls in time. */
 const WAITS_S = 60
+/** The same in a line of aircraft, where the runway has to be free just in time: the pilot has had the time to turn above the point. */
+const WAITS_IN_LINE_S = 85
+const IN_LINE_BEFORE_S = 20
 /** It takes off that long before an arrival is told to wait, at least: a pilot may call sooner than in the simulated flight. */
 const TAKES_OFF_BEFORE_S = 110
 /** The runway may be taken for this long after a break is allowed, with `SPARE_S` less: the other aircraft is then on a short final, below the flight. */
 const AFTER_BREAK_S = 100
 /** The runway is free that long before the tower clears the pilot to land, at least. Less than the wait: who would go in at once would find the runway taken. */
-export const SPARE_S = 50
+const SPARE_S = 50
+/** With two aircraft ahead, or with one that has to be on the runway while the pilot is on their final: then, it is free a little after the first call of that final. */
+const SPARE_THIRD_S = 25
+const SPARE_CLOSE_S = -6
+export const spareS = (s: Scenario): number => (s.queued === 'close' ? SPARE_CLOSE_S : whoDoes(s, 'leads') ? SPARE_THIRD_S : SPARE_S)
+/** Who lands before this aircraft is that far ahead of it. */
+const LEADS_BY_S = 100
 /** At the holding point, it calls the tower that long before its take-off. */
 const CALLS_BEFORE_S = 40
 /** Closer than that to the runway, nobody clears it to land any more. */
@@ -84,6 +94,8 @@ export interface Plan {
   starts: readonly Detour[]
   /** For an arrival that waits: the second when it has left the runway. */
   clearT?: number
+  /** For an arrival in a line of aircraft: the second when the tower lets it go in. */
+  entersT?: number
 }
 const plans = new WeakMap<Scenario, Map<number, Plan>>()
 /** `radioS`: what the messages of the pilot take before they roll. */
@@ -127,7 +139,8 @@ function flightFrom(s: Scenario, takeoffT: number): readonly Detour[] {
   // Nobody appears on the way, and its first call is over.
   if (comesIn(s)) return [{ callsign, t: Math.min(takeoffT, -1), path: 'flown' }]
   const flown = (t: number): Detour[] => [{ callsign, t, path: 'circuit' }, { callsign, t: t + lapOf(s).turnS, path: 'base' }]
-  if (takeoffT <= CALLS_BEFORE_S) return flown(Math.min(takeoffT, 0))
+  // In a line of aircraft, a few seconds count: it may be at the holding point from the first one.
+  if (takeoffT <= (s.queued ? 0 : CALLS_BEFORE_S)) return flown(Math.min(takeoffT, 0))
   const leavesT = takeoffT - CALLS_BEFORE_S - whenLander(s, 'holdingPoint', 0, [{ callsign, t: 0, path: 'taxi' }])
   return [...(leavesT > 0 ? [{ callsign, t: 0, path: 'parked' } as const] : []), { callsign, t: leavesT, path: 'taxi' }, ...flown(takeoffT)]
 }
@@ -145,7 +158,7 @@ interface Told {
 }
 /** `says`: what the pilot announces. Nothing: the usual intention of the flight. */
 function toldAlone(s: Scenario, says?: string): Told {
-  const alone: Scenario = { ...s, others: s.others.filter((x) => x.plan.does !== 'lands') }
+  const alone: Scenario = { ...s, others: s.others.filter((x) => x.plan.does !== 'lands' && x.plan.does !== 'leads') }
   const [why, enters, lands, breaks] = [reasons(s), linesOf(s, 'onceRoom'), linesOf(s, 'onceClear'), breakLines(s)]
   const saidT = (x: { log: Log }, words: readonly string[]) => x.log.find((said) => said.who === 'tower' && words.includes(said.text))?.t
   const told = (x: { log: Log }): Omit<Told, 'steps'> => {
@@ -190,12 +203,36 @@ function arrivalPlan(s: Scenario): Plan {
   const { downwindS, turnS, clearS } = lapOf(s)
   if (s.sequence !== 'waits') return { starts: flightFrom(s, Math.round(told - TURNED_BEFORE_S - turnS)) }
   // The runway is free too late for a pilot who would go in at once. The tower speaks of an aircraft that is in the circuit.
-  const starts = flightFrom(s, Math.round(Math.min(told + WAITS_S + lands! - enters! - SPARE_S - clearS, told - (downwindS ?? TAKES_OFF_BEFORE_S))))
-  return { starts, clearT: starts.at(-1)!.t + clearS - (comesIn(s) ? 0 : turnS) }
+  // In a line, a few seconds count: the time of the pilot is the one of a flight that really waits.
+  const entersT = s.queued && Math.round(told + WAITS_IN_LINE_S)
+  const freeT = (entersT ? toldAlone({ ...s, entersT }).lands! : told + WAITS_S + lands! - enters!) - spareS(s)
+  const starts = flightFrom(s, Math.round(Math.min(freeT - clearS, told - (downwindS ?? (entersT ? IN_LINE_BEFORE_S : TAKES_OFF_BEFORE_S)))))
+  const landedFromT = starts.at(-1)!.t - (comesIn(s) ? 0 : turnS)
+  return { starts: [...starts, ...leaderStarts(s, landedFromT + lapOf(s).clearS)], clearT: landedFromT + clearS, ...(entersT && { entersT }) }
+}
+
+/** Who lands before that one: it leaves the runway that long before it. */
+function leaderStarts(s: Scenario, clearT: number): readonly Detour[] {
+  const leader = whoDoes(s, 'leads')
+  if (!leader) return []
+  const callsign = leader.callsign.short
+  const { film } = flownBy(s, callsign)
+  let clearS = 0
+  for (let landed = false; clearS < LONGEST_S; clearS++) {
+    film.upTo(clearS)
+    const flight = film.states[clearS]!
+    landed ||= flight.onGround
+    if (landed && isOffRunway(s, flight)) break
+  }
+  return [{ callsign, t: Math.min(Math.round(clearT - LEADS_BY_S - clearS), -1), path: 'flown' }]
+}
+const leaderIsDown = (s: Scenario, t: number, detours: readonly Detour[]): boolean => {
+  const leader = othersAt(s, t, detours).find((x) => x.callsign === whoDoes(s, 'leads')?.callsign.short)
+  return !leader || isOffRunway(s, leader.flight)
 }
 
 /** All that it does. `live`: in real time, the messages of the pilot take time. */
-export const landerStarts = (s: Scenario, live = false): readonly Detour[] => (whoDoes(s, 'lands') ? planOf(s, live && s.start !== 'arrival' ? RADIO_S : 0).starts : [])
+export const landerStarts = (s: Scenario, live = false): readonly Detour[] => (whoDoes(s, 'lands') ? planOf(s, live && s.start !== 'arrival' ? RADIO_S : 0).starts : departingStarts(s, live ? RADIO_S : 0))
 
 const lastDetour = (s: Scenario, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === nameOf(s) && x.t <= t)
 /** Is it on its way to the runway, or already down? Otherwise it still has to turn to the base leg. */
@@ -208,6 +245,14 @@ export function hasTurned(s: Scenario, t: number, detours: readonly Detour[]): b
 function exchangeOn(mine: Scenario, steps: readonly string[]): Exchange {
   const callsign = nameOf(mine)
   const s = theirsOf(mine, callsign)
+  // Another aircraft lands before it: the tower gives it the second place too.
+  const leads = whoDoes(mine, 'leads')
+  if (leads && steps === mine.exercise.landsFirst!.value.calls.downwind) {
+    const radio = s.rawTexts.steps['enter-downwind']!.radio!
+    const behind = radio.findIndex((x) => x.who === 'tower' && x.turn === 'behind')
+    const firstType = theirsOf(mine, leads.callsign.short).aircraft.radioName?.value.short ?? theirsOf(mine, leads.callsign.short).aircraft.name
+    return [radio[0]!, radio[behind]!, radio[behind + 1]!].map((line) => ({ who: line.who === 'tower' ? 'tower' : 'other', text: s.fill(line.who === 'pilot' ? sentence(line, null) : line.text, { callsign, firstType }) }))
+  }
   return steps.flatMap((step) => s.rawTexts.steps[step]!.radio!).filter((line) => !isLeftOut(line, 'circuit')).map((line) => ({
     who: line.who === 'tower' ? 'tower' : 'other',
     text: s.fill(line.who === 'pilot' ? sentence(line, null) : line.text, { callsign }),
@@ -255,7 +300,7 @@ function callOfLander(s: Scenario, t: number, detours: readonly Detour[], log: L
   if (path === 'circuit' && !has('downwindLevel')) return once(airborne, () => has('airborne') && !has('crosswindEstablished'))
   if (!hasTurned(s, t, detours)) return once(downwind, () => has('downwindLevel'))
   if (has('finalLevel')) {
-    return runwayAheadS(s, t, detours) >= TOO_LATE_S ? once(final, () => !firstHas(s, 'firstPassed', t, detours)) : undefined
+    return runwayAheadS(s, t, detours) >= TOO_LATE_S ? once(final, () => !firstHas(s, 'firstPassed', t, detours) && leaderIsDown(s, t, detours)) : undefined
   }
   return once(base, () => has('baseLevel') && !has('finalTurn'))
 }
@@ -264,6 +309,12 @@ function callOfLander(s: Scenario, t: number, detours: readonly Detour[], log: L
 export function talksToTower(s: Scenario, t: number, detours: readonly Detour[], log: Log): { callsign: string; exchange: Exchange } | undefined {
   const lander = callOfLander(s, t, detours, log)
   if (lander) return { callsign: nameOf(s), exchange: lander }
+  const leader = whoDoes(s, 'leads')?.callsign.short
+  const comes = leader && detours.find((x) => x.callsign === leader)
+  const its = comes && flownCall(s, leader, t - comes.t, log)
+  if (its) return { callsign: leader, exchange: its }
+  const departs = departingCall(s, t, detours, log)
+  if (departs) return { callsign: whoDoes(s, 'departs')!.callsign.short, exchange: departs }
   for (const { callsign: { short: callsign }, plan } of allWho(s, 'beside')) {
     const exchange = flownCall(s, callsign, t - plan.t, log)
     if (exchange) return { callsign, exchange }

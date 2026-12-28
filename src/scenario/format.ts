@@ -85,6 +85,9 @@ const allowed: { [N in Name]: readonly Values[N][] | { whole: Limits } } = {
   qnhHpa: { whole: [900, 1100] },
 }
 export const names = Object.keys(allowed) as Name[]
+/** What an author may write for this choice: a list, or the limits of a whole number. */
+export const valuesOf = (name: Name): readonly unknown[] | undefined => ('whole' in allowed[name] ? undefined : (allowed[name] as readonly unknown[]))
+export const limitsOf = (name: Name): Limits | undefined => (allowed[name] as { whole?: Limits }).whole
 
 /** Why a scenario cannot be flown, in words for the pilot. */
 export class Refused extends Error {}
@@ -96,8 +99,9 @@ export const refuse = (why: keyof typeof refused, values: Record<string, string 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 /** Something from the file, short enough for a message, without the signs that nobody sees. */
 const shown = (x: unknown) => plain(typeof x === 'string' ? x : (JSON.stringify(x) ?? String(x))).slice(0, 40)
-const plain = (text: string) => text.replace(/[\p{C}\u2028\u2029]/gu, ' ').trim()
-const isWhole = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x)
+/** Without the signs that nobody sees, nor the ends of lines. */
+export const plain = (text: string) => text.replace(/[\p{C}\u2028\u2029]/gu, ' ').trim()
+export const isWhole = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x)
 
 function accepts(name: Name, x: unknown): boolean {
   const values: readonly unknown[] | { whole: Limits } = allowed[name]

@@ -2,8 +2,7 @@
 
 S'entraîner aux procédures de vol et aux communications radio sur DCS World, dans un navigateur, avec des schémas animés.
 
-L'adresse sera <https://academy.veaf.org>.
-La mise en ligne est à venir : pour l'instant, l'app se lance en local.
+L'app est en ligne : <https://academy.veaf.org>.
 
 ![Une erreur en vent traversier : l'avion a viré du mauvais côté, et l'app explique ce qui ne va pas](docs/images/essai-grand-ecran.jpg)
 
@@ -32,7 +31,7 @@ Il s'entraîne sur quatre terrains de la carte Caucase :
 - **Kobuleti, sans contrôleur** : circuit, départ en patrouille et arrivée en auto-information, avec parfois d'autres avions. Un contrôleur peut aussi répondre pendant une arrivée.
 - **Kutaisi, avec la tour** : tour de piste, départ et arrivée. La tour donne la météo et les autorisations.
 - **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Après un départ, on peut revenir se poser. Le tour de piste viendra ensuite.
-- **Krasnodar-Pashkovsky, avec la tour** : deux pistes parallèles, 05 gauche et 05 droite. Il faut dire de laquelle on parle. Ses phrases n'ont pas encore de voix : l'app affiche leur texte.
+- **Krasnodar-Pashkovsky, avec la tour** : deux pistes parallèles, 05 gauche et 05 droite. Il faut dire de laquelle on parle. Ses phrases n'ont une voix que si le service de `voice/` tourne, comme sur l'app en ligne. Sinon, l'app affiche leur texte.
 - **Kutaisi, approche ILS** : le plafond est bas, et un contrôleur guide le pilote jusqu'à l'axe de la piste 07. L'exercice porte sur la procédure et la radio, pas sur le pilotage.
 
 Sous chaque leçon, le menu dit où vous en êtes.

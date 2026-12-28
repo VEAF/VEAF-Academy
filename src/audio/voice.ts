@@ -1,7 +1,7 @@
 import { soundName, type Sound } from './lines'
 
 /** Browsers keep the sentences for 30 days. Another number, and they ask again: change it when the voice changes. */
-const VERSION = 1
+const VERSION = 2
 /** Without an answer after this, the sound that the app already has is played. */
 const LONGEST_MS = 2000
 /** The service is away or too slow: the next sentences do not wait for it. */

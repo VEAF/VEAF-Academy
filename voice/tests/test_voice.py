@@ -12,6 +12,7 @@ import pytest
 
 from academy_voice.cache import Cache
 from academy_voice.main import make_app
+from academy_voice.radio_effect import RATE, radio_effect
 from academy_voice.sentences import Sentences, Unknown
 from academy_voice.sound import finish
 from academy_voice.speech import for_piper, one_accent
@@ -111,6 +112,18 @@ def test_the_sound(voice: FakeVoice) -> None:
     assert 1.3 < len(radio) / 16_000 < 1.5
     assert max(np.abs(clean).max(), np.abs(radio).max()) <= 0.8
     assert np.array_equal(radio, finish(raw, voice.rate, True, 133, "x"))
+
+
+def test_the_radio_cuts_no_peak() -> None:
+    """A voice is a row of pulses, much higher than its mean level."""
+    t = np.arange(RATE) / RATE % (1 / 120)
+    voice = np.sin(2 * np.pi * 700 * t) * np.exp(-t / 0.002)
+    voice *= 0.2 / voice.std()
+    silence = np.zeros(1, dtype=np.float32)
+    out = np.abs(radio_effect(voice, 133, silence, silence))
+    assert out.max() > 1.5
+    # A cut leaves many points at the very top.
+    assert (out > out.max() * 0.95).mean() < 0.01
 
 
 def test_the_cache_drops_the_oldest(tmp_path: Path) -> None:

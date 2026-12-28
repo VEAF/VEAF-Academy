@@ -1137,6 +1137,7 @@ Rien n'est faux dans le message du pilote, mais il manque un élément : on le l
 - **En examen blanc, après un mauvais collationnement**, la tour dit « Négatif », puis redonne tout son message : « Négatif, Archer, tournez à droite cap 100… ». Le pilote collationne de nouveau (demande de la VEAF, 28 décembre 2026).
 - **En examen blanc, après un appel faux**, la tour dit « Archer, répétez. ». Avant, elle se taisait : le pilote croyait à une panne du son, et l'examen s'arrêtait faute d'autorisation. Elle le dit à chaque message faux, sans expliquer. Le bilan compte chaque erreur. À valider.
 - **En examen blanc, après un appel trop tôt**, la tour dit où rappeler : « Archer, rappelez longue finale. » (demande de la VEAF du 2026-12-28). Elle répète seulement l'endroit que le pilote vient d'annoncer (`callBack`, dans les textes).
+  - Si ce message est faux, ou si c'est un collationnement sans ordre reçu, elle dit « Archer, répétez. ». Donner l'endroit soufflerait le prochain message.
 - **Une seule question par message**. Une réponse fausse ou un silence donne l'écran d'erreur.
 - **Personne ne demande rien**, et l'écran d'erreur reste, dans ces cas :
   - un élément est faux, ou dit trop tard dans l'appel ;

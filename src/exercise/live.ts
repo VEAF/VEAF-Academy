@@ -19,7 +19,7 @@ import { isAboutLander, landerOnFinal, reasonGone, runwayBusy, stillLanding, tow
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
-import { answerTo, askAgain, callBack, questionAbout, type Question } from './questions'
+import { answerTo, askAgain, questionAbout, tooEarly, type Question } from './questions'
 import { givesTurn, offeredTurns, withTurn } from './turn'
 import { composeWait, judgeWait } from './waiting'
 import { answered as cueAnswered, comeForward, follow, isAway, leaveRoom, listens, nextLed, sayInWorld, startLed, stopTalk, type Led } from './follow'
@@ -1072,7 +1072,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   const orders = between && !message.problems && asksWing(step) ? giveOrders(s, flight, session.orders, [{ do: 'checkIn' }]) : session.orders
   // From here, a silence is told at once: see `talk`.
   const put = asks ?? again
-  const reply = exam && !open && !between && index >= session.lineIndex ? callBack(s, s.exercise.steps[id.step]!.id) : undefined
+  const reply = exam && !open && !between && index >= session.lineIndex ? tooEarly(s, s.exercise.steps[id.step]!.id, id.nth, !message.problems) : undefined
   const asked = put ? { question: { ...put, id, line: index }, asked: id } : question && open && !said.passed ? { question: undefined, asked: undefined } : {}
   const next = { ...session, faults, tried, orders, ...announced, ...asked, ...(reply && { reply }) }
   if (!between) return transmit(next, said)

@@ -888,7 +888,7 @@ const stepTextSchema = z.strictObject({
   title: text,
   /** For a leg announced once on it: its name in the title until the message is over. The title must not change when the call becomes possible. */
   next: text.optional(),
-  /** With a tower, in a mock exam: where the pilot has to call again, after the first message of this step came too early. See `questions.callBack`. */
+  /** With a tower, in a mock exam: where the pilot has to call again, after the first message of this step came too early, and was right. See `questions.callBack`. */
   callBack: text.optional(),
   situation: text,
   question: text,

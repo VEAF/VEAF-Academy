@@ -1,6 +1,6 @@
 import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '../data'
 import { briefingValues } from './briefing'
-import type { Aircraft, Airfield, AirfieldMap, Direction, DrawnWind, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, TowerSlipKind, Trait, Wind } from '../data/schema'
+import type { Aircraft, Airfield, AirfieldMap, Direction, DrawnWind, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, RadioLine, TowerSlipKind, Trait, Wind } from '../data/schema'
 import { arrivalState, directionOf, directions } from './arrival'
 import { waysOut } from './compass'
 import { approachChart, type ApproachChart } from './chart'
@@ -316,12 +316,14 @@ const exerciseFrom = (exercise: Exercise, all: Record<Trait, boolean>): Exercise
 const textsOfFour = (texts: ExerciseTexts): ExerciseTexts =>
   ({ ...texts, steps: { ...texts.steps, ...Object.fromEntries(Object.entries(texts.ofFour ?? {}).map(([id, own]) => [id, { ...texts.steps[id]!, ...own }])) } })
 
-const textsFrom = (texts: ExerciseTexts, { steps }: Exercise, oneWay: boolean): ExerciseTexts => ({
+/** `third`: two aircraft may land before the pilot. Otherwise nobody is number 3: neither the sentence of the tower, nor its answer. */
+const textsFrom = (texts: ExerciseTexts, { steps }: Exercise, oneWay: boolean, third: boolean): ExerciseTexts => ({
   ...texts,
   steps: Object.fromEntries(Object.entries(texts.steps).map(([id, step]) => {
     const there = steps.find((x) => x.id === id)?.options
     // Behind an aircraft that lands towards them, nobody lines up.
-    const radio = step.radio?.filter((x) => oneWay || x.who !== 'tower' || !x.whileComes)
+    const isThird = (x?: RadioLine) => x?.who === 'tower' && x.turn === 'third'
+    const radio = step.radio?.filter((x, i, all) => (oneWay || x.who !== 'tower' || !x.whileComes) && (third || !(isThird(x) || (x.who === 'pilot' && isThird(all[i - 1])))))
     return [id, { ...step, ...(radio && { radio }), ...(there && { options: Object.fromEntries(Object.entries(step.options).filter(([option]) => there.some((o) => o.id === option))) }) }]
   })),
 })
@@ -634,7 +636,7 @@ export function buildScenario(
   const wingmen = wingmenOf(exercise, plane).find((x) => x === flight.wingmen) ?? (exercise.follows ? 1 : 0)
   const land = airfield.runwayUse?.value
   const all = { ...traits, two: wingmen === 1, circuit: !land || land.takeoff === land.landing }
-  const texts = textsFrom(exercise.follows && wingmen === 3 ? textsOfFour(allTexts) : allTexts, exercise, all.circuit)
+  const texts = textsFrom(exercise.follows && wingmen === 3 ? textsOfFour(allTexts) : allTexts, exercise, all.circuit, flight.queue?.leads !== undefined)
   const field: Airfield = exercise.station ? { ...airfield, station: exercise.station.value, stationSpoken: undefined } : airfield
   const byTower = exercise.arrival?.value.points?.tower
   const gates = byTower && gatesFor(byTower.gates, flight.start)

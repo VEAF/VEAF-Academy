@@ -1062,18 +1062,29 @@ Un écart se cherche avant de réécrire une référence.
 
 ### Le terrain vivant : la file de la tour
 
-Aujourd'hui, la tour connaît au plus un avion devant le pilote.
-`tower.ts` réunit ce qu'elle en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
-Avec plusieurs avions, elle aura une file. Voici son dessin.
-L'ordre est codé, dans `queue.ts`, et le numéro à l'atterrissage en vient déjà. Le reste attend le trafic complet.
+`queue.ts` calcule l'ordre des avions sur la piste, et le numéro à l'atterrissage en vient.
+`tower.ts` réunit ce que la tour en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
 La file est celle d'une piste : un avion sur la piste d'à côté n'y entre pas.
 
 - **Une entrée** est un participant ou le pilote, avec ce qu'il attend : rouler, s'aligner, décoller, entrer dans le circuit ou se poser. Une patrouille compte pour une entrée.
-- **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre.
+- **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre. L'avion qui décolle juste avant le pilote est l'exception voulue : il part quand le pilote est en base.
 - **Une piste, un avion** : la tour n'autorise que la tête de la file. Un avion quitte la file quand il a dépassé le point d'attente en roulant après l'atterrissage, ou qu'il a décollé pour partir. Le suivant peut alors s'aligner derrière lui, mais il ne décolle qu'une fois la piste dégagée.
 - **La file est calculée**, pas enregistrée : c'est une fonction de l'heure, des participants, de leurs détours et du dernier message du pilote. Revoir un moment redonne donc la même file.
 - **Ce que la tour dit en vient** : le numéro à l'atterrissage est la place dans la file. « Maintenez », « derrière », « attendez » et « circuit blanc » sont les réponses à une place qui n'est pas la première.
-- **Au roulage**, le même calcul vaut pour le taxiway : un seul avion entre au point d'attente, et les autres suivent.
+- **Au roulage**, le même calcul vaudra pour le taxiway : un seul avion entre au point d'attente, et les autres suivent. Ce n'est pas codé : les heures de départ suffisent à séparer les avions.
+
+**Plusieurs avions devant le pilote.** À Kutaisi et à Kobuleti, un pilote seul trouve parfois plus d'avions devant lui (`queue` dans les données, `Flight.queue` pour le vol tiré).
+
+- **Un avion décolle juste avant** (`departs`), environ 3 vols sur 10 parmi ceux où personne ne se pose avant le pilote.
+  - Au départ, il est au point d'attente avant le pilote. La tour dit « maintenez avant point d'attente, numéro 2 au départ ».
+  - À l'arrivée, il s'aligne quand le pilote est en base. La tour dit « continuez approche, F-16 au départ », puis elle autorise l'atterrissage quand il a quitté le sol, 35 à 42 secondes avant que le pilote se pose.
+- **Deux avions se posent avant** (`leads`), 4 fois sur 10 quand la tour fait attendre une arrivée. Le pilote est « numéro 3 ». Cet avion se pose sur la même piste que le pilote, mais il arrive par un autre point.
+- **L'avion de devant est encore sur la piste** (`close`), 4 fois sur 10 dans le même cas. La tour dit « continuez approche, F-16 dégageant la piste » s'il y est encore quand le pilote annonce sa finale. Au pas à pas, il a souvent déjà dégagé : la tour autorise alors l'atterrissage tout de suite.
+- **Ces avions n'attendent jamais le pilote** : leurs heures sont calculées avant le vol. Un pilote en retard ne trouve donc plus personne, et la tour ne dit que ce qui est vrai à ce moment. Seul le décollage pendant une arrivée dépend du pilote : la tour l'autorise quand celui-ci arrive en base.
+- **Ils ne font pas d'erreur.**
+- **Pas encore** : une patrouille, Batumi et Krasnodar.
+
+Les parts, les durées et les phrases sans modèle complet sont à valider.
 
 ### Le terrain vivant : chaque avion a sa piste
 
@@ -1100,7 +1111,7 @@ Chacune se livre seule.
 1. **Un seul participant** (fait) : le modèle ci-dessus. Le pilote ne voit et n'entend rien de nouveau.
 2. **Le pas à pas à l'écoute** (fait) : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
 3. **Les erreurs des autres partout** (codé) : l'avion de passage n'apparaît plus en longue finale. Il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
-4. **La file et le trafic complet** : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
+4. **La file et le trafic complet** (codé) : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
 5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
 
 **La priorité en auto-information.**

@@ -305,7 +305,7 @@
       "exported": "Exporté",
       "notExported": "Pas exporté",
       "unreadable": "Cette version de l'app ne peut pas ouvrir ce scénario.",
-      "notKept": "Votre navigateur n'a pas pu garder ce scénario. Exportez-le avant de quitter la page.",
+      "notKept": "Votre navigateur n'a pas pu garder ce scénario. Exportez-le avant de fermer l'app.",
       "notDeleted": "Votre navigateur n'a pas pu supprimer ce scénario.",
       "back": "Revenir à mes scénarios",
       "toEditor": "Revenir à l'éditeur",

@@ -10,7 +10,7 @@ import { airfields } from '../src/data'
 import { describeDrawn, describeSpans } from '../src/scenario/describe'
 import { checkScenario, drawScenario, everyKind, runwaysToAsk, weatherLeft } from '../src/scenario/draw'
 import { names, newScenario, type ScenarioFile } from '../src/scenario/format'
-import { forgetScenario, keepScenario, keptScenarios, MOST_KEPT } from '../src/scenario/store'
+import { forgetScenario, keepScenario, keptScenarios, markExported, MOST_KEPT } from '../src/scenario/store'
 import { ui } from '../src/ui'
 
 const KEY = 'veaf-academy.scenarios'
@@ -18,7 +18,7 @@ const me = { aircraft: 'a10c', callsign: 'Archer' }
 const { editor: texts, names: labels } = ui.scenario
 const page = (view: Parameters<typeof createSSRApp>[0], props: Record<string, unknown>) => renderToString(createSSRApp(view, props)).then((x) => x.replaceAll('&#39;', "'"))
 const choices = () => useChoices(reactive({ callsign: { name: 'Archer' }, aircraft: 'a10c', role: 'leader' as const }), useUnsaved)
-const editor = (file: ScenarioFile, kept = true) => page(ScenarioEditor, { choices: choices(), kept, modelValue: file })
+const editor = (file: ScenarioFile, trouble?: string) => page(ScenarioEditor, { choices: choices(), trouble, modelValue: file })
 
 let saved: Map<string, string>
 beforeEach(() => {
@@ -52,8 +52,25 @@ describe('the scenarios kept in the browser', () => {
     for (let i = 0; i < MOST_KEPT; i++) expect(keepScenario({ id: String(i), scenario: newScenario({}) })).toBe(true)
     expect(keepScenario({ id: 'more', scenario: newScenario({}) })).toBe(false)
     expect(keepScenario({ id: '3', scenario: newScenario({}) })).toBe(true)
+    // It is not lost while the page is open, and it is kept as soon as there is room.
+    expect(keptScenarios()[0]).toMatchObject({ id: 'more', waits: true })
+    forgetScenario('4')
+    expect(keepScenario({ id: 'more', scenario: newScenario({}) })).toBe(true)
+    expect(keptScenarios().some((x) => x.waits)).toBe(false)
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('full') } })
     expect(keepScenario({ id: 'a', scenario: newScenario({}) })).toBe(false)
+    expect(keptScenarios()).toMatchObject([{ id: 'a', waits: true }])
+    expect(forgetScenario('a')).toBe(true)
+    expect(keptScenarios()).toEqual([])
+  })
+  it('are only said to be exported when their file says the same thing', () => {
+    const old = newScenario({ flight: 'ils' })
+    keepScenario({ id: 'a', scenario: { ...old, title: 'Changé dans un autre onglet' } })
+    markExported('a', old)
+    expect(keptScenarios()[0]).toMatchObject({ file: { title: 'Changé dans un autre onglet' } })
+    expect(keptScenarios()[0]!.exported).toBeUndefined()
+    markExported('a', keptScenarios()[0]!.file!)
+    expect(keptScenarios()[0]!.exported).toBe(true)
   })
 })
 
@@ -92,7 +109,7 @@ describe('the editor', () => {
     expect(html).toContain(texts.free)
   })
   it('says when the browser does not keep the scenario', async () => {
-    expect(await editor(newScenario({}), false)).toContain(texts.notKept)
+    expect(await editor(newScenario({}), texts.notKept)).toContain(texts.notKept)
   })
   it('says which choices change nothing', async () => {
     expect(await editor(newScenario({ flight: 'circuit', airfield: 'kobuleti' }))).toContain(texts.idle)

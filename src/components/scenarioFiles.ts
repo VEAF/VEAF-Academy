@@ -2,6 +2,9 @@ import { kept, saveNow } from '../journal/store'
 import { checkScenario, type Pilot } from '../scenario/draw'
 import { fileNameOf, isNumber, readScenario, writeScenario, type ScenarioFile } from '../scenario/format'
 
+/** For the scenario of the home page: the one of the editor that it comes from. */
+export const editedAs = new WeakMap<ScenarioFile, string>()
+
 /** Gives a scenario to the pilot, as a file. */
 export function saveFile(scenario: ScenarioFile): void {
   const link = document.createElement('a')

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { checkScenario } from '../scenario/draw'
 import { LONGEST_TITLE, newScenario, type ScenarioFile } from '../scenario/format'
-import { forgetScenario, keepScenario, keptScenarios, MOST_KEPT, type KeptScenario } from '../scenario/store'
+import { forgetScenario, keepScenario, keptScenarios, markExported, MOST_KEPT, type KeptScenario } from '../scenario/store'
 import { format, ui } from '../ui'
 import ScenarioEditor from './ScenarioEditor.vue'
-import { lastFlight, saveFile } from './scenarioFiles'
+import { editedAs, lastFlight, saveFile } from './scenarioFiles'
 import ScenarioImport from './ScenarioImport.vue'
 import type { Choices } from './useChoices'
 
@@ -17,48 +17,66 @@ const { file: chosen, loaded, pilot } = props.choices
 const me = () => ({ aircraft: pilot.aircraft, callsign: pilot.callsign.name })
 
 const all = shallowRef<KeptScenario[]>([])
-const read = () => (all.value = keptScenarios())
+const last = shallowRef<ReturnType<typeof lastFlight>>()
+/** The page stays there during a trial: the last flight changes too. */
+function read() {
+  all.value = keptScenarios()
+  last.value = lastFlight(me())
+}
 read()
+// Changed in another tab.
+onMounted(() => window.addEventListener('storage', read))
+onBeforeUnmount(() => window.removeEventListener('storage', read))
 const isFull = computed(() => all.value.length >= MOST_KEPT)
-const last = lastFlight(me())
 const heading = ref<HTMLElement>()
 const titleOf = ({ title }: Partial<Pick<ScenarioFile, 'title'>> = {}) => title || ui.scenario.untitled
 const about = (action: string, title: string) => format(texts.about, { action, title })
 
 const edited = shallowRef<{ id: string; file: ScenarioFile }>()
-/** The browser has taken the last change. */
-const kept = ref(true)
+const trouble = ref('')
+const whyNot = () => (all.value.filter((x) => !x.waits).length >= MOST_KEPT ? format(texts.full, { most: MOST_KEPT }) : texts.notKept)
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 function keep(id: string, scenario: ScenarioFile, exported?: true) {
-  kept.value = keepScenario({ id, scenario, exported })
-  read()
-  return kept.value
+  const isKept = keepScenario({ id, scenario, exported })
+  all.value = keptScenarios()
+  return isKept ? '' : whyNot()
 }
 /** `exported`: it comes from a file, that says the same thing. */
 function begin(file: ScenarioFile, exported?: true) {
   said.value = undefined
   edited.value = { id: newId(), file }
-  keep(edited.value.id, file, exported)
+  trouble.value = keep(edited.value.id, file, exported)
   window.scrollTo(0, 0)
 }
-function open({ id, file }: KeptScenario) {
+function open(id: string) {
+  // As it is now: another tab may have changed it.
+  read()
+  const { file, waits } = all.value.find((x) => x.id === id) ?? {}
   if (!file) return
   said.value = undefined
-  kept.value = true
+  trouble.value = waits ? whyNot() : ''
   edited.value = { id, file }
   window.scrollTo(0, 0)
 }
 function change(file: ScenarioFile) {
   const { id } = edited.value!
   edited.value = { id, file }
-  keep(id, file)
+  trouble.value = keep(id, file)
+  // The home page flies it as it is now. A draft that nobody can fly stays here.
+  if (id === ofHome && canFly(file)) giveHome(id, file)
+}
+/** The scenario of the home page, when it is worked on here. */
+let ofHome: string | undefined
+function giveHome(id: string, file: ScenarioFile) {
+  loaded.value = file
+  editedAs.set(file, id)
 }
 function exportOne({ id, file }: { id: string; file: ScenarioFile }) {
   saveFile(file)
-  // Not kept: the page still says so.
-  if (kept.value) keep(id, file, true)
+  markExported(id, file)
+  all.value = keptScenarios()
 }
-const canExport = (file: ScenarioFile) => {
+const canFly = (file: ScenarioFile) => {
   try {
     checkScenario(file, me())
     return true
@@ -72,7 +90,7 @@ const said = shallowRef<{ text: string; undo?: KeptScenario }>()
 const undoButton = ref<HTMLButtonElement>()
 function duplicate(file: ScenarioFile) {
   const title = format(texts.copyOf, { title: titleOf(file).slice(0, LONGEST_TITLE - texts.copyOf.length) })
-  said.value = { text: keep(newId(), { ...file, title }) ? format(texts.copied, { title }) : texts.notKept }
+  said.value = { text: keep(newId(), { ...file, title }) || format(texts.copied, { title }) }
 }
 async function remove(x: KeptScenario) {
   said.value = forgetScenario(x.id) ? { text: format(texts.deleted, { title: titleOf(x.file) }), undo: x } : { text: texts.notDeleted }
@@ -82,7 +100,7 @@ async function remove(x: KeptScenario) {
   undoButton.value?.focus()
 }
 async function undo(x: KeptScenario) {
-  said.value = keepScenario(x) ? undefined : { text: texts.notKept, undo: x }
+  said.value = keepScenario(x) ? undefined : { text: texts.notKept }
   read()
   await nextTick()
   heading.value?.focus()
@@ -100,14 +118,21 @@ function toList() {
 }
 defineExpose({ toList })
 onMounted(() => {
-  if (props.edit) begin(props.edit, true)
-  else heading.value?.focus({ preventScroll: true })
+  const known = props.edit && editedAs.get(props.edit)
+  if (known) open(known)
+  // It is not there any more, or it never was.
+  if (props.edit && !edited.value) {
+    begin(props.edit, true)
+    giveHome(edited.value!.id, props.edit)
+  }
+  ofHome = props.edit && edited.value?.id
+  if (!props.edit) heading.value?.focus({ preventScroll: true })
 })
 </script>
 
 <template>
   <section class="mx-auto mt-3 rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8" :class="edited ? 'max-w-6xl' : 'max-w-3xl'">
-    <ScenarioEditor v-if="edited" :key="edited.id" :model-value="edited.file" :choices="choices" :kept="kept" @update:model-value="change" @try="emit('try', $event)" @export="exportOne(edited)" @list="toList" />
+    <ScenarioEditor v-if="edited" :key="edited.id" :model-value="edited.file" :choices="choices" :trouble="trouble" @update:model-value="change" @try="emit('try', $event)" @export="exportOne(edited)" @list="toList" />
     <template v-else>
       <h2 ref="heading" tabindex="-1" class="mb-2 text-2xl font-bold">{{ texts.title }}</h2>
       <p class="mb-3">{{ texts.intro }}</p>
@@ -133,13 +158,14 @@ onMounted(() => {
           <template v-if="x.file">
             <p v-if="x.file.about" class="text-sm break-words">{{ x.file.about }}</p>
             <p class="text-sm text-ink-soft">{{ x.exported ? texts.exported : texts.notExported }}</p>
+            <p v-if="x.waits" class="text-sm font-bold">{{ texts.notKept }}</p>
           </template>
           <p v-else class="text-sm break-words">{{ texts.unreadable }} {{ x.refused }}</p>
           <div class="flex flex-wrap gap-x-4">
             <template v-if="x.file">
-              <button :id="`scenario-${x.id}`" type="button" class="link" :aria-label="about(texts.open, titleOf(x.file))" @click="open(x)">{{ texts.open }}</button>
+              <button :id="`scenario-${x.id}`" type="button" class="link" :aria-label="about(texts.open, titleOf(x.file))" @click="open(x.id)">{{ texts.open }}</button>
               <button v-if="!isFull" type="button" class="link" :aria-label="about(texts.duplicate, titleOf(x.file))" @click="duplicate(x.file)">{{ texts.duplicate }}</button>
-              <button v-if="canExport(x.file)" type="button" class="link" :aria-label="about(texts.export, titleOf(x.file))" @click="exportOne(x)">{{ texts.export }}</button>
+              <button v-if="canFly(x.file)" type="button" class="link" :aria-label="about(texts.export, titleOf(x.file))" @click="exportOne(x)">{{ texts.export }}</button>
             </template>
             <button type="button" class="link" :aria-label="about(texts.delete, titleOf(x.file))" @click="remove(x)">{{ texts.delete }}</button>
           </div>

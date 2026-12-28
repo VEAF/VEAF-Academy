@@ -13,7 +13,8 @@ export interface Entry {
   exported?: true
 }
 /** `file` or `refused`: this version of the app reads it, or says why not. */
-export type KeptScenario = Entry & ({ file: ScenarioFile; refused?: undefined } | { file?: undefined; refused: string })
+/** `waits`: the browser did not take it. It lasts as long as the page. */
+export type KeptScenario = Entry & { waits?: true } & ({ file: ScenarioFile; refused?: undefined } | { file?: undefined; refused: string })
 
 const isEntry = (x: unknown): x is Entry => typeof x === 'object' && x !== null && 'id' in x && typeof x.id === 'string' && 'scenario' in x
 function entries(): Entry[] {
@@ -33,8 +34,17 @@ function write(all: readonly Entry[]): boolean {
   }
 }
 
+/** What the browser did not take: nothing is lost while the page is open. */
+const waiting = new Map<string, Entry>()
+
+/** Those that the browser did not take are there too. */
 export function keptScenarios(): KeptScenario[] {
-  return entries().map((x) => {
+  const all = entries()
+  const some: (Entry & { waits?: true })[] = [
+    ...[...waiting.values()].filter((x) => !all.some((y) => y.id === x.id)).map((x) => ({ ...x, waits: true as const })),
+    ...all.map((x) => (waiting.has(x.id) ? { ...waiting.get(x.id)!, waits: true as const } : x)),
+  ]
+  return some.map((x) => {
     try {
       return { ...x, file: readScenario(x.scenario) }
     } catch (error) {
@@ -47,7 +57,20 @@ export function keptScenarios(): KeptScenario[] {
 export function keepScenario({ id, scenario, exported }: Entry): boolean {
   const all = entries()
   const entry: Entry = { id, scenario, ...(exported && { exported }) }
-  if (all.some((x) => x.id === id)) return write(all.map((x) => (x.id === id ? entry : x)))
-  return all.length < MOST_KEPT && write([entry, ...all])
+  const isKept = all.some((x) => x.id === id) ? write(all.map((x) => (x.id === id ? entry : x))) : all.length < MOST_KEPT && write([entry, ...all])
+  if (isKept) waiting.delete(id)
+  else waiting.set(id, entry)
+  return isKept
 }
-export const forgetScenario = (id: string): boolean => write(entries().filter((x) => x.id !== id))
+export function forgetScenario(id: string): boolean {
+  const all = entries()
+  if (all.some((x) => x.id === id) && !write(all.filter((x) => x.id !== id))) return false
+  waiting.delete(id)
+  return true
+}
+/** Its file says the same thing: only if nobody has changed it since, in another tab. */
+export function markExported(id: string, file: ScenarioFile): void {
+  const said = JSON.stringify(readScenario(file))
+  const now = keptScenarios().find((x) => x.id === id)
+  if (now?.file && !now.waits && JSON.stringify(now.file) === said) keepScenario({ id, scenario: now.scenario, exported: true })
+}

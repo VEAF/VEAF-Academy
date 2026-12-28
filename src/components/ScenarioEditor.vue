@@ -9,7 +9,7 @@ import ParamEditor from './ParamEditor.vue'
 import type { Choices } from './useChoices'
 
 /** One scenario, choice by choice, with some of the flights that it gives. Whoever holds it keeps each change. */
-const props = defineProps<{ choices: Choices; kept: boolean }>()
+const props = defineProps<{ choices: Choices; /** Why the browser has not taken the last change. */ trouble?: string }>()
 const file = defineModel<ScenarioFile>({ required: true })
 const emit = defineEmits<{ try: [flight: { file: ScenarioFile; number?: number }]; export: []; list: [] }>()
 const { pilot, aid, level } = props.choices
@@ -66,8 +66,8 @@ const examples = computed(() =>
 <template>
   <button type="button" class="link" @click="emit('list')">{{ texts.back }}</button>
   <h2 ref="heading" tabindex="-1" class="mb-1 text-2xl font-bold">{{ texts.heading }}</h2>
-  <p v-if="kept" class="mb-5 text-sm text-ink-soft">{{ texts.saved }} {{ texts.warning }}</p>
-  <p v-else role="alert" class="mb-5 rounded-md border-2 border-magenta px-3 py-2 font-bold">{{ texts.notKept }}</p>
+  <p v-if="!trouble" class="mb-5 text-sm text-ink-soft">{{ texts.saved }} {{ texts.warning }}</p>
+  <p v-else role="alert" class="mb-5 rounded-md border-2 border-magenta px-3 py-2 font-bold">{{ trouble }}</p>
   <div class="grid gap-x-8 lg:grid-cols-[3fr_2fr]">
     <div>
       <label class="mb-4 block">

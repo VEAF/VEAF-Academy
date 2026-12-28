@@ -52,6 +52,7 @@ function aboutOf(journal: Journal, { s, end }: Replay, whole: boolean): string[]
     ...(!secret && world.others.length
       ? [format(texts.others, { others: world.others.map((x) => x.callsign.short).join(', ') })]
       : []),
+    ...(journal.draw ? [format(ui.scenario.numberIs, { number: journal.draw.number })] : []),
     versionOf(journal),
   ]
 }

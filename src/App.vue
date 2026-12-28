@@ -15,6 +15,7 @@ import ProgressOffer from './components/ProgressOffer.vue'
 import LiveView from './components/LiveView.vue'
 import ReviewDialog from './components/ReviewDialog.vue'
 import ReviewEditor from './components/ReviewEditor.vue'
+import ScenariosView from './components/ScenariosView.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import TutorialView from './components/TutorialView.vue'
@@ -29,6 +30,7 @@ import type { Scenario } from './exercise/scenario'
 import type { Context, Moment } from './feedback'
 import type { Outcome } from './progress/results'
 import type { Drawn } from './scenario/draw'
+import type { ScenarioFile } from './scenario/format'
 import { lessonFlown, lessonSeen as lessonSeenNow, lessonStarted, progressKey } from './progress/store'
 import { useReview } from './review/useReview'
 import { slipsBefore, useSettings } from './settings/useSettings'
@@ -139,7 +141,7 @@ function readAddress() {
   // The link holds a secret: it must stay neither in the address bar nor in the history.
   history.replaceState(history.state, '', location.pathname + location.search)
   settingsOpen.value = helpOpen.value = false
-  cards.value = drawn.value = undefined
+  cards.value = drawn.value = desk.value = undefined
   // Back from Discord, all is well: the name of the pilot in the header is enough.
   accountOpen.value = !(found.kind === 'discord' && found.result === 'ok')
   arrival.value = found
@@ -166,7 +168,7 @@ async function openCards(id: string, at?: number) {
 function seeReviewed(id: string, at: number) {
   settingsOpen.value = helpOpen.value = accountOpen.value = false
   // A flight that waits to begin is forgotten: after the cards, the pilot is among the lessons.
-  drawn.value = undefined
+  drawn.value = desk.value = undefined
   plan.value = 'lesson'
   void openCards(id, at)
 }
@@ -179,8 +181,40 @@ async function closeCards() {
 }
 const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 
+/** The scenarios of the pilot, on screen, or behind the flight that tries one. */
+const desk = shallowRef<{ edit?: ScenarioFile }>()
+const scenariosView = ref<InstanceType<typeof ScenariosView>>()
+/** The flight on screen is a trial: without a number, each one is drawn. */
+let trial: { file: ScenarioFile; number?: number } | undefined
+let triedFrom: { button: Element | null; y: number } | undefined
+function openScenarios(edit?: ScenarioFile) {
+  desk.value = { edit }
+  window.scrollTo(0, 0)
+}
+async function closeScenarios() {
+  const from = desk.value?.edit ? 'edit-scenario' : 'prepare-scenario'
+  desk.value = undefined
+  await nextTick()
+  const button = document.getElementById(from)
+  // It is in a part that opens and closes.
+  button?.closest('details')?.setAttribute('open', '')
+  button?.focus()
+}
+function tryScenario(flight: NonNullable<typeof trial>) {
+  triedFrom = { button: document.activeElement, y: window.scrollY }
+  trial = flight
+  start()
+}
+async function backToScenarios() {
+  await nextTick()
+  if (triedFrom?.button instanceof HTMLElement) triedFrom.button.focus({ preventScroll: true })
+  window.scrollTo(0, triedFrom?.y ?? 0)
+}
+
 function start() {
   flown.value = undefined
+  // Its author knows it: nothing to read before.
+  if (trial) return begin(draw(trial).scenario)
   if (mode.value === 'lesson') lessonStarted(lesson.value.id)
   if (mode.value === 'lesson') begin(drawLesson(lesson.value))
   else prepare()
@@ -219,6 +253,8 @@ function leave() {
   review.value = undefined
   started.value = false
   running.value = false
+  trial = undefined
+  if (desk.value) void backToScenarios()
 }
 /** The pilot flies, and would lose their flight. A lesson can be seen again from any moment: nothing to lose. */
 const running = ref(false)
@@ -239,6 +275,7 @@ function context(): Context {
     const { aircraft, airfield, texts } = tutorialView.value.scenario()
     return { mode: ui.tutorial.title, exercise: texts.title, aircraft: aircraft.name, airfield: airfield.name, version: __COMMIT__, ...tutorialView.value.moment() }
   }
+  if (desk.value && !started.value) return { mode: ui.scenario.editor.title, exercise: '', aircraft: '', airfield: '', version: __COMMIT__, step: screens.editor }
   const wait = drawn.value?.scenario
   // Nothing is drawn yet: there is no flight to tell.
   if (!review.value && !started.value && !wait && !away.value && mode.value !== 'lesson' && isToDraw.value) {
@@ -256,13 +293,16 @@ function context(): Context {
     ...((review.value ? reviewShown : flightShown).value?.moment() ?? { step: settingsOpen.value ? screens.settings : helpOpen.value ? screens.help : accountOpen.value ? screens.account : screens.home }),
   }
 }
-const away = computed(() => started.value || tutorialOn.value || helpOpen.value || settingsOpen.value || accountOpen.value || cards.value !== undefined || drawn.value !== undefined)
+const away = computed(() => started.value || tutorialOn.value || helpOpen.value || settingsOpen.value || accountOpen.value || cards.value !== undefined || drawn.value !== undefined || desk.value !== undefined)
+/** A trial goes back to the editor. */
+const toMenuText = computed(() => (started.value && desk.value ? { long: ui.scenario.editor.toEditor, short: ui.scenario.editor.toEditorShort } : { long: ui.toMenu, short: ui.menu }))
 /** From a lesson seen again too: the way back to the report has its own button. */
 function toMenu() {
   if (tutorialOn.value) void leaveTutorial()
   else if (started.value) askToLeave()
   else if (cards.value) void closeCards()
   else if (drawn.value) drawn.value = undefined
+  else if (desk.value) void closeScenarios()
   else if (settingsOpen.value) void closeSettings()
   else if (helpOpen.value) void closeHelp()
   else void closeAccount()
@@ -272,7 +312,8 @@ useBack(() => away.value || waits.value, () => {
   if (reviewAsked.value) return void (reviewAsked.value = undefined)
   if (reviewOpen.value) return void (reviewOpen.value = false)
   if (review.value) void backToReport()
-  else toMenu()
+  // From a scenario to the list, then to the home page.
+  else if (started.value || !scenariosView.value?.toList()) toMenu()
 }, readAddress)
 </script>
 
@@ -280,11 +321,11 @@ useBack(() => away.value || waits.value, () => {
   <header class="flex h-14 items-center justify-between px-3 sm:px-4">
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
       <button
-        v-if="away" type="button" :aria-label="ui.toMenu" :title="ui.toMenu"
+        v-if="away" type="button" :aria-label="toMenuText.long" :title="toMenuText.long"
         class="flex size-11 shrink-0 items-center justify-center gap-2 rounded-md border border-ink bg-paper font-bold hover:bg-desk sm:w-auto sm:px-3" @click="toMenu"
       >
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
-        <span class="max-sm:hidden">{{ ui.menu }}</span>
+        <span class="max-sm:hidden">{{ toMenuText.short }}</span>
       </button>
       <!-- The title does the same for the mouse. For the keyboard, the arrow is enough. -->
       <h1 class="truncate font-bold" :class="away && 'cursor-pointer'" @click="away && toMenu()">VEAF-Academy</h1>
@@ -307,6 +348,8 @@ useBack(() => away.value || waits.value, () => {
       v-if="review" ref="reviewShown" :key="`review ${reviews}`" v-model:show-reference="showReference" :asking="waits" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
       @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.scenario, review.lesson)" @seen="lessonSeenNow(review.lesson.id, flightOf)"
     />
+    <!-- Hidden during a trial, not closed: the author comes back to the same examples. -->
+    <ScenariosView v-if="desk" v-show="!started" ref="scenariosView" :choices="choices" :edit="desk.edit" @try="tryScenario" />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
       v-if="started && mode === 'steps' && !flown" v-show="!review" ref="flightShown" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking || waits" @flying="running = $event"
@@ -325,7 +368,7 @@ useBack(() => away.value || waits.value, () => {
     <LessonCardsView v-else-if="cards" :key="`${cards.lesson.id} ${cards.at}`" :lesson="cards.lesson" :scenario="cards.scenario" :at="cards.at" @start="start" />
     <BriefingView v-else-if="drawn" :key="drawn.number" :drawn="drawn" @fly="begin(drawn.scenario)" @another="prepare()" />
     <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" @review="reviewOpen = true" />
-    <HomeView v-else-if="!tutorialOn" :choices="choices" @start="start" @again="prepare" @cards="openCards">
+    <HomeView v-else-if="!tutorialOn && !desk" :choices="choices" @start="start" @again="prepare" @cards="openCards" @prepare="openScenarios">
       <div v-if="tutorialOffer === 'new'" role="group" aria-labelledby="tutorial-offer" class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border-2 border-magenta bg-magenta-pale px-4 py-3">
         <p class="min-w-60 flex-1"><strong id="tutorial-offer">{{ ui.tutorial.offer }}</strong> {{ ui.tutorial.offerText }}</p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1">

@@ -1464,7 +1464,7 @@ Le même scénario se vole en découverte comme en examen blanc.
 
 - **Les choix** : `aircraft`, `callsign`, `flight`, `airfield`, `controlled`, `wingmen`, `role`, `together`, `from`, `points`, `others`, `mistakes`, `runway`, `windFromDeg`, `windKt`, `temperatureC`, `qnhHpa`. S'y ajoutent `title`, `about` et `number`, facultatifs.
 - **Sans avion ou sans indicatif**, le scénario prend ceux du pilote.
-- **La météo** ne se choisit que dans un fichier, pas à l'accueil. Elle reste dans les limites de l'exercice. Elle est fixe à Kobuleti avec un contrôleur. À l'approche ILS, le vent est fixe. À Batumi, la piste l'est aussi.
+- **La météo** se choisit dans l'éditeur ou dans un fichier, pas à l'accueil. Elle reste dans les limites de l'exercice. Elle est fixe à Kobuleti avec un contrôleur. À l'approche ILS, le vent est fixe. À Batumi, la piste l'est aussi.
 
 **Le tirage** (`draw.ts`) se fait avant le vol, à partir d'un numéro de 1 à 999 999.
 
@@ -1487,7 +1487,24 @@ Le même scénario se vole en découverte comme en examen blanc.
 Un fichier d'une version plus récente est refusé, avec un message qui le dit.
 Le titre et le texte s'affichent tels quels, jamais comme du HTML.
 
-**Ce que la suite pourra ajouter sans changer ce format** : un éditeur, des scénarios enregistrés sur le serveur, une bibliothèque, puis des examens officiels.
+#### L'éditeur
+
+Décision de la VEAF du 2026-12-28 : chacun peut préparer un scénario dans l'app, sans compte et sans serveur.
+
+- **Sa place** : « Préparer un scénario », dans « Refaire ou partager un vol », à l'accueil. Un pilote qui ne s'en sert pas ne voit qu'un lien de plus, dans un bloc replié. Un scénario importé se modifie avec « Modifier dans l'éditeur » : l'accueil vole ensuite la version modifiée.
+- **Le point de départ** : rien, les choix de l'accueil, le dernier vol ou un fichier.
+- **Chaque choix du format** a son champ (`ParamEditor.vue`) : une valeur, « Au hasard », une liste, ou un intervalle pour la météo. Les valeurs viennent de `format.ts` et des données : un nouveau terrain apparaît tout seul.
+- **Tous les choix restent visibles**, contrairement à l'accueil. L'éditeur dit si un choix ne sert pas, et quelle météo est possible avec les autres choix (`weatherLeft`).
+- **Deux choix qui ne vont pas ensemble** : la raison s'affiche tout de suite, en bas de la page. Le brouillon est gardé, mais il ne peut être ni essayé ni exporté.
+- **Cinq exemples de vols** montrent tout, météo et autres avions compris : ils sont pour l'auteur. « Garder ce vol pour tous » écrit le numéro dans le scénario.
+- **« Essayer »** lance le vol au niveau d'aide choisi, sans la page qui présente le vol. À la fin, l'auteur revient à l'éditeur, avec les mêmes exemples.
+- **Les scénarios sont gardés dans le navigateur** (`store.ts`), à chaque changement, 50 au plus. L'app prévient que ceux qui ne sont pas exportés sont perdus si le navigateur est vidé, et la liste dit lesquels ne le sont pas. Si le navigateur refuse d'en garder un, il reste dans la liste tant que l'app est ouverte, et l'app le dit.
+- **Ce qui est gardé est relu comme un fichier** : `readScenario` le vérifie. Un scénario que l'app ne sait plus lire reste dans la liste, avec la raison.
+- **Pas encore** : plusieurs autres avions placés à la main, un événement à un moment du vol, un aperçu sur la carte. Il faudrait étendre le moteur et le format.
+
+#### La suite
+
+**Ce qu'on pourra ajouter sans changer ce format** : des scénarios enregistrés sur le serveur, une bibliothèque, puis des examens officiels.
 Un examen officiel sera un objet autour du scénario : ce scénario avec son numéro, un niveau d'aide, une note de réussite et son auteur.
 Rien de cela n'existe encore : il reste à décider qui publie, qui est instructeur, et qui voit les résultats.
 

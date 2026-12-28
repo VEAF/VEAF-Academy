@@ -247,7 +247,7 @@
     "between": "au hasard, de {min} à {max}",
     "units": { "windFromDeg": "{x}°", "windKt": "{x} kt", "temperatureC": "{x} °C", "qnhHpa": "{x} hPa" },
     "only": "Seul choix possible pour ce vol.",
-    "onlyLeader": "Avec des ailiers, ce vol n'existe qu'à la place du leader.",
+    "always": "Avec vos autres choix, ce sera toujours : {value}.",
     "freeTitle": "Un vol tiré au hasard",
     "freeText": "Le vol, le terrain, le contrôleur, la patrouille, la météo et les autres avions sont tirés au sort. Vous découvrez le vol juste avant de le commencer.",
     "toDraw": "Une partie de ce vol est tirée au hasard. Vous le découvrez juste avant de le commencer.",

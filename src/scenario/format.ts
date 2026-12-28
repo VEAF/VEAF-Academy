@@ -158,7 +158,7 @@ export function readScenarioText(text: string): ScenarioFile {
 }
 
 /** In the order of `names`, whatever the one of the choices: two files are easy to compare. */
-export function writeScenario({ format: _, version: __, title, about, number, ...choices }: ScenarioFile): string {
+export function writeScenario({ title, about, number, ...choices }: ScenarioFile): string {
   const written = { format: FORMAT, version: VERSION, title: title || undefined, about: about || undefined, number, ...Object.fromEntries(names.map((x) => [x, choices[x]])) }
   return `${JSON.stringify(written, null, 2)}\n`
 }

@@ -125,7 +125,13 @@ function kindsFor(file: ScenarioFile): Kind[] {
   for (const name of promised) {
     if (isRandom(file[name])) continue
     const next = left.filter((kind) => promises[name]!(file, kind))
-    if (!next.length) return before.length ? refuse('impossible', { choice: said(name), others: before.map(said).join(', ') }) : refuse('nowhere', { choice: said(name) })
+    if (!next.length) {
+      const alone = everyKind.filter((kind) => promises[name]!(file, kind))
+      if (!alone.length) return refuse('nowhere', { choice: said(name) })
+      // One of the choices before is often enough to explain it. Otherwise, it is all of them together.
+      const one = before.find((x) => !alone.some((kind) => promises[x]!(file, kind)))
+      return refuse('impossible', { choice: said(name), others: (one ? [one] : before).map(said).join(', ') })
+    }
     left = next
     before.push(name)
   }
@@ -210,7 +216,7 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
     aircraft: kind.aircraft,
   }
   const drawn = newFlight(id, numbersOf(`${number} flight`), wishes)
-  const changes = { ...weatherFor(file, drawn, id, pick), ...(steps && follows && { slips: undefined }) }
+  const changes = { ...weatherFor(file, drawn, id, pick), ...(steps && follows && mistakes && { slips: undefined }) }
   const scenario = Object.keys(changes).length ? changed(drawn, changes) : drawn
   made.set(scenario, { file, number })
   return { scenario, kind, file, number }

@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { airfields } from '../data'
 import { kindsLeft, namesThatCount, valuesFor, type kindNames } from '../scenario/draw'
-import { fixed, type Name } from '../scenario/format'
-import { ui } from '../ui'
+import { fixed, isRandom, type Name } from '../scenario/format'
+import { format, ui } from '../ui'
 import ParamChoice from './ParamChoice.vue'
 import type { Choices } from './useChoices'
 
@@ -29,10 +29,12 @@ const optionsOf = <T extends string>(name: (typeof kindNames)[number], list: Rec
   })
 const yesNo = (x: boolean) => (x ? 'yes' : 'no')
 
+const fieldNames = Object.fromEntries(Object.values(airfields).map((x) => [x.id, x.name]))
+
 const theFlight = shown('flight', flight, String)
 const flights = optionsOf<typeof flight.value>('flight', texts.flights)
 const theField = shown('airfield', airfield, String)
-const fields = optionsOf<string>('airfield', Object.fromEntries(Object.values(airfields).map((x) => [x.id, x.name])))
+const fields = optionsOf<string>('airfield', fieldNames)
 const theControl = shown('controlled', control, yesNo)
 const controls = optionsOf<typeof control.value>('controlled', texts.control, yesNo)
 const theWing = shown('wingmen', wingmen, String)
@@ -44,9 +46,16 @@ const kinds = computed(() => kindsLeft(own.value))
 const counts = computed(() => namesThatCount(kinds.value))
 const listOf = <T extends string>(list: Record<T, string>) => (Object.entries(list) as [T, string][]).map(([value, text]) => ({ value, text }))
 
-const flightHint = computed(() => (theFlight.value === 'any' ? undefined : theFlight.value === 'departure' && theWing.value !== '0' ? texts.flightHints.wing : texts.flightHints[theFlight.value]))
+/** Drawn, but the other choices leave one value only: the pilot reads which one. */
+const always = (name: (typeof kindNames)[number], list: Record<string, string>, wordOf: (x: never) => string = String) => {
+  const left = new Set(kinds.value.map((x) => list[wordOf(x[name] as never)]!))
+  return isRandom(own.value[name]) && left.size === 1 ? format(texts.always, { value: [...left][0]! }) : undefined
+}
+
+const flightHint = computed(() => (theFlight.value === 'any' ? always('flight', texts.flights) : theFlight.value === 'departure' && theWing.value !== '0' ? texts.flightHints.wing : texts.flightHints[theFlight.value]))
 const wingHint = computed(() => {
-  if (theWing.value === '0' || theWing.value === 'any' || theFlight.value === 'any' || theRole.value !== 'leader') return undefined
+  if (theWing.value === 'any') return always('wingmen', words.wing)
+  if (theWing.value === '0' || theFlight.value === 'any' || theRole.value !== 'leader') return undefined
   return theFlight.value === 'arrival' ? words.wingmenHint : words.departureHint
 })
 const roleHint = computed(() => (theRole.value === 'wingman' && (theWing.value === '1' || theWing.value === '3') ? words.wingmanHint[theWing.value] : undefined))
@@ -70,8 +79,8 @@ const noPoints = computed(() => (kinds.value.some((x) => x.points) || theFlight.
   <div class="mb-5 grid gap-x-4 gap-y-5 sm:grid-cols-2">
     <div data-tutorial="place" class="grid content-start gap-5">
       <ParamChoice v-model="theFlight" :label="texts.names.flight" :options="flights" :hint="flightHint" />
-      <ParamChoice v-model="theField" :label="texts.names.airfield" :options="fields" :why="texts.only" />
-      <ParamChoice v-model="theControl" :label="texts.names.controlled" :options="controls" :why="texts.only" />
+      <ParamChoice v-model="theField" :label="texts.names.airfield" :options="fields" :hint="always('airfield', fieldNames)" :why="texts.only" />
+      <ParamChoice v-model="theControl" :label="texts.names.controlled" :options="controls" :hint="always('controlled', texts.control, yesNo)" :why="texts.only" />
     </div>
     <div class="grid content-start gap-5">
       <ParamChoice v-model="theWing" :label="words.wingmen" :options="wings" :hint="wingHint" :why="texts.only" />

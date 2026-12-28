@@ -22,8 +22,8 @@ const before = {
   flight: (): FlightKind | undefined => {
     const start = savedAs('start')
     if (start === 'arrival') return savedAs('field') === 'ils' ? 'ils' : 'arrival'
-    // A choice was only saved once changed: the start may be missing.
-    return ['1', '3'].includes(savedAs('wingmen') ?? '') ? 'departure' : undefined
+    // A choice was only saved once changed: the start may be missing. Nobody flies a circuit at Batumi: the app only leaves from there.
+    return ['1', '3'].includes(savedAs('wingmen') ?? '') || savedAs('field') === 'batumi' ? 'departure' : undefined
   },
   airfield: () => {
     const field = savedAs('field')

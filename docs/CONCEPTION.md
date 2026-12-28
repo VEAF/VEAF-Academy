@@ -1055,11 +1055,12 @@ Un écart se cherche avant de réécrire une référence.
 
 Aujourd'hui, la tour connaît au plus un avion devant le pilote.
 `tower.ts` réunit ce qu'elle en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
-Avec plusieurs avions, elle aura une file. Voici son dessin ; il n'est pas encore codé.
+Avec plusieurs avions, elle aura une file. Voici son dessin.
+L'ordre est codé, dans `queue.ts`, et le numéro à l'atterrissage en vient déjà. Le reste attend le trafic complet.
 
 - **Une entrée** est un participant ou le pilote, avec ce qu'il attend : rouler, s'aligner, décoller, entrer dans le circuit ou se poser. Une patrouille compte pour une entrée.
 - **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre.
-- **Une piste, un avion** : la tour n'autorise que la tête de la file. Un avion quitte la file quand il a dégagé la piste, ou qu'il a décollé et quitté l'axe.
+- **Une piste, un avion** : la tour n'autorise que la tête de la file. Un avion quitte la file quand il a dépassé le point d'attente en roulant après l'atterrissage, ou qu'il a décollé pour partir. Le suivant peut alors s'aligner derrière lui, mais il ne décolle qu'une fois la piste dégagée.
 - **La file est calculée**, pas enregistrée : c'est une fonction de l'heure, des participants, de leurs détours et du dernier message du pilote. Revoir un moment redonne donc la même file.
 - **Ce que la tour dit en vient** : le numéro à l'atterrissage est la place dans la file. « Maintenez », « derrière », « attendez » et « circuit blanc » sont les réponses à une place qui n'est pas la première.
 - **Au roulage**, le même calcul vaut pour le taxiway : un seul avion entre au point d'attente, et les autres suivent.
@@ -1743,7 +1744,7 @@ La manœuvre vient d'un [document de simulation de la 3rd Wing](https://server.3
 - **Suivre le tracé du circuit** est une décision de la VEAF : aucun des deux documents ne dit par où passe le circuit large. Avant, l'avion revenait entre la piste et le vent arrière.
 - **L'écart au tracé**, mesuré pour les cinq avions, à Kutaisi et à Kobuleti, sur les deux pistes, avec 5 et 15 kt de vent : environ 500 m à l'intérieur de chaque coin, le temps du virage. En vent arrière, 200 m au plus à la sortie du virage, puis environ 50 m au plus après le travers du seuil.
 - **Avec la tour**, « Reçu » est accepté au début de la réponse, comme dans le premier document.
-- Au deuxième initial, les autres laissent passer le pilote. Sur les 192 arrivées mesurées, aucune patrouille ne fait deux circuits blancs.
+- Au deuxième initial, les autres laissent passer le pilote. Sur les 384 arrivées mesurées, aucune patrouille ne fait deux circuits blancs.
 
 **La patrouille a la priorité.**
 
@@ -1764,12 +1765,14 @@ En temps réel, l'avion passe sans virer. L'écran ne dit pas quand annoncer le 
 
 À deux et sans break, sur 192 arrivées avec un autre avion : aucun circuit blanc, et l'autre avion reste à 1,9 km au moins, à moins de 400 ft de hauteur d'écart.
 
-Avec une patrouille de deux ou quatre, et un break, sur 192 arrivées avec un avion dans le circuit :
+Avec une patrouille de deux ou quatre, et un break, sur 192 arrivées par appareil, avec un A-10C dans le circuit :
 
-| | Avant la décision | Maintenant |
+| | A-10C | F/A-18C |
 | --- | --- | --- |
-| Circuits blancs | 0 | 12, un par vol au plus |
-| Écart le plus petit, à moins de 400 ft de hauteur d'écart | 1 299 m | 1 299 m |
+| Circuits blancs, un par vol au plus | 12 | 5 |
+| Écart le plus petit, à moins de 400 ft de hauteur d'écart | 1 232 m | 988 m |
+
+Avant la décision, l'A-10C n'en faisait aucun sur les mêmes arrivées.
 
 Pour les 360 des autres, l'app a volé 756 vols en A-10C avec un A-10C dans le circuit, avant et après le changement de règle.
 Un 360 est utile si, sans lui, deux avions sont dans la même branche, ou si un avion est en finale avec la piste occupée.

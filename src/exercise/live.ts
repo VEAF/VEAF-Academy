@@ -630,7 +630,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (session.openSinceT === undefined) {
     if (!due && !seen && !nearly(s, session, now)) return session
     if (now.who !== 'pilot') {
-      if (wrongTurn(s, now.line, t, session.detours)) return talk(s, goTo(session, session.lineIndex + 1), fast)
+      if (wrongTurn(s, now.line, session.flight, session.detours)) return talk(s, goTo(session, session.lineIndex + 1), fast)
       const lander = landerOnFinal(s, now.line, t, session.detours, session.log)
       // The pilot is not the one who keeps everybody waiting.
       const waiting = { ...session, waitingSinceT: undefined }

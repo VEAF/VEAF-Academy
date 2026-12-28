@@ -250,7 +250,7 @@ function waitForPilot(s: Scenario, session: Session): Session {
       if (sightOf(s, flight, detours)?.seen !== false) break
       return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
     }
-    if (wrongTurn(s, line, flight.t, detours)) continue
+    if (wrongTurn(s, line, flight, detours)) continue
     const lander = landerOnFinal(s, line, flight.t, detours, log)
     if (line.inBase && lander === 'gone') continue
     if (lander === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }

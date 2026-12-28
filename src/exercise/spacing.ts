@@ -277,13 +277,15 @@ const takesRunway = (s: Scenario, leader: FlightState, { lateral }: Orders): boo
 
 /**
  * Who has the priority on the others. `coming`: past its initial point, before its break. Until then it has no place in the circuit, and
- * nobody waits for it: the leader goes around if the break is not free. `breaking`: from there, until its last aircraft has left the downwind leg. After that, the flight is like anybody else: who comes behind only
- * waits for an aircraft that is really in the way. A pilot alone has none.
+ * nobody waits for it: the leader goes around if the break is not free. `breaking`: from there, until
+ * its last aircraft has left the downwind leg. After that, the flight is like anybody else: who comes behind only waits for an aircraft
+ * that is really in the way. A pilot alone has none.
  */
 function placeOfFlight(s: Scenario, leader: FlightState, orders: Orders, wing: readonly Wingman[], route: Route): 'coming' | 'breaking' | undefined {
   if (!wing.length) return undefined
   // Step by step, the route already has the next step while the aircraft is still on its way there.
-  const times = route.filter((x, i) => s.exercise.steps[x]!.decideAt === 'initial' && (i < route.length - 1 || reached(s, leader, orders, 'initial'))).length
+  // Above the threshold, the break may be a moment away from being the present step: the flight keeps its place.
+  const times = route.filter((x, i) => s.exercise.steps[x]!.decideAt === 'initial' && (i < route.length - 1 || reached(s, leader, orders, 'initial') || reached(s, leader, orders, 'breakPoint'))).length
   if (!times) return undefined
   if (isBreaking(s, orders) || route.slice(0, -1).some((x) => s.exercise.steps[x]!.waitsFor === 'break')) {
     return isBreaking(s, orders) || wing.some((x) => beforeLastTurn.includes(x.phase)) ? 'breaking' : undefined

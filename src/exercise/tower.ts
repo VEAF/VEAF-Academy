@@ -1,11 +1,13 @@
 /**
  * What the tower makes of the aircraft that is ahead of the pilot: what it waits for before it speaks, what it does not say any more, and
- * the landing number that it gives. It clears one aircraft at a time to use the runway, in the order of their arrival there. There is
- * one ahead at most today: see « La file de la tour » in `docs/CONCEPTION.md`. Where that aircraft is and what it says: `lander.ts`.
+ * the landing number that it gives. It clears one aircraft at a time to use the runway, in the order of `queue.ts`. There is one ahead at
+ * most today: see « La file de la tour » in `docs/CONCEPTION.md`. Where that aircraft is and what it says: `lander.ts`.
  */
 import type { RadioLine } from '../data/schema'
+import type { FlightState } from '../sim/flight'
 import { hasBegun, hasTurned, isSaid, landerHas, landsS, legs, planOf, SPARE_S, type Log, type TowerLine } from './lander'
 import { whoDoes } from './participants'
+import { landingLine, numberIn } from './queue'
 import type { Scenario } from './scenario'
 import { firstHas, runwayAheadS, type Detour } from './traffic'
 
@@ -26,9 +28,9 @@ function landerInBase(s: Scenario, t: number, detours: readonly Detour[], log: L
   return isSaid(legs(s).base, log) ? 'now' : 'wait'
 }
 
-/** Is this the other number in the landing sequence? The tower leaves it out: the aircraft that lands first is ahead of the pilot until it is down. */
-export const wrongTurn = (s: Scenario, line: RadioLine, t: number, detours: readonly Detour[]): boolean =>
-  line.who === 'tower' && line.turn !== undefined && (line.turn === 'behind') !== (whoDoes(s, 'lands') !== undefined && !firstHas(s, 'firstPassed', t, detours))
+/** Is this the other number in the landing sequence? The tower leaves it out: the number is the place of the pilot in the line. */
+export const wrongTurn = (s: Scenario, line: RadioLine, pilot: FlightState, detours: readonly Detour[]): boolean =>
+  line.who === 'tower' && line.turn !== undefined && (line.turn === 'behind') !== ((numberIn(landingLine(s, pilot, detours), s.callsign.short) ?? 1) > 1)
 
 /** What the tower says about this aircraft waits for it, so nobody keeps it from talking. */
 export const isAboutLander = (line: RadioLine): boolean => line.who === 'tower' && Boolean(line.comes || line.inBase || line.whileComes)

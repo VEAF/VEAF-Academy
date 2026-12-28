@@ -3,6 +3,8 @@ import type { PilotLine, RadioLine } from '../src/data/schema'
 import { offeredAt } from '../src/exercise/direction'
 import { wrongTurn } from '../src/exercise/tower'
 import { compose, labels, sentences } from '../src/exercise/live'
+import { firstHas, landerAt } from '../src/exercise/traffic'
+import { legNow } from '../src/exercise/turn'
 import { callsignOf, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import { flyCase, scenarioOf } from './fly'
 
@@ -83,10 +85,15 @@ describe('the number in the landing sequence, given by the tower', () => {
     const s = flight('tour-de-piste', '07', { start: 'arrival', from: 'north', waits: true })
     const step = 'enter-downwind'
     const [first, behind] = ['first', 'behind'].map((turn) => lines(s, step).find((l) => l.who === 'tower' && l.turn === turn)!)
-    expect([first, behind].map((l) => wrongTurn(s, l!, 0, []))).toEqual([true, false])
+    // The other one is on its way to the runway.
+    const during = new Set<string>()
+    const end = flyCase(s, {}, ({ flight, detours }) => {
+      const other = landerAt(s, flight.t, detours)
+      if (other && legNow(s, other.flight) && !firstHas(s, 'firstPassed', flight.t, detours)) during.add([first, behind].map((l) => wrongTurn(s, l!, flight, detours)).join())
+    })
+    expect([...during]).toEqual(['true,false'])
     // Each number is heard with its own answer, and only one of them.
-    const end = flyCase(s, {})
-    expect([first, behind].map((l) => wrongTurn(s, l!, end.flight.t, end.detours))).toEqual([false, true])
+    expect([first, behind].map((l) => wrongTurn(s, l!, end.flight, end.detours))).toEqual([false, true])
     expect(end).toMatchObject({ phase: 'finished', faults: [] })
     const heard = end.log.filter((l) => l.who === 'tower' && /^Archer, numéro/.test(l.text))
     expect(heard.map((l) => l.text)).toEqual(['Archer, numéro 2, suivez un A-10, rappelez base main gauche piste 07.'])

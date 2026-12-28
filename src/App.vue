@@ -12,6 +12,8 @@ import LessonCardsView from './components/LessonCardsView.vue'
 import LessonView from './components/LessonView.vue'
 import ProgressOffer from './components/ProgressOffer.vue'
 import LiveView from './components/LiveView.vue'
+import ReviewDialog from './components/ReviewDialog.vue'
+import ReviewEditor from './components/ReviewEditor.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourcesDialog from './components/SourcesDialog.vue'
 import TutorialView from './components/TutorialView.vue'
@@ -26,8 +28,9 @@ import type { Scenario } from './exercise/scenario'
 import type { Context, Moment } from './feedback'
 import type { Outcome } from './progress/results'
 import { lessonFlown, lessonSeen as lessonSeenNow, lessonStarted, progressKey } from './progress/store'
+import { useReview } from './review/useReview'
 import { slipsBefore, useSettings } from './settings/useSettings'
-import { ui } from './ui'
+import { format, ui } from './ui'
 
 const settings = useSettings()
 const choices = useChoices(settings, useStored, slipsBefore)
@@ -114,6 +117,9 @@ async function toFirstLesson() {
   await nextTick()
   start()
 }
+/** An instructor reads the lessons again, and writes what they would change. The lesson waits meanwhile. */
+const { on: reviewOn, changes: reviewChanges, asked: reviewAsked, listOpen: reviewOpen } = useReview()
+const waits = computed(() => feedbackOpen.value || reviewOpen.value || reviewAsked.value !== undefined)
 const { account, offer } = useAccount()
 /** The page of the account, and the link that opened it, if any. */
 const accountOpen = ref(false)
@@ -121,6 +127,13 @@ const arrival = shallowRef<Arrival>()
 const accountButton = ref<HTMLButtonElement>()
 /** During a flight, the page of the account waits for its end. */
 function readAddress() {
+  if (location.hash === '#relecture') {
+    history.replaceState(history.state, '', location.pathname + location.search)
+    reviewOn.value = true
+    // A flight of the pilot goes on: the button is there after it.
+    reviewOpen.value = !running.value
+    return true
+  }
   const found = readArrival(location.hash)
   if (!found) return false
   // The link holds a secret: it must stay neither in the address bar nor in the history.
@@ -148,6 +161,12 @@ async function openCards(id: string, at?: number) {
   // The browser keeps the place in the list for its « back » button: not before that.
   await nextTick()
   window.scrollTo(0, 0)
+}
+/** From the list of the changes: the card they are about. */
+function seeReviewed(id: string, at: number) {
+  settingsOpen.value = helpOpen.value = accountOpen.value = false
+  mode.value = 'lesson'
+  void openCards(id, at)
 }
 async function closeCards() {
   const y = cards.value?.y ?? 0
@@ -228,8 +247,10 @@ function toMenu() {
   else if (helpOpen.value) void closeHelp()
   else void closeAccount()
 }
-useBack(() => away.value || feedbackOpen.value, () => {
+useBack(() => away.value || waits.value, () => {
   if (feedbackDialog.value?.close()) return
+  if (reviewAsked.value) return void (reviewAsked.value = undefined)
+  if (reviewOpen.value) return void (reviewOpen.value = false)
   if (review.value) void backToReport()
   else toMenu()
 }, readAddress)
@@ -252,6 +273,7 @@ useBack(() => away.value || feedbackOpen.value, () => {
       <button v-if="offer && !away" ref="accountButton" type="button" class="link max-w-20 truncate sm:max-w-60" @click="accountOpen = true">{{ account?.name ?? ui.account.button }}</button>
       <button v-if="!away" ref="settingsButton" type="button" class="link" @click="settingsOpen = true">{{ ui.settings.title }}</button>
       <button v-if="review" type="button" class="link" @click="backToReport"><span class="max-sm:hidden">{{ ui.lesson.backToReport }}</span><span class="sm:hidden">{{ ui.lesson.backToReportShort }}</span></button>
+      <button v-if="reviewOn && !inExam" type="button" class="link gap-1 text-magenta" :aria-label="format(ui.review.button, { n: reviewChanges.length })" @click="reviewOpen = true"><span class="max-sm:hidden">{{ ui.review.title }}</span><span class="sm:hidden">{{ ui.review.short }}</span> ({{ reviewChanges.length }})</button>
       <button v-if="!inExam" type="button" class="link gap-1.5" :title="ui.feedback.title" @click="feedbackDialog?.open(context())">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="sm:hidden"><path d="M3 3.5 H17 V13.5 H9 L5 17 V13.5 H3 Z M10 6 V9 M10 11 V11.6" class="fill-none stroke-ink" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg>
         <span class="max-sm:sr-only">{{ ui.feedback.title }}</span>
@@ -260,28 +282,28 @@ useBack(() => away.value || feedbackOpen.value, () => {
     </div>
   </header>
   <main class="px-3 pb-3 sm:px-4 sm:pb-4">
-    <TutorialView v-if="tutorialOn" ref="tutorialView" :pilot="settings" :asking="feedbackOpen" @leave="leaveTutorial" @lesson="toFirstLesson" />
+    <TutorialView v-if="tutorialOn" ref="tutorialView" :pilot="settings" :asking="waits" @leave="leaveTutorial" @lesson="toFirstLesson" />
     <LessonView
-      v-if="review" ref="reviewShown" :key="`review ${reviews}`" v-model:show-reference="showReference" :asking="feedbackOpen" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
+      v-if="review" ref="reviewShown" :key="`review ${reviews}`" v-model:show-reference="showReference" :asking="waits" :lesson="review.lesson" :scenario="review.scenario" :from="review.card" :example="review.example"
       @again="seeAgain({ lesson: review.lesson })" @yours="flyLesson(review.scenario, review.lesson)" @seen="lessonSeenNow(review.lesson.id, flightOf)"
     />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
-      v-if="started && mode === 'steps' && !flown" v-show="!review" ref="flightShown" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking || feedbackOpen" @flying="running = $event"
+      v-if="started && mode === 'steps' && !flown" v-show="!review" ref="flightShown" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking || waits" @flying="running = $event"
       @again="start" @home="leave" @lesson="openLesson" @result="keepResult"
     />
     <LessonView
-      v-else-if="started && mode === 'lesson' && !flown" ref="flightShown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :asking="feedbackOpen" :lesson="lesson" :scenario="scenario"
+      v-else-if="started && mode === 'lesson' && !flown" ref="flightShown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :asking="waits" :lesson="lesson" :scenario="scenario"
       @again="start" @yours="flyLesson(scenario, lesson)" @seen="lessonSeenNow(lesson.id, flightOf)"
     />
     <LiveView
       v-else-if="started" v-show="!review" ref="flightShown" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking || feedbackOpen" @flying="running = $event" @again="flown ? begin(flown) : start()" @home="leave" @lesson="openLesson" @result="keepResult"
+      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking || waits" @flying="running = $event" @again="flown ? begin(flown) : start()" @home="leave" @lesson="openLesson" @result="keepResult"
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <AccountView v-else-if="accountOpen && !tutorialOn" :arrival="arrival" @close="closeAccount" />
-    <LessonCardsView v-else-if="cards" :lesson="cards.lesson" :scenario="cards.scenario" :at="cards.at" @start="start" />
-    <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" />
+    <LessonCardsView v-else-if="cards" :key="`${cards.lesson.id} ${cards.at}`" :lesson="cards.lesson" :scenario="cards.scenario" :at="cards.at" @start="start" />
+    <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" @review="reviewOpen = true" />
     <HomeView v-else-if="!tutorialOn" :choices="choices" @start="start" @cards="openCards">
       <div v-if="tutorialOffer === 'new'" role="group" aria-labelledby="tutorial-offer" class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border-2 border-magenta bg-magenta-pale px-4 py-3">
         <p class="min-w-60 flex-1"><strong id="tutorial-offer">{{ ui.tutorial.offer }}</strong> {{ ui.tutorial.offerText }}</p>
@@ -299,5 +321,7 @@ useBack(() => away.value || feedbackOpen.value, () => {
   </main>
   <LeaveDialog ref="leaveDialog" v-model:open="asking" :exam="mode === 'live' && goal === 'exam' && !flown" @leave="leave" />
   <FeedbackDialog ref="feedbackDialog" v-model:open="feedbackOpen" />
+  <ReviewDialog :free="!started && !tutorialOn" @see="seeReviewed" />
+  <ReviewEditor />
   <SourcesDialog ref="sourcesDialog" />
 </template>

@@ -6,7 +6,7 @@ import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 
 /** How to use the app, to read. The names of the buttons and the keys come from where they are used. */
-const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: [] }>()
+const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: []; review: [] }>()
 const { keys } = useSettings()
 const texts = ui.help
 const names = { lesson: lessons[tutorial.lesson]!.title, yours: ui.lesson.yours, voices: ui.voices, listen: ui.listen, feedback: ui.feedback.title }
@@ -65,6 +65,12 @@ onMounted(() => {
         <h4 class="mb-1 font-bold">{{ x.ask }}</h4>
         <p v-for="line in x.answer" :key="line" class="mb-1">{{ format(line, names) }}</p>
       </section>
+    </section>
+
+    <section class="mb-7">
+      <h3 class="mb-1 font-bold">{{ ui.review.offer }}</h3>
+      <p class="mb-2">{{ ui.review.offerText }}</p>
+      <button type="button" class="btn-second max-sm:w-full" @click="emit('review')">{{ ui.review.offerButton }}</button>
     </section>
 
     <button type="button" class="btn-second w-full sm:w-auto" @click="emit('close')">{{ texts.back }}</button>

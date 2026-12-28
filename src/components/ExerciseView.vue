@@ -12,6 +12,7 @@ import { useJournal } from '../journal/useJournal'
 import { busy } from '../exercise/spacing'
 import { momentOf } from '../feedback'
 import { stillCheckingIn } from '../exercise/wingmen'
+import type { Reply } from '../exercise/slips'
 import { STEP_S } from '../sim/flight'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
@@ -23,6 +24,7 @@ import { useCircuit } from './useCircuit'
 import AfterFlight from './AfterFlight.vue'
 import CircuitBox from './CircuitBox.vue'
 import FlightDisplay from './FlightDisplay.vue'
+import HeardPanel from './HeardPanel.vue'
 import LessonCardDialog from './LessonCardDialog.vue'
 import LastHeard from './LastHeard.vue'
 import LessonLink from './LessonLink.vue'
@@ -174,12 +176,12 @@ const nth = computed(() => engine.lineOfStep(s, session.value))
 watch(() => session.value.phase === 'finished', (over) => over && emit('result', stepsOutcome(s, session.value, skipped.value !== '')))
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap), about: cardsAbout(score) })))
 /** Two wrong messages of a step may have the same card: one link is enough. */
-function cardsAbout({ step, missed }: engine.Score): (number | undefined)[] {
+function cardsAbout({ step, missed, actionErrors }: engine.Score): (number | undefined)[] {
   const card = (line: number) => {
     const place = cardOfStep(s, session.value.route, step, line)
     return place && `${place.lesson.id} ${place.card}`
   }
-  return missed.length ? missed.filter((x, i) => missed.findIndex((y) => card(y) === card(x)) === i) : [undefined]
+  return missed.length ? missed.filter((x, i) => missed.findIndex((y) => card(y) === card(x)) === i) : actionErrors ? [undefined] : []
 }
 
 // Everybody is heard as soon as they talk. After the last line of a step, the exercise goes on by itself.
@@ -212,9 +214,10 @@ function goOnFromHere() {
   backToPresent()
 }
 
+const placeNow = () => [session.value.stepIndex, session.value.phase, session.value.lineIndex, session.value.heard?.told].join('/')
 // Keyboard and screen reader users follow the exercise from one phase to the next.
 watch(
-  () => `${shown.value === undefined}/${session.value.stepIndex}/${session.value.phase}/${session.value.lineIndex}`,
+  () => `${shown.value === undefined}/${placeNow()}`,
   async () => {
     await nextTick()
     // Whoever moves along the time bar with the keyboard stays on it.
@@ -250,6 +253,16 @@ const remarkNow = computed(() => {
   const after = now - (remark.value?.stepIndex ?? Infinity)
   return shown.value === undefined && (after === 0 || (after === 1 && phase === 'decision')) ? remark.value?.text : undefined
 })
+/** What the pilot did after listening was right: why, until something else happens. */
+const listened = ref<{ text: string; place: string }>()
+const listenedNow = computed(() => (shown.value === undefined && listened.value?.place === placeNow() ? listened.value.text : undefined))
+function afterListening(next: engine.Session, text: string) {
+  const known = session.value.heard?.told
+  session.value = next
+  listened.value = next.phase === 'heard' || known ? undefined : { text, place: placeNow() }
+}
+const keepQuiet = guard(() => afterListening(engine.keepQuiet(s, session.value), session.value.heard?.slip ? ui.listening.lenient : ui.listening.right))
+const answerOther = guard((message?: Reply) => afterListening(engine.answerOther(s, session.value, message), ui.listening.answered))
 function passed(alreadyHeard: boolean, intent?: string | null, text?: string, better?: string) {
   remark.value = better ? { text: better, stepIndex: session.value.stepIndex } : undefined
   if (alreadyHeard) exchange.saidAloud()
@@ -284,6 +297,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
+        <p v-if="listenedNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ listenedNow }}</p>
         <p v-if="remarkNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ remarkNow }}</p>
         <template v-if="shown !== undefined">
           <p v-if="view.phase === 'decision'" class="mb-4">{{ words.interpolate(texts.situation) }}</p>
@@ -306,7 +320,12 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
         </template>
 
         <!-- What the pilot has to do waits for the end of the sentence. -->
-        <p v-else-if="othersTalk && (session.phase === 'decision' || session.phase === 'radio')" role="status" class="mb-4 text-ink-soft">{{ talking }}</p>
+        <p v-else-if="othersTalk && (session.phase === 'decision' || session.phase === 'radio' || session.phase === 'heard')" role="status" class="mb-4 text-ink-soft">{{ talking }}</p>
+
+        <HeardPanel
+          v-else-if="session.phase === 'heard'" :key="session.heard!.from" :scenario="here" :session="session" :seed="seed + session.heard!.from"
+          @quiet="keepQuiet" @answer="answerOther" @listen="exchange.listen"
+        />
 
         <template v-else-if="session.phase === 'decision'">
           <p class="mb-4">{{ words.interpolate(texts.situation) }}</p>

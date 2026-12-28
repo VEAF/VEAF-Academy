@@ -27,6 +27,8 @@ const WISHES: [string, Partial<Wishes>][] = [
   ['auto-information', { start: 'arrival', slips: true, wingmen: 1 }],
   ['auto-information-ailier', { start: 'arrival', traffic: 'some', slips: true, wingmen: 3 }],
   ['tour-de-piste-ailier', { start: 'arrival', traffic: 'some', wingmen: 3 }],
+  ['auto-information', { slips: true, traffic: 'some', stops: true }],
+  ['tour-de-piste', { start: 'arrival', traffic: 'some', stops: true }],
 ]
 const flightOf = (seed: number, [id, wishes]: [string, Partial<Wishes>]): Scenario => newFlight(id, numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes })
 
@@ -43,7 +45,7 @@ describe('what was drawn', () => {
     for (const id of exerciseIds) {
       for (let seed = 1; seed <= 12; seed++) {
         const s = newFlight(id, numbers(seed), {
-          start: exercises[id]!.arrival && seed % 2 ? 'arrival' : 'parking', from: 'any', traffic: seed % 3 ? 'some' : 'any', slips: seed % 4 < 2, points: seed % 5 === 0,
+          start: exercises[id]!.arrival && seed % 2 ? 'arrival' : 'parking', from: 'any', traffic: seed % 3 ? 'some' : 'any', slips: seed % 4 < 2, stops: seed % 4 === 1, points: seed % 5 === 0,
           wingmen: ([0, 1, 3] as const)[seed % 3], together: seed % 4 === 0, aircraft: ['f16c', 'fa18c', undefined][seed % 3], callsign: seed % 2 ? undefined : { name: 'Rafale' },
         })
         expect(seen(scenarioOf(JSON.parse(JSON.stringify(drawnFor(s))) as Journal)), `${id} ${seed}`).toEqual(seen(s))
@@ -128,6 +130,11 @@ describe('step by step', () => {
         if (random() < 0.3) show(steps.messageMissed(session, 'Test.', undefined, steps.lineOfStep(s, session)))
         else show(steps.messagePassed(s, session, undefined))
       } else if (session.phase === 'radioDone') show(steps.leaveRadio(s, session))
+      else if (session.phase === 'heard') {
+        const mine = steps.mayAnswer(s, session)
+        if (random() < 0.3) show(steps.answerOther(s, session, mine[Math.floor(random() * mine.length)]))
+        else show(steps.mustAnswer(session) && session.heard!.told ? steps.answerOther(s, session, steps.rightAnswer(s, session)) : steps.keepQuiet(s, session))
+      }
       else if (random() < 0.002) show(steps.skipAhead(s, session, (now) => (film = history.record(film, now))))
       else show(steps.tick(s, session))
       // Back to the past, then ahead to what the app would do.
@@ -552,4 +559,19 @@ describe('a flight that comes back to another runway, at Batumi', () => {
     expect(told).toContain('piste 13')
     expect(told).not.toMatch(/[{}]/)
   })
+})
+
+it('tells what the pilot did after each thing that they heard, step by step', () => {
+  const s = newFlight('tour-de-piste', numbers(3), { start: 'parking', from: 'any', traffic: 'some', stops: true })
+  let now = steps.startSession(s)
+  const recorder = recorderOf('steps', s, now)
+  while (now.phase !== 'heard') {
+    if (now.phase === 'decision') now = steps.chooseAction(s, now, stepAt(s, now.route, now.stepIndex).options.find((x) => x.correct)!.id)
+    else if (now.phase === 'radio') now = steps.messagePassed(s, now, undefined)
+    else now = now.phase === 'radioDone' ? steps.leaveRadio(s, now) : steps.tick(s, now)
+  }
+  now = steps.keepQuiet(s, steps.answerOther(s, now))
+  const lines = linesOf(tell(saved(recorder))).join('\n')
+  expect(lines).toContain('Veut répondre')
+  expect(lines).toContain("Écoute l'échange, et continue")
 })

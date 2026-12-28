@@ -34,7 +34,8 @@ const outcome = (s: Scenario, route: Route, errors: number, mistakes: { step: nu
 /** An exercise step by step. `skipped`: the pilot passed some steps without doing them. */
 export function stepsOutcome(s: Scenario, { route, scores }: { route: Route; scores: readonly Score[] }, skipped: boolean): Outcome {
   const errors = scores.reduce((n, x) => n + x.actionErrors + x.radioErrors, 0)
-  const mistakes = scores.flatMap(({ step, missed }) => (missed.length ? missed.map((nth) => ({ step, nth })) : [{ step }]))
+  // An answer to another aircraft has no card in the lessons.
+  const mistakes = scores.flatMap(({ step, missed, actionErrors }) => (missed.length ? missed.map((nth) => ({ step, nth })) : actionErrors ? [{ step }] : []))
   return outcome(s, route, errors, mistakes, !skipped)
 }
 

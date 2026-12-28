@@ -18,11 +18,21 @@ it('offers the mistakes of the others only where they change something', async (
   expect(await home({})).toContain(ui.flight.slipsHint)
   expect(await home({ traffic: 'some' })).toContain(ui.flight.slipsHint)
   // With a tower, the others only make the pilot wait.
-  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ live: false }, 'slipsLive'], [{ controlled: true }, 'slipsTower']] as const) {
+  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ controlled: true }, 'slipsTower']] as const) {
     const page = await home(props)
     expect(page).not.toContain(ui.flight.slipsHint)
     // Still there, with the reason.
     expect(page).toContain(ui.flight.slips)
+    expect(page).toContain(ui.flight.why[why])
+  }
+})
+
+it('offers to listen to the others step by step, with a tower too', async () => {
+  expect(await home({ live: false })).toContain(ui.flight.stopsHint)
+  expect(await home({ live: false, controlled: true })).toContain(ui.flight.stopsTower)
+  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ controlled: true, hasTraffic: false }, 'slipsNobody'], [{ hasSeat: true, role: 'wingman', wingmen: '1' }, 'slipsLeader']] as const) {
+    const page = await home({ live: false, ...props })
+    expect(page).toContain(ui.flight.stops)
     expect(page).toContain(ui.flight.why[why])
   }
 })

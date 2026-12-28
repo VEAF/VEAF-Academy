@@ -27,6 +27,8 @@ export interface Flight {
   aircraft?: string
   /** The mistakes of the others. Absent: they make none, and the pilot has nobody to answer. */
   slips?: Slips
+  /** Step by step: the flight stops after what the others say, for the pilot to answer or not. Absent, as in older journals: it goes on. */
+  stops?: boolean
   helicopter?: Helicopter
   /** By the reporting points of the chart, for an airfield that has them. */
   points?: boolean
@@ -127,6 +129,8 @@ export interface Scenario {
   others: readonly Participant[]
   /** The mistakes drawn for their calls. Absent: they make none, and the pilot has nobody to answer. */
   slips?: Pick<Slips, 'calls'>
+  /** See `Flight`. */
+  stops?: boolean
   runwayLengthM: number
   /** Absent from the data of some airfields. */
   zone?: { corners: (Point & { high?: true })[]; ceilingFt: number }
@@ -680,6 +684,7 @@ export function buildScenario(
     runwayKnown,
     others: participantsOf({ others: flight.others, slips: replies, helicopter: exercise.helicopter && flight.helicopter }, isBehind ? first : undefined),
     slips: replies && { calls: replies.calls },
+    ...(flight.stops && { stops: true }),
     runwayLengthM: used.lengthM,
     zone: field.zone && { corners: field.zone.value.corners.map((x) => ({ ...placeOn(field)(x), ...(x.high && { high: x.high }) })), ceilingFt: must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value },
     transitMaxFt: field.transitMaxFt?.value,
@@ -750,9 +755,9 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   const mine = aircraftFor(exercise, flight?.aircraft)
   if (exercise.follows) {
     const own = flownIn(mine)
-    const leads: Scenario = { ...loadScenario(exercise.follows, conditions, { ...(flight ?? QUIET), wingmen: own.wingmen }), seat: own.wingmen + 1 }
+    const leads: Scenario = { ...loadScenario(exercise.follows, conditions, { ...(flight ?? QUIET), stops: undefined, wingmen: own.wingmen }), seat: own.wingmen + 1 }
     // The other aircraft are in the flight of the leader, who answers them.
-    return { ...own, theirs: leads.theirs ?? leads, others: [], slips: undefined, leads }
+    return { ...own, theirs: leads.theirs ?? leads, others: [], slips: undefined, stops: undefined, leads }
   }
   if (flight?.first) {
     // Two flights never have the same name: a lesson has its own, and the pilot may have chosen it.
@@ -792,6 +797,8 @@ export interface Wishes {
   traffic: 'any' | 'none' | 'some'
   /** The others may make mistakes. */
   slips?: boolean
+  /** See `Flight`. */
+  stops?: boolean
   callsign?: ChosenCallsign
   aircraft?: string
   points?: boolean
@@ -873,14 +880,14 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const somebody = lands || (wishes.start === 'arrival' && (drawn.waits || taken))
     const first = somebody ? pick(otherNames.filter((x) => x.short !== callsignOf(wishes.callsign).short)).short : undefined
     const theirs = first && typeOf(first, exercises[id]!.aircraft)
-    return loadScenario(id, undefined, { ...QUIET, start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
+    return loadScenario(id, undefined, { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
   }
   if (!weather) {
     const ilsSide = ils && ilsSides[Math.floor(random() * ilsSides.length)]
     return loadScenario(id, undefined, { ...QUIET, callsign: wishes.callsign, aircraft: wishes.aircraft, ilsSide, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
   }
   const conditions = drawConditions(weather.value, runways, random)
-  return loadScenario(id, conditions, drawFlight(exercises[id]!, wishes, random))
+  return loadScenario(id, conditions, { ...drawFlight(exercises[id]!, wishes, random), ...(wishes.stops && { stops: true }) })
 }
 
 /** Every wind that the tower may give in this exercise, when it is drawn: each direction and each speed at least once. */

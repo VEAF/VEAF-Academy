@@ -121,7 +121,7 @@ const legs: Leg[] = ['downwind', 'base', 'final']
 /** One of the wingmen of the pilot. */
 const isMine = (s: Scenario, callsign = '') => callsign.split(' ')[0] === s.callsign.short
 
-export function replyName(s: Scenario, log: readonly Transmission[] = []): string {
+export function replyName(s: Scenario, log: readonly Pick<Transmission, 'who' | 'callsign'>[] = []): string {
   const last = log.findLast((x) => x.who === 'other' && whoIs(s, x.callsign ?? '')?.plan.does !== 'toParking' && !isMine(s, x.callsign))?.callsign ?? whoDoes(s, 'laps')?.callsign.short
   return last ?? otherNames.find((x) => x.short !== s.callsign.short)!.short
 }
@@ -317,13 +317,20 @@ function mayTurn(s: Scenario, callsign: string, it: FlightState, pilot: FlightSt
 }
 const LONG_CLIMB_M = 4 * NM_TO_M
 
-/** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. `announced`: see `giveWay`. */
-export function moveOthers<T extends OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }>(s: Scenario, state: T, flight: FlightState, knows: boolean, announced?: ExerciseStep): T {
+type Moving = OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }
+
+/** Another aircraft gives way with a 360, and says so. Nobody has to: nothing. */
+export function makeWay<T extends Moving>(s: Scenario, state: T, flight: FlightState, announced?: ExerciseStep): T | undefined {
   const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route, announced)
-  if (way) {
-    const { detour, says } = way
-    return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }
-  }
+  if (!way) return undefined
+  const { detour, says } = way
+  return { ...state, detours: [...state.detours, detour], ...(says && { owed: [...state.owed, { callsign: detour.callsign, text: says }] }) }
+}
+
+/** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. `announced`: see `giveWay`. */
+export function moveOthers<T extends Moving>(s: Scenario, state: T, flight: FlightState, knows: boolean, announced?: ExerciseStep): T {
+  const way = makeWay(s, state, flight, announced)
+  if (way) return way
   if (!s.slips) return state
   const { t } = flight
   // Around the circuit again, once there is room.

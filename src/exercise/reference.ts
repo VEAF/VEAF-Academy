@@ -1,4 +1,4 @@
-import { backToDecision, chooseAction, currentLine, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
+import { answerOther, backToDecision, chooseAction, currentLine, keepQuiet, leaveRadio, messagePassed, mustAnswer, rightAnswer, skipAhead, startSession, type Session } from './session'
 import { intentsOf, isEarly, stepAt } from './route'
 import { buildScenario, inCircuit, type Scenario } from './scenario'
 import { fromAxis, NM_TO_M, type Point } from '../sim/geo'
@@ -20,6 +20,7 @@ export function flyOn(s: Scenario, session: Session, visit?: (session: Session) 
       const intent = line?.who === 'pilot' ? intentsOf(line).find((x) => x && x === says) ?? (isEarly(line) && null) : undefined
       now(messagePassed(s, session, intent))
     }
+    else if (session.phase === 'heard') now(mustAnswer(session) ? answerOther(s, session, rightAnswer(s, session)!) : keepQuiet(s, session))
     else if (session.phase === 'radioDone') now(leaveRadio(s, session))
     else session = skipAhead(s, session, visit)
   }

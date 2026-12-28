@@ -1105,7 +1105,7 @@ Les durées seront à mesurer, puis à valider.
 
 ### Krasnodar-Pashkovsky : deux pistes parallèles
 
-L'exercice est `tour-krasnodar`. **L'usage des deux pistes dans DCS n'est pas vérifié** : la VEAF a choisi de les utiliser toutes les deux quand même.
+L'exercice est `tour-krasnodar`. **L'usage des deux pistes dans DCS n'est pas vérifié** : l'exercice les utilise toutes les deux quand même.
 Le terrain remplace Tbilissi, où une seule piste est ouverte (AIP de Géorgie).
 
 #### Ce que DCS contient

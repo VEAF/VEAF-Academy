@@ -56,6 +56,14 @@ describe('Batumi, where the wind does not give the runway', () => {
     expect(batumi({ start: 'parking' }).circuitSign).toBe(-1)
   })
 
+  it('takes « train sorti, verrouillé » on the way in, like the other airfields', () => {
+    const s = batumi({})
+    for (const step of ['base', 'final']) {
+      const said = s.texts.steps[step]!.radio!.find((x) => x.who === 'pilot')!
+      expect('also' in said && said.also?.some((x) => x.includes('train sorti, verrouillé')), step).toBe(true)
+    }
+  })
+
   it('has the picture of its circuit on the side of the sea, for both runways', () => {
     for (const s of [batumi({}), batumi({ start: 'parking' })]) for (const p of circuitCorners(s)) expect(onAxis(s.world.runway, p).right * s.circuitSign).toBeGreaterThan(-1)
   })
@@ -158,6 +166,8 @@ describe('a flight that takes off in 31 and comes back to land in 13', () => {
     })
     expect(end).toMatchObject({ phase: 'finished', faults: [] })
     expect(runwaysIn(end.log.slice(out.log.length))).toEqual(['13'])
+    // The tower always gives the number, and the pilot repeats it.
+    for (const who of ['tower', 'pilot']) expect(end.log.some((x) => x.who === who && /numéro 1\b/i.test(x.text)), who).toBe(true)
     const { along } = onAxis(s.landing!.world.runway, landed!)
     expect(along).toBeGreaterThan(0)
     expect(along).toBeLessThan(s.runwayLengthM / 2)

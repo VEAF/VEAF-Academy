@@ -2,8 +2,9 @@ import { shallowRef, toRefs, watch } from 'vue'
 import { noteNoSound } from '../journal/record'
 import { useSettings } from '../settings/useSettings'
 import { soundAddress, type Sound, type SpokenLine } from './lines'
-import { playBeep, playParts, type Beep } from './parts'
+import { playBeep, playParts, playReceived, type Beep } from './parts'
 import { troubleOf, type SoundTrouble } from './trouble'
+import { askVoice } from './voice'
 
 /** A sound that stalls must not hold the exercise: no sentence lasts that long. */
 const LONGEST_MS = 20_000
@@ -43,14 +44,18 @@ export function usePlayer({ clean = false } = {}) {
     failed.value = undefined
     for (const sound of sounds) {
       try {
-        if ('parts' in sound) {
+        const received = await askVoice(sound, radio())
+        if (mine !== run) return false
+        // Stopped while the sound was loading.
+        const onStart = (stopThis: () => void) => {
+          if (mine === run) stopCurrent = stopThis
+          else stopThis()
+        }
+        if (received) await Promise.race([playReceived(received, onStart), tooLong()])
+        // The sounds made in advance, when the voice does not answer.
+        else if ('parts' in sound) {
           const files = sound.parts.map((x) => soundAddress(x, radio()))
-          const played = playParts(files, radio(), (stopParts) => {
-            // Stopped while the labels were loading.
-            if (mine === run) stopCurrent = stopParts
-            else stopParts()
-          })
-          await Promise.race([played, tooLong()])
+          await Promise.race([playParts(files, radio(), onStart), tooLong()])
         } else await playWhole(sound)
       } catch (error) {
         // A sound stopped on purpose also ends up here.

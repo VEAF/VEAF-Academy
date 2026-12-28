@@ -75,19 +75,28 @@ La bonne phrase est jouée avec l'effet radio de SRS (demande de la VEAF).
 L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway) est sous GPL-3.0 et repris du client SRS, avec ses deux fichiers de clics.
 Donc :
 
-- les phrases sont préparées d'avance : la voix de synthèse, puis l'effet de la passerelle, qui sert d'outil. Son code n'entre pas dans l'app ;
+- la voix et l'effet radio sont dans un service à part, dans `voice/`, sous GPL-3.0. L'app lui parle par HTTP, et son code n'entre pas dans l'app ;
 - les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cuhènache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken` ;
 - les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
 - chaque phrase existe aussi sans effet, pour qui la comprend mal.
 
-**Une phrase peut attendre sa voix** (décision de la VEAF du 2026-12-28) : plus aucun son n'est fabriqué d'avance, en attendant une voix à la demande.
+**La voix à la demande** (décision de la VEAF du 2026-12-28) : un service dit chaque phrase quand l'app en a besoin, avec un modèle Piper entraîné sur nos propres voix.
+
+- **La phrase est dite en entier**, d'une seule traite, même avec un indicatif choisi par le pilote. L'app n'assemble plus de morceaux, sauf en secours.
+- **L'app envoie des noms**, jamais des mots. Le service ne dit que ce qui est dans la liste fermée.
+- **L'app attend 2 secondes au plus.** Ensuite, elle joue le son fait d'avance s'il existe, sinon elle affiche le texte. Elle laisse alors le service tranquille pendant 30 secondes, pour ne pas ralentir chaque phrase.
+- **Les limites** : deux phrases à la fois, un cœur chacune, 768 Mo de mémoire et 1 Go de cache. Mesuré dans un conteneur avec ces limites, avec deux phrases en même temps : 484 Mo et 0,7 s au plus pour les phrases ordinaires, 692 Mo et 1 s pour les plus longues que le service accepte (220 lettres).
+- **« run up »** n'a qu'un accent, sur « up » : avec deux, la voix allonge « run ».
+- **Les sons déjà faits** (`public/audio`) ne changent plus. Ils servent de secours.
+
+**Une phrase peut être sans voix** : quand le service ne répond pas, et qu'elle n'a pas de son fait d'avance.
 L'app écrit « Cette phrase n'a pas encore de voix. », sans parler d'erreur.
 Le texte s'affiche comme pour un son en panne, et le vol continue après le temps de le lire.
-Une phrase composée est muette en entier s'il lui manque un seul morceau.
+Sans le service, une phrase composée est muette en entier s'il lui manque un seul morceau.
 
 Deux contrôles remplacent « un son par phrase » :
 
-- **La liste fermée** (`src/audio/sentences.json`) : tout ce qui se dit en vol doit y être. La voix à la demande ne dira rien d'autre.
+- **La liste fermée** (`src/audio/sentences.json`) : tout ce qui se dit en vol doit y être. La voix à la demande ne dit rien d'autre. La CI lui fait dire toute la liste, et refuse une phrase de durée anormale.
 - **Les mots** (`src/audio/words.json`) : un mot absent de ce fichier fait échouer un test, tant que personne ne l'a écouté. Au départ, ce sont les mots des sons déjà dans l'app. Ce contrôle ne voit pas une liaison fausse, ni un mot mal dit dans une seule phrase.
 
 ### Première livraison : un essai jouable
@@ -258,7 +267,7 @@ C'est l'exercice par défaut.
 - **Les aérofreins** : 40 % en finale, fermés à la remise de gaz et au toucher qui repart, ouverts en grand pour freiner au sol. Les 40 % viennent du manuel de l'A-10C de DCS, chapitre « Landing ». L'ouverture en grand au sol est à valider. Ils ne changent ni la trajectoire ni la vitesse du modèle de vol.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
 - **Indicatif** : le pilote le choisit à l'accueil, à côté de l'avion. Par défaut, « Archer », avec la prononciation américaine. Un avion seul n'a pas de numéro. Avec des ailiers, « Archer » est la patrouille, « Archer leader » l'avion de tête, et les ailiers sont « Archer 2 » à « Archer 4 » : voir « Les ailiers et le break ».
-- **Piste 25** : elle se dit « vingt-cinq » dans tous les messages, à Kobuleti comme à Kutaisi, tour comprise (décision de la VEAF). La 07 reste « zéro sept ». Le texte affiché garde les chiffres.
+- **Piste 25** : elle se dit « vingt-cinq » dans tous les messages, à Kobuleti comme à Kutaisi, tour comprise (décision de la VEAF). La 07 reste « zéro sept ». À Batumi, la 13 se dit « treize » et la 31 « trente et un » (demande de la VEAF du 2026-12-28). La voix lit « trente-et-un », avec des traits d'union : sans eux, elle fait une pause avant « et ». Le texte affiché garde les chiffres.
 - **Forme du circuit** : quatre branches droites, avec une vraie ligne droite en vent traversier et en base. L'avion les relie par ses virages.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. La carte de DCS écrit 1500.
   Les textes donnent d'abord la hauteur AGL, à retenir, puis l'altitude à lire : « 1 000 ft AGL (1 150 ft MSL ici) » (demande de la VEAF). La forme complète apparaît une fois par écran, puis la hauteur AGL seule suffit.
@@ -2209,6 +2218,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **Le briefing décollage** n'est pas un message de l'exercice : la fiche le donne à lire et à écouter (`briefing`), et rien n'est noté.
   La vitesse de rotation vient de la fiche de l'avion, le nombre d'avions vient de la patrouille.
   Le côté des impairs vient du vent, comme sur la piste.
+  Le leader dit seulement « impair à gauche » : le côté des pairs s'en déduit (demande de la VEAF du 2026-12-28).
 - **L'arrivée par la verticale terrain** cache la météo, sauf la manche à air : le pilote vient choisir la piste.
   La fiche dit aussi qu'on peut rejoindre directement le début de vent arrière si on connaît la piste.
   « À vous » garde la météo cachée.

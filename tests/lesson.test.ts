@@ -556,11 +556,11 @@ describe('a lesson in the flight of the pilot', () => {
       const onLeft = (p: typeof flight) => onAxis(s.world.runway, p).right < 0
       const odd = onLeft(flight)
       expect([onLeft(wing[1]!.flight), onLeft(wing[0]!.flight), onLeft(wing[2]!.flight)]).toEqual([odd, !odd, !odd])
-      expect(text).toContain(odd ? 'Impairs à gauche, pairs à droite.' : 'Impairs à droite, pairs à gauche.')
+      expect(text).toContain(odd ? 'Impair à gauche. Run up' : 'Impair à droite. Run up')
       return odd
     })
     expect(new Set(sides).size).toBe(2)
-    expect(briefingText(lessonScenario(lesson), lesson.pauses.find((x) => x.briefing)!.briefing!.value)).toBe('Briefing décollage. Impairs à gauche, pairs à droite. Run up à mon annonce. Décollage à 5 secondes, rotation 135. Le 4 annonce airborne.')
+    expect(briefingText(lessonScenario(lesson), lesson.pauses.find((x) => x.briefing)!.briefing!.value)).toBe('Briefing décollage. Impair à gauche. Run up à mon annonce. Décollage à 5 secondes, rotation 135. Le 4 annonce airborne.')
   })
 
   it('never gives the runway away: until the pilot knows it, it is the example, and says so', () => {

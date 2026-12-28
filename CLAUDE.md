@@ -35,3 +35,20 @@ The design and its decisions are in `docs/CONCEPTION.md`: read it before adding 
 - Never ship the two clicks of SRS. Check the licence of a voice's corpus before using it.
 - The real-time interface never hints when to call, nor which message is due. In a mock exam it explains nothing before the end.
 - Texts for pilots are in French, in `src/data`. Code, comments and commits are in English (Conventional Commits).
+
+## Wiki des projets (project wiki)
+
+Wiki rules, version 2026-12-28c.
+The maintainer follows all their projects in a wiki: private repository `davidp57/wiki-projets`, usually cloned in `D:\dev\wiki-projets`.
+The full rules are in its `CLAUDE.md`, section « Règles de gestion imposées aux sessions de projet ». The wiki is in French.
+**This repository is public: copy nothing from the wiki here, neither in a file, a commit, a pull request nor an issue.**
+
+- **Find the pages**: `grep -rl "VEAF/VEAF-Academy" wiki/projets` in the wiki, then keep each page with this repository in its `depots:` header. There may be several.
+  If there is none, say so at the start of the session and offer to create one from `wiki/projets/_modele/index.md`, with `depots:` filled in. Create it only once the maintainer agrees.
+- **At the start**: `git pull` the wiki. If its rules are newer than the version above, say so and offer the update. Read the pages of the project; read a doc or a page of `wiki/sujets/` only if its `resume:` is about today's work. Remind the maintainer of what is late, blocked or linked to the request in « À faire ».
+- **At the end**, only if a decision was made, something reusable was learnt (trap, procedure, DCS rule) or « À faire » changed: update the page, a doc or a rule of `sujets/`, add a line to `log.md`, `git pull --rebase`, push to `main`. Otherwise, write nothing.
+- **Kept here**: the design, its decisions, the roadmap and what is not done yet in `docs/CONCEPTION.md`; what has no source in `npm run to-validate`; deployment in `docs/DEPLOIEMENT.md`; bugs and ideas to keep in the GitHub issues.
+- **Kept in the wiki**: what the maintainer must do (publish, proofread, try, decide, give access), and the decisions about the project that do not belong in a public repository. What is already followed here gets one line there, with a link.
+- **Form**: `type:` and `resume:` (one sentence) on every page; about 100 lines for the entry page, details in `docs/`; « À faire » without numbers or dates; « État » without version, count of issues or release date. The root `index.md` is generated: do not edit it.
+  Before committing the removal of a line of « À faire », say why (done, issue, obsolete), and open the missing issue if the idea is worth keeping.
+- **Content**: the code, the README and the issues are the reference, and the wiki copies none of it. No secret, no raw session log. A DCS rule that is not obvious has a status (`etabli`, `suppose` or `contredit`), how it was checked, the version of DCS and the date.

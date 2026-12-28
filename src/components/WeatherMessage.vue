@@ -17,7 +17,7 @@ const read = conditions && (weatherKnown ? [
   format(ui.welcome, { airfield: airfield.name, runway }), ...weatherMessage(conditions), onAir,
 ] : [ui.noWeather, ...(advice ? [advice] : []), onAir])
 /** In an exam, the pilot has to remember what the tower said. */
-const lines = computed(() => read ?? (props.scenario.qnhHpa !== undefined && props.told && !props.exam ? ui.towerWeather.map(props.scenario.interpolate) : undefined))
+const lines = computed(() => read ?? (props.scenario.qnhHpa !== undefined && props.told && !props.exam ? [...ui.towerWeather, ...(props.scenario.ils ? [ui.towerCeiling] : [])].map(props.scenario.interpolate) : undefined))
 /** The same, on one line: nothing that the pilot could not read just before. */
 const inShort = computed(() => {
   if (conditions && !weatherKnown) return ui.noWeatherBrief

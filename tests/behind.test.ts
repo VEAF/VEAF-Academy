@@ -8,6 +8,7 @@ import { chooseAction, currentLine, messagePassed, skipAhead, startSession, type
 import { firstHas, othersAt, sightOf } from '../src/exercise/traffic'
 import { warnings } from '../src/sim/flight'
 import { flyCase, scenarioOf } from './fly'
+import { whoDoes } from '../src/exercise/participants'
 
 const planes = ['a10c', 'f16c', 'fa18c', 'f14', 'f15e', 'm2000c']
 const flight = (x: Partial<Flight> = {}, { plane = 'a10c', runway = '07' }: { plane?: string; runway?: '07' | '25' } = {}) =>
@@ -153,9 +154,9 @@ describe('another aircraft lands before the departure', () => {
   it('never has the callsign of the pilot, even in a lesson', () => {
     const s = flight({ callsign: { name: 'Bengal' } })
     expect(s.callsign.short).toBe('Bengal')
-    expect(s.first!.short).not.toBe('Bengal')
+    expect(whoDoes(s, 'lands')!.callsign.short).not.toBe('Bengal')
     // Its type goes with its name.
-    expect((s.theirs ?? s).aircraft.id).toBe(callsigns.value.names.find((x) => x.short === s.first!.short)!.aircraft)
+    expect((s.theirs ?? s).aircraft.id).toBe(callsigns.value.names.find((x) => x.short === whoDoes(s, 'lands')!.callsign.short)!.aircraft)
   })
 
   it('nobody comes in a flight without it', () => {
@@ -374,22 +375,22 @@ describe('the choice « Autres avions » at a departure', () => {
     return Array.from({ length: 300 }, () => newFlight('tour-de-piste', random, { start: 'parking', from: 'any', traffic, wingmen }))
   }
   it('always, never, or 3 times out of 10', () => {
-    expect(draw('some').every((s) => s.first)).toBe(true)
-    expect(draw('none').some((s) => s.first)).toBe(false)
-    const share = draw('any', 1).filter((s) => s.first).length / 300
+    expect(draw('some').every((s) => whoDoes(s, 'lands'))).toBe(true)
+    expect(draw('none').some((s) => whoDoes(s, 'lands'))).toBe(false)
+    const share = draw('any', 1).filter((s) => whoDoes(s, 'lands')).length / 300
     expect(share).toBeGreaterThan(0.2)
     expect(share).toBeLessThan(0.4)
   })
   it('the type is the one of the flight, and never the callsign of the pilot', () => {
     for (const s of draw('some')) {
-      expect(s.first!.short).not.toBe(s.callsign.short)
-      expect((s.theirs ?? s).aircraft.id).toBe(callsigns.value.names.find((x) => x.short === s.first!.short)!.aircraft)
+      expect(whoDoes(s, 'lands')!.callsign.short).not.toBe(s.callsign.short)
+      expect((s.theirs ?? s).aircraft.id).toBe(callsigns.value.names.find((x) => x.short === whoDoes(s, 'lands')!.callsign.short)!.aircraft)
     }
   })
 })
 
 it('names any type with a sound that is made for the pilots of all the others', () => {
-  const made = new Set(everyFlight('tour-de-piste').filter((x) => x.first).flatMap(allSpokenLines).map((x) => `${x.who} ${x.spoken}`))
+  const made = new Set(everyFlight('tour-de-piste').filter((x) => whoDoes(x, 'lands')).flatMap(allSpokenLines).map((x) => `${x.who} ${x.spoken}`))
   for (const plane of ['a10c', 'f15e']) for (const theirs of planes) for (const runway of ['07', '25'] as const) for (const wingmen of [0, 1] as const) {
     const s = flight({ theirs, wingmen }, { plane, runway })
     for (const said of flyCase(s).log.filter((x) => x.text.includes('en finale') || x.text.includes('en vue'))) {

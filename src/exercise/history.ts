@@ -5,7 +5,7 @@
 import { flyLiveOn, type LiveSession } from './live'
 import { flyOn } from './reference'
 import type { Scenario } from './scenario'
-import { shownStep, type Said, type Score, type Session } from './session'
+import { mustAnswer, shownStep, type Said, type Score, type Session } from './session'
 
 export interface Moment<S = Session> {
   session: S
@@ -26,7 +26,7 @@ const EVERY_S = 1
 const errorCount = (scores: Score[]) => scores.reduce((n, x) => n + x.actionErrors + x.radioErrors, 0)
 
 export const sameEvent = (a: Session, b: Session) =>
-  a.stepIndex === b.stepIndex && a.phase === b.phase && a.next === b.next && a.lineIndex === b.lineIndex &&
+  a.stepIndex === b.stepIndex && a.phase === b.phase && a.heard?.from === b.heard?.from && a.next === b.next && a.lineIndex === b.lineIndex &&
   errorCount(a.scores) === errorCount(b.scores)
 
 /** What the film needs to know about each mode. */
@@ -197,7 +197,7 @@ export function retryIndex(film: Moment<LiveSession>[], backToT: number): number
  */
 export function skippedSteps(film: Moment[]): number[] {
   const steps = film.flatMap(({ session }, i) =>
-    film[i + 1]?.skipped && (session.phase === 'decision' || session.phase === 'radio') ? [session.stepIndex] : [],
+    film[i + 1]?.skipped && (session.phase === 'decision' || session.phase === 'radio' || mustAnswer(session)) ? [shownStep(session)] : [],
   )
   return [...new Set(steps)]
 }

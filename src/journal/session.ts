@@ -20,5 +20,11 @@ export const messageMissed: typeof engine.messageMissed = (session, text, flight
   act(session, { do: 'missed', text, flight, nth }, () => engine.messageMissed(session, text, flight, nth))
 export const messagePassed: typeof engine.messagePassed = (s, session, intent, text) =>
   act(session, { do: 'passed', intent, text }, () => engine.messagePassed(s, session, intent, text))
+export const answerOther: typeof engine.answerOther = (s, session, message) =>
+  act(session, { do: 'answer', message }, () => engine.answerOther(s, session, message))
+export function keepQuiet(...[s, session]: Parameters<typeof engine.keepQuiet>): engine.Session {
+  const next = engine.keepQuiet(s, session)
+  return act(session, { do: 'quiet', ...(next.heard?.told === 'silent' && { wrong: true }) }, () => next)
+}
 export const leaveRadio: typeof engine.leaveRadio = (s, session) => act(session, { do: 'next' }, () => engine.leaveRadio(s, session))
 export const comeBack: typeof engine.comeBack = (s, session) => act(session, { do: 'comeBack' }, () => engine.comeBack(s, session))

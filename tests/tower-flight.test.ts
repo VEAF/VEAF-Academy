@@ -8,6 +8,7 @@ import { inside } from '../src/sim/geo'
 import { warnings } from '../src/sim/flight'
 import { flyWing } from '../src/exercise/wingmen'
 import { flyCase, scenarioOf } from './fly'
+import { whoDoes } from '../src/exercise/participants'
 
 const flight = (runway: '07' | '25', x: Partial<Flight>, plane = 'a10c') => scenarioOf({ name: '', exercise: 'tour-de-piste', runway, flight: { start: 'arrival', ...x } }, plane)
 const stepsOf = (s: Scenario, { route }: LiveSession) => route.map((x) => s.exercise.steps[x]!.id)
@@ -186,7 +187,7 @@ describe('the tower makes the flight wait', () => {
     expect(x).toMatchObject({ phase: 'finished', faults: [] })
     expect(stepsOf(s, x).slice(2, 7)).toEqual(['tower-initial-taken', 'tower-taken-call', 'tower-taken-again', 'tower-initial-call', 'tower-break'])
     // The other aircraft talks in between.
-    const ours = said(x).filter((text) => !text.includes(s.first!.short))
+    const ours = said(x).filter((text) => !text.includes(whoDoes(s, 'lands')!.callsign.short))
     const from = ours.indexOf('Archer, circuit blanc, rappelez initial piste 07.')
     expect(ours.slice(from, from + 4)).toEqual([
       'Archer, circuit blanc, rappelez initial piste 07.', 'Circuit blanc, on rappelle initial piste 07, Archer.',
@@ -194,8 +195,8 @@ describe('the tower makes the flight wait', () => {
     ])
   })
   it('never does both, and never sends a pilot alone around', () => {
-    expect(flight('07', { from: 'north', wingmen: 1, taken: true, waits: true }).taken).toBe(false)
-    expect(flight('07', { from: 'north', taken: true }).taken).toBe(false)
+    expect(flight('07', { from: 'north', wingmen: 1, taken: true, waits: true }).sequence).not.toBe('around')
+    expect(flight('07', { from: 'north', taken: true }).sequence).not.toBe('around')
   })
 })
 

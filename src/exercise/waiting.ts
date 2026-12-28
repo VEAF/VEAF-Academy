@@ -7,6 +7,7 @@ import type { PilotLine } from '../data/schema'
 import type { FlightState } from '../sim/flight'
 import { compose, type LiveSession, type Message } from './live'
 import { hasWords, HOLDING_POINT_M, inCircuit, othersOf, type Scenario } from './scenario'
+import { visitorOf, whoDoes } from './participants'
 import { legsTaken, runwayTaken, waitsOnGroundFor, type Blocker, type Where } from './spacing'
 
 /** The legs that a pilot may name. Once on the runway, an aircraft has already passed. */
@@ -15,7 +16,7 @@ type Leg = (typeof waitLegs)[number]
 type Waiting = NonNullable<PilotLine['waiting']>
 
 /** With nobody else around, there is nobody to wait for. */
-export const mayWait = (s: Scenario, line: PilotLine): line is PilotLine & { waiting: Waiting } => line.waiting !== undefined && (s.others.length > 0 || s.slips?.visitor !== undefined)
+export const mayWait = (s: Scenario, line: PilotLine): line is PilotLine & { waiting: Waiting } => line.waiting !== undefined && (whoDoes(s, 'laps') ?? visitorOf(s)) !== undefined
 
 const onLeg = (s: Scenario, text: string, leg: Where) => text.replaceAll('{where}', s.texts.where?.[leg] ?? '')
 const elementsOn = (s: Scenario, { waiting }: { waiting: Waiting }, leg: Where) => waiting.elements.map((x) => ({ ...x, text: onLeg(s, x.text, leg) }))

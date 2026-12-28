@@ -9,11 +9,13 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
+import { whoDoes } from './participants'
 import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isEarly, isFork, isLeftOut, knowsRunway, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
-import { isAboutLander, landerCall, landerOnFinal, reasonGone, towerWaits, wrongTurn } from './lander'
+import { landerCall } from './lander'
+import { isAboutLander, landerOnFinal, reasonGone, towerWaits, wrongTurn } from './tower'
 import { firstHas, nextCall, sightOf, turnNow, turnProblem } from './traffic'
 import { asSeen, isUnseen, lineAt } from './direction'
 import { afterwards, LATE_REPLY_S, moveOthers, othersStart, REPLY_S, replyProblems, rightReply, slipOf, visitorSlip, type OthersState, type Owed, type PilotNow, type Reply, type Slip } from './slips'
@@ -450,7 +452,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   const next = after === undefined ? undefined : s.exercise.steps[after]
   // The next step may be the one that changes the runway.
   const then = after === undefined ? s : scenarioAt(s, [...session.route, after])
-  if (next?.onTheWay && !session.onAir && open?.stepIndex !== session.stepIndex) {
+  // Not while a message of this step, or of one before it, is still to come: the tower may give the way.
+  if (next?.onTheWay && !session.onAir && !(open && open.stepIndex <= session.stepIndex)) {
     session = { ...session, orders: giveOrders(then, flight, session.orders, next.onTheWay, session.intent) }
   }
   if (after === undefined || !next || !(happened(then, session, next.decideAt) || leavesCircle(s, session, next, lines))) return session
@@ -722,7 +725,7 @@ const HESITATES_S = 8
 /** The aircraft that lands first cuts neither an exchange of the pilot with the tower, nor one with the wingmen. */
 function landerMayTalk(s: Scenario, session: LiveSession): boolean {
   const { t } = session.flight
-  if (!s.first || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
+  if (!whoDoes(s, 'lands') || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
   const now = wholeScript(s, session)[session.lineIndex]
   if (!withTower(s, session) || (now && isAboutLander(now.line))) return true
   return Boolean(now?.who === 'pilot' && now.opens && session.openSinceT !== undefined && t - session.openSinceT >= HESITATES_S)
@@ -786,7 +789,8 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
   const exchange = landerMayTalk(s, session) && landerCall(s, flight.t, session.detours, session.log)
   if (exchange) {
     const [first, ...then] = exchange
-    return otherSays({ ...session, dueSinceT: undefined, owed: then.map((x): Owed => ({ callsign: s.first!.short, ...x, goesOn: true })) }, s.first!.short, first!.text)
+    const callsign = whoDoes(s, 'lands')!.callsign.short
+    return otherSays({ ...session, dueSinceT: undefined, owed: then.map((x): Owed => ({ callsign, ...x, goesOn: true })) }, callsign, first!.text)
   }
   const visit = fast ? undefined : visitorSlip(s, session, pilot)
   if (!visit) return undefined
@@ -807,7 +811,7 @@ function closeSlip(s: Scenario, session: LiveSession): LiveSession {
 }
 
 /** What the other aircraft does with the right answer. */
-function heedReply(s: Scenario, { kind, callsign, corrected }: Slip): Owed {
+export function heedReply(s: Scenario, { kind, callsign, corrected }: Slip): Owed {
   if (kind === 'runway') return { callsign, text: afterwards.goAround(s, callsign), path: 'goAround' }
   if (kind === 'final') return { callsign, text: afterwards.hold(s, callsign) }
   return { callsign, text: afterwards.correct(s, corrected!) }
@@ -1256,7 +1260,7 @@ function asSentence(s: Scenario, line: PilotLine, parts: string[]): string {
 export function lookedFor(s: Scenario, session: LiveSession): ReturnType<typeof sightOf> | undefined {
   s = scenarioAt(s, session.route)
   const { flight, detours, lineIndex, phase } = session
-  if (phase !== 'flying' || !s.first) return undefined
+  if (phase !== 'flying' || !whoDoes(s, 'lands')) return undefined
   const lines = wholeScript(s, session)
   const asks = lines.findIndex(({ who, line }, i) => who === 'tower' && (line.inBase || line.comes) && session.log.some((x) => x.line === i))
   const sees = lines.findIndex(({ who, line }) => who === 'pilot' && line.unlessSaid)

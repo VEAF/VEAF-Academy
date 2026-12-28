@@ -1,0 +1,61 @@
+/**
+ * Everybody else who is there: one list, `Scenario.others`, whatever they come for. Each one has a callsign, an aircraft, and a plan
+ * with the place where it begins. What was drawn, `Flight`, keeps its own shape: the journals of before still have it.
+ * See « Le terrain vivant » in `docs/CONCEPTION.md`.
+ */
+import type { Callsign, Flight, Helicopter, Other, Scenario, Slips } from './scenario'
+
+type Visitor = NonNullable<Slips['visitor']>
+
+/** What somebody comes for, and where they begin. */
+export type Plan =
+  /** Touch-and-goes in the circuit, without an end. */
+  | { does: 'laps'; before: Other['before'] }
+  /** Lands before the pilot, then goes to the parking. With a tower. Where it begins makes the meeting likely: see `lander.ts`. */
+  | { does: 'lands' }
+  /** Comes only to make a mistake, once: see `slips.ts`. */
+  | { does: 'visits'; when: Visitor['when'] }
+  /** A helicopter, straight to the parking: see `helicopter.ts`. */
+  | ({ does: 'toParking' } & Pick<Helicopter, 't' | 'offDeg'>)
+
+export interface Participant<P extends Plan = Plan> {
+  callsign: Callsign
+  plan: P
+  /** What was drawn for this one only. Absent: the type of the others. */
+  aircraft?: string
+  /** The same flight in its aircraft, when it is not the one of the others: see `theirsOf`. */
+  flies?: Scenario
+}
+export type PlanFor<Does extends Plan['does']> = Extract<Plan, { does: Does }>
+
+/** The participants of this flight. Their order is the same in every list of them. */
+export function participantsOf({ others, slips, helicopter }: Pick<Flight, 'others' | 'slips' | 'helicopter'>, first?: Callsign): Participant[] {
+  const visitor = slips?.visitor
+  return [
+    ...others.map(({ callsign, before }): Participant => ({ callsign, plan: { does: 'laps', before } })),
+    ...(first ? [{ callsign: first, plan: { does: 'lands' } } satisfies Participant] : []),
+    ...(visitor ? [{ callsign: visitor.callsign, aircraft: visitor.aircraft, plan: { does: 'visits', when: visitor.when } } satisfies Participant] : []),
+    ...(helicopter ? [{ callsign: helicopter.callsign, plan: { does: 'toParking', t: helicopter.t, offDeg: helicopter.offDeg } } satisfies Participant] : []),
+  ]
+}
+
+/** The other way round: what was drawn for them. */
+export function drawnOthers(s: Scenario): Pick<Flight, 'others' | 'slips' | 'helicopter' | 'first'> {
+  const visitor = whoDoes(s, 'visits')
+  const helicopter = whoDoes(s, 'toParking')
+  return {
+    others: allWho(s, 'laps').map(({ callsign, plan: { before } }) => ({ callsign, before })),
+    slips: s.slips && { calls: s.slips.calls, ...(visitor && { visitor: { callsign: visitor.callsign, when: visitor.plan.when, aircraft: visitor.aircraft } }) },
+    helicopter: helicopter && { callsign: helicopter.callsign, t: helicopter.plan.t, offDeg: helicopter.plan.offDeg },
+    first: whoDoes(s, 'lands')?.callsign.short,
+  }
+}
+
+const comesFor = <Does extends Plan['does']>(does: Does) => (x: Participant): x is Participant<PlanFor<Does>> => x.plan.does === does
+/** Those who come for that. */
+export const allWho = <Does extends Plan['does']>({ others }: Pick<Scenario, 'others'>, does: Does): Participant<PlanFor<Does>>[] => others.filter(comesFor(does))
+/** The one who does: there is one at most, but for those who fly laps. */
+export const whoDoes = <Does extends Plan['does']>({ others }: Pick<Scenario, 'others'>, does: Does): Participant<PlanFor<Does>> | undefined => others.find(comesFor(does))
+/** The one who comes only to make a mistake. Nobody, when the others make none: the pilot could not answer. */
+export const visitorOf = (s: Pick<Scenario, 'others' | 'slips'>): Participant<PlanFor<'visits'>> | undefined => s.slips && whoDoes(s, 'visits')
+export const whoIs = ({ others }: Pick<Scenario, 'others'>, callsign: string): Participant | undefined => others.find((x) => x.callsign.short === callsign)

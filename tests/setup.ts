@@ -7,6 +7,7 @@ afterEach(() => expect(errors.mock.calls).toEqual([]))
 
 /**
  * Vitest cannot stop a loop that never waits. Many tests fly « until something happens »: if it never does, this says so.
+ * The messages of the pilot count too: a test may say again and again what is refused, while the time stands still.
  * Only the tests are guarded. The app has its own ends.
  */
 const NEVER = vi.hoisted(() => {
@@ -27,7 +28,7 @@ const NEVER = vi.hoisted(() => {
 const ASKED = vi.hoisted(() => ({ __v_isRef: undefined, __v_isReactive: undefined, __v_isReadonly: undefined, __v_isShallow: undefined, __v_raw: undefined, __v_skip: undefined }))
 vi.mock('../src/exercise/live', async (original) => {
   const real = await original<typeof import('../src/exercise/live')>()
-  return { ...real, tickLive: NEVER(real.tickLive), ...ASKED }
+  return { ...real, tickLive: NEVER(real.tickLive), speak: NEVER(real.speak), reply: NEVER(real.reply), ...ASKED }
 })
 vi.mock('../src/exercise/session', async (original) => {
   const real = await original<typeof import('../src/exercise/session')>()

@@ -1,0 +1,981 @@
+{
+  "title": "Kutaisi, approche ILS",
+  "summary": "Le plafond est bas. Un contrôleur vous guide jusqu'à l'axe de la piste, puis vous suivez l'ILS jusqu'au sol.",
+  "intro": [
+    "Vous êtes en {aircraft}, indicatif {callsign}, à l'ouest de {airfield}. Le plafond est à {cloudBase} au-dessus du sol : trop bas pour un tour de piste à vue. Vous demandez une approche ILS.",
+    "Un seul contrôleur s'occupe de l'approche et de l'atterrissage, sur {tower}. Il vous donne un cap pour rejoindre l'axe. Ensuite, vous suivez le localizer et le glide.",
+    "L'exercice porte sur la procédure et la radio, pas sur le pilotage. L'ILS de la piste {runway} est sur {ilsMhz} MHz, axe {ilsCourse}.[!ils: Dans DCS, votre avion ne reçoit pas l'ILS d'un terrain : la procédure et la radio restent les mêmes.]"
+  ],
+  "answers": {
+    "nameFirst": "Dans une réponse, votre indicatif se dit à la fin.",
+    "station": "Dans une réponse, ne dites pas « {station} » : le contrôleur sait que vous lui parlez."
+  },
+  "steps": {
+    "arrival": {
+      "title": "Premier appel",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, au-dessus des nuages. Le plafond est à {cloudBase} au-dessus du sol. Vous n'avez encore parlé à personne.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "call": {
+          "text": "J'appelle le contrôleur maintenant, et je lui demande une approche ILS.",
+          "explain": "Exact. Appelez tôt : il doit avoir le temps de vous guider jusqu'à l'axe."
+        },
+        "below": {
+          "text": "Je descends sous les nuages pour trouver la piste à vue.",
+          "explain": "Vous descendez dans les nuages sans voir le relief. Et sous 1 500 ft de plafond, on n'entre pas dans la zone en VFR sans une autorisation spéciale."
+        },
+        "later": {
+          "text": "Je continue vers le terrain, et j'appellerai une fois au-dessus.",
+          "explain": "Trop tard : une approche ILS se prend de loin, dans l'axe. Et vous entrez dans la zone sans autorisation."
+        }
+      },
+      "ref": {
+        "source": "sera",
+        "where": "SERA.5005 b) : pas d'entrée en VFR dans une zone de contrôle sous 1 500 ft de plafond, sauf VFR spécial",
+        "match": "adapted",
+        "note": "Appeler tôt est un choix de l'exercice."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Premier contact : appelez le contrôleur, dites qui vous êtes et saluez.",
+          "when": "Cet appel se fait tôt, avant la zone : le contrôleur doit avoir le temps de vous guider.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Salutation",
+              "text": "bonjour",
+              "anywhere": true
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, bonjour.",
+              "why": "Il manque votre indicatif : le contrôleur ne sait pas qui l'appelle."
+            },
+            {
+              "text": "{callsign}, bonjour à tous.",
+              "why": "Au premier appel, on nomme la station qu'on appelle : « {station} »."
+            },
+            {
+              "text": "{station}, {callsign}, j'entre dans la zone.",
+              "why": "Le contrôleur ne vous a pas encore autorisé à entrer."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'entre dans la zone",
+              "why": "Le contrôleur ne vous a pas encore autorisé à entrer."
+            },
+            {
+              "text": "bonjour à tous",
+              "why": "Vous parlez au contrôleur, pas à tout le monde. Dites seulement « bonjour »."
+            },
+            {
+              "text": "airborne",
+              "why": "« Airborne » se dit après le décollage."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 149, « Blagnac Tour, bonjour, FBX »",
+            "match": "adapted"
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, bonjour, j'écoute.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 149, « F B X, bonjour, j'écoute »",
+            "match": "exact"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Le contrôleur vous écoute. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
+          "when": "Ce message se passe dès que le contrôleur vous a répondu.",
+          "elements": [
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Avion et position",
+              "block": "situation",
+              "text": "un {type} {from}"
+            },
+            {
+              "role": "Distance",
+              "block": "situation",
+              "text": "à {minutes} de vos installations",
+              "spare": true
+            },
+            {
+              "role": "Altitude",
+              "block": "situation",
+              "text": "{cruise} pieds"
+            },
+            {
+              "role": "Intention",
+              "block": "intentions",
+              "text": "pour une approche ILS"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {cruise} pieds, pour un atterrissage.",
+              "why": "Dites « pour une approche ILS ». Sinon, le contrôleur vous envoie dans le circuit, à vue."
+            },
+            {
+              "text": "{callsign}, un {type} {from}, {cruise} pieds, établi ILS piste {runway}.",
+              "why": "Vous n'êtes pas encore dans l'axe. Demandez d'abord l'approche."
+            }
+          ],
+          "traps": [
+            {
+              "text": "pour un atterrissage",
+              "why": "Dites « pour une approche ILS ». Sinon, le contrôleur vous envoie dans le circuit, à vue."
+            },
+            {
+              "text": "établi ILS piste {runway}",
+              "why": "Vous n'êtes pas encore dans l'axe. Demandez d'abord l'approche."
+            }
+          ],
+          "direction": {
+            "offered": 2,
+            "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.",
+            "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute."
+          },
+          "extra": [
+            {
+              "text": "{station}",
+              "block": "station"
+            }
+          ],
+          "also": [
+            "{callsign}, un {type} {from}, {cruise} pieds, demande guidage ILS."
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 149, « FBGBX, PA28, VFR d'Albi à Blagnac pour un toucher, 1 500 pieds, estimé E à 05 »",
+            "match": "adapted",
+            "note": "« Pour une approche ILS » est accepté par la VEAF : le manuel n'a pas cet exemple exact. « À 6 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}.",
+          "givesWeather": true,
+          "ref": {
+            "source": "dgac",
+            "where": "p. 148, ordre des informations : piste en service, vent, QNH",
+            "match": "adapted"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez ce qui doit l'être.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler.",
+          "elements": [
+            {
+              "role": "Piste",
+              "text": "Piste {runway}"
+            },
+            {
+              "role": "QNH",
+              "text": "QNH {qnh}",
+              "needed": "Le QNH se répète toujours : le contrôleur vérifie ainsi que votre altimètre sera bien réglé."
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Répétez la piste et le QNH."
+            },
+            {
+              "text": "Piste {otherRunway}, QNH {qnh}, {callsign}.",
+              "why": "Ce n'est pas la bonne piste. Le contrôleur a donné la piste {runway}."
+            },
+            {
+              "text": "Piste {runway}, QNH {otherQnh}, {callsign}.",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft."
+            }
+          ],
+          "traps": [
+            {
+              "text": "Piste {otherRunway}",
+              "why": "Ce n'est pas la bonne piste. Le contrôleur a donné la piste {runway}."
+            },
+            {
+              "text": "QNH {otherQnh}",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft."
+            },
+            {
+              "text": "autorisé approche ILS",
+              "why": "Vous n'avez pas encore d'autorisation : le contrôleur vous a seulement donné la piste et le QNH."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{wind}",
+              "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 34, éléments à collationner : calage altimétrique, piste",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    "vector": {
+      "title": "Guidage",
+      "situation": "Le contrôleur sait que vous voulez l'ILS de la piste {runway}. Vous êtes à {cruise} ft MSL, à côté de l'axe.",
+      "question": "Que faites-vous en attendant ses instructions ?",
+      "options": {
+        "hold-track": {
+          "text": "Je garde mon cap et {cruise} ft : il va me donner un cap.",
+          "explain": "Exact. Pendant un guidage, le contrôleur choisit votre route. Gardez votre cap et votre altitude jusqu'à son instruction."
+        },
+        "to-axis": {
+          "text": "Je vire tout de suite vers l'axe de la piste.",
+          "explain": "Le contrôleur prévoit votre route pour vous et pour les autres avions. Attendez son cap."
+        },
+        "descend": {
+          "text": "Je commence à descendre, pour gagner du temps.",
+          "explain": "Vous descendez dans les nuages, sans voir le relief. Gardez {cruise} ft jusqu'au glide."
+        }
+      },
+      "ref": {
+        "source": "aip-ugko",
+        "where": "AD 2.22, § 1.2 : guidage vers l'ILS de la piste 07",
+        "match": "adapted",
+        "note": "Le cap donné par le contrôleur est une décision de la VEAF pour cet exercice."
+      },
+      "radio": [
+        {
+          "who": "tower",
+          "text": "{callsign}, tournez {vectorSide} cap {vector}, interceptez ILS piste {runway}, rappelez établi.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 192, « tournez à gauche cap 070, interceptez ILS piste 04 », et p. 197, « rappelez établi ILS piste 28 »",
+            "match": "adapted"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez son instruction.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler.",
+          "elements": [
+            {
+              "role": "Cap",
+              "text": "Je tourne {vectorSide} cap {vector}",
+              "needed": "Le cap se répète toujours : une erreur vous enverrait ailleurs."
+            },
+            {
+              "role": "Interception",
+              "text": "j'intercepte ILS piste {runway}"
+            },
+            {
+              "role": "Rappel",
+              "text": "je rappelle établi"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Je tourne {otherVectorSide} cap {vector}, j'intercepte ILS piste {runway}, je rappelle établi, {callsign}.",
+              "why": "Le contrôleur a dit {vectorSide}. De l'autre côté, vous feriez presque un tour complet."
+            },
+            {
+              "text": "Je tourne {vectorSide} cap {ilsCourse}, j'intercepte ILS piste {runway}, je rappelle établi, {callsign}.",
+              "why": "{ilsCourse} est l'axe de la piste. Le contrôleur a donné le cap {vector}, pour rejoindre cet axe."
+            },
+            {
+              "text": "Autorisé approche ILS piste {runway}, {callsign}.",
+              "why": "Vous n'êtes pas encore autorisé à l'approche. Le contrôleur vous demande d'intercepter l'axe, et de le rappeler."
+            },
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Répétez le cap, l'interception et le rappel."
+            }
+          ],
+          "traps": [
+            {
+              "text": "Je tourne {vectorSide} cap {ilsCourse}",
+              "why": "{ilsCourse} est l'axe de la piste. Le contrôleur a donné le cap {vector}, pour rejoindre cet axe."
+            },
+            {
+              "text": "Je tourne {otherVectorSide} cap {vector}",
+              "why": "Le contrôleur a dit {vectorSide}. De l'autre côté, vous feriez presque un tour complet."
+            },
+            {
+              "text": "autorisé approche ILS piste {runway}",
+              "why": "Vous n'êtes pas encore autorisé à l'approche. Le contrôleur vous demande d'intercepter l'axe, et de le rappeler."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 192, « Je tourne à gauche cap 070 » et l'interception de l'ILS",
+            "match": "adapted",
+            "note": "« Je rappelle établi » suit le modèle « je rappelle » de la p. 149."
+          }
+        }
+      ]
+    },
+    "localizer": {
+      "title": "Rejoindre l'axe",
+      "next": "l'axe",
+      "situation": "Vous êtes au cap {vector}, à {cruise} ft MSL. L'aiguille du localizer commence à bouger : l'axe de la piste approche.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "join": {
+          "text": "Je vire pour suivre l'axe, au {ilsCourse}. Je garde {cruise} ft, et je ralentis vers {downwind.speed} kt.",
+          "explain": "Exact. On rejoint d'abord l'axe, en palier. La descente viendra avec le glide."
+        },
+        "cross": {
+          "text": "Je garde le cap {vector} jusqu'à la prochaine instruction.",
+          "explain": "Vous traversez l'axe. « Interceptez ILS » veut dire : virez de vous-même pour suivre l'axe quand il arrive."
+        },
+        "descend": {
+          "text": "Je vire sur l'axe, et je descends tout de suite.",
+          "explain": "Trop tôt : vous êtes encore loin, et le relief est caché par les nuages. Gardez {cruise} ft jusqu'au glide."
+        }
+      },
+      "ref": {
+        "source": "aip-ugko",
+        "where": "AD 2.22, § 1.2 : glide pris à 3 500 ft MSL au moins, piste 07",
+        "match": "adapted",
+        "note": "Le glide se prend par en dessous : le guide DCS du F-16C, p. 244, décrit aussi cette méthode."
+      },
+      "noClearance": "Le contrôleur ne vous a pas donné de cap. Sans guidage, on ne rejoint pas l'axe : appelez-le tôt, et demandez une approche ILS.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes dans l'axe. Le contrôleur attend votre appel.",
+          "when": "Cet appel se fait une fois établi dans l'axe, ailes à plat, avant de commencer la descente.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "établi ILS piste {runway}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, longue finale piste {runway}.",
+              "why": "Vous êtes encore loin. Le contrôleur vous a demandé de rappeler établi."
+            },
+            {
+              "text": "{station}, {callsign}, j'atterris piste {runway}.",
+              "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir."
+            },
+            {
+              "text": "{station}, établi ILS piste {runway}.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "longue finale piste {runway}",
+              "why": "Vous êtes encore loin. Le contrôleur vous a demandé de rappeler établi."
+            },
+            {
+              "text": "j'atterris",
+              "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir."
+            },
+            {
+              "text": "en vent arrière",
+              "why": "Vous n'êtes pas dans le circuit : vous êtes dans l'axe, loin de la piste."
+            }
+          ],
+          "once": "dans l'axe",
+          "ref": {
+            "toValidate": "Phrase acceptée par la VEAF. Le manuel de la DGAC donne la demande du contrôleur, « rappelez établi ILS piste 28 » (p. 197), mais pas l'appel du pilote."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, autorisé approche ILS piste {runway}, rappelez longue finale.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 139, « autorisé approche ILS piste 10 », et p. 148, « rappelez longue finale »",
+            "match": "adapted"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez son instruction.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler.",
+          "elements": [
+            {
+              "role": "Clairance",
+              "text": "Autorisé approche ILS piste {runway}"
+            },
+            {
+              "role": "Rappel",
+              "text": "je rappelle longue finale"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Piste {runway}, j'atterris, {callsign}.",
+              "why": "Le contrôleur a autorisé l'approche, pas l'atterrissage. Il manque aussi le rappel en longue finale."
+            },
+            {
+              "text": "Autorisé atterrissage piste {runway}, {callsign}.",
+              "why": "Le contrôleur a autorisé l'approche, pas l'atterrissage. Vous n'avez pas encore le droit de vous poser."
+            },
+            {
+              "text": "Reçu, je rappelle longue finale, {callsign}.",
+              "why": "L'autorisation d'approche se répète toujours, avec la piste."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'atterris",
+              "why": "Le contrôleur a autorisé l'approche, pas l'atterrissage."
+            },
+            {
+              "text": "Autorisé approche ILS piste {otherRunway}",
+              "why": "Ce n'est pas la bonne piste. Le contrôleur a donné la piste {runway}."
+            },
+            {
+              "text": "je rappelle établi",
+              "why": "Vous l'avez déjà fait. Le contrôleur attend maintenant un appel en longue finale."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 139, « Autorisé approche ILS piste 10 »",
+            "match": "adapted",
+            "note": "Ici, le pilote répète « autorisé » : le manuel l'écrit ainsi pour une approche. Pour un atterrissage, il dit « j'atterris »."
+          }
+        }
+      ]
+    },
+    "glide": {
+      "title": "Prise du glide",
+      "situation": "Vous êtes dans l'axe, à {cruise} ft MSL, train rentré. Vous êtes autorisé à l'approche. L'aiguille du glide descend vers le centre.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "configure": {
+          "text": "Je ralentis vers {approach.speed} kt. Quand le glide arrive au centre, je sors le train[flaps: et les volets sur {final.flaps}], et je descends avec lui.",
+          "explain": "Exact. Vous commencez la descente déjà prêt pour l'atterrissage. Sur une pente de 3°, vous tenez ensuite {final.speed} kt."
+        },
+        "stay-level": {
+          "text": "Je reste à {cruise} ft jusqu'à ce que je voie la piste.",
+          "explain": "Vous passez au-dessus du glide. Il faudrait ensuite plonger pour le rattraper, dans les nuages."
+        },
+        "dive": {
+          "text": "Je descends vite sous les nuages, puis je continue à vue.",
+          "explain": "Vous passez sous le glide : plus rien ne vous protège du relief. Suivez la pente."
+        },
+        "late": {
+          "text": "Je descends avec le glide, et je sortirai le train en vue de la piste.",
+          "explain": "Trop tard : la piste apparaît à {cloudBase} du sol. Il faut alors regarder dehors, pas ralentir et tout sortir."
+        }
+      },
+      "ref": {
+        "toValidate": "Moment choisi pour l'exercice, pour tous les avions. Le manuel DCS de l'A-10C (p. 602) sort le train et les volets en finale, à la radiobalise extérieure. Kutaisi n'en a pas dans DCS. Le guide DCS du F-16C (p. 244) dit que cette balise marque en général l'endroit où l'on prend le glide."
+      },
+      "silence": "Pas de message ici : le contrôleur vous a demandé de le rappeler en longue finale.",
+      "noClearance": "Le contrôleur ne vous a pas autorisé à l'approche. Sans cette autorisation, on reste en palier : appelez-le dès que vous êtes établi dans l'axe."
+    },
+    "long-final": {
+      "title": "Longue finale",
+      "next": "longue finale",
+      "situation": "Vous descendez avec le glide, à {final.speed} kt, à environ 5 NM de la piste. Le contrôleur vous a dit : « autorisé approche ».",
+      "question": "Avez-vous le droit de vous poser ?",
+      "options": {
+        "ask": {
+          "text": "Pas encore. J'appelle en longue finale, et j'attends « autorisé atterrissage ».",
+          "explain": "Exact. Ce sont deux autorisations différentes : la première pour l'approche, la seconde pour se poser."
+        },
+        "cleared": {
+          "text": "Oui : l'autorisation d'approche suffit pour se poser.",
+          "explain": "Non. Un autre avion est peut-être sur la piste. Il faut entendre « autorisé atterrissage »."
+        },
+        "level": {
+          "text": "Non. J'arrête ma descente jusqu'à l'autorisation.",
+          "explain": "Vous quittez le glide pour rien. Continuez l'approche et appelez : le contrôleur a le temps de répondre."
+        }
+      },
+      "ref": {
+        "source": "dgac",
+        "where": "p. 139, « autorisé approche ILS piste 10 », et p. 154, autorisation d'atterrissage",
+        "match": "adapted"
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes en longue finale. Le contrôleur attend votre appel.",
+          "when": "Cet appel se fait à environ 5 NM de la piste. N'attendez pas : le contrôleur doit encore vous autoriser à atterrir.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position et piste",
+              "block": "situation",
+              "text": "longue finale piste {runway}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Piste {runway}, j'atterris, {callsign}.",
+              "why": "C'est la réponse à l'autorisation d'atterrir. Vous ne l'avez pas encore reçue."
+            },
+            {
+              "text": "{station}, {callsign}, établi ILS piste {runway}.",
+              "why": "Vous l'avez déjà dit. Le contrôleur attend maintenant votre position en longue finale."
+            },
+            {
+              "text": "{station}, longue finale piste {runway}.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'atterris",
+              "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir."
+            },
+            {
+              "text": "établi ILS piste {runway}",
+              "why": "Vous l'avez déjà dit. Le contrôleur attend maintenant votre position en longue finale."
+            },
+            {
+              "text": "piste dégagée",
+              "why": "« Piste dégagée » se dit après l'atterrissage, une fois sorti de la piste."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase acceptée par la VEAF. Le manuel de la DGAC donne la demande du contrôleur, « rappelez longue finale » (p. 148), mais pas l'appel du pilote."
+          },
+          "also": [
+            "{station}, {callsign}, longue finale piste {runway}, train sorti, verrouillé."
+          ],
+          "extra": [
+            {
+              "text": "train sorti, verrouillé",
+              "block": "situation",
+              "ref": {
+                "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié."
+              }
+            }
+          ]
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, numéro 1, piste {runway}, autorisé atterrissage, {wind}.",
+          "ref": {
+            "toValidate": "Le manuel de la DGAC (p. 154) donne l'autorisation d'atterrissage, sans numéro. Donner « numéro 1 » même à un avion seul est la demande d'un contrôleur, acceptée par la VEAF, sans document publié. Son usage pendant une approche ILS n'est pas sourcé non plus."
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'autorisation.",
+          "when": "On collationne l'autorisation dès que le contrôleur a fini de parler.",
+          "elements": [
+            {
+              "role": "Numéro",
+              "text": "Numéro 1"
+            },
+            {
+              "role": "Piste",
+              "text": "piste {runway}"
+            },
+            {
+              "role": "Clairance",
+              "text": "j'atterris"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "orders": [
+            "Numéro 1, j'atterris piste {runway}"
+          ],
+          "wrong": [
+            {
+              "text": "Numéro 2, piste {runway}, j'atterris, {callsign}.",
+              "why": "Le contrôleur a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la."
+            },
+            {
+              "text": "Numéro 1, autorisé atterrissage, {callsign}.",
+              "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023."
+            },
+            {
+              "text": "Numéro 1, j'atterris, {callsign}.",
+              "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir."
+            },
+            {
+              "text": "Reçu, {wind}, {callsign}.",
+              "why": "Il faut répéter le numéro et la piste, et dire « j'atterris ». Le vent n'a pas besoin d'être répété."
+            }
+          ],
+          "traps": [
+            {
+              "text": "numéro 2",
+              "why": "Le contrôleur a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la."
+            },
+            {
+              "text": "autorisé atterrissage",
+              "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris »."
+            },
+            {
+              "text": "reçu",
+              "why": "Il faut répéter le numéro et la piste, et dire « j'atterris ». « Reçu » ne suffit pas."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{wind}",
+              "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne."
+            }
+          ],
+          "ref": {
+            "toValidate": "Le manuel de la DGAC (p. 154) donne l'autorisation d'atterrissage, sans numéro. Donner « numéro 1 » même à un avion seul est la demande d'un contrôleur, acceptée par la VEAF, sans document publié. Son usage pendant une approche ILS n'est pas sourcé non plus."
+          }
+        }
+      ]
+    },
+    "landing": {
+      "title": "Atterrissage",
+      "situation": "Vous êtes en courte finale, dans l'axe, à moins de 200 ft du sol. Vous voyez la piste, et le contrôleur vous a autorisé à atterrir.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "flare": {
+          "text": "Je tiens {final.speed} kt et l'axe, puis je réduis les gaz et j'arrondis au-dessus de la piste.",
+          "explain": "Exact. Une finale stable, puis un arrondi progressif.[flaps: Au freinage, rentrez les volets : l'avion freine mieux.] Une fois ralenti, dégagez la piste."
+        },
+        "pull-up": {
+          "text": "Je tire sur le manche pour allonger la trajectoire, sans toucher aux gaz.",
+          "explain": "La vitesse chute et l'avion décroche. Trop court, on ajoute des gaz. Si l'approche n'est plus stable, on remet les gaz."
+        },
+        "dive": {
+          "text": "Je pousse sur le manche pour toucher dès le début de la piste.",
+          "explain": "L'avion accélère et arrive au sol avec une forte vitesse verticale. Le train peut casser. Gardez la même pente jusqu'à l'arrondi."
+        }
+      },
+      "ref": {
+        "toValidate": "Principe général d'une finale stable. Il manque une source propre à cet avion. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
+      },
+      "noClearance": "Vous êtes en courte finale, et le contrôleur ne vous a pas autorisé à atterrir. Sans autorisation, on ne se pose pas : il faut remettre les gaz. Appelez le contrôleur en longue finale.",
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous avez quitté la piste par la bretelle. Prévenez le contrôleur.",
+          "when": "Cet appel se fait dès que vous êtes sorti de la piste.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}",
+              "spare": true
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "piste dégagée"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{callsign}, atterrissage terminé, merci et au revoir.",
+              "why": "Le contrôleur doit savoir si la piste est libre. C'est ce que dit « piste dégagée »."
+            },
+            {
+              "text": "Piste dégagée.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas quel avion a quitté la piste."
+            },
+            {
+              "text": "{callsign}, piste {runway}, j'atterris.",
+              "why": "Vous êtes déjà posé. Dites que la piste est libre."
+            }
+          ],
+          "traps": [
+            {
+              "text": "J'atterris",
+              "why": "Vous êtes déjà posé. Dites que la piste est libre."
+            },
+            {
+              "text": "Atterrissage terminé",
+              "why": "Le contrôleur doit savoir si la piste est libre. C'est ce que dit « piste dégagée »."
+            }
+          ],
+          "extra": [
+            {
+              "text": "Merci et au revoir",
+              "why": "Dire merci et au revoir n'est pas une faute, mais ces mots n'apprennent rien au contrôleur et occupent la fréquence."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 160, « Piste dégagée », et p. 169, « Piste dégagée Rapidair 3245 »",
+            "match": "adapted"
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, roulez parking.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 44, « Roulez parking », et p. 160, Après atterrissage",
+            "match": "adapted"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'autorisation de rouler.",
+          "when": "On collationne dès que le contrôleur a fini de parler, avant de rouler.",
+          "elements": [
+            {
+              "role": "Clairance",
+              "text": "Je roule parking"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "also": [
+            "Je roule au parking, {callsign}."
+          ],
+          "wrong": [
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Répétez où vous allez : « je roule parking ». « Reçu » ne prouve pas que vous avez bien compris."
+            },
+            {
+              "text": "Je roule parking.",
+              "why": "Il manque votre indicatif."
+            },
+            {
+              "text": "Je roule point d'attente piste {runway}, {callsign}.",
+              "why": "Ce n'est pas ce que le contrôleur a dit : il vous envoie au parking."
+            }
+          ],
+          "traps": [
+            {
+              "text": "Je roule point d'attente piste {runway}",
+              "why": "Ce n'est pas ce que le contrôleur a dit : il vous envoie au parking.",
+              "instead": "Clairance"
+            },
+            {
+              "text": "Demande roulage",
+              "why": "Le contrôleur vient de vous autoriser à rouler.",
+              "instead": "Clairance"
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 160, « Je roule parking aviation générale »",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    "taxi-back": {
+      "title": "Retour au parking",
+      "situation": "Vous avez dégagé la piste, et le contrôleur vous a autorisé à rouler au parking.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "parking": {
+          "text": "Je roule jusqu'au parking par le taxiway.",
+          "explain": "Exact. Le contrôleur sait où vous êtes et où vous allez."
+        },
+        "wait": {
+          "text": "J'attends que le contrôleur me donne un numéro de poste.",
+          "explain": "« Roulez parking » suffit. Vous gênez l'avion qui sortirait derrière vous."
+        },
+        "runway": {
+          "text": "Je reprends la piste pour rejoindre le parking.",
+          "explain": "Vous venez de dire que la piste est dégagée, et vous y retournez sans autorisation. Prenez le taxiway."
+        }
+      },
+      "ref": {
+        "source": "dgac",
+        "where": "p. 160, Après atterrissage",
+        "match": "adapted"
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes arrêté au parking. Demandez à couper les moteurs et à quitter la fréquence.",
+          "when": "Ce message se passe une fois arrêté au parking, jamais avant.",
+          "whenFlight": "En patrouille, attendez que tout le monde y soit.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}",
+              "spare": true
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "au parking"
+            },
+            {
+              "role": "Demande",
+              "block": "intentions",
+              "text": "pour couper et quitter"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, au parking, je quitte la fréquence.",
+              "why": "Quitter la fréquence est une demande : attendez l'accord du contrôleur."
+            },
+            {
+              "text": "{station}, {callsign}, au parking.",
+              "why": "Il manque votre demande : le contrôleur ne sait pas que vous voulez couper et quitter."
+            },
+            {
+              "text": "{station}, au parking, pour couper et quitter.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas qui veut quitter."
+            }
+          ],
+          "traps": [
+            {
+              "text": "je quitte la fréquence",
+              "why": "Quitter la fréquence est une demande : attendez l'accord du contrôleur."
+            }
+          ],
+          "extra": [
+            {
+              "text": "piste dégagée",
+              "block": "situation"
+            }
+          ],
+          "ref": {
+            "toValidate": "Règle donnée par la VEAF, sans document publié : une fois au parking, on demande à couper et à quitter, et on attend la réponse du contrôleur. En patrouille, le leader le dit une fois pour tous."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, vous pouvez couper et quitter la fréquence, au revoir.",
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié."
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez son instruction.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler, avant de quitter la fréquence.",
+          "elements": [
+            {
+              "role": "Ce que vous allez faire",
+              "text": "Je quitte la fréquence"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Politesse",
+              "text": "au revoir",
+              "anywhere": true
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Dites ce que vous faites : « je quitte la fréquence »."
+            },
+            {
+              "text": "Je quitte la fréquence.",
+              "why": "Il manque votre indicatif."
+            },
+            {
+              "text": "Je roule parking, {callsign}.",
+              "why": "Vous y êtes déjà. Le contrôleur vous laisse couper et quitter la fréquence."
+            }
+          ],
+          "traps": [
+            {
+              "text": "Demande à quitter la fréquence",
+              "why": "Le contrôleur vient de vous donner son accord."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase donnée par la VEAF, sans document publié. « Au revoir » est facultatif."
+          }
+        }
+      ],
+      "noClearance": "Le contrôleur ne vous a pas autorisé à rouler au parking. Dites-lui d'abord que la piste est dégagée : il attend ce message."
+    }
+  }
+}

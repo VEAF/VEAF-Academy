@@ -14,8 +14,8 @@ const takeoff = defineModel<'apart' | 'together'>('takeoff', { required: true })
 const role = defineModel<Role>('role', { default: 'leader' })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
-/** `live`: in real time, the only mode where the others make mistakes. */
-const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The exercise has other aircraft. */ hasTraffic: boolean; /** The last wingman has an exercise here. */ hasSeat?: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
+/** `live`: in real time. Otherwise step by step, where the flight stops when the others have talked. */
+const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The last wingman has an exercise here. */ hasSeat?: boolean; /** The exercise has other aircraft. */ hasTraffic: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
 /** What the choice changes with a tower. */
 const byTower = computed(() => {
   if (!props.controlled || !props.hasTraffic) return undefined
@@ -24,10 +24,16 @@ const byTower = computed(() => {
 })
 // A choice that means nothing for this flight stays there, with the reason. What the pilot has chosen is kept.
 const { why } = ui.flight
-const noSlips = computed(() => (props.controlled ? why.slipsTower : !props.live ? why.slipsLive : traffic.value === 'none' ? why.slipsNobody : undefined))
+const follows = computed(() => props.hasSeat && role.value === 'wingman' && wingmen.value !== '0')
+const noSlips = computed(() => {
+  if (props.live && props.controlled) return why.slipsTower
+  if (!props.live && follows.value) return why.slipsLeader
+  return !props.hasTraffic || traffic.value === 'none' ? why.slipsNobody : undefined
+})
+const slipsHint = computed(() => (props.live ? ui.flight.slipsHint : props.controlled ? ui.flight.stopsTower : ui.flight.stopsHint))
+const slipsName = computed(() => (props.live ? ui.flight.slips : ui.flight.stops))
 /** With a controller, always by a point of the chart. */
 const noPoints = computed(() => (props.controlled ? why.points[props.start] : undefined))
-const follows = computed(() => props.hasSeat && role.value === 'wingman' && wingmen.value !== '0')
 const OFF = 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border-line has-checked:border-line'
 </script>
 
@@ -53,11 +59,11 @@ const OFF = 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border
   </div>
   <label v-if="noSlips" class="option mb-5" :class="OFF">
     <input type="checkbox" disabled class="mt-1.5 size-4 shrink-0 accent-ink" />
-    <span><strong>{{ ui.flight.slips }}</strong><span class="block text-sm">{{ noSlips }}</span></span>
+    <span><strong>{{ slipsName }}</strong><span class="block text-sm">{{ noSlips }}</span></span>
   </label>
   <label v-else class="option mb-5">
     <input v-model="slips" type="checkbox" true-value="on" false-value="off" class="mt-1.5 size-4 shrink-0 accent-ink" />
-    <span><strong>{{ ui.flight.slips }}</strong><span class="block text-sm text-ink-soft">{{ ui.flight.slipsHint }}</span></span>
+    <span><strong>{{ slipsName }}</strong><span class="block text-sm text-ink-soft">{{ slipsHint }}</span></span>
   </label>
   <label v-if="hasWingmen" class="mb-5 block">
     <span class="mb-1 block font-bold">{{ ui.flight.wingmen }}</span>

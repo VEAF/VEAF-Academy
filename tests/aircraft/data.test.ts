@@ -3,6 +3,7 @@ import { aircraft, callsigns, exercises, sources } from '../../src/data'
 import { allRefs } from '../../src/exercise/refs'
 import { everyFlight, loadScenario, newFlight, otherNames, outKt, planeNames, sweepDeg, theirsOf, traitsOf, type Scenario } from '../../src/exercise/scenario'
 import { timingOf } from '../../src/exercise/timing'
+import { whoDoes } from '../../src/exercise/participants'
 
 const flight = (plane: string, more = {}) => loadScenario('auto-information', undefined, { start: 'parking', weatherKnown: true, others: [], aircraft: plane, ...more })
 
@@ -69,7 +70,7 @@ describe('the other aircraft', () => {
     expect(new Set(otherNames.map((x) => x.aircraft))).toEqual(new Set(Object.keys(aircraft)))
   })
   /** Everybody who is there, now or later, with what they fly. */
-  const everybody = (s: Scenario) => [s.first, s.slips?.visitor?.callsign, ...s.others.map((x) => x.callsign)].flatMap((x) => (x ? [[x.short, theirsOf(s, x.short).aircraft.id] as const] : []))
+  const everybody = (s: Scenario) => s.others.filter((x) => x.plan.does !== 'toParking').map(({ callsign: { short } }) => [short, theirsOf(s, short).aircraft.id] as const)
   const wishes = ['auto-information', 'tour-de-piste', 'tour-kobuleti'].flatMap((id) => (['parking', 'arrival'] as const).flatMap((start) =>
     ([0, 1, 3] as const).flatMap((wingmen) => ['Archer', 'Nitro'].map((name) => ({ id, start, wingmen, name })))))
   it.each(wishes)('fly the type of their name: $id, $start, $wingmen wingmen, $name', ({ id, start, wingmen, name }) => {
@@ -82,7 +83,7 @@ describe('the other aircraft', () => {
       const all = everybody(s)
       for (const [who, type] of all) expect(type, who).toBe(typed[who])
       expect(new Set([s.callsign.short, ...all.map(([who]) => who)]).size).toBe(all.length + 1)
-      if (s.waits || s.taken) expect(start === 'parking' || s.first).toBeTruthy()
+      if (s.sequence) expect(start === 'parking' || whoDoes(s, 'lands')).toBeTruthy()
       for (const [who] of all) seen.add(who)
     }
     // Any of them, and not always the same one.

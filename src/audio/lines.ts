@@ -43,11 +43,11 @@ const digits = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept',
 const upToFifteen = [...digits, 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze']
 const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)]).join(' ')
 
-/** Runways and directions are said digit by digit, except the runways with another use in `known`. */
+/** Runways, headings and directions are said digit by digit, except the runways with another use in `known`. */
 const spell = (text: string, runways: string[], known: Record<string, string> = {}) =>
   text
     .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? digitByDigit(x))
-    .replace(/\d{3}(?= degrés)/g, digitByDigit)
+    .replace(/\d{3}(?= degrés)|(?<=\bcap )\d{3}\b/g, digitByDigit)
     // « 8 nœuds » is a sound of its own: at the start of one, the voice reads a number in figures badly.
     .replace(/\b\d+(?= nœuds)/g, (n) => upToFifteen[Number(n)] ?? n)
     // « à 4 minutes »

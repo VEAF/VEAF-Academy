@@ -11,6 +11,7 @@ import { legNow } from '../../src/exercise/turn'
 import { backToDecision, chooseAction, tick, type Session } from '../../src/exercise/session'
 import { heightFt, warnings, type FlightState } from '../../src/sim/flight'
 import { cases, flyCase, scenarioOf, type Case } from '../fly'
+import { whoDoes } from '../../src/exercise/participants'
 
 /** An aircraft of the flight, on its way: what it did wrong. */
 function watch(s: Scenario) {
@@ -68,7 +69,7 @@ export function withTowerSounds(plane: string) {
   }
   it.each([...groups])(`has the sound of every sentence really said with a tower: ${plane}, %s`, (_, flights) => {
     // Those with somebody in front of them are what they are: that aircraft is the reason why the tower makes them wait, or fly around.
-    for (const s of flights.flatMap((x) => (x.first ? [x] : [x, { ...x, waits: true }]))) {
+    for (const s of flights.flatMap((x) => (whoDoes(x, 'lands') ? [x] : [x, { ...x, sequence: 'waits' as const }]))) {
       const flown: { says: string; offered: Set<string> }[] = []
       for (const says of ['circuit', 'point', 'by']) {
         // Neither the one nor the other may be said in this flight: it would be the same again.

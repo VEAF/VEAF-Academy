@@ -9,6 +9,7 @@ import { inCircuit, loadScenario, newFlight, runwayDirections, type Flight, type
 import { composeReply, replyLabels, replyName, replyResults, replySentences, REPLY_S, rightReply, type Reply } from '../src/exercise/slips'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { legNow } from '../src/exercise/turn'
+import { allWho, visitorOf, whoDoes } from '../src/exercise/participants'
 
 const NM = 1852
 const ID = 'auto-information'
@@ -192,6 +193,15 @@ describe('an answer that nobody needs', () => {
   it('does not go through while the other one is talking', () => {
     const x = fly(s, { until: (y) => y.onAir?.who === 'other' })
     expect(reply(s, x, list(s, x)[0]!)).toMatchObject({ onAir: { who: 'other' }, faults: [{ kind: 'over' }] })
+  })
+  it('is never needed when the others make no mistake: nobody comes for one', () => {
+    for (const when of ['takeoff', 'landing', 'holding'] as const) {
+      const s: Scenario = { ...flight('07', visit(when)), slips: undefined }
+      expect([whoDoes(s, 'visits')?.callsign.short, visitorOf(s)]).toEqual(['Nitro', undefined])
+      let seen = false
+      const x = fly(s, { visit: (y) => (seen ||= y.slip !== undefined || y.detours.length > 0) })
+      expect([x.phase, seen, x.log.filter((l) => l.who === 'other')]).toEqual(['finished', false, []])
+    }
   })
   it('does not exist when the others make no mistake', () => {
     const off = flight('07', undefined, lapping(1, 15))
@@ -468,20 +478,20 @@ describe('what is drawn', () => {
       const { slips, ...others } = draw(seed, true)
       expect(slips).toBeDefined()
       const off = draw(seed, false)
-      expect([others.wind, others.weatherKnown, others.others.map((x) => x.callsign)]).toEqual([off.wind, off.weatherKnown, off.others.map((x) => x.callsign)])
+      expect([others.wind, others.weatherKnown, allWho(others, 'laps').map((x) => x.callsign)]).toEqual([off.wind, off.weatherKnown, allWho(off, 'laps').map((x) => x.callsign)])
       expect(draw(seed, false).slips).toBeUndefined()
-      expect(draw(seed, true, 'none').slips?.visitor).toBeUndefined()
+      expect(whoDoes(draw(seed, true, 'none'), 'visits')).toBeUndefined()
     }
   })
   it('never gives the visitor the flight of somebody else, nor a take-off to an arrival', () => {
-    const visitors = Array.from({ length: 200 }, (_, i) => draw(i + 1, true)).filter((s) => s.slips!.visitor)
+    const visitors = Array.from({ length: 200 }, (_, i) => draw(i + 1, true)).filter((s) => whoDoes(s, 'visits'))
     expect(visitors.length).toBeGreaterThan(40)
     for (const s of visitors) {
-      const { callsign: { short }, when } = s.slips!.visitor!
-      expect([s.callsign.short, ...s.others.map((x) => x.callsign.short)].map((x) => x.split(' ')[0])).not.toContain(short.split(' ')[0])
+      const { callsign: { short }, plan: { when } } = whoDoes(s, 'visits')!
+      expect([s.callsign.short, ...allWho(s, 'laps').map((x) => x.callsign.short)].map((x) => x.split(' ')[0])).not.toContain(short.split(' ')[0])
       if (s.start === 'arrival') expect(when).not.toBe('takeoff')
       // Two others in the circuit would leave the pilot no room.
-      if (s.others.length) expect(when).toBe('holding')
+      if (whoDoes(s, 'laps')) expect(when).toBe('holding')
     }
   })
   it.each([1, 9, 17])('can always be flown to the end without a mistake, from draw %i', (first) => {

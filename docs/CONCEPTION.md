@@ -137,7 +137,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - Un message d'un autre avion ne l'arrête pas (demande de la VEAF). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Bip » le coupe. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
   - **Sans les voix** (demande de la VEAF du 2026-12-24), aucun message n'arrête l'accélération, et aucun n'est coupé. Il va dans le journal radio. Il garde sa durée en temps de vol, donc la fréquence reste occupée aussi longtemps dans la simulation. L'ouverture du choix de la phrase, une erreur du pilote et l'erreur d'un autre avion qui attend une réponse arrêtent toujours l'accélération.
   - **En pas à pas, le vol attend le pilote** (demande de la VEAF) : tant qu'il cherche sa phrase, rien ne bouge, ni son avion, ni les ailiers, ni les autres. Le vol avance à ×1 pendant qu'on entend sa phrase et la réponse, puis il attend de nouveau s'il faut répondre.
-  - **En pas à pas, on entend tout le monde** (demande de la VEAF) : le temps passe à ×1 pendant la phrase d'un autre avion ou d'un ailier, puis revient à ×7. Une question ou un message du pilote prévu au même instant attend la fin de la phrase. Mesuré sur 48 vols à Kobuleti avec du monde : 30 à 45 secondes de plus en général, 67 secondes pour un break à quatre.
+  - **En pas à pas, on entend tout le monde** (demande de la VEAF) : le temps passe à ×1 pendant la phrase d'un autre avion ou d'un ailier, puis revient à ×7. Une question ou un message du pilote prévu au même instant attend la fin de la phrase. Quand l'écoute des autres avions est active, le vol s'arrête ensuite : voir « Le pas à pas à l'écoute ». Mesuré sur 48 vols à Kobuleti avec du monde : 30 à 45 secondes de plus en général, 67 secondes pour un break à quatre.
   - **Le journal est la seule source du son** (`heard.ts`) : ce qui est écrit est ce qu'on entend, dans le même ordre et avec la même voix. Les messages s'enchaînent, sur les deux fréquences : aucun ne couvre ni ne coupe un autre. C'est vrai aussi dans les leçons, où une fiche attend la fin de l'échange.
   - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange. L'examen blanc n'a pas d'accélération : il ne change pas.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
@@ -662,6 +662,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 | **Kobuleti, avec un contrôleur** | Grisé : seulement en arrivée | Premier appel au contrôleur, puis les mêmes échanges qu'à Kutaisi (`tour-kobuleti`) | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** | Tour de piste ou départ | Arrivée | En arrivée seulement : la tour fait attendre, ou envoie faire un circuit blanc |
 | **Batumi, avec la tour** | Départ, en 31, puis retour en 13 | Arrivée, en 13 (`tour-batumi`) | Grisé : pas encore d'autre avion |
+| **Kutaisi, approche ILS** | Grisé : l'approche commence en vol | Approche ILS en 07 (`approche-ils`) | Pas d'autre avion |
 
 - Dans les données, `controlled` dit si l'exercice a une tour. Un exercice accepte l'arrivée quand il a un bloc `arrival`. `exerciseFor` en déduit l'exercice.
 - Si le terrain choisi n'existe pas pour la position initiale, l'app prend « Kobuleti, sans contrôleur ». Le choix du pilote revient avec l'autre position.
@@ -682,7 +683,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 - **Écartement** : 3 NM, comme à Kobuleti. C'est une valeur à valider. Avec les 0,8 NM d'un avion léger, l'A-10C finit son dernier virage trop près de la piste et trop haut.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. Elle vient du terrain, pas de la fiche de l'avion.
 - **Phraséologie** : celle du manuel de la DGAC, inchangée. Seul l'indicatif change : « Archer, piste 07, autorisé atterrissage ».
-  Le pilote ne dit jamais « autorisé » : ce mot est réservé au contrôleur (règle donnée par la VEAF). Chaque fiche où la tour le dit le rappelle, avec les mots à dire à la place.
+  Pour décoller et pour atterrir, le pilote ne dit jamais « autorisé » : ce mot est réservé au contrôleur (manuel de la DGAC, règle confirmée par la VEAF). Il le dit pour collationner une approche ILS : le manuel l'écrit ainsi. Chaque fiche où la tour le dit le rappelle, avec les mots à dire à la place.
 - La tour peut finir l'autorisation d'atterrir alors que l'avion a déjà passé le seuil : elle compte, si le pilote a appelé à temps.
 - **Du parking au parking** (demande de la VEAF) : l'exercice commence par un premier contact, et finit quand l'avion est revenu à sa place.
 - **Roulage** : le même tracé simplifié qu'à Kobuleti. Ce ne sont pas les vrais taxiways de Kutaisi.
@@ -709,7 +710,7 @@ Les exercices et les leçons portent les mêmes noms que les terrains.
 - L'ordre des mots vient de ce manuel (p. 151 : « numéro 3, suivez un Cessna 172, en base, rappelez base main droite piste 33 droite »). « Numéro 1 » pour un avion seul n'y est pas : c'est à valider.
 - **Au break**, « numéro 1 » vaut pour toute la patrouille, à l'initial. Ses ailiers n'ont pas de numéro. Après le break, chaque avion compte : derrière deux avions en vent arrière, le suivant est « numéro 3 ». L'exercice n'a pas encore ce cas : seules les fiches le disent. Cette pratique peut changer selon l'armée : c'est à valider.
 - À l'initial, l'autre avion s'est toujours déjà posé. C'est mesuré sur 576 arrivées, avec les six avions, à Kutaisi et à Kobuleti.
-- Dans les données, `turn` marque les deux phrases de la tour. Le moteur garde la bonne (`wrongTurn`, dans `lander.ts`).
+- Dans les données, `turn` marque les deux phrases de la tour. Le moteur garde la bonne (`wrongTurn`, dans `tower.ts`).
 
 **« Train sorti, verrouillé »** est accepté en base, en finale et au dernier virage après un break.
 
@@ -956,7 +957,7 @@ Ce qui n'a pas de source publiée est marqué `toValidate` dans les données.
 ### Un avion est dans le circuit avant une arrivée
 
 Quand la tour fait attendre (`waits`) ou envoie faire un circuit blanc (`taken`), un autre avion en est la raison.
-C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`).
+C'est le même mécanisme que l'avion qui se pose avant un départ (`lander.ts`), et la tour le voit par `tower.ts`.
 Les durées sont des choix de l'app, à valider.
 
 - **Attente au point** : l'avion décolle au moins 110 secondes avant « attendez », dans le vol simulé. Il est donc en l'air quand la tour parle de lui, même si le pilote appelle un peu plus tôt. Souvent, il a déjà décollé quand l'exercice commence.
@@ -974,6 +975,86 @@ Les durées sont des choix de l'app, à valider.
 - Avant un circuit blanc, l'avion vire en base 30 secondes avant le message de la tour. Il est donc en base ou en finale quand elle donne sa raison.
 - La tour n'autorise jamais le pilote à atterrir tant que l'autre avion est sur la piste (`onceClear`).
 - Après l'atterrissage, l'avion roule jusqu'au parking et y reste, loin de la place du pilote.
+
+### Le terrain vivant : ce qui est décidé
+
+Demande de la VEAF : le terrain vit, et le pilote n'en est qu'un des avions.
+
+- Un autre avion vit sa vie et n'attend jamais le pilote. C'est le pilote et la tour qui s'adaptent.
+- En auto-information, la priorité va à la finale, puis à la base. Il y a un seul avion par phase du circuit.
+- Aucun avion n'apparaît en route : tous ceux qui serviront sont là dès la première seconde, au parking, dans le circuit ou en arrivée.
+- Tout ce qui est tiré au sort est dans `Flight` : avec la même entrée, le vol est le même.
+- Au pas à pas, l'app s'arrête à chaque échange entendu, juste ou faux. Le pilote choisit « répondre » ou « continuer ».
+- Les erreurs des autres viendront dans tous les modes, avec et sans tour.
+
+### Le terrain vivant : le participant
+
+**Avant**, cinq mécanismes disaient qui est là, chacun avec son champ dans `Scenario` : l'avion qui tourne (`others`), celui qui se pose avant le pilote (`first`), l'avion de passage (`slips.visitor`), son type (`visitors`) et l'hélicoptère (`helicopter`).
+Chaque lecteur devait donc connaître les cinq.
+
+**Maintenant**, il y a une seule sorte de participant, et une seule liste : `Scenario.others` (`src/exercise/participants.ts`).
+
+| Champ | Ce qu'il dit |
+|---|---|
+| `callsign` | l'indicatif |
+| `aircraft`, `flies` | le type tiré, et le même vol dans cet appareil quand ce n'est pas celui des autres |
+| `plan` | ce qu'il vient faire, avec sa place de début |
+
+| Plan (`plan.does`) | Ce qu'il fait | Sa place de début | Ses annonces |
+|---|---|---|---|
+| `laps` | des touchers dans le circuit | `before` : tant de secondes avant une de ses annonces | à tous, sur chaque branche |
+| `lands` | se pose avant le pilote, puis va au parking | calculée pour que la rencontre soit probable (`lander.ts`) | à la tour, qui lui répond |
+| `visits` | vient une fois, pour une erreur (`when`) | au parking (`holding`) ; en longue finale pour les deux autres | celles de son erreur |
+| `toParking` | l'hélicoptère, droit vers le parking | `t`, `offDeg` | à tous, deux phrases |
+
+- **Une seule porte** pour chaque question : `othersAt` dit où ils sont, `nextCall` et `landerCall` ce qu'ils disent, `othersStart` d'où ils partent.
+- **La place d'un participant** dépend de son plan, de l'heure, et de ses détours. Un détour est ce qu'il fait hors de son plan, parce que quelque chose est arrivé.
+- **Ce que la tour fait du pilote** à cause d'un participant est à part : `sequence` vaut `waits` (attendre au point) ou `around` (circuit blanc). Ce champ remplace `waits` et `taken`, qui ne pouvaient jamais être vrais ensemble.
+- **`Flight` ne change pas** : un vol enregistré dans un journal se rejoue. `participantsOf` lit ses champs, et `drawnOthers` les réécrit.
+- Les données d'exercice (`traffic`, `landsFirst`, `helicopter`) ne changent pas non plus : ce sont des parts de tirage et des phrases, pas des avions.
+
+**Pourquoi pas `follow.ts` ?** Il fait déjà voler le leader comme un vol complet, avec sa propre session de temps réel.
+
+- C'est la bonne base pour un avion **de la patrouille du pilote** : le leader attend les mots du pilote, et ses étapes sont celles du pilote.
+- Ce n'est pas la bonne base pour les autres. Une session avance pas à pas depuis le début, et chacune referait la météo, la tour et les autres. La barre de temps, le break et l'espacement demandent au contraire « où sera-t-il dans 40 secondes ? », plusieurs fois par pas.
+- On garde donc un vol calculé une fois, puis lu à n'importe quelle heure. On prend de `follow.ts` son idée : les phrases d'un autre avion sont celles des étapes de l'exercice, dites par lui.
+
+**Les lots voisins.**
+
+- Batumi : on décolle d'un côté et on se pose de l'autre. Le vol y a deux scénarios, un par piste, et `scenarioAt` rend celui du moment. Tout ce qui mesure une position le prend, les participants aussi.
+  Il n'y a pas encore d'autre avion à Batumi, et il ne faut pas en ajouter avant l'étape 4 : son circuit est celui du scénario lu, donc il changerait de place d'un coup quand le pilote commence son retour. Les données n'ont pas non plus ses phrases, et le calcul de son vol ne finirait pas. L'étape 4 donnera sa piste à chaque plan.
+- ILS : une arrivée ILS sera un plan de plus. La liste ne change pas.
+
+**Les vols de référence.** `tests/others-unchanged.test.ts` garde les autres avions, `tests/flights-unchanged.test.ts` garde le trajet du pilote et chaque phrase : Kobuleti, Kutaisi, Batumi aller-retour et l'ILS.
+Un écart se cherche avant de réécrire une référence.
+
+### Le terrain vivant : la file de la tour
+
+Aujourd'hui, la tour connaît au plus un avion devant le pilote.
+`tower.ts` réunit ce qu'elle en déduit : ce qu'elle attend pour parler, ce qu'elle ne dit plus, et le numéro qu'elle donne.
+Avec plusieurs avions, elle aura une file. Voici son dessin ; il n'est pas encore codé.
+
+- **Une entrée** est un participant ou le pilote, avec ce qu'il attend : rouler, s'aligner, décoller, entrer dans le circuit ou se poser. Une patrouille compte pour une entrée.
+- **L'ordre** est celui de l'arrivée sur la piste : finale, base, vent arrière, puis entrée dans la zone. Un départ passe quand personne n'est en finale ni en base, et que la piste est libre.
+- **Une piste, un avion** : la tour n'autorise que la tête de la file. Un avion quitte la file quand il a dégagé la piste, ou qu'il a décollé et quitté l'axe.
+- **La file est calculée**, pas enregistrée : c'est une fonction de l'heure, des participants, de leurs détours et du dernier message du pilote. Revoir un moment redonne donc la même file.
+- **Ce que la tour dit en vient** : le numéro à l'atterrissage est la place dans la file. « Maintenez », « derrière », « attendez » et « circuit blanc » sont les réponses à une place qui n'est pas la première.
+- **Au roulage**, le même calcul vaut pour le taxiway : un seul avion entre au point d'attente, et les autres suivent.
+
+### Le terrain vivant : les étapes
+
+Chacune se livre seule.
+
+1. **Un seul participant** (fait) : le modèle ci-dessus. Le pilote ne voit et n'entend rien de nouveau.
+2. **Le pas à pas à l'écoute** (fait) : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
+3. **Les erreurs des autres partout** : les parts d'erreur passent dans le participant. L'avion de passage n'apparaît plus en longue finale : il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
+4. **La file et le trafic complet** : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
+5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
+
+**Ce qui ne suit pas encore les règles.**
+
+- L'avion de passage apparaît en longue finale, à 4,5 NM, quand le pilote est sur la piste. L'étape 3 le corrige.
+- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous. Mais il laisse aussi la place à une patrouille qui n'est pas encore à l'initial : c'est la décision de la VEAF pour le break, et elle contredit « n'attend jamais le pilote ». À trancher avant l'étape 4.
 
 ### Batumi : le vent ne choisit pas la piste
 
@@ -1123,6 +1204,27 @@ Chaque phrase donne deux fichiers. Batumi en a demandé 299.
 3. Un sens de vent pour commencer, ou les deux ?
 4. Circuit à 1 600 ft comme sur la carte de DCS, ou à 1 000 ft au-dessus du terrain comme ailleurs ?
 5. Comment appeler la tour : « Krasnodar », ou « Pashkovsky » comme dans DCS ?
+
+### L'approche ILS à Kutaisi
+
+Décidé avec la VEAF :
+
+- **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a ni instrument ILS, ni vue de profil.
+- **Un seul contrôleur**, sur la fréquence de la tour de Kutaisi. Il donne un cap pour rejoindre l'axe.
+- **Tous les avions** peuvent voler l'exercice. Le F/A-18C et le F-14 ne reçoivent pas l'ILS d'un terrain dans DCS : la présentation le dit (`noAirfieldIls`, à confirmer pour le F-14).
+- **« Autorisé »** : le pilote collationne « autorisé approche ILS piste 07 », comme dans le manuel de la DGAC.
+
+Comment c'est fait :
+
+- **Dans les données**, le terrain a un bloc `ils` : piste, fréquence, indicatif et axe. L'exercice a un autre bloc `ils`, à la place de `arrival` : le début du vol, l'altitude, l'endroit où l'avion rejoint l'axe et le plafond.
+- **Le début** : à 27 NM du seuil et à 3 NM de l'axe, à gauche ou à droite. Le côté est tiré au hasard. Un avion plus rapide que 250 kt part de plus loin, pour que le pilote ait le même temps pour parler.
+- **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
+- **Quatre événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe) et `nearGlide` (un peu avant la descente).
+- **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
+- **Le train et les volets** sortent à l'interception du glide, vers 10 NM, pour tous les avions : à valider.
+- **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
+- Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.
+- **Pas d'autre avion, pas de patrouille, pas d'approche interrompue** dans cet exercice.
 
 ### Les autres appareils : ce qui est décidé
 
@@ -1385,9 +1487,38 @@ Ces choix restent à valider.
 - Pour une mauvaise piste ou un oubli, l'autre ne se corrige pas : il continue son tour, au bon endroit.
 - Le silence n'est pas reproché si le pilote est sur le point de décoller : la piste sera libre à temps. Sa réponse reste juste.
 
-**Le pas à pas n'a pas ces erreurs.**
-Le vol y attend le pilote à chaque question, et les messages des autres y sont une simple liste affichée.
-Signaler l'erreur à l'écran enlèverait l'exercice : il n'y a rien à trouver si on ne l'entend pas.
+### Le pas à pas à l'écoute
+
+Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pilote de l'entendre.
+
+- Le vol s'arrête après chaque message d'un autre avion, et après chaque échange de la tour avec un autre avion. Un échange entier fait un seul arrêt.
+- L'écran montre les messages, puis demande : « Répondre » ou « Continuer ». Il est le même quand quelqu'un se trompe et quand tout est juste. Le retour vient après le choix.
+- « Continuer » est faux s'il fallait répondre. L'app explique l'erreur, et le vol attend la bonne réponse.
+- « Répondre » montre les réponses du temps réel. Une mauvaise phrase est barrée, avec la raison, et le pilote en essaie une autre. S'il n'y avait rien à répondre, l'app le dit, et le vol continue.
+- Avec une tour, le pilote n'a rien à dire à un autre avion : répondre est toujours inutile. Les erreurs avec une tour viendront à l'étape 3.
+- Une erreur compte comme un message faux de l'étape en cours. Elle ne renvoie à aucune fiche : aucune leçon n'en parle encore.
+- La barre de temps montre la suite, volée sans erreur. Regarder plus loin donne donc la bonne réponse, comme pour toutes les autres questions du pas à pas.
+- Le temps ne passe pas pendant l'arrêt. Il n'y a donc pas de délai pour répondre.
+
+**Quand le vol ne s'arrête pas.**
+
+- Les ailiers du pilote parlent. L'ailier qui suit un leader n'a aucun arrêt : c'est le leader qui répond.
+- Le pilote ne connaît pas encore la piste en service : il ne pourrait pas répondre, et les réponses la donneraient.
+- L'app montre l'effet d'un mauvais choix, ou le pilote a passé son dernier message.
+- Le pilote a décoché « Écoute des autres avions » à l'accueil. C'est le même réglage que « Erreurs des autres avions » en temps réel.
+
+**Le même vol.** L'arrêt ne change rien au vol : un test compare la trajectoire et le journal avec et sans arrêts. `Flight` garde ce choix (`stops`). Un ancien journal ne l'a pas, et se rejoue comme avant.
+
+**Le nombre d'arrêts**, mesuré sur 40 vols tirés au sort par cas, avec un autre avion (le moins, la médiane, le plus) :
+
+| Vol | Arrêts | Dont erreurs |
+| --- | --- | --- |
+| Kobuleti, du parking, seul | 8, 12, 17 | 0, 2, 5 |
+| Kobuleti, arrivée, seul | 7, 10, 17 | 0, 2, 4 |
+| Kobuleti, départ à deux | 4, 6, 8 | 0, 0, 3 |
+| Kobuleti, arrivée à deux | 7, 11, 13 | 0, 1, 3 |
+
+Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi et en approche ILS, personne d'autre ne vole : aucun arrêt.
 
 ### L'hélicoptère de passage
 

@@ -7,6 +7,7 @@
 import type { PilotLine } from '../data/schema'
 import { isTurning, TOUCHDOWN_M, usualRadius, type FlightState } from '../sim/flight'
 import { KT_TO_MS, norm360, turnTo } from '../sim/geo'
+import { allWho } from './participants'
 import { inCircuit, otherNames as names, turnsAtM, type Scenario } from './scenario'
 
 /** An aircraft, as the others name it. */
@@ -115,7 +116,7 @@ export const givesTurn = (s: Scenario, line: PilotLine): boolean => (line.turn =
  */
 export function offeredTurns(s: Scenario, line: PilotLine): string[] {
   if (!line.turn || !s.texts.turn) return []
-  const there = s.others.map((x) => x.callsign.short)
+  const there = allWho(s, 'laps').map((x) => x.callsign.short)
   const first = names.findIndex((x) => x.short === s.callsign.short) + 1
   const absent = names.map((_, i) => names[(first + i) % names.length]!.short).filter((x) => !there.includes(x) && x !== s.callsign.short)
   const long = [...there, ...absent].slice(0, Math.max(there.length, 1) + 1).map((x) => turnText(s, 2, x))

@@ -18,11 +18,21 @@ it('offers the mistakes of the others only where they change something', async (
   expect(await home({})).toContain(ui.flight.slipsHint)
   expect(await home({ traffic: 'some' })).toContain(ui.flight.slipsHint)
   // With a tower, the others only make the pilot wait.
-  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ live: false }, 'slipsLive'], [{ controlled: true }, 'slipsTower']] as const) {
+  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ controlled: true }, 'slipsTower']] as const) {
     const page = await home(props)
     expect(page).not.toContain(ui.flight.slipsHint)
     // Still there, with the reason.
     expect(page).toContain(ui.flight.slips)
+    expect(page).toContain(ui.flight.why[why])
+  }
+})
+
+it('offers to listen to the others step by step, with a tower too', async () => {
+  expect(await home({ live: false })).toContain(ui.flight.stopsHint)
+  expect(await home({ live: false, controlled: true })).toContain(ui.flight.stopsTower)
+  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ controlled: true, hasTraffic: false }, 'slipsNobody'], [{ hasSeat: true, role: 'wingman', wingmen: '1' }, 'slipsLeader']] as const) {
+    const page = await home({ live: false, ...props })
+    expect(page).toContain(ui.flight.stops)
     expect(page).toContain(ui.flight.why[why])
   }
 })
@@ -53,14 +63,15 @@ it('keeps the choices that mean nothing with the tower, off, with the reason', a
   expect(page).not.toContain('disabled')
 })
 
-it('has four choices of airfield, and one of them only for an arrival', async () => {
-  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c', batumi: 'd' } }))).replaceAll('&#39;', "'")
+it('has five choices of flight, and two of them only for an arrival', async () => {
+  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c', batumi: 'd', ils: undefined } }))).replaceAll('&#39;', "'")
   for (const x of Object.values(ui.flight.fields)) expect(page).toContain(x)
   expect(page).toContain(ui.flight.arrivalOnly)
-  expect(page.match(/disabled/g)).toHaveLength(1)
+  expect(page).toContain(ui.flight.ilsArrivalOnly)
+  expect(page.match(/disabled/g)).toHaveLength(2)
   expect([exerciseFor('parking', false, true), exerciseFor('arrival', false, true)]).toEqual([undefined, 'tour-kobuleti'])
   // The exercise has the name of the choice.
-  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste', 'tour-batumi'] as const).map((id) => loadScenario(id).texts.title)
+  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste', 'tour-batumi', 'approche-ils'] as const).map((id) => loadScenario(id).texts.title)
   expect(titles).toEqual(Object.values(ui.flight.fields))
 })
 

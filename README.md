@@ -18,7 +18,7 @@ Une page d'**aide** répond aux questions courantes.
 Il y a trois façons de s'entraîner :
 
 - **Leçon** : l'app vole et parle à la place du pilote. Elle s'arrête aux moments importants pour expliquer.
-- **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis son message radio.
+- **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis son message radio. Le vol s'arrête aussi quand un autre avion a parlé : le pilote lui répond, ou continue.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio. En exercice, chaque erreur est expliquée tout de suite. En examen blanc, il n'y a aucune aide, et le bilan arrive à la fin.
 
 Le pilote vole en A-10C, F-16C, F/A-18C, F-14, F-15E ou M-2000C.
@@ -29,6 +29,7 @@ Il s'entraîne sur trois terrains de la carte Caucase :
 - **Kobuleti, sans contrôleur** : circuit, départ en patrouille et arrivée en auto-information, avec parfois d'autres avions. Un contrôleur peut aussi répondre pendant une arrivée.
 - **Kutaisi, avec la tour** : tour de piste, départ et arrivée. La tour donne la météo et les autorisations.
 - **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Après un départ, on peut revenir se poser. Le tour de piste viendra ensuite.
+- **Kutaisi, approche ILS** : le plafond est bas, et un contrôleur guide le pilote jusqu'à l'axe de la piste 07. L'exercice porte sur la procédure et la radio, pas sur le pilotage.
 
 Sous chaque leçon, le menu dit où vous en êtes.
 Les réglages et cette progression restent dans le navigateur.

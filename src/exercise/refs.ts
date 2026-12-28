@@ -55,6 +55,7 @@ function refsOf(s: Scenario): NamedRef[] {
       : []),
     ...(a.runUp ? [{ about: `${a.name} : run-up sur la piste, en patrouille, avant de décoller`, ref: a.runUp.ref }] : []),
     ...(a.afterburner ? [{ about: `${a.name} : moteur avec postcombustion`, ref: a.afterburner.ref }] : []),
+    ...(a.noAirfieldIls ? [{ about: `${a.name} : pas de réception de l'ILS d'un terrain dans DCS`, ref: a.noAirfieldIls.ref }] : []),
     ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     { about: `${f.name} : piste`, ref: f.runway.ref },
@@ -79,6 +80,7 @@ function refsOf(s: Scenario): NamedRef[] {
     ...(e.arrival && f.reportingPoints
       ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => (x.radio ? `${x.radio} (${x.name})` : x.name)).join(', ')}`, ref: f.reportingPoints.ref }]
       : []),
+    ...(e.ils && f.ils ? [{ about: `${f.name} : ILS de la piste ${f.ils.value.runway}, ${decimal(f.ils.value.mhz)} MHz, axe ${f.ils.value.courseDeg}°, pente ${f.ils.value.slopeDeg}°`, ref: f.ils.ref }] : []),
     e.callsign === 'chosen'
       ? { about: `Indicatifs : ${callsigns.value.names.map((x) => x.short).join(', ')}`, ref: callsigns.ref }
       : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
@@ -100,6 +102,10 @@ function refsOf(s: Scenario): NamedRef[] {
   } else if (e.arrival) {
     const { startNm, nearNm, aboveZoneFt, overheadFt, descentFpm, besideM } = e.arrival.value
     list.push({ about: `Arrivée : premier message entre ${startNm} et ${nearNm} NM, à ${aboveZoneFt} ft au-dessus du plafond de la zone. Verticale ${overheadFt} ft au-dessus du circuit, à ${besideM} m à droite du milieu de la piste. Descente vers l'initial à ${descentFpm} ft/min`, ref: e.arrival.ref })
+  }
+  if (e.ils) {
+    const { startNm, besideNm, altitudeFt, meetsNm, interceptDeg, ceilingAglFt } = e.ils.value
+    list.push({ about: `Approche ILS : début à ${startNm} NM du seuil, à ${besideNm} NM de l'axe et à ${altitudeFt} ft, axe rejoint vers ${meetsNm} NM sous ${interceptDeg}° environ, plafond à ${ceilingAglFt} ft au-dessus du sol`, ref: e.ils.ref })
   }
   const byPoints = e.arrival?.value.points
   if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus dès l'entrée dans la zone, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })

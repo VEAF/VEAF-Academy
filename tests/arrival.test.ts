@@ -13,6 +13,7 @@ import { busy, hasPassed } from '../src/exercise/spacing'
 import { othersAt, turnNow } from '../src/exercise/traffic'
 import { heightFt, STEP_S, warnings } from '../src/sim/flight'
 import { inside, KT_TO_MS, turnTo } from '../src/sim/geo'
+import { drawnOthers, whoDoes } from '../src/exercise/participants'
 
 const ID = 'auto-information'
 const NM = 1852
@@ -606,7 +607,7 @@ describe('the other aircraft', () => {
   })
   it('leaves the entry free most of the time', () => {
     let free = 0
-    const at = flight('07', { others: s.others })
+    const at = flight('07', { others: drawnOthers(s).others })
     const x = startSession(at)
     const orders = giveOrders(at, x.flight, x.orders, [{ do: 'orbit', place: 'entry' }])
     if (orders.lateral.mode !== 'orbit') throw new Error('Not on the way')
@@ -667,7 +668,7 @@ describe('the draw', () => {
     expect(about(draw(5))).toEqual(about(draw(5)))
   })
   it('sometimes has somebody, sometimes nobody, unless the pilot asks for it', () => {
-    const count = (traffic: 'any' | 'none' | 'some') => seeds.filter((x) => draw(x, { start: 'arrival', from: 'any', traffic }).others.length).length
+    const count = (traffic: 'any' | 'none' | 'some') => seeds.filter((x) => whoDoes(draw(x, { start: 'arrival', from: 'any', traffic }), 'laps')).length
     expect(count('none')).toBe(0)
     expect(count('some')).toBe(seeds.length)
     expect(count('any')).toBeGreaterThan(60)
@@ -684,7 +685,7 @@ describe('the draw', () => {
   it('gives each aircraft its own name, and no number', () => {
     for (const seed of seeds) {
       const s = draw(seed, { start: seed % 2 ? 'arrival' : 'parking', from: 'any', traffic: 'any', slips: true, callsign: { name: 'Nickel' } })
-      const all = [s.callsign, ...s.others.map((x) => x.callsign), s.helicopter?.callsign, s.slips?.visitor?.callsign].flatMap((x) => x?.short ?? [])
+      const all = [s.callsign, ...s.others.map((x) => x.callsign)].map((x) => x.short)
       expect(new Set(all).size, all.join()).toBe(all.length)
       expect(all.join()).not.toMatch(/[\d ]/)
     }

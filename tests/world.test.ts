@@ -8,6 +8,7 @@ import { fromField } from '../src/exercise/arrival'
 import { firstHas, othersAt } from '../src/exercise/traffic'
 import { NM_TO_M } from '../src/sim/geo'
 import { flyCase, scenarioOf } from './fly'
+import { whoDoes } from '../src/exercise/participants'
 
 /** The same draw each time. */
 function dice(seed: number) {
@@ -23,7 +24,8 @@ const SHORT_FINAL_M = 0.6 * NM_TO_M
 /** Everybody is there from the first second, nobody jumps, and nobody vanishes close to the airfield. */
 function checkWorld(s: Scenario, x: LiveSession | Session, about: string) {
   // Not yet the visitor who comes on a long final when the pilot is on the runway: nobody knows that moment before.
-  const late = s.slips?.visitor && s.slips.visitor.when !== 'holding' ? s.slips.visitor.callsign.short : undefined
+  const visitor = whoDoes(s, 'visits')
+  const late = visitor && visitor.plan.when !== 'holding' ? visitor.callsign.short : undefined
   const at = (t: number) => new Map(othersAt(s, t, x.detours).filter((o) => o.callsign !== late).map((o) => [o.callsign, o.flight]))
   let before = at(0)
   for (let t = 1; t <= x.flight.t; t++) {
@@ -63,7 +65,7 @@ const arrive = ({ exercise, plane, ...flight }: { exercise: string; plane: strin
 describe('the aircraft that an arrival waits for', () => {
   it.each(cases)('$exercise, from the $from, $plane behind $first, $wingmen wingmen: it says each leg, and the tower tells the truth', (x) => {
     const s = arrive(x)
-    const who = s.first!.short
+    const who = whoDoes(s, 'lands')!.callsign.short
     expect(who).toBe(x.first)
     for (const now of [flyCase(s), flyPerfectly(s)]) {
       const live = 'faults' in now

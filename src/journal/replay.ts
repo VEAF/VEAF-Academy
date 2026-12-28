@@ -28,7 +28,7 @@ export interface Replay {
 }
 
 /** Where the pilot has to be, step by step, for what they did. */
-const NEEDS: { [Do in Entry['do']]?: steps.Phase } = { choose: 'decision', passed: 'radio', missed: 'radio', next: 'radioDone', retry: 'correction', comeBack: 'finished' }
+const NEEDS: { [Do in Entry['do']]?: steps.Phase } = { choose: 'decision', passed: 'radio', missed: 'radio', next: 'radioDone', retry: 'correction', comeBack: 'finished', answer: 'heard', quiet: 'heard' }
 /** Longest time to wait for it. */
 const LATE_S = 2
 const isMove = ({ do: what }: Entry) => what in NEEDS || what === 'fly' || what === 'skip' || what === 'go'
@@ -94,7 +94,7 @@ export function replay(journal: Journal): Replay {
       case 'heard': return see(live.lineOver(s, session, Boolean(entry.fast)))
       case 'cut': return see(live.cutShort(s, session, see))
       case 'say': return see(sayLive(index, session, (now) => live.speak(s, now, entry.line, entry.message)))
-      case 'answer': return see(sayLive(index, session, (now) => live.reply(s, now, entry.message)))
+      case 'answer': return see(sayLive(index, session, (now) => live.reply(s, now, entry.message!)))
       case 'comeBack': return see(live.comeBack(s, session))
       case 'toReport': return see(live.finishNow(s, session))
       case 'go': return 'to' in entry ? see({ ...(at(entry.to) as live.LiveSession), faults: session.faults }) : undefined
@@ -115,6 +115,8 @@ export function replay(journal: Journal): Replay {
       case 'retry': return see(steps.backToDecision(session))
       case 'missed': return see(steps.messageMissed(session, entry.text, entry.flight, entry.nth))
       case 'passed': return see(steps.messagePassed(s, session, entry.intent, entry.text))
+      case 'answer': return see(steps.answerOther(s, session, entry.message))
+      case 'quiet': return see(steps.keepQuiet(s, session))
       case 'next': return see(steps.leaveRadio(s, session))
       case 'comeBack': return see(steps.comeBack(s, session))
       case 'go': return 'to' in entry ? see({ ...(at(entry.to) as steps.Session), scores: session.scores }) : undefined

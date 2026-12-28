@@ -13,6 +13,7 @@ import { asUnseen } from './direction'
 import { filmOf, sameLiveEvent, type Moment } from './history'
 import { isOthers, isTime, lineNow, lineOver, nextWords, PATIENCE_S, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
+import { allWho } from './participants'
 import { stepAt, type Route } from './route'
 import { loadScenario, places, type ChosenCallsign, type Flight, type Scenario, type Wingmen } from './scenario'
 import { happened } from './wingmen'
@@ -26,7 +27,7 @@ export const lessonsOf = (exercise: string): Lesson[] =>
 /**
  * The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make
  * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
- * the callsign and the direction from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size. `exercise`: elsewhere, with the same steps.
+ * the callsign, the direction and the side of an ILS approach from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size. `exercise`: elsewhere, with the same steps.
  */
 export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own: { exercise?: string; callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
   const exercise = own.exercise ?? usual
@@ -38,6 +39,7 @@ export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own
     ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind, qnhHpa: like.qnhHpa,
     from: like.start === 'arrival' ? like.from : rest.from,
     gate: like.start === 'parking' ? (like.gate?.name ?? rest.gate) : rest.gate,
+    ilsSide: like.ils?.side,
   }))
 }
 
@@ -236,7 +238,7 @@ export interface LessonCard {
 }
 
 /** What another aircraft says, or what the tower tells the one that lands first: no card explains it. A wingman has only their own messages. */
-export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.leads !== undefined && said.who !== 'pilot') || (s.first !== undefined && said.who === 'tower' && said.text.startsWith(`${s.first.short}, `)) || isOthers(said)
+export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.leads !== undefined && said.who !== 'pilot') || (said.who === 'tower' && allWho(s, 'lands').some((x) => said.text.startsWith(`${x.callsign.short}, `))) || isOthers(said)
 
 /** One card for each pause, in order. They come from the film: the flight does not change them. */
 export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {

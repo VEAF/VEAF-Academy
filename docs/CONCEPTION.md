@@ -267,7 +267,7 @@ C'est l'exercice par défaut.
 - **Les aérofreins** : 40 % en finale, fermés à la remise de gaz et au toucher qui repart, ouverts en grand pour freiner au sol. Les 40 % viennent du manuel de l'A-10C de DCS, chapitre « Landing ». L'ouverture en grand au sol est à valider. Ils ne changent ni la trajectoire ni la vitesse du modèle de vol.
 - **Volets** : deux crans, Manœuvre (7°) et Plein (20°). Manœuvre en vent arrière, Plein en finale. En base, ils restent en Manœuvre : à valider.
 - **Indicatif** : le pilote le choisit à l'accueil, à côté de l'avion. Par défaut, « Archer », avec la prononciation américaine. Un avion seul n'a pas de numéro. Avec des ailiers, « Archer » est la patrouille, « Archer leader » l'avion de tête, et les ailiers sont « Archer 2 » à « Archer 4 » : voir « Les ailiers et le break ».
-- **Piste 25** : elle se dit « vingt-cinq » dans tous les messages, à Kobuleti comme à Kutaisi, tour comprise (décision de la VEAF). La 07 reste « zéro sept ». Le texte affiché garde les chiffres.
+- **Piste 25** : elle se dit « vingt-cinq » dans tous les messages, à Kobuleti comme à Kutaisi, tour comprise (décision de la VEAF). La 07 reste « zéro sept ». À Batumi, la 31 se dit « trente et un » (demande de la VEAF du 2026-12-28). Le texte affiché garde les chiffres.
 - **Forme du circuit** : quatre branches droites, avec une vraie ligne droite en vent traversier et en base. L'avion les relie par ses virages.
 - **Hauteur du circuit** : 1 000 ft au-dessus du terrain. La carte de DCS écrit 1500.
   Les textes donnent d'abord la hauteur AGL, à retenir, puis l'altitude à lire : « 1 000 ft AGL (1 150 ft MSL ici) » (demande de la VEAF). La forme complète apparaît une fois par écran, puis la hauteur AGL seule suffit.

@@ -124,7 +124,7 @@ const own = (file: ScenarioFile, pilot: Pilot): ScenarioFile => ({ ...file, airc
 function kindsFor(file: ScenarioFile): Kind[] {
   let left = [...everyKind]
   const before: Name[] = []
-  const said = (name: Name) => `« ${ui.scenario.names[name]} : ${describeParam(name, file[name])} »`
+  const said = (name: Name) => `«\u00a0${ui.scenario.names[name]}\u00a0: ${describeParam(name, file[name])}\u00a0»`
   for (const name of promised) {
     if (isRandom(file[name])) continue
     const next = left.filter((kind) => promises[name]!(file, kind))

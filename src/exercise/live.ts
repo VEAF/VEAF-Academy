@@ -793,7 +793,9 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
   const talks = towerMayTalk(s, session) && talksToTower(s, flight.t, session.detours, session.log)
   if (talks) {
     const { callsign, exchange: [first, ...then] } = talks
-    return otherSays({ ...session, dueSinceT: undefined, owed: then.map((x): Owed => ({ callsign, ...x, goesOn: true })) }, callsign, first!.text)
+    const now: LiveSession = { ...session, dueSinceT: undefined, owed: then.map((x): Owed => ({ callsign, ...x, goesOn: true })) }
+    // The tower talks first when it clears an aircraft that waits at the holding point.
+    return first!.who === 'tower' ? transmit(now, { who: 'tower', text: first!.text, line: -1, passed: false, t: flight.t }) : otherSays(now, callsign, first!.text)
   }
   const visit = fast ? undefined : visitorSlip(s, session, pilot)
   if (!visit) return undefined

@@ -64,7 +64,8 @@ describe('who uses the runway before the pilot', () => {
   it.each([false, true])('continues the approach while somebody takes off, and is cleared before the threshold, live: %s', (live) => {
     for (const id of both) for (const aircraft of planes) {
       const s = flight(id, { from: 'north', aircraft, queue: { departs: { callsign: who('Condor'), aircraft: 'f16c' } } })
-      const { told, said, offGround, touches } = fly(s, live)
+      const { end, told, said, offGround, touches } = fly(s, live)
+      expect(end.log.find((x) => x.text.startsWith('Condor, alignez-vous'))!.who).toBe('tower')
       expect(told).toContain('Archer, continuez approche, F-16 au départ.')
       expect(said).toContain('Je continue l\'approche, Archer.')
       expect(told.some((x) => x.includes('autorisé atterrissage'))).toBe(true)

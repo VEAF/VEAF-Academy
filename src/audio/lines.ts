@@ -219,8 +219,8 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     // Those of the others only: the pilot names them, and the tower talks to them.
     ...otherNames.flatMap((x) => [...(callsign === 'chosen' && s.texts.turn ? [callsignPart('pilot', x.short)] : []), ...(landsFirst ? [callsignPart('tower', x.short)] : [])]),
     ...(traffic || landsFirst ? names.map((x) => callsignPart('other', x.short)) : []),
-    // The wingmen of any flight.
-    ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [2, 3, 4].flatMap((n) => (tower ? (['other', 'tower'] as const) : (['other'] as const)).map((who) => callsignPart(who, memberOf(x.short, n))))) : []),
+    // The aircraft of any flight. The leader, once out of it for a break: somebody may ask what their message lacks.
+    ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [1, 2, 3, 4].flatMap((n) => (!tower ? (['other'] as const) : n === 1 ? (['tower'] as const) : (['other', 'tower'] as const)).map((who) => callsignPart(who, memberOf(x.short, n))))) : []),
     // Only the number 2: there is one other aircraft.
     ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [...cut(s, who, turnText(s, 2, callsignOf().short)), ...cut(s, who, turnText(s, 2))]) : []),
   ]

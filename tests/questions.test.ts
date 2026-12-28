@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSSRApp, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { allSpokenLines, soundName, soundOf } from '../src/audio/lines'
+import { allSpokenLines, soundName, soundOf, type SpokenLine } from '../src/audio/lines'
 import FaultNote from '../src/components/FaultNote.vue'
 import { MOST_CHOICES } from '../src/exercise/direction'
 import { compose, lineIdAt, lineNow, lineOver, nextMessage, readyToTalk, results, rightMessage, rightMessages, sentences, speak, startLive, tickLive, type LiveSession, type Message } from '../src/exercise/live'
@@ -189,6 +189,15 @@ describe('what is shown', () => {
     expect(page).toContain(tower.interpolate('{callsign}, vent arrière main {side} piste {runway}'))
     expect(page).not.toContain("pas répondu")
   })
+})
+
+// Once out of the flight for a break, the pilot has another name.
+it('has a sound for the name of a leader alone, for any callsign', () => {
+  for (const [id, who] of [['tour-de-piste', 'tower'], ['auto-information', 'other']] as const) {
+    const known = new Set(allSpokenLines(loadScenario(id, undefined, { ...alone, callsign: { name: 'Archer' } })).map(soundName))
+    const sound = soundOf(loadScenario(id, undefined, alone), { who, text: 'Bengal leader, indiquez votre position.' })
+    expect(known.has(soundName((sound as { parts: SpokenLine[] }).parts[0]!)), id).toBe(true)
+  }
 })
 
 it('has a sound for each question, and for each short answer', () => {

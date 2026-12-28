@@ -1013,10 +1013,10 @@ function drawBeside(ways: readonly (Direction | undefined)[], taken: readonly st
   return { callsign: { short, spoken }, t: -(least + Math.floor(random() * (most - least))), ...(from && { from }), aircraft: typeOf(short, types) ?? types[0]! }
 }
 
-/** Who comes from there goes in by another point than the pilot, who may be waiting above theirs. */
+/** Who comes from there goes in by another point than the pilot, who may be waiting above theirs, and lands on the same runway. */
 const otherWays = (gates: Gates, from: Direction): Direction[] => {
-  const by = (x: Direction) => gates.find((gate) => gate.from.includes(x))
-  return directions.filter((x) => by(x) !== by(from))
+  const by = (x: Direction) => gatesFor(gates, 'arrival').find((gate) => gate.from.includes(x))
+  return directions.filter((x) => by(x) !== by(from) && by(x)?.runway === by(from)?.runway)
 }
 
 /** `first`: who lands before the pilot. Without anybody, somebody may take off instead: never both. */
@@ -1026,8 +1026,9 @@ function drawQueue(shares: { departs: number; leads: number; close: number }, ga
   const it = { callsign: { short, spoken }, aircraft: typeOf(short, types) ?? types[0]! }
   if (!first) return random() < shares.departs ? { departs: it } : undefined
   if (start === 'parking') return undefined
-  const [leads, close] = [random() < shares.leads, random() < shares.close]
-  return leads || close ? { ...(leads && { leads: { ...it, from: pick(otherWays(gates, from)) } }), ...(close && { close }) } : undefined
+  const ways = otherWays(gates, from)
+  const [leads, close] = [random() < shares.leads && ways.length > 0, random() < shares.close]
+  return leads || close ? { ...(leads && { leads: { ...it, from: pick(ways) } }), ...(close && { close }) } : undefined
 }
 
 /** One mistake at most in each exchange. */
@@ -1148,7 +1149,7 @@ const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => {
     ...(queue && !s.exercise.follows ? [
       ...(s.exercise.only ? [] : [{ start: 'parking' as const, queue: { departs: other } }]),
       ...directions.map((from) => ({ start: 'arrival' as const, from, queue: { departs: other } })),
-      ...directions.map((from) => ({ start: 'arrival' as const, from, waits: true, first, theirs, queue: { close: true as const, leads: { ...other, from: otherWays(gates, from)[0]! } } })),
+      ...directions.map((from) => ({ start: 'arrival' as const, from, waits: true, first, theirs, queue: { close: true as const, ...otherWays(gates, from).slice(0, 1).reduce((_, way) => ({ leads: { ...other, from: way } }), {}) } })),
     ] : []),
     // Somebody is in the circuit before them.
     ...(wait ? directions : []).flatMap((from) => [{ start: 'arrival' as const, from, waits: true, ...comes('arrival', from) }, ...(taken ? wingmenOf(s.exercise, s.aircraft).slice(0, 1) : []).map((wingmen) => ({ start: 'arrival' as const, from, wingmen, taken: true, ...comes('arrival', from) }))]),

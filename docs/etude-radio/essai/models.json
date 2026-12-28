@@ -1,0 +1,133 @@
+{
+  "asr": {
+    "whisper-base": {
+      "engine": "whisper",
+      "repo": "Systran/faster-whisper-base",
+      "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+      "license": "MIT",
+      "files": [
+        "model.bin",
+        "config.json",
+        "tokenizer.json",
+        "vocabulary.*",
+        "preprocessor_config.json"
+      ],
+      "note": "Conversion CTranslate2 de openai/whisper-base."
+    },
+    "whisper-small": {
+      "engine": "whisper",
+      "repo": "Systran/faster-whisper-small",
+      "revision": "536b0662742c02347bc0e980a01041f333bce120",
+      "license": "MIT",
+      "files": [
+        "model.bin",
+        "config.json",
+        "tokenizer.json",
+        "vocabulary.*",
+        "preprocessor_config.json"
+      ],
+      "note": "Conversion CTranslate2 de openai/whisper-small."
+    },
+    "whisper-medium": {
+      "engine": "whisper",
+      "repo": "Systran/faster-whisper-medium",
+      "revision": "08e178d48790749d25932bbc082711ddcfdfbc4f",
+      "license": "MIT",
+      "files": [
+        "model.bin",
+        "config.json",
+        "tokenizer.json",
+        "vocabulary.*",
+        "preprocessor_config.json"
+      ],
+      "note": "Conversion CTranslate2 de openai/whisper-medium."
+    },
+    "whisper-turbo": {
+      "engine": "whisper",
+      "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+      "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+      "license": "MIT",
+      "files": [
+        "model.bin",
+        "config.json",
+        "tokenizer.json",
+        "vocabulary.*",
+        "preprocessor_config.json"
+      ],
+      "note": "Conversion CTranslate2 de openai/whisper-large-v3-turbo. Hors de la demande : borne haute de la famille Whisper."
+    },
+    "whisper-small-fr": {
+      "engine": "whisper",
+      "repo": "bofenghuang/whisper-small-cv11-french",
+      "revision": "83d7df2928fb2218721c543dcc0be29ef8db2f96",
+      "license": "Apache-2.0",
+      "files": [
+        "pytorch_model.bin",
+        "*.json",
+        "merges.txt"
+      ],
+      "note": "Whisper small affiné sur Common Voice 11 en français ; à convertir en CTranslate2 (fetch.py le fait).",
+      "convert": true
+    },
+    "whisper-fr-distil": {
+      "engine": "whisper",
+      "repo": "bofenghuang/whisper-large-v3-french-distil-dec4",
+      "revision": "a0ce74c16e81b7f54c30ed7fcd6cec790c4fda23",
+      "license": "MIT",
+      "files": [
+        "ctranslate2/*"
+      ],
+      "note": "Whisper large-v3 distillé pour le français, 4 couches de décodeur.",
+      "subdir": "ctranslate2"
+    },
+    "parakeet-v3": {
+      "engine": "parakeet",
+      "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+      "revision": "47ae16ffe8296c615b38407145d645adf5f9e8c0",
+      "license": "CC-BY-4.0",
+      "files": [
+        "*.onnx",
+        "tokens.txt",
+        "bpe.vocab"
+      ],
+      "note": "Conversion ONNX int8 de nvidia/parakeet-tdt-0.6b-v3 (25 langues). La langue est devinée par le modèle : on ne peut pas imposer le français."
+    },
+    "canary-180m": {
+      "engine": "canary",
+      "repo": "csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8",
+      "revision": "9077164e0d3dd1d5353743e89ceaa1d3a770838c",
+      "license": "CC-BY-4.0",
+      "files": [
+        "*.onnx",
+        "tokens.txt"
+      ],
+      "note": "Conversion ONNX int8 de nvidia/canary-180m-flash (anglais, espagnol, allemand, français). Le dépôt de la conversion n'affiche pas de licence : celle-ci est celle du modèle d'origine."
+    }
+  },
+  "voices": {
+    "siwis": {
+      "engine": "piper",
+      "repo": "rhasspy/piper-voices",
+      "revision": "97f2183611472245675bc257b5849a85ad0e853e",
+      "license": "CC-BY-4.0",
+      "files": [
+        "fr/fr_FR/siwis/medium/*"
+      ],
+      "note": "Voix de femme. Dépôt sous MIT, données de la voix sous CC-BY-4.0.",
+      "speaker": null,
+      "subdir": "fr/fr_FR/siwis/medium"
+    },
+    "pierre": {
+      "engine": "piper",
+      "repo": "rhasspy/piper-voices",
+      "revision": "97f2183611472245675bc257b5849a85ad0e853e",
+      "license": "CC-BY-SA-4.0",
+      "files": [
+        "fr/fr_FR/upmc/medium/*"
+      ],
+      "note": "Voix d'homme (locuteur pierre du modèle upmc). Dépôt sous MIT, données de la voix sous CC-BY-SA-4.0.",
+      "speaker": "pierre",
+      "subdir": "fr/fr_FR/upmc/medium"
+    }
+  }
+}

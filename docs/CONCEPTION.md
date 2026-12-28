@@ -71,6 +71,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 ### Le son
 
 La bonne phrase est jouée avec l'effet radio de SRS (demande de la VEAF).
+SRS coupe net les pointes de la voix, ce qui la déforme. Le service de voix ne le fait pas.
 
 L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway) est sous GPL-3.0 et repris du client SRS, avec ses deux fichiers de clics.
 Donc :

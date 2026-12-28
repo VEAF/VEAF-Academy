@@ -3,7 +3,8 @@
 Taken from VEAF-SRS-Gateway (https://github.com/VEAF/VEAF-SRS-Gateway, GPL-3.0), commit 7a1981f, file
 `srs_gateway/radio_effect.py`, itself written after the SRS client of ciribob
 (https://github.com/ciribob/DCS-SimpleRadioStandalone, GPL-3.0). Changed on 2026-12-28: only the radio
-of the app is left, and the two clicks are arguments. Those of SRS are not here, and must never be.
+of the app is left, and the two clicks are arguments. Those of SRS are not here, and must never be. The voice
+goes through quieter, and its peaks are no longer cut.
 """
 
 import math
@@ -14,6 +15,9 @@ import numpy as np
 RATE = 16_000
 _IR_MAX = 8192
 _ENVELOPE_STEP = 32  # samples, 2 ms
+# The radio makes a voice 4 or 5 times louder than full scale, and SRS cuts what is above: it crackles. A voice this
+# much quieter goes through without a cut.
+_QUIETER = np.float32(0.3)
 
 Filter = tuple[tuple[float, ...], tuple[float, ...]]
 
@@ -118,15 +122,18 @@ def _arc210() -> _Arc210:
 
 
 def radio_effect(voice: np.ndarray, mhz: float, press: np.ndarray, release: np.ndarray, seed: int = 0) -> np.ndarray:
-    """A message as SRS lets it be heard. All the sounds are at 16 kHz, between -1 and 1."""
+    """A message as SRS lets it be heard, without its cut peaks. All the sounds are at 16 kHz.
+
+    What comes out may be above 1: set its level before you write it to a file.
+    """
     if mhz <= 25:
         raise ValueError("Only the noise of the frequencies above 25 MHz is here")
     model = _arc210()
     noise_db = -math.log(mhz) * 10 / 2 + model.noise_db
     noise = np.random.default_rng(seed).standard_normal(len(voice), dtype=np.float32)
     x = voice.astype(np.float32) + _fir(noise * np.float32(_db(noise_db) / math.sqrt(3)), model.noise)
-    y = _fir(np.clip(model.apply(x), -1.0, 1.0), model.receiver)
+    y = _fir(model.apply(x * _QUIETER) / _QUIETER, model.receiver)
     out = np.concatenate([y, release])
     head = min(len(press), len(out))
     out[:head] += press[:head]
-    return np.clip(out, -1.0, 1.0)
+    return out

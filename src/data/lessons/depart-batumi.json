@@ -1,0 +1,169 @@
+{
+  "id": "depart-batumi",
+  "order": 9,
+  "group": "tower",
+  "exercise": "tour-batumi",
+  "title": "Batumi : décoller en 31",
+  "summary": "À {airfield}, en {aircraft}. On décolle toujours vers la mer, même avec un peu de vent dans le dos.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "parking",
+    "gate": "North",
+    "wind": {
+      "fromDeg": 120,
+      "kt": 4
+    }
+  },
+  "announces": {
+    "contact": "point"
+  },
+  "reviews": {
+    "tour-batumi": {
+      "through": [
+        "to-exit"
+      ],
+      "cards": {}
+    }
+  },
+  "pauses": [
+    {
+      "title": "Appeler la tour",
+      "step": "contact",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous appelez la tour, et vous attendez sa réponse.",
+      "doing": "Vous dites qui vous appelez, puis votre indicatif. Vous ne roulez pas encore.",
+      "why": "Sur un terrain contrôlé, il faut l'accord de la tour pour rouler. Elle doit d'abord savoir qui lui parle.",
+      "note": "Vous pouvez aussi faire votre demande dans ce premier message.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45."
+      }
+    },
+    {
+      "title": "Dire par où vous sortez",
+      "step": "contact",
+      "at": "call",
+      "message": 2,
+      "mark": "parking",
+      "gist": "Vous dites par quel point vous voulez sortir.",
+      "doing": "Vous donnez votre avion et votre position. Vous nommez le point de sortie, ici {gateThe}, puis vous demandez le roulage.",
+      "why": "La tour sait ainsi où vous allez avant votre départ.",
+      "note": "Sans préférence, ne dites pas de sortie : la tour choisit. Vous pouvez aussi demander une direction : « pour une sortie par {gateBy} ». La tour vous répond avec le nom du point, et vous le répétez : une direction est vague, un point est précis, et il est sur la carte.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase composée avec le manuel de phraséologie de la DGAC, p. 44 et 45. Points : carte DCS de Batumi, VAD 07. La tour répond avec le nom du point : règle donnée par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "La piste ne suit pas le vent",
+      "step": "contact",
+      "at": "call",
+      "message": 3,
+      "mark": "holdingPoint",
+      "gist": "La tour donne la 31, alors que le vent vient de derrière.",
+      "doing": "Vous répétez le point d'attente, la piste et le QNH, puis votre indicatif. Ne demandez pas l'autre piste à cause du vent.",
+      "why": "À {airfield}, on décolle en {runway} et on se pose en {otherRunway}. D'un côté il y a la mer, de l'autre des montagnes.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Sens imposé : AIP de Géorgie, UGSB, AD 2.20, § 7. La raison, la mer et le relief, se lit sur la carte : l'AIP ne l'écrit pas. Limite de vent arrière : à fixer par un contrôleur de la VEAF."
+      },
+      "note": "Un vent faible dans le dos est accepté : il faut un peu plus de piste. La limite dépend du terrain et de votre avion."
+    },
+    {
+      "title": "Prêt au départ",
+      "step": "holding-point",
+      "at": "call",
+      "mark": "holdingPoint",
+      "gist": "Vous vous arrêtez avant la ligne jaune, et vous dites que vous êtes prêt.",
+      "doing": "Vous restez avant la ligne jaune peinte en travers du taxiway. Vous appelez quand votre avion est prêt à partir.",
+      "why": "Après cette ligne, vous êtes dans la zone de la piste. Il faut l'accord de la tour pour y entrer.",
+      "drawing": "holdingPoint",
+      "landmark": {
+        "value": "En principe, un gros panneau rouge porte les numéros de la piste, comme « {runways} ». À côté, un panneau noir et jaune donne la lettre du point.",
+        "ref": {
+          "source": "icao-an14",
+          "where": "§ 5.2.1.5 et 5.2.10 (marques), 5.4.2.6, 5.4.2.8, 5.4.2.12, 5.4.2.14, 5.4.3.21 et 5.4.3.26 (panneaux)",
+          "match": "adapted",
+          "note": "Près d'un bout de piste, le panneau rouge peut porter un seul numéro. Les panneaux de Batumi dans DCS ne sont pas vérifiés."
+        }
+      },
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Message composé avec les termes du manuel de phraséologie de la DGAC, p. 42, 44 et 50."
+      }
+    },
+    {
+      "title": "Collationner la sortie",
+      "step": "holding-point",
+      "at": "call",
+      "message": 2,
+      "mark": "point",
+      "gist": "La tour fixe le point et l'altitude, et vous les répétez.",
+      "doing": "Vous répétez le point et l'altitude maximum, puis votre indicatif. Vous n'entrez pas encore sur la piste.",
+      "why": "Une altitude donnée par la tour se répète toujours. Ce message n'autorise pas le décollage : l'autorisation vient ensuite.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Éléments à collationner : manuel de phraséologie de la DGAC, p. 34. Phrase de la tour validée par la VEAF."
+      }
+    },
+    {
+      "title": "Autorisé décollage",
+      "step": "take-off",
+      "at": "call",
+      "mark": "runway",
+      "gist": "Vous regardez la finale en face, vous répétez, puis vous décollez.",
+      "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites « je m'aligne », la piste et « je décolle », puis vous vous alignez, vous mettez plein gaz et vous tirez sur le manche à {rotate} kt.",
+      "why": "Les arrivées se posent en {otherRunway} : un avion en finale vient droit vers vous. La tour vous laisse partir quand la voie est libre, et vous regardez aussi.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Vitesse de rotation : fiche de l'avion. « Autorisé » réservé au contrôleur : règle donnée par la VEAF. Avion en finale face au départ : conséquence des deux sens imposés, sans texte publié."
+      }
+    },
+    {
+      "title": "Airborne",
+      "step": "airborne",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous avez quitté le sol, et vous le dites à la tour.",
+      "doing": "Vous rentrez le train[flaps: et les volets]. Vous montez dans l'axe à {climb.speed} kt.",
+      "why": "La tour vous demande alors de la rappeler à la sortie. Vous répétez.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. « Airborne » après chaque envol : décision de la VEAF. « Rappelez » : manuel de phraséologie de la DGAC, p. 149."
+      }
+    },
+    {
+      "title": "Vers le point de sortie",
+      "step": "to-exit",
+      "at": "now",
+      "mark": "point",
+      "gist": "Vous quittez l'axe pour rejoindre votre point de sortie.",
+      "doing": "Vous virez vers {gateThe}, à {transit} ft MSL au plus. Vous ne continuez pas dans l'axe.",
+      "why": "Droit devant, vous iriez à la rencontre des avions qui viennent se poser. La tour vous a aussi donné cette altitude maximum.",
+      "note": "À {airfield}, cette limite vient de {transitBy}. La carte donne aussi le cap vers chaque point de sortie.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Altitude et sorties : carte DCS de Batumi, VAD 07. Arrivées en face : conséquence des deux sens imposés."
+      }
+    },
+    {
+      "title": "Au point de sortie",
+      "step": "to-exit",
+      "at": "call",
+      "mark": "point",
+      "gist": "Une fois sur le point, vous dites à la tour où vous êtes.",
+      "doing": "Appelez sur le point, quelques secondes avant ou juste après. Dites seulement son nom : la tour attend ce message.",
+      "why": "En sortie, vous passez le point sans attendre de réponse. En entrée, vous appelez une minute avant : il vous faut l'accord de la tour.",
+      "note": "Vous pouvez ajouter « pour quitter la fréquence ». Mais ne dites pas « je quitte la fréquence » : la tour n'a pas encore donné son accord.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase et délai donnés par la VEAF, sans document publié. « Pour quitter la fréquence » : manuel de phraséologie de la DGAC, p. 179."
+      }
+    },
+    {
+      "title": "Quitter la fréquence",
+      "step": "to-exit",
+      "at": "call",
+      "message": 2,
+      "mark": "aircraft",
+      "gist": "La tour est d'accord, et vous répétez avant de partir.",
+      "doing": "Vous répétez, vous dites « au revoir », puis vous changez de fréquence.",
+      "why": "Sans son accord, vous restez à l'écoute. Elle a peut-être encore quelque chose à vous dire.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 225 et 228. « Au revoir » : choix de la VEAF. La raison est proposée pour la leçon."
+      }
+    }
+  ]
+}

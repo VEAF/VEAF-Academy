@@ -156,7 +156,7 @@
       "arrivalHint": "Vous êtes en l'air, loin du terrain. Sans tour, vous choisissez comment rejoindre le circuit. Avec une tour, elle vous le dit."
     },
     "field": "Terrain",
-    "fields": { "free": "Kobuleti, sans contrôleur", "manned": "Kobuleti, avec un contrôleur", "controlled": "Kutaisi, avec la tour" },
+    "fields": { "free": "Kobuleti, sans contrôleur", "manned": "Kobuleti, avec un contrôleur", "controlled": "Kutaisi, avec la tour", "batumi": "Batumi, avec la tour" },
     "arrivalOnly": "En arrivée seulement : ce contrôleur répond à votre premier appel en vol.",
     "from": "Vous arrivez",
     "directions": { "any": "D'une direction au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
@@ -167,6 +167,7 @@
         "arrival": "Avec la tour, vous passez toujours par un point : elle vous le donne.",
         "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne."
       },
+      "traffic": "Pas encore d'autre avion sur ce terrain : les départs et les arrivées s'y croisent.",
       "slipsLive": "En temps réel seulement.",
       "slipsTower": "Sans contrôleur seulement.",
       "slipsNobody": "Il faut d'autres avions."

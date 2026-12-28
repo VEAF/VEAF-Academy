@@ -186,19 +186,22 @@ const LINE_END_M = 5000
 const AROUND_ZONE = 1.25
 const LOOK_EVERY_M = 200
 
+/** `high`: mountains, nobody goes around the zone by this corner. */
+type Corner = Point & { high?: true }
+
 const middleOf = (zone: Point[]): Point => ({ x: zone.reduce((sum, p) => sum + p.x, 0) / zone.length, y: zone.reduce((sum, p) => sum + p.y, 0) / zone.length })
 
 /** From one place to another without going through the control zone, both of them out of it. */
-function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
+function aroundZone(zone: Corner[], from: Point, to: Point): Point[] {
   const middle = middleOf(zone)
-  const corners = zone.map((p) => ({ x: middle.x + (p.x - middle.x) * AROUND_ZONE, y: middle.y + (p.y - middle.y) * AROUND_ZONE }))
+  const corners = zone.map((p) => ({ ...p, x: middle.x + (p.x - middle.x) * AROUND_ZONE, y: middle.y + (p.y - middle.y) * AROUND_ZONE }))
   const legs = (way: Point[]) => way.slice(1).map((end, i) => ({ start: way[i]!, end, m: Math.hypot(end.x - way[i]!.x, end.y - way[i]!.y) }))
   const clear = (way: Point[]) =>
     legs(way).every(({ start, end, m }) => {
       const n = Math.ceil(m / LOOK_EVERY_M)
       return Array.from({ length: n + 1 }, (_, i) => i / (n || 1)).every((x) => !inside(zone, { x: start.x + (end.x - start.x) * x, y: start.y + (end.y - start.y) * x }))
     })
-  const ways = [[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])].map((x) => [from, ...x, to])
+  const ways = [[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])].filter((x) => !x.some((p) => p.high)).map((x) => [from, ...x, to])
   return ways.filter(clear).toSorted((a, b) => lengthOf(a) - lengthOf(b))[0] ?? [from, to]
 }
 
@@ -206,7 +209,7 @@ function aroundZone(zone: Point[], from: Point, to: Point): Point[] {
 const STRAIGHT_IN_M = 0.8 * NM_TO_M
 
 /** The way to the point where the downwind leg begins. */
-function toDownwindPoint(s: Scenario, zone: Point[], from: Point, point: Point): Point[] {
+function toDownwindPoint(s: Scenario, zone: Corner[], from: Point, point: Point): Point[] {
   const far = Math.hypot(from.x - point.x, from.y - point.y)
   if (s.gate === s.downwindGate || far < STRAIGHT_IN_M) return aroundZone(zone, from, point)
   const middle = middleOf(zone)

@@ -2,8 +2,8 @@
 import type { Wishes } from '../exercise/scenario'
 import { ui } from '../ui'
 
-export type Field = 'free' | 'manned' | 'controlled'
-const fields: readonly Field[] = ['free', 'manned', 'controlled']
+export type Field = 'free' | 'manned' | 'controlled' | 'batumi'
+const fields: readonly Field[] = ['free', 'manned', 'controlled', 'batumi']
 /** Where the flight begins, and on which airfield: together, they give the exercise. */
 const start = defineModel<Wishes['start']>('start', { required: true })
 const field = defineModel<Field>('field', { required: true })

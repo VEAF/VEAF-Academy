@@ -1,6 +1,6 @@
 import { backToDecision, chooseAction, currentLine, leaveRadio, messagePassed, skipAhead, startSession, type Session } from './session'
 import { intentsOf, isEarly, stepAt } from './route'
-import { inCircuit, type Scenario } from './scenario'
+import { buildScenario, inCircuit, type Scenario } from './scenario'
 import { fromAxis, type Point } from '../sim/geo'
 
 /** Flies the rest of the exercise without a mistake, or until this is true. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. What they may say before its time is left out: a leader would only announce a departure there. */
@@ -35,12 +35,17 @@ export function flyPerfectly(s: Scenario, atDecision?: (session: Session) => voi
 
 const flights = new WeakMap<Scenario, Point[]>()
 
+/** Where aircraft land the other way, nobody flies a whole circuit on one runway. Its picture is the one of a circuit there all the same. */
+const asOneWay = (s: Scenario): Scenario =>
+  s.airfield.runwayUse ? buildScenario({ ...s.exercise, runway: s.runway }, s.rawTexts, s.aircraft, { ...s.airfield, runwayUse: undefined }, s.map, s.conditions) : s
+
 /** The last lap of the exercise from the parking, alone and without wind, as the model flies it: from the runway line and back to it. */
 function lapOf(s: Scenario): Point[] {
   if (s.leads) return lapOf(s.leads)
   const known = flights.get(s)
   if (known) return known
-  const calm: Scenario = { ...s, start: 'parking', others: [], first: undefined, wingmen: 0, world: { ...s.world, wind: { ...s.world.wind, kt: 0 } } }
+  const whole = asOneWay(s)
+  const calm: Scenario = { ...whole, start: 'parking', others: [], first: undefined, wingmen: 0, world: { ...whole.world, wind: { ...whole.world.wind, kt: 0 } } }
   const { trail } = flyPerfectly(calm)
   const out = trail.map((p) => inCircuit(s, p).out)
   const downwind = out.findLastIndex((x) => x > s.spacingM / 2)

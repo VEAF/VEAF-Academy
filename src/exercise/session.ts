@@ -7,7 +7,7 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isEarly, isLeftOut, laps, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
+import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isEarly, isLeftOut, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
 import { blockerAhead, busy, forcedIntent, giveWay, givesUp, keepsPlace } from './spacing'
@@ -168,7 +168,8 @@ export const listensForRunway = (s: Scenario, { route, stepIndex, phase, next, l
   stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && s.others.length > 0 && !runwayClue(s, log)
 
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
-function settle(s: Scenario, session: Session): Session {
+function settle(whole: Scenario, session: Session): Session {
+  const s = scenarioAt(whole, session.route)
   if (session.phase === 'consequence') {
     return session.mistake && session.flight.t >= session.mistake.untilT ? { ...session, phase: 'correction' } : session
   }
@@ -193,19 +194,19 @@ function settle(s: Scenario, session: Session): Session {
     if (instead) {
       const { callsign, where } = blockerAhead(s, step, session.flight, session.orders, session.detours)!
       const text = keepsPlace(s, { callsign, where })
-      return settle(s, { ...session, route: insteadOf(s, session.route, instead), ...(text && { log: [...session.log, { who: 'other', callsign, text, t: session.flight.t }] }) })
+      return settle(whole, { ...session, route: insteadOf(s, session.route, instead), ...(text && { log: [...session.log, { who: 'other', callsign, text, t: session.flight.t }] }) })
     }
     const waits = step.waitsFor && busy(s, step.waitsFor, session.flight, session.orders, session.detours)
     return happened(s, session, step.decideAt) && !waits ? { ...session, phase: 'decision' } : session
   }
-  if (!step.radioAt || !textsAt(s, session.route, session.stepIndex).radio) return nextStep(s, session)
+  if (!step.radioAt || !textsAt(s, session.route, session.stepIndex).radio) return nextStep(whole, session)
   if (!happened(s, session, step.radioAt)) return session
   // Somebody else is on the common frequency: the pilot waits for the end.
   if (session.led?.world.onAir && radioLines(s, session).some((x) => x.who === 'pilot' && !x.flight)) return session
   // Somebody has the place: the pilot has to say that they wait. The app judges it here, as in real time.
   const forced = forcedIntent(s, step, session.flight, session.orders, session.detours)
   if (forced) session = { ...session, ...announce(session, forced, forced) }
-  return radioLines(s, session).length ? waitForPilot(s, session) : nextStep(s, session)
+  return radioLines(s, session).length ? waitForPilot(s, session) : nextStep(whole, session)
 }
 
 /** Skips the lines of the tower, and of another aircraft: they are heard, not answered on their own. One that is not on the final yet does not say so: time goes on until then. */
@@ -237,10 +238,11 @@ function nextStep(s: Scenario, session: Session): Session {
   const step = session.route[session.stepIndex]!
   const after = stepAfter(s, step, session.intent, session.route)
   if (after === undefined) return settle(s, { ...session, phase: 'flying', next: 'end' })
+  const route = [...session.route, after]
   return settle(s, {
     ...session,
-    orders: giveOrders(s, session.flight, session.orders, s.exercise.steps[after]!.onTheWay ?? [], session.intent),
-    route: [...session.route, after],
+    orders: giveOrders(scenarioAt(s, route), session.flight, session.orders, s.exercise.steps[after]!.onTheWay ?? [], session.intent),
+    route,
     stepIndex: session.stepIndex + 1,
     ...announcedAfter(s, step, session),
     phase: 'flying',
@@ -268,6 +270,7 @@ const onItsWay = (session: Session) => session.phase === 'flying' || session.pha
  * rolls before the end of a clearance. `heard`: somebody is talking now.
  */
 export function isMoving(s: Scenario, session: Session, heard = false): boolean {
+  s = scenarioAt(s, session.route)
   if (onItsWay(session)) return true
   if (session.phase !== 'radioDone' && !(session.phase === 'radio' && heard)) return false
   const after = stepAfter(s, session.route[session.stepIndex]!, session.intent, session.route)
@@ -279,7 +282,8 @@ export function isMoving(s: Scenario, session: Session, heard = false): boolean 
 const PAUSE_S = 10
 
 /** One step of the simulation. `heard`: see `isMoving`. */
-export function tick(s: Scenario, session: Session, heard = false): Session {
+export function tick(whole: Scenario, session: Session, heard = false): Session {
+  const s = scenarioAt(whole, session.route)
   if (!isMoving(s, session, heard)) return session
   if (session.led) return tickLed(s, session, session.led)
   const flight = fly(session.flight, session.orders, s.world)
@@ -296,7 +300,7 @@ export function tick(s: Scenario, session: Session, heard = false): Session {
     ? landerCall(s, flight.t, detours, session.log) ?? [] : []
   const exchange = lander.map(({ who, text }): Said => ({ who, text, t: flight.t, ...(who === 'other' && { callsign: s.first!.short }) }))
   const log = call || said.length || exchange.length ? [...session.log, ...said, ...(call ? [ofOther(call)] : []), ...exchange] : session.log
-  return settle(s, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
+  return settle(whole, { ...session, flight, log, detours, wing, trail: extendTrail(session.trail, session.flight, flight) })
 }
 
 /** The same for a pilot who follows. After a mistake, the flight goes on without them for a moment. */
@@ -335,7 +339,7 @@ export function chooseAction(s: Scenario, session: Session, optionId: string): S
   const option = currentStep(s, session).options.find((o) => o.id === optionId)
   if (!option) throw new Error(`No option ${optionId}`)
   const { flight, trail, log, detours, wing, led } = session
-  const orders = giveOrders(s, flight, session.orders, option.orders, session.intent)
+  const orders = giveOrders(scenarioAt(s, session.route), flight, session.orders, option.orders, session.intent)
   if (option.correct) {
     return settle(s, { ...session, orders, pending: option.then, phase: 'flying', next: 'radio' })
   }
@@ -379,6 +383,7 @@ export function messageMissed(session: Session, words?: string, flight?: true, n
 
 /** `intent`: what the pilot announced, for a message that decides what the aircraft does. `words`: what they said. */
 export function messagePassed(s: Scenario, session: Session, intent?: string | null, words?: string): Session {
+  s = scenarioAt(s, session.route)
   const line = currentLine(s, session)
   if (!line) return session
   const here = lineAt(s, asSeen(s, line, session.flight, session.detours), session.flight)

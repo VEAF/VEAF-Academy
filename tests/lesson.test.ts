@@ -17,7 +17,7 @@ import { heightFt, isTurning, warnings } from '../src/sim/flight'
 
 const all = everyLesson
 /** These ones stop in the air. The others go back to the parking. */
-const endsInFlight = ['ailier-depart', 'depart', 'arrivee-points', 'depart-tour', 'depart-a-quatre', 'depart-patrouille-tour']
+const endsInFlight = ['ailier-depart', 'depart', 'arrivee-points', 'depart-tour', 'depart-batumi', 'depart-a-quatre', 'depart-patrouille-tour']
 const stepOf = (s: ReturnType<typeof lessonScenario>, x: LessonSession) => stepAt(s, x.route, x.stepIndex).id
 
 /** Flies to the end, going on after each pause. `sentenceS`: how long the sentences last. */
@@ -35,11 +35,12 @@ it('the list goes from the first lesson of a beginner to the flights of four', (
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
     ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'depart-derriere-tour'], ['tower', 'arrivee-tour'],
+    ['tower', 'depart-batumi'], ['tower', 'arrivee-batumi'],
     ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'], ['flight', 'depart-patrouille-tour'],
     ['flight', 'ailier-depart'], ['flight', 'ailier-break'],
   ])
   expect(all.map((x) => x.order)).toEqual(all.map((_, i) => i + 1))
-  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => x.group === 'tower' || x.id === 'break-tour' || x.id === 'depart-patrouille-tour'))
+  expect(lessonsOf('tour-de-piste')).toEqual(all.filter((x) => (x.group === 'tower' && x.exercise === 'tour-de-piste') || x.id === 'break-tour' || x.id === 'depart-patrouille-tour'))
 })
 
 describe('each message of the pilot has its card', () => {
@@ -77,8 +78,9 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     const drawn = weather?.value ?? wind!.value
     if (!('offRunwayDeg' in drawn)) throw new Error('This wind is not drawn')
     const { windKt, offRunwayDeg } = drawn
-    const { deg } = runwayDirections(s.airfield).find((x) => x.name === s.runway)!
-    expect(cosDeg(deg - s.wind.fromDeg)).toBeGreaterThanOrEqual(cosDeg(offRunwayDeg))
+    // Where the wind does not give the runway, it may blow along the other end.
+    const ends = runwayDirections(s.airfield).filter((x) => x.name === s.runway || s.airfield.runwayUse)
+    expect(Math.max(...ends.map(({ deg }) => cosDeg(deg - s.wind.fromDeg)))).toBeGreaterThanOrEqual(cosDeg(offRunwayDeg))
     expect(s.wind.kt).toBeGreaterThanOrEqual(windKt[0])
     expect(s.wind.kt).toBeLessThanOrEqual(windKt[1])
     if ('stepDeg' in drawn) expect(s.wind.fromDeg % drawn.stepDeg).toBe(0)
@@ -163,7 +165,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
       const { opens } = script(s, wholeRouteOf(s, x))[x.onAir!.line]!
       if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
       expect(opens ?? '').not.toMatch(/^near(?!Point|ExitPoint)/)
-      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^(Kutaisi, )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
+      expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^((Kutaisi|Batumi), )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
     }
   })
 
@@ -299,7 +301,7 @@ it('says that « autorisé » belongs to the controller, on every card where the
       cards++
     }
   }
-  expect(cards).toBe(8)
+  expect(cards).toBe(10)
   for (const x of Object.values(lessons).flatMap((l) => l.pauses)) {
     if (x.title.startsWith('Autorisé')) expect(x.doing, x.title).toMatch(/^Ne répétez jamais « autorisé »/)
     expect([x.gist, x.doing].join(' '), x.title).not.toContain("répétez l'autorisation")
@@ -465,7 +467,8 @@ describe('a lesson in the flight of the pilot', () => {
     loadScenario(exercise, { wind: { fromDeg, kt }, temperatureC: 21, dewPointC: 9, qnhHpa: 1009 }, { start: 'arrival', from, weatherKnown: true, others: [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 10 } }], callsign: { name: 'Ninja' }, wingmen })
   const NM = 1852
 
-  describe.each(all.map((x) => [x.id, x] as const))('%s', (_, lesson) => {
+  // The ones of Batumi, where the wind does not give the runway, are in `batumi.test.ts`.
+  describe.each(all.filter((x) => x.exercise !== 'tour-batumi').map((x) => [x.id, x] as const))('%s', (_, lesson) => {
     it.each(flights)('from the $from, wind $fromDeg° $kt kt', (flight) => {
       const mine = loadScenario(lesson.exercise).exercise.controlled ? towerFlightOf(flight, lesson.flight.start, undefined, lesson.exercise) : flightOf(flight, lesson.flight.wingmen, lesson.exercise)
       const { scenario: s, example } = lessonSeen(lesson, mine, true)

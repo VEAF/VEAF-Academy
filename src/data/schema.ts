@@ -128,11 +128,17 @@ export const airfieldSchema = z.strictObject({
    * `turnM`: only where the chart gives it. The turn to the base leg, or the last turn after a break, then begins that far
    * before the threshold. Otherwise, it begins once the threshold is 45° behind.
    */
-  circuits: z.record(text, sourced(z.strictObject({ side, turnM: positive.optional() }))),
+  /** `always`: nobody flies the circuit on the other side, wherever they come from. */
+  circuits: z.record(text, sourced(z.strictObject({ side, always: z.literal(true).optional(), turnM: positive.optional() }))),
+  /**
+   * Where the wind does not decide: the runway to take off from, and the one to land on. They may be the two ends of the
+   * same one. `why`: ends the sentence « la tour a donné la piste 31, … ». Absent: into the wind.
+   */
+  runwayUse: sourced(z.strictObject({ takeoff: text, landing: text, why: z.strictObject({ takeoff: text, landing: text }) })).optional(),
   patternHeightFt: sourced(positive),
   downwindSpacingM: sourced(positive),
-  /** Limit of the control zone on the chart, seen from above. */
-  zone: sourced(z.strictObject({ corners: z.array(latLon).min(3) })).optional(),
+  /** Limit of the control zone on the chart, seen from above. `high`: mountains, nobody goes around the zone by this corner. */
+  zone: sourced(z.strictObject({ corners: z.array(latLon.extend({ high: z.literal(true).optional() })).min(3) })).optional(),
   /** The zone goes from the ground to this altitude. */
   zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
@@ -147,8 +153,11 @@ export const airfieldSchema = z.strictObject({
   visualRoutes: z
     .strictObject({
       initials: sourced(z.array(latLon.extend({ name: text, runway: text })).min(1)),
-      /** From a reporting point to the initial point of this runway. */
-      entries: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number() })).min(1)),
+      /**
+       * From a reporting point to the initial point of this runway. `meetsNm`: where the chart draws a curve, how far before the
+       * threshold the way meets the runway line. Absent: where the course leads.
+       */
+      entries: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number(), meetsNm: positive.optional() })).min(1)),
       /** From a take-off on this runway to a reporting point. */
       exits: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number() })).min(1)),
     })
@@ -347,8 +356,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('break') }),
   /** From the downwind leg to the runway line, in one turn, going down. */
   z.strictObject({ do: z.literal('lastTurn') }),
-  /** Turn by this angle, towards the circuit side or away from it. */
-  z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside']), byDeg: positive }),
+  /** Turn by this angle, towards the circuit side or away from it. `approach`: towards the side where the aircraft come from to land. */
+  z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside', 'approach']), byDeg: positive }),
   /** The next turn is as tight as a break. The one after it is a usual one. */
   z.strictObject({ do: z.literal('tighten') }),
   z.strictObject({ do: z.literal('configure'), phase }),
@@ -550,7 +559,8 @@ export const exerciseSchema = z.strictObject({
         tower: z.strictObject({
           gates: z.array(z.strictObject({ point: text, by: text, from: z.array(z.enum(['north', 'east', 'south', 'west'])), runway: text.optional(), wind: windSchema.optional() })).min(1),
           /** How often the pilot has to wait above the point, from 0 to 1, and the steps that take the place of others then. */
-          wait: z.strictObject({ share, instead: z.record(text, text) }),
+          /** Absent: nobody else is ever there. */
+          wait: z.strictObject({ share, instead: z.record(text, text) }).optional(),
           /** The same for a flight that comes for a break, and finds the place taken: the tower sends it around once. Never both. */
           taken: z.strictObject({ share, instead: z.record(text, text) }).optional(),
         }).optional(),
@@ -666,6 +676,8 @@ export const exerciseSchema = z.strictObject({
         endsPast: z.enum(eventNames).optional(),
         /** The exercise ends after this step. The pilot may also come back: this is the step that follows. */
         comeBack: text.optional(),
+        /** From here to the end, the runway is the one of the landings, where it is not the one of the take-offs: see `scenarioAt`. */
+        runway: z.literal('landing').optional(),
       }),
     )
     .min(1),
@@ -708,6 +720,8 @@ const elementSchema = z.union([
       breaks: z.literal(true).optional(),
       /** Left out of the list of a leader, which has one more name in it. */
       alone: z.literal(true).optional(),
+      /** Only where aircraft take off and land in the same direction: elsewhere, the app has no circuit yet. */
+      circuit: z.literal(true).optional(),
       /** Why this choice is wrong when one of these is missing. */
       needs: z.partialRecord(z.enum(needs), text).optional(),
       /** What the app says after this choice. The message is right without it. `alone`: why it is wrong without this choice. */

@@ -22,6 +22,15 @@
         "downwind"
       ],
       "cards": {}
+    },
+    "tour-batumi": {
+      "through": [
+        "downwind"
+      ],
+      "cards": {
+        "crosswind": "crosswind",
+        "downwind": "downwind"
+      }
     }
   },
   "pauses": [

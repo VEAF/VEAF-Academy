@@ -4,7 +4,7 @@ import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { cardOfStep, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { stepsOutcome, type Outcome } from '../progress/results'
 import * as history from '../journal/history'
-import { circuitGivesRunway, hasWeather, knowsRunway, stepAt, stepBack, textsAt } from '../exercise/route'
+import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAt, stepBack, textsAt } from '../exercise/route'
 import { isAnswer, talksToFlight } from '../exercise/live'
 import type { Scenario } from '../exercise/scenario'
 import * as engine from '../journal/session'
@@ -39,9 +39,11 @@ const props = defineProps<{ scenario: Scenario; asking?: boolean }>()
 const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace]; result: [outcome: Outcome] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
-const circuit = circuitCorners(s)
+/** At the moment shown: on some airfields, the runway changes on the way. */
+const here = computed(() => scenarioAt(s, viewRoute.value))
+const circuit = computed(() => circuitCorners(here.value))
 const chart = useChart(s, () => viewRoute.value)
-const hidesRunway = computed(() => circuitGivesRunway(s, view.value))
+const hidesRunway = computed(() => circuitGivesRunway(here.value, view.value))
 const { shown: circuitShown, note: circuitNote } = useCircuit(showReference, () => hidesRunway.value, { neutral: Boolean(neutralCorners(s)) })
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
@@ -126,6 +128,8 @@ onBeforeUnmount(() => {
 const stepIndex = computed(() => engine.shownStep(view.value))
 const viewRoute = computed(() => view.value.route)
 const step = computed(() => stepAt(s, viewRoute.value, stepIndex.value))
+/** Whose words the texts take: the step on screen may be the one before. */
+const words = computed(() => scenarioAt(s, viewRoute.value, stepIndex.value))
 const texts = computed(() => textsAt(s, viewRoute.value, stepIndex.value))
 /** All the steps, up to the end of the exercise if the pilot announces nothing new. */
 const wholeRoute = computed(() => whole.value.at(-1)!.session.route)
@@ -133,7 +137,7 @@ const steps = computed(() => placesOf(s, wholeRoute.value))
 defineExpose({
   moment() {
     const over = view.value.phase === 'finished'
-    return momentOf(s, view.value, over ? ui.feedback.screens.report : steps.value[stepIndex.value]!.title, over)
+    return momentOf(here.value, view.value, over ? ui.feedback.screens.report : steps.value[stepIndex.value]!.title, over)
   },
 })
 const options = computed(() => engine.shuffled(step.value.options, seed.value + stepIndex.value))
@@ -153,7 +157,7 @@ const praise = computed(() => {
 })
 const line = computed(() => engine.currentLine(s, session.value))
 const log = computed(() => view.value.log)
-const weather = computed(() => hasWeather(s, log.value))
+const weather = computed(() => hasWeather(here.value, log.value))
 /** Who is heard now, for who does not hear them well. */
 const talking = computed(() => (onAir.value && onAir.value.who !== 'pilot' ? format(ui.talk.talks, { who: onAir.value.callsign ?? s.interpolate('{station}') }) : undefined))
 /** What the tower said, when the message is an answer to it. */
@@ -257,7 +261,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
 <template>
   <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
-    <FlightDisplay :scenario="s" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
+    <FlightDisplay :key="here.runway" :scenario="here" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <TimeBar :film="whole" :steps="steps" :present="present" :shown="shown" :marks="marks" @look="look" />
     </FlightDisplay>
 
@@ -273,7 +277,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
           ></li>
         </ol>
       </div>
-      <WeatherMessage :scenario="s" :on-ground="view.flight.onGround" :told="weather" />
+      <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :told="weather" />
 
       <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
         <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">
@@ -282,17 +286,17 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
 
         <p v-if="remarkNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ remarkNow }}</p>
         <template v-if="shown !== undefined">
-          <p v-if="view.phase === 'decision'" class="mb-4">{{ s.interpolate(texts.situation) }}</p>
+          <p v-if="view.phase === 'decision'" class="mb-4">{{ words.interpolate(texts.situation) }}</p>
           <template v-if="mistake">
             <p class="mb-1 font-bold">{{ ui.yourChoice }}</p>
-            <p class="mb-3">{{ s.interpolate(mistake.text) }}</p>
+            <p class="mb-3">{{ words.interpolate(mistake.text) }}</p>
             <div class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
               <p class="mb-1 font-bold">{{ ui.correction }}</p>
-              <p>{{ s.interpolate(mistake.explain) }}</p>
+              <p>{{ words.interpolate(mistake.explain) }}</p>
               <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" @open="readCard" />
             </div>
           </template>
-          <p v-if="praise" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
+          <p v-if="praise" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ words.interpolate(praise.explain) }}</p>
           <p role="status" class="mb-3 text-ink-soft">{{ inFuture ? ui.future : ui.past }}</p>
           <div class="mb-3 grid gap-2">
             <button type="button" class="btn-main" @click="goOnFromHere">{{ inFuture ? ui.skipHere : ui.resumeHere }}</button>
@@ -305,19 +309,19 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
         <p v-else-if="othersTalk && (session.phase === 'decision' || session.phase === 'radio')" role="status" class="mb-4 text-ink-soft">{{ talking }}</p>
 
         <template v-else-if="session.phase === 'decision'">
-          <p class="mb-4">{{ s.interpolate(texts.situation) }}</p>
-          <p class="mb-3 font-bold">{{ s.interpolate(texts.question) }}</p>
+          <p class="mb-4">{{ words.interpolate(texts.situation) }}</p>
+          <p class="mb-3 font-bold">{{ words.interpolate(texts.question) }}</p>
           <div class="grid gap-2">
             <button v-for="o in options" :key="o.id" type="button" class="choice" @click="choose(o.id)">
-              {{ s.interpolate(texts.options[o.id]?.text ?? '') }}
+              {{ words.interpolate(texts.options[o.id]?.text ?? '') }}
             </button>
           </div>
         </template>
 
         <template v-else-if="session.phase === 'flying'">
           <template v-if="praise && !heldHere">
-            <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ s.interpolate(praise.explain) }}</p>
-            <p v-if="praise.silence" class="mb-3">{{ s.interpolate(praise.silence) }}</p>
+            <p class="mb-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ words.interpolate(praise.explain) }}</p>
+            <p v-if="praise.silence" class="mb-3">{{ words.interpolate(praise.silence) }}</p>
           </template>
           <p class="mb-4 text-ink-soft">{{ talking ?? (stillCheckingIn(session) ? ui.wingChecksIn : heldHere ? ui.heldHere : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
@@ -325,15 +329,15 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
 
         <template v-else-if="session.phase === 'consequence' && mistake">
           <p class="mb-2 font-bold text-bad">{{ ui.consequence }}</p>
-          <p class="mb-4">{{ s.interpolate(mistake.text) }}</p>
+          <p class="mb-4">{{ words.interpolate(mistake.text) }}</p>
           <button type="button" class="btn-second" @click="skip">{{ ui.seeExplanation }}</button>
         </template>
 
         <template v-else-if="session.phase === 'correction' && mistake">
-          <p class="mb-3 text-ink-soft">{{ s.interpolate(mistake.text) }}</p>
+          <p class="mb-3 text-ink-soft">{{ words.interpolate(mistake.text) }}</p>
           <div role="status" class="mb-4 border-l-4 border-bad bg-bad-pale px-3 py-2">
             <p class="mb-1 font-bold">{{ ui.correction }}</p>
-            <p>{{ s.interpolate(mistake.explain) }}</p>
+            <p>{{ words.interpolate(mistake.explain) }}</p>
             <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" @open="readCard" />
           </div>
           <button type="button" class="btn-main w-full" @click="retry">{{ ui.retryStep }}</button>
@@ -343,7 +347,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
           <LastHeard v-if="toAnswer" :said="toAnswer" @listen="exchange.listen(toAnswer)" />
           <RadioPanel
             v-if="line"
-            v-model:mode="mode" :detours="session.detours" :log="session.log" :scenario="s" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
+            v-model:mode="mode" :detours="session.detours" :log="session.log" :scenario="here" :line="line" :flight="session.flight" :seed="seed + session.stepIndex * 10 + session.lineIndex" :intent="session.intent"
             :player="exchange.player" @missed="missed" @passed="passed"
           >
             <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" :nth="nth" class="block" @open="readCard" />
@@ -382,7 +386,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
       </div>
     </div>
     <LessonCardDialog
-      ref="cardDialog" :scenario="s" :knows="session.phase === 'finished' || knowsRunway(s, session.route)" :over="session.phase === 'finished'"
+      ref="cardDialog" :scenario="here" :knows="session.phase === 'finished' || knowsRunway(s, session.route)" :over="session.phase === 'finished'"
       @play="exchange.player.play([$event])" @lesson="emit('lesson', $event)" @close="closeCard"
     />
   </div>

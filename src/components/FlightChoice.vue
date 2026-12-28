@@ -15,10 +15,10 @@ const role = defineModel<Role>('role', { default: 'leader' })
 /** The others may make mistakes at the radio. */
 const slips = defineModel<'on' | 'off'>('slips', { required: true })
 /** `live`: in real time, the only mode where the others make mistakes. */
-const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The last wingman has an exercise here. */ hasSeat?: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
+const props = defineProps<{ live: boolean; start: Wishes['start']; hasPoints: boolean; hasWingmen: boolean; /** The exercise has other aircraft. */ hasTraffic: boolean; /** The last wingman has an exercise here. */ hasSeat?: boolean; /** With a controller, who takes the others into account. */ controlled: boolean }>()
 /** What the choice changes with a tower. */
 const byTower = computed(() => {
-  if (!props.controlled) return undefined
+  if (!props.controlled || !props.hasTraffic) return undefined
   const { behindTower, byTower: waits } = ui.flight
   return (props.start === 'parking' ? behindTower : waits[wingmen.value === '0' ? 'alone' : 'flight'])[traffic.value]
 })
@@ -41,9 +41,13 @@ const OFF = 'cursor-not-allowed border-dashed bg-desk text-ink-soft hover:border
     </label>
     <label>
       <span class="mb-1 block font-bold">{{ ui.flight.traffic }}</span>
-      <select v-model="traffic" class="field">
+      <select v-if="hasTraffic" v-model="traffic" class="field">
         <option v-for="(text, x) in ui.flight.others" :key="x" :value="x">{{ text }}</option>
       </select>
+      <template v-else>
+        <select disabled class="field cursor-not-allowed text-ink-soft"><option>{{ ui.flight.others.none }}</option></select>
+        <span class="mt-1 block text-sm text-ink-soft">{{ why.traffic }}</span>
+      </template>
       <span v-if="byTower" class="mt-1 block text-sm text-ink-soft">{{ byTower }}</span>
     </label>
   </div>

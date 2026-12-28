@@ -116,10 +116,10 @@ watch(
 // --- The clock ---------------------------------------------------------------------------------
 const draft = shallowRef<Draft>()
 const composing = computed(() => draft.value !== undefined && !draft.value.message)
-/** Practice only: the button or the key is being held. */
+/** The button or the key is being held. */
 const fast = ref<engine.FastSpeed>()
 const slowDown = () => (fast.value = undefined)
-/** Practice only: ×10 without holding anything. */
+/** ×10 without holding anything. */
 const KEPT_SPEED = 10
 const kept = ref(false)
 const asked = computed(() => fast.value ?? (kept.value ? KEPT_SPEED : undefined))
@@ -133,8 +133,10 @@ const paused = ref(false)
 const reading = ref(false)
 const cardRead = ref(false)
 const still = computed(() => paused.value || reading.value || (props.asking && !props.exam))
-/** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. */
-const speeding = computed(() => asked.value !== undefined && !session.value.slip)
+/** Not while another aircraft waits for an answer. The button does not show it: it would tell that somebody is wrong. An exam does not slow down for it either. */
+const speeding = computed(() => asked.value !== undefined && (props.exam || !session.value.slip))
+/** Practice only: the voices of the others give way to a beep. An exam has no radio log to read them again, so everybody is heard. */
+const skims = computed(() => speeding.value && !props.exam)
 /** Practice only: no voice to wait for. The sentences last their time in the flight, so they go by as fast as it does. */
 const silent = computed(() => !props.exam && !player.voices.value)
 const rate = computed(() =>
@@ -154,11 +156,11 @@ const advance = guard((now: number) => {
     let next = session.value
     owed = engine.flyFor(s, next, owed, (now) => {
       // Straight to the radio log: no voice, and the time goes on.
-      if (speeding.value && engine.isOthers(now.onAir) && now.onAir !== next.onAir) void player.beep()
+      if (skims.value && engine.isOthers(now.onAir) && now.onAir !== next.onAir) void player.beep()
       next = now
       // The film needs each event at its own time, even when a frame lasts several steps.
       if (!history.sameLiveEvent(next, session.value)) session.value = next
-    }, speeding.value, !silent.value)
+    }, skims.value, !silent.value)
     if (next !== session.value) session.value = next
   }
 })
@@ -202,7 +204,7 @@ watch([() => (shown.value === undefined && !still.value && !silent.value ? sessi
   await pause(heard ? 400 : Math.max(engine.silentS(said) * 1000 - (performance.now() - began), 400))
   if (mine === hearing) session.value = engine.lineOver(s, session.value)
 })
-const flightRadio = useFlightRadio(s, () => (shown.value === undefined && !still.value ? { log: session.value.log, t: session.value.flight.t } : undefined), () => speeding.value)
+const flightRadio = useFlightRadio(s, () => (shown.value === undefined && !still.value ? { log: session.value.log, t: session.value.flight.t } : undefined), () => skims.value)
 function listen(said: engine.Transmission) {
   if (said.flight) return void flightRadio.play(said)
   if (shown.value !== undefined || paused.value || silent.value || !session.value.onAir) void player.play([heardAs(said)])
@@ -380,8 +382,10 @@ watch(() => session.value.onAir, (said) => {
 }, { flush: 'sync' })
 /** The mistakes that the pilot is told. An oversight that only the results show does not change the speed: it would tell. */
 const toldFaults = computed(() => session.value.faults.filter((x) => !x.quiet).length)
-watch([composing, toldFaults, paused], toNormal)
-const canSpeedUp = computed(() => flying.value && !composing.value && !paused.value)
+watch([composing, () => (props.exam ? 0 : toldFaults.value), paused], toNormal)
+// In an exam, every message ends it, on both frequencies: none is lost, and it tells nothing about what the pilot has to do.
+if (props.exam) watch([() => session.value.onAir, () => session.value.log.findLast((x) => x.flight)], toNormal, { flush: 'sync' })
+const canSpeedUp = computed(() => flying.value && !composing.value && !paused.value && !(props.exam && session.value.onAir))
 // A look at the past, or the end of the flight.
 watch(canSpeedUp, (now) => now || toNormal())
 /** Its sound stops with it. Those who waited behind have a beep, as always at this speed. */
@@ -424,8 +428,8 @@ function onKey(event: KeyboardEvent) {
   }
   else if (key === keys.pause && canPause.value) togglePause()
   else if (key === keys.send && draft.value?.message) send()
-  else if (key === keys.keep10 && !props.exam) keepSpeed()
-  else if (fastKeys[key] && !props.exam) {
+  else if (key === keys.keep10) keepSpeed()
+  else if (fastKeys[key]) {
     heldKey = event.code
     speedUp(fastKeys[key])
   } else return
@@ -728,21 +732,21 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <div v-else class="flex-1"></div>
 
       <!-- Always there, and never says when to talk, nor to whom. -->
-      <div v-if="(!over || shown !== undefined) && !(exam && wide && !composing)" class="bottom-0 z-10 flex shrink-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5" :class="pile ? 'sticky' : 'max-lg:sticky'">
+      <div v-if="!over || shown !== undefined" class="bottom-0 z-10 flex shrink-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5" :class="pile ? 'sticky' : 'max-lg:sticky'">
         <!-- On a computer, it is above « Parler à la radio ». -->
         <p v-if="composing || !flying || !wide" role="status" class="flex min-h-5 basis-full justify-between gap-3 text-sm font-bold">
           <span>{{ talking }}</span><span v-if="praised" class="text-good">{{ ui.talk.right }}</span>
         </p>
         <!-- While the pilot prepares a message, its buttons are with its labels, and the time has its own speed. -->
-        <div v-if="!exam && !composing" data-tutorial="speeds" class="grid basis-full grid-cols-4 gap-2">
+        <div v-if="!composing" data-tutorial="speeds" class="grid basis-full grid-cols-4 gap-2">
           <button
             v-for="x in engine.FAST_SPEEDS" :key="x" type="button" class="btn-hold" :class="fast === x && 'bg-ink text-white'"
-            :title="format(ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
+            :title="format(exam ? ui.fast.examHint : ui.fast.hint, { rate: x })" :aria-label="format(ui.fast.button, { rate: x })" :disabled="!canSpeedUp"
             @pointerdown.left="speedUp(x, $event)" @keydown.space.prevent="speedUp(x, $event)" @keydown.enter.prevent="speedUp(x, $event)" @contextmenu.prevent
           >
             ×{{ x }}<span class="block text-xs font-normal opacity-80">{{ ui.fast.hold }}<span class="max-lg:hidden">,<br />{{ withKeys(ui.fast.keys[x], keys) }}</span></span>
           </button>
-          <button type="button" data-tutorial="keep" class="btn-hold" :class="kept && 'border-magenta! bg-magenta text-white'" :title="ui.fast.keepHint" :aria-label="ui.fast.keepButton" :aria-pressed="kept" :disabled="!canSpeedUp" @click="keepSpeed">
+          <button type="button" data-tutorial="keep" class="btn-hold" :class="kept && 'border-magenta! bg-magenta text-white'" :title="exam ? ui.fast.examKeepHint : ui.fast.keepHint" :aria-label="ui.fast.keepButton" :aria-pressed="kept" :disabled="!canSpeedUp" @click="keepSpeed">
             ×{{ KEPT_SPEED }}<span class="block text-xs font-normal opacity-80">{{ kept ? ui.fast.kept : ui.fast.keep }}<span class="max-lg:hidden">,<br />{{ withKeys(ui.fast.keepKey, keys) }}</span></span>
           </button>
         </div>

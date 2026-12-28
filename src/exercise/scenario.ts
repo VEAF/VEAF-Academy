@@ -1,10 +1,11 @@
 import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '../data'
 import { briefingValues } from './briefing'
-import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, Trait, Wind } from '../data/schema'
+import type { Aircraft, Airfield, AirfieldMap, Direction, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, TowerSlipKind, Trait, Wind } from '../data/schema'
 import { arrivalState, directionOf, directions } from './arrival'
 import { waysOut } from './compass'
 import { approachChart, type ApproachChart } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
+import { towerSlipKinds } from '../data/schema'
 import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
 import { ilsApproach, ilsSides, type IlsApproach, type IlsSide } from './ils'
 import { participantsOf, whoIs, type Participant } from './participants'
@@ -40,6 +41,8 @@ export interface Flight {
   taken?: boolean
   /** With a tower: the name of who lands before the pilot. A departure lines up behind it. An arrival waits for it, or finds it in the circuit. */
   first?: string
+  /** Its mistakes, which the tower puts right. Absent: it makes none. */
+  firstSlips?: TowerSlips
   /** For an exercise that draws it. Absent: a light wind on the first runway. */
   wind?: Wind
   /** With a tower that gives it. Absent: the usual one of the exercise. */
@@ -71,8 +74,13 @@ export interface Slips {
    * Somebody who comes only to make a mistake, once. `takeoff` and `landing`: on the final while the pilot is on the
    * runway. `holding`: lines up while the pilot is on the final.
    */
-  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding'; /** What it flies. Absent: the same as the others. */ aircraft?: string }
+  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding'; /** What it flies. Absent: the same as the others. */ aircraft?: string; /** It is on its way from the first second. Absent, as in older journals: `takeoff` and `landing` appear on the final. */ far?: true }
 }
+
+/** For each exchange with the tower, the mistake of the aircraft that lands first, if any: see `corrections.ts`. */
+export type TowerSlips = Partial<Record<LanderCall, TowerSlipKind>>
+export const landerCalls = ['ready', 'airborne', 'downwind', 'base', 'final'] as const
+export type LanderCall = (typeof landerCalls)[number]
 
 /** A name of `callsigns.json`. */
 export interface ChosenCallsign {
@@ -572,7 +580,7 @@ export function buildScenario(
   const out = waysOut((exits.length ? exits.map((p) => (Math.atan2(p.x - middle.x, p.y - middle.y) * 180) / Math.PI) : [runway.deg]).map((x) => x - variation))
   const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
-  const runwayKnown = flight.weatherKnown || flight.others.length > 0
+  const runwayKnown = flight.weatherKnown || flight.others.length > 0 || Boolean(texts.replies && flight.slips?.visitor?.far)
   const callsign = exercise.callsign === 'chosen' ? callsignOf(flight.callsign) : exercise.callsign.value
 
   // Named even in a flight without it, for the list of the sources.
@@ -682,7 +690,7 @@ export function buildScenario(
     from,
     weatherKnown: flight.weatherKnown,
     runwayKnown,
-    others: participantsOf({ others: flight.others, slips: replies, helicopter: exercise.helicopter && flight.helicopter }, isBehind ? first : undefined),
+    others: participantsOf({ others: flight.others, slips: replies, helicopter: exercise.helicopter && flight.helicopter, firstSlips: flight.firstSlips }, isBehind ? first : undefined),
     slips: replies && { calls: replies.calls },
     ...(flight.stops && { stops: true }),
     runwayLengthM: used.lengthM,
@@ -856,7 +864,16 @@ function drawSlips({ slips: shares, aircraft: types }: NonNullable<Exercise['tra
   const { short, spoken } = pick(otherNames.filter((x) => !taken.includes(x.short)))
   // After going around it flies the circuit: two aircraft there would leave the pilot no room.
   const when = others.length ? 'holding' : pick(start === 'parking' ? (['takeoff', 'landing'] as const) : (['landing'] as const))
-  return { calls, visitor: { callsign: { short, spoken }, when, aircraft: typeOf(short, types) } }
+  return { calls, visitor: { callsign: { short, spoken }, when, aircraft: typeOf(short, types), ...(when !== 'holding' && { far: true }) } }
+}
+
+/** One mistake at most in each exchange. */
+function drawTowerSlips(shares: NonNullable<Exercise['landsFirst']>['value']['slips'], random: () => number): TowerSlips {
+  return Object.fromEntries(landerCalls.flatMap((call) => {
+    let left = random()
+    const kind = towerSlipKinds.find((x) => (left -= shares[x]) < 0)
+    return kind ? [[call, kind]] : []
+  }))
 }
 
 /** The exercise with a new weather and new traffic, when it draws them. `random`: see `drawConditions`. */
@@ -880,7 +897,9 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const somebody = lands || (wishes.start === 'arrival' && (drawn.waits || taken))
     const first = somebody ? pick(otherNames.filter((x) => x.short !== callsignOf(wishes.callsign).short)).short : undefined
     const theirs = first && typeOf(first, exercises[id]!.aircraft)
-    return loadScenario(id, undefined, { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, theirs, qnhHpa: qnhHpa && drawWhole(qnhHpa.value.drawn, random) })
+    const drawnQnh = qnhHpa && drawWhole(qnhHpa.value.drawn, random)
+    const firstSlips = first && wishes.slips && landsFirst ? drawTowerSlips(landsFirst.value.slips, random) : undefined
+    return loadScenario(id, undefined, { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh })
   }
   if (!weather) {
     const ilsSide = ils && ilsSides[Math.floor(random() * ilsSides.length)]
@@ -1034,6 +1053,10 @@ export function startState(s: Scenario): FlightState {
     onGround: true,
   }
 }
+
+/** The same call for the other end of the runway, with the side of its circuit. */
+export const onOtherRunway = (s: Scenario, text: string): string =>
+  text.replace(new RegExp(`\\b${s.runway}\\b`), s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate('main {otherSide}'))
 
 /** The labels of a pilot message, in order. With this intention, when the message announces one. `null`: with none, where the data allow it. */
 export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>

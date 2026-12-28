@@ -9,11 +9,12 @@ import { blocks, slipKinds, type Block, type ExerciseStep, type OrderData, type 
 import type { FlightState, Orders } from '../sim/flight'
 import { NM_TO_M } from '../sim/geo'
 import type { Fault, Message, Transmission } from './live'
+import type { Spoken } from './corrections'
 import { reached } from './events'
 import { landerStarts } from './lander'
 import { startOrders } from './orders'
 import { visitorOf, whoDoes, whoIs } from './participants'
-import { inCircuit, otherNames, sentence, theirsOf, type Scenario } from './scenario'
+import { inCircuit, onOtherRunway, otherNames, sentence, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
 import { othersAt, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
@@ -59,9 +60,11 @@ export interface Owed {
   /** Absent: this aircraft. */
   who?: 'tower' | 'other'
   /** Then, the answer of the tower to this wingman, and its read-back. */
-  then?: readonly { who: 'tower' | 'other'; text: string }[]
+  then?: readonly Spoken[]
   /** The end of an exchange with the tower, that nobody cuts. */
   goesOn?: true
+  /** This much silence first, in seconds. */
+  afterS?: number
 }
 
 /** What a session keeps about the other aircraft. */
@@ -243,9 +246,7 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   }
   const runway = new RegExp(`\\b${s.runway}\\b`)
   if ((drawn.runway || putOff === 'wrongRunway') && runway.test(call.text)) {
-    // The whole call of the other runway, with the side of its circuit.
-    const heard = call.text.replace(runway, s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate('main {otherSide}'))
-    return { ...base, kind: 'wrongRunway', heard, corrected: call.text }
+    return { ...base, kind: 'wrongRunway', heard: onOtherRunway(s, call.text), corrected: call.text }
   }
   return undefined
 }

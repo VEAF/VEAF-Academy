@@ -765,7 +765,9 @@ function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSessi
   if (owed) {
     // Before the first answer of the tower, there is no exchange to disturb.
     if (withTower(s, session) && !owed.goesOn && !(owed.checksIn && session.log.every((x) => x.who !== 'tower'))) return undefined
-    const { callsign, path, onceTurned, then } = owed
+    const { callsign, path, onceTurned, then, afterS } = owed
+    // The frequency is silent, but it is still their exchange: the tower does not turn to the pilot.
+    if (afterS && flight.t - (session.freeSinceT ?? 0) < afterS) return session
     const by = onceTurned && session.wing.find((x) => x.n === onceTurned.n)
     const text = by && isOutOfLastTurn(s, by.flight) ? onceTurned.text : owed.text
     if (owed.who === 'tower') return transmit({ ...session, owed: later }, { who: 'tower', text, line: -1, passed: false, t: flight.t })
@@ -1311,12 +1313,12 @@ export const SENTENCE_S = 4
 /** Longer than any exercise, in seconds of flight. Beyond that, the data are wrong. */
 export const PATIENCE_S = 3600
 
-/** Would the next message be right at this instant, and is it worth saying? */
+/** Would the next message be right at this instant, and is it worth saying? The silence of an aircraft that has to answer the tower is not a free frequency. */
 export function readyToTalk(s: Scenario, session: LiveSession): boolean {
   s = scenarioAt(s, session.route)
   const route = wholeRouteOf(s, session)
   const line = script(s, route)[session.lineIndex]
-  if (line?.who !== 'pilot' || session.onAir || session.openSinceT === undefined) return false
+  if (line?.who !== 'pilot' || session.onAir || session.owed[0]?.afterS || session.openSinceT === undefined) return false
   const step = stepAt(s, route, line.stepIndex)
   if (line.line.optional) return forcedIntent(s, step, session.flight, session.orders, session.detours) !== undefined
   return !step.waitsFor || !busy(s, step.waitsFor, session.flight, session.orders, session.detours)

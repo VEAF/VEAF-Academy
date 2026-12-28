@@ -119,7 +119,7 @@ function refsOf(s: Scenario): NamedRef[] {
   if (s.texts.closerPoint) list.push({ about: s.fill(s.texts.closerPoint.value, { point: '…' }), ref: s.texts.closerPoint.ref })
   if (s.texts.wingmen) {
     const { names, ...calls } = s.texts.wingmen
-    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'checkIn', 'linedUp', 'runUp', 'runUpNext', 'airborne'] as const
+    const said = ['break', 'lastTurn', 'lateTurn', 'goAround', 'clear', 'checkIn', 'linedUp', 'runUp', 'airborne'] as const
     for (const { value, ref } of said.flatMap((x) => calls[x] ?? [])) list.push({ about: `Ailier : « ${s.fill(value, { callsign: '…', number: '…' })} »`, ref })
     for (const { value, ref } of Object.values(names)) list.push({ about: s.fill(value, { callsign: 'Archer', self: 'Archer leader' }), ref })
   }
@@ -133,6 +133,8 @@ function refsOf(s: Scenario): NamedRef[] {
   if (questions) {
     const said = { callsign: '…', other: '…' }
     for (const { value, ref } of questionKinds.flatMap((x) => questions[x] ?? [])) list.push({ about: `Question après un message incomplet : « ${s.fill(value, said)} »`, ref })
+    if (questions.wrongReadBack) list.push({ about: `Après un mauvais collationnement, en examen : « ${s.fill(questions.wrongReadBack.value, { said: '…' })} »`, ref: questions.wrongReadBack.ref })
+    if (questions.callBack) list.push({ about: `Après un appel trop tôt, en examen : « ${s.fill(questions.callBack.value, { callsign: '…', place: '…' })} »`, ref: questions.callBack.ref })
   }
   if (corrections) {
     const said = { callsign: '…', said: '…' }

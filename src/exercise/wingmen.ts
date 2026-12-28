@@ -124,7 +124,7 @@ const checkInCall = (s: Scenario, n: number): WingCall =>
   ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen!.checkIn.value, { callsign: wingCallsign(s, n) }), checksIn: n, cue: 'checkIn' })
 /** On the frequency of the flight. The last one tells the leader that everybody is in place, then off the ground. Each one answers to the run-up. */
 const flightCall = (s: Scenario, what: 'linedUp' | 'runUp' | 'airborne', n = s.wingmen + 1): WingCall =>
-  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen![what === 'runUp' && n > 2 ? 'runUpNext' : what].value, { number: String(n) }), flight: true, cue: what })
+  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.wingmen![what].value, { number: String(n) }), flight: true, cue: what })
 const everyFlightCall = (s: Scenario): WingCall[] => {
   const all = [2, 3, 4].slice(0, s.wingmen)
   return [...all.map((n) => checkInCall(s, n)), flightCall(s, 'linedUp'), ...(s.aircraft.runUp ? all.map((n) => flightCall(s, 'runUp', n)) : []), flightCall(s, 'airborne')]
@@ -519,6 +519,20 @@ export function flyWing(s: Scenario, wing: readonly Wingman[], leader: Leader): 
 /** It is time for this wingman, that the pilot flies, to say this. */
 export const giveCue = (wing: readonly Wingman[], n: number, cue: Cue, t: number): Wingman[] =>
   wing.map((x) => (x.n === n ? { ...x, cue, cues: { ...x.cues, [cue]: t } } : x))
+/** The answers that come one after the other: the time between two of them is only how long the app takes to talk. */
+export type Turn = 'checkIn' | 'runUp'
+/** Has everybody before the last wingman answered? Then a pilot who flies it may talk, without waiting for their cue. */
+export function isLastsTurn(s: Scenario, { flight, orders, wing, owed = [] }: Leader & CheckIn, turn: Turn): boolean {
+  const seat = wing.at(-1)!
+  const before = wing.slice(0, -1)
+  if (turn === 'checkIn') return Boolean(orders.checkIn) && seat.phase === 'parked' && before.every((x) => x.checkedIn) && !owed.some((x) => x.checksIn)
+  return Boolean(orders.runUp) && orders.power !== 'takeoff' && allLinedUp(s, { flight, orders }, wing) && before.every((x) => x.answered)
+}
+/** They talk: their cue is now, and does not come again. */
+export const takeTurn = (wing: readonly Wingman[], turn: Turn, t: number): Wingman[] => {
+  const { n } = wing.at(-1)!
+  return giveCue(wing, n, turn, t).map((x) => (x.n === n ? { ...x, ...(turn === 'checkIn' ? { checkedIn: true as const } : { answered: true as const }) } : x))
+}
 /** The pilot has said it, or will not: the flight goes on. */
 export const endCue = (wing: readonly Wingman[]): Wingman[] => wing.map((x) => (x.cue ? { ...x, cue: undefined } : x))
 /** Does the leader still wait for these words of the pilot? */

@@ -238,7 +238,7 @@
       "discover": "Pas à pas. Le vol s'arrête à chaque décision, et quand un autre avion a parlé. Prenez votre temps.",
       "training": "Temps réel. L'avion vole seul, et vous choisissez vos phrases. Chaque erreur est expliquée tout de suite.",
       "confirmed": "Temps réel. Vous composez vos phrases avec des étiquettes. Chaque erreur est expliquée tout de suite.",
-      "exam": "Temps réel, sans aucune aide. Le bilan arrive à la fin."
+      "exam": "Temps réel, sans aucune aide. Vous pouvez accélérer quand il ne se passe rien. Le bilan arrive à la fin."
     }
   },
   "scenario": {
@@ -426,7 +426,9 @@
     "keepKey": "touche {keep10}",
     "keepButton": "Rester à ×10",
     "keepHint": "Un clic passe le temps à ×10, un autre l'arrête. Un message pour vous, une erreur, une pause ou le choix d'une phrase l'arrêtent aussi. Un message d'un autre avion ne l'arrête pas.",
-    "hint": "Maintenez pour passer le temps à ×{rate}. Si les voix sont actives, le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio."
+    "hint": "Maintenez pour passer le temps à ×{rate}. Si les voix sont actives, le message en cours s'arrête. Quand un autre avion parle, vous entendez un bip. Tous les messages sont dans le journal radio.",
+    "examKeepHint": "Un clic passe le temps à ×10, un autre l'arrête. Chaque message à la radio l'arrête aussi.",
+    "examHint": "Maintenez pour passer le temps à ×{rate}. Chaque message à la radio remet le temps normal."
   },
   "descends": "Vous descendez à {transit} ft MSL avant la zone.",
   "outside": {
@@ -906,6 +908,10 @@
     "gearFixed": "Fixe", "gearDown": "Sorti", "gearUp": "Rentré", "flapsUp": "Rentrés",
     "brakes": "Aérofreins", "wings": "Flèche", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
     "up": "augmente", "down": "diminue", "target": "visé : {value}"
+  },
+  "ils": {
+    "title": "ILS / DME", "localizer": "axe {where}", "glide": "glide {where}", "none": "pas de signal ILS",
+    "centred": "au centre", "left": "à gauche", "right": "à droite", "below": "en dessous de vous", "above": "au-dessus de vous"
   },
   "warnings": {
     "stall": "Décrochage",

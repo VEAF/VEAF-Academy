@@ -76,7 +76,7 @@
       "mark": "final",
       "gist": "Vous êtes dans l'axe, et vous rappelez le contrôleur.",
       "doing": "Vous virez au {ilsCourse} quand le localizer arrive au centre. Ailes à plat, vous dites « établi ILS ».",
-      "why": "Vous restez à {cruise} ft : on ne descend pas avant le glide, ni sans autorisation.",
+      "why": "Vous restez à {cruise} ft jusqu'au glide, puis vous le suivez. Cet appel dit au contrôleur que vous suivez l'ILS.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 197. Altitude : AIP de Géorgie, AD 2.22, § 1.2."
       }
@@ -89,22 +89,22 @@
       "mark": "final",
       "gist": "Vous êtes autorisé à l'approche, pas à l'atterrissage.",
       "doing": "Vous répétez « autorisé approche ILS » et la piste, puis « je rappelle longue finale ».",
-      "why": "Vous pouvez maintenant descendre avec le glide. Pour vous poser, il faudra une seconde autorisation.",
+      "why": "Le contrôleur sait que vous suivez l'ILS jusqu'à la piste. Pour vous poser, il faudra une seconde autorisation.",
       "note": "Ici, le pilote répète « autorisé ». Pour l'atterrissage, il dit « j'atterris ».",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 139 et 148."
       }
     },
     {
-      "title": "Prendre le glide",
+      "title": "Descendre avec le glide",
       "step": "glide",
-      "at": "descentPoint",
+      "at": "gearPoint",
       "mark": "final",
-      "gist": "Vous sortez le train, et vous descendez avec le glide.",
-      "doing": "Vous avez ralenti en palier. Quand le glide arrive au centre, vous sortez le train[flaps: et les volets], et vous tenez {final.speed} kt.",
+      "gist": "Vous suivez le glide, puis vous sortez le train vers 7 NM.",
+      "doing": "Vous avez commencé à descendre quand le glide est arrivé au centre. Vers 7 NM, vous sortez le train[flaps: et les volets], et vous ralentissez à {final.speed} kt.",
       "why": "Vous êtes prêt avant de voir la piste. En sortant des nuages, il ne reste plus qu'à regarder dehors.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Le manuel DCS de l'A-10C (p. 602) sort le train à la radiobalise extérieure, que Kutaisi n'a pas dans DCS. La prise du glide est un choix de l'exercice."
+        "toValidate": "Texte à relire par la VEAF. Le manuel DCS de l'A-10C (p. 602) sort le train à la radiobalise extérieure, que Kutaisi n'a pas dans DCS. La distance de 7 NM est un choix de l'exercice."
       }
     },
     {
@@ -113,7 +113,7 @@
       "at": "call",
       "mark": "final",
       "gist": "Vous rappelez le contrôleur, à 5 NM de la piste.",
-      "doing": "Vous continuez la descente, et vous dites « longue finale » avec la piste.",
+      "doing": "À 5 NM au DME, vous continuez la descente, et vous dites « longue finale » avec la piste.",
       "why": "Le contrôleur regarde si la piste est libre. Il lui faut le temps de vous répondre.",
       "note": "Vous pouvez ajouter « train sorti, verrouillé ». Des pilotes militaires le disent à chaque atterrissage. Le contrôleur ne vous le demande pas.",
       "ref": {

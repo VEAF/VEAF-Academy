@@ -68,7 +68,7 @@ const said = (exercise: string, start: 'parking' | 'arrival', wingmen: 1 | 3) =>
 
 describe('what the last wingman says, and where', () => {
   it.each(['auto-information-ailier', 'tour-de-piste-ailier'])('on a departure: %s', (id) => {
-    expect(said(id, 'parking', 3)).toEqual(['common: Archer 4.', 'flight: 4.', 'flight: 4, aligné.', 'flight: 4.', 'flight: 4, airborne.'])
+    expect(said(id, 'parking', 3)).toEqual(['common: Archer 4.', 'flight: 4.', 'flight: 4, aligné.', 'flight: 4, run up, green.', 'flight: 4, airborne.'])
     const [checkIn, briefing, ...rest] = said(id, 'parking', 1)
     expect(checkIn).toBe('common: Archer 2.')
     expect(briefing).toMatch(/^flight: 2, impair à (gauche|droite), run up à ton annonce, décollage à 5 secondes, rotation 135, j'annonce airborne\.$/)
@@ -107,6 +107,33 @@ describe('the mistakes of the last wingman', () => {
   it('to answer before their turn', () => {
     const early = until(s, (x) => x.log.length === 1 && !x.onAir)
     expect(texts(speak(s, early, 0, rightMessage(s, line)))).toEqual([['early']])
+  })
+  it('but not to answer right after the one before them, without waiting for the pause of the app', () => {
+    const heard = [[0, 'Archer 3.'], [1, '3.'], [3, '3, run up, green.']] as const
+    for (const exercise of ['auto-information-ailier', 'tour-de-piste-ailier']) {
+      const flight = flightOf(exercise, 'parking', 3)
+      for (const [index, before] of heard) {
+        // Said after the last message of the pilot, and to its end.
+        const now = until(flight, (x) => x.lineIndex === index && !x.onAir && x.log.at(-1)?.text === before)
+        expect(isTime(flight, now), 'the app would still wait').toBe(false)
+        const next = speak(flight, now, index, rightMessage(flight, lineNow(flight, now)))
+        expect(texts(next), before).toEqual([])
+        const end = flyLiveOn(flight, next)
+        expect(end.faults).toEqual([])
+        // Once each: the cue does not come a second time.
+        expect(mine(end.log)).toEqual(said(exercise, 'parking', 3).map((x) => x.replace(/^\w+: /, '')))
+      }
+    }
+  })
+  it('for two aircraft, right after the leader', () => {
+    const flight = flightOf('auto-information-ailier', 'parking', 1)
+    for (const index of [0, 1, 3]) {
+      // The leader's words give the order an instant later.
+      const now = until(flight, (x) => x.lineIndex === index && !x.onAir && x.log.at(-1)?.callsign === 'Archer leader' && x.log.at(-1)?.flight === true && x.flight.t - x.log.at(-1)!.t > 0.2)
+      const next = speak(flight, now, index, rightMessage(flight, lineNow(flight, now)))
+      expect(texts(next)).toEqual([])
+      expect(flyLiveOn(flight, next).faults).toEqual([])
+    }
   })
   it('to talk while somebody else does', () => {
     const busy = until(s, (x) => x.onAir?.callsign === 'Archer 3')

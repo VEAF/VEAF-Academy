@@ -79,7 +79,7 @@ function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLi
     [station]: stationSpoken,
     ...SAID_EVERYWHERE,
     ...s.exercise.spoken,
-  }).reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), heard), text)
+  }).reduce((all, [written, heard]) => all.replace(new RegExp(written, 'gi'), typeof heard === 'string' ? heard : heard[who === 'tower' ? 'tower' : 'pilot']), text)
   return { who, text, spoken: spell(said, runwaysOf(s), s.airfield.runwaysSpoken?.value) }
 }
 

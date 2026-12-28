@@ -50,17 +50,17 @@ exports[`the flight of a leader > is the same as ever: 07, 1 wingmen take off, p
 
 exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, points: false 1`] = `
 {
-  "app": "4371bc6",
-  "live": "4371bc6",
-  "steps": "ce94407c",
+  "app": "92593856",
+  "live": "92593856",
+  "steps": "69060668",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, points: true 1`] = `
 {
-  "app": "ba761cea",
-  "live": "ba761cea",
-  "steps": "375ff211",
+  "app": "ce660b2a",
+  "live": "ce660b2a",
+  "steps": "369ab805",
 }
 `;
 
@@ -130,17 +130,17 @@ exports[`the flight of a leader > is the same as ever: 25, 3 wingmen from the no
 
 exports[`the flight of a leader > is the same as ever: 25, 3 wingmen take off, points: false 1`] = `
 {
-  "app": "978f562d",
-  "live": "978f562d",
-  "steps": "c0f286a0",
+  "app": "1a816cf1",
+  "live": "1a816cf1",
+  "steps": "1ad6b2e4",
 }
 `;
 
 exports[`the flight of a leader > is the same as ever: 25, 3 wingmen take off, points: true 1`] = `
 {
-  "app": "14529c27",
-  "live": "14529c27",
-  "steps": "8a5debf0",
+  "app": "d492bce7",
+  "live": "d492bce7",
+  "steps": "64672e4c",
 }
 `;
 
@@ -154,9 +154,9 @@ exports[`the flight of a leader > is the same as ever: 25, four aircraft in for 
 
 exports[`the flight of a leader > is the same as ever: 25, four aircraft out by ZINDE 1`] = `
 {
-  "app": "48dda652",
-  "live": "48dda652",
-  "steps": "c678c9f6",
+  "app": "54483aac",
+  "live": "54483aac",
+  "steps": "89631b04",
 }
 `;
 

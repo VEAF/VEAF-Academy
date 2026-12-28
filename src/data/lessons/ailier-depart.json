@@ -148,8 +148,8 @@
       "why": "Le leader ne décolle pas avant votre réponse. Sans elle, il ne sait pas si vos moteurs sont bons.",
       "withWingmen": {
         "3": {
-          "gist": "Le 2 donne le résultat, et vous dites votre numéro.",
-          "doing": "Le leader dit « Run up ». Vous vérifiez vos moteurs, vous attendez la réponse du 3, puis vous dites « {number} »."
+          "gist": "Le 2 et le 3 donnent leur résultat, puis vous donnez le vôtre.",
+          "doing": "Le leader dit « Run up ». Vous vérifiez vos moteurs, vous attendez la réponse du 3, puis vous dites « {number}, run up, green »."
         }
       },
       "ref": {
@@ -202,12 +202,12 @@
       "mark": "aircraft",
       "close": true,
       "gist": "À quatre, vous dites moins, mais vous attendez plus.",
-      "doing": "Le 2 répète le briefing et donne le résultat du run-up. Le 4 dit seulement « 4 » à ces deux moments, après le 3.",
+      "doing": "Le 2 répète tout le briefing. Le 4 dit seulement « 4 », après le 3.",
       "why": "« Aligné » et « airborne » restent au dernier : à deux, c'est le 2, et à quatre, c'est le 4.",
       "withWingmen": {
         "3": {
           "gist": "À deux, l'ailier dit plus de choses.",
-          "doing": "Le 2 est alors aussi le premier à répondre. Il répète tout le briefing, et il dit « 2, run up, green »."
+          "doing": "Le 2 est alors aussi le premier à répondre. Il répète tout le briefing, et il répond au run-up juste après le leader."
         }
       },
       "ref": {

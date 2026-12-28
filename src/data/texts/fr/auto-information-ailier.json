@@ -94,68 +94,6 @@
           }
         }
       ]
-    },
-    "run-up": {
-      "radio": [
-        {
-          "who": "pilot",
-          "flight": true,
-          "cue": "Le 2 et le 3 ont répondu, et vos moteurs sont bons. À vous.",
-          "when": "Ce message se passe après la réponse du 3.",
-          "elements": [
-            {
-              "role": "Qui parle",
-              "block": "self",
-              "text": "{number}",
-              "or": {
-                "text": "{self}",
-                "twice": "Dites votre numéro une seule fois.",
-                "why": "C'est compris. Mais sur la fréquence de la patrouille, on ne redit pas « {callsign} » : « {number} » suffit."
-              },
-              "needed": "Il manque votre numéro : le leader ne sait pas qui parle."
-            }
-          ],
-          "wrong": [
-            {
-              "text": "{number}, run up, green.",
-              "why": "Le 2 l'a dit en entier. Après lui, votre numéro suffit : vos moteurs sont bons aussi."
-            },
-            {
-              "text": "Green.",
-              "why": "Il manque votre numéro : le leader ne sait pas qui répond."
-            },
-            {
-              "text": "{number}, airborne.",
-              "why": "Vous êtes encore arrêté sur la piste. « Airborne » se dit une fois en l'air."
-            }
-          ],
-          "traps": [
-            {
-              "text": "run up, green",
-              "why": "Le 2 l'a dit en entier. Votre numéro suffit."
-            },
-            {
-              "text": "airborne",
-              "why": "Vous êtes encore arrêté sur la piste."
-            }
-          ],
-          "extra": [
-            {
-              "text": "Leader",
-              "block": "station",
-              "one": "Un seul nom suffit : « Flight » ou « Leader »."
-            },
-            {
-              "text": "Flight",
-              "block": "station",
-              "one": "Un seul nom suffit : « Flight » ou « Leader »."
-            }
-          ],
-          "ref": {
-            "toValidate": "Phrase donnée par la VEAF, sans document publié : après le premier ailier, chacun donne seulement son numéro."
-          }
-        }
-      ]
     }
   },
   "steps": {
@@ -485,7 +423,7 @@
             },
             {
               "text": "{number}.",
-              "why": "À deux, vous êtes le premier à répondre : dites aussi le résultat, « run up, green »."
+              "why": "Dites aussi le résultat : « run up, green ». Le leader veut l'état des moteurs de chacun."
             }
           ],
           "traps": [
@@ -511,7 +449,7 @@
             }
           ],
           "ref": {
-            "toValidate": "Phrase donnée par la VEAF, sans document publié : le premier ailier répond ainsi au run-up du leader."
+            "toValidate": "Phrase donnée par la VEAF, sans document publié : chaque ailier répond ainsi au run-up du leader."
           }
         }
       ]

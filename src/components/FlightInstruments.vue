@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
+import { dmeNm, ilsNeedles } from '../exercise/ils'
 import { flapsName, magnetic, sweepDeg, type Scenario } from '../exercise/scenario'
 import { warnings, type FlightState, type Orders } from '../sim/flight'
 import { targetsOf, trendsOf, type Trend } from '../sim/trend'
@@ -25,6 +26,8 @@ const tick = (deg: number, from: number, to: number) => {
 }
 /** On the edge of a dial: what the pilot aims for. */
 const AIM = 'M44 2 L56 2 L50 13 Z'
+/** Half the way of the needles of the ILS. */
+const ILS_WAY = 30
 const range = (count: number) => Array.from({ length: count }, (_, i) => i)
 
 // The scale of the airspeed indicator covers the circuit of this aircraft, with some room above.
@@ -41,6 +44,22 @@ const altitudeLabels = range(10).map((i) => ({ text: String(i), ...at(i * 36, 33
 
 const roseTicks = range(36).map((i) => tick(i * 10, i % 3 ? 42 : 39, 46))
 const roseLabels = range(12).map((i) => ({ text: { 0: 'N', 3: 'E', 6: 'S', 9: 'W' }[i] ?? String(i * 3), deg: i * 30 }))
+
+// Two dots on each side of the centre, for both needles.
+const ilsDots = [-1, -0.5, 0.5, 1].flatMap((x) => [{ x: 50 + x * ILS_WAY, y: 50 }, { x: 50, y: 50 + x * ILS_WAY }])
+const ils = computed(() => (props.scenario.ils ? ilsNeedles(props.scenario, props.flight) : {}))
+/** Without a signal, a needle stays on the side. */
+const PARKED = { localizer: -1, glide: 1 }
+const dme = computed(() => dmeNm(props.scenario, props.flight).toFixed(1).replace('.', ','))
+/** For who listens to the page: where the line and the slope are. */
+const ilsTold = computed(() => {
+  const { localizer, glide } = ils.value
+  const where = (x: number, [less, more]: readonly [string, string]) => (Math.abs(x) < 0.1 ? ui.ils.centred : x < 0 ? less : more)
+  return [
+    localizer !== undefined && format(ui.ils.localizer, { where: where(localizer, [ui.ils.left, ui.ils.right]) }),
+    glide !== undefined && format(ui.ils.glide, { where: where(glide, [ui.ils.below, ui.ils.above]) }),
+  ].filter(Boolean).join(', ') || ui.ils.none
+})
 
 const altitude = computed(() => Math.round(props.flight.altitudeFt / 10) * 10)
 const headingDeg = computed(() => magnetic(props.scenario, props.flight.headingDeg))
@@ -94,7 +113,7 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
 
 <template>
   <div class="relative bg-ink text-white">
-    <div class="mx-auto grid max-w-3xl grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.05fr)] items-center gap-1 p-1 sm:gap-3 sm:px-3 lg:gap-6 lg:py-2">
+    <div class="mx-auto grid max-w-4xl grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,0.9fr)] items-center gap-1 p-1 sm:gap-3 sm:px-3 lg:gap-4 lg:py-2">
       <figure class="dial">
         <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.speed} : ${told(`${Math.round(flight.speedKt)} kt`, trends.speed, aims.speed?.toFixed())}`">
           <circle cx="50" cy="50" r="48" class="face" :class="alerts.length ? 'face-bad' : { 'face-moving': trends.speed }" />
@@ -138,6 +157,21 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
         </svg>
         <figcaption>{{ ui.band.heading }}</figcaption>
         <span v-if="trends.heading" aria-hidden="true" class="arrow">{{ ARROWS[trends.heading] }}</span>
+      </figure>
+
+      <!-- The pilot flies towards the needles. The distance is always there. -->
+      <figure class="dial">
+        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.ils.title} : ${dme} NM, ${ilsTold}`">
+          <circle cx="50" cy="50" r="48" class="face" />
+          <circle v-for="d in ilsDots" :key="`${d.x} ${d.y}`" :cx="d.x" :cy="d.y" r="2.2" class="fill-none stroke-white" />
+          <path d="M50 14 L50 86" class="ils" :class="ils.localizer === undefined && 'ils-off'" :transform="`translate(${(ils.localizer ?? PARKED.localizer) * ILS_WAY} 0)`" />
+          <path d="M14 50 L86 50" class="ils" :class="ils.glide === undefined && 'ils-off'" :transform="`translate(0 ${-(ils.glide ?? PARKED.glide) * ILS_WAY})`" />
+          <path d="M34 50 L44 50 M56 50 L66 50 M50 44 L50 47" class="stroke-[#ffb000]" stroke-width="2.5" />
+          <circle cx="50" cy="50" r="2" class="fill-[#ffb000]" />
+          <rect x="33" y="81" width="34" height="13" rx="2" class="fill-black stroke-white/50" stroke-width="0.8" />
+          <text x="50" y="87.5">{{ dme }}</text>
+        </svg>
+        <figcaption>{{ ui.ils.title }} (NM)</figcaption>
       </figure>
 
       <dl class="grid gap-1.5 text-center text-xs lg:gap-3 lg:text-sm">
@@ -206,6 +240,8 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
 .lamp-moving { box-shadow: 0 0 0 2px #ffd35c; }
 .ticks { stroke: white; stroke-width: 1.2; }
 .needle { fill: white; stroke: #0b1a29; stroke-width: 0.6; }
+.ils { stroke: #5ee08a; stroke-width: 2.4; }
+.ils-off { stroke: #5b7186; }
 .hub { fill: #30475d; stroke: white; stroke-width: 0.8; }
 .dial text { fill: white; font-family: var(--font-mono); font-size: 11px; letter-spacing: -0.6px; text-anchor: middle; dominant-baseline: central; }
 </style>

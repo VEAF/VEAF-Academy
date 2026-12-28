@@ -109,7 +109,9 @@ describe('the minutes to the airfield', () => {
   it('may be left out, or be one minute off, but not more', () => {
     expect(say().faults).toEqual([])
     for (const n of [2, 3, 4]) expect(speak(s, x, x.lineIndex, { text: rightMessage(s, line, 'final').text.replace('3 minutes', `${n} minutes`) }).faults, String(n)).toEqual([])
-    const wrong = sentences(s, line).find((y) => y.text.includes('à 6 minutes'))!
+    // The list never offers it: a pilot who composed it for another moment.
+    expect(sentences(s, line).some((y) => y.text.includes('à 6 minutes'))).toBe(false)
+    const wrong = { text: rightMessage(s, line, 'final').text.replace('3 minutes', '6 minutes') }
     expect(speak(s, x, x.lineIndex, wrong).faults[0]!.message!.problems!.whys).toEqual([expect.stringContaining('Vous êtes à 3 minutes')])
   })
 })

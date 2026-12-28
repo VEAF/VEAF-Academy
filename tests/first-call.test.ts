@@ -39,6 +39,8 @@ describe('the first call to the controller of Kobuleti', () => {
     // All of it is in the list, and what the list has that is false is refused.
     const offered = labels(s, offeredAt(s, line, here))
     for (const x of [`${planes} ${place}`, `${planes} en arrivée`, `à ${n} minutes de vos installations`, altitude, `${planes} ${far}`]) expect(offered).toContain(x)
+    // The minutes are hard to tell: only the right ones are offered.
+    expect(offered.filter((x) => /\d minute/.test(x))).toHaveLength(1)
     expect(new Set(offered).size).toBe(offered.length)
   })
 })

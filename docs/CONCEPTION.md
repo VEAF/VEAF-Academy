@@ -77,7 +77,7 @@ L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/V
 Donc :
 
 - la voix et l'effet radio sont dans un service à part, dans `voice/`, sous GPL-3.0. L'app lui parle par HTTP, et son code n'entre pas dans l'app ;
-- les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cuhènache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken` ;
+- les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cuhènache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken`, avec une écriture pour toutes les voix, ou une pour la tour et une pour les pilotes : « ILS », par exemple ;
 - les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
 - chaque phrase existe aussi sans effet, pour qui la comprend mal.
 
@@ -117,7 +117,7 @@ La feuille de route de la VEAF, du 2026-12-24 :
    - le choix de l'avion et de l'indicatif ;
    - le décollage, le tour de piste, le départ et l'arrivée, avec et sans contrôle ;
    - les leçons qui vont avec.
-2. **Juste après** : une approche ILS, et le fan break avec sa leçon.
+2. **Juste après** : une approche ILS. Le fan break est abandonné : posé un par un, il diffère trop peu du break classique.
 3. **Puis**, dans cet ordre :
    - le F-16, le F/A-18, le F-14, le F-15E et le M-2000C : faits, sans leçon à eux ;
    - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
@@ -152,6 +152,10 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
     - Sans les voix, un message de la tour l'arrête quand même, car il attend souvent une réponse. Les boutons maintenus, eux, continuent.
     - Un oubli que seul le bilan montre ne l'arrête pas : l'arrêt le dirait. De même, quand un message devient possible, rien ne s'arrête.
     - Maintenir ×5 ou ×20 pendant ce temps passe à cette vitesse, puis ×10 reprend au relâchement.
+  - **En examen blanc aussi** (demande de la VEAF du 2026-12-28) : sans cela, le pilote s'ennuie pendant les longues phases sans message.
+    - Chaque message remet le temps normal, quel que soit celui qui parle et sur les deux fréquences. On l'entend en entier : le journal ne garde que le dernier, donc un bip ferait perdre l'information. Les boutons sont inactifs pendant un message.
+    - Une erreur du pilote, ou celle d'un autre avion, n'arrête rien : cet arrêt le dirait.
+    - Il n'y a toujours pas de pause, et le délai pour parler ne change pas : accélérer trop longtemps fait rater un appel.
   - À ×20, le simulateur avance toujours par pas de 0,1 s : aucun message, délai ni événement n'est sauté. Un test compare les événements à ceux d'un vol à ×1.
   - Le pilote peut accélérer pendant un message, quel que soit celui qui parle (demande de la VEAF). Le son s'arrête, et le message compte comme passé en entier. Il reste dans le journal radio, où « Écouter » joue toute la phrase. Il ne reprend pas au retour à ×1.
   - Un message d'un autre avion ne l'arrête pas (demande de la VEAF). Un bip court remplace sa voix, et son texte va dans le journal radio, où le pilote peut l'écouter. La case « Bip » le coupe. Le navigateur fabrique ce bip : ce n'est pas un clic de SRS.
@@ -159,7 +163,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
   - **En pas à pas, le vol attend le pilote** (demande de la VEAF) : tant qu'il cherche sa phrase, rien ne bouge, ni son avion, ni les ailiers, ni les autres. Le vol avance à ×1 pendant qu'on entend sa phrase et la réponse, puis il attend de nouveau s'il faut répondre.
   - **En pas à pas, on entend tout le monde** (demande de la VEAF) : le temps passe à ×1 pendant la phrase d'un autre avion ou d'un ailier, puis revient à ×7. Une question ou un message du pilote prévu au même instant attend la fin de la phrase. Quand l'écoute des autres avions est active, le vol s'arrête ensuite : voir « Le pas à pas à l'écoute ». Mesuré sur 48 vols à Kobuleti avec du monde : 30 à 45 secondes de plus en général, 67 secondes pour un break à quatre.
   - **Le journal est la seule source du son** (`heard.ts`) : ce qui est écrit est ce qu'on entend, dans le même ordre et avec la même voix. Les messages s'enchaînent, sur les deux fréquences : aucun ne couvre ni ne coupe un autre. C'est vrai aussi dans les leçons, où une fiche attend la fin de l'échange.
-  - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange. L'examen blanc n'a pas d'accélération : il ne change pas.
+  - En pas à pas, sans les voix, l'exercice reprend dès la fin de l'échange.
 - **Préparer, puis envoyer** : « Parler à la radio » ouvre le choix ou la composition, à tout moment. La phrase prête reste affichée, et ne part que sur « Envoyer ». Seul cet instant compte pour « trop tôt » et « trop tard ». Au clavier, au départ : `R` ouvre, `Entrée` envoie. Ces touches se changent dans les réglages.
   - **Tout est ensemble** (demande de la VEAF du 2026-12-27) : « Envoyer », « Garder prête », « Tout effacer » et « Fermer » sont dans un seul bloc, juste sous les étiquettes, et le journal radio est en dessous. Avant, « Envoyer » était tout en bas du panneau et le journal était caché : le pilote cherchait le bouton, et ne pouvait plus relire ce qu'il venait d'entendre.
   - Ce bloc reste en vue quand les étiquettes défilent. Sur téléphone, seuls « Envoyer » et « Garder prête » restent collés en bas. Au niveau « choisir une phrase », « Fermer » est sous les phrases, et à côté de la question sur téléphone.
@@ -171,7 +175,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
     - Au sol, l'explication d'une erreur et la distance de l'avion à chercher replient la météo, pour avoir leur place.
     - Sur téléphone, le seul « Envoyer » reste le gros bouton collé en bas, sous le pouce.
   - Tant que la radio est ouverte, la météo tient sur une ligne, et les cases à cocher sont cachées. Sur un écran de 1280 × 800, toutes les phrases sont visibles sans défiler, même les neuf d'une patrouille qui arrive par les points : le panneau est plus large à partir de 1280 px, et une longue liste est plus serrée. Le journal montre au moins ses deux derniers messages courts. Cette ligne ne dit rien de plus que le message météo : sans météo, elle le dit aussi.
-  - En examen, le journal est caché : un bouton « Écouter », au-dessus des réponses, rejoue le dernier message. En pas à pas, le message auquel il faut répondre est répété à cet endroit.
+  - En examen, le journal montre seulement le dernier message émis et le dernier message reçu (demande de la VEAF du 2026-12-28). Il ne dit jamais si un message est juste. Un bouton « Écouter », au-dessus des réponses, rejoue le dernier message. En pas à pas, le message auquel il faut répondre est répété à cet endroit.
   - Deux phrases justes presque identiques n'en font qu'une dans la liste (`shownSentences`), même si les mots n'y sont pas dans le même ordre. Les deux restent acceptées en composition.
 - **Qui parle** : une ligne au-dessus du bouton « Parler à la radio » dit « … parle » ou « Vous parlez », en examen aussi. Une phrase gardée prête dit « Fréquence occupée : attendez. ». C'est utile sans les voix.
 - **« Juste »** s'affiche en vert deux secondes après un bon message, sauf en examen.
@@ -241,8 +245,8 @@ Il décolle après le collationnement, ou à la fin du délai si le pilote l'oub
 Sans autorisation d'atterrir, l'exercice s'arrête à 200 ft du sol.
 
 **L'examen blanc.**
-Le nom de l'étape, le circuit et le texte des messages sont cachés.
-Le texte s'affiche seulement si le son est coupé ou en panne.
+Le nom de l'étape et le circuit sont cachés.
+Le journal radio montre seulement le dernier message émis et le dernier message reçu.
 À la fin, l'écran dit « Examen terminé » et propose « Refaire un examen ».
 
 **Le bilan.**
@@ -661,7 +665,7 @@ Les chiffres couvrent les deux pistes, les quatre directions, et un vent de face
 Demande de la VEAF du 2026-12-27 : voir le terrain de près dès que c'est utile. Sur la carte, au sol, les ailiers se cachent les uns les autres.
 
 - **Quand** (`closeView.ts`) : tant que l'avion est au sol, et en courte finale à partir de 0,5 NM du seuil, soit une quinzaine de secondes. Au décollage, elle disparaît au bout de la piste. Le 0,5 NM est choisi pour l'exercice : de plus loin, elle ne montrerait pas mieux que la carte.
-- **À l'entrée au break**, elle apparaît à 0,5 NM du seuil et disparaît au début du break, ou au bout de la piste. Elle est là pendant 7 secondes environ à 250 kt. Au seuil seulement, elle ne ferait qu'un éclair : l'avion commence son break 0,1 seconde après. Cette distance reste à valider (`BREAK_M`).
+- **À l'entrée au break**, elle apparaît à 0,5 NM du seuil et disparaît quand l'avion a tourné de 45° dans son break, ou au bout de la piste. Elle est là pendant 15 secondes environ à 250 kt. Avant, elle disparaissait au début du break, au seuil : l'avion n'avait pas encore tourné (retour de la VEAF, 28 décembre 2026). Au seuil seulement, elle ne ferait qu'un éclair : l'avion commence son break 0,1 seconde après. Cette distance reste à valider (`BREAK_M`).
 - **Ce qu'elle montre** : la piste et ses numéros, les taxiways, le parking, les lignes des points d'attente, les ailiers avec leur numéro, écrit du côté où il ne couvre pas un autre avion, et les autres avions proches avec leur indicatif. Le nord est en haut, comme sur la carte.
 - **L'échelle** suit ce qu'il faut voir : l'avion, ses ailiers proches, et le seuil en finale. Rien n'entre ni ne sort d'un coup : l'échelle change donc peu à peu. Avant un break, elle suit seulement l'avion du pilote.
 - **Au plus près**, le petit côté montre 400 m au sol et 800 m en vol (demande de la VEAF du 2026-12-27 : la première version, à 170 m, zoomait trop). Entre le sol et 200 ft, l'échelle passe peu à peu de l'une à l'autre. Au point d'attente, deux avions sont à 26 m l'un de l'autre : si l'encart est petit, la vue se rapproche juste assez pour les séparer. Ces valeurs se règlent en haut de `closeView.ts` (`GROUND_VIEW_M`, `AIR_VIEW_M`).
@@ -814,7 +818,8 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
 - **Un contrôleur en service à Kobuleti** : le pilote l'appelle comme à Kutaisi, « Kobuleti, Archer, bonjour. » (demande de la VEAF). Le contrôleur répond, et le pilote donne ensuite ses avions, sa position, son altitude et son intention.
   - Dire tout de suite ses avions, sa position, la distance ou l'altitude n'est pas une faute, si c'est vrai.
   - « Je rappelle au point d'entrée Sud » est refusé : c'est le contrôleur qui donne le point où rappeler.
-  - Dans les données, une étiquette de `extra` avec `block` peut contenir {from} et {minutes} : elle est jugée comme les autres, et la liste propose aussi une direction et une distance fausses.
+  - Dans les données, une étiquette de `extra` avec `block` peut contenir {from} et {minutes} : elle est jugée comme les autres, et la liste propose aussi une direction fausse.
+  - **Les minutes proposées sont toujours justes** (demande de la VEAF du 2026-12-28), dans tous les exercices. Les estimer de tête est difficile, et ce n'est pas le sujet : une fausse durée était un piège.
   - Sans contrôleur, rien ne change : un seul message, avec la position et le point d'entrée.
 
 ### Le départ et l'arrivée avec la tour : comment c'est fait
@@ -1122,6 +1127,9 @@ Rien n'est faux dans le message du pilote, mais il manque un élément : on le l
 - **Le temps** : 12 secondes en temps réel, après la fin de la question. Au pas à pas, le vol attend.
 - **Le bilan** compte une erreur, « Incomplet », avec la question et la phrase complète.
 - **La question ne dit jamais plus que ce qui manque.** En examen blanc, rien n'est expliqué avant le bilan.
+- **En examen blanc, après un mauvais collationnement**, la tour dit « Négatif », puis redonne tout son message : « Négatif, Archer, tournez à droite cap 100… ». Le pilote collationne de nouveau (demande de la VEAF, 28 décembre 2026).
+- **En examen blanc, après un appel faux**, la tour dit « Archer, répétez. ». Avant, elle se taisait : le pilote croyait à une panne du son, et l'examen s'arrêtait faute d'autorisation. Elle le dit à chaque message faux, sans expliquer. Le bilan compte chaque erreur. À valider.
+- **En examen blanc, après un appel trop tôt**, la tour dit où rappeler : « Archer, rappelez longue finale. » (demande de la VEAF du 2026-12-28). Elle répète seulement l'endroit que le pilote vient d'annoncer (`callBack`, dans les textes).
 - **Une seule question par message**. Une réponse fausse ou un silence donne l'écran d'erreur.
 - **Personne ne demande rien**, et l'écran d'erreur reste, dans ces cas :
   - un élément est faux, ou dit trop tard dans l'appel ;
@@ -1299,7 +1307,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 
 Décidé avec la VEAF :
 
-- **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a ni instrument ILS, ni vue de profil.
+- **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a pas de vue de profil.
 - **Un seul contrôleur**, sur la fréquence de la tour de Kutaisi. Il donne un cap pour rejoindre l'axe.
 - **Tous les avions** peuvent voler l'exercice. Le F/A-18C et le F-14 ne reçoivent pas l'ILS d'un terrain dans DCS : la présentation le dit (`noAirfieldIls`, à confirmer pour le F-14).
 - **« Autorisé »** : le pilote collationne « autorisé approche ILS piste 07 », comme dans le manuel de la DGAC.
@@ -1309,10 +1317,17 @@ Comment c'est fait :
 - **Dans les données**, le terrain a un bloc `ils` : piste, fréquence, indicatif et axe. L'exercice a un autre bloc `ils`, à la place de `arrival` : le début du vol, l'altitude, l'endroit où l'avion rejoint l'axe et le plafond.
 - **Le début** : à 27 NM du seuil et à 3 NM de l'axe, à gauche ou à droite. Le côté est tiré au hasard. Un avion plus rapide que 250 kt part de plus loin, pour que le pilote ait le même temps pour parler.
 - **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
-- **Quatre événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe) et `nearGlide` (un peu avant la descente).
+- **Cinq événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe), `nearGlide` (un peu avant la descente) et `gearPoint` (le train et les volets).
 - **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
-- **Le train et les volets** sortent à l'interception du glide, vers 10 NM, pour tous les avions : à valider.
+- **L'avion prend le glide de lui-même** dès qu'il l'atteint, même si le pilote n'a pas encore dit « établi » (règle de la VEAF, 28 décembre 2026). L'appel est accepté dès que l'avion est dans l'axe, et jusqu'à 7 NM. Avant, l'avion restait en palier jusqu'à l'autorisation d'approche : le pilote qui attendait le glide pour appeler passait au-dessus.
+- **Le train et les volets** sortent sur la pente, à 7 NM, pour tous les avions. La prise du glide, vers 10 NM, était trop tôt (avis de la VEAF, 28 décembre 2026). L'appel « longue finale » est attendu à 5 NM, et accepté dès que le train sort.
 - **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
+- **Le cadran ILS** (demande de la VEAF du 2026-12-28) montre le localizer et le glide, dans tous les modes, en examen aussi. Le pilote voit ainsi quand il est établi, et s'il est au-dessus ou au-dessous du plan.
+  - On vole vers les aiguilles. Elles arrivent au bord à 2,5° de l'axe et à 0,7° du glide : valeurs usuelles, à valider.
+  - Le glide de l'aiguille est la pente que suit l'avion, donc l'aiguille est au centre quand la descente commence.
+  - **Le DME** (même demande) est la distance en bas du cadran. Pendant l'approche ILS, elle va jusqu'au seuil : 5,0 est l'endroit où l'on appelle en longue finale.
+  - **Dans les autres exercices**, le cadran est là aussi. Le DME donne la distance du terrain, et les aiguilles restent grises, figées sur le côté.
+  - Tous les avions l'ont, même ceux qui ne reçoivent pas l'ILS d'un terrain dans DCS.
 - Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.
 - **Pas d'autre avion, pas de patrouille, pas d'approche interrompue** dans cet exercice.
 
@@ -1795,7 +1810,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - Un message sur la fréquence de la patrouille a un bord en pointillés et l'étiquette « Fréquence patrouille ».
 - Il suit la barre de temps et « Recommencer ce message ».
 - Il prend la place libre du panneau, aussi pendant que le pilote prépare son message. Il est réduit dans un examen sans les voix.
-- En examen blanc, il reste caché jusqu'au bilan. Sans le son, la dernière phrase s'affiche quand même : sinon, le pilote ne saurait pas ce qui a été dit.
+- En examen blanc, il montre seulement le dernier message émis et le dernier message reçu, jusqu'au bilan. Le pilote sait ainsi si on lui a répondu, même quand il n'a rien entendu.
 
 ### Le break avec du trafic
 
@@ -2025,7 +2040,7 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 | Au point d'attente | commune | « Archer, point d'attente 07, on s'aligne. » |
 | Le dernier est à sa place | patrouille | « 4, aligné. » |
 | Juste après | patrouille | le leader : « Run up. » |
-| À tour de rôle | patrouille | « 2, run up, green. », « 3. », « 4. » |
+| À tour de rôle | patrouille | « 2, run up, green. », « 3, run up, green. », « 4, run up, green. » |
 | Tous ont répondu | commune | « Archer, aligné 07, on décolle. » |
 | Le dernier a décollé | patrouille | « 4, airborne. » |
 | Juste après | commune | « Archer, airborne, on rappelle en sortie de zone par l'est. » |
@@ -2048,6 +2063,8 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 **Le run-up.**
 
 - « Run up » avant « 4, aligné. » est trop tôt. « On décolle » avant la dernière réponse aussi. L'explication dit alors qui manque.
+- Chaque ailier donne son résultat en entier : son numéro seul ne suffit pas (règle de la VEAF, 28 décembre 2026). Pour le briefing, le numéro seul suffit après le 2.
+- **Le dernier ailier peut répondre dès que le précédent a fini**, au premier contact, au briefing et au run-up. Le délai de l'app entre deux réponses ne vaut que pour elle : le pilote ne l'attend pas (`comeForward`).
 - Le pilote choisit à qui il parle, avec le même bouton que pour répondre à un autre avion : la fréquence du terrain ou de la tour, ou celle de la patrouille. Le nom de la fréquence est affiché avant l'envoi.
 - Ce choix existe dans tout vol avec des ailiers, du début à la fin, même si aucun message n'est prévu pour eux. Il ne dit donc jamais quand s'en servir (`talksToFlight`). Le réglage du bip suit la même règle.
 - Parler sur la mauvaise fréquence est une erreur expliquée, dans les deux sens. Le message reste à dire.
@@ -2103,7 +2120,7 @@ Ce qu'il dit (décisions de la VEAF, sans document publié) :
 | Premier contact | « Archer 4. » | « Archer 2. » | terrain ou tour |
 | Briefing | « 4. » | tout le briefing, répété | patrouille |
 | Alignement | « 4, aligné. » | « 2, aligné. » | patrouille |
-| Run-up | « 4. » | « 2, run up, green. » | patrouille |
+| Run-up | « 4, run up, green. » | « 2, run up, green. » | patrouille |
 | Décollage | « 4, airborne. » | « 2, airborne. » | patrouille |
 | Break | « Archer 4, break. » | « Archer 2, break. » | terrain ou tour |
 | Dernier virage | « Archer 4, dernier virage. » | « Archer 2, dernier virage. » | tour |
@@ -2231,7 +2248,6 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
 - On s'annonce une fois établi sur la branche.
   Les pauses « Vent arrière », « Base » et « Finale » tombent à la sortie du virage. La fiche dit d'attendre d'être sur la branche, ailes à plat, avant de parler (demande de la VEAF).
-- Le fan break aura sa propre leçon, juste après le MVP.
 
 ### La leçon : comment c'est fait
 

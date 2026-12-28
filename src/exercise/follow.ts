@@ -11,7 +11,7 @@ import { dueIntent, isTime, lineNow, lineOver, nextWords, reply, silentS, speak,
 import { isDeparting, type Scenario } from './scenario'
 import { rightReply } from './slips'
 import type { Detour } from './traffic'
-import { endCue, giveCue, wingCallsign, type Cue, type Wingman } from './wingmen'
+import { endCue, giveCue, isLastsTurn, takeTurn, wingCallsign, type Cue, type Wingman } from './wingmen'
 
 export interface Led {
   world: LiveSession
@@ -82,6 +82,20 @@ const common: readonly Cue[] = ['checkIn', 'break', 'lastTurn']
 export function leaveRoom({ seat }: Scenario, { wing, freeSinceT, flight }: LiveSession): boolean {
   const cue = seat && wing.at(-1)!.cue
   return Boolean(cue && common.includes(cue)) && flight.t - (freeSinceT ?? -Infinity) < ROOM_S
+}
+
+/**
+ * The pilot talks before their cue. The app leaves a pause between two answers, and time slows down while a message is
+ * composed: they have heard everybody before them, and it is their turn all the same. Nothing: somebody else comes before.
+ */
+export function comeForward(s: Scenario, led: Led, cue: Cue): Led | undefined {
+  const { world } = led
+  const { t } = world.flight
+  const seat = world.wing.at(-1)!
+  if (seat.cues?.[cue] !== undefined || !isDeparting(s)) return undefined
+  const cued = (wing: Wingman[]): Led => ({ ...led, world: { ...world, wing } })
+  if (cue === 'briefing') return seat.phase !== 'parked' && led.briefed === briefingSaid(s).length ? cued(giveCue(world.wing, seat.n, cue, t)) : undefined
+  return (cue === 'checkIn' || cue === 'runUp') && isLastsTurn(s.leads!, world, cue) ? cued(takeTurn(world.wing, cue, t)) : undefined
 }
 
 /** The pilot has said what the leader waits for, or never will. */

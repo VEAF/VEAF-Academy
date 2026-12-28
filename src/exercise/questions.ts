@@ -90,10 +90,28 @@ export function questionAbout(s: Scenario, raw: PilotLine, now: { flight: Flight
   }
 }
 
-/** Only what was missing, with the callsign of the pilot. A read-back is said again in full: nothing. `line`: as it is now. */
+/**
+ * In a mock exam, the tower does not stay silent after a wrong message, and does not say what is wrong. After a wrong read-back it
+ * gives its own message again, like a controller. `answered`: as above. `heard`: what the tower said last.
+ */
+export function askAgain(s: Scenario, line: PilotLine, answered: boolean, heard?: string): Question | undefined {
+  const again = s.texts.questions?.again
+  if (!again || !s.exercise.controlled || s.leads || line.flight || line.optional || line.unlessSaid || !(answered || isAnswer(s, line))) return undefined
+  const wrong = isAnswer(s, line) && heard ? s.texts.questions?.wrongReadBack : undefined
+  return { kind: 'again', who: 'tower', roles: [], text: wrong ? s.fill(wrong.value, { said: heard! }) : s.fill(again.value, { callsign: s.callsign.short }) }
+}
+
+/** In a mock exam, after a call that came too early: where to call again. It says no more than the pilot did. */
+export function callBack(s: Scenario, step: string): string | undefined {
+  const place = s.texts.steps[step]?.callBack
+  const phrase = s.texts.questions?.callBack
+  return place && phrase && s.exercise.controlled && !s.leads ? s.fill(phrase.value, { callsign: s.callsign.short, place: s.interpolate(place) }) : undefined
+}
+
+/** Only what was missing, with the callsign of the pilot. A read-back, or a wrong message, is said again in full: nothing. `line`: as it is now. */
 export function shortAnswers(s: Scenario, line: PilotLine, { kind, who, roles, intent }: Question): Message[] {
   const name = line.elements.find(isName)
-  if (kind === 'readBack' || !name || !('text' in name)) return []
+  if (kind === 'readBack' || kind === 'again' || !name || !('text' in name)) return []
   const mine = s.interpolate(name.text)
   if (kind === 'callsign') return [{ text: `${mine}.`, parts: [mine], intent }]
   return line.elements.filter((x) => roles.includes(x.role)).flatMap(waysOf).map((way): Message => {
@@ -141,6 +159,7 @@ export function everyQuestion(s: Scenario, callsigns: readonly string[]): Pick<Q
   if (!questions || (!s.exercise.controlled && !s.exercise.traffic)) return []
   const names = [s.callsign.short, ...(s.exercise.flights ? [memberOf(s.callsign.short, 1)] : [])]
   const who = s.exercise.controlled ? 'tower' : 'other'
+  const back = [...new Set(s.exercise.steps.flatMap(({ id }) => callBack(s, id) ?? []))].map((text) => ({ who: 'tower', text }) as const)
   return questionKinds.flatMap((kind) => questions[kind] ?? []).flatMap(({ value }) => names.flatMap((callsign) =>
-    (who === 'tower' ? [''] : callsigns).map((other) => ({ who, text: s.fill(value, { callsign, other }) }) as const)))
+    (who === 'tower' ? [''] : callsigns).map((other) => ({ who, text: s.fill(value, { callsign, other }) }) as const))).concat(back)
 }

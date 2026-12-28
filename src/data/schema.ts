@@ -253,6 +253,8 @@ export const eventNames = [
   'onLocalizer',
   /** Established, a little before `descentPoint`. */
   'nearGlide',
+  /** On the slope: time for the gear and the flaps, see `gearNm`. */
+  'gearPoint',
   'shortFinal',
   /** The wheels are on the runway. */
   'touchdown',
@@ -529,8 +531,8 @@ export const exerciseSchema = z.strictObject({
   runway: text.optional(),
   /** `chosen`: the pilot takes one of `callsigns.json`. */
   callsign: z.union([z.literal('chosen'), sourced(spokenSchema)]),
-  /** How the synthetic voice must read some words of the messages. */
-  spoken: z.record(text, text).optional(),
+  /** How the synthetic voice must read some words of the messages. The voice of the tower may need another writing: `pilot` is for every aircraft. */
+  spoken: z.record(text, z.union([text, z.strictObject({ pilot: text, tower: text })])).optional(),
   /** Magnetic direction, as a pilot hears it. Always the same, or drawn for the tower to say. Absent when the pilot reads it: see `weather`. */
   wind: sourced(z.union([windSchema, drawnWindSchema])).optional(),
   /**
@@ -618,6 +620,8 @@ export const exerciseSchema = z.strictObject({
       /** The heading of the controller meets the line there, at about this angle. */
       meetsNm: positive,
       interceptDeg: positive,
+      /** From the threshold: the gear and the flaps come out there, and all is done before the call on the long final. */
+      gearNm: positive,
       /** The base of the clouds. */
       ceilingAglFt: positive,
     }),
@@ -743,8 +747,9 @@ export type TowerSlipKind = (typeof towerSlipKinds)[number]
 
 /**
  * What the pilot is asked for when their message lacks something: a whole read-back, or a part of a call. See `questions.ts`.
+ * `again`: the tower, in a mock exam, after a message with anything wrong in it.
  */
-export const questionKinds = ['readBack', 'callsign', 'position', 'altitude', 'intentions'] as const
+export const questionKinds = ['readBack', 'callsign', 'position', 'altitude', 'intentions', 'again'] as const
 export type QuestionKind = (typeof questionKinds)[number]
 
 /** The mistakes of the others: see `slips.ts`. */
@@ -883,6 +888,8 @@ const stepTextSchema = z.strictObject({
   title: text,
   /** For a leg announced once on it: its name in the title until the message is over. The title must not change when the call becomes possible. */
   next: text.optional(),
+  /** With a tower, in a mock exam: where the pilot has to call again, after the first message of this step came too early. See `questions.callBack`. */
+  callBack: text.optional(),
   situation: text,
   question: text,
   /** By option id. */
@@ -928,20 +935,20 @@ export const exerciseTextsSchema = z.strictObject({
   /** With a tower: what it says after the mistake of another aircraft, wrong or silent, and what this one says then. {said}: its call, without the mistake. */
   corrections: z.strictObject({ wrong: sourced(text), silent: sourced(text), again: sourced(text) }).optional(),
   /** What the tower, or {other} without one, asks {callsign} when their message lacks something. `empty`: words that say nothing, so nothing wrong. */
-  questions: z.strictObject({ empty: z.array(text).min(1), readBack: sourced(text).optional(), callsign: sourced(text), position: sourced(text), altitude: sourced(text).optional(), intentions: sourced(text) }).optional(),
+  questions: z.strictObject({ empty: z.array(text).min(1), readBack: sourced(text).optional(), callsign: sourced(text), position: sourced(text), altitude: sourced(text).optional(), intentions: sourced(text), again: sourced(text).optional(), /** After a wrong read-back. {said}: the message of the tower. */ wrongReadBack: sourced(text).optional(), /** {place}: the `callBack` of the step. */ callBack: sourced(text).optional() }).optional(),
   /** What a helicopter says. {from}: where it comes from. */
   helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /**
    * What the wingmen say by themselves. {callsign}: of the one who talks. `names`: why the name of the flight is wrong
    * for one aircraft (`self`), and the other way round (`flight`). `we`: how a leader says, for the flight, what a pilot
    * alone says for themselves. On the frequency of the flight, with {number} of the one who talks: `linedUp` and `airborne`
-   * for the last one, `runUp` for the first answer and `runUpNext` for the following ones. `waits`: who has still to talk,
+   * for the last one, `runUp` for each one. `waits`: who has still to talk,
    * with their {numbers}. `wrongFrequency`: why this message was not for the ones who heard it.
    */
   wingmen: z.strictObject({
     we: z.record(text, text),
     names: z.strictObject({ self: sourced(text), flight: sourced(text), /** What a call has to have besides the name of the leader: see `checkedIn`. */ lead: sourced(text) }), break: sourced(text), lastTurn: sourced(text), /** Instead, once out of that turn: with a tower, the frequency was busy all along. */ lateTurn: sourced(text).optional(), goAround: sourced(text), clear: sourced(text),
-    linedUp: sourced(text), runUp: sourced(text), runUpNext: sourced(text), airborne: sourced(text),
+    linedUp: sourced(text), runUp: sourced(text), airborne: sourced(text),
     /** At the parking, once the leader has asked, on the frequency of the airfield: this one is there. */
     checkIn: sourced(text),
     waits: z.strictObject({ checkIn: text, linedUp: text, runUp: text }),

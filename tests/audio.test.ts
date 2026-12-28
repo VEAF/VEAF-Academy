@@ -12,9 +12,9 @@ import { everyFlight, everyRunway, loadScenario, newFlight, startState, wingmenC
 import type { PilotLine } from '../src/data/schema'
 
 /** The text of each file. Most of them serve in many flights: once is enough. */
-const wanted = new Map(Object.keys(exercises).flatMap(everyFlight).flatMap((s) =>
-  allSpokenLines(s).flatMap((line) => [true, false].map((effect) => [soundFile(line, effect), line.text] as const)),
-))
+const wanted = new Map<string, string>()
+// One flight after the other: with the sentences of all of them at once, there is not enough memory.
+for (const id of Object.keys(exercises)) for (const s of everyFlight(id)) for (const line of allSpokenLines(s)) for (const effect of [true, false]) wanted.set(soundFile(line, effect), line.text)
 
 describe('sounds', () => {
   // Fails after a change of text? Run `uv run tools/audio/make_audio.py`.

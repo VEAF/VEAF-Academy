@@ -279,7 +279,7 @@ export const tightDeg = (s: Scenario): number => Math.max(TIGHT_DEG, bankFor(pha
 /** Around the place where the tower makes the pilot wait, out of the control zone: the radius of an aircraft at 220 kt. */
 const CIRCLE_M = 1310
 /** How far ahead an aircraft looks on its way at least, in radii of a turn. */
-const LEAST_AHEAD = 0.5
+const LEAST_AHEAD = 0.25
 export const circleDeg = (speedKt: number): number => Math.max(TIGHT_DEG, bankFor(speedKt, CIRCLE_M))
 
 /** Where the way of the chart from this reporting point meets the runway line. Nothing: the point does not serve this runway. */

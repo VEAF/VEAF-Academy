@@ -68,10 +68,11 @@ const steps = computed(() => flies.value === 'steps')
 /** The mistakes mean nothing in this flight: the reason. What the pilot has chosen is kept. */
 const noSlips = computed(() => {
   if (traffic.value === 'none' || !counts.value.includes('others')) return words.why.slipsNobody
-  if (!steps.value && kinds.value.every((x) => !x.mistakes)) return words.why.slipsTower
   return steps.value && theRole.value === 'wingman' && theWing.value !== '0' ? words.why.slipsLeader : undefined
 })
-const slipsHint = computed(() => (!steps.value ? words.slipsHint : kinds.value.every((x) => !x.mistakes) ? words.stopsTower : words.stopsHint))
+/** With a controller, the pilot has nothing to answer. */
+const byTower = computed(() => kinds.value.every((x) => x.mistakes !== 'pilot'))
+const slipsHint = computed(() => (steps.value ? (byTower.value ? words.stopsTower : words.stopsHint) : byTower.value ? words.slipsByTower : words.slipsHint))
 const noPoints = computed(() => (kinds.value.some((x) => x.points) || theFlight.value === 'ils' ? undefined : words.why.points[theFlight.value === 'arrival' ? 'arrival' : 'parking']))
 </script>
 

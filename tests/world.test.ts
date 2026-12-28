@@ -23,10 +23,7 @@ const SHORT_FINAL_M = 0.6 * NM_TO_M
 
 /** Everybody is there from the first second, nobody jumps, and nobody vanishes close to the airfield. */
 function checkWorld(s: Scenario, x: LiveSession | Session, about: string) {
-  // Not yet the visitor who comes on a long final when the pilot is on the runway: nobody knows that moment before.
-  const visitor = whoDoes(s, 'visits')
-  const late = visitor && visitor.plan.when !== 'holding' ? visitor.callsign.short : undefined
-  const at = (t: number) => new Map(othersAt(s, t, x.detours).filter((o) => o.callsign !== late).map((o) => [o.callsign, o.flight]))
+  const at = (t: number) => new Map(othersAt(s, t, x.detours).map((o) => [o.callsign, o.flight]))
   let before = at(0)
   for (let t = 1; t <= x.flight.t; t++) {
     const now = at(t)
@@ -47,7 +44,7 @@ describe('the other aircraft are there from the first second', () => {
   })
   it.each(wishes.map(([id, kind, x], i) => [`${id}, ${kind}`, id, x, i] as const))('%s', (about, id, x, i) => {
     for (const [traffic, slips] of [['some', false], ['any', false], ['some', true]] as const) {
-      const wish: Wishes = { start: x.start, from: 'any', traffic, wingmen: x.wingmen, points: x.points, slips }
+      const wish: Wishes = { start: x.start, from: 'any', traffic, wingmen: x.wingmen, points: x.points, slips, stops: slips }
       const s = newFlight(id, dice(7919 * i + (traffic === 'any' ? 3 : 1) + (slips ? 5 : 0)), wish)
       checkWorld(s, flyCase(s), about)
       checkWorld(s, flyPerfectly(s), `${about}, step by step`)

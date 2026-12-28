@@ -7,14 +7,15 @@
  * All its flight is known at the first second: the usual circuit, then the landing, and the parking. It begins somewhere in that circuit
  * for the meeting to be likely. After that, it does not wait for the pilot, nor hurry: the pilot adapts to it, and so does the tower: see `tower.ts`.
  */
-import type { EventName, RadioLine } from '../data/schema'
+import { towerSlipKinds, type EventName, type RadioLine } from '../data/schema'
 import { step as fly } from '../sim/flight'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { flyOn } from './reference'
 import { whoDoes } from './participants'
 import { isLeftOut } from './route'
-import { sentence, startState, theirsOf, type Scenario } from './scenario'
+import { withSlip, type Exchange } from './corrections'
+import { landerCalls, sentence, startState, theirsOf, type LanderCall, type Scenario } from './scenario'
 import { startSession } from './session'
 import { courseAt, firstHas, landerAt, runwayAheadS, type Detour } from './traffic'
 import { flyWing, happened, startWing, type Wingman } from './wingmen'
@@ -191,9 +192,6 @@ const lastPath = (s: Scenario, t: number, detours: readonly Detour[]) => detours
 /** Is it on its way to the runway, or already down? Otherwise it still has to turn to the base leg. */
 export const hasTurned = (s: Scenario, t: number, detours: readonly Detour[]) => lastPath(s, t, detours) === 'base'
 
-type Exchange = readonly { who: 'tower' | 'other'; text: string }[]
-type Call = 'ready' | 'airborne' | 'downwind' | 'base' | 'final'
-
 /** What the lander says there, the answer of the tower, and its read-back: the sentences of the pilot who flies the circuit. */
 function exchangeOn(s: Scenario, steps: readonly string[]): Exchange {
   const callsign = nameOf(s)
@@ -203,20 +201,23 @@ function exchangeOn(s: Scenario, steps: readonly string[]): Exchange {
   }))
 }
 
-const exchanges = new WeakMap<Scenario, Record<Call, Exchange>>()
-export function legs(s: Scenario): Record<Call, Exchange> {
+const exchanges = new WeakMap<Scenario, Record<LanderCall, Exchange>>()
+/** Each one with the mistake that was drawn for it. */
+export function legs(s: Scenario): Record<LanderCall, Exchange> {
   const known = exchanges.get(s)
   if (known) return known
-  const { ready, airborne, downwind, base, final } = s.exercise.landsFirst!.value.calls
-  const all = { ready: exchangeOn(s, ready), airborne: exchangeOn(s, airborne), downwind: exchangeOn(s, downwind), base: exchangeOn(s, base), final: exchangeOn(s, final) }
+  const { callsign, plan } = whoDoes(s, 'lands')!
+  const { calls } = s.exercise.landsFirst!.value
+  const all = Object.fromEntries(landerCalls.map((x) => [x, withSlip(s, callsign.short, exchangeOn(s, calls[x]), plan.slips?.[x])])) as Record<LanderCall, Exchange>
   exchanges.set(s, all)
   return all
 }
 /** All it may say in this flight, for the sounds. */
 export const everyLanderCall = (s: Scenario) => {
   if (!whoDoes(s, 'lands')) return []
-  const { ready, airborne, ...landing } = legs(s)
-  return [...(s.start === 'arrival' ? [ready] : []), airborne, ...Object.values(landing)].flat()
+  const { calls } = s.exercise.landsFirst!.value
+  const said = landerCalls.filter((x) => x !== 'ready' || s.start === 'arrival').map((x) => exchangeOn(s, calls[x]))
+  return said.flatMap((x) => [x, ...towerSlipKinds.map((kind) => withSlip(s, nameOf(s), x, kind))]).flat()
 }
 
 export const hasBegun = ([first]: Exchange, log: Log) => log.some((x) => x.text === first!.text)

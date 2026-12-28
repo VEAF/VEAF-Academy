@@ -18,6 +18,18 @@
     "contact": "point"
   },
   "reviews": {
+    "tour-krasnodar": {
+      "through": [
+        "to-exit"
+      ],
+      "cards": {
+        "contact": "contact",
+        "holding-point": "holding-point",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "to-exit": "to-exit"
+      }
+    },
     "tour-de-piste": {
       "through": [
         "to-exit"

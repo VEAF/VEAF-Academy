@@ -64,11 +64,10 @@ const always: Intents = () => INTENT
 const thenLeaves: Intents = (step) => (step.options.some((o) => o.orders.some((x) => x.do === 'touchAndGo')) ? 'leave' : INTENT)
 
 /** Flies the steps of the exercise from this one on. */
-function flySteps(s: Scenario, from: { index: number; flight: FlightState; orders: Orders }, intents: Intents): Film {
+function flySteps(s: Scenario, from: { index: number; flight: FlightState; orders: Orders; pending?: Later }, intents: Intents): Film {
   const { steps } = s.exercise
   const right = (index: number) => steps[index]!.options.find((o) => o.correct)!
-  let { index, flight, orders } = from
-  let pending: Later | undefined
+  let { index, flight, orders, pending } = from
   let toSay: number | undefined
   const film: Film = { states: [flight], orders: [orders], calls: [], steps: [index], turns: [], upTo }
   function upTo(t: number) {
@@ -152,18 +151,28 @@ function startOf(mine: Scenario, { plan }: Lapping): number {
  * runway, out of it and to the parking. `taxi`: from the parking to the holding point. `goAround`: climbs along the runway, straight on. `delay`: a 360 on the outside of the circuit, before a leg where somebody else is.
  * `lap`: from there, flies the circuit again. `lineUp`: from the holding point, and waits on the runway. `depart`: takes off from
  * there, and leaves the zone.
+ * The visitor who comes from far away: `inbound`, on the line of the runway. `hold`: a 360 there, while somebody lands. `straightIn`, then
+ * `final`: once it has called it, up to one touch, then out of the zone. See `visitor.ts`.
  */
 export interface Detour {
   callsign: string
   /** Second of the exercise when it begins. */
   t: number
-  path: 'parked' | 'circuit' | 'straightIn' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart'
+  path: 'parked' | 'circuit' | 'straightIn' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart' | 'inbound' | 'hold' | 'final'
+  /** For `inbound`: the second when it is where it looks at the final. */
+  arrivesT?: number
   /** For a 360, and for the lap after it: the turn that the aircraft was about to make. */
   before?: { leg: SharedLeg; from: number }
 }
 
 /** Where somebody new on the final appears, from the threshold. */
 const STRAIGHT_IN_M = 4.5 * NM_TO_M
+/** Who comes from far away looks at who is on the final from there, and calls it at the latest here. */
+const LOOKS_M = 6 * NM_TO_M
+export const CALLS_FINAL_M = 3 * NM_TO_M
+/** Before that, it slows down by so many knots a second, and comes down by so many feet a mile. */
+const SLOWS_KT_S = 1
+const DOWN_FT_NM = 300
 
 const rightOf = (s: Scenario, does: (order: OrderData) => boolean) =>
   s.exercise.steps.flatMap((x) => x.options.filter((o) => o.correct)).find((o) => o.orders.some(does))!
@@ -172,7 +181,7 @@ const rightOf = (s: Scenario, does: (order: OrderData) => boolean) =>
 const AWAY: OrderData[] = [{ do: 'turn', towards: 'outside', byDeg: 90 }, { do: 'configure', phase: 'climb' }, { do: 'climb', abovePatternFt: 0 }]
 
 /** What the aircraft does there: each group of orders waits for its event, one after the other. */
-type Planned = Exclude<Detour['path'], 'lap' | 'delay'>
+type Planned = Exclude<Detour['path'], 'lap' | 'delay' | 'inbound' | 'final'>
 const stagesOf = (later?: Later): Later[] => (later ? [later, ...stagesOf(later.then)] : [])
 function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[] }[] {
   switch (path) {
@@ -199,6 +208,8 @@ function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[
       return [{ at: 'now', orders: [{ do: 'taxi', to: 'holdingPoint' }] }]
     case 'goAround':
       return [{ at: 'now', orders: CLIMB }]
+    case 'hold':
+      return [{ at: 'now', orders: [{ do: 'level' }, { do: 'leg', leg: 'final' }, { do: 'configure', phase: 'final' }, { do: 'fullTurn', towards: 'outside' }] }]
     case 'lineUp':
       return [{ at: 'now', orders: [{ do: 'lineUp' }] }, { at: 'linedUp', orders: [{ do: 'hold' }] }]
     case 'depart':
@@ -219,12 +230,14 @@ function detourStart(s: Scenario, detour: Detour, detours: readonly Detour[]): F
   const before = detours.filter((x) => x !== detour && x.callsign === detour.callsign && x.t <= detour.t)
   if (detour.path === 'parked' || (detour.path === 'taxi' && !before.length)) return { ...parked, ...fromAxis({ ...parked, deg: s.world.runway.deg }, (STAND - 1) * STAND_M, 0) }
   if (detour.path === 'circuit' && !before.length) return { ...parked, x: s.world.runway.x, y: s.world.runway.y, headingDeg: s.world.runway.deg }
-  if (detour.path === 'straightIn') {
+  if (detour.path === 'straightIn' && !before.length) {
     const { speedKt, flapsDeg, gearDown } = phaseOf(s, 'final')
     const place = fromAxis(s.world.runway, -STRAIGHT_IN_M, 0)
     return { ...parked, ...place, headingDeg: s.world.runway.deg, altitudeFt: s.patternAltitudeFt, speedKt, flapsDeg, gearDown, onGround: false }
   }
-  return othersAt(s, detour.t, before).find((x) => x.callsign === detour.callsign)!.flight
+  const { flight } = othersAt(s, detour.t, before).find((x) => x.callsign === detour.callsign)!
+  // One 360 after the other: the last one is over.
+  return detour.path === 'hold' ? { ...flight, turning: undefined } : flight
 }
 
 const detourFilms = new WeakMap<Scenario, WeakMap<Detour, Film>>()
@@ -237,7 +250,7 @@ function detourFilm(mine: Scenario, detour: Detour, detours: readonly Detour[]):
   const known = ofScenario.get(detour)
   if (known) return known
   const { path } = detour
-  const film = path === 'lap' ? lapFilm(s, detour, detours) : path === 'delay' ? delayFilm(s, detour, detours) : planFilm(s, path, detourStart(s, detour, detours))
+  const film = path === 'lap' ? lapFilm(s, detour, detours) : path === 'delay' ? delayFilm(s, detour, detours) : path === 'inbound' ? inboundFilm(s, detour) : path === 'final' ? finalFilm(s, detour, detours) : planFilm(s, path, detourStart(s, detour, detours))
   ofScenario.set(detour, film)
   return film
 }
@@ -253,6 +266,40 @@ function lapFilm(s: Scenario, detour: Detour, detours: readonly Detour[]): Film 
   const orders = giveOrders(s, flight, startOrders({ ...s, start: 'parking' }), CLIMB)
   // As after the take-off: the next step is the turn to the crosswind leg.
   return flySteps(s, { index: stepAfter(s, takeoffStep(s), undefined)!, flight, orders }, intents)
+}
+
+/** Straight along the line of the runway: its place is only a function of the time. */
+function inboundFilm(s: Scenario, { t: from, arrivesT }: Detour): Film {
+  const parked = startState({ ...s, start: 'parking' })
+  const [slow, usual] = [phaseOf(s, 'final'), phaseOf(s, 'arrival')]
+  const slowsS = Math.max(usual.speedKt - slow.speedKt, 0) / SLOWS_KT_S
+  const highestFt = Math.max(s.arrivalFt ?? 0, s.patternAltitudeFt)
+  const at = (t: number): FlightState => {
+    const left = arrivesT! - t
+    const slowing = Math.min(Math.max(left, 0), slowsS)
+    const speedKt = slow.speedKt + SLOWS_KT_S * slowing
+    const m = (slow.speedKt * left + (SLOWS_KT_S * slowing ** 2) / 2 + (speedKt - slow.speedKt) * Math.max(left - slowsS, 0)) * KT_TO_MS
+    const altitudeFt = Math.min(s.patternAltitudeFt + (DOWN_FT_NM * Math.max(m, 0)) / NM_TO_M, highestFt)
+    const { flapsDeg, gearDown } = left > slowsS ? usual : slow
+    return { ...parked, ...fromAxis(s.world.runway, -LOOKS_M - m, 0), t, headingDeg: s.world.runway.deg, altitudeFt, speedKt, flapsDeg, gearDown, onGround: false }
+  }
+  const film: Film = { states: [], orders: [], calls: [], turns: [], upTo }
+  function upTo(t: number) {
+    while (film.states.length <= t + 1) {
+      film.states.push(at(from + film.states.length))
+      film.orders.push(startOrders(s))
+    }
+  }
+  upTo(0)
+  return film
+}
+
+/** The end of the landing, one touch, then out of the zone. */
+function finalFilm(s: Scenario, detour: Detour, detours: readonly Detour[]): Film {
+  const flight = detourStart(s, detour, detours)
+  const index = s.exercise.steps.findIndex((x) => x.options.some((o) => o.correct && o.orders.some((y) => y.do === 'leg' && y.leg === 'final')))
+  const { orders, then } = s.exercise.steps[index]!.options.find((o) => o.correct)!
+  return flySteps(s, { index, flight, orders: giveOrders(s, flight, startOrders({ ...s, start: 'parking' }), orders), pending: then }, thenLeaves)
 }
 
 /** The orders that this aircraft had when the detour began. A 360 keeps those of before it. */
@@ -325,7 +372,7 @@ export function between(states: FlightState[], at: number): FlightState {
 const isFar = (s: Scenario, flight: FlightState) => fromField(s, flight).m > (s.exercise.arrival?.value.farNm ?? 13) * NM_TO_M
 
 /** Is this aircraft too far to matter any more? */
-const gone = (s: Scenario, { path }: Detour, flight: FlightState) => (path === 'lap' || path === 'depart') && isFar(s, flight)
+const gone = (s: Scenario, { path }: Detour, flight: FlightState) => (path === 'lap' || path === 'depart' || path === 'final') && isFar(s, flight)
 
 /** The present detour of this aircraft. */
 const detourAt = (callsign: string, t: number, detours: readonly Detour[]) => detours.findLast((x) => x.callsign === callsign && x.t <= t)
@@ -359,7 +406,7 @@ function placeAt(s: Scenario, who: Participant, t: number, detours: readonly Det
   if (!detour) return { callsign, flight, laps: true }
   if (gone(s, detour, flight)) return undefined
   const { path } = detour
-  return { callsign, flight, detour: path, ...((path === 'goAround' || path === 'lap' || path === 'delay') && { laps: true }) }
+  return { callsign, flight, detour: path, ...((path === 'goAround' || path === 'lap' || path === 'delay' || path === 'final') && { laps: true }) }
 }
 
 /** Around the runway line. */

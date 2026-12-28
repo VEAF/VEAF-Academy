@@ -41,7 +41,7 @@
   },
   "vmct": {
     "title": "VEAF Mission Creation Tools, données d'aérodromes relevées dans DCS World",
-    "edition": "Carte Caucasus : Batumi, aérodrome 22, Kobuleti, aérodrome 24, et Kutaisi, aérodrome 25",
+    "edition": "Carte Caucasus : Krasnodar-Pashkovsky, aérodrome 19, Batumi, aérodrome 22, Kobuleti, aérodrome 24, et Kutaisi, aérodrome 25",
     "url": "https://github.com/VEAF/VEAF-Mission-Creation-Tools"
   },
   "dcs-kobuleti": {
@@ -51,6 +51,10 @@
   "dcs-batumi": {
     "title": "DCS World, cartes de l'aérodrome de Batumi (UGSB), livrées avec le terrain Caucasus",
     "edition": "Carte VAD 07, révision 3.5.0 du 12 mars 2012"
+  },
+  "dcs-krasnodar": {
+    "title": "DCS World, cartes de l'aérodrome de Krasnodar-Pashkovsky (URKK), livrées avec le terrain Caucasus",
+    "edition": "Carte VAD 13 (1/2 et 2/2) et carte au sol, 2012"
   },
   "dcs-a10c": {
     "title": "DCS A-10C II, manuel de vol (Eagle Dynamics), livré avec le module",

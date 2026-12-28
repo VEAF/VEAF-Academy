@@ -1,5 +1,6 @@
 import type { Airfield } from '../data/schema'
 import { fromAxis, NM_TO_M, onAxis, sinDeg, type Axis, type Point } from '../sim/geo'
+import type { RunwayEnd } from './scenario'
 
 export interface Named extends Point {
   name: string
@@ -37,14 +38,15 @@ const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b
  * `ends`: the thresholds, by name of runway. `breaks`: the flight comes for a break. Without an initial point on the chart, it sees
  * those at `initialNm`, on both sides: they do not tell the runway in use. Nothing: the data have no chart of this airfield.
  */
-export function approachChart(field: Airfield, place: (x: { lat: number; lon: number }) => Point, ends: { name: string; axis: Axis }[], breaks = false): ApproachChart | undefined {
+export function approachChart(field: Airfield, place: (x: { lat: number; lon: number }) => Point, ends: RunwayEnd[], breaks = false): ApproachChart | undefined {
   const { zone, reportingPoints, visualRoutes } = field
   if (!zone || !reportingPoints) return undefined
   // The points alone, where the data have no way in or out.
   const none = { value: [] }
   const { initials, entries, exits } = visualRoutes ?? { initials: none, entries: none, exits: none }
   const variation = field.magneticVariationDeg.value
-  const axis = ends[0]!.axis
+  /** The line of this runway: the same one from both ends. */
+  const lineOf = (name: string) => ends.find((x) => x.name === name || x.other === name)!.axis
   const find = <T extends { name: string }>(items: T[], name: string): T => {
     const found = items.find((x) => x.name === name)
     if (!found) throw new Error(`${field.id}: no ${name} on the chart`)
@@ -61,16 +63,16 @@ export function approachChart(field: Airfield, place: (x: { lat: number; lon: nu
     initials: marks,
     entries: entries.value.map(({ point, runway, courseDeg, meetsNm }) => {
       const from = find(points, point)
-      const turn = meetsNm ? fromAxis(find(ends, runway).axis, -meetsNm * NM_TO_M, 0) : meet(axis, from, courseDeg + variation)
+      const turn = meetsNm ? fromAxis(find(ends, runway).axis, -meetsNm * NM_TO_M, 0) : meet(lineOf(runway), from, courseDeg + variation)
       const initial = marks.find((x) => x.runway === runway)
       if (!initial) throw new Error(`${field.id}: no initial point for runway ${runway}`)
       return { points: [from, turn, initial, find(ends, runway).axis], courseDeg, at: middle(from, turn) }
     }),
     exits: exits.value.map(({ point, runway, courseDeg }) => {
       const to = find(points, point)
-      const turn = meet(axis, to, courseDeg + variation)
+      const turn = meet(lineOf(runway), to, courseDeg + variation)
       // From the far end of the runway used to take off.
-      const last = ends.find((x) => x.name !== runway)!.axis
+      const last = ends.find((x) => x.other === runway)!.axis
       return { points: [last, turn, to], courseDeg, at: middle(turn, to) }
     }),
   }

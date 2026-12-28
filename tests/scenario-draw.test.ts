@@ -71,12 +71,12 @@ describe('a number', () => {
     expect(new Set(Array.from({ length: 60 }, (_, i) => situation(drawScenario(free, i + 1, pilot, live).scenario))).size).toBeGreaterThan(50)
   })
   it('gives the same situation at each level of help', () => {
-    const quiet = (x: ReturnType<typeof drawnFor>) => ({ ...x, flight: { ...x.flight, slips: undefined, stops: undefined, theirs: undefined } })
+    const quiet = (x: ReturnType<typeof drawnFor>) => ({ ...x, flight: { ...x.flight, slips: undefined, firstSlips: undefined, stops: undefined, theirs: undefined } })
     for (let n = 1; n <= 120; n++) {
       const [a, b] = [live, steps].map((x) => drawScenario(free, n, pilot, x).scenario) as [Scenario, Scenario]
       expect(quiet(drawnFor(b))).toEqual(quiet(drawnFor(a)))
       // Step by step, the last wingman answers nobody. All the others hear the same mistakes.
-      if (a.exercise.follows) expect([worldOf(b).slips, b.stops]).toEqual([undefined, undefined])
+      if (a.exercise.follows) expect([worldOf(b).slips, whoDoes(worldOf(b), 'lands')?.plan.slips, b.stops]).toEqual([undefined, undefined, undefined])
       else expect(JSON.stringify(drawnFor(b).flight.slips)).toBe(JSON.stringify(drawnFor(a).flight.slips))
     }
   })
@@ -149,6 +149,19 @@ describe('the weather of a scenario', () => {
   it('gives the wind that it names', () => {
     for (const s of drawn({ flight: 'arrival', airfield: 'kutaisi', windFromDeg: 90, windKt: 12 })) expect(s.wind).toEqual({ fromDeg: 90, kt: 12 })
   })
+  it('is one that the exercise may draw itself, everywhere', () => {
+    for (const id of new Set(everyKind.map((x) => x.exercise))) {
+      const { weather, wind, airfield } = exercises[id]!
+      if (!weather && !(wind && 'stepDeg' in wind.value)) continue
+      const kind = everyKind.find((x) => x.exercise === id)!
+      const usual = new Set(Array.from({ length: 2000 }, (_, i) => newFlight(id, numbersOf(`${i} wind`), { start: 'parking', from: 'any', traffic: 'none' }).wind.fromDeg))
+      for (let deg = 10; deg <= 360; deg += 10) {
+        const asked = newScenario({ ...named(kind), windFromDeg: deg })
+        if (usual.has(deg)) expect(drawScenario(asked, 1, pilot, live).scenario.wind.fromDeg, `${airfield}, ${deg}`).toBe(deg)
+        else expect(() => checkScenario(asked, pilot), `${airfield}, ${deg}`).toThrow('Direction du vent')
+      }
+    }
+  })
 })
 
 describe('a scenario that cannot be', () => {
@@ -168,6 +181,10 @@ describe('a scenario that cannot be', () => {
     expect(why({ airfield: 'kobuleti', controlled: true, windKt: 12 })).toContain('« Force du vent : 12 kt »')
     expect(why({ windKt: { between: [40, 50] } })).toBe("Aucun vol de l'app n'a « Force du vent : au hasard, de 40 kt à 50 kt ».")
     expect(why({ flight: 'circuit', airfield: 'kutaisi', runway: '07', windFromDeg: 250 })).toContain('« Direction du vent : 250° »')
+    // The exercise only has flights on the runways 05, and the point of entry tells which one.
+    expect(why({ airfield: 'krasnodar', windFromDeg: 230 })).toContain('« Direction du vent : 230° »')
+    expect(why({ airfield: 'krasnodar', windFromDeg: 50 })).toBeUndefined()
+    expect(why({ airfield: 'krasnodar', runway: '23 droite' })).toContain('« Piste en service : 23 droite »')
     expect(why({ flight: 'circuit', airfield: 'kobuleti', runway: '13' })).toContain('« Piste en service : 13 »')
   })
   it('is refused for a choice that no flight has', () => {

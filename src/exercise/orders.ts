@@ -91,9 +91,8 @@ export function taxiPath(s: Scenario, state: FlightState, to: Extract<OrderData,
   const taxiwayM = s.exercise.ground?.value.taxiwayM ?? 0
   const here = { x: state.x, y: state.y }
   const start = [here, place.at(along, taxiwayM)]
-  const middle = s.runwayLengthM / 2
   /** Where they come from. */
-  const side = along < middle ? -1 : 1
+  const side = along < place.parkingAlong ? -1 : 1
   if (to === 'parking') {
     const beside = (p: Point) => fromAxis({ ...p, deg: s.world.runway.deg }, side * (rank - 1) * STAND_M, 0)
     // Who waited at the end of the exit is already on the taxiway, or almost.

@@ -7,7 +7,7 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { runwayClue } from './clue'
 import { reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { whoDoes } from './participants'
+import { visitorOf, whoDoes } from './participants'
 import { announce, announcedAfter, asksWing, endsHere, firstStep, insteadOf, isEarly, isLeftOut, knowsRunway, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, usualIntent, waitingIntent, wholeRoute, type Announced, type Route } from './route'
 import { asSeen, lineAt } from './direction'
 import { hasWords, isDeparting, memberOf, sentence, startState, type Scenario } from './scenario'
@@ -20,6 +20,7 @@ import { answered, freshSaid, listens, nextLed, placed, startLed, untilRead, typ
 import { nextCall, sightOf, turnNow, type Detour, type OtherCall } from './traffic'
 import { withTurn } from './turn'
 import { flightDone, flyWing, happened, reachedBy, startWing, stillCheckingIn, wingDone, type WingCall, type Wingman } from './wingmen'
+import { comesFromFar } from './visitor'
 
 export interface TrailPoint {
   x: number
@@ -188,7 +189,7 @@ export function extendTrail(trail: TrailPoint[], before: FlightState, after: Fli
 
 /** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. A leader first talks to the wingmen. */
 export const listensForRunway = (s: Scenario, { route, stepIndex, phase, next, log }: Session): boolean =>
-  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && whoDoes(s, 'laps') !== undefined && !runwayClue(s, log)
+  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && (whoDoes(s, 'laps') !== undefined || (s.stops === true && comesFromFar(visitorOf(s)))) && !runwayClue(s, log)
 
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
 function settle(whole: Scenario, session: Session): Session {

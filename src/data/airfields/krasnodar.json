@@ -1,0 +1,88 @@
+{
+  "id": "krasnodar",
+  "name": "Krasnodar-Pashkovsky",
+  "station": "Pashkovsky",
+  "elevationFt": { "value": 112, "ref": { "source": "vmct", "where": "elevation : 34 m", "match": "adapted", "note": "Converti en pieds." } },
+  "magneticVariationDeg": { "value": 6, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : 6° Est en 2010", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
+  "towerMhz": { "value": 128.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 118,200 (SkyVector)." } },
+  "apron": { "value": { "runway": "05 droite", "side": "left" }, "ref": { "source": "vmct", "where": "Positions de parking, entre les deux pistes, au bord de la piste est", "match": "adapted" } },
+  "windsock": { "value": { "runway": "05 droite", "side": "right" }, "ref": { "toValidate": "Place choisie pour l'exercice : à côté du milieu de la piste est, en face du parking. La vraie place dans DCS n'est pas relevée." } },
+  "runway": {
+    "value": {
+      "widthM": 60,
+      "ends": [
+        { "name": "05 droite", "lat": 45.0297, "lon": 39.17346 },
+        { "name": "23 gauche", "lat": 45.0463, "lon": 39.20285 }
+      ]
+    },
+    "ref": { "source": "vmct", "where": "Piste relevée dans DCS : position, axe, 2 968 m sur 60 m", "match": "adapted", "note": "Seuils calculés depuis le centre, l'axe et la longueur. Les cartes de DCS disent 04R et 22L. Les noms 05R et 23L sont ceux du réseau de roulage de DCS, et du vrai terrain (SkyVector)." }
+  },
+  "parallelRunway": {
+    "value": {
+      "ends": [
+        { "name": "05 gauche", "lat": 45.03318, "lon": 39.14107 },
+        { "name": "23 droite", "lat": 45.04582, "lon": 39.16333 }
+      ]
+    },
+    "ref": { "source": "dcs-krasnodar", "where": "Carte au sol : coordonnées des seuils 04L et 22R, 2 265 m sur 60 m", "match": "adapted", "note": "Coordonnées converties en degrés décimaux. Le vrai terrain dit 05L et 23R (SkyVector). Le réseau de roulage de DCS ne connaît pas cette piste : son usage dans DCS n'est pas vérifié. L'exercice l'utilise quand même, un choix de la VEAF." }
+  },
+  "circuits": {
+    "05 droite": { "value": { "side": "right", "always": true }, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuit tracé au sud-est de la piste 04R", "match": "adapted", "note": "Chaque circuit est à l'extérieur du terrain : personne ne coupe l'axe de l'autre piste." } },
+    "23 gauche": { "value": { "side": "left", "always": true }, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuit tracé au sud-est de la piste 22L", "match": "adapted" } },
+    "05 gauche": { "value": { "side": "left", "always": true }, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuit tracé au nord-ouest de la piste 04L", "match": "adapted" } },
+    "23 droite": { "value": { "side": "right", "always": true }, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuit tracé au nord-ouest de la piste 22R", "match": "adapted" } }
+  },
+  "patternHeightFt": { "value": 1500, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuits à 1 600 ft MSL", "match": "adapted", "note": "1 600 ft MSL, soit environ 1 500 ft au-dessus du sol. À valider par la VEAF lors des essais : ailleurs, le circuit est à 1 000 ft au-dessus du sol." } },
+  "initialHeightFt": { "value": 2000, "ref": { "toValidate": "Le break est à 500 ft au-dessus du circuit, comme sur les autres terrains de l'app. Ici, cela fait 2 100 ft MSL : c'est aussi le maximum de la carte sur les trajets. La carte ne donne pas la hauteur du break." } },
+  "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "3 NM, comme à Kobuleti : valeur proposée pour l'A-10C. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, avec 10 % de marge." } },
+  "zone": {
+    "value": {
+      "corners": [
+        { "lat": 45.1615, "lon": 39.2491 },
+        { "lat": 45.0415, "lon": 39.3849 },
+        { "lat": 44.9028, "lon": 39.1392 },
+        { "lat": 45.0228, "lon": 39.0034 }
+      ]
+    },
+    "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : rectangle tireté autour du terrain", "match": "adapted", "note": "La carte ne donne pas les coordonnées des coins. Ils sont relevés sur le dessin, calé sur les points de report." }
+  },
+  "zoneCeilingFt": { "value": 2600, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : du sol à 2 600 ft", "match": "exact", "note": "Altitude MSL, comme à Kobuleti." } },
+  "reportingPoints": {
+    "value": [
+      { "name": "West", "radio": "Ouest", "likeDirection": true, "lat": 44.95393, "lon": 38.99595 },
+      { "name": "South", "radio": "Sud", "likeDirection": true, "lat": 44.91382, "lon": 39.082 },
+      { "name": "North", "radio": "Nord", "likeDirection": true, "lat": 45.15725, "lon": 39.2825 },
+      { "name": "East", "radio": "Est", "likeDirection": true, "lat": 45.07267, "lon": 39.3749 }
+    ],
+    "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : coordonnées des points de report", "match": "exact", "note": "Coordonnées converties en degrés décimaux. Noms dits en français, avec « point » devant : règle donnée par la VEAF pour Kobuleti." }
+  },
+  "transitMaxFt": { "value": 2100, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : 2 100 ft au plus sur les trajets", "match": "exact", "note": "Altitude MSL, comme à Kobuleti." } },
+  "visualRoutes": {
+    "initials": {
+      "value": [
+        { "name": "Initial 05L", "runway": "05 gauche", "lat": 45.00401, "lon": 39.08964 },
+        { "name": "Initial 05R", "runway": "05 droite", "lat": 44.99436, "lon": 39.11092 },
+        { "name": "Initial 23R", "runway": "23 droite", "lat": 45.07708, "lon": 39.21843 },
+        { "name": "Initial 23L", "runway": "23 gauche", "lat": 45.07748, "lon": 39.25803 }
+      ],
+      "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : les quatre points « initial »", "match": "adapted", "note": "La carte ne donne pas leurs coordonnées. Distances au seuil relevées sur le dessin : 2,8 NM en 05 gauche, 3,4 NM en 05 droite, 3 NM en 23. Ils y sont à 0,2 ou 0,3 NM de l'axe : ici, ils sont sur l'axe." }
+    },
+    "entries": {
+      "value": [
+        { "point": "West", "runway": "05 gauche", "courseDeg": 42, "meetsNm": 5 },
+        { "point": "South", "runway": "05 droite", "courseDeg": 4 },
+        { "point": "North", "runway": "23 droite", "courseDeg": 199 },
+        { "point": "East", "runway": "23 gauche", "courseDeg": 270 }
+      ],
+      "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : trajets d'arrivée vers les points « initial »", "match": "adapted", "note": "Les caps sont ceux de la carte. Le point Ouest est à 260 m de l'axe de la 05 gauche : le cap seul ne le rejoindrait pas. Ici, le trajet le rejoint à 5 NM du seuil, un choix de l'exercice." }
+    },
+    "exits": {
+      "value": [
+        { "point": "East", "runway": "05 droite", "courseDeg": 90 },
+        { "point": "South", "runway": "23 gauche", "courseDeg": 184 }
+      ],
+      "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : trajets de départ des pistes 04R et 22L", "match": "adapted", "note": "Les caps sont ceux de la carte. Le tracé est calculé : l'axe de la piste, puis ce cap jusqu'au point. Les sorties de la piste ouest ne sont pas reprises : on décolle toujours de la piste est, où sont les parkings." }
+    }
+  },
+  "map": "krasnodar"
+}

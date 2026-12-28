@@ -1017,7 +1017,7 @@ Demande de la VEAF : le terrain vit, et le pilote n'en est qu'un des avions.
 - Aucun avion n'apparaît en route : tous ceux qui serviront sont là dès la première seconde, au parking, dans le circuit ou en arrivée.
 - Tout ce qui est tiré au sort est dans `Flight` : avec la même entrée, le vol est le même.
 - Au pas à pas, l'app s'arrête à chaque échange entendu, juste ou faux. Le pilote choisit « répondre » ou « continuer ».
-- Les erreurs des autres viendront dans tous les modes, avec et sans tour.
+- Les autres se trompent dans tous les modes, avec et sans tour.
 
 ### Le terrain vivant : le participant
 
@@ -1035,14 +1035,14 @@ Chaque lecteur devait donc connaître les cinq.
 | Plan (`plan.does`) | Ce qu'il fait | Sa place de début | Ses annonces |
 |---|---|---|---|
 | `laps` | des touchers dans le circuit | `before` : tant de secondes avant une de ses annonces | à tous, sur chaque branche |
-| `lands` | se pose avant le pilote, puis va au parking | calculée pour que la rencontre soit probable (`lander.ts`) | à la tour, qui lui répond |
-| `visits` | vient une fois, pour une erreur (`when`) | au parking (`holding`) ; en longue finale pour les deux autres | celles de son erreur |
+| `lands` | se pose avant le pilote, puis va au parking | calculée pour que la rencontre soit probable (`lander.ts`) | à la tour, qui lui répond et corrige ses erreurs (`slips`, voir `corrections.ts`) |
+| `visits` | vient une fois, pour une erreur (`when`) | au parking (`holding`) ; loin dans l'axe pour les deux autres (`far`, voir `visitor.ts`) | son arrivée, puis celles de son erreur |
 | `toParking` | l'hélicoptère, droit vers le parking | `t`, `offDeg` | à tous, deux phrases |
 
 - **Une seule porte** pour chaque question : `othersAt` dit où ils sont, `nextCall` et `landerCall` ce qu'ils disent, `othersStart` d'où ils partent.
 - **La place d'un participant** dépend de son plan, de l'heure, et de ses détours. Un détour est ce qu'il fait hors de son plan, parce que quelque chose est arrivé.
 - **Ce que la tour fait du pilote** à cause d'un participant est à part : `sequence` vaut `waits` (attendre au point) ou `around` (circuit blanc). Ce champ remplace `waits` et `taken`, qui ne pouvaient jamais être vrais ensemble.
-- **`Flight` ne change pas** : un vol enregistré dans un journal se rejoue. `participantsOf` lit ses champs, et `drawnOthers` les réécrit.
+- **`Flight` garde sa forme** : un vol enregistré dans un journal se rejoue. Un champ nouveau est facultatif, et son absence redonne le vol d'avant (`stops`, `firstSlips`, `visitor.far`). `participantsOf` lit ses champs, et `drawnOthers` les réécrit.
 - Les données d'exercice (`traffic`, `landsFirst`, `helicopter`) ne changent pas non plus : ce sont des parts de tirage et des phrases, pas des avions.
 
 **Pourquoi pas `follow.ts` ?** Il fait déjà voler le leader comme un vol complet, avec sa propre session de temps réel.
@@ -1079,14 +1079,13 @@ Chacune se livre seule.
 
 1. **Un seul participant** (fait) : le modèle ci-dessus. Le pilote ne voit et n'entend rien de nouveau.
 2. **Le pas à pas à l'écoute** (fait) : un arrêt après chaque échange entendu, avec « répondre » ou « continuer ». Aucun arrêt pour les ailiers. L'avion de passage est tiré aussi au pas à pas.
-3. **Les erreurs des autres partout** : les parts d'erreur passent dans le participant. L'avion de passage n'apparaît plus en longue finale : il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
+3. **Les erreurs des autres partout** (codé) : l'avion de passage n'apparaît plus en longue finale. Il arrive de loin, dès la première seconde. Avec une tour, c'est elle qui corrige.
 4. **La file et le trafic complet** : plusieurs participants, au départ et à l'arrivée, et la file de la tour.
 5. **L'interlocuteur qui demande l'information manquante** : la tour ou un avion pose une question, au lieu de l'écran d'erreur. Elle ne dépend pas de l'étape 4.
 
 **Ce qui ne suit pas encore les règles.**
 
-- L'avion de passage apparaît en longue finale, à 4,5 NM, quand le pilote est sur la piste. L'étape 3 le corrige.
-- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous. Mais il laisse aussi la place à une patrouille qui n'est pas encore à l'initial : c'est la décision de la VEAF pour le break, et elle contredit « n'attend jamais le pilote ». À trancher avant l'étape 4.
+- En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous. Mais il laisse aussi la place à une patrouille qui n'est pas encore à l'initial : c'est la décision de la VEAF pour le break, et elle contredit « n'attend jamais le pilote ». La VEAF a tranché : l'étape 4 retire cette exception.
 
 ### Batumi : le vent ne choisit pas la piste
 
@@ -1134,6 +1133,108 @@ La position de l'avion ne change pas : chaque lieu est mesuré depuis le milieu 
 Une piste libre ne suffit donc plus pour autoriser un décollage : la base et la finale doivent l'être aussi, et le reste jusqu'au virage de l'avion qui part.
 La règle inverse vaut pour une arrivée.
 Les durées seront à mesurer, puis à valider.
+
+### Krasnodar-Pashkovsky : deux pistes parallèles
+
+L'exercice est `tour-krasnodar`. **L'usage des deux pistes dans DCS n'est pas vérifié** : l'exercice les utilise toutes les deux quand même.
+Le terrain remplace Tbilissi, où une seule piste est ouverte (AIP de Géorgie).
+
+#### Ce que DCS contient
+
+| | Piste ouest | Piste est |
+| --- | --- | --- |
+| Nom dans l'app | 05 gauche / 23 droite | 05 droite / 23 gauche |
+| Nom sur les cartes de DCS | 04L / 22R | 04R / 22L |
+| Taille sur la carte au sol | 2 265 m sur 60 m | 3 100 m sur 60 m |
+| Relevé en jeu par VMCT | absente | 2 968 m sur 60 m, nommée « 23 » |
+| Réseau de roulage de DCS (`Krasnodar_P.rn5`) | aucun point, aucun nom | `05R`, `23L` |
+| Places de parking de DCS | aucune relevée | toutes celles qui sont relevées |
+
+- **Pour le moteur de DCS, seule la piste est existe.** Sur les autres cartes, les terrains à deux pistes ont leurs deux paires de noms dans ce fichier : Bagram, Damas, Hatzerim. Au Caucase, aucun terrain n'en a deux.
+- Un avion de l'IA et la tour de DCS n'utilisent donc sans doute jamais la piste ouest. C'est une déduction.
+- Les cartes livrées avec DCS décrivent les deux pistes, avec un trajet et un circuit pour chacune. Elles datent de 2012.
+- **Pas vérifié en jeu** : un joueur peut-il se poser à l'ouest, puis rouler jusqu'au parking ? Les fichiers ne le disent pas.
+- Les noms 05 et 23 sont ceux du réseau de DCS et du vrai terrain (SkyVector). Les cartes de DCS disent 04 et 22.
+
+#### Ce que le pilote apprend de plus
+
+1. **Dire le nom entier de la piste** : « piste 05 gauche », dans chaque message où la piste est nommée.
+2. **Ne pas confondre deux « gauche »** : « main gauche piste 05 gauche » donne le côté du circuit, puis la piste. Ici, les deux mots sont toujours les mêmes, car chaque circuit est à l'extérieur du terrain.
+3. **Ne pas s'aligner sur la mauvaise piste.** Les deux axes sont à 2 020 m l'un de l'autre, et le seuil 05 gauche est 1 600 m avant le seuil 05 droite. En arrivant en 05, le premier seuil visible n'est donc pas toujours le bon.
+4. **Ne pas couper l'axe de l'autre piste** : on vient du côté de son propre circuit.
+
+Les erreurs proposées au pilote : oublier « gauche » ou « droite », et nommer l'autre piste.
+
+#### Qui utilise quelle piste
+
+Le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2). Pour l'instant, seules les deux premières lignes sont dans l'exercice.
+
+| Vent | Piste | Entrée | Sorties | Circuit |
+| --- | --- | --- | --- | --- |
+| Du nord-est | 05 gauche | Ouest, cap 042 | Nord, cap 019 | main gauche, au nord-ouest |
+| Du nord-est | 05 droite | Sud, cap 004 | Est, cap 090 | main droite, au sud-est |
+| Du sud-ouest | 23 droite | Nord, cap 199 | Ouest, cap 222 | main droite, au nord-ouest |
+| Du sud-ouest | 23 gauche | Est, cap 270 | Sud, cap 184 | main gauche, au sud-est |
+
+- **Au départ**, toujours la piste est : les parkings y sont. Les sorties sont donc Est en 05 droite, et Sud en 23 gauche.
+- **À l'arrivée**, la tour donne la piste du point d'entrée. Le vent choisit entre 05 et 23.
+- Aucun trajet ne traverse l'autre piste, et aucun roulage non plus depuis la piste est.
+- Après un atterrissage à l'ouest, le pilote roule jusqu'au même parking, sur un tracé simplifié.
+
+#### Les données et leurs sources
+
+- **Tour** : 128,000 dans DCS (VMCT, et `Radio.lua` du terrain). La vraie tour est sur 118,200 (SkyVector). Indicatif dans DCS : « Pashkovsky ».
+- **Altitude du terrain** : 112 ft. Déclinaison : 6° Est sur les cartes (2010).
+- **Seuils de la piste ouest** : 45°01,991' N 039°08,464' E et 45°02,749' N 039°09,800' E (carte au sol). Ceux de la piste est viennent du relevé en jeu ; ils sont à moins de 80 m de la carte.
+- **Points** : Ouest 44°57,236' N 038°59,757' E ; Nord 45°09,435' N 039°16,950' E ; Est 45°04,360' N 039°22,494' E ; Sud 44°54,829' N 039°04,920' E.
+- **Points « initial »** : à 2,8 NM du seuil en 05 gauche, 3,4 en 05 droite, et 3,0 en 23. La carte ne donne pas leurs coordonnées : ils sont relevés sur le dessin, et tombent à 0,2 ou 0,3 NM de l'axe. L'app les met sur l'axe.
+- **Zone** : un rectangle, du sol à 2 600 ft. Ses coins sont relevés sur le dessin : 45,1615 / 39,2491 ; 45,0415 / 39,3849 ; 44,9028 / 39,1392 ; 45,0228 / 39,0034.
+- **Altitudes** : 2 100 ft au plus sur les trajets, 1 600 ft dans le circuit. Ce sont environ 1 500 ft au-dessus du sol : plus haut que les 1 000 ft du circuit sur les autres terrains.
+- **Consignes de la carte** : demander les instructions au plus tard 2 minutes avant le point d'entrée ; rester hors de la zone de Krasnodar-Center, à 10 NM à l'ouest-nord-ouest ; ne pas survoler la ville.
+- **Relief** : la carte ne montre aucun sommet, seulement des antennes à 545 ft au plus. Le grand lac au sud-est sert de repère.
+- **Pas trouvé** : l'AIP russe, donc l'usage réel de chaque piste et son circuit. Les deux seules sources sont DCS et SkyVector.
+
+#### Les phrases
+
+Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas d'autre modèle nouveau.
+
+| Phrase | Source |
+| --- | --- |
+| « piste 05 gauche » dans une autorisation et dans sa répétition | manuel DGAC, p. 60 |
+| « entrez vent arrière main droite piste 05 droite », puis base et finale | manuel DGAC, p. 149 et 151 |
+
+- Le numéro de piste du manuel est remplacé par le nôtre.
+- **Deux erreurs s'ajoutent à chaque message du pilote qui nomme la piste** : l'autre piste, et le numéro seul (« piste 05 »). Elles viennent du bloc `parallel` des textes, et non de chaque phrase.
+- Un message que Kutaisi accepte sans la piste, comme « prêt au départ » ou « finale », l'est aussi ici.
+- **Pas utilisées** : « maintenez avant point d'attente » (p. 46), « finale en cours piste parallèle » (p. 53) et la remise de gaz de la p. 159. Il faudrait un avion sur l'autre piste.
+- **Le manuel n'a pas de phrase pour un avion aligné sur la mauvaise piste.** L'app n'en invente pas.
+- **Les sons ne sont pas fabriqués.** Les phrases sont dans la liste fermée (`sentences.json`) : le service de voix les dira à la demande. D'ici là, l'app affiche leur texte.
+
+#### Comment c'est codé
+
+- **Deux pistes** : `parallelRunway`, dans le terrain, donne les seuils de la seconde. Tout se mesure depuis le milieu de la première, comme sur les autres terrains.
+- **Un scénario n'a qu'une piste en service.** L'autre est dans `parallel`, pour les dessins et pour les erreurs du pilote.
+- **Le parking est le même pour les deux pistes**, entre elles. De la piste ouest, le roulage dessiné passe au-delà du bout nord-est et ne coupe aucune piste. Ce n'est pas le vrai taxiway.
+- **Le point d'entrée impose la piste** (`gates`). `way` dit qu'un point ne sert qu'à entrer ou à sortir. `into` limite le vent tiré à une direction de piste.
+- **Circuit à 1 600 ft** : avec un virage en base à 45°, la finale de 3 NM serait trop raide. L'avion perd donc 500 ft en base. Élargir le circuit le ferait sortir de la zone, qui s'arrête à 3,1 NM de la piste ouest.
+- **Break à 2 100 ft** (`initialHeightFt`) : 500 ft au-dessus du circuit, comme ailleurs, et le maximum de la carte.
+- **Dessins** : la carte et la vue de près montrent les deux pistes, dans le même ordre quelle que soit celle en service. Les noms y sont écrits « 05L » et « 05R », comme sur la piste.
+- **Erreurs des autres avec la tour** : l'autre avion confond la 05 gauche et la 05 droite, avec le côté du circuit. Il n'annonce jamais une 23, que personne n'utilise ce jour-là.
+- **Scénarios** : un vent ne peut être demandé que si l'exercice le tire lui-même. La piste ne peut pas être demandée ici, car le point d'entrée la donne.
+- **Tests** : `tests/krasnodar.test.ts` vole chaque arrivée et chaque départ, seul, à deux et à quatre. Au sol, personne ne coupe l'autre piste.
+
+#### Pas encore fait
+
+- Les pistes 23, donc le vent du sud-ouest.
+- Un avion sur l'autre piste.
+- Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
+
+#### Choix par défaut, à valider par la VEAF lors des essais
+
+1. Le point d'entrée donne la piste : Ouest pour la 05 gauche, Sud pour la 05 droite.
+2. Le vent vient toujours du nord-est.
+3. Le circuit est à 1 600 ft, avec 500 ft perdus en base, et le break à 2 100 ft.
+4. La tour s'appelle « Pashkovsky », comme dans DCS.
 
 ### L'approche ILS à Kutaisi
 
@@ -1424,7 +1525,7 @@ Il y a quatre situations.
 - L'autre avion ne croise jamais le pilote : il finit par remettre les gaz, ou par attendre, de lui-même.
 - Intervenir sans raison est aussi une erreur.
 - Le choix « Erreurs des autres avions » de l'accueil les supprime. Il est sur « Oui » au départ.
-- C'est un choix de l'exercice, comme le trafic (demande de la VEAF du 2026-12-25). Il ne sert que sans contrôle, quand le choix « Autres avions » n'est pas « Personne ».
+- C'est un choix de l'exercice, comme le trafic (demande de la VEAF du 2026-12-25). Il sert avec et sans contrôle, quand le choix « Autres avions » n'est pas « Personne ».
 - Avant, c'était un réglage du pilote. L'accueil reprend ce que le pilote avait choisi.
 
 ### L'erreur d'un autre avion : comment c'est fait
@@ -1434,7 +1535,7 @@ Ces choix restent à valider.
 **Qui se trompe.**
 
 - L'avion qui tourne dans le circuit se trompe de piste, ou oublie sa place. S'il s'annonce en finale quand le pilote est encore sur la piste, le pilote doit aussi le lui dire.
-- Un **avion de passage** fait les deux erreurs les plus graves. Il vient une fois par vol au plus, et pour cela seulement. Il arrive en longue finale, à 4,5 NM, ou il roule du parking au point d'attente : il est alors au parking depuis le début du vol. Si un autre avion tourne déjà, il ne vient que du parking : après une remise de gaz, il n'y aurait pas de place pour trois dans le circuit.
+- Un **avion de passage** fait les deux erreurs les plus graves. Il vient une fois par vol au plus, et pour cela seulement. Il arrive de loin en finale directe, ou il roule du parking au point d'attente : il est alors au parking depuis le début du vol. Si un autre avion tourne déjà, il ne vient que du parking : après une remise de gaz, il n'y aurait pas de place pour trois dans le circuit.
 - Cet avion de passage est la solution la plus simple. L'avion du circuit ne se pose jamais pour de bon, et ses tours sont calculés pour rester loin du pilote : il ne pourrait pas être au point d'attente au bon moment.
 - L'avion qui remet les gaz le dit, monte dans l'axe, puis refait un tour. Il retrouve une place dans le circuit, et on peut être numéro 2 derrière lui. Il vire quand il y a la place derrière ou devant le pilote.
 - Ensuite, l'avion du circuit continue ses touchers. L'avion de passage fait un toucher, puis quitte la zone : c'est la fin la plus simple.
@@ -1447,7 +1548,7 @@ Ces choix restent à valider.
 
 - Le pilote a 12 secondes de vol, comme pour répondre à la tour. Le délai part à la fin de la phrase entendue. Pendant que le pilote prépare sa réponse, le temps passe à ×0,5.
 - Une bonne réponse qui arrive un peu après le délai n'est pas une deuxième erreur.
-- En accéléré, aucune erreur des autres ne commence : 12 secondes y passent en un instant. S'arrêter sur ces seuls messages donnerait la réponse. Une mauvaise piste ou un oubli passe à un message suivant, dit à ×1. L'avion de passage attend aussi. Un avion en finale qui trouve le pilote sur la piste remet les gaz de lui-même.
+- En accéléré, aucune erreur des autres ne commence : 12 secondes y passent en un instant. S'arrêter sur ces seuls messages donnerait la réponse. Une mauvaise piste ou un oubli passe à un message suivant, dit à ×1. L'avion de passage continue sa finale sans se tromper. Un avion en finale qui trouve le pilote sur la piste remet les gaz de lui-même.
 - Tant qu'une erreur attend sa réponse, les boutons de vitesse ne font rien. Pendant le message lui-même, ils coupent le son, comme pour tous les autres. L'écran ne le montre pas : il dirait que quelqu'un se trompe.
 
 **La réponse.**
@@ -1477,6 +1578,42 @@ Ces choix restent à valider.
 - Pour une mauvaise piste ou un oubli, l'autre ne se corrige pas : il continue son tour, au bon endroit.
 - Le silence n'est pas reproché si le pilote est sur le point de décoller : la piste sera libre à temps. Sa réponse reste juste.
 
+### L'avion de passage vient de loin
+
+Aucun avion n'apparaît en route : celui qui se pose en finale directe est là dès la première seconde (`visitor.ts`).
+
+- Il parle dans les premières secondes : « Kobuleti, Nitro, un F-16 à l'ouest, je rappelle en finale 07. » La VEAF a validé la phrase. Il ne donne pas de minutes.
+- Il nomme la piste. Un pilote sans la météo l'apprend donc de lui.
+- Il suit l'axe de la piste et ralentit. À 6 NM, il regarde qui se pose. Si deux avions arrivaient trop près l'un de l'autre, il fait un 360 dehors, sans parler.
+- Si le pilote annonce une longue finale, l'avion de passage lui laisse la place, dès 10 NM.
+- **Son erreur** : entre 6 et 3 NM, il annonce sa finale alors que le pilote est sur la piste.
+- Si le pilote n'est pas sur la piste, il annonce sa finale à 3 NM. Il fait un toucher, puis quitte la zone. Si la piste est encore prise à 1,5 NM, il remet les gaz.
+- **Son heure** ne dépend pas de ce que fait le pilote. Elle est calculée au début, avec le vol d'un pilote seul et sans erreur : c'est ce qui rend la rencontre probable.
+- Un ancien journal n'a pas `far` : son avion de passage apparaît encore à 4,5 NM, comme avant.
+
+Mesuré sur 40 vols tirés au sort avec cet avion : l'erreur a lieu dans tous les vols, au pas à pas et en temps réel, même si le pilote attend 12 secondes avant chaque message.
+Elle n'a pas lieu quand le pilote fait un toucher au lieu de se poser.
+L'écart en vol reste au-dessus de 0,95 NM. Il descend à 0,55 NM si le pilote attend 25 secondes avant chaque message : il décolle au moment où l'autre remet les gaz.
+
+### Les erreurs avec une tour
+
+Avec une tour, l'avion qui passe avant le pilote se trompe aussi, et la tour le corrige (`corrections.ts`).
+Le pilote n'a rien à dire.
+
+| Erreur | L'échange |
+| --- | --- |
+| Collationnement faux | la tour parle, l'autre répète la mauvaise piste, « Négatif, Bengal, piste 25. », puis il collationne juste |
+| Collationnement oublié | la tour parle, 5 secondes de silence, « Bengal, collationnez. », puis il collationne |
+| Mauvaise piste | l'autre annonce l'autre piste, « Négatif, Bengal, piste 25. », « Correction, Bengal, base main gauche piste 25. », puis l'échange reprend |
+
+- La VEAF a validé les quatre phrases nouvelles, avec celle de l'avion de passage. Elles sont dans les textes des exercices : `corrections` et `replies.fromFar`.
+- Chaque erreur touche un échange sur dix, une au plus par échange : des parts choisies pour l'exercice. Elles sont tirées en dernier : le reste du vol ne change pas.
+- Un échange commencé va à sa fin. Pendant le silence, la tour ne se tourne pas vers le pilote.
+- Le choix « Erreurs des autres avions » de l'accueil les coupe. Avec une tour, l'aide dit qu'elle corrige, et que le pilote n'a rien à répondre.
+- Au pas à pas, un échange corrigé fait un seul arrêt, comme les autres.
+
+**Les sons.** Ces phrases sont dans la liste fermée, sans fichier de son. Un mot nouveau s'écoute avant d'entrer dans `src/audio/words.json`.
+
 ### Le pas à pas à l'écoute
 
 Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pilote de l'entendre.
@@ -1485,7 +1622,7 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 - L'écran montre les messages, puis demande : « Répondre » ou « Continuer ». Il est le même quand quelqu'un se trompe et quand tout est juste. Le retour vient après le choix.
 - « Continuer » est faux s'il fallait répondre. L'app explique l'erreur, et le vol attend la bonne réponse.
 - « Répondre » montre les réponses du temps réel. Une mauvaise phrase est barrée, avec la raison, et le pilote en essaie une autre. S'il n'y avait rien à répondre, l'app le dit, et le vol continue.
-- Avec une tour, le pilote n'a rien à dire à un autre avion : répondre est toujours inutile. Les erreurs avec une tour viendront à l'étape 3.
+- Avec une tour, le pilote n'a rien à dire à un autre avion : répondre est toujours inutile, même quand l'autre se trompe. La tour s'en occupe.
 - Une erreur compte comme un message faux de l'étape en cours. Elle ne renvoie à aucune fiche : aucune leçon n'en parle encore.
 - La barre de temps montre la suite, volée sans erreur. Regarder plus loin donne donc la bonne réponse, comme pour toutes les autres questions du pas à pas.
 - Le temps ne passe pas pendant l'arrêt. Il n'y a donc pas de délai pour répondre.

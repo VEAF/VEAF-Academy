@@ -11,7 +11,7 @@ import { drawnFor } from '../journal/format'
 import { norm360 } from '../sim/geo'
 import { ui } from '../ui'
 import { describeParam } from './describe'
-import { fixed, isNumber, isRandom, LAST_NUMBER, names, refuse, takes, type Name, type Param, type ScenarioFile, type Values } from './format'
+import { fixed, isNumber, isRandom, LAST_NUMBER, names, refuse, Refused, takes, type Name, type Param, type ScenarioFile, type Values } from './format'
 
 /** Numbers from 0 to 1, 1 excluded, always the same ones for the same words. */
 export function numbersOf(words: string): () => number {
@@ -68,7 +68,7 @@ export const everyKind: readonly Kind[] = exerciseIds.flatMap(kindsOf)
 
 // --- The weather --------------------------------------------------------------------------------------
 
-type WeatherName = 'windFromDeg' | 'windKt' | 'temperatureC' | 'qnhHpa'
+export type WeatherName = 'windFromDeg' | 'windKt' | 'temperatureC' | 'qnhHpa'
 const range = ([min, max]: readonly [number, number]) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
 const unique = <T>(items: T[]) => [...new Set(items)]
 
@@ -124,7 +124,7 @@ const own = (file: ScenarioFile, pilot: Pilot): ScenarioFile => ({ ...file, airc
 function kindsFor(file: ScenarioFile): Kind[] {
   let left = [...everyKind]
   const before: Name[] = []
-  const said = (name: Name) => `« ${ui.scenario.names[name]} : ${describeParam(name, file[name])} »`
+  const said = (name: Name) => `«\u00a0${ui.scenario.names[name]}\u00a0: ${describeParam(name, file[name])}\u00a0»`
   for (const name of promised) {
     if (isRandom(file[name])) continue
     const next = left.filter((kind) => promises[name]!(file, kind))
@@ -145,6 +145,19 @@ function kindsFor(file: ScenarioFile): Kind[] {
 }
 /** Throws `Refused` for a scenario that no draw can make. */
 export const checkScenario = (file: ScenarioFile, pilot: Pilot): void => void kindsFor(own(file, pilot))
+
+/** The runways that a scenario may ask for: a wind gives them. */
+export const runwaysToAsk: string[] = unique(Object.values(weathers).flatMap(({ windFromDeg, runwayOf }) => windFromDeg.flatMap((x) => runwayOf(x) ?? [])))
+/** The weather that the other choices leave, from the smallest: for who writes a scenario. Nothing: the other choices do not go together. */
+export function weatherLeft(file: ScenarioFile, name: WeatherName, pilot: Pilot): number[] {
+  const others = { ...file, [name]: undefined }
+  try {
+    return unique(kindsFor(own(others, pilot)).flatMap(({ exercise }) => (name === 'windFromDeg' ? windsFor(others, weathers[exercise]!) : weathers[exercise]![name]))).sort((a, b) => a - b)
+  } catch (error) {
+    if (error instanceof Refused) return []
+    throw error
+  }
+}
 
 /** What the pilot may still choose, once the ones before it are chosen. */
 export function valuesFor<N extends KindName>(file: ScenarioFile, name: N): Values[N][] {

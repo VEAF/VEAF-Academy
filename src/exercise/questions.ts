@@ -90,11 +90,15 @@ export function questionAbout(s: Scenario, raw: PilotLine, now: { flight: Flight
   }
 }
 
-/** In a mock exam, the tower does not stay silent after a wrong message, and does not say what is wrong. `answered`: as above. */
-export function askAgain(s: Scenario, line: PilotLine, answered: boolean): Question | undefined {
+/**
+ * In a mock exam, the tower does not stay silent after a wrong message, and does not say what is wrong. After a wrong read-back it
+ * gives its own message again, like a controller. `answered`: as above. `heard`: what the tower said last.
+ */
+export function askAgain(s: Scenario, line: PilotLine, answered: boolean, heard?: string): Question | undefined {
   const again = s.texts.questions?.again
   if (!again || !s.exercise.controlled || s.leads || line.flight || line.optional || line.unlessSaid || !(answered || isAnswer(s, line))) return undefined
-  return { kind: 'again', who: 'tower', roles: [], text: s.fill(again.value, { callsign: s.callsign.short }) }
+  const wrong = isAnswer(s, line) && heard ? s.texts.questions?.wrongReadBack : undefined
+  return { kind: 'again', who: 'tower', roles: [], text: wrong ? s.fill(wrong.value, { said: heard! }) : s.fill(again.value, { callsign: s.callsign.short }) }
 }
 
 /** In a mock exam, after a call that came too early: where to call again. It says no more than the pilot did. */

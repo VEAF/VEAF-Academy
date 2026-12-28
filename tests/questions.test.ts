@@ -231,6 +231,20 @@ describe('a wrong message in a mock exam', () => {
     expect(onAir(x)).toMatch(/^tower: Archer/)
     expect(onAir(x)).not.toContain('répétez')
   })
+  it('gives its own message again after a wrong read-back, as often as it is wrong', () => {
+    let x = due(ils, 'vector', 0)
+    const said = x.log.findLast((y) => y.who === 'tower')!.text
+    expect(said).toContain('interceptez ILS')
+    for (let i = 1; i <= 2; i++) {
+      const wrong = sentences(ils, lineNow(ils, x)).find((y) => y.text.includes('Autorisé approche'))!
+      x = heard(ils, speak(ils, x, x.lineIndex, { ...wrong, exam: true }))
+      expect(onAir(x)).toBe(`tower: Négatif, ${said}`)
+      x = heard(ils, x)
+    }
+    x = heard(ils, speak(ils, x, x.lineIndex, { ...rightMessage(ils, lineNow(ils, x)), exam: true }))
+    expect(x.log.findLast((y) => y.who === 'pilot')!.passed).toBe(true)
+    expect(faults(x)).toEqual(['wrong', 'wrong'])
+  })
   it('comes too early: the tower says where to call again, and the call is right later', () => {
     let x = due(ils, 'localizer', 1)
     x = heard(ils, speak(ils, x, x.lineIndex, { ...rightMessage(ils, lineNow(ils, x)), exam: true }))

@@ -1048,7 +1048,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   const mayAsk = open && !question && !session.late && !session.slip && !between && !why && !wait
   const asks = mayAsk ? questionAbout(s, line, { flight, detours: session.detours, log: session.log, answered: towerAnswers(s, session, index) }, message) : undefined
   // Every time: without an answer, the exam would end there, and the pilot would not know why.
-  const again = exam && open && !asks && !between && !session.slip && message.problems ? askAgain(s, line, towerAnswers(s, session, index)) : undefined
+  const again = exam && open && !asks && !between && !session.slip && message.problems ? askAgain(s, line, towerAnswers(s, session, index), session.log.findLast((x) => x.who === 'tower' && x.line >= 0 && x.line < index)?.text) : undefined
   const said: Transmission = {
     who: 'pilot', text: message.text, line: index, passed: open && !message.problems && !wait, t,
     ...(message.parts && { parts: message.parts }), ...(byApp && { byApp }), ...(between && { flight: between }), ...(asks && { lacking: true as const }),

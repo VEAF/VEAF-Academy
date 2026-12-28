@@ -935,7 +935,7 @@ export const exerciseTextsSchema = z.strictObject({
   /** With a tower: what it says after the mistake of another aircraft, wrong or silent, and what this one says then. {said}: its call, without the mistake. */
   corrections: z.strictObject({ wrong: sourced(text), silent: sourced(text), again: sourced(text) }).optional(),
   /** What the tower, or {other} without one, asks {callsign} when their message lacks something. `empty`: words that say nothing, so nothing wrong. */
-  questions: z.strictObject({ empty: z.array(text).min(1), readBack: sourced(text).optional(), callsign: sourced(text), position: sourced(text), altitude: sourced(text).optional(), intentions: sourced(text), again: sourced(text).optional(), /** {place}: the `callBack` of the step. */ callBack: sourced(text).optional() }).optional(),
+  questions: z.strictObject({ empty: z.array(text).min(1), readBack: sourced(text).optional(), callsign: sourced(text), position: sourced(text), altitude: sourced(text).optional(), intentions: sourced(text), again: sourced(text).optional(), /** After a wrong read-back. {said}: the message of the tower. */ wrongReadBack: sourced(text).optional(), /** {place}: the `callBack` of the step. */ callBack: sourced(text).optional() }).optional(),
   /** What a helicopter says. {from}: where it comes from. */
   helicopter: z.strictObject({ arriving: sourced(text), landed: sourced(text) }).optional(),
   /**

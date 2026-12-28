@@ -2011,6 +2011,29 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
 
+### Le mode relecture : ce qui est décidé
+
+Un instructeur corrige les textes des leçons dans l'app, sans compte et sans toucher aux fichiers.
+Le mode d'emploi est dans [RELECTURE.md](RELECTURE.md).
+
+- **Discret** : la relecture s'ouvre au bas de l'aide, sous « Vous êtes instructeur ? », ou avec l'adresse `/#relecture`. Un pilote qui ne la cherche pas ne voit rien d'autre.
+- **Sur place** : un crayon est à côté de chaque texte des fiches. Le changement se voit tout de suite, sur la fiche et dans la leçon. Un commentaire seul est possible.
+- **Le vol ne change pas** : ni la trajectoire, ni l'ordre des étapes, ni les textes des exercices.
+- **Un message changé est muet** : l'app affiche « Voix à enregistrer » à la place de « Écouter ».
+- **Ce qui ne se change pas** : le nom d'une leçon et son résumé, les phrases fausses et les explications des exercices. Les morceaux d'un message se corrigent, mais on n'en ajoute pas et on n'en enlève pas.
+- **Les changements restent dans le navigateur**, jusqu'à ce que l'instructeur envoie son fichier. Un fichier ouvert ne remplace jamais un changement déjà fait sans le demander.
+- **Un fichier à télécharger, rien d'autre** : « Suggérer / signaler » n'accepte en pièce jointe que le déroulement d'un vol. Y joindre une relecture demanderait de changer le service.
+
+### Le mode relecture : comment c'est fait
+
+- **`src/review/format.ts`** décrit le fichier : la leçon, la fiche ou le message, le texte avant, le texte après, le commentaire, et la version de l'app. Le fichier peut venir de n'importe qui : l'app ne garde que ce qu'elle sait écrire elle-même.
+- **Le vol garde les textes de l'app.** `src/review/places.ts` ne remplace les mots qu'à l'affichage : la trajectoire ne peut donc pas changer.
+- **D'où vient un texte** : chaque morceau de message et chaque fiche porte une marque invisible, posée au chargement des données. Elle suit les copies que fait le moteur, et dit dans quel fichier le texte est écrit.
+- **Les valeurs** : l'instructeur voit `{07}` là où le fichier dit `{runway}`. L'app fait l'aller-retour, et refuse une valeur que l'ancien texte n'avait pas.
+- **Le texte « avant » sert de garde** : si l'app a changé depuis, le changement ne s'affiche plus, et la liste le dit.
+- **Du texte, jamais du HTML** : Vue affiche ce qui est écrit, signe pour signe. Un test le vérifie.
+- **`tools/apply-review.ts`** met un fichier reçu dans les données. Aucun chemin ne vient du fichier : il ne donne que le nom d'une leçon ou d'un exercice, cherché parmi ceux qui existent. Seul le texte prévu change, et l'outil le vérifie avant d'écrire. Voir [DEVELOPPEMENT.md](DEVELOPPEMENT.md#appliquer-une-relecture).
+
 ### Le tutoriel et l'aide : ce qui est décidé
 
 Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit savoir se servir de l'app sans que personne ne lui explique.

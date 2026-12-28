@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { createSSRApp, type Component } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import HelpView from '../src/components/HelpView.vue'
+import LessonCardView from '../src/components/LessonCard.vue'
 import { lessons, textFiles } from '../src/data'
 import { ui } from '../src/ui'
 import { cardsOf, everyLesson, lessonFilm, lessonScenario } from '../src/exercise/lesson'
 import { cleanText, fromWritten, keyOf, LONGEST_TEXT, placeOf, readReview, reviewOf, textAt, toWrite, unknownIn, type Change, type Words } from '../src/review/format'
 import { cardFields, cardOf, inList, nowAt, pieceOfCard, shownBriefing, shownMessage, standingOf, type Find, type Piece } from '../src/review/places'
+import { compare, useReview } from '../src/review/useReview'
+import { applyReview, locate, reportOf } from '../tools/apply-review'
 
 const conditions: Record<string, string> = ui.review.conditions
 const wordsOf = ({ value }: Piece): Words => ({ value, condition: (x) => conditions[x] ?? x })
@@ -29,12 +36,14 @@ describe('the texts that an instructor may change', () => {
     for (const x of everyPiece) expect(nowAt(changeOf(x)), keyOf(changeOf(x))).toBe(x.piece.raw)
   })
   it('include something of every message that the lessons explain', () => {
-    for (const { lesson, s, cards } of seen) for (const card of cards) for (const said of card.exchange) {
+    const bare = new Set<string>()
+    for (const { s, cards } of seen) for (const card of cards) for (const said of card.exchange) {
       const { text, pieces } = shownBriefing(s, card, cardOf(card.pause), nothing) ?? shownMessage(s, card.route, said, cardOf(card.pause), nothing)
       expect(text).toBe(said.text)
-      // A name alone has nothing to change.
-      if (!pieces.length) console.log('NOPIECE', said.text)
+      if (!pieces.length) bare.add(said.text)
     }
+    // Only names: nothing to write there.
+    expect([...bare]).toEqual(['Kutaisi, Archer, OQIZO.', 'Batumi, Archer, au point Nord.', 'Batumi, Archer, au point Sud.', 'Archer 2.', 'Archer 4.', '4.'])
   })
   it('come back the same when the instructor changes nothing', () => {
     for (const { piece } of everyPiece) {
@@ -52,8 +61,11 @@ describe('the texts that an instructor may change', () => {
   })
   it('go to the file and back', () => {
     const all = [...new Map(everyPiece.map((x) => [keyOf(changeOf(x)), changeOf(x, `${x.piece.raw} Et voilà`, 'Pour voir\n« ici »')])).values()]
-    const read = readReview(JSON.stringify(reviewOf('abc1234', all)))
-    expect(read).toEqual({ review: reviewOf('abc1234', all), skipped: 0 })
+    // Far more than an instructor writes: in several files.
+    for (let i = 0; i < all.length; i += 1000) {
+      const some = reviewOf('abc1234', all.slice(i, i + 1000))
+      expect(readReview(JSON.stringify(some))).toEqual({ review: some, skipped: 0 })
+    }
     for (const x of all) expect(inList(x, x.after!)).toContain('Et voilà')
   })
 })
@@ -119,5 +131,88 @@ describe('a file from somebody', () => {
     expect(textAt(textFiles, ['__proto__'])).toBeUndefined()
     expect(placeOf({ ...good, kind: 'card' }).path).toEqual(['pauses', 0, 'doing'])
     expect(textAt(lessons.depart, ['pauses', 0, 'ref'])).toBeUndefined()
+  })
+})
+
+describe('the changes put in the data', () => {
+  const read = (path: string) => readFileSync(path, 'utf8')
+  it('are written at their place, and everything else stays as it is', () => {
+    for (const x of new Map(everyPiece.map((y) => [keyOf(changeOf(y)), y])).values()) {
+      const change = changeOf(x, `« "Zoulou" \\ » $& ${x.piece.raw}`)
+      const { done, files } = applyReview([change], read)
+      expect(done).toEqual([{ change, result: 'applied' }])
+      const [[path, json]] = [...files] as [[string, string]]
+      expect(textAt(JSON.parse(json), placeOf(change).path)).toBe(change.after)
+      expect(json.replace(JSON.stringify(change.after), () => JSON.stringify(change.before))).toBe(read(path))
+    }
+  })
+  it('are refused when the text is no longer the one that was read', () => {
+    const [x, y, z] = everyPiece.map((piece) => changeOf(piece, 'Autre chose')) as [Change, Change, Change]
+    const { done, files } = applyReview([
+      { ...x, before: 'Ancien texte' }, { ...y, lesson: 'nulle-part' }, { ...z, card: 99 }, { ...x, before: 'Ancien texte', after: x.before }, { ...x, after: undefined, comment: 'Pourquoi ?' },
+    ], read)
+    expect(done.map((d) => d.result)).toEqual(['otherText', 'noPlace', 'noPlace', 'already', 'comment'])
+    expect(files.size).toBe(0)
+    const report = reportOf(done, 2)
+    for (const text of ['Appliqué : 0', 'Refusé : 3', 'Déjà dans les données : 1', 'Seulement commenté : 1', `Dans les données : ${x.before}`, 'Commentaire : Pourquoi ?', 'laissé de côté : 2']) expect(report).toContain(text)
+  })
+  it('are found in any JSON', () => {
+    const json = '{ "a": ["x,{", {"b" : "\\"y\\"", "a": [1, true, ["z"]]}], "b": "z" }'
+    const at = (path: (string | number)[]) => json.slice(...(locate(json, path) ?? [0, 0]))
+    expect([at(['a', 0]), at(['a', 1, 'b']), at(['a', 1, 'a', 2, 0]), at(['b']), at(['c']), at(['a'])]).toEqual(['"x,{"', '"\\"y\\""', '"z"', '"z"', '', ''])
+  })
+})
+
+describe('the review in the app', () => {
+  const page = (x: Component, props: Record<string, unknown>) => renderToString(createSSRApp(x, props)).then((html) => html.replaceAll('&#39;', "'").replaceAll('&quot;', '"'))
+  const review = useReview()
+  const { lesson, s, cards } = seen.find((x) => x.lesson.id === 'tour-de-piste-tour')!
+  const n = cards.findIndex((x) => x.exchange.length)
+  const card = cards[n]!
+  const said = card.exchange[0]!
+  const shown = () => page(LessonCardView, { card, scenario: s, circuit: [], marked: [], n: n + 1, turned: true })
+  const pieces = () => shownMessage(s, card.route, said, cardOf(card.pause), nothing).pieces
+
+  it('shows nothing of itself to a pilot', async () => {
+    const html = await shown()
+    expect(html).toContain(said.text)
+    expect(html).not.toContain(ui.review.edit.split('{')[0]!)
+  })
+  it('shows a change as text, and says that a message has no voice yet', async () => {
+    const at = cardOf(card.pause)
+    const why = pieceOfCard(s, card.pause, 'why')!
+    const flown = JSON.stringify(lessonFilm(lesson, s).at(-1))
+    review.on.value = true
+    review.write({ ...at, title: '', texts: [{ label: '', piece: why }] }, ['<img src=x onerror=alert(1)>'], 'Voir')
+    const before = await shown()
+    expect(before).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(before).not.toContain('<img')
+    expect(before).not.toContain(ui.review.noVoice)
+    const piece = pieces()[0]!
+    review.write({ ...at, title: '', texts: [{ label: '', piece }] }, [`${piece.raw} zoulou`], '')
+    const html = await shown()
+    expect(html).toContain('zoulou')
+    expect(html).toContain(ui.review.noVoice)
+    expect(html).not.toContain(`${ui.listen} : ${said.text}`)
+    expect(review.changes.value).toHaveLength(2)
+    // The flight does not know them.
+    expect(JSON.stringify(lessonFilm(lesson, s).at(-1))).toBe(flown)
+    // Out of the review, the texts of the app are back.
+    review.on.value = false
+    expect(await shown()).not.toContain('zoulou')
+    review.remove(review.changes.value[0]!)
+    expect(review.changes.value).toHaveLength(1)
+    review.clear()
+    expect(review.changes.value).toEqual([])
+  })
+  it('never puts a file in the place of the changes already made without saying so', () => {
+    const [a, b, c] = [...new Map(everyPiece.map((x) => [keyOf(changeOf(x)), changeOf(x, 'Un')])).values()] as [Change, Change, Change]
+    review.put([a, b])
+    expect(compare([a, { ...b, after: 'Deux' }, c])).toEqual({ fresh: [c], same: [a], clashing: [{ ...b, after: 'Deux' }] })
+    review.clear()
+  })
+  it('is offered in the help, to an instructor', async () => {
+    const html = await page(HelpView, {})
+    for (const text of [ui.review.offer, ui.review.offerButton]) expect(html).toContain(text)
   })
 })

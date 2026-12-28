@@ -21,6 +21,9 @@ Il y a trois façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis son message radio. Le vol s'arrête aussi quand un autre avion a parlé : le pilote lui répond, ou continue.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio. En exercice, chaque erreur est expliquée tout de suite. En examen blanc, il n'y a aucune aide, et le bilan arrive à la fin.
 
+Le pilote choisit son vol, ou laisse l'app le tirer au hasard.
+Chaque vol tiré a un numéro, pour le refaire. Un vol se partage aussi dans un petit fichier, sans compte.
+
 Le pilote vole en A-10C, F-16C, F/A-18C, F-14, F-15E ou M-2000C.
 Il vole seul, ou il mène une patrouille de deux ou de quatre.
 Dans une patrouille, il peut aussi prendre la place du dernier ailier : l'app joue alors le leader.

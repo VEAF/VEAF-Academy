@@ -34,7 +34,7 @@ const level = computed(() => tutorial.steps.slice(0, at.value + 1).findLast((x) 
 /** The flight waits for the pilot. Not in the middle of a sentence. */
 const holds = computed(() => !step.value.runs && !flight.value?.isTalking())
 const broken = computed(() => Boolean(flight.value?.isBroken()))
-const seen = (): Seen => ({ screen: scenario.value ? 'flight' : 'home', mode: choices.mode.value, ...flight.value?.seen() })
+const seen = (): Seen => ({ screen: scenario.value ? 'flight' : 'home', mode: choices.mode.value, plan: choices.plan.value, ...flight.value?.seen() })
 
 const right = () => (scenario.value && flight.value ? rightNow(scenario.value, flight.value.session()) : undefined)
 /** What this bubble says of the flight, as it was when the bubble came. */
@@ -50,7 +50,7 @@ function next() {
 defineExpose({
   /** For a remark of the pilot. */
   moment: (): Partial<Moment> & { step: string } => ({ ...flight.value?.moment(), step: step.value.title }),
-  scenario: () => scenario.value ?? choices.scenario.value,
+  scenario: () => scenario.value ?? choices.example.value,
 })
 
 // --- The bubble, and what it shows ----------------------------------------------------------------

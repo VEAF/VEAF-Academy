@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
 import { readArrival, type Arrival } from './account/arrival'
 import { startAccount, useAccount } from './account/useAccount'
 import AccountView from './components/AccountView.vue'
+import BriefingView from './components/BriefingView.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FeedbackDialog from './components/FeedbackDialog.vue'
 import HelpView from './components/HelpView.vue'
@@ -27,6 +28,7 @@ import { lessonSeen, type LessonPlace } from './exercise/lesson'
 import type { Scenario } from './exercise/scenario'
 import type { Context, Moment } from './feedback'
 import type { Outcome } from './progress/results'
+import type { Drawn } from './scenario/draw'
 import { lessonFlown, lessonSeen as lessonSeenNow, lessonStarted, progressKey } from './progress/store'
 import { useReview } from './review/useReview'
 import { slipsBefore, useSettings } from './settings/useSettings'
@@ -34,7 +36,7 @@ import { format, ui } from './ui'
 
 const settings = useSettings()
 const choices = useChoices(settings, useStored, slipsBefore)
-const { mode, goal, level, slips, lessonId, lesson, drawLesson, draw, scenario } = choices
+const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario } = choices
 /** The flight of a lesson that the pilot does in their turn, as an exercise. */
 const flown = shallowRef<Scenario>()
 /** The lesson of that flight: its result goes to it. */
@@ -48,7 +50,7 @@ const reviews = ref(0)
 let openedFrom: { button: Element | null; y: number } | undefined
 function seeAgain(place: LessonPlace) {
   // The flight is over: the pilot may know everything about it.
-  const seen = lessonSeen(place.lesson, scenario.value, true, slips.value === 'on')
+  const seen = lessonSeen(place.lesson, scenario.value, true, slips.value !== 'off')
   review.value = { ...place, scenario: seen.scenario, example: exampleText(seen) }
   reviews.value++
 }
@@ -85,7 +87,7 @@ function helpToSettings() {
   settingsOpen.value = true
 }
 function helpToLessons() {
-  mode.value = 'lesson'
+  plan.value = 'lesson'
   void closeHelp()
 }
 /** Offered until the pilot has followed it, or has said no. */
@@ -108,13 +110,11 @@ async function leaveTutorial() {
   window.scrollTo(0, 0)
 }
 /** The end of the tutorial: the pilot asks for this lesson, as on the home page. */
-async function toFirstLesson() {
+function toFirstLesson() {
   tutorialOffer.value = 'done'
   tutorialOn.value = false
-  mode.value = 'lesson'
+  plan.value = 'lesson'
   lessonId.value = tutorial.lesson
-  // The home page draws a flight for these choices first: the lesson comes after it.
-  await nextTick()
   start()
 }
 /** An instructor reads the lessons again, and writes what they would change. The lesson waits meanwhile. */
@@ -139,7 +139,7 @@ function readAddress() {
   // The link holds a secret: it must stay neither in the address bar nor in the history.
   history.replaceState(history.state, '', location.pathname + location.search)
   settingsOpen.value = helpOpen.value = false
-  cards.value = undefined
+  cards.value = drawn.value = undefined
   // Back from Discord, all is well: the name of the pilot in the header is enough.
   accountOpen.value = !(found.kind === 'discord' && found.result === 'ok')
   arrival.value = found
@@ -165,7 +165,9 @@ async function openCards(id: string, at?: number) {
 /** From the list of the changes: the card they are about. */
 function seeReviewed(id: string, at: number) {
   settingsOpen.value = helpOpen.value = accountOpen.value = false
-  mode.value = 'lesson'
+  // A flight that waits to begin is forgotten: after the cards, the pilot is among the lessons.
+  drawn.value = undefined
+  plan.value = 'lesson'
   void openCards(id, at)
 }
 async function closeCards() {
@@ -180,7 +182,19 @@ const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 function start() {
   flown.value = undefined
   if (mode.value === 'lesson') lessonStarted(lesson.value.id)
-  begin(mode.value === 'lesson' ? drawLesson(lesson.value) : draw())
+  if (mode.value === 'lesson') begin(drawLesson(lesson.value))
+  else prepare()
+}
+/** What was drawn, when the pilot has to read it before the flight. */
+const drawn = shallowRef<Drawn>()
+/** `again`: the situation of a flight of before. Its pilot knows it. */
+function prepare(again?: Pick<Drawn, 'file' | 'number'>) {
+  const next = draw(again)
+  if (again || !isToDraw.value) return begin(next.scenario)
+  review.value = undefined
+  started.value = running.value = false
+  drawn.value = next
+  window.scrollTo(0, 0)
 }
 function flyLesson(x: Scenario, of: Lesson) {
   flown.value = x
@@ -194,7 +208,7 @@ function keepResult(outcome: Outcome) {
 }
 function begin(next: Scenario) {
   review.value = undefined
-  cards.value = undefined
+  cards.value = drawn.value = undefined
   scenario.value = next
   flightOf = progressKey()
   flight.value++
@@ -225,7 +239,12 @@ function context(): Context {
     const { aircraft, airfield, texts } = tutorialView.value.scenario()
     return { mode: ui.tutorial.title, exercise: texts.title, aircraft: aircraft.name, airfield: airfield.name, version: __COMMIT__, ...tutorialView.value.moment() }
   }
-  const seen = review.value?.scenario ?? (started.value || mode.value !== 'lesson' ? scenario.value : drawLesson(lesson.value))
+  const wait = drawn.value?.scenario
+  // Nothing is drawn yet: there is no flight to tell.
+  if (!review.value && !started.value && !wait && !away.value && mode.value !== 'lesson' && isToDraw.value) {
+    return { mode: goal.value === 'exam' && mode.value === 'live' ? exam : modes[mode.value], exercise: ui.scenario.freeTitle, aircraft: '', airfield: '', version: __COMMIT__, step: screens.home }
+  }
+  const seen = review.value?.scenario ?? wait ?? (started.value ? scenario.value : mode.value === 'lesson' ? drawLesson(lesson.value) : example.value)
   const inLesson = review.value?.lesson ?? (mode.value === 'lesson' && !(started.value && flown.value) ? lesson.value : undefined)
   const flies = started.value && flown.value ? 'live' : mode.value
   return {
@@ -237,12 +256,13 @@ function context(): Context {
     ...((review.value ? reviewShown : flightShown).value?.moment() ?? { step: settingsOpen.value ? screens.settings : helpOpen.value ? screens.help : accountOpen.value ? screens.account : screens.home }),
   }
 }
-const away = computed(() => started.value || tutorialOn.value || helpOpen.value || settingsOpen.value || accountOpen.value || cards.value !== undefined)
+const away = computed(() => started.value || tutorialOn.value || helpOpen.value || settingsOpen.value || accountOpen.value || cards.value !== undefined || drawn.value !== undefined)
 /** From a lesson seen again too: the way back to the report has its own button. */
 function toMenu() {
   if (tutorialOn.value) void leaveTutorial()
   else if (started.value) askToLeave()
   else if (cards.value) void closeCards()
+  else if (drawn.value) drawn.value = undefined
   else if (settingsOpen.value) void closeSettings()
   else if (helpOpen.value) void closeHelp()
   else void closeAccount()
@@ -303,8 +323,9 @@ useBack(() => away.value || waits.value, () => {
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <AccountView v-else-if="accountOpen && !tutorialOn" :arrival="arrival" @close="closeAccount" />
     <LessonCardsView v-else-if="cards" :key="`${cards.lesson.id} ${cards.at}`" :lesson="cards.lesson" :scenario="cards.scenario" :at="cards.at" @start="start" />
+    <BriefingView v-else-if="drawn" :key="drawn.number" :drawn="drawn" @fly="begin(drawn.scenario)" @another="prepare()" />
     <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" @review="reviewOpen = true" />
-    <HomeView v-else-if="!tutorialOn" :choices="choices" @start="start" @cards="openCards">
+    <HomeView v-else-if="!tutorialOn" :choices="choices" @start="start" @again="prepare" @cards="openCards">
       <div v-if="tutorialOffer === 'new'" role="group" aria-labelledby="tutorial-offer" class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border-2 border-magenta bg-magenta-pale px-4 py-3">
         <p class="min-w-60 flex-1"><strong id="tutorial-offer">{{ ui.tutorial.offer }}</strong> {{ ui.tutorial.offerText }}</p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1">

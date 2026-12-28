@@ -26,25 +26,25 @@
       "id": "mode",
       "part": "choices",
       "target": "mode",
-      "title": "Trois façons de voler",
-      "text": ["En leçon, vous regardez. En pas à pas, le vol s'arrête à chaque décision, et quand un autre avion a parlé. En temps réel, l'avion vole seul et vous parlez à la radio.", "Ici, choisissez « Temps réel »."],
-      "until": { "mode": "live" }
+      "title": "Regarder ou voler",
+      "text": ["En leçon, vous regardez. En vol au choix, vous réglez le vol. En entraînement libre, l'app le tire au hasard.", "Ici, choisissez « Vol au choix »."],
+      "until": { "plan": "own" }
     },
     {
       "id": "goals",
       "part": "choices",
       "target": "goals",
-      "locked": true,
-      "title": "Exercice ou examen blanc",
-      "text": ["En exercice, l'app explique chaque erreur tout de suite. En examen blanc, elle attend la fin du vol.", "Au niveau 1, vous choisissez une phrase. Au niveau 2, vous la composez. Vous allez essayer les deux."]
+      "title": "Le niveau d'aide",
+      "text": ["Le niveau change l'aide, pas le vol. En découverte, le vol s'arrête à chaque décision. Ensuite, il ne s'arrête plus, et vous parlez à la radio.", "Ici, choisissez « Entraînement »."],
+      "until": { "mode": "live" }
     },
     {
       "id": "place",
       "part": "choices",
       "target": "place",
       "locked": true,
-      "title": "Votre exercice",
-      "text": ["L'exercice dépend de la position initiale et du terrain.", "Ici, vous partez du parking de Kobuleti, sans contrôleur."]
+      "title": "Votre vol",
+      "text": ["Vous réglez ici le vol, le terrain et le contrôleur. L'app ne propose que des vols qui existent.", "Pour le tutoriel, vous faites un tour de piste à Kobuleti, sans contrôleur."]
     },
     {
       "id": "start",
@@ -115,8 +115,8 @@
       "part": "compose",
       "target": "talk",
       "level": "compose",
-      "title": "Le niveau 2",
-      "text": ["Essayez maintenant le niveau 2 : c'est vous qui composez la phrase.", "Cliquez à nouveau sur « Parler à la radio »."],
+      "title": "Composer sa phrase",
+      "text": ["Au niveau suivant, c'est vous qui composez la phrase. Essayez.", "Cliquez à nouveau sur « Parler à la radio »."],
       "keys": ["talk"],
       "until": { "composing": true }
     },

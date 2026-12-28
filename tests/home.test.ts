@@ -1,84 +1,198 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, nextTick, reactive } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import AircraftChoice from '../src/components/AircraftChoice.vue'
-import FlightChoice from '../src/components/FlightChoice.vue'
-import PlaceChoice from '../src/components/PlaceChoice.vue'
-import { useChoices } from '../src/components/useChoices'
-import { useStored } from '../src/components/useStored'
+import BriefingView from '../src/components/BriefingView.vue'
+import HomeView from '../src/components/HomeView.vue'
+import SituationChoice from '../src/components/SituationChoice.vue'
+import { useChoices, type Choices } from '../src/components/useChoices'
+import { useStored, useUnsaved } from '../src/components/useStored'
 import { exercises } from '../src/data'
-import { exerciseFor, loadScenario } from '../src/exercise/scenario'
+import { exerciseFor, ilsExercise, wingmenOf, type Role } from '../src/exercise/scenario'
+import { aircraft } from '../src/data'
+import { drawScenario } from '../src/scenario/draw'
+import { newScenario, readScenarioText, writeScenario } from '../src/scenario/format'
 import { readSettings, savedSlips, writeSettings } from '../src/settings/settings'
-import { ui } from '../src/ui'
+import { format, ui } from '../src/ui'
 
-const home = (props: { live?: boolean; traffic?: string; hasTraffic?: boolean; hasPoints?: boolean; controlled?: boolean; start?: string; wingmen?: string; hasSeat?: boolean; role?: string }) =>
-  renderToString(createSSRApp(FlightChoice, { from: 'any', traffic: 'any', points: 'off', wingmen: '0', takeoff: 'apart', slips: 'on', live: true, start: 'parking', hasPoints: true, hasWingmen: true, hasTraffic: true, controlled: false, ...props })).then((x) => x.replaceAll('&#39;', "'"))
+const pilotOf = (role: Role = 'leader') => reactive({ callsign: { name: 'Archer' }, aircraft: 'a10c', role })
+const page = (view: Parameters<typeof createSSRApp>[0], props: Record<string, unknown>) => renderToString(createSSRApp(view, props)).then((x) => x.replaceAll('&#39;', "'"))
+const { flight: words, scenario: texts } = ui
+type Wanted = Partial<Record<'aid' | 'flight' | 'airfield' | 'control' | 'wingmen' | 'role' | 'traffic' | 'slips' | 'plan', string>>
+/** The home page with these choices. */
+function choose(wanted: Wanted, role?: Role): Choices {
+  const choices = useChoices(pilotOf(role), useUnsaved)
+  choices.plan.value = 'own'
+  for (const [name, x] of Object.entries(wanted)) (choices[name as keyof Wanted] as { value: string }).value = x
+  return choices
+}
+const situation = (wanted: Wanted, role?: Role) => page(SituationChoice, { choices: choose(wanted, role) })
 
-it('offers the mistakes of the others only where they change something', async () => {
-  expect(await home({})).toContain(ui.flight.slipsHint)
-  expect(await home({ traffic: 'some' })).toContain(ui.flight.slipsHint)
-  // With a tower, the others only make the pilot wait.
-  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ controlled: true }, 'slipsTower']] as const) {
-    const page = await home(props)
-    expect(page).not.toContain(ui.flight.slipsHint)
-    // Still there, with the reason.
-    expect(page).toContain(ui.flight.slips)
-    expect(page).toContain(ui.flight.why[why])
-  }
-})
-
-it('offers to listen to the others step by step, with a tower too', async () => {
-  expect(await home({ live: false })).toContain(ui.flight.stopsHint)
-  expect(await home({ live: false, controlled: true })).toContain(ui.flight.stopsTower)
-  for (const [props, why] of [[{ traffic: 'none' }, 'slipsNobody'], [{ controlled: true, hasTraffic: false }, 'slipsNobody'], [{ hasSeat: true, role: 'wingman', wingmen: '1' }, 'slipsLeader']] as const) {
-    const page = await home({ live: false, ...props })
-    expect(page).toContain(ui.flight.stops)
-    expect(page).toContain(ui.flight.why[why])
-  }
-})
-
-it('asks who else is there with a controller too, and says what it changes', async () => {
-  const text = (props: Parameters<typeof home>[0]) => home({ controlled: true, start: 'arrival', ...props })
-  for (const traffic of ['any', 'some', 'none'] as const) {
-    for (const wingmen of ['0', '1', '3']) {
-      const page = await text({ traffic, wingmen })
-      expect(page).toContain(ui.flight.traffic)
-      expect(page).toContain(ui.flight.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic])
+describe('the choices of the flight', () => {
+  it('only offer what exists with the ones before', async () => {
+    const options = (html: string, label: string) => [...(html.split(`>${label}</span>`)[1]!.split('</label>')[0]!).matchAll(/<option[^>]*>([^<]*)</g)].map((x) => x[1])
+    const { airfield, controlled, flight } = texts.names
+    const circuit = await situation({ flight: 'circuit' })
+    expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', texts.random])
+    expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', texts.random])
+    expect(options(circuit, controlled)).toEqual([texts.control.no])
+    expect(options(circuit, words.wingmen)).toEqual([words.wing[0]])
+    const arrival = await situation({ flight: 'arrival', airfield: 'kobuleti', control: 'yes', wingmen: '1' })
+    expect(options(arrival, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', texts.random])
+    expect(options(arrival, controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
+    // The wingman has no exercise with this controller: the page says so.
+    expect(options(arrival, words.role)).toEqual([words.roles.leader])
+    expect(arrival).toContain(words.noRole)
+    expect(options(await situation({ flight: 'ils' }), airfield)).toEqual(['Kutaisi'])
+  })
+  it('offer the mistakes of the others only where they change something, with the reason elsewhere', async () => {
+    for (const [wanted, expected] of [
+      [{ aid: 'training' }, words.slipsHint],
+      [{ aid: 'training', traffic: 'none' }, words.why.slipsNobody],
+      [{ aid: 'training', airfield: 'kutaisi' }, words.why.slipsTower],
+      [{ aid: 'discover' }, words.stopsHint],
+      [{ aid: 'discover', airfield: 'kutaisi' }, words.stopsTower],
+      [{ aid: 'discover', flight: 'arrival', airfield: 'batumi' }, words.why.traffic],
+      [{ aid: 'discover', flight: 'departure', wingmen: '1', role: 'wingman' }, words.why.slipsLeader],
+    ] as [Wanted, string][]) expect(await situation(wanted), JSON.stringify(wanted)).toContain(expected)
+  })
+  it('say what the other aircraft change with a controller', async () => {
+    for (const traffic of ['any', 'some', 'none'] as const) {
+      for (const wingmen of ['0', '1', '3']) expect(await situation({ flight: 'arrival', airfield: 'kutaisi', traffic, wingmen })).toContain(words.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic])
+      expect(await situation({ airfield: 'kutaisi', traffic })).toContain(words.behindTower[traffic])
     }
+    expect(await situation({ flight: 'arrival', airfield: 'kutaisi' })).toContain(words.why.points.arrival)
+  })
+  it('ask for the place of the pilot in a flight only', async () => {
+    expect(await situation({ flight: 'departure' })).not.toContain(words.role)
+    for (const wingmen of ['1', '3'] as const) {
+      expect(await situation({ flight: 'departure', wingmen })).not.toContain(words.wingmanHint[wingmen])
+      expect(await situation({ flight: 'departure', wingmen, role: 'wingman' })).toContain(words.wingmanHint[wingmen])
+    }
+  })
+  it('come back when they exist again', () => {
+    const choices = choose({ flight: 'arrival', airfield: 'batumi', wingmen: '3' })
+    choices.flight.value = 'circuit'
+    expect(choices.own.value).toMatchObject({ flight: 'circuit', airfield: 'kobuleti', wingmen: 0 })
+    choices.flight.value = 'arrival'
+    expect(choices.own.value).toMatchObject({ airfield: 'batumi', controlled: true, wingmen: 3 })
+  })
+  it('always make a scenario that can be drawn, and read again from its file', () => {
+    let n = 0
+    for (const flight of ['circuit', 'departure', 'arrival', 'ils', 'any']) for (const airfield of ['kobuleti', 'kutaisi', 'batumi', 'any']) for (const control of ['no', 'yes', 'any']) for (const wingmen of ['0', '1', '3', 'any']) for (const role of ['leader', 'wingman', 'any']) {
+      const choices = choose({ flight, airfield, control, wingmen, role, traffic: ['any', 'some', 'none'][++n % 3]!, slips: ['on', 'off', 'any'][n % 2]! })
+      const { file, number, scenario } = choices.draw()
+      expect(file).toEqual(choices.own.value)
+      expect(readScenarioText(writeScenario(file))).toEqual(file)
+      expect(drawScenario(file, number, { aircraft: 'f14', callsign: 'Nitro' }, { steps: true }).scenario.exercise.id).toBe(scenario.exercise.id)
+    }
+  })
+})
+
+describe('the level of help', () => {
+  it('changes nothing to the situation', () => {
+    const choices = choose({ flight: 'any', airfield: 'any', control: 'any', wingmen: 'any' })
+    const before = choices.file.value
+    const seen = (['discover', 'training', 'confirmed', 'exam'] as const).map((x) => {
+      choices.aid.value = x
+      expect(choices.aid.value).toBe(x)
+      expect(choices.file.value).toEqual(before)
+      return [choices.mode.value, choices.goal.value, choices.level.value]
+    })
+    expect(seen).toEqual([['steps', 'practice', 'choose'], ['live', 'practice', 'choose'], ['live', 'practice', 'compose'], ['live', 'exam', 'compose']])
+  })
+  it('stays while the pilot looks at the lessons', () => {
+    const choices = choose({ aid: 'exam' })
+    choices.plan.value = 'lesson'
+    expect([choices.mode.value, choices.aid.value]).toEqual(['lesson', 'exam'])
+    choices.plan.value = 'free'
+    expect(choices.mode.value).toBe('live')
+  })
+})
+
+describe('the choices of before', () => {
+  let saved: Map<string, string>
+  beforeEach(() => {
+    saved = new Map()
+    vi.stubGlobal('localStorage', { getItem: (x: string) => saved.get(x) ?? null, setItem: (x: string, value: string) => void saved.set(x, value) })
+  })
+  /** As the home page of 8e8b6fb5 did. */
+  function exerciseThen(start: 'parking' | 'arrival', savedField: string, manned: string, wingmen: string, role: Role) {
+    const wanted = savedField === 'free' && manned === 'on' ? 'manned' : savedField
+    const find = (x: string, as?: Role) => (x === 'ils' ? (start === 'arrival' ? ilsExercise() : undefined) : exerciseFor(start, x === 'controlled' || x === 'batumi', x === 'manned', as, x === 'batumi' ? x : undefined))
+    const on = (x: string) => {
+      const leads = find(x)
+      return (role === 'wingman' && leads && wingmen !== '0' && wingmenOf(exercises[leads]!, aircraft.a10c!).length && find(x, 'wingman')) || leads
+    }
+    return on(on(wanted) ? wanted : 'free')
   }
-  for (const traffic of ['any', 'some', 'none'] as const) expect(await text({ traffic, start: 'parking' })).toContain(ui.flight.behindTower[traffic])
-  const page = await home({})
-  for (const x of [ui.flight.byTower.alone.any, ui.flight.behindTower.any]) expect(page).not.toContain(x)
+  it('give the same exercise, whatever was saved', () => {
+    for (const start of ['parking', 'arrival'] as const) for (const field of ['free', 'controlled', 'batumi', 'ils']) for (const manned of ['off', 'on']) for (const wingmen of ['0', '1', '3']) for (const role of ['leader', 'wingman'] as const) for (const mode of ['steps', 'live']) {
+      saved.clear()
+      // The default choices were never saved.
+      for (const [name, x, usual] of [['start', start, 'parking'], ['field', field, 'free'], ['manned', manned, 'off'], ['wingmen', wingmen, '0'], ['mode', mode, 'lesson']]) if (x !== usual) saved.set(`veaf-academy.${name}`, x!)
+      const choices = useChoices(pilotOf(role))
+      const { scenario } = choices.draw()
+      const about = [start, field, manned, wingmen, role].join()
+      const then = exerciseThen(start, field, manned, wingmen, role)
+      expect([scenario.exercise.id, scenario.start, choices.mode.value, choices.plan.value], about).toEqual([then, start, mode, 'own'])
+      // The approach by the ILS has always been flown alone.
+      expect(scenario.wingmen, about).toBe(then === 'approche-ils' ? 0 : Number(wingmen))
+    }
+  })
+  it('give the default flight to who has saved nothing', () => {
+    const choices = useChoices(pilotOf())
+    expect(choices.own.value).toMatchObject({ flight: 'circuit', airfield: 'kobuleti', controlled: false, wingmen: 0, role: 'leader' })
+    expect([choices.plan.value, choices.aid.value, saved.size]).toEqual(['lesson', 'discover', 0])
+  })
 })
 
-it('keeps the choices that mean nothing with the tower, off, with the reason', async () => {
-  for (const start of ['arrival', 'parking'] as const) {
-    const page = await home({ start, controlled: true })
-    expect(page).toMatch(/<input type="checkbox" checked disabled/)
-    expect(page).toContain(ui.flight.why.points[start])
-    expect(page).not.toContain(ui.flight.pointsHint)
-  }
-  const page = await home({})
-  expect(page).toContain(ui.flight.pointsHint)
-  expect(page).not.toContain('disabled')
-})
-
-it('has five choices of flight, and two of them only for an arrival', async () => {
-  const page = (await renderToString(createSSRApp(PlaceChoice, { start: 'parking', field: 'free', departs: false, summaries: { free: 'a', manned: undefined, controlled: 'c', batumi: 'd', ils: undefined } }))).replaceAll('&#39;', "'")
-  for (const x of Object.values(ui.flight.fields)) expect(page).toContain(x)
-  expect(page).toContain(ui.flight.arrivalOnly)
-  expect(page).toContain(ui.flight.ilsArrivalOnly)
-  expect(page.match(/disabled/g)).toHaveLength(2)
-  expect([exerciseFor('parking', false, true), exerciseFor('arrival', false, true)]).toEqual([undefined, 'tour-kobuleti'])
-  // The exercise has the name of the choice.
-  const titles = (['auto-information', 'tour-kobuleti', 'tour-de-piste', 'tour-batumi', 'approche-ils'] as const).map((id) => loadScenario(id).texts.title)
-  expect(titles).toEqual(Object.values(ui.flight.fields))
-})
-
-it('says that nobody else flies at Batumi yet', async () => {
-  const page = await home({ controlled: true, hasTraffic: false })
-  expect(page).toContain(ui.flight.why.traffic)
-  for (const x of [ui.flight.others.some, ui.flight.behindTower.any]) expect(page).not.toContain(x)
+describe('a flight again', () => {
+  it('is the same with the same number, and a new one without', () => {
+    const choices = choose({ flight: 'any', airfield: 'any', control: 'any' })
+    expect(new Set(Array.from({ length: 20 }, () => choices.draw().number)).size).toBeGreaterThan(15)
+    choices.number.value = '4321'
+    const { file, number } = choices.draw()
+    expect(number).toBe(4321)
+    choices.number.value = ''
+    choices.flight.value = 'ils'
+    expect(choices.draw({ file, number })).toMatchObject({ file, number })
+    for (const [x, wrong] of [['0', true], ['abc', true], ['1.5', true], [' ', false], ['12', false]] as const) {
+      choices.number.value = x
+      expect(choices.numberIsWrong.value, x).toBe(wrong)
+    }
+  })
+  it('takes a scenario from a file, with its number, until the pilot closes it', async () => {
+    const choices = choose({ flight: 'circuit' })
+    choices.loaded.value = newScenario({ flight: 'ils' }, { title: 'ILS du soir <b>', number: 7 })
+    expect(choices.draw()).toMatchObject({ number: 7, kind: { flight: 'ils' } })
+    const home = await page(HomeView, { choices })
+    expect(home).toContain('ILS du soir &lt;b&gt;')
+    expect(home).toContain(format(texts.fixedNumber, { number: 7 }))
+    choices.loaded.value = undefined
+    expect(choices.draw().kind.flight).toBe('circuit')
+  })
+  it('leaves the home page to the choices, once flown', async () => {
+    const choices = choose({ flight: 'circuit' })
+    choices.scenario.value = drawScenario(newScenario({ airfield: 'batumi' }), 5, { aircraft: 'a10c', callsign: 'Archer' }, { steps: true }).scenario
+    expect(await page(HomeView, { choices })).toContain('à Kobuleti')
+  })
+  it('is told before it begins, when the pilot does not know it: never the weather nor the others', async () => {
+    const choices = choose({ flight: 'departure', wingmen: '1' })
+    expect(choices.isToDraw.value).toBe(false)
+    choices.airfield.value = 'any'
+    // Without a controller, there is only one airfield: the page says it.
+    expect(choices.isToDraw.value).toBe(false)
+    expect(await page(SituationChoice, { choices })).toContain(format(texts.always, { value: 'Kobuleti' }))
+    choices.control.value = 'any'
+    expect(choices.isToDraw.value).toBe(true)
+    expect(await page(SituationChoice, { choices })).not.toContain(format(texts.always, { value: 'Kobuleti' }))
+    choices.plan.value = 'free'
+    const drawn = choices.draw()
+    const html = await page(BriefingView, { drawn })
+    for (const x of [format(texts.numberIs, { number: drawn.number }), drawn.scenario.airfield.name, 'A-10C', 'Archer']) expect(html).toContain(x)
+    for (const x of [texts.names.others, texts.names.runway, texts.names.windKt]) expect(html).not.toContain(x)
+  })
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -100,41 +214,6 @@ it('takes the old setting of the pilot, and loses nothing else', async () => {
   slips.value = 'on'
   await nextTick()
   expect(useStored('slips', ['on', 'off'], () => savedSlips(old)).value).toBe('on')
-})
-
-it('asks for the place of the pilot in a flight only, and says why there is no choice', async () => {
-  expect(await home({ hasSeat: true })).not.toContain(ui.flight.role)
-  for (const wingmen of ['1', '3'] as const) {
-    const leader = await home({ wingmen, hasSeat: true, role: 'leader' })
-    for (const x of [ui.flight.role, ...Object.values(ui.flight.roles)]) expect(leader).toContain(x)
-    expect(leader).not.toContain(ui.flight.wingmanHint[wingmen])
-    expect(await home({ wingmen, hasSeat: true, role: 'wingman' })).toContain(ui.flight.wingmanHint[wingmen])
-    expect(await home({ wingmen, hasSeat: false, role: 'wingman' })).toContain(ui.flight.noRole)
-  }
-})
-
-it('gives the exercise of the last wingman, wherever there is one, and keeps the choice elsewhere', async () => {
-  const saved = new Map<string, string>()
-  vi.stubGlobal('localStorage', { getItem: (x: string) => saved.get(x) ?? null, setItem: (x: string, value: string) => void saved.set(x, value) })
-  const pilot = reactive({ callsign: { name: 'Archer' }, aircraft: 'a10c', role: 'wingman' as 'leader' | 'wingman' })
-  const { from, field, wingmen, scenario, hasSeat } = useChoices(pilot)
-  const now = async () => {
-    await nextTick()
-    return [scenario.value.exercise.id, scenario.value.callsign.short, scenario.value.wingmen, hasSeat.value]
-  }
-  from.value = 'arrival'
-  field.value = 'free'
-  expect(await now()).toEqual(['auto-information', 'Archer', 0, false])
-  wingmen.value = '1'
-  expect(await now()).toEqual(['auto-information-ailier', 'Archer', 1, true])
-  field.value = 'controlled'
-  wingmen.value = '3'
-  expect(await now()).toEqual(['tour-de-piste-ailier', 'Archer', 3, true])
-  field.value = 'manned'
-  expect(await now()).toEqual(['tour-kobuleti', 'Archer', 3, false])
-  field.value = 'controlled'
-  pilot.role = 'leader'
-  expect(await now()).toEqual(['tour-de-piste', 'Archer', 3, true])
 })
 
 it('offers the same aircraft for every exercise, the A-10C first', async () => {

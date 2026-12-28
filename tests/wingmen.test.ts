@@ -1,4 +1,4 @@
-import { whoDoes } from '../src/exercise/participants'
+import { allWho, whoDoes } from '../src/exercise/participants'
 import { describe, expect, it } from 'vitest'
 import type { PilotLine } from '../src/data/schema'
 import { directions } from '../src/exercise/arrival'
@@ -532,7 +532,7 @@ describe('the choice of the pilot', () => {
   it('is never drawn, and changes nothing else in the flight', () => {
     const [alone, four] = [drawn(undefined), drawn(3)]
     expect([alone.wingmen, four.wingmen]).toEqual([0, 3])
-    expect([four.from, four.others, four.conditions]).toEqual([alone.from, alone.others, alone.conditions])
+    expect([four.from, allWho(four, 'laps'), four.conditions]).toEqual([alone.from, allWho(alone, 'laps'), alone.conditions])
     expect([alone.callsign.short, four.callsign.short]).toEqual(['Nickel', 'Nickel'])
     expect(wingCallsign(four, 2)).toBe('Nickel 2')
     expect(startLive(alone).wing).toEqual([])

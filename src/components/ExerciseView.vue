@@ -167,7 +167,7 @@ const waiting = computed(() => {
   const { phase, next, stepIndex: now, flight, orders, detours } = session.value
   if (phase !== 'flying' || next !== 'decision') return undefined
   const step = stepAt(s, session.value.route, now)
-  return step.waitsFor && busy(s, step.waitsFor, flight, orders, detours) ? ui.waiting : undefined
+  return step.waitsFor && busy(scenarioAt(s, session.value.route), step.waitsFor, flight, orders, detours) ? ui.waiting : undefined
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
 const nth = computed(() => engine.lineOfStep(s, session.value))

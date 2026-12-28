@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { soundFile, soundOf } from '../src/audio/lines'
+import { soundOf } from '../src/audio/lines'
 import { directions, fromField, metresTo, pointAhead, usualEntry } from '../src/exercise/arrival'
 import { rightWords } from '../src/components/titles'
 import { closerEntry, closestIsBest, lineAt, minutesAway, MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
@@ -15,6 +14,7 @@ import { turnNow } from '../src/exercise/traffic'
 import { warnings } from '../src/sim/flight'
 import { inside, turnTo } from '../src/sim/geo'
 import { whoDoes } from '../src/exercise/participants'
+import { unlisted } from './listed'
 
 const ID = 'auto-information'
 const NM = 1852
@@ -477,7 +477,7 @@ describe('somebody who leaves by the reporting points', () => {
         if (who !== 'other' || !text.includes('point de sortie')) continue
         heard[s.runway]!.push(text)
         const sound = soundOf(s, { who, text })
-        for (const part of 'parts' in sound ? sound.parts : [sound]) expect(existsSync(`public/audio/${soundFile(part, true)}`), part.text).toBe(true)
+        expect(unlisted(sound)).toEqual([])
       }
     }
     for (const runway of RUNWAYS) {

@@ -5,6 +5,7 @@ import type { Scenario } from '../exercise/scenario'
 import { ui } from '../ui'
 import { cardsOfLesson, type CardsSeen } from './lessonCards'
 import LessonSpread from './LessonSpread.vue'
+import SoundTrouble from './SoundTrouble.vue'
 import { useVoices } from './useVoices'
 
 /** All the cards of a lesson, straight from the menu. Nobody flies here: the lesson itself begins with its own button. */
@@ -33,7 +34,7 @@ onUnmounted(() => {
         <p role="status" class="text-sm text-ink-soft">{{ seen ? ui.lesson.cards : ui.lesson.makingCards }}</p>
       </div>
       <button type="button" class="btn-main max-sm:w-full" @click="emit('start')">{{ ui.lesson.start }}</button>
-      <p v-if="player.failed.value" role="status" class="w-full text-sm text-bad">{{ ui.soundFailed }}</p>
+      <SoundTrouble :why="player.failed.value" class="text-sm" />
     </div>
     <LessonSpread v-if="seen" :scenario="seen.scenario" :cards="seen.cards" :circuit="seen.circuit" :marks="seen.marks" :at="at" here @listen="player.hear($event)" />
   </section>

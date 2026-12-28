@@ -20,6 +20,7 @@ import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
 import { momentOf } from '../feedback'
 import SoundBoxes from './SoundBoxes.vue'
+import SoundTrouble from './SoundTrouble.vue'
 import { useCircuit } from './useCircuit'
 import { useWideScreen } from './useSize'
 import { useChart } from './useChart'
@@ -758,7 +759,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         <div data-tutorial="sounds" class="contents"><SoundBoxes :beep="!exam || hasFlightRadio" /></div>
         <CircuitBox v-model="circuitShown" :axis="Boolean(s.ils)" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
-        <p v-if="player.failed.value" role="status" class="w-full pb-2 text-bad">{{ ui.soundFailed }}</p>
+        <SoundTrouble :why="player.failed.value" class="pb-2" />
       </div>
     </div>
     <LessonCardDialog v-if="!exam || over" ref="cardDialog" :scenario="flown" :knows="knows" :over="over" @play="player.play([$event])" @lesson="see" @close="closeCard" />

@@ -392,7 +392,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes dans l'axe. Le contrôleur attend votre appel.",
-          "when": "Cet appel se fait une fois établi dans l'axe, ailes à plat, avant de commencer la descente.",
+          "when": "Cet appel se fait une fois établi dans l'axe, ailes à plat, et au plus tard à 7 NM au DME. L'avion prend le glide même si vous n'avez pas encore appelé.",
           "elements": [
             {
               "role": "Station appelée",
@@ -536,12 +536,12 @@
       "ref": {
         "toValidate": "Moment choisi pour l'exercice, pour tous les avions : 7 NM, car la VEAF juge la prise du glide trop tôt pour sortir le train. Le manuel DCS de l'A-10C (p. 602) sort le train et les volets en finale, à la radiobalise extérieure. Kutaisi n'en a pas dans DCS. Le guide DCS du F-16C (p. 244) dit que cette balise marque en général l'endroit où l'on prend le glide."
       },
-      "silence": "Pas de message ici : le contrôleur vous a demandé de le rappeler en longue finale.",
-      "noClearance": "Le contrôleur ne vous a pas autorisé à l'approche. Sans cette autorisation, on reste en palier : appelez-le dès que vous êtes établi dans l'axe."
+      "silence": "Pas de message ici : le contrôleur vous a demandé de le rappeler en longue finale."
     },
     "long-final": {
       "title": "Longue finale",
       "callBack": "longue finale",
+      "noClearance": "Vous êtes en longue finale, et le contrôleur ne vous a pas autorisé à l'approche. Il attendait votre appel « établi » : faites-le dès que vous suivez l'ILS, au plus tard à 7 NM.",
       "next": "longue finale",
       "situation": "Vous descendez avec le glide, à {final.speed} kt, à environ 5 NM de la piste. Le contrôleur vous a dit : « autorisé approche ».",
       "question": "Avez-vous le droit de vous poser ?",

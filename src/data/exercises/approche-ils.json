@@ -262,11 +262,11 @@
         {
           "opens": "onLocalizer",
           "closes": {
-            "at": "descentPoint",
+            "at": "gearPoint",
             "leastS": 18
           },
           "ref": {
-            "toValidate": "Limites choisies pour l'exercice : de l'instant où l'avion est dans l'axe, ailes à plat, jusqu'à la prise du glide."
+            "toValidate": "Limites choisies pour l'exercice : de l'instant où l'avion est dans l'axe, ailes à plat, jusqu'à 7 NM du seuil. L'avion prend le glide entre les deux, sans attendre l'appel : règle de la VEAF."
           }
         },
         {
@@ -358,22 +358,17 @@
           "showForS": 60
         }
       ],
-      "needsClearance": {
-        "from": "localizer",
-        "waitS": 60,
-        "meanwhile": [
-          {
-            "do": "keepAltitude"
-          }
-        ],
-        "ref": {
-          "toValidate": "Durée choisie pour l'exercice : sans autorisation d'approche, l'avion reste en palier dans l'axe, et l'exercice s'arrête au bout d'une minute."
-        }
-      },
       "next": "long-final"
     },
     {
       "id": "long-final",
+      "needsClearance": {
+        "from": "localizer",
+        "waitS": 15,
+        "ref": {
+          "toValidate": "Durée choisie pour l'exercice : l'avion suit le glide même sans l'appel « établi ». Sans autorisation d'approche en longue finale, l'exercice s'arrête au bout de 15 secondes."
+        }
+      },
       "decideAt": "nearLongFinal",
       "options": [
         {

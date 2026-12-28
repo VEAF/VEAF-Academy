@@ -76,7 +76,7 @@
       "mark": "final",
       "gist": "Vous êtes dans l'axe, et vous rappelez le contrôleur.",
       "doing": "Vous virez au {ilsCourse} quand le localizer arrive au centre. Ailes à plat, vous dites « établi ILS ».",
-      "why": "Vous restez à {cruise} ft : on ne descend pas avant le glide, ni sans autorisation.",
+      "why": "Vous restez à {cruise} ft jusqu'au glide, puis vous le suivez. Cet appel dit au contrôleur que vous suivez l'ILS.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 197. Altitude : AIP de Géorgie, AD 2.22, § 1.2."
       }
@@ -89,7 +89,7 @@
       "mark": "final",
       "gist": "Vous êtes autorisé à l'approche, pas à l'atterrissage.",
       "doing": "Vous répétez « autorisé approche ILS » et la piste, puis « je rappelle longue finale ».",
-      "why": "Vous pouvez maintenant descendre avec le glide. Pour vous poser, il faudra une seconde autorisation.",
+      "why": "Le contrôleur sait que vous suivez l'ILS jusqu'à la piste. Pour vous poser, il faudra une seconde autorisation.",
       "note": "Ici, le pilote répète « autorisé ». Pour l'atterrissage, il dit « j'atterris ».",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 139 et 148."

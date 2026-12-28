@@ -2,7 +2,7 @@
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"a10c","ilsSide":"left"} 1`] = `
 {
-  "late": "703.8 a88153bb 811c9dc5 19 6fc68140",
+  "late": "702.6 7faf1e64 811c9dc5 19 b274ae0b",
   "live": "667.3 a90c733c 811c9dc5 19 cd43ed69",
   "steps": "650.5 b0b0c489 811c9dc5 19 85d5134d",
 }
@@ -10,7 +10,7 @@ exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"a10c","ilsSide":"right"} 1`] = `
 {
-  "late": "703.2 cf6d1eb7 811c9dc5 19 6c8b43f6",
+  "late": "706.9 6b6481e 811c9dc5 19 315d25f8",
   "live": "671.6 ca1f6408 811c9dc5 19 4b377872",
   "steps": "652.2 5e91f307 811c9dc5 19 55965f4f",
 }
@@ -18,7 +18,7 @@ exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"f16c","ilsSide":"left"} 1`] = `
 {
-  "late": "661.9 94aaf980 811c9dc5 19 89ec2d5f",
+  "late": "663.2 3a1c0df7 811c9dc5 19 dc09326d",
   "live": "693.8 f2df70a5 811c9dc5 19 76e39f45",
   "steps": "679.7 b4876f99 811c9dc5 19 42e43d1c",
 }
@@ -26,7 +26,7 @@ exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"
 
 exports[`the flight of the pilot > is the same as ever: approche-ils, {"start":"arrival","aircraft":"f16c","ilsSide":"right"} 1`] = `
 {
-  "late": "730.4 3684aadf 811c9dc5 19 4bbb6078",
+  "late": "732.6 9446385f 811c9dc5 19 a0bcb06d",
   "live": "699.3 49435ff8 811c9dc5 19 ce790d51",
   "steps": "684.9 a384a614 811c9dc5 19 d3549d56",
 }

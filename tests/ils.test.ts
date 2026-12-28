@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { aircraft, lessons } from '../src/data'
 import { lessonFilm, lessonSeen } from '../src/exercise/lesson'
 import { dmeNm, ilsNeedles, ilsSides } from '../src/exercise/ils'
-import { startLive } from '../src/exercise/live'
+import { startLive, type LiveSession } from '../src/exercise/live'
 import { slopeHeightFt } from '../src/exercise/slope'
 import { reachable } from '../src/exercise/route'
 import { exerciseFor, exerciseIds, ilsExercise, loadScenario, newFlight, phaseOf, type Scenario } from '../src/exercise/scenario'
@@ -75,6 +75,36 @@ describe('the approach by the ILS', () => {
     expect(gear).toBeLessThan(-6.5)
     expect(atCall!.gearDown).toBe(true)
     expect(atCall!.speedKt).toBeLessThan(phaseOf(s, 'final').speedKt + 5)
+  })
+})
+
+describe('the call « établi »', () => {
+  // The pilot may wait for the glide before the call: the aircraft does not wait for it.
+  it.each(Object.keys(aircraft))('may come once on the glide, that the %s follows by itself', (plane) => {
+    const s = ils(plane, 'left')
+    const line = (x: LiveSession) => x.log.find((y) => y.who === 'pilot' && y.text.includes('établi ILS'))
+    // The same flight tells how long this aircraft takes, from the line of the runway to a place on the slope.
+    let from: number | undefined
+    let to: number | undefined
+    flyCase(s, {}, (x) => {
+      from ??= line(x)?.t
+      if (place(s, x.flight).along > -8.5) to ??= x.flight.t
+    })
+    let calledAt: number | undefined
+    const end = flyCase(s, {}, (x) => {
+      const { along } = place(s, x.flight)
+      if (line(x)) calledAt ??= along
+      if (!x.flight.onGround && along > -9 && along < -7.5) expect(Math.abs(ilsNeedles(s, x.flight).glide!)).toBeLessThan(0.25)
+    }, { localizer: to! - from! })
+    expect(calledAt).toBeGreaterThan(-9.5)
+    expect(calledAt).toBeLessThan(-7)
+    expect(end.phase).toBe('finished')
+    expect(end.faults).toEqual([])
+  })
+  it('is late after 7 NM', () => {
+    const end = flyCase(ils('f16c', 'left'), {}, undefined, { localizer: 400 })
+    expect(end.phase).not.toBe('finished')
+    expect(end.faults[0]).toMatchObject({ kind: 'late' })
   })
 })
 

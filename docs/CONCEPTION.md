@@ -1318,6 +1318,7 @@ Comment c'est fait :
 - **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
 - **Cinq événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe), `nearGlide` (un peu avant la descente) et `gearPoint` (le train et les volets).
 - **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
+- **L'avion prend le glide de lui-même** dès qu'il l'atteint, même si le pilote n'a pas encore dit « établi » (règle de la VEAF, 28 décembre 2026). L'appel est accepté dès que l'avion est dans l'axe, et jusqu'à 7 NM. Avant, l'avion restait en palier jusqu'à l'autorisation d'approche : le pilote qui attendait le glide pour appeler passait au-dessus.
 - **Le train et les volets** sortent sur la pente, à 7 NM, pour tous les avions. La prise du glide, vers 10 NM, était trop tôt (avis de la VEAF, 28 décembre 2026). L'appel « longue finale » est attendu à 5 NM, et accepté dès que le train sort.
 - **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
 - **Le cadran ILS** (demande de la VEAF du 2026-12-28) montre le localizer et le glide, dans tous les modes, en examen aussi. Le pilote voit ainsi quand il est établi, et s'il est au-dessus ou au-dessous du plan.

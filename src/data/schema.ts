@@ -253,6 +253,8 @@ export const eventNames = [
   'onLocalizer',
   /** Established, a little before `descentPoint`. */
   'nearGlide',
+  /** On the slope: time for the gear and the flaps, see `gearNm`. */
+  'gearPoint',
   'shortFinal',
   /** The wheels are on the runway. */
   'touchdown',
@@ -529,8 +531,8 @@ export const exerciseSchema = z.strictObject({
   runway: text.optional(),
   /** `chosen`: the pilot takes one of `callsigns.json`. */
   callsign: z.union([z.literal('chosen'), sourced(spokenSchema)]),
-  /** How the synthetic voice must read some words of the messages. */
-  spoken: z.record(text, text).optional(),
+  /** How the synthetic voice must read some words of the messages. The voice of the tower may need another writing: `pilot` is for every aircraft. */
+  spoken: z.record(text, z.union([text, z.strictObject({ pilot: text, tower: text })])).optional(),
   /** Magnetic direction, as a pilot hears it. Always the same, or drawn for the tower to say. Absent when the pilot reads it: see `weather`. */
   wind: sourced(z.union([windSchema, drawnWindSchema])).optional(),
   /**
@@ -618,6 +620,8 @@ export const exerciseSchema = z.strictObject({
       /** The heading of the controller meets the line there, at about this angle. */
       meetsNm: positive,
       interceptDeg: positive,
+      /** From the threshold: the gear and the flaps come out there, and all is done before the call on the long final. */
+      gearNm: positive,
       /** The base of the clouds. */
       ceilingAglFt: positive,
     }),

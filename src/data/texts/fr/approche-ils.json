@@ -514,8 +514,8 @@
       "question": "Que faites-vous ?",
       "options": {
         "configure": {
-          "text": "Je ralentis vers {approach.speed} kt. Quand le glide arrive au centre, je sors le train[flaps: et les volets sur {final.flaps}], et je descends avec lui.",
-          "explain": "Exact. Vous commencez la descente déjà prêt pour l'atterrissage. Sur une pente de 3°, vous tenez ensuite {final.speed} kt."
+          "text": "Je ralentis vers {approach.speed} kt. Quand le glide arrive au centre, je descends avec lui. Vers 7 NM, je sors le train[flaps: et les volets sur {final.flaps}].",
+          "explain": "Exact. À 7 NM, vous avez le temps de tout sortir et de ralentir à {final.speed} kt avant l'appel en longue finale."
         },
         "stay-level": {
           "text": "Je reste à {cruise} ft jusqu'à ce que je voie la piste.",
@@ -531,7 +531,7 @@
         }
       },
       "ref": {
-        "toValidate": "Moment choisi pour l'exercice, pour tous les avions. Le manuel DCS de l'A-10C (p. 602) sort le train et les volets en finale, à la radiobalise extérieure. Kutaisi n'en a pas dans DCS. Le guide DCS du F-16C (p. 244) dit que cette balise marque en général l'endroit où l'on prend le glide."
+        "toValidate": "Moment choisi pour l'exercice, pour tous les avions : 7 NM, car la VEAF juge la prise du glide trop tôt pour sortir le train. Le manuel DCS de l'A-10C (p. 602) sort le train et les volets en finale, à la radiobalise extérieure. Kutaisi n'en a pas dans DCS. Le guide DCS du F-16C (p. 244) dit que cette balise marque en général l'endroit où l'on prend le glide."
       },
       "silence": "Pas de message ici : le contrôleur vous a demandé de le rappeler en longue finale.",
       "noClearance": "Le contrôleur ne vous a pas autorisé à l'approche. Sans cette autorisation, on reste en palier : appelez-le dès que vous êtes établi dans l'axe."

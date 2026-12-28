@@ -77,7 +77,7 @@ L'app est sous MIT, alors que l'effet de [VEAF-SRS-Gateway](https://github.com/V
 Donc :
 
 - la voix et l'effet radio sont dans un service à part, dans `voice/`, sous GPL-3.0. L'app lui parle par HTTP, et son code n'entre pas dans l'app ;
-- les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cuhènache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken` ;
+- les mots que la voix lit mal sont réécrits pour elle, jamais à l'écran : « QNH » devient « cuhènache » dans tous les exercices, et la force du vent s'écrit en lettres. Un mot propre à un exercice va dans son `spoken`, avec une écriture pour toutes les voix, ou une pour la tour et une pour les pilotes : « ILS », par exemple ;
 - les deux clics de début et de fin (`RADIO_TRANS_START.wav` et `RADIO_TRANS_END.wav`) appartiennent à SRS : on fabrique les nôtres, ou on demande l'accord des auteurs de SRS ;
 - chaque phrase existe aussi sans effet, pour qui la comprend mal.
 
@@ -1309,9 +1309,9 @@ Comment c'est fait :
 - **Dans les données**, le terrain a un bloc `ils` : piste, fréquence, indicatif et axe. L'exercice a un autre bloc `ils`, à la place de `arrival` : le début du vol, l'altitude, l'endroit où l'avion rejoint l'axe et le plafond.
 - **Le début** : à 27 NM du seuil et à 3 NM de l'axe, à gauche ou à droite. Le côté est tiré au hasard. Un avion plus rapide que 250 kt part de plus loin, pour que le pilote ait le même temps pour parler.
 - **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
-- **Quatre événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe) et `nearGlide` (un peu avant la descente).
+- **Cinq événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe), `nearGlide` (un peu avant la descente) et `gearPoint` (le train et les volets).
 - **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
-- **Le train et les volets** sortent à l'interception du glide, vers 10 NM, pour tous les avions : à valider.
+- **Le train et les volets** sortent sur la pente, à 7 NM, pour tous les avions. La prise du glide, vers 10 NM, était trop tôt (avis de la VEAF, 28 décembre 2026). Tout est sorti avant l'appel à 5 NM.
 - **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
 - Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.
 - **Pas d'autre avion, pas de patrouille, pas d'approche interrompue** dans cet exercice.

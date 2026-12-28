@@ -139,6 +139,12 @@ it('says runways and directions digit by digit, also at the start of a sentence'
   expect(spoken).toContain('mille cent cinquante pieds.')
 })
 
+it('writes ILS for each voice: the tower and the pilots do not read it the same way', () => {
+  const lines = allSpokenLines(loadScenario('approche-ils')).filter((x) => x.text.includes('ILS'))
+  expect(new Set(lines.map((x) => x.who))).toEqual(new Set(['tower', 'pilot']))
+  expect(lines.filter((x) => !x.spoken.includes(x.who === 'tower' ? 'i elle èsse' : 'I L S')).map((x) => x.spoken)).toEqual([])
+})
+
 it('writes QNH for the voice in every exercise, and leaves the words on screen', () => {
   for (const id of ['tour-de-piste', 'tour-kobuleti']) {
     const lines = everyRunway(id).flatMap(allSpokenLines)

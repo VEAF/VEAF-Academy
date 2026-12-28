@@ -249,6 +249,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'nearLocalizer':
     case 'onLocalizer':
     case 'nearGlide':
+    case 'gearPoint':
       return reachedIls(s, state, orders, event)
     case 'finalEstablished':
       return onLeg(s, state, 0) && along < 0 && Math.abs(out) < 30

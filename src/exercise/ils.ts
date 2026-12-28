@@ -72,7 +72,7 @@ const ON_LINE = { m: 100, deg: 5 }
 const NEAR_GLIDE_S = 25
 
 /** Has the aircraft reached this place of the approach? */
-export function reachedIls(s: Scenario, state: FlightState, orders: Orders, event: 'vectorPlace' | 'nearLocalizer' | 'onLocalizer' | 'nearGlide'): boolean {
+export function reachedIls(s: Scenario, state: FlightState, orders: Orders, event: 'vectorPlace' | 'nearLocalizer' | 'onLocalizer' | 'nearGlide' | 'gearPoint'): boolean {
   const { along, right } = onAxis(s.world.runway, state)
   if (state.onGround || along >= 0) return false
   const v = groundVelocity(state, s.world.wind)
@@ -88,5 +88,7 @@ export function reachedIls(s: Scenario, state: FlightState, orders: Orders, even
       return onLine
     case 'nearGlide':
       return onLine && heightFt(state, s.world) >= slopeHeightFt(along + state.speedKt * KT_TO_MS * NEAR_GLIDE_S)
+    case 'gearPoint':
+      return onLine && along >= -valuesOf(s).gearNm * NM_TO_M
   }
 }

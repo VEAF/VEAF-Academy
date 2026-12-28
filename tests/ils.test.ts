@@ -3,7 +3,7 @@ import { aircraft, lessons } from '../src/data'
 import { lessonFilm, lessonSeen } from '../src/exercise/lesson'
 import { ilsSides } from '../src/exercise/ils'
 import { reachable } from '../src/exercise/route'
-import { exerciseFor, exerciseIds, ilsExercise, loadScenario, newFlight, type Scenario } from '../src/exercise/scenario'
+import { exerciseFor, exerciseIds, ilsExercise, loadScenario, newFlight, phaseOf, type Scenario } from '../src/exercise/scenario'
 import { drawnFor } from '../src/journal/format'
 import { warnings, type FlightState } from '../src/sim/flight'
 import { NM_TO_M, onAxis, turnTo } from '../src/sim/geo'
@@ -39,6 +39,7 @@ describe('the approach by the ILS', () => {
     const seen: string[] = []
     let onLine: number | undefined
     let gear: number | undefined
+    let atCall: FlightState | undefined
     let last: FlightState | undefined
     const end = flyCase(s, {}, ({ flight: f, route, log }) => {
       const id = s.exercise.steps[route.at(-1)!]!.id
@@ -50,6 +51,7 @@ describe('the approach by the ILS', () => {
       // Nobody turns before the controller gives the heading.
       if (!log.some((x) => x.text.includes(`cap ${s.interpolate('{vector}')}`))) expect(Math.abs(turnTo(f.headingDeg, s.world.runway.deg))).toBeLessThan(3)
       if (f.gearDown) gear ??= along
+      if (along > -5) atCall ??= f
       // It does not go through the line, and never climbs.
       if (onLine === undefined) expect(right * (side === 'left' ? -1 : 1)).toBeGreaterThan(-150)
       if (last) expect(f.altitudeFt).toBeLessThan(last.altitudeFt + 5)
@@ -61,7 +63,11 @@ describe('the approach by the ILS', () => {
     // Before the slope, which is met at about 10 NM.
     expect(onLine).toBeLessThan(-11)
     expect(onLine).toBeGreaterThan(-16)
-    expect(gear).toBeGreaterThan(-12)
+    // On the slope, well after it begins, and everything is out for the call on the long final.
+    expect(gear).toBeGreaterThan(-7.1)
+    expect(gear).toBeLessThan(-6.5)
+    expect(atCall!.gearDown).toBe(true)
+    expect(atCall!.speedKt).toBeLessThan(phaseOf(s, 'final').speedKt + 5)
   })
 })
 

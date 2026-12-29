@@ -82,6 +82,7 @@ function refsOf(s: Scenario): NamedRef[] {
       ? [{ about: `${f.name} : points de report ${f.reportingPoints.value.map((x) => (x.radio ? `${x.radio} (${x.name})` : x.name)).join(', ')}`, ref: f.reportingPoints.ref }]
       : []),
     ...(e.ils && f.ils ? [{ about: `${f.name} : ILS de la piste ${f.ils.value.runway}, ${decimal(f.ils.value.mhz)} MHz, axe ${f.ils.value.courseDeg}°, pente ${f.ils.value.slopeDeg}°`, ref: f.ils.ref }] : []),
+    ...(e.tacan && f.tacan ? [{ about: `${f.name} : TACAN ${f.tacan.value.channel} ${f.tacan.value.ident}, axe ${f.tacan.value.courseDeg}°`, ref: f.tacan.ref }] : []),
     e.callsign === 'chosen'
       ? { about: `Indicatifs : ${callsigns.value.names.map((x) => x.short).join(', ')}`, ref: callsigns.ref }
       : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
@@ -107,6 +108,10 @@ function refsOf(s: Scenario): NamedRef[] {
   if (e.ils) {
     const { startNm, besideNm, altitudeFt, meetsNm, interceptDeg, ceilingAglFt } = e.ils.value
     list.push({ about: `Approche ILS : début à ${startNm} NM du seuil, à ${besideNm} NM de l'axe et à ${altitudeFt} ft, axe rejoint vers ${meetsNm} NM sous ${interceptDeg}° environ, plafond à ${ceilingAglFt} ft au-dessus du sol`, ref: e.ils.ref })
+  }
+  if (e.tacan) {
+    const { startRadialDeg, arcNm, altitudeFt, finalFt, stepDownDme, minimaFt, ceilingAglFt } = e.tacan.value
+    list.push({ about: `Approche TACAN : arc DME de ${arcNm} NM, depuis la radiale ${startRadialDeg}, à ${altitudeFt} ft${stepDownDme ? `, puis ${finalFt} ft à ${decimal(stepDownDme)} NM DME` : ''}, minima à ${minimaFt} ft, plafond à ${ceilingAglFt} ft au-dessus du sol`, ref: e.tacan.ref })
   }
   const byPoints = e.arrival?.value.points
   if (e.arrival && byPoints && !byPoints.tower && f.transitMaxFt) list.push({ about: `Par les points de report : début à ${byPoints.startNm} NM, ${f.transitMaxFt.value} ft au plus dès l'entrée dans la zone, vitesse de vent arrière dès le point, verticale ${byPoints.overZoneFt} ft au-dessus de la zone`, ref: e.arrival.ref })

@@ -22,7 +22,7 @@ describe('the draws of before the scenarios', () => {
   const asked = (kind: Kind, isLive: boolean, traffic: Wishes['traffic'], slips: boolean, points: boolean, together: boolean, from: Wishes['from']): Wishes => {
     const listens = !isLive && slips && !exercises[kind.exercise]!.follows
     return {
-      start: kind.flight === 'arrival' || kind.flight === 'ils' ? 'arrival' : 'parking', from, traffic, slips: slips && (isLive || listens), stops: listens,
+      start: ['arrival', 'ils', 'tacan'].includes(kind.flight) ? 'arrival' : 'parking', from, traffic, slips: slips && (isLive || listens), stops: listens,
       points, wingmen: kind.wingmen, together, callsign: { name: pilot.callsign }, aircraft: pilot.aircraft,
     }
   }
@@ -97,7 +97,7 @@ describe('a draw can always be flown', () => {
     for (let n = 1; n <= 1500; n++) {
       const { kind, scenario: s } = drawScenario(free, n, pilot, live)
       seen.add(nameOf({ ...kind, aircraft: '' }))
-      expect([s.exercise.id, s.wingmen, s.aircraft.id, s.start]).toEqual([kind.exercise, kind.wingmen, kind.aircraft, kind.flight === 'arrival' || kind.flight === 'ils' ? 'arrival' : 'parking'])
+      expect([s.exercise.id, s.wingmen, s.aircraft.id, s.start]).toEqual([kind.exercise, kind.wingmen, kind.aircraft, ['arrival', 'ils', 'tacan'].includes(kind.flight) ? 'arrival' : 'parking'])
       const world = worldOf(s)
       const laps = allWho(world, 'laps').length
       const visitor = whoDoes(world, 'visits')

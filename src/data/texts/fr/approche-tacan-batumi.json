@@ -1,0 +1,170 @@
+{
+  "base": "approche-tacan",
+  "title": "Batumi, approche TACAN",
+  "summary": "Le plafond est bas, et le relief est tout près. Vous suivez un arc au-dessus de la mer, puis l'axe de la piste 13.",
+  "steps": {
+    "descent": null,
+    "iaf": {
+      "title": "Vers le début de la procédure",
+      "next": "l'IAF",
+      "callBack": "approchant l'IAF",
+      "situation": "Le contrôleur veut un appel avant l'IAF (« Initial Approach Fix »), le repère d'approche initiale. L'arc y commence, à {arcNm} NM de la balise. Vous volez vers elle, à {cruise} ft MSL.",
+      "question": "Que faites-vous jusqu'à l'IAF ?",
+      "options": {
+        "inbound": {
+          "text": "Je continue vers la balise, à {cruise} ft, et je ralentis vers {downwind.speed} kt.",
+          "explain": "Exact. Plus vite, vos virages seraient trop larges : vous arriveriez trop tard dans l'axe."
+        },
+        "to-axis": {
+          "text": "Je vire tout de suite vers l'axe de la piste.",
+          "explain": "La procédure commence à l'IAF. Un raccourci vous fait quitter le chemin où le relief est connu."
+        },
+        "descend": {
+          "text": "Je commence à descendre, pour gagner du temps.",
+          "explain": "Vous descendez dans les nuages, sans voir le relief. Gardez {cruise} ft sur tout l'arc."
+        }
+      },
+      "ref": {
+        "toValidate": "Vitesse sur l'arc : 250 kt au plus, un choix de l'exercice. À 350 kt, l'avion finirait son virage trop près de la piste. L'AIP limite les avions à 230 kt aux points initiaux de Kutaisi, et à 220 kt à ceux de Batumi."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "L'arc approche. Le contrôleur attend votre appel.",
+          "when": "Cet appel se fait environ une minute avant l'arc. Le DME montre alors 20 NM environ. Il faut l'autorisation avant le virage.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "approchant l'IAF"
+            },
+            {
+              "role": "Intention",
+              "block": "intentions",
+              "spare": true,
+              "text": "pour débuter la procédure"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, longue finale piste {runway}.",
+              "why": "Vous êtes encore loin, et pas dans l'axe. Le contrôleur vous a demandé de rappeler avant l'IAF."
+            },
+            {
+              "text": "{station}, {callsign}, en vent arrière piste {runway}.",
+              "why": "Vous n'êtes pas dans le circuit. Le contrôleur vous a demandé de rappeler avant l'IAF."
+            },
+            {
+              "text": "{station}, approchant l'IAF pour débuter la procédure.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "longue finale piste {runway}",
+              "why": "Vous êtes encore loin, et pas dans l'axe."
+            },
+            {
+              "text": "en vent arrière",
+              "why": "Vous n'êtes pas dans le circuit : vous êtes loin de la piste."
+            }
+          ],
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, « approchant le IAF pour débuter la procédure »",
+            "match": "adapted",
+            "note": "On dit « l'IAF » : choix de la VEAF. L'instruction écrit « le IAF »."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, autorisé approche TACAN piste {runway}, QNH {qnh}, rappelez longue finale, {wind}.",
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, « autorisé approche TACAN piste 07, QNH …, rappelez quittant (niveau) …, vent … »",
+            "match": "adapted",
+            "note": "Ici, l'avion est déjà à l'altitude de la descente finale : l'appel « quittant » tomberait en même temps que la longue finale. Le contrôleur demande donc « rappelez longue finale » (manuel de la DGAC, p. 148). Choix de l'exercice, à valider."
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez son instruction.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler.",
+          "elements": [
+            {
+              "role": "Clairance",
+              "text": "Autorisé approche TACAN piste {runway}"
+            },
+            {
+              "role": "QNH",
+              "needed": "Le QNH se répète toujours : le contrôleur vérifie ainsi que votre altimètre sera bien réglé.",
+              "text": "QNH {qnh}"
+            },
+            {
+              "role": "Rappel",
+              "text": "je rappelle longue finale"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Piste {runway}, QNH {qnh}, j'atterris, {callsign}.",
+              "why": "Le contrôleur a autorisé l'approche, pas l'atterrissage."
+            },
+            {
+              "text": "Autorisé approche TACAN piste {runway}, QNH {otherQnh}, je rappelle longue finale, {callsign}.",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}."
+            },
+            {
+              "text": "Reçu, je rappelle longue finale, {callsign}.",
+              "why": "L'autorisation d'approche se répète toujours, avec la piste."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'atterris",
+              "why": "Le contrôleur a autorisé l'approche, pas l'atterrissage."
+            },
+            {
+              "text": "Autorisé approche TACAN piste {otherRunway}",
+              "why": "Ce n'est pas la bonne piste. Le contrôleur a donné la piste {runway}."
+            },
+            {
+              "text": "QNH {otherQnh}",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{wind}",
+              "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne."
+            }
+          ],
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, réponse du pilote : il répète l'autorisation, le QNH et le rappel",
+            "match": "adapted",
+            "note": "Ici, le pilote répète « autorisé », comme pour une approche ILS. Pour un atterrissage, il dit « j'atterris »."
+          }
+        }
+      ]
+    }
+  }
+}

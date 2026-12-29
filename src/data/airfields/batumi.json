@@ -76,5 +76,6 @@
     }
   },
   "map": "batumi",
-  "ils": { "value": {"runway": "13", "mhz": 110.3, "ident": "ILU", "courseDeg": 124, "slopeDeg": 3}, "ref": {"source": "aip-ugsb", "where": "Carte ILS y RWY 12 : ILU, 110,3 MHz, axe 124°, pente 3°", "match": "adapted", "note": "La piste 12 de l'AIP est la 13 de DCS. La fréquence et l'indicatif sont les mêmes dans DCS (Beacons.lua du terrain Caucasus). Dans DCS, seule la piste 13 a un ILS. La pente de DCS n'est pas lisible dans ses fichiers : elle reste à vérifier en vol."} }
+  "ils": { "value": {"runway": "13", "mhz": 110.3, "ident": "ILU", "courseDeg": 124, "slopeDeg": 3}, "ref": {"source": "aip-ugsb", "where": "Carte ILS y RWY 12 : ILU, 110,3 MHz, axe 124°, pente 3°", "match": "adapted", "note": "La piste 12 de l'AIP est la 13 de DCS. La fréquence et l'indicatif sont les mêmes dans DCS (Beacons.lua du terrain Caucasus). Dans DCS, seule la piste 13 a un ILS. La pente de DCS n'est pas lisible dans ses fichiers : elle reste à vérifier en vol."} },
+  "tacan": {"value":{"runway":"13","channel":"16X","ident":"BTM","courseDeg":124,"lat":41.610899,"lon":41.600419},"ref":{"toValidate":"Le canal, l'indicatif et la place de la balise viennent de DCS (Beacons.lua du terrain Caucasus) : à vérifier en vol. L'axe est celui de l'AIP, comme pour l'ILS. La piste 12 de l'AIP est la 13 de DCS. La balise est à 120 m environ à gauche de l'axe : l'aiguille s'écarte un peu en courte finale."}}
 }

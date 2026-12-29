@@ -44,7 +44,7 @@ type KindName = (typeof kindNames)[number]
 
 function kindsOf(id: string): Kind[] {
   const exercise = exercises[id]!
-  const { airfield, station, follows, ils, arrival, only, traffic, landsFirst } = exercise
+  const { airfield, station, follows, ils, tacan, arrival, only, traffic, landsFirst } = exercise
   const tower = arrival?.value.points?.tower
   const shared = {
     exercise: id, airfield, controlled: exercise.controlled || station !== undefined, role: follows ? 'wingman' as const : 'leader' as const,
@@ -53,6 +53,7 @@ function kindsOf(id: string): Kind[] {
   return exercise.aircraft.flatMap((plane) => {
     const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen })
     if (ils) return [kind('ils', 0)]
+    if (tacan) return [kind('tacan', 0)]
     const flown = wingmenOf(exercise, aircraft[plane]!)
     const all = follows ? flown : [0 as const, ...flown]
     return [
@@ -211,7 +212,7 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
   }
   const kind = left[0]!
   const { exercise: id } = kind
-  const start = kind.flight === 'arrival' || kind.flight === 'ils' ? 'arrival' : 'parking'
+  const start = kind.flight === 'arrival' || kind.flight === 'ils' || kind.flight === 'tacan' ? 'arrival' : 'parking'
   const among = <N extends Name>(name: N, all: readonly Values[N][]): Values[N] => pick(name, all.filter((x) => takes(file[name] as Param<Values[N]>, x)))
   const either = (name: 'together' | 'points' | 'mistakes') => among(name, [false, true])
   const follows = exercises[id]!.follows !== undefined

@@ -1,7 +1,7 @@
 /**
  * The approach by the ILS, as an exercise in procedure and radio. The flight begins beside the line of the runway, far from
  * it. The controller gives a heading that meets that line, then the pilot follows it. Everything is measured `along` the
- * runway from its threshold, and `right` of its line.
+ * runway from its threshold, and `right` of its line. The end of an approach by the TACAN is the same, from the turn to that line on.
  */
 import type { Airfield, Exercise } from '../data/schema'
 import { arcM, groundVelocity, heightFt, turnRadius, usualBank, type FlightState, type Orders } from '../sim/flight'
@@ -9,6 +9,7 @@ import { fromAxis, KT_TO_MS, NM_TO_M, norm360, onAxis, turnTo } from '../sim/geo
 import { fromField } from './arrival'
 import { SLOPE_DEG, slopeHeightFt, slopeSeenDeg } from './slope'
 import type { Scenario } from './scenario'
+import { reachedTacan, slantNm } from './tacan'
 
 /** Which side of the line the flight comes from, as seen by an aircraft that lands. */
 export const ilsSides = ['left', 'right'] as const
@@ -72,8 +73,19 @@ const ON_LINE = { m: 100, deg: 5 }
 /** The pilot gets ready this long before the slope. */
 const NEAR_GLIDE_S = 25
 
+/** What both kinds of approach say. `slopeFt`: nobody gets ready for the slope above that altitude. */
+function lastPartOf(s: Scenario): { side: IlsSide; gearNm: number; slopeFt: number } {
+  const { tacan } = s.exercise
+  if (tacan && s.tacan) return { side: s.tacan.side, gearNm: tacan.value.gearNm, slopeFt: tacan.value.finalFt + LEVEL_FT }
+  return { ...valuesOf(s), slopeFt: Infinity }
+}
+const LEVEL_FT = 50
+
+export const approachEvents = ['vectorPlace', 'nearIaf', 'arcTurn', 'nearLocalizer', 'onLocalizer', 'stepDown', 'leavingLevel', 'nearGlide', 'gearPoint'] as const
+type ApproachEvent = (typeof approachEvents)[number]
+
 /** Has the aircraft reached this place of the approach? */
-export function reachedIls(s: Scenario, state: FlightState, orders: Orders, event: 'vectorPlace' | 'nearLocalizer' | 'onLocalizer' | 'nearGlide' | 'gearPoint'): boolean {
+export function reachedApproach(s: Scenario, state: FlightState, orders: Orders, event: ApproachEvent): boolean {
   const { along, right } = onAxis(s.world.runway, state)
   if (state.onGround || along >= 0) return false
   const v = groundVelocity(state, s.world.wind)
@@ -83,20 +95,25 @@ export function reachedIls(s: Scenario, state: FlightState, orders: Orders, even
     case 'vectorPlace':
       return along >= vectorAlong(s, right, state.speedKt)
     case 'nearLocalizer':
-      // On the heading of the controller, or past the line already.
-      return orders.lateral.mode === 'heading' && offDeg < TOWARDS_DEG && (Math.abs(right) <= joinM(s, state) || right > 0 !== (valuesOf(s).side === 'right'))
+      // On the heading of the controller or on the arc, or past the line already. An arc ends a little beyond the perpendicular of the line.
+      return (orders.lateral.mode === 'orbit' || (orders.lateral.mode === 'heading' && offDeg < TOWARDS_DEG)) && (Math.abs(right) <= joinM(s, state) || right > 0 !== (lastPartOf(s).side === 'right'))
     case 'onLocalizer':
       return onLine
     case 'nearGlide':
-      return onLine && heightFt(state, s.world) >= slopeHeightFt(along + state.speedKt * KT_TO_MS * NEAR_GLIDE_S)
+      return onLine && state.altitudeFt <= lastPartOf(s).slopeFt && heightFt(state, s.world) >= slopeHeightFt(along + state.speedKt * KT_TO_MS * NEAR_GLIDE_S)
     case 'gearPoint':
-      return onLine && along >= -valuesOf(s).gearNm * NM_TO_M
+      return onLine && along >= -lastPartOf(s).gearNm * NM_TO_M
+    case 'nearIaf':
+    case 'arcTurn':
+    case 'stepDown':
+    case 'leavingLevel':
+      return reachedTacan(s, state, event, onLine)
   }
 }
 
-/** What the DME shows, in miles: to the threshold on an ILS approach, as the calls are given from there. Otherwise to the airfield, like the minutes of a first call. */
+/** What the DME shows, in miles: to the threshold on an ILS approach, as the calls are given from there. To its beacon on a TACAN approach. Otherwise to the airfield, like the minutes of a first call. */
 export const dmeNm = (s: Scenario, state: FlightState): number =>
-  (s.ils ? Math.hypot(onAxis(s.world.runway, state).along, onAxis(s.world.runway, state).right) : fromField(s, state).m) / NM_TO_M
+  s.tacan ? slantNm(s.tacan.beacon, state, heightFt(state, s.world)) : (s.ils ? Math.hypot(onAxis(s.world.runway, state).along, onAxis(s.world.runway, state).right) : fromField(s, state).m) / NM_TO_M
 
 /** The needles are at the edge of the dial from this angle on: usual values, for a localizer and for a glide. */
 const FULL_SCALE_DEG = { localizer: 2.5, glide: 0.7 }

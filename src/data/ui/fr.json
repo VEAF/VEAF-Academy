@@ -256,13 +256,14 @@
       "together": "Décollage à deux", "from": "Vous arrivez", "points": "Par les points de report", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
       "runway": "Piste en service", "windFromDeg": "Direction du vent", "windKt": "Force du vent", "temperatureC": "Température", "qnhHpa": "QNH"
     },
-    "flights": { "departure": "Départ", "circuit": "Tour de piste", "arrival": "Arrivée", "ils": "Approche ILS" },
+    "flights": { "departure": "Départ", "circuit": "Tour de piste", "arrival": "Arrivée", "ils": "Approche ILS", "tacan": "Approche TACAN" },
     "flightHints": {
       "departure": "Du parking à la sortie de la zone. À la radio, demandez une sortie.",
       "wing": "Du parking à la sortie de la zone, avec le rassemblement de la patrouille.",
       "circuit": "Du parking au parking. À la radio, demandez un tour de piste.",
       "arrival": "Vous êtes en l'air, loin du terrain. Sans contrôleur, vous choisissez comment rejoindre le circuit. Avec un contrôleur, il vous le dit.",
-      "ils": "L'approche commence en vol, sous un plafond bas."
+      "ils": "L'approche commence en vol, sous un plafond bas.",
+      "tacan": "L'approche commence en vol, sous un plafond bas. Vous suivez un arc autour de la balise, puis l'axe de la piste."
     },
     "control": { "yes": "Oui", "no": "Non" },
     "together": { "true": "En même temps", "false": "L'un après l'autre, à 5 secondes d'écart" },
@@ -930,6 +931,7 @@
     "brakes": "Aérofreins", "wings": "Flèche", "brakesIn": "Rentrés", "brakesOut": "Ouverts",
     "up": "augmente", "down": "diminue", "target": "visé : {value}"
   },
+  "tacan": { "title": "TACAN / DME", "beacon": "balise à {deg}° {where}", "ahead": "balise devant vous", "none": "pas de signal TACAN" },
   "ils": {
     "title": "ILS / DME", "localizer": "axe {where}", "glide": "glide {where}", "none": "pas de signal ILS",
     "centred": "au centre", "left": "à gauche", "right": "à droite", "below": "en dessous de vous", "above": "au-dessus de vous"

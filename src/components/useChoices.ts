@@ -77,7 +77,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const lesson = computed(() => lessons[lessonId.value]!)
 
   // --- The situation ---
-  const flight = keep('flight', ['circuit', 'departure', 'arrival', 'ils', 'any'], before.flight)
+  const flight = keep('flight', ['circuit', 'departure', 'arrival', 'ils', 'tacan', 'any'], before.flight)
   const airfield = keep('airfield', ['kobuleti', ...Object.keys(airfields).filter((x) => x !== 'kobuleti'), 'any'], before.airfield)
   // Saved at once under this name, even when it is the default one: what it was before is read only once.
   const control = keep('controller', ['no', 'yes', 'any'], before.control)

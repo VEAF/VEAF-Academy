@@ -29,8 +29,8 @@ function markPieces(x: unknown, path: string, inLine: string) {
 }
 for (const [name, file] of Object.entries(textFiles)) {
   for (const steps of ['steps', 'ofFour'] as const) {
-    const all = (file as unknown as Record<string, Record<string, { radio?: RadioLine[] }> | undefined>)[steps]
-    for (const [id, { radio }] of Object.entries(all ?? {})) radio?.forEach((line, i) => markPieces(line, `${name}|${steps}|${id}|${i}`, ''))
+    const all = (file as unknown as Record<string, Record<string, { radio?: RadioLine[] } | null> | undefined>)[steps]
+    for (const [id, step] of Object.entries(all ?? {})) step?.radio?.forEach((line, i) => markPieces(line, `${name}|${steps}|${id}|${i}`, ''))
   }
 }
 for (const [name, { pauses }] of Object.entries(lessons)) pauses.forEach((x, i) => ((x as Marked)[PLACE] = `${name}|${i}`))

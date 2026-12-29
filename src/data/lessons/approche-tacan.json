@@ -1,0 +1,223 @@
+{
+  "id": "approche-tacan",
+  "order": 12,
+  "group": "tower",
+  "exercise": "approche-tacan",
+  "title": "L'approche TACAN",
+  "summary": "À {airfield}, en {aircraft}, par plafond bas. Vous suivez un arc autour de la balise, puis l'axe, et vous descendez selon la distance.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "west",
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "announces": {},
+  "reviews": {
+    "approche-tacan": {
+      "through": [
+        "arrival"
+      ],
+      "cards": {}
+    },
+    "approche-tacan-batumi": {
+      "through": [
+        "arrival"
+      ],
+      "cards": {
+        "arrival": "arrival",
+        "iaf": "iaf",
+        "arc": "arc",
+        "axis": "axis",
+        "final-descent": "final-descent",
+        "long-final": "long-final",
+        "landing": "landing",
+        "taxi-back": "taxi-back"
+      }
+    },
+    "approche-tacan-kobuleti": {
+      "through": [
+        "arrival"
+      ],
+      "cards": {
+        "arrival": "arrival",
+        "iaf": "iaf",
+        "arc": "arc",
+        "axis": "axis",
+        "final-descent": "final-descent",
+        "long-final": "long-final",
+        "landing": "landing",
+        "taxi-back": "taxi-back"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Appeler tôt",
+      "step": "arrival",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous appelez le contrôleur bien avant la zone.",
+      "doing": "Vous dites bonjour, et vous attendez sa réponse. Le plafond est à {cloudBase} : vous ne pouvez pas arriver à vue.",
+      "why": "Une approche TACAN commence loin du terrain. Le contrôleur doit vous répondre avant.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Limite du VFR : SERA.5005 b)."
+      }
+    },
+    {
+      "title": "Demander le TACAN",
+      "step": "arrival",
+      "at": "call",
+      "message": 2,
+      "mark": "aircraft",
+      "gist": "Vous dites où vous êtes, et vous demandez une approche TACAN.",
+      "doing": "Vous donnez votre avion, votre direction et votre altitude. Vous finissez par « demande approche TACAN », avec la piste.",
+      "why": "Si vous dites seulement « pour un atterrissage », le contrôleur prévoit une arrivée à vue, par le circuit.",
+      "note": "La distance en minutes est facultative.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Instruction n° 1950 de la DIRCAM (2021), p. 107, et manuel de la DGAC, p. 149."
+      }
+    },
+    {
+      "title": "Piste, QNH et rappel",
+      "step": "arrival",
+      "at": "call",
+      "message": 3,
+      "mark": "runway",
+      "gist": "Vous répétez la piste, le QNH et le rappel.",
+      "doing": "Vous réglez le QNH, et le TACAN sur le canal {channel}. Puis vous volez vers la balise, et vous ralentissez.",
+      "why": "IAF veut dire « Initial Approach Fix », le repère d'approche initiale. La procédure y commence : ici, à {arcNm} NM de la balise, sur la radiale {iafRadial}.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Instruction n° 1950 de la DIRCAM (2021), p. 107, et manuel de la DGAC, p. 34. Canal : DCS."
+      }
+    },
+    {
+      "title": "Approchant l'IAF",
+      "step": "iaf",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous rappelez le contrôleur, une minute environ avant l'arc.",
+      "doing": "Vous dites « approchant l'IAF ». Vous pouvez ajouter « pour débuter la procédure ».",
+      "why": "Il faut l'autorisation d'approche avant de prendre l'arc. Le contrôleur a besoin de temps pour vous répondre.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Instruction n° 1950 de la DIRCAM (2021), p. 107. Le moment est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Autorisé approche",
+      "step": "iaf",
+      "at": "call",
+      "message": 2,
+      "mark": "aircraft",
+      "gist": "Vous êtes autorisé à l'approche, pas à l'atterrissage.",
+      "doing": "Vous répétez « autorisé approche TACAN », la piste et le QNH, puis le rappel demandé.",
+      "why": "Vous pouvez maintenant voler toute la procédure, sans autre instruction. Pour vous poser, il faudra une seconde autorisation.",
+      "note": "Ici, le pilote répète « autorisé ». Pour l'atterrissage, il dit « j'atterris ».",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Instruction n° 1950 de la DIRCAM (2021), p. 107."
+      }
+    },
+    {
+      "title": "Suivre l'arc",
+      "step": "arc",
+      "at": "arcTurn",
+      "mark": "aircraft",
+      "gist": "Vous virez d'un quart de tour, et vous tournez autour de la balise.",
+      "doing": "Vous gardez la balise {beaconSide}, et le DME à {arcNm} NM. Si le DME augmente, virez un peu vers elle.",
+      "why": "L'arc vous amène près de l'axe, assez loin de la piste. Vous restez à {cruise} ft.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de l'US Navy (P-801, p. 7-21) et AFMAN 11-217, § 5.7. L'arc est un choix de la VEAF : l'AIP n'en publie pas."
+      }
+    },
+    {
+      "title": "Dans l'axe",
+      "step": "axis",
+      "at": "onLocalizer",
+      "mark": "final",
+      "gist": "Vous avez viré vers l'axe avant que l'aiguille soit au centre.",
+      "doing": "Vous suivez l'axe {course}, toujours à {cruise} ft. Personne ne vous demande de rappeler ici.",
+      "why": "Le virage est large. Si vous attendez que l'aiguille soit au centre, vous traversez l'axe.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de l'US Navy (P-801, p. 7-21) et AFMAN 11-217, § 5.7."
+      }
+    },
+    {
+      "title": "Première descente",
+      "step": "descent",
+      "at": "call",
+      "mark": "final",
+      "gist": "À {stepDme} NM au DME, vous descendez, et vous le dites.",
+      "doing": "Vous dites « quittant », puis l'altitude que vous quittez. Vous vous arrêtez à {finalAlt} ft.",
+      "why": "Sans glide, chaque descente commence à une distance précise. Plus tôt, le relief n'est pas loin sous vous.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Instruction n° 1950 de la DIRCAM (2021), p. 107 : l'appel du pilote est déduit de la demande du contrôleur. Descente : AIP de Géorgie, carte VOR RWY 07 de Kutaisi."
+      }
+    },
+    {
+      "title": "Descente finale",
+      "step": "final-descent",
+      "at": "gearPoint",
+      "mark": "final",
+      "gist": "Vous sortez le train, puis vous descendez à 3° environ.",
+      "doing": "Juste avant la descente, vous sortez le train[flaps: et les volets], et vous ralentissez à {final.speed} kt. À {slopeDme} NM au DME, vous descendez.",
+      "why": "Sans voir la piste, on s'arrête à {minima} ft : ce sont les minima. Ici, vous la voyez avant.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Pente et minima : AIP de Géorgie, carte VOR RWY 07 de Kutaisi. La distance où le train sort est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Longue finale",
+      "step": "long-final",
+      "at": "call",
+      "mark": "final",
+      "gist": "Vous rappelez le contrôleur, à 5 NM de la piste.",
+      "doing": "À {callDme} NM au DME, vous continuez la descente, et vous dites « longue finale » avec la piste.",
+      "why": "La balise est après le début de la piste : le DME compte un peu plus loin. Le contrôleur a besoin de temps pour vous répondre.",
+      "note": "Vous pouvez ajouter « train sorti, verrouillé ». Des pilotes militaires le disent à chaque atterrissage. Le contrôleur ne vous le demande pas.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 148. La distance de 5 NM est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Autorisé atterrissage",
+      "step": "long-final",
+      "at": "call",
+      "message": 2,
+      "mark": "threshold",
+      "gist": "Vous répétez le numéro et la piste, puis vous vous posez.",
+      "doing": "Vous dites « numéro 1 », la piste, « j'atterris », puis votre indicatif. Pour l'atterrissage, on ne répète pas « autorisé » : ce mot est réservé au contrôleur.",
+      "why": "Il faut cette autorisation pour se poser. Si elle ne vient pas à temps, vous remettez les gaz.",
+      "note": "« Numéro 1 » : personne ne se pose avant vous.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Numéro 1 » pendant une approche aux instruments : règle de l'app, sans source. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Piste dégagée",
+      "step": "landing",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous êtes sorti de la piste, et vous le dites.",
+      "doing": "Vous freinez[flaps: en rentrant les volets], vous sortez de la piste, puis vous appelez. Vous attendez l'accord du contrôleur pour rouler vers le parking, et vous le répétez.",
+      "why": "« Piste dégagée » se dit seulement une fois l'avion sorti. Avant, le contrôleur croirait la piste libre.",
+      "note": "À la radio, on supprime les petits mots : « roulez parking », et non « roulez au parking ». « Je roule au parking » reste juste.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 44, 160 et 169. Volets rentrés au freinage : règle donnée par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Au parking",
+      "step": "taxi-back",
+      "at": "call",
+      "mark": "parking",
+      "gist": "Vous êtes arrêté, et vous demandez à couper et à quitter.",
+      "doing": "Vous dites « au parking, pour couper et quitter ». Vous attendez la réponse du contrôleur, puis vous la répétez.",
+      "why": "Le contrôleur sait alors que vous n'écoutez plus. Si vous partez sans rien dire, il continue de vous appeler.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange donné par la VEAF, sans document publié."
+      }
+    }
+  ]
+}

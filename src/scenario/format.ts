@@ -20,7 +20,7 @@ export const LAST_NUMBER = 999_999
 const MOST_VALUES = 50
 
 /** What the pilot comes to do. `departure` and `circuit` begin at the parking: the pilot says which one on the radio. */
-export const flights = ['departure', 'circuit', 'arrival', 'ils'] as const
+export const flights = ['departure', 'circuit', 'arrival', 'ils', 'tacan'] as const
 export type FlightKind = (typeof flights)[number]
 
 /** The value of a choice, or how it is drawn. `random`: among everything that exists. */

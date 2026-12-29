@@ -3,7 +3,7 @@ import { ui } from '../ui'
 
 /** The box of the circuit, and what the app has to say about it. */
 const shown = defineModel<boolean>({ required: true })
-defineProps<{ note?: string; locked?: boolean; /** An approach by the ILS has a line, and no circuit. */ axis?: boolean }>()
+defineProps<{ note?: string; locked?: boolean; /** An approach by the ILS or the TACAN has a line, and no circuit. */ axis?: boolean }>()
 </script>
 
 <template>

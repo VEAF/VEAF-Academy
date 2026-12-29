@@ -8,6 +8,7 @@ import { bankFor, headingForTrack, step as fly, turnRadius, usualBank, usualRadi
 import { clamp, fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, onAxis, turnTo, type Point } from '../sim/geo'
 import { pointsFor, type Named } from './chart'
 import { ilsPlace } from './ils'
+import { tacanPlace } from './tacan'
 import { circuitCorners } from './reference'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
 import { slopeHeightFt } from './slope'
@@ -613,7 +614,7 @@ const MOST_LEAN_DEG = 40
 /** On the way to the airfield, coming from there. */
 export function arrivalState(s: Scenario): FlightState {
   const { speedKt, flapsDeg, gearDown, speedBrake } = phaseOf(s, 'arrival')
-  if (s.ils) return { ...ilsPlace(s, speedKt), t: 0, altitudeFt: s.arrivalFt!, speedKt, verticalFpm: 0, flapsDeg, gearDown, speedBrake, onGround: false }
+  if (s.instruments) return { ...(s.tacan ? tacanPlace : ilsPlace)(s, speedKt), t: 0, altitudeFt: s.arrivalFt!, speedKt, verticalFpm: 0, flapsDeg, gearDown, speedBrake, onGround: false }
   const { points, ...arrival } = s.exercise.arrival!.value
   // A faster aircraft begins further: the pilot has as much time to talk.
   const startNm = arrival.nearNm + ((s.points ? points!.startNm : arrival.startNm) - arrival.nearNm) * Math.max(speedKt / USUAL_KT, 1)

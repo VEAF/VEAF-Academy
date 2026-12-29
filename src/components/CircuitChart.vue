@@ -115,7 +115,7 @@ const strips = computed(() => stripsOf(s).map(stripPx))
 
 /** On a smaller circuit, seen from far away, the names would cover each other. */
 const LABELS_PX = 100
-const showsLegs = computed(() => props.showCircuit && !neutral.value && !s.ils && s.spacingM * view.value.scale > LABELS_PX)
+const showsLegs = computed(() => props.showCircuit && !neutral.value && !s.instruments && s.spacingM * view.value.scale > LABELS_PX)
 const labels = computed(() => {
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = props.circuit as [Point, Point, Point, Point]
   const at = (name: keyof typeof ui.legs, from: Point, to: Point) => {

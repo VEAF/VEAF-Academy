@@ -2,6 +2,7 @@ import { answerOther, backToDecision, chooseAction, currentLine, keepQuiet, leav
 import { intentsOf, isEarly, stepAt } from './route'
 import { buildScenario, inCircuit, type Scenario } from './scenario'
 import { fromAxis, NM_TO_M, type Point } from '../sim/geo'
+import { arcEnd } from './tacan'
 
 /** Flies the rest of the exercise without a mistake, or until this is true. `visit` sees everything that happens. `says`: what the pilot announces, where a message lets them choose. What they may say before its time is left out: a leader would only announce a departure there. */
 export function flyOn(s: Scenario, session: Session, visit?: (session: Session) => void, says?: string, until?: (session: Session) => boolean): Session {
@@ -86,11 +87,11 @@ const CORNER_STEPS = 10
 
 /**
  * The four corners around it, in the order of the flight, from the end of the climb: where its legs are. For an approach by the
- * ILS, nobody flies a circuit: the line of the runway takes its place, up to where the controller sends the aircraft.
+ * ILS or the TACAN, nobody flies a circuit: the line of the runway takes its place, up to where the aircraft joins it.
  */
 export function circuitCorners(s: Scenario): [Point, Point, Point, Point] {
-  if (s.exercise.ils) {
-    const [near, far] = [s.world.runway, fromAxis(s.world.runway, -s.exercise.ils.value.meetsNm * NM_TO_M, 0)]
+  if (s.instruments) {
+    const [near, far] = [s.world.runway, s.tacan ? arcEnd(s) : fromAxis(s.world.runway, -s.exercise.ils!.value.meetsNm * NM_TO_M, 0)]
     return [near, near, far, far]
   }
   // Halfway between the runway line and the downwind leg, the aircraft flies straight.
@@ -108,7 +109,7 @@ export function circuitCorners(s: Scenario): [Point, Point, Point, Point] {
  */
 export function neutralCorners(s: Scenario): Point[] | undefined {
   const { circuits } = s.airfield
-  if (s.gate || s.ils || circuits[s.runway]!.value.side === circuits[s.otherRunway]!.value.side) return undefined
+  if (s.gate || s.instruments || circuits[s.runway]!.value.side === circuits[s.otherRunway]!.value.side) return undefined
   const middle = s.runwayLengthM / 2
   const longest = Math.max(...circuitCorners(s).map((p) => Math.abs(inCircuit(s, p).along - middle)))
   // The flights of the two runways are not the same to the metre.

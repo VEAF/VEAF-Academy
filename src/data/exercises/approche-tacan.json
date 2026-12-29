@@ -1,0 +1,362 @@
+{
+  "id": "approche-tacan",
+  "base": "approche-ils",
+  "order": 14,
+  "spoken": {
+    "3\\s500": "trois mille cinq cents",
+    "TACAN": "tacan",
+    "IAF": "I A F"
+  },
+  "wind": {
+    "value": {
+      "fromDeg": 70,
+      "kt": 8
+    },
+    "ref": {
+      "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 07."
+    }
+  },
+  "ils": null,
+  "tacan": {
+    "value": {
+      "step": "arrival",
+      "from": "west",
+      "startRadialDeg": 298,
+      "arcNm": 14,
+      "startS": 140,
+      "callS": 70,
+      "altitudeFt": 3500,
+      "finalFt": 2000,
+      "stepDownDme": 11.3,
+      "gearNm": 6.2,
+      "minimaFt": 590,
+      "ceilingAglFt": 800
+    },
+    "ref": {
+      "toValidate": "L'arc est un choix de la VEAF, faute de carte : l'AIP de Géorgie ne publie ni approche TACAN ni arc DME. Il a la même forme sur les trois terrains : 14 NM de la balise, par le nord, sur 45° environ. Des cartes militaires en ont ailleurs, comme le TACAN 25 de Landivisiau (20 NM). Le vol commence 140 secondes avant le virage vers l'arc, et l'appel se fait 70 secondes avant : choix de l'exercice. L'altitude sur l'arc, 3 500 ft, est le minimum radar de l'AIP de ce côté (AD 2.UGKO, minima radar). La descente à 2 000 ft, à 11,3 NM, et les minima, 590 ft, viennent de la carte VOR RWY 07, édition du 24 décembre 2026. Les distances tiennent compte de la place de la balise de DCS. Le plafond est celui de l'approche ILS. Le train sort à 6,2 NM du seuil, juste avant la descente finale : choix de l'exercice."
+    }
+  },
+  "steps": [
+    {
+      "id": "vector",
+      "gone": true
+    },
+    {
+      "id": "localizer",
+      "gone": true
+    },
+    {
+      "id": "glide",
+      "gone": true
+    },
+    {
+      "id": "arrival",
+      "next": "iaf"
+    },
+    {
+      "id": "iaf",
+      "chart": true,
+      "decideAt": "now",
+      "options": [
+        {
+          "id": "inbound",
+          "correct": true,
+          "orders": [
+            {
+              "do": "straightOn"
+            },
+            {
+              "do": "speed",
+              "phase": "downwind"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ]
+        },
+        {
+          "id": "to-axis",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "final"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "descend",
+          "orders": [
+            {
+              "do": "straightOn"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": 0
+            }
+          ],
+          "showForS": 50
+        }
+      ],
+      "radioAt": "nearIaf",
+      "calls": [
+        {
+          "opens": "nearIaf",
+          "closes": {
+            "at": "arcTurn"
+          },
+          "ref": {
+            "toValidate": "Limites choisies pour l'exercice : de 70 secondes avant le virage vers l'arc, jusqu'à ce virage."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre au contrôleur. Sans réponse, il répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
+      "next": "arc"
+    },
+    {
+      "id": "arc",
+      "chart": true,
+      "onTheWay": [
+        {
+          "do": "straightOn"
+        },
+        {
+          "do": "keepAltitude"
+        }
+      ],
+      "decideAt": "arcTurn",
+      "options": [
+        {
+          "id": "follow",
+          "correct": true,
+          "orders": [
+            {
+              "do": "followArc"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ]
+        },
+        {
+          "id": "to-beacon",
+          "orders": [
+            {
+              "do": "straightOn"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "descend",
+          "orders": [
+            {
+              "do": "followArc"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": 0
+            }
+          ],
+          "showForS": 60
+        }
+      ],
+      "needsClearance": {
+        "waitS": 15,
+        "ref": {
+          "toValidate": "Durée choisie pour l'exercice : sans autorisation d'approche, il s'arrête 15 secondes après le virage manqué vers l'arc."
+        }
+      },
+      "next": "axis"
+    },
+    {
+      "id": "axis",
+      "chart": true,
+      "decideAt": "nearLocalizer",
+      "options": [
+        {
+          "id": "join",
+          "correct": true,
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "final"
+            },
+            {
+              "do": "configure",
+              "phase": "downwind"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ]
+        },
+        {
+          "id": "late",
+          "orders": [
+            {
+              "do": "followArc"
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "descend",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "final"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": 0
+            }
+          ],
+          "showForS": 60
+        }
+      ],
+      "next": "descent"
+    },
+    {
+      "id": "descent",
+      "decideAt": "stepDown",
+      "options": [
+        {
+          "id": "down",
+          "correct": true,
+          "orders": [
+            {
+              "do": "stepDown"
+            }
+          ]
+        },
+        {
+          "id": "stay",
+          "orders": [
+            {
+              "do": "keepAltitude"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "dive",
+          "orders": [
+            {
+              "do": "descend",
+              "fpm": 2500
+            }
+          ],
+          "showForS": 50
+        }
+      ],
+      "radioAt": "leavingLevel",
+      "calls": [
+        {
+          "opens": "leavingLevel",
+          "closes": {
+            "afterS": 25
+          },
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 25 secondes dès que l'avion a quitté son altitude."
+          }
+        },
+        {
+          "closes": {
+            "afterS": 12
+          },
+          "repeats": true,
+          "ref": {
+            "toValidate": "Délai choisi pour l'exercice : 12 secondes pour répondre au contrôleur. Sans réponse, il répète une fois son instruction. Le manuel de la DGAC ne donne pas de durée."
+          }
+        }
+      ],
+      "next": "final-descent"
+    },
+    {
+      "id": "final-descent",
+      "decideAt": "nearGlide",
+      "options": [
+        {
+          "id": "configure",
+          "correct": true,
+          "orders": [
+            {
+              "do": "speed",
+              "phase": "approach"
+            },
+            {
+              "do": "keepAltitude"
+            }
+          ],
+          "then": {
+            "at": "gearPoint",
+            "orders": [
+              {
+                "do": "configure",
+                "phase": "final"
+              }
+            ],
+            "then": {
+              "at": "descentPoint",
+              "orders": [
+                {
+                  "do": "land"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "early",
+          "orders": [
+            {
+              "do": "descend",
+              "fpm": 1500
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "stay-level",
+          "orders": [
+            {
+              "do": "keepAltitude"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "late",
+          "orders": [
+            {
+              "do": "keepAltitude"
+            }
+          ],
+          "then": {
+            "at": "descentPoint",
+            "orders": [
+              {
+                "do": "land"
+              }
+            ]
+          },
+          "showForS": 60
+        }
+      ],
+      "next": "long-final"
+    },
+    {
+      "id": "long-final",
+      "needsClearance": null
+    }
+  ]
+}

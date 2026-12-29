@@ -66,7 +66,7 @@ Réviser seul avant un vol, travailler en cours avec un instructeur qui projette
 - **Barre de temps** (demande de la VEAF, 2026-12-22), comme sur la SITAC : le pilote revoit un moment passé, ou reprend l'exercice à partir de là. Il peut aussi sauter des étapes : l'app vole cette partie sans erreur, et le bilan les indique. Ses erreurs y sont marquées en rouge et restent dans le bilan. Entraînement seulement : l'examen n'en a pas. En temps réel, elle n'a pas les étapes : voir plus bas.
 - **Animation** : un petit modèle de vol (position, cap, vitesse, altitude) qui exécute des ordres. Une erreur produit donc sa vraie conséquence, sans trajectoire dessinée d'avance.
 - **Avion** : le module du pilote, en commençant par l'A-10C. Une fiche de valeurs par avion : voir « Les autres appareils ». Le premier essai avait aussi un avion léger, un Cessna : il est retiré (demande de la VEAF du 2026-12-24).
-- **Terrain** : Kutaisi pour commencer, d'abord en piste 07, puis dans les deux sens depuis le 2026-12-25. À Batumi, on décolle vers la mer en 31 et on atterrit en 13 (remarque de la VEAF après un essai, 2026-12-22) : voir « Batumi : le vent ne choisit pas la piste ». Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
+- **Terrain** : Kutaisi pour commencer, d'abord en piste 07, puis dans les deux sens depuis le 2026-12-25. À Batumi, on décolle vers la mer en 31 et on atterrit en 13 (remarque de la VEAF après un essai, 2026-12-22) : voir « Batumi : le vent ne choisit pas la piste ». La VEAF a décidé de changer cette règle le 2026-12-29 : ce n'est pas encore fait. Vent fixe au niveau facile ; vent tiré au hasard au niveau difficile, donc piste à choisir. Une fiche par terrain.
 - **Validation du contenu** : par la VEAF. Chaque message porte sa source. Les documents VEAF n'ont pas d'annonce pour le tour de piste : elles viennent du manuel de phraséologie de la DGAC.
 
 ### Le son
@@ -1148,6 +1148,15 @@ Chacune se livre seule.
 
 ### Batumi : le vent ne choisit pas la piste
 
+**Cette règle va changer** (décision de la VEAF, 2026-12-29, sur l'avis d'un contrôleur). L'app ne le fait pas encore : cette section décrit son comportement actuel.
+
+- **De jour en VFR**, le vent choisira la piste, 31 ou 13, au départ comme à l'arrivée, avec ou sans contrôleur. C'est la règle des autres terrains.
+- **En IFR ou de nuit**, on arrivera en 13.
+- **Le tour de piste** se fera donc comme ailleurs. La VEAF l'a volé dans DCS, en 31 et en 13, et le relief ne gêne pas.
+- **L'écart avec l'AIP** est un choix de la VEAF. L'AIP permet l'autre sens de jour en VFR, mais jusqu'à 5 700 kg (UGSB, AD 2.22, § 1), et pas pour l'instruction (AD 2.20, § 7). Les jets de l'app sont plus lourds.
+
+**Aujourd'hui, dans l'app :**
+
 On décolle en 31, vers la mer, et on se pose en 13, en arrivant par la mer.
 L'AIP de Géorgie l'écrit pour les vols d'instruction et d'entraînement (UGSB, AD 2.20, § 7).
 La piste 12/30 de l'AIP et de la carte DCS est la 13/31 de DCS.
@@ -1182,7 +1191,7 @@ La position de l'avion ne change pas : chaque lieu est mesuré depuis le milieu 
 - **La trajectoire du retour** : l'avion vire de 60° vers la mer, s'éloigne à 13 NM, puis revient comme une arrivée. L'ordre `turn` a pour cela un côté `approach` : celui d'où l'on vient pour se poser. Tout droit par le sud, l'avion passait à 650 ft au-dessus d'un sommet, puis à 150 ft d'un autre au retour.
 - **Les tests** (`tests/batumi.test.ts`, `tests/journal.test.ts`) volent ce retour dans les deux modes, par les deux points, seul, à deux et à quatre, avec le vent des deux côtés.
 
-**Ce qui manque pour le tour de piste.** Trois réponses sont demandées à un contrôleur, et l'app ne les invente pas :
+**Ce qui manquait pour le tour de piste.** Avec la décision du 2026-12-29, les deux premières questions ne se posent plus. La troisième reste à valider :
 
 1. La trajectoire entre le décollage en 31 et le vent arrière main droite 13. Les deux vont dans la même direction : après le décollage, l'avion est déjà loin du début de cette branche.
 2. Le vent arrière maximal.

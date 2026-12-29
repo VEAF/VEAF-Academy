@@ -31,7 +31,7 @@
     "ref": { "toValidate": "Conseil donné par la VEAF pour une arrivée sans météo ni autre avion, sans document publié." }
   },
   "closerPoint": {
-    "value": "C'est juste : ce point mène à la piste en service. Le point d'entrée {point} était plus près de votre route.",
+    "value": "C'est juste. Le point d'entrée {point} était plus près de votre route.",
     "ref": { "toValidate": "Demande de la VEAF : prendre le point le plus proche de sa route. L'app le dit seulement à partir de 1 NM d'écart, une limite choisie pour l'exercice." }
   },
   "wingmen": {
@@ -252,7 +252,7 @@
               "whyOne": "Annoncez une seule intention : le tour de piste, ou la sortie.",
               "optional": true,
               "early": true,
-              "ref": { "toValidate": "Phrase proposée par un contrôleur, sans document publié. L'intention et l'altitude sont facultatives, et le pilote peut changer d'avis en vol. La direction vient de l'axe de la piste, ou des points de sortie de la carte VAC. L'altitude est le maximum de cette carte." }
+              "ref": { "toValidate": "Phrase proposée par un contrôleur, sans document publié. L'intention et l'altitude sont facultatives, et le pilote peut changer d'avis en vol. La direction vient de l'axe de la piste, ou des points de sortie. L'altitude est le maximum du terrain pour une sortie." }
             }
           ],
           "wrong": [
@@ -860,7 +860,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que vous sortez.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. À {airfield}, ces limites viennent de {transitBy}.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }, { "role": "Politesse", "text": "au revoir", "anywhere": true }],
           "also": [
             "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
@@ -889,12 +889,12 @@
     },
     "exit-point": {
       "title": "Point de sortie",
-      "situation": "Vous avez annoncé que vous quittez le circuit. Vous montez dans l'axe à {climb.speed} kt. La carte VAC a ses points de sortie.",
+      "situation": "Vous avez annoncé que vous quittez le circuit. Vous montez dans l'axe à {climb.speed} kt. La carte donne les points de sortie.",
       "question": "Que faites-vous ?",
       "options": {
         "straight": {
           "text": "Je monte à {transit} ft au plus, j'accélère vers {arrival.speed} kt, et j'annonce mon point de sortie.",
-          "explain": "Exact. Le point dépend de la piste en service. À {airfield}, {transitBy} limite les arrivées et les départs à {transit} ft MSL."
+          "explain": "Exact. Sans contrôleur, vous choisissez votre point de sortie. À {airfield}, {transitBy} limite les arrivées et les départs à {transit} ft MSL."
         },
         "crosswind": {
           "text": "Je vire en vent traversier, puis je sortirai par le vent arrière.",
@@ -902,7 +902,7 @@
         },
         "stay-low": { "text": "Je garde mon altitude et je sors au plus vite.", "explain": "Vous restez sous l'altitude du circuit, près du relief. Montez en vous éloignant." }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice. Les points de sortie, leurs pistes et l'altitude viennent de la carte VAC de Kobuleti, dans DCS." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. Les points de sortie et l'altitude viennent des données du terrain. Sans contrôleur, tous les points sont permis : décision de la VEAF." },
       "radio": [
         {
           "who": "pilot",
@@ -917,9 +917,9 @@
               "choices": [
                 {
                   "intent": "leave",
-                  "eachPoint": true,
+                  "eachPoint": "exit",
                   "text": "je rappelle au point de sortie {point}",
-                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {thePoint}. Sortez par {exits}." }
+                  "offChart": "C'est juste : sans contrôleur, vous choisissez votre point. À savoir : sur la carte VAC, on sort par {thePoint} après un décollage en {otherRunway}."
                 }
               ],
               "whyOne": "Annoncez un seul point de sortie."
@@ -933,7 +933,7 @@
             { "text": "sortie de zone", "why": "Vous êtes encore dans la zone. Dites à quel point vous rappellerez." },
             { "text": "demande la sortie", "why": "Aucune tour ne répond ici. Dites par quel point vous sortez." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de « je rappelle en sortie de zone ». Les points sont ceux de la carte VAC. Les points cardinaux se disent en français, Black Sea reste en anglais." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de « je rappelle en sortie de zone ». Les points sont ceux du terrain. Les points cardinaux se disent en français, les autres noms ne changent pas." }
         }
       ]
     },
@@ -942,11 +942,11 @@
       "situation": "Vous avez annoncé votre point de sortie.",
       "question": "Que faites-vous ?",
       "options": {
-        "by-the-point": { "text": "Je rejoins le point par la route de la carte, à {transit} ft au plus.", "explain": "Exact. Vous partez par où les autres vous attendent. Vous rappellerez au point." },
+        "by-the-point": { "text": "Je rejoins le point annoncé, à {transit} ft au plus.", "explain": "Exact. Vous partez par où les autres vous attendent. Vous rappellerez au point." },
         "straight-on": { "text": "Je continue tout droit : l'axe mène aussi hors de la zone.", "explain": "Vous avez annoncé un point, et vous n'y allez pas. Les autres vous cherchent au mauvais endroit." },
         "turn-back": { "text": "Je repasse au-dessus du terrain pour prendre mon cap.", "explain": "Vous revenez au-dessus du circuit, alors que les autres vous croient parti." }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice. La route suit la carte VAC de Kobuleti, dans DCS." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. Le trajet suit la carte du terrain, quand elle en donne un. Sinon, l'avion garde l'axe, puis contourne le circuit : choix fait pour l'exercice." },
       "radio": [
         {
           "who": "pilot",
@@ -973,7 +973,7 @@
             { "text": "{station}, au point de sortie {point}, je quitte la zone et la fréquence, au revoir.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous quittez la zone, et par où." }],
-          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». « Au revoir » est facultatif. Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui de la carte VAC." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». « Au revoir » est facultatif. Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui du terrain." }
         }
       ]
     },
@@ -1084,12 +1084,12 @@
     },
     "entry-point": {
       "title": "Point d'entrée",
-      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL. La carte VAC a ses points d'entrée. Vous allez choisir le vôtre.",
+      "situation": "Vous arrivez vers le terrain, à {arrival.speed} kt et {cruise} ft MSL. La carte donne les points d'entrée. Vous allez choisir le vôtre.",
       "question": "Que faites-vous d'abord ?",
       "options": {
         "listen": {
           "text": "Je cherche la piste en service, je lis la carte, puis j'annonce mon point d'entrée.",
-          "explain": "Exact. Deux points mènent à chaque piste : prenez le plus proche de votre route. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air."
+          "explain": "Exact. Sans contrôleur, vous choisissez votre point : le plus proche de votre route est le plus simple. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air."
         },
         "silent": {
           "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",
@@ -1100,7 +1100,7 @@
           "explain": "Personne ne vous répondra. En auto-information, vous choisissez vous-même, et vous l'annoncez."
         }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice. Les points, leurs pistes et l'altitude viennent de la carte VAC de Kobuleti, dans DCS." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. Les points et l'altitude viennent des données du terrain. Sans contrôleur, tous les points sont permis : décision de la VEAF." },
       "radio": [
         {
           "who": "pilot",
@@ -1117,9 +1117,9 @@
               "choices": [
                 {
                   "intent": "arrive",
-                  "eachPoint": true,
+                  "eachPoint": "entry",
                   "text": "je rappelle au point d'entrée {point}",
-                  "needs": { "entry": "Sur la carte VAC, {thePoint} mène à la piste {otherRunway}. La piste en service est la {runway}. Entrez par {entries}." }
+                  "offChart": "C'est juste : sans contrôleur, vous choisissez votre point. À savoir : sur la carte VAC, {thePoint} mène à la piste {otherRunway}."
                 }
               ],
               "whyOne": "Annoncez un seul point d'entrée."
@@ -1135,7 +1135,7 @@
             { "text": "je rappelle en sortie de zone", "why": "Vous arrivez : dites par quel point vous entrez." }
           ],
           "extra": [{ "text": "bonjour", "anywhere": true }],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report : la direction et les minutes sont une demande de la VEAF, et une minute d'écart est acceptée. « En arrivée », sans la position, est accepté aussi. Les points sont ceux de la carte VAC. Les points cardinaux se disent en français, Black Sea reste en anglais." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report : la direction et les minutes sont une demande de la VEAF, et une minute d'écart est acceptée. « En arrivée », sans la position, est accepté aussi. Les points sont ceux du terrain. Les points cardinaux se disent en français, les autres noms ne changent pas." }
         }
       ]
     },
@@ -1151,7 +1151,7 @@
         "direct": { "text": "Je vais droit vers le terrain : c'est plus court.", "explain": "Vous entrez dans la zone ailleurs qu'au point annoncé. Les autres vous cherchent au mauvais endroit." },
         "low": { "text": "Je descends tout de suite pour arriver au ras du sol.", "explain": "Vous serez plus difficile à voir, et vous perdez l'altitude dont vous aurez besoin pour rejoindre le circuit." }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice. L'altitude vient de la carte VAC de Kobuleti, dans DCS." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. L'altitude vient des données du terrain." },
       "radio": [
         {
           "who": "pilot",
@@ -1305,7 +1305,7 @@
     },
     "join-downwind": {
       "title": "Vers le début de vent arrière",
-      "situation": "Vous avez annoncé le début de vent arrière {runway}. Le circuit est au sud de la piste, à {patternFull}.",
+      "situation": "Vous avez annoncé le début de vent arrière {runway}. Le circuit est main {side}, à {patternFull}.",
       "question": "Par où passez-vous ?",
       "options": {
         "above": {
@@ -2303,7 +2303,7 @@
         {
           "who": "pilot",
           "cue": "Annoncez que la patrouille sort.",
-          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. Ces limites viennent de la carte VAC de Kobuleti, dans DCS.",
+          "when": "Ce message se passe quand vous sortez de la zone de contrôle : par le côté, au trait de la carte, ou par le haut, à {ceiling} ft MSL. Le premier des deux compte. Plus tôt, vous êtes encore dans la zone. À {airfield}, ces limites viennent de {transitBy}.",
           "elements": [{ "role": "Terrain", "block": "station", "text": "{station}", "spare": true }, { "role": "Indicatif", "block": "self", "text": "{callsign}" }, { "role": "Sortie", "block": "intentions", "text": "je quitte la zone {by}" }, { "role": "Fréquence", "block": "intentions", "text": "je quitte la fréquence" }, { "role": "Politesse", "text": "au revoir", "anywhere": true }],
           "also": [
             "{station}, {callsign}, je quitte la zone {by} et la fréquence.",
@@ -2332,7 +2332,7 @@
     },
     "lead-airborne-point": {
       "title": "Après le décollage",
-      "situation": "Vous venez de quitter le sol. Vos ailiers décollent derrière vous. La carte VAC a ses points de sortie.",
+      "situation": "Vous venez de quitter le sol. Vos ailiers décollent derrière vous. La carte donne les points de sortie.",
       "question": "Que faites-vous ?",
       "options": {
         "clean": { "text": "Je rentre le train[flaps: et les volets], je monte dans l'axe, et j'attends le signal du dernier ailier.", "explain": "Exact. Le dernier ailier vous dira « airborne » sur la fréquence de la patrouille." },
@@ -2355,9 +2355,9 @@
               "choices": [
                 {
                   "intent": "leave",
-                  "eachPoint": true,
+                  "eachPoint": "exit",
                   "text": "je rappelle au point de sortie {point}",
-                  "needs": { "exit": "Après un décollage en {runway}, la carte VAC ne sort pas par {thePoint}. Sortez par {exits}." }
+                  "offChart": "C'est juste : sans contrôleur, vous choisissez votre point. À savoir : sur la carte VAC, on sort par {thePoint} après un décollage en {otherRunway}."
                 }
               ],
               "whyOne": "Annoncez un seul point de sortie."
@@ -2380,11 +2380,11 @@
       "situation": "Vous avez annoncé votre point de sortie. Vos ailiers vous rejoignent.",
       "question": "Que faites-vous ?",
       "options": {
-        "by-the-point": { "text": "Je rejoins le point par la route de la carte, à {transit} ft au plus, sans accélérer.", "explain": "Exact. Vous partez par où les autres vous attendent, et vos ailiers peuvent vous rattraper." },
+        "by-the-point": { "text": "Je rejoins le point annoncé, à {transit} ft au plus, sans accélérer.", "explain": "Exact. Vous partez par où les autres vous attendent, et vos ailiers peuvent vous rattraper." },
         "straight-on": { "text": "Je continue tout droit : l'axe mène aussi hors de la zone.", "explain": "Vous avez annoncé un point, et vous n'y allez pas. Les autres vous cherchent au mauvais endroit." },
         "turn-back": { "text": "Je repasse au-dessus du terrain pour retrouver mes ailiers.", "explain": "Vous revenez au-dessus du circuit, alors que les autres vous croient parti. Ce sont vos ailiers qui vous rejoignent." }
       },
-      "ref": { "toValidate": "Étape écrite pour l'exercice. La route suit la carte VAC de Kobuleti, dans DCS." },
+      "ref": { "toValidate": "Étape écrite pour l'exercice. Le trajet suit la carte du terrain, quand elle en donne un. Sinon, l'avion garde l'axe, puis contourne le circuit : choix fait pour l'exercice." },
       "radio": [
         {
           "who": "pilot",
@@ -2412,7 +2412,7 @@
             { "text": "{station}, au point de sortie {point}, je quitte la zone et la fréquence, au revoir.", "why": "Il manque votre indicatif." }
           ],
           "traps": [{ "text": "je rappelle en sortie de zone", "why": "Vous y êtes : dites que vous sortez." }],
-          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». « Au revoir » est facultatif. Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui de la carte VAC." }
+          "ref": { "toValidate": "Phrase donnée par la VEAF : « on quitte la zone et la fréquence ». « Au revoir » est facultatif. Les autres formes sont justes aussi, d'après la VEAF. Le point de sortie est celui du terrain." }
         }
       ]
     }

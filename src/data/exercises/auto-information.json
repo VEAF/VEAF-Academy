@@ -30,7 +30,7 @@
     "value": { "windSideKt": 5, "wingtipFt": 10 },
     "ref": {
       "source": "afman-a10c", "where": "§ 3.27 : atterrissage en patrouille", "match": "adapted",
-      "note": "§ 3.27.3.3 : le leader vise le milieu de sa moitié de piste. § 3.27.4.1 : 10 ft au moins entre les bouts d'aile. § 3.27.3.2 : au-delà de 5 kt de vent traversier, l'ailier est du côté d'où vient le vent. § 3.27.2 : pas plus de 15 kt de vent traversier, et une piste de 140 ft de large au moins ; Kobuleti fait 60 m. Le texte prévoit une approche de précision ou une longue finale (§ 3.27.1.1). Le faire dans un circuit standard, à deux et sans break, est une décision de la VEAF."
+      "note": "§ 3.27.3.3 : le leader vise le milieu de sa moitié de piste. § 3.27.4.1 : 10 ft au moins entre les bouts d'aile. § 3.27.3.2 : au-delà de 5 kt de vent traversier, l'ailier est du côté d'où vient le vent. § 3.27.2 : pas plus de 15 kt de vent traversier, et une piste de 140 ft de large au moins ; celle de l'exercice fait 60 m. Le texte prévoit une approche de précision ou une longue finale (§ 3.27.1.1). Le faire dans un circuit standard, à deux et sans break, est une décision de la VEAF."
     }
   },
   "formationTakeoff": {
@@ -629,7 +629,7 @@
         { "id": "descend", "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "descend", "fpm": 1500 }], "showForS": 25 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de 3 NM du seuil, ou de l'initial de la carte VAC par les points de report, dans l'axe, jusqu'au break. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } }],
+      "calls": [{ "opens": "now", "ahead": "nearInitial", "closes": { "at": "breakPoint" }, "ref": { "toValidate": "Limites choisies pour l'exercice : à partir de l'initial, dans l'axe, jusqu'au break. L'initial vient des données du terrain, sinon il est à 3 NM du seuil. Le message est accepté 15 secondes plus tôt, mais jamais avant le virage vers l'axe." } }],
       "next": "break"
     },
     {

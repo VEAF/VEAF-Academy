@@ -34,6 +34,27 @@
         "join-base": "base",
         "direct-final": "final"
       }
+    },
+    "auto-information-kutaisi": {
+      "here": true,
+      "through": [
+        "arrival"
+      ],
+      "cards": {
+        "arrival": "arrival",
+        "overhead": "overhead",
+        "join-downwind": "join-downwind",
+        "enter-downwind": "enter-downwind",
+        "descend-downwind": "descend-downwind",
+        "abeam": "abeam",
+        "base": "base",
+        "final": "final",
+        "roll-out": "roll-out",
+        "taxi-back": "taxi-back",
+        "parked": "parked",
+        "join-base": "base",
+        "direct-final": "final"
+      }
     }
   },
   "pauses": [

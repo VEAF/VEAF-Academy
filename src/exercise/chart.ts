@@ -1,5 +1,5 @@
 import type { Airfield } from '../data/schema'
-import { fromAxis, NM_TO_M, onAxis, sinDeg, type Axis, type Point } from '../sim/geo'
+import { fromAxis, NM_TO_M, onAxis, sinDeg, turnTo, type Axis, type Point } from '../sim/geo'
 import type { RunwayEnd } from './scenario'
 
 export interface Named extends Point {
@@ -23,6 +23,25 @@ export interface ApproachChart {
   initials: (Named & { runway: string })[]
   entries: ChartRoute[]
   exits: ChartRoute[]
+}
+
+/** A reporting point, for the runway in use. `off`: on the chart, it serves the other one. */
+export interface Served {
+  point: ApproachChart['points'][number]
+  off: boolean
+}
+/**
+ * All the reporting points, the ones that serve this runway first. Without ways in the data, they all serve both runways: the first
+ * way out is then the one that needs the smallest turn after the take-off.
+ */
+export function pointsFor({ points }: ApproachChart, { visualRoutes }: Airfield, { name, axis, lengthM }: RunwayEnd, ways: 'entries' | 'exits'): Served[] {
+  if (visualRoutes) {
+    const serves = (x: Named) => visualRoutes[ways].value.some((r) => r.point === x.name && r.runway === name)
+    return points.map((point) => ({ point, off: !serves(point) })).toSorted((a, b) => Number(a.off) - Number(b.off))
+  }
+  const from = fromAxis(axis, lengthM, 0)
+  const turn = (p: Point) => Math.abs(turnTo(axis.deg, (Math.atan2(p.x - from.x, p.y - from.y) * 180) / Math.PI))
+  return (ways === 'exits' ? points.toSorted((a, b) => turn(a) - turn(b)) : points).map((point) => ({ point, off: false }))
 }
 
 /** Where the line through `from`, on this true course, meets the line of the runway. */

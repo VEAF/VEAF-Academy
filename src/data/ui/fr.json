@@ -182,7 +182,7 @@
     "from": "Vous arrivez",
     "directions": { "any": "Au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
     "points": "Par les points de report",
-    "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de la carte VAC, à l'altitude qu'elle autorise. À vous de trouver ceux de la piste en service.",
+    "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de report du terrain, à l'altitude autorisée. Sans contrôleur, vous choisissez vos points.",
     "why": {
       "points": {
         "arrival": "Avec la tour, vous passez toujours par un point : elle vous le donne.",
@@ -199,7 +199,7 @@
       "1": "Vous êtes le 2. L'app joue le leader, et vous répondez à votre tour.",
       "3": "Vous êtes le 4. L'app joue le leader et les deux autres ailiers, et vous répondez à votre tour."
     },
-    "noRole": "Avec ce contrôleur, vous êtes le leader : l'exercice de l'ailier n'existe pas encore ici.",
+    "noRole": "Ici, vous êtes le leader : l'exercice de l'ailier n'existe pas encore pour ce vol.",
     "wingmenHint": "Vous êtes le leader, et vous parlez pour la patrouille. À deux, vous vous posez ensemble, ou après un break. À quatre, il faut un break.",
     "departureHint": "Vous êtes le leader, et vous parlez pour la patrouille. Avec des ailiers, l'exercice est un départ : il finit hors de la zone, une fois tout le monde rassemblé.",
     "slips": "Erreurs des autres avions",
@@ -886,6 +886,7 @@
   "showCircuit": "Circuit affiché",
   "showAxis": "Axe de la piste affiché",
   "circuitHidden": "Circuit masqué : c'est la tour qui donne la piste et le côté.",
+  "circuitHiddenAlone": "Circuit masqué : son côté donnerait la piste en service.",
   "circuitNeutral": "Les noms des branches apparaîtront quand vous aurez trouvé la piste en service, ou quand vous l'annoncerez à la radio.",
   "left": { "text": "Vous avez quitté la zone. Vous pouvez en rester là, ou revenir vous poser.", "end": "Terminer", "back": "Revenir au terrain" },
   "view": { "in": "Zoomer", "out": "Dézoomer", "whole": "Vue d'ensemble" },

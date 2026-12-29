@@ -49,7 +49,7 @@ const here = computed(() => scenarioAt(s, viewRoute.value))
 const circuit = computed(() => circuitCorners(here.value))
 const chart = useChart(s, () => viewRoute.value)
 const hidesRunway = computed(() => circuitGivesRunway(here.value, view.value))
-const { shown: circuitShown, note: circuitNote } = useCircuit(showReference, () => hidesRunway.value, { neutral: Boolean(neutralCorners(s)) })
+const { shown: circuitShown, note: circuitNote } = useCircuit(showReference, () => hidesRunway.value, { neutral: Boolean(neutralCorners(s)), controlled: s.exercise.controlled })
 
 /** How many simulated seconds go by in one real second. Voices are heard in real time. */
 const PACE = { flying: 7, consequence: 4, radio: 1, radioDone: 1 }

@@ -679,6 +679,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 |---|---|---|---|---|
 | **Kobuleti, sans contrôleur** (`auto-information`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | Un avion dans le circuit, et ses erreurs à la radio |
 | **Kobuleti, avec un contrôleur** (`tour-kobuleti`) | Oui, seul ou leader | Oui, seul | Oui, seul ou leader | La tour fait attendre, ou envoie faire un circuit blanc |
+| **Kutaisi, sans contrôleur** (`auto-information-kutaisi`) | Oui, seul ou leader | Oui, seul | Oui, seul ou leader | Un avion dans le circuit, et ses erreurs à la radio |
 | **Kutaisi, avec la tour** (`tour-de-piste`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | La tour fait attendre |
 | **Krasnodar, avec la tour** (`tour-krasnodar`) | Oui, seul ou leader, en 05 droite | Oui, seul, en 05 droite | Oui, seul ou leader, en 05 gauche ou droite | La tour fait attendre, ou envoie faire un circuit blanc |
@@ -1747,6 +1748,10 @@ C'est une option du vol, plus difficile, coupée par défaut (décision de la VE
 Elle vaut pour l'arrivée et pour le départ.
 Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vérifie.
 
+**Sans contrôleur, tous les points sont justes**, à l'entrée comme à la sortie, sur tous les terrains (décision de la VEAF du 2026-12-29). Le pilote choisit. Avec la tour, rien ne change : c'est elle qui donne le point.
+
+À Kobuleti, la carte VAC réserve chaque point à une piste :
+
 | Piste en service | Entrée | Sortie |
 |---|---|---|
 | 07 | Black Sea, South | North-East, East |
@@ -1766,16 +1771,17 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 - **Les noms** se disent en français à la radio : « point d'entrée Sud », « Est », « Nord-Est ». Black Sea reste en anglais. La carte montre les deux : « Sud (South) ».
 - **La forme anglaise** serait juste aussi. L'app ne la propose pas : le pilote choisit une phrase, il ne l'écrit pas.
 - **« Point de sortie »**, au départ, suit le même modèle : à valider.
-- **Les quatre points** sont toujours dans la liste. Un point qui sert l'autre piste est une erreur expliquée.
-- **Sans la météo ni les autres avions**, rien ne donne la piste : les quatre points conviennent. L'app conseille le plus proche, dans le bloc météo et après une erreur, mais pas en examen blanc. Le pilote passe ensuite verticale terrain, pour voir la manche à air.
-- **Le point d'entrée habituel** est le plus proche de la route du pilote (demande de la VEAF), parmi les deux qui mènent à la piste en service. Si rien ne donne la piste, il est choisi parmi tous les points de la carte : sinon, la route de l'avion la donnerait.
+- **Tous les points** sont toujours dans la liste. Si le point sert l'autre piste sur la carte VAC, l'app le dit par une simple remarque (`offChart` dans les textes) : ce n'est pas une faute, et le bilan ne la compte pas. En examen blanc, elle ne dit rien. La remarque est une proposition, à valider.
+- **Un terrain sans carte VAC**, comme Kutaisi, n'a que des points, donnés par l'AIP. Ils valent tous pour les deux pistes, sans remarque. L'app ne dessine pas de trajet : l'AIP n'en donne pas.
+- **Sans la météo ni les autres avions**, rien ne donne la piste. L'app conseille le plus proche, dans le bloc météo et après une erreur, mais pas en examen blanc. Le pilote passe ensuite verticale terrain, pour voir la manche à air.
+- **Le point d'entrée habituel** est le plus proche de la route du pilote (demande de la VEAF), parmi ceux qui mènent à la piste en service s'il y a une carte VAC, sinon parmi tous. Si rien ne donne la piste, il est choisi parmi tous les points de la carte : sinon, la route de l'avion la donnerait.
   L'app compte la longueur du trajet qui contourne la zone.
   C'est le point que l'app montre, nomme et rejoint, en leçon et quand le pilote ne dit rien.
-  - L'autre point qui mène à la même piste reste juste.
+  - Un autre point reste juste.
     À partir de 1 NM d'écart, l'app dit seulement quel point était plus près.
     Ce n'est pas une faute, et le bilan ne le compte pas.
     En examen blanc, elle ne dit rien.
-  - Au départ, les deux points de sortie se valent : le pilote va où il veut.
+  - Au départ, le pilote va où il veut. S'il ne dit rien, l'avion prend un point de sortie de la piste en service, ou, sans carte VAC, celui qui demande le plus petit virage.
 - **L'altitude** : 2 000 ft MSL au plus, comme sur la carte. Seule la verticale terrain se fait à 3 000 ft MSL, au-dessus du plafond de la zone (décision de la VEAF). L'avion y reste s'il fait ensuite un break, et descend vers l'initial.
 - **Le trajet d'arrivée** commence à 13 NM, et non à 10 : le point East est à 6,6 NM du terrain. À 13 NM, le pilote a encore 70 secondes au moins entre le départ et le message au point. À 12 NM, il n'aurait plus la minute prévue pour le premier message. L'avion contourne la zone, passe au point, puis va vers le terrain. Il ralentit à 220 kt dès le point : de là, il ne reste que 7 NM.
 - **Après le point**, il vole comme les autres arrivées, sauf pour un break.
@@ -1787,9 +1793,26 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
   - Il ne fait jamais de tour complet : moins de 200° en tout, du message au point jusqu'à la longue finale.
   - Quand il arrive du côté opposé au point, il doit faire demi-tour. Il tourne alors de 210 à 315°. Un test vérifie tous les points, dans les quatre directions.
 - **Au départ**, il garde l'axe, puis suit la route de la carte vers le point.
+- **Un point sans trajet sur la carte** (celui de l'autre piste, ou tous à Kutaisi) : l'avion contourne le circuit, jamais à travers.
+  - En finale directe et vers l'initial, il va droit du point à l'axe, ou passe autour des coins du circuit.
+  - Au départ, il dépasse la branche de vent traversier avant de virer.
+  - Le virage large vers le début de vent arrière passe au-dessus du circuit, à 1 000 ft au moins. À Kutaisi, cela fait 2 150 ft MSL : au-dessus de la zone, qui s'arrête à 1 500 ft. L'avion remonte donc après le point.
+  - Un point posé sur la limite de la zone, comme les trois de Kutaisi, se rejoint par l'extérieur.
 - **Le message au point** se passe de 1,5 NM avant à 1,5 NM après. Le point le plus proche est le bon.
 - **Dans les données** : deux étapes prennent la place de l'arrivée, et deux celle du départ (`points.instead`). Une phrase demande un choix par point avec `eachPoint`. Les noms viennent du terrain.
 - Toutes les phrases sont à valider.
+
+### Kutaisi, sans contrôleur
+
+`auto-information-kutaisi` a pour `base` l'exercice de Kobuleti : mêmes étapes, mêmes phrases, avec le nom et les pistes de Kutaisi.
+
+- **La fréquence** est celle de la tour, comme à Kobuleti (décision de la VEAF, sans document publié).
+- **Le circuit** est main gauche sur les deux pistes (SERA.3225) : il change donc de côté avec la piste. Tant que le pilote doit trouver la piste, la carte le masque, et l'app dit pourquoi.
+- **L'initial** est à 4 NM du seuil, comme avec la tour : un terrain n'a qu'une valeur, et c'est celle de la carte de l'app.
+- **La verticale terrain** se fait à 3 150 ft MSL, avec ou sans les points de report : 2 000 ft au-dessus du circuit, et au-dessus de la zone.
+- **L'arrivée par les points** commence à 16 NM, comme avec la tour, et non à 13 : la zone est plus grande qu'à Kobuleti, et l'avion doit être à 1 500 ft avant d'y entrer.
+- **Pas encore là** : la place de dernier ailier, et des leçons propres à ce vol.
+- **Tests** : `tests/kutaisi-alone.test.ts` vole chaque départ et chaque arrivée, avec les six avions, seul, à deux et à quatre, dans les deux modes et les deux sens de piste.
 
 ### Le journal radio
 

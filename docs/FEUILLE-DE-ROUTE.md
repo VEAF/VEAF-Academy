@@ -35,7 +35,7 @@ Il y aura une livraison par terrain, dans cet ordre :
 | Terrain | Ce qui manque | État |
 |---|---|---|
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
-| Kutaisi | Tous les vols sans contrôleur | À décider : quels points de report pour quelle piste |
+| Kutaisi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur. Sans contrôleur, le pilote choisit ses points de report | Fait |
 | Krasnodar | Tous les vols sans contrôleur | À décider : quelle piste prendre, la 05 et la 23 étant doubles |
 | Batumi | Le départ et l'arrivée sans contrôleur | À décider : garder ou non la 31 au départ et la 13 à l'arrivée |
 

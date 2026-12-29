@@ -8,7 +8,7 @@ import SituationChoice from '../src/components/SituationChoice.vue'
 import { useChoices, type Choices } from '../src/components/useChoices'
 import { useStored, useUnsaved } from '../src/components/useStored'
 import { exercises } from '../src/data'
-import { exerciseFor, ilsExercise, wingmenOf, type Role } from '../src/exercise/scenario'
+import { exerciseFor, wingmenOf, type Role } from '../src/exercise/scenario'
 import { aircraft } from '../src/data'
 import { drawScenario } from '../src/scenario/draw'
 import { newScenario, readScenarioText, writeScenario } from '../src/scenario/format'
@@ -45,7 +45,7 @@ describe('the choices of the flight', () => {
     // The wingman has no exercise with this controller: the page says so.
     expect(options(arrival, words.role)).toEqual([words.roles.leader])
     expect(arrival).toContain(words.noRole)
-    expect(options(await situation({ flight: 'ils' }), airfield)).toEqual(['Kutaisi'])
+    expect(options(await situation({ flight: 'ils' }), airfield)).toEqual(['Kutaisi', 'Batumi', 'Kobuleti', texts.random])
   })
   it('offer the mistakes of the others only where they change something, with the reason elsewhere', async () => {
     for (const [wanted, expected] of [
@@ -73,11 +73,11 @@ describe('the choices of the flight', () => {
     }
   })
   it('come back when they exist again', () => {
-    const choices = choose({ flight: 'arrival', airfield: 'batumi', wingmen: '3' })
+    const choices = choose({ flight: 'arrival', airfield: 'krasnodar', wingmen: '3' })
     choices.flight.value = 'ils'
     expect(choices.own.value).toMatchObject({ flight: 'ils', airfield: 'kutaisi', wingmen: 0 })
     choices.flight.value = 'arrival'
-    expect(choices.own.value).toMatchObject({ airfield: 'batumi', wingmen: 3 })
+    expect(choices.own.value).toMatchObject({ airfield: 'krasnodar', wingmen: 3 })
   })
   it('always make a scenario that can be drawn, and read again from its file', () => {
     let n = 0
@@ -122,7 +122,7 @@ describe('the choices of before', () => {
   function exerciseThen(start: 'parking' | 'arrival', savedField: string, manned: string, wingmen: string, role: Role) {
     // Then, nobody left Kobuleti with a controller.
     const wanted = savedField === 'free' && manned === 'on' && start === 'arrival' ? 'manned' : savedField
-    const find = (x: string, as?: Role) => (x === 'ils' ? (start === 'arrival' ? ilsExercise() : undefined) : exerciseFor(start, x === 'controlled' || x === 'batumi', x === 'manned', as, x === 'batumi' ? x : undefined))
+    const find = (x: string, as?: Role) => (x === 'ils' ? (start === 'arrival' ? 'approche-ils' : undefined) : exerciseFor(start, x === 'controlled' || x === 'batumi', x === 'manned', as, x === 'batumi' ? x : undefined))
     const on = (x: string) => {
       const leads = find(x)
       return (role === 'wingman' && leads && wingmen !== '0' && wingmenOf(exercises[leads]!, aircraft.a10c!).length && find(x, 'wingman')) || leads

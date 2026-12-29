@@ -98,7 +98,7 @@ describe('the editor', () => {
     expect(html).toContain(texts.possibleNow)
   })
   it('says why two choices do not go together, and shows no flight', async () => {
-    const html = await editor(newScenario({ flight: 'ils', airfield: 'batumi' }))
+    const html = await editor(newScenario({ flight: 'ils', airfield: 'krasnodar' }))
     expect(html).toContain('ne va pas avec')
     expect(html).toContain(texts.exampleNone)
     expect(html).not.toContain('<h4')
@@ -141,7 +141,7 @@ describe('the weather that an author may ask for', () => {
     for (const runway of runwaysToAsk) expect(drawScenario(newScenario({ runway }), 12, me, { steps: false }).scenario.runway).toBe(runway)
   })
   it('leaves nothing when the other choices do not go together', () => {
-    expect(weatherLeft(newScenario({ flight: 'ils', airfield: 'batumi' }), 'windKt', me)).toEqual([])
+    expect(weatherLeft(newScenario({ flight: 'ils', airfield: 'krasnodar' }), 'windKt', me)).toEqual([])
   })
   it('is told by spans', () => {
     expect(describeSpans('windKt', [5, 6, 7, 10])).toBe('de 5 kt à 7 kt, 10 kt')

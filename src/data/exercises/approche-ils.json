@@ -266,7 +266,7 @@
             "leastS": 18
           },
           "ref": {
-            "toValidate": "Limites choisies pour l'exercice : de l'instant où l'avion est dans l'axe, ailes à plat, jusqu'à 7 NM du seuil. L'avion prend le glide entre les deux, sans attendre l'appel : règle de la VEAF."
+            "toValidate": "Limites choisies pour l'exercice : de l'instant où l'avion est dans l'axe, ailes à plat, jusqu'à l'endroit où le train sort. L'avion prend le glide entre les deux, sans attendre l'appel : règle de la VEAF."
           }
         },
         {
@@ -408,7 +408,7 @@
             "at": "shortFinal"
           },
           "ref": {
-            "toValidate": "Limites choisies pour l'exercice : attendu à 5 NM du seuil, accepté de 7 NM, où le train sort, jusqu'à 200 ft du sol. La VEAF a jugé 5 NM trop strict : le pilote appelle quand il voit le train sorti."
+            "toValidate": "Limites choisies pour l'exercice : attendu à 5 NM du seuil, accepté dès que le train sort, et jusqu'à 200 ft du sol. La VEAF a jugé 5 NM trop strict : le pilote appelle quand il voit le train sorti."
           }
         },
         {

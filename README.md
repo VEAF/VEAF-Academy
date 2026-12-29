@@ -37,6 +37,7 @@ Il s'entraîne sur quatre terrains de la carte Caucase :
 - **Krasnodar-Pashkovsky, sans contrôleur** : les mêmes vols qu'à Kobuleti, sur deux pistes parallèles. Le vent donne le numéro, 05 ou 23, et le point d'entrée que vous choisissez donne le côté.
 - **Krasnodar-Pashkovsky, avec la tour** : deux pistes parallèles, 05 gauche et 05 droite, ou 23 gauche et 23 droite selon le vent. Il faut dire de laquelle on parle. Ses phrases n'ont une voix que si le service de `voice/` tourne, comme sur l'app en ligne. Sinon, l'app affiche leur texte.
 - **Kutaisi, approche ILS** : le plafond est bas, et un contrôleur guide le pilote jusqu'à l'axe de la piste 07. L'exercice porte sur la procédure et la radio, pas sur le pilotage.
+- **Batumi et Kobuleti, approche ILS** : la même approche au-dessus de la mer, en 13 à Batumi et en 07 à Kobuleti. L'avion vole plus bas, et tout va plus vite près du terrain.
 
 Sous chaque leçon, le menu dit où vous en êtes.
 Les réglages et cette progression restent dans le navigateur.

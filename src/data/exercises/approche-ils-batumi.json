@@ -1,0 +1,54 @@
+{
+  "id": "approche-ils-batumi",
+  "base": "approche-ils",
+  "order": 12,
+  "airfield": "batumi",
+  "runway": "13",
+  "spoken": {
+    "2\\s000": "deux mille",
+    "ILS": {
+      "pilot": "I L S",
+      "tower": "i elle èsse"
+    },
+    "Batumi": "Batoumi"
+  },
+  "wind": {
+    "value": {
+      "fromDeg": 130,
+      "kt": 8
+    },
+    "ref": {
+      "toValidate": "Vent choisi pour l'exercice, presque dans l'axe : dans DCS, seule la piste 13 a un ILS."
+    }
+  },
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 250,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Batumi. La vitesse de roulage est estimée."
+    }
+  },
+  "ils": {
+    "value": {
+      "step": "arrival",
+      "from": "west",
+      "startNm": 27,
+      "besideNm": 3,
+      "altitudeFt": 2000,
+      "meetsNm": 14,
+      "interceptDeg": 30,
+      "gearNm": 6,
+      "ceilingAglFt": 800
+    },
+    "ref": {
+      "source": "aip-ugsb",
+      "where": "Cartes ILS y et ILS z RWY 12 : 2 000 ft MSL dans l'axe, glide pris à 6,0 NM du seuil. AD 2.22, § 2.2 : un vol sans RNAV est guidé vers l'approche finale",
+      "match": "adapted",
+      "note": "Le reste est à valider, et choisi pour l'exercice. Le vol commence à 27 NM du seuil et à 3 NM de l'axe, comme à Kutaisi, et l'avion rejoint l'axe vers 14 NM. À 2 000 ft, il prend le glide vers 6 NM. Le train et les volets sortent au même moment : plus bas, tout ne serait pas sorti pour l'appel à 5 NM. Le plafond, 800 ft au-dessus du sol, est celui de Kutaisi. L'avion arrive du nord-ouest, au-dessus de la mer : l'app n'a que quatre directions, et l'ouest est la plus proche. En vrai, l'AIP limite aussi la vitesse, à 220 puis 200 kt avant l'axe."
+    }
+  },
+  "steps": {}
+}

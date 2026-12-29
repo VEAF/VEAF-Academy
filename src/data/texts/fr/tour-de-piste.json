@@ -517,7 +517,7 @@
           ],
           "ref": { "source": "dgac", "where": "p. 151, « Blagnac Tour, F-BX, base main droite piste 33 droite »", "match": "adapted" },
           "extra": [
-            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié." } }
+            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "source": "dircam-1950", "where": "p. 88, « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé »", "match": "exact", "note": "Le document s'adresse aux militaires français. Le manuel de la DGAC, pour les civils, n'a que « vérifiez train sorti et verrouillé », pour une panne (p. 253). Ici, le dire est facultatif." } }
           ]
         },
         {
@@ -590,7 +590,7 @@
           ],
           "ref": { "source": "dgac", "where": "p. 150 et 151, positions du circuit et modèle de compte rendu", "match": "adapted" },
           "extra": [
-            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié." } }
+            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "source": "dircam-1950", "where": "p. 88, « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé »", "match": "exact", "note": "Le document s'adresse aux militaires français. Le manuel de la DGAC, pour les civils, n'a que « vérifiez train sorti et verrouillé », pour une panne (p. 253). Ici, le dire est facultatif." } }
           ]
         },
         {
@@ -2217,7 +2217,7 @@
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié. Après un break, chacun parle pour lui, le leader aussi : règle de la VEAF." },
           "extra": [
-            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié." } }
+            { "text": "train sorti, verrouillé", "block": "situation", "ref": { "source": "dircam-1950", "where": "p. 88, « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé »", "match": "exact", "note": "Le document s'adresse aux militaires français. Le manuel de la DGAC, pour les civils, n'a que « vérifiez train sorti et verrouillé », pour une panne (p. 253). Ici, le dire est facultatif." } }
           ],
           "also": ["{station}, {self}, dernier virage, train sorti, verrouillé."]
         },
@@ -3823,7 +3823,7 @@
               "text": "train sorti, verrouillé",
               "block": "situation",
               "ref": {
-                "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié."
+                "source": "dircam-1950", "where": "p. 88, « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé »", "match": "exact", "note": "Le document s'adresse aux militaires français. Le manuel de la DGAC, pour les civils, n'a que « vérifiez train sorti et verrouillé », pour une panne (p. 253). Ici, le dire est facultatif."
               }
             }
           ]

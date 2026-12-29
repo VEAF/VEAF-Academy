@@ -37,7 +37,7 @@ Il y aura une livraison par terrain, dans cet ordre :
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
 | Kutaisi | Tous les vols sans contrôleur | Décidé : le pilote choisit librement son point de report |
 | Krasnodar | Tous les vols sans contrôleur. Avec la tour, les pistes 23, donc le vent du sud-ouest. La prononciation de « Pashkovsky » | Décidé : le point de report choisi donne la piste |
-| Batumi | Le départ et l'arrivée sans contrôleur | À décider : dans quels sens utiliser la piste. Un contrôleur a donné son avis |
+| Batumi | Tous les vols sans contrôleur. Avec la tour, le tour de piste, le départ en 13 et l'arrivée en 31 | Décidé : de jour en VFR, le vent choisit la piste, comme partout. En IFR ou de nuit, on arrive en 13 |
 
 Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.
 Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF du 29 décembre 2026, sans document publié).
@@ -81,7 +81,6 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 ## En attente d'une réponse
 
-- **Le tour de piste à Batumi** attend trois réponses d'un contrôleur : voir [Batumi](CONCEPTION.md#batumi--le-vent-ne-choisit-pas-la-piste).
 - **Les phrases et les valeurs sans source publiée** : `npm run to-validate` en donne la liste.
 
 ## Écarté

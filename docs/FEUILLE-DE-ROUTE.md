@@ -36,7 +36,7 @@ Il y aura une livraison par terrain, dans cet ordre :
 |---|---|---|
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
 | Kutaisi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur. Sans contrôleur, le pilote choisit ses points de report | Fait |
-| Krasnodar | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur, sur les quatre pistes. Restent à valider : la prononciation de « Pashkovsky », et les règles propres aux deux pistes sans contrôleur (voir `CONCEPTION.md`) | Fait |
+| Krasnodar | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur, sur les quatre pistes. Pour plus tard, sans contrôleur : une leçon propre à Krasnodar, et la place de dernier ailier | Fait |
 | Batumi | Tous les vols sans contrôleur. Avec la tour, le tour de piste, le départ en 13 et l'arrivée en 31 | Décidé : de jour en VFR, le vent choisit la piste, comme partout. En IFR ou de nuit, on arrive en 13 |
 
 Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.

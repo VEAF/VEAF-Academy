@@ -2,23 +2,23 @@
   "id": "depart-batumi",
   "order": 9,
   "group": "tower",
-  "exercise": "tour-batumi",
-  "title": "Batumi : décoller en 31",
-  "summary": "À {airfield}, en {aircraft}. On décolle toujours vers la mer, même avec un peu de vent dans le dos.",
+  "exercise": "tour-batumi-deux-sens",
+  "title": "Batumi : le départ",
+  "summary": "À {airfield}, en {aircraft}. On décolle face au vent, entre la mer et le relief, puis on sort par un point.",
   "flight": {
     "aircraft": "a10c",
     "start": "parking",
     "gate": "North",
     "wind": {
-      "fromDeg": 120,
-      "kt": 4
+      "fromDeg": 300,
+      "kt": 8
     }
   },
   "announces": {
     "contact": "point"
   },
   "reviews": {
-    "tour-batumi": {
+    "tour-batumi-deux-sens": {
       "through": [
         "to-exit"
       ],
@@ -57,18 +57,18 @@
       }
     },
     {
-      "title": "La piste ne suit pas le vent",
+      "title": "Collationner la piste",
       "step": "contact",
       "at": "call",
       "message": 3,
       "mark": "holdingPoint",
-      "gist": "La tour donne la 31, alors que le vent vient de derrière.",
-      "doing": "Vous répétez le point d'attente, la piste et le QNH, puis votre indicatif. Ne demandez pas l'autre piste à cause du vent.",
-      "why": "À {airfield}, on décolle en {runway} et on se pose en {otherRunway}. D'un côté il y a la mer, de l'autre des montagnes.",
+      "gist": "La tour donne la {runway}, face au vent, et vous la répétez.",
+      "doing": "Vous répétez le point d'attente, la piste et le QNH, puis votre indicatif. Ensuite, vous roulez.",
+      "why": "On décolle et on se pose face au vent, comme sur les autres terrains. À {airfield}, il y a la mer d'un côté et des montagnes de l'autre : les deux sens servent quand même, de jour et à vue.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Sens imposé : AIP de Géorgie, UGSB, AD 2.20, § 7. La raison, la mer et le relief, se lit sur la carte : l'AIP ne l'écrit pas. Limite de vent arrière : à fixer par un contrôleur de la VEAF."
+        "toValidate": "Texte à relire par la VEAF. Le vent choisit la piste, dans les deux sens, de jour et à vue : choix de la VEAF. L'AIP de Géorgie est plus stricte (UGSB, AD 2.20, § 7, et AD 2.22, § 1). La raison, la mer et le relief, se lit sur la carte. L'arrivée en 13 de nuit et en IFR est une règle de la VEAF."
       },
-      "note": "Un vent faible dans le dos est accepté : il faut un peu plus de piste. La limite dépend du terrain et de votre avion."
+      "note": "De nuit ou aux instruments, on arrive toujours en 13, par la mer."
     },
     {
       "title": "Prêt au départ",
@@ -110,11 +110,11 @@
       "step": "take-off",
       "at": "call",
       "mark": "runway",
-      "gist": "Vous regardez la finale en face, vous répétez, puis vous décollez.",
+      "gist": "Vous regardez la finale, vous répétez, puis vous décollez.",
       "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites « je m'aligne », la piste et « je décolle », puis vous vous alignez, vous mettez plein gaz et vous tirez sur le manche à {rotate} kt.",
-      "why": "Les arrivées se posent en {otherRunway} : un avion en finale vient droit vers vous. La tour vous laisse partir quand la voie est libre, et vous regardez aussi.",
+      "why": "Un avion peut arriver en finale, derrière vous. La tour vous laisse partir quand la voie est libre, et vous regardez aussi.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Vitesse de rotation : fiche de l'avion. « Autorisé » réservé au contrôleur : règle donnée par la VEAF. Avion en finale face au départ : conséquence des deux sens imposés, sans texte publié."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 59. Vitesse de rotation : fiche de l'avion. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
       }
     },
     {
@@ -136,10 +136,10 @@
       "mark": "point",
       "gist": "Vous quittez l'axe pour rejoindre votre point de sortie.",
       "doing": "Vous virez vers {gateThe}, à {transit} ft MSL au plus. Vous ne continuez pas dans l'axe.",
-      "why": "Droit devant, vous iriez à la rencontre des avions qui viennent se poser. La tour vous a aussi donné cette altitude maximum.",
+      "why": "La tour vous a donné ce point et cette altitude maximum. Un autre avion peut passer au-dessus.",
       "note": "À {airfield}, cette limite vient de {transitBy}. La carte donne aussi le cap vers chaque point de sortie.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Altitude et sorties : carte DCS de Batumi, VAD 07. Arrivées en face : conséquence des deux sens imposés."
+        "toValidate": "Texte à relire par la VEAF. Altitude et sorties : carte DCS de Batumi, VAD 07."
       }
     },
     {

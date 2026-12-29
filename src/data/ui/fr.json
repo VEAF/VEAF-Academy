@@ -186,7 +186,8 @@
     "why": {
       "points": {
         "arrival": "Avec la tour, vous passez toujours par un point : elle vous le donne.",
-        "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne."
+        "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne.",
+        "mountains": "Des montagnes entourent ce terrain : vous passez toujours par un point. Vous le choisissez."
       },
       "slipsLeader": "Votre leader leur répond.",
       "slipsNobody": "Il faut d'autres avions."

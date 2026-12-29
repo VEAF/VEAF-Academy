@@ -83,6 +83,24 @@
         "lead-holding-point-behind:1": "lead-holding-point:1",
         "lead-holding-point-behind:2": "lead-holding-point:2"
       }
+    },
+    "tour-batumi-deux-sens": {
+      "here": true,
+      "through": [
+        "lead-airborne"
+      ],
+      "cards": {
+        "lead-check-in": "lead-check-in",
+        "lead-contact": "lead-contact",
+        "taxi": "taxi",
+        "lead-holding-point": "lead-holding-point",
+        "lead-line-up": "lead-line-up",
+        "lead-run-up": "lead-run-up",
+        "lead-ready": "lead-ready",
+        "lead-take-off": "lead-take-off",
+        "lead-airborne": "lead-airborne",
+        "to-exit": "to-exit"
+      }
     }
   },
   "pauses": [

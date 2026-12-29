@@ -101,6 +101,34 @@
         "to-exit": "zone-exit",
         "touch-and-go": "airborne"
       }
+    },
+    "auto-information-batumi": {
+      "through": [
+        "leave",
+        "exit-point"
+      ],
+      "onlyBefore": {
+        "airborne": [
+          "leave",
+          "exit-point"
+        ],
+        "touch-and-go": [
+          "leave",
+          "exit-point"
+        ]
+      },
+      "cards": {
+        "contact": "contact",
+        "taxi": "taxi",
+        "line-up": "line-up",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "leave": "leave",
+        "zone-exit": "zone-exit",
+        "exit-point": "airborne",
+        "to-exit": "zone-exit",
+        "touch-and-go": "airborne"
+      }
     }
   },
   "pauses": [

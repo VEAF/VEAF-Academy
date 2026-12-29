@@ -1,14 +1,15 @@
 import { directions } from '../src/exercise/arrival'
-import { comeBack, dueIntent, lineNow, lineOver, readyToTalk, rightMessage, script, SENTENCE_S, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { comeBack, dueIntent, lineNow, lineOver, readyToTalk, reply, rightMessage, script, SENTENCE_S, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { choicesOf, scenarioAt } from '../src/exercise/route'
 import { callsignOf, loadScenario, runwayDirections, wingmenCounts, type Flight, type Scenario } from '../src/exercise/scenario'
+import { rightReply } from '../src/exercise/slips'
 import { turnNow } from '../src/exercise/traffic'
 
 /** Every way to fly the exercises, for any aircraft: these flights are the same ones for each of them. */
 export interface Case {
   name: string
   exercise: string
-  runway: '07' | '25'
+  runway: '07' | '25' | '13' | '31'
   flight: Partial<Flight>
   /** What the pilot announces, by the name of the step. Absent, or not offered: the usual thing. */
   says?: Record<string, string>
@@ -30,7 +31,7 @@ const LONGEST_S = 4500
  * Flies in real time, and says each thing as soon as it is right, or `lateS` seconds after it, by the name of the step (`all`: the
  * others). An answer to the tower is not one of them. A pilot who has left comes back once.
  */
-export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: (x: LiveSession) => void, lateS: Record<string, number> = {}): LiveSession {
+export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: (x: LiveSession) => void, lateS: Record<string, number> = {}, answers = false): LiveSession {
   let x = startLive(s)
   let readyT: number | undefined
   const said: Record<string, string> = { ...STOP, ...says }
@@ -43,6 +44,7 @@ export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: 
     }
     visit?.(x)
     if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
+    else if (answers && x.slip && !x.slip.lenient) x = reply(s, x, rightReply(s, x.slip, x.flight), true)
     else if (readyToTalk(s, x)) {
       const route = wholeRouteOf(s, x)
       const { stepIndex, opens } = script(s, route)[x.lineIndex]!

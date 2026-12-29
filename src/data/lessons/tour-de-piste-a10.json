@@ -95,6 +95,38 @@
         "delay-downwind": "abeam",
         "touch-and-go": "airborne"
       }
+    },
+    "auto-information-batumi": {
+      "here": true,
+      "through": [
+        "downwind"
+      ],
+      "cards": {
+        "contact": "contact",
+        "taxi": "taxi",
+        "line-up": "line-up",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "crosswind": "crosswind",
+        "downwind": "downwind",
+        "abeam": "abeam",
+        "base": "base",
+        "final": "final",
+        "roll-out": "roll-out",
+        "taxi-back": "taxi-back",
+        "parked": "parked",
+        "delay-crosswind": "crosswind",
+        "delay-downwind": "abeam",
+        "touch-and-go": "airborne"
+      }
+    },
+    "tour-batumi-deux-sens": {
+      "through": [
+        "abeam"
+      ],
+      "cards": {
+        "abeam": "abeam"
+      }
     }
   },
   "pauses": [
@@ -155,8 +187,24 @@
       "doing": "Vous annoncez votre décollage. Puis vous mettez plein gaz, et vous tirez sur le manche à {rotate} kt.",
       "why": "Les autres savent ainsi que la piste est occupée.",
       "builds": [
-        { "name": "Un appel", "parts": ["qui j'appelle", "qui je suis", "ma situation", "mes intentions"], "example": "{station}, {callsign}, au parking, je quitte la fréquence." },
-        { "name": "Une réponse à la tour", "parts": ["ce que je répète", "qui je suis"], "example": "Piste {runway}, j'atterris, {callsign}." }
+        {
+          "name": "Un appel",
+          "parts": [
+            "qui j'appelle",
+            "qui je suis",
+            "ma situation",
+            "mes intentions"
+          ],
+          "example": "{station}, {callsign}, au parking, je quitte la fréquence."
+        },
+        {
+          "name": "Une réponse à la tour",
+          "parts": [
+            "ce que je répète",
+            "qui je suis"
+          ],
+          "example": "Piste {runway}, j'atterris, {callsign}."
+        }
       ],
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Ordre des parties d'un appel et d'une réponse : décision de la VEAF. Moment prévu par l'arrêté du 12 juillet 2019, cité par l'info sécurité DGAC 2022/02, § 8.2 b). Vitesse de rotation : manuel de l'A-10C de DCS."

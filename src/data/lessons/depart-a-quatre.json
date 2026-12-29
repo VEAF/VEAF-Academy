@@ -66,6 +66,23 @@
         "lead-airborne-point": "lead-airborne",
         "lead-to-exit": "lead-zone-exit"
       }
+    },
+    "auto-information-batumi": {
+      "through": [
+        "lead-take-off"
+      ],
+      "cards": {
+        "lead-check-in": "lead-check-in",
+        "contact": "contact",
+        "taxi": "taxi",
+        "line-up": "line-up",
+        "lead-run-up": "lead-run-up",
+        "lead-take-off": "lead-take-off",
+        "lead-airborne": "lead-airborne",
+        "lead-zone-exit": "lead-zone-exit",
+        "lead-airborne-point": "lead-airborne",
+        "lead-to-exit": "lead-zone-exit"
+      }
     }
   },
   "pauses": [

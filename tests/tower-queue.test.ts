@@ -121,7 +121,7 @@ describe('who uses the runway before the pilot', () => {
       expect(leads.length / first.length).toBeLessThan(0.55)
       for (const s of [...drawn(id, 'none'), ...drawn(id, 'any', 1)]) expect(s.queued).toBeUndefined()
     }
-    for (const id of ['tour-batumi', 'tour-krasnodar']) for (const s of drawn(id, 'any')) expect(s.queued).toBeUndefined()
+    for (const id of ['tour-batumi-deux-sens', 'tour-krasnodar']) for (const s of drawn(id, 'any')) expect(s.queued).toBeUndefined()
   })
 
   it('counts the leader only until it is down', () => {
@@ -139,7 +139,7 @@ describe('who uses the runway before the pilot', () => {
     const spoken = both.flatMap((id) => everyFlight(id)).filter((s) => s.queued && s.aircraft.id === 'f16c').flatMap(allSpokenLines).map((x) => x.spoken)
     for (const x of ['Numéro 3, suivez un F seize, rappelez base main gauche', 'Maintenez avant point d\'attente', 'Continuez approche, F seize au départ.', 'Continuez approche, F seize dégageant la piste.', 'Je continue l\'approche.']) expect(spoken.some((y) => y.startsWith(x)), x).toBe(true)
     // Nobody is number 3 elsewhere: no sound is made for it.
-    const elsewhere = ['tour-batumi', 'tour-krasnodar'].flatMap((id) => everyFlight(id)).flatMap(allSpokenLines).map((x) => x.spoken)
+    const elsewhere = ['tour-batumi-deux-sens', 'tour-krasnodar'].flatMap((id) => everyFlight(id)).flatMap(allSpokenLines).map((x) => x.spoken)
     expect(elsewhere.filter((x) => x.startsWith('Numéro 3'))).toEqual([])
   })
 })

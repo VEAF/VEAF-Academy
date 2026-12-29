@@ -19,7 +19,7 @@ export interface ChartRoute {
 export interface ApproachChart {
   zone: Point[]
   /** `said`: its name on the radio. `runways`: those an aircraft may come to from there. */
-  points: (Named & { said: string; likeDirection?: true; runways: string[] })[]
+  points: (Named & { said: string; likeDirection?: true; by?: string; runways: string[] })[]
   initials: (Named & { runway: string })[]
   entries: ChartRoute[]
   exits: ChartRoute[]
@@ -74,7 +74,7 @@ export function approachChart(field: Airfield, place: (x: { lat: number; lon: nu
     if (!found) throw new Error(`${field.id}: no ${name} on the chart`)
     return found
   }
-  const points = reportingPoints.value.map((x) => ({ name: x.name, said: x.radio ?? x.name, ...(x.likeDirection && { likeDirection: x.likeDirection }), ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
+  const points = reportingPoints.value.map((x) => ({ name: x.name, said: x.radio ?? x.name, ...(x.likeDirection && { likeDirection: x.likeDirection }), ...(x.by && { by: x.by }), ...place(x), runways: entries.value.filter((e) => e.point === x.name).map((e) => e.runway) }))
   const { initialNm } = field
   const marks = visualRoutes || !breaks || !initialNm
     ? initials.value.map((x) => ({ name: x.name, runway: x.runway, ...place(x) }))
@@ -90,12 +90,15 @@ export function approachChart(field: Airfield, place: (x: { lat: number; lon: nu
       if (!initial) throw new Error(`${field.id}: no initial point for runway ${runway}`)
       return { points: [from, turn, initial, find(ends, runway).axis], courseDeg, at: middle(from, turn) }
     }),
-    exits: exits.value.map(({ point, runway, courseDeg }) => {
+    exits: exits.value.map(({ point, runway, courseDeg, first }) => {
       const to = find(points, point)
       const turn = meet(lineOf(runway), to, courseDeg + variation)
       // From the far end of the runway used to take off.
       const last = ends.find((x) => x.other === runway)!.axis
-      return { points: [last, turn, to], courseDeg, at: middle(turn, to) }
+      if (!first) return { points: [last, turn, to], courseDeg, at: middle(turn, to) }
+      const leaves = fromAxis(last, -first.leavesNm * NM_TO_M, 0)
+      const bend = meet({ ...leaves, deg: first.courseDeg + variation }, to, courseDeg + variation)
+      return { points: [last, leaves, bend, to], courseDeg, at: middle(bend, to) }
     }),
   }
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { airfields, lessons } from '../src/data'
+import { exercises, lessons } from '../src/data'
 import { lessonFilm, lessonSeen } from '../src/exercise/lesson'
 import { circuitCorners, flyOn } from '../src/exercise/reference'
 import { directions } from '../src/exercise/arrival'
 import * as live from '../src/exercise/live'
 import * as steps from '../src/exercise/session'
-import { exerciseFor, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
+import { exerciseFor, exerciseIds, loadScenario, newFlight, runwayDirections, type Flight, type Scenario } from '../src/exercise/scenario'
 import { choicesOf, scenarioAt, scenarioOfStep } from '../src/exercise/route'
 import { cosDeg, inside, NM_TO_M, onAxis, project, type Point } from '../src/sim/geo'
 import { warnings, type FlightState } from '../src/sim/flight'
@@ -15,11 +15,15 @@ const numbers = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647
   return seed / 2147483647
 }
+/**
+ * The exercise of before: out in 31, in by 13, whatever the wind. Nobody may choose it any more, but the journals of its flights are
+ * flown again with it. The flights of today are in `batumi-both.test.ts`.
+ */
 const batumi = (x: Partial<Flight>) => loadScenario('tour-batumi', undefined, { start: 'arrival', weatherKnown: true, others: [], ...x })
 const sizes = [undefined, 1, 3] as const
 const winds = [{ fromDeg: 120, kt: 5 }, { fromDeg: 300, kt: 5 }]
 
-describe('Batumi, where the wind does not give the runway', () => {
+describe('Batumi as before, where the wind did not give the runway', () => {
   it('takes off in 31 and lands in 13, with any wind that the tower gives', () => {
     const tail = { parking: 0, arrival: 0 }
     for (const start of ['parking', 'arrival'] as const) for (let seed = 1; seed <= 60; seed++) {
@@ -33,16 +37,17 @@ describe('Batumi, where the wind does not give the runway', () => {
   })
 
   it('changes nothing for the other airfields, where the runway is into the wind', () => {
-    for (const { id, runwayUse } of Object.values(airfields)) expect(Boolean(runwayUse), id).toBe(id === 'batumi')
+    for (const { id, runwayUse } of Object.values(exercises)) expect(Boolean(runwayUse), id).toBe(id === 'tour-batumi')
     expect(loadScenario('tour-de-piste').interpolate('{runwayWhy}')).toBe('face au vent')
     expect(batumi({}).interpolate('{runwayWhy}')).toBe('pour arriver par la mer')
     expect(batumi({ start: 'parking' }).interpolate('{runwayWhy}')).toBe('pour décoller vers la mer')
   })
 
-  it('is on the home page, and Kutaisi stays the first airfield with a tower', () => {
+  it('is not on the home page any more: another exercise took its place', () => {
+    expect(exerciseIds).not.toContain('tour-batumi')
     for (const start of ['parking', 'arrival'] as const) {
       expect(exerciseFor(start, true)).toBe('tour-de-piste')
-      expect(exerciseFor(start, true, false, 'leader', 'batumi')).toBe('tour-batumi')
+      expect(exerciseFor(start, true, false, 'leader', 'batumi')).toBe('tour-batumi-deux-sens')
     }
   })
 
@@ -68,7 +73,7 @@ describe('Batumi, where the wind does not give the runway', () => {
     for (const s of [batumi({}), batumi({ start: 'parking' })]) for (const p of circuitCorners(s)) expect(onAxis(s.world.runway, p).right * s.circuitSign).toBeGreaterThan(-1)
   })
 
-  it('does not offer a circuit yet, nor speaks of one', () => {
+  it('does not offer a circuit, nor speaks of one', () => {
     const asked = (exercise: string) => {
       const s = loadScenario(exercise)
       return s.texts.steps.contact!.radio!.flatMap((x) => (x.who === 'pilot' ? choicesOf(x) : [])).map((x) => x.intent).filter((x) => x.endsWith('circuit'))
@@ -188,14 +193,17 @@ describe('a flight that takes off in 31 and comes back to land in 13', () => {
 
 describe.each([['depart-batumi', 'parking'], ['arrivee-batumi', 'arrival']] as const)('the lesson %s', (id, start) => {
   const lesson = lessons[id]!
-  it('shows a runway with the wind behind', () => {
-    const { scenario: s } = lessonSeen(lesson, batumi({ start }), false)
-    expect(cosDeg(runwayDirections(s.airfield).find((x) => x.name === s.runway)!.deg - s.wind.fromDeg)).toBeLessThan(-0.9)
+  const today = (x: Partial<Flight>) => loadScenario('tour-batumi-deux-sens', undefined, { start, weatherKnown: true, others: [], ...x })
+  it('shows a runway into the wind', () => {
+    const { scenario: s } = lessonSeen(lesson, today({}), false)
+    expect(cosDeg(runwayDirections(s.airfield).find((x) => x.name === s.runway)!.deg - s.wind.fromDeg)).toBeGreaterThan(0.9)
+    expect(s.runway).toBe(start === 'parking' ? '31' : '13')
   })
-  it.each(winds.flatMap((wind) => directions.map((from) => ({ from, wind }))))('flies in the flight of the pilot: %o', (x) => {
-    const { scenario: s, example } = lessonSeen(lesson, batumi({ ...x, start, gate: x.from === 'south' ? 'South' : 'North', callsign: { name: 'Ninja' } }), true)
+  it.each(['13', '31'].flatMap((runway) => directions.map((from) => ({ from, runway }))))('flies in the flight of the pilot: %o', ({ from, runway }) => {
+    const wind = { fromDeg: runway === '13' ? 120 : 300, kt: 10 }
+    const { scenario: s, example } = lessonSeen(lesson, today({ from, wind, callsign: { name: 'Ninja' } }), true)
     expect(example).toBeUndefined()
-    expect(s).toMatchObject({ runway: start === 'parking' ? '31' : '13', wind: x.wind })
+    expect(s).toMatchObject({ runway, wind })
     expect(lessonFilm(lesson, s).at(-1)!.session).toMatchObject({ phase: 'finished', faults: [], reached: lesson.pauses.length })
   })
 })

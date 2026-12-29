@@ -75,6 +75,26 @@
         "back-to-initial": "break",
         "pair-clear": "runway-clear"
       }
+    },
+    "auto-information-batumi": {
+      "through": [
+        "break"
+      ],
+      "cards": {
+        "arrival": "arrival",
+        "join-initial": "join-initial",
+        "lead-initial": "lead-initial",
+        "break": "break",
+        "short-downwind": "short-downwind",
+        "last-turn": "last-turn",
+        "lead-out": "lead-out",
+        "runway-clear": "runway-clear",
+        "taxi-back": "taxi-back",
+        "parked": "parked",
+        "leave-to-initial": "join-initial",
+        "back-to-initial": "break",
+        "pair-clear": "runway-clear"
+      }
     }
   },
   "pauses": [

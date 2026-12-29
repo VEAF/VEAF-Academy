@@ -5,7 +5,7 @@
  */
 import type { Direction, OrderData } from '../data/schema'
 import { bankFor, headingForTrack, step as fly, turnRadius, usualBank, usualRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
-import { clamp, fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
+import { clamp, fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, onAxis, turnTo, type Point } from '../sim/geo'
 import { pointsFor, type Named } from './chart'
 import { ilsPlace } from './ils'
 import { circuitCorners } from './reference'
@@ -233,6 +233,23 @@ function toDownwindPoint(s: Scenario, zone: Corner[], from: Point, point: Point)
   return [...aroundZone(zone, from, outside), point]
 }
 
+/** The high corner of the zone, and the direction of the runway line that leads away from it. */
+const mountains = ({ zone }: Scenario) => zone?.corners.find((x) => x.high)
+/** Along the runway line, away from the mountains around the zone. Without any: back to the approach. */
+export function clearDeg(s: Scenario): number {
+  const { deg } = s.world.runway
+  const high = mountains(s)
+  return high && onAxis(s.world.runway, high).along < 0 ? deg : norm360(deg + 180)
+}
+/** To get to that direction, +1 by the right. Almost the other way round: away from the mountains. */
+export function clearSide(s: Scenario, { x, y, headingDeg }: FlightState): 1 | -1 {
+  const high = mountains(s)
+  const diff = turnTo(headingDeg, clearDeg(s))
+  const off = high && Math.abs(diff) > TURN_BACK_DEG ? -turnTo(headingDeg, (Math.atan2(high.x - x, high.y - y) * 180) / Math.PI) : diff
+  return off < 0 ? -1 : 1
+}
+const TURN_BACK_DEG = 120
+
 /** Further than any flight goes before it turns back. */
 const AWAY_M = 60_000
 
@@ -241,8 +258,13 @@ export const servingPoints = ({ chart, airfield, runway, otherRunway, runwayLeng
   chart ? pointsFor(chart, airfield, { name: runway, other: otherRunway, axis: world.runway, lengthM: runwayLengthM }, ways).flatMap((x) => (x.off ? [] : [x.point])) : []
 
 /** How far this reporting point is for an arrival, which goes around the control zone. */
-export const metresTo = ({ zone }: Scenario, { x, y }: Point, point: Point): number =>
-  lengthOf(zone ? aroundZone(zone.corners, { x, y }, point) : [{ x, y }, point])
+export const metresTo = (s: Scenario, { x, y }: Point, point: Point): number => lengthOf(s.zone ? toPoint(s, s.zone.corners, { x, y }, point) : [{ x, y }, point])
+
+/** The way to this reporting point, around the control zone. With mountains around it: by another point, then across the zone. */
+function toPoint({ chart }: Scenario, zone: Corner[], from: Point, point: Point & { by?: string }): Point[] {
+  const by = chart?.points.find((x) => x.name === point.by)
+  return by ? [...aroundZone(zone, from, by), point] : aroundZone(zone, from, point)
+}
 
 /**
  * The way in that is the shortest from here, for who names none. Among all the points of the chart when nothing gives the runway
@@ -288,10 +310,10 @@ function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'down
   const here = { x: state.x, y: state.y }
   const point = (place === 'downwindPoint' ? s.downwindGate : s.gate) ?? chart.points.find((x) => x.name === named) ?? (place === 'exitPoint' ? usualExit(s) : usualEntry(s, here))!
   if (place === 'downwindPoint') return [...toDownwindPoint(s, zone.corners, here, point), besideField(s, point)]
-  if (place === 'entryPoint') return [...aroundZone(zone.corners, here, point), besideField(s, point)]
+  if (place === 'entryPoint') return [...toPoint(s, zone.corners, here, point), besideField(s, point)]
   // As on the chart: along the runway line, then the course to the point. The aircraft may already be past that corner.
-  const turn = chart.exits[routes.findIndex((r) => r.point === point.name && r.runway === s.runway)]?.points[1]
-  const corner = turn ? (inCircuit(s, turn).along > inCircuit(s, state).along ? [turn] : []) : s.gate ? [] : clearOfCircuit(s, state, point)
+  const turns = chart.exits[routes.findIndex((r) => r.point === point.name && r.runway === s.runway)]?.points.slice(1, -1)
+  const corner = turns ? turns.filter((x) => inCircuit(s, x).along > inCircuit(s, state).along) : s.gate ? [] : clearOfCircuit(s, state, point)
   const from = corner.at(-1) ?? here
   const deg = (Math.atan2(point.x - from.x, point.y - from.y) * 180) / Math.PI
   return [here, ...corner, point, fromAxis({ ...point, deg }, AWAY_M, 0)]
@@ -301,9 +323,11 @@ function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'down
 export function pointAhead(s: Scenario, state: FlightState, { lateral }: Orders): { point: Named; pastM: number } | undefined {
   if (!s.points || lateral.mode !== 'path') return undefined
   const { points } = lateral
-  for (const point of s.chart!.points) {
-    const index = points.findIndex((p) => p.x === point.x && p.y === point.y)
-    if (index < 0) continue
+  const placeOf = (point: Point) => points.findIndex((p) => p.x === point.x && p.y === point.y)
+  // The last one, when the way passes by another one before it.
+  for (const point of s.chart!.points.toSorted((a, b) => placeOf(b) - placeOf(a))) {
+    const index = placeOf(point)
+    if (index < 0) return undefined
     const off = points.slice(1).map((end, i) => offSegment(points[i]!, end, state))
     const past = index < off.length && Math.min(...off.slice(index)) <= Math.min(...off.slice(0, index))
     const m = Math.hypot(point.x - state.x, point.y - state.y)
@@ -505,6 +529,9 @@ export function waysToFinal(s: Scenario, state: FlightState): Point[][] {
   return (s.parallel ? [wide] : [wide, -OUTSIDE_M]).map((aside) => [{ x: state.x, y: state.y }, at(s, 0, aside), at(s, -LINE_UP_M + 3000, aside), at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)])
 }
 
+/** Beside the downwind leg, where a way to the base leg begins with mountains around. */
+const CLOSER_M = 500
+
 function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initialAgain'>, named?: string): Point[] {
   const { along, out } = inCircuit(s, state)
   const here = { x: state.x, y: state.y }
@@ -523,7 +550,10 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
     case 'base': {
       // Where an aircraft of the circuit flies it.
       const x = -s.spacingM - usualRadius(phaseOf(s, 'base').speedKt, s.world.performance)
-      const start = [at(s, x, s.spacingM + 3000), at(s, x, 0)]
+      // With mountains there, closer to the circuit.
+      const high = mountains(s)
+      const aside = high && inCircuit(s, high).along < 0 ? CLOSER_M : 3000
+      const start = [at(s, x, s.spacingM + aside), at(s, x, 0)]
       // From above the airfield: a line that the aircraft meets again, whatever the side it turns to.
       if (Math.abs(along) < OUTSIDE_M && Math.abs(out) < OUTSIDE_M) return [at(s, -2000, -OUTSIDE_M), at(s, -2000, wide + 1000), ...start]
       return along > x + 3000 && out < wide ? [here, at(s, 0, wide + 1000), ...start] : [here, ...start]
@@ -589,7 +619,10 @@ export function arrivalState(s: Scenario): FlightState {
   const startNm = arrival.nearNm + ((s.points ? points!.startNm : arrival.startNm) - arrival.nearNm) * Math.max(speedKt / USUAL_KT, 1)
   // With a tower: from the side of the reporting point, so that the way there does not follow the limit of the zone.
   const field = fieldOf(s)
-  const lean = s.gate ? turnTo(bearings[s.from], (Math.atan2(s.gate.x - field.x, s.gate.y - field.y) * 180) / Math.PI) : 0
+  // With mountains on one side of the zone, everybody comes from the other one, on the side of a point that is clear of them.
+  const clear = s.zone?.corners.some((x) => x.high) ? s.chart!.points.filter((x) => !x.by) : []
+  const leans = (clear.length || !s.gate ? clear : [s.gate]).map((p) => turnTo(bearings[s.from], (Math.atan2(p.x - field.x, p.y - field.y) * 180) / Math.PI))
+  const lean = leans.toSorted((a, b) => Math.abs(a) - Math.abs(b))[0] ?? 0
   const deg = bearings[s.from] + clamp(lean, -MOST_LEAN_DEG, MOST_LEAN_DEG)
   return {
     ...fromAxis({ ...field, deg }, startNm * NM_TO_M, 0),

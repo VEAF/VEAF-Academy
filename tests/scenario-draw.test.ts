@@ -111,7 +111,7 @@ describe('a draw can always be flown', () => {
     expect([...seen].toSorted()).toEqual([...new Set(everyKind.map(nameOf))].toSorted())
   })
   it.each(Array.from({ length: 16 }, (_, i) => i + 1))('is flown to its end: number %i', (n) => {
-    expect(flyCase(drawScenario(free, n, pilot, live).scenario)).toMatchObject({ phase: 'finished', faults: [] })
+    expect(flyCase(drawScenario(free, n, pilot, live).scenario, {}, undefined, {}, true)).toMatchObject({ phase: 'finished', faults: [] })
     expect(flyPerfectly(drawScenario(free, n, pilot, steps).scenario).phase).toBe('finished')
   })
   it('only draws among what is asked', () => {
@@ -174,8 +174,8 @@ describe('a scenario that cannot be', () => {
     }
   }
   it('is refused, with the choices that do not go together', () => {
-    expect(why({ flight: 'circuit', airfield: 'batumi' })).toBe("Ce vol n'existe pas dans l'app : « Terrain : Batumi » ne va pas avec « Vol : Tour de piste ».")
-    expect(why({ airfield: 'batumi', controlled: false })).toContain('« Contrôleur : Non »')
+    expect(why({ flight: 'ils', airfield: 'batumi' })).toBe("Ce vol n'existe pas dans l'app : « Terrain : Batumi » ne va pas avec « Vol : Approche ILS ».")
+    expect(why({ flight: 'ils', controlled: false })).toContain('« Contrôleur : Non »')
     expect(why({ wingmen: 0, role: 'wingman' })).toContain('« Votre place : Dernier ailier »')
     expect(why({ flight: 'ils', wingmen: { among: [1, 3] } })).toContain('au hasard parmi Patrouille de deux, Patrouille de quatre')
     expect(why({ flight: 'ils', others: 'some' })).toContain("« Autres avions : Il y a quelqu'un »")

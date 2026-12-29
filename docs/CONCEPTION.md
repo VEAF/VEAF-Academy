@@ -24,6 +24,7 @@ Exemples donnés par la VEAF :
 
 ## Ce que la VEAF veut
 
+- **Fil conducteur** (décision de la VEAF, 2026-12-29) : des règles réalistes, sans aller jusqu'au moindre détail, et cohérentes. Les mêmes règles valent sur tous les terrains, sauf exception rare.
 - **Langue** : le français d'abord, avec les termes aéronautiques et militaires tels qu'on les dit, souvent en anglais (« vent arrière », mais « Splash 3 »). L'anglais est secondaire.
 - **ATC** : approche, atterrissage en patrouille, break, tour de piste, IFR, VFR.
 - **AWACS** : contrôle de vol, interception, engagement air-sol.

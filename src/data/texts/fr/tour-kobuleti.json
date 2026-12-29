@@ -1,13 +1,39 @@
 {
   "base": "tour-de-piste",
   "title": "Kobuleti, avec un contrôleur",
-  "summary": "Un contrôleur est en service. Vous l'appelez avant la zone, et vous attendez ses autorisations.",
+  "summary": "Un contrôleur est en service : il vous répond et vous autorise. Du parking : tour de piste ou sortie de zone. En arrivée : du premier appel au parking.",
   "intro": [
-    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Un contrôleur est en service : appelez-le avant d'entrer dans la zone.",
+    "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Un contrôleur est en service. Au parking, vous choisissez dans votre demande de roulage : un tour de piste, ou une sortie de zone. En arrivée, vous l'appelez avant d'entrer dans la zone.",
     "Il répond sur {tower}. Écoutez-le bien : c'est lui qui donne la piste en service, le vent et le QNH.",
     "La carte montre la zone et ses points. Vous pouvez demander une direction ou un point : « par {gateBy} » ou « par {gateThe} ». La tour répond toujours avec le nom du point, et vous le répétez. Pour un atterrissage, elle donne le point le plus proche du début du vent arrière."
   ],
   "steps": {
+    "contact": {
+      "situation": "Vous êtes au parking, moteurs en marche, prêt à rouler. Un contrôleur est en service. Vous ne connaissez pas encore la piste en service.",
+      "options": {
+        "call": { "text": "J'appelle la tour, puis je lui demande à rouler.", "explain": "Exact. La tour doit savoir qui vous êtes et ce que vous voulez faire. Elle vous donnera la piste, le vent et le QNH." },
+        "roll": { "text": "Je roule vers la piste, et j'appellerai la tour au point d'attente.", "explain": "Vous roulez sans autorisation, et vous ne savez même pas vers quelle piste. La tour doit d'abord vous autoriser à rouler." },
+        "announce": { "text": "J'annonce mon roulage à tous, sans attendre de réponse.", "explain": "C'est ce qu'on fait en auto-information. Ici, un contrôleur est en service : on lui demande, et on attend sa réponse." }
+      }
+    },
+    "lead-check-in": {
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche. Un contrôleur est en service, et vous voulez rouler."
+    },
+    "lead-contact": {
+      "situation": "Vous êtes au parking avec vos ailiers, moteurs en marche, prêts à rouler. Un contrôleur est en service. Vous ne connaissez pas encore la piste en service.",
+      "options": {
+        "call": { "text": "J'appelle la tour, puis je lui demande à rouler.", "explain": "Exact. La tour doit savoir qui vous êtes et ce que vous voulez faire. Elle vous donnera la piste, le vent et le QNH." },
+        "roll": { "text": "Je roule vers la piste, et j'appellerai la tour au point d'attente.", "explain": "Vous roulez sans autorisation, et vous ne savez même pas vers quelle piste. La tour doit d'abord vous autoriser à rouler." },
+        "announce": { "text": "J'annonce mon roulage à tous, sans attendre de réponse.", "explain": "C'est ce qu'on fait en auto-information. Ici, un contrôleur est en service : on lui demande, et on attend sa réponse." }
+      }
+    },
+    "to-exit": {
+      "ref": {
+        "source": "dcs-kobuleti",
+        "where": "VAD 01 : trajets de départ et « ARR / DEP max. 2000 »",
+        "match": "adapted"
+      }
+    },
     "arrival": {
       "title": "Premier appel",
       "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, au-dessus de la zone contrôlée. Elle est encore loin devant vous. Un contrôleur est en service : il vous donnera la piste.",

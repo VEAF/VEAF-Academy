@@ -33,6 +33,8 @@ const before = {
   },
   control: () => {
     const field = savedAs('field')
+    // Nobody left Kobuleti with a controller: the app took these two to the flight without one.
+    if (savedAs('start') !== 'arrival' && (field === 'ils' || !field || field === 'free')) return undefined
     return (field && field !== 'free') || savedAs('manned') === 'on' ? 'yes' : undefined
   },
 }

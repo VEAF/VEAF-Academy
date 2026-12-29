@@ -608,8 +608,8 @@ function comesFrom(field: Airfield, gates: Gates, start: Flight['start'], from: 
   const use = field.runwayUse?.value
   if (use) return use.takeoff === use.landing ? [] : directions
   const to = (x: Direction) => gatesFor(gates, 'arrival').find((gate) => gate.from.includes(x))?.runway
-  const out = gates.find((x) => x.way === 'out')?.runway
-  return start === 'arrival' && out && to(from) !== out ? directions.filter((x) => to(x) === to(from)) : []
+  const outs = gates.filter((x) => x.way === 'out')
+  return start === 'arrival' && outs.length && !outs.some((x) => x.runway === to(from)) ? directions.filter((x) => to(x) === to(from)) : []
 }
 
 /** Who may fly on the runway beside the one of this flight: from there, or nothing to take off. Empty: there is no such runway. */
@@ -920,8 +920,8 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     if (x.plan.does === 'beside') return wholeFlight(x.aircraft ?? mine, x.plan.from)
     if (x.plan.does === 'lands' && x.plan.from) return wholeFlight(theirs, x.plan.from)
     if (x.plan.does === 'leads') return wholeFlight(x.aircraft ?? theirs, x.plan.from)
-    // Out by another point than the one of the pilot.
-    if (x.plan.does === 'departs') return { ...wholeFlight(x.aircraft ?? theirs, undefined, gatesFor(gates!, 'parking').find((gate) => gate.point !== own.gate?.name && gate.point !== own.downwindGate?.name)?.point), others: [x] }
+    // From the runway of the pilot, and out by another point than theirs.
+    if (x.plan.does === 'departs') return { ...wholeFlight(x.aircraft ?? theirs, undefined, gatesFor(gates!, 'parking').find((gate) => (gate.runway ?? own.runway) === own.runway && gate.point !== own.gate?.name && gate.point !== own.downwindGate?.name)?.point), others: [x] }
     return x.aircraft && x.aircraft !== theirs ? { ...flownIn(x.aircraft), others: [x] } : undefined
   }
   return {
@@ -1147,18 +1147,21 @@ const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => {
   const { gates, wait, taken, beside, queue } = s.exercise.arrival!.value.points!.tower!
   const names = otherNames.filter((x) => x.short !== callsignOf().short)
   const [first, other] = [names[0]!.short, { callsign: names[1]!, aircraft: theirs }]
+  const outs = gatesFor(gates, 'parking')
+  // One way out for each runway that the points give.
+  const oneEach = outs.filter((x, i) => outs.findIndex((y) => y.runway === x.runway) === i).map((x) => x.point)
   const comes = (start: Flight['start'], from: Direction) => comesFrom(s.airfield, gates, start, from).slice(0, 1).map((firstFrom) => ({ firstFrom }))[0]
   return [
     // Behind another aircraft: of the same type as the pilot, so that each type is there once.
-    ...(s.exercise.landsFirst && !s.exercise.only ? [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ wingmen: wingmen as Wingmen, first: otherNames.find((x) => x.short !== callsignOf().short)!.short, theirs, ...comes('parking', 'south') })) : []),
-    ...(s.exercise.only ? [] : gatesFor(s.exercise.arrival!.value.points!.tower!.gates, 'parking').flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
+    ...(s.exercise.landsFirst && !s.exercise.only ? oneEach.flatMap((gate) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate, wingmen: wingmen as Wingmen, first: otherNames.find((x) => x.short !== callsignOf().short)!.short, theirs, ...comes('parking', 'south') }))) : []),
+    ...(s.exercise.only ? [] : outs.flatMap(({ point }) => [0, ...wingmenOf(s.exercise, s.aircraft)].map((wingmen) => ({ gate: point, wingmen: wingmen as Wingmen })))),
     ...([0, ...wingmenOf(s.exercise, s.aircraft)] as const).flatMap((wingmen) => directions.map((from) => ({ start: 'arrival' as const, from, wingmen }))),
     // Somebody uses the runway beside, in each way.
     ...(beside ? (['parking', 'arrival'] as const).flatMap((start) => directions.slice(0, start === 'parking' ? 1 : undefined).flatMap((from) =>
       comesBeside(gates, start, from).map((way) => ({ start, from, beside: { callsign: otherNames.find((x) => x.short !== callsignOf().short)!, t: -30, ...(way && { from: way }), aircraft: theirs } })))) : []),
     // Several aircraft use the runway before them, all of the same type as the pilot.
     ...(queue && !s.exercise.follows ? [
-      ...(s.exercise.only ? [] : [{ start: 'parking' as const, queue: { departs: other } }]),
+      ...(s.exercise.only ? [] : oneEach.map((gate) => ({ start: 'parking' as const, gate, queue: { departs: other } }))),
       ...directions.map((from) => ({ start: 'arrival' as const, from, queue: { departs: other } })),
       ...directions.map((from) => ({ start: 'arrival' as const, from, waits: true, first, theirs, queue: { close: true as const, ...otherWays(gates, from).slice(0, 1).reduce((_, way) => ({ leads: { ...other, from: way } }), {}) } })),
     ] : []),

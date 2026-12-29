@@ -2,7 +2,6 @@
   "id": "tour-kobuleti",
   "base": "tour-de-piste",
   "order": 3,
-  "only": "arrival",
   "airfield": "kobuleti",
   "runway": "07",
   "station": {
@@ -14,7 +13,10 @@
   "spoken": {
     "airborne": "èrborne",
     "Kobuleti": "Kobouléti",
-    "1\\s500": "mille cinq cents"
+    "run up": "reunn-eup",
+    "green": "grine",
+    "1\\s500": "mille cinq cents",
+    "2\\s000": "deux mille"
   },
   "wind": {
     "value": {
@@ -55,6 +57,7 @@
             {
               "point": "South",
               "by": "le sud-ouest",
+              "way": "in",
               "from": [
                 "south"
               ],
@@ -63,6 +66,7 @@
             {
               "point": "Black Sea",
               "by": "le nord-ouest",
+              "way": "in",
               "from": [
                 "west"
               ],
@@ -71,6 +75,7 @@
             {
               "point": "North-East",
               "by": "le nord-est",
+              "way": "in",
               "from": [
                 "north"
               ],
@@ -83,9 +88,46 @@
             {
               "point": "East",
               "by": "l'est",
+              "way": "in",
               "from": [
                 "east"
               ],
+              "runway": "25",
+              "wind": {
+                "fromDeg": 250,
+                "kt": 8
+              }
+            },
+            {
+              "point": "North-East",
+              "by": "le nord-est",
+              "way": "out",
+              "from": [],
+              "runway": "07"
+            },
+            {
+              "point": "East",
+              "by": "l'est",
+              "way": "out",
+              "from": [],
+              "runway": "07"
+            },
+            {
+              "point": "Black Sea",
+              "by": "le nord-ouest",
+              "way": "out",
+              "from": [],
+              "runway": "25",
+              "wind": {
+                "fromDeg": 250,
+                "kt": 8
+              }
+            },
+            {
+              "point": "South",
+              "by": "le sud-ouest",
+              "way": "out",
+              "from": [],
               "runway": "25",
               "wind": {
                 "fromDeg": 250,
@@ -119,7 +161,7 @@
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Kobuleti. Pour un break, chaque point mène à la piste que donne la carte VAC, par l'initial de la carte. Pour un atterrissage, la tour donne le point du même côté de la piste qui est le plus proche du début du vent arrière : Sud ou Black Sea en 25, Est ou Nord-Est en 07. C'est un choix de la VEAF, adapté de la carte : elle y montre une sortie quand cette piste est en service. La tour n'y envoie donc personne quand un avion sort par ce point : un avion qui décolle pendant l'arrivée du pilote sort par un autre point. Un pilote seul trouve parfois plus d'avions devant lui : ce sont des parts et des durées choisies pour l'exercice, à valider. Sans avion qui se pose avant lui, environ 3 vols sur 10 ont un avion qui décolle juste avant : pendant une arrivée, il quitte le sol environ 40 secondes avant que le pilote se pose. Quand la tour fait attendre une arrivée, 4 fois sur 10 un deuxième avion se pose encore avant, et 4 fois sur 10 l'avion de devant est encore sur la piste au début de la finale du pilote. Le circuit de Kobuleti est au sud : pour un point au nord, il donne un circuit de l'autre côté, pour que l'avion ne coupe pas l'axe de la piste."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Kobuleti. Pour un break, chaque point mène à la piste que donne la carte VAC, par l'initial de la carte. Pour un atterrissage, la tour donne le point du même côté de la piste qui est le plus proche du début du vent arrière : Sud ou Black Sea en 25, Est ou Nord-Est en 07. C'est un choix de la VEAF, adapté de la carte : elle y montre une sortie quand cette piste est en service. La tour n'y envoie donc personne quand un avion sort par ce point : un avion qui décolle pendant l'arrivée du pilote sort par un autre point. Au départ, le point de sortie donne la piste, comme sur la carte : Nord-Est et Est en 07, Black Sea et Sud en 25. L'avion qui décolle pendant une arrivée part de la piste où le pilote se pose. Un pilote seul trouve parfois plus d'avions devant lui : ce sont des parts et des durées choisies pour l'exercice, à valider. Sans avion qui se pose avant lui, environ 3 vols sur 10 ont un avion qui décolle juste avant : pendant une arrivée, il quitte le sol environ 40 secondes avant que le pilote se pose. Quand la tour fait attendre une arrivée, 4 fois sur 10 un deuxième avion se pose encore avant, et 4 fois sur 10 l'avion de devant est encore sur la piste au début de la finale du pilote. Le circuit de Kobuleti est au sud : pour un point au nord, il donne un circuit de l'autre côté, pour que l'avion ne coupe pas l'axe de la piste."
     }
   },
   "steps": {

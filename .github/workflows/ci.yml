@@ -14,11 +14,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  app:
-    name: Lint, types, tests, build
+  checks:
+    name: Lint, types, build
     runs-on: ubuntu-latest
-    # 20 to 30 minutes when all is well. A loop that never ends would hold the runner for six hours.
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,8 +27,37 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
       - run: npm run build
+
+  # Vitest shares the test files out: each one runs in one part, and only one. To add a part, add its number: the total follows.
+  tests:
+    name: Tests, part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    # About 10 minutes when all is well. A loop that never ends would hold the runner for six hours.
+    timeout-minutes: 30
+    strategy:
+      # Every part goes to its end, to show all that fails at once.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  # One check for the whole app: green only when every part above is. Without `always()`, it would be skipped after a failure, and GitHub counts a skipped check as a success.
+  app:
+    name: Lint, types, tests, build
+    if: always()
+    needs: [checks, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.checks.result }} ${{ needs.tests.result }}" = "success success"
 
   accounts:
     name: Accounts

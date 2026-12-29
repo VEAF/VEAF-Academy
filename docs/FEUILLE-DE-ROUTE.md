@@ -35,11 +35,21 @@ Il y aura une livraison par terrain, dans cet ordre :
 | Terrain | Ce qui manque | État |
 |---|---|---|
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
-| Kutaisi | Tous les vols sans contrôleur | À décider : quels points de report pour quelle piste |
-| Krasnodar | Tous les vols sans contrôleur | À décider : quelle piste prendre, la 05 et la 23 étant doubles |
-| Batumi | Le départ et l'arrivée sans contrôleur | À décider : garder ou non la 31 au départ et la 13 à l'arrivée |
+| Kutaisi | Tous les vols sans contrôleur | Décidé : le pilote choisit librement son point de report |
+| Krasnodar | Tous les vols sans contrôleur. Avec la tour, les pistes 23, donc le vent du sud-ouest. La prononciation de « Pashkovsky » | Décidé : le point de report choisi donne la piste |
+| Batumi | Le départ et l'arrivée sans contrôleur | À décider : dans quels sens utiliser la piste. Un contrôleur a donné son avis |
 
-Sans contrôleur, le pilote parle sur la fréquence de la tour, comme à Kobuleti (décision de la VEAF du 29 décembre 2026, sans document publié).
+Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.
+Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF du 29 décembre 2026, sans document publié).
+
+### 2. Les approches aux instruments (IFR)
+
+À l'ILS ou au TACAN, sur tous les terrains équipés dans DCS (demande de la VEAF du 29 décembre 2026). Dans cet ordre :
+
+1. L'ILS à Batumi, en 13, et à Kobuleti, en 07. Kutaisi l'a déjà, en 07.
+2. Le TACAN à Batumi, Kobuleti et Kutaisi. Il sert surtout au F-14 et au F/A-18C, qui n'ont pas d'ILS de terrain. Le tracé de ces approches n'a pas encore de source.
+
+Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radiobalises (`Beacons.lua`).
 
 ### Puis, sans ordre pour l'instant
 

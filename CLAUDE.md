@@ -39,7 +39,7 @@ What is done, next and dropped is in `docs/FEUILLE-DE-ROUTE.md`: a pull request 
 
 ## Wiki des projets (project wiki)
 
-Wiki rules, version 2026-12-28c.
+Wiki rules, version 2026-12-29.
 The maintainer follows all their projects in a wiki: private repository `davidp57/wiki-projets`, usually cloned in `D:\dev\wiki-projets`.
 The full rules are in its `CLAUDE.md`, section « Règles de gestion imposées aux sessions de projet ». The wiki is in French.
 **This repository is public: copy nothing from the wiki here, neither in a file, a commit, a pull request nor an issue.**
@@ -53,3 +53,4 @@ The full rules are in its `CLAUDE.md`, section « Règles de gestion imposées a
 - **Form**: `type:` and `resume:` (one sentence) on every page; about 100 lines for the entry page, details in `docs/`; « À faire » without numbers or dates; « État » without version, count of issues or release date. The root `index.md` is generated: do not edit it.
   Before committing the removal of a line of « À faire », say why (done, issue, obsolete), and open the missing issue if the idea is worth keeping.
 - **Content**: the code, the README and the issues are the reference, and the wiki copies none of it. No secret, no raw session log. A DCS rule that is not obvious has a status (`etabli`, `suppose` or `contredit`), how it was checked, the version of DCS and the date.
+- **Pull requests**: unless the maintainer says otherwise, the session merges its own pull requests, once the CI is green and there is no conflict.

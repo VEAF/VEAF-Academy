@@ -1303,7 +1303,7 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - **Pas d'hélicoptère** : le parking est entre les deux pistes. Il couperait un axe pour y arriver.
 - **Après une sortie**, le retour se fait vers la piste du point annoncé. Sans les points, vers la piste du départ.
 
-À valider par la VEAF :
+Décidé par la VEAF le 29 décembre 2026 :
 
 1. **Sans les points de report**, le pilote prend la piste du côté d'où il vient : du nord ou de l'ouest, la piste ouest ; du sud ou de l'est, la piste est. La règle est la même après une verticale terrain.
 2. **La météo** donne « 05 » ou « 23 », sans dire « gauche » ou « droite ».
@@ -1320,7 +1320,7 @@ Comment c'est codé :
 
 #### Pas encore fait
 
-- Sans contrôleur : la place de dernier ailier, et des leçons propres à ce vol.
+- Sans contrôleur : la place de dernier ailier, et une leçon propre à ce vol.
 - Les erreurs de l'avion qui vole sur l'autre piste.
 - Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
 
@@ -1330,7 +1330,7 @@ Comment c'est codé :
 2. Le vent vient aussi du sud-ouest : on utilise alors les pistes 23.
 3. Le circuit est à 1 600 ft, comme sur les deux cartes VAD 13. Le break est 500 ft au-dessus, à 2 100 ft, comme partout. L'avion perd 500 ft en base.
 4. La tour s'appelle « Pashkovsky », comme dans DCS. « Krasnodar » y est, côté OTAN, l'indicatif du terrain voisin, Krasnodar-Center (`Radio.lua`).
-5. Le nom est difficile à dire : l'app doit écrire sa prononciation, « pach-kof-ski ». Cette prononciation est à valider.
+5. Le nom est difficile à dire : l'app doit écrire sa prononciation, « pach-kof-ski ». C'est la prononciation retenue.
 
 ### L'approche ILS à Kutaisi
 

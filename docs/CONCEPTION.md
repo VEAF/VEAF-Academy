@@ -111,29 +111,7 @@ Deux contrôles remplacent « un son par phrase » :
 
 ### Ensuite
 
-La feuille de route de la VEAF, du 2026-12-24 :
-
-1. **MVP**, à déployer dès que possible :
-   - le choix de l'avion et de l'indicatif ;
-   - le décollage, le tour de piste, le départ et l'arrivée, avec et sans contrôle ;
-   - les leçons qui vont avec.
-2. **Juste après** : une approche ILS. Le fan break est abandonné : posé un par un, il diffère trop peu du break classique.
-3. **Puis**, dans cet ordre :
-   - le F-16, le F/A-18, le F-14, le F-15E et le M-2000C : faits, sans leçon à eux ;
-   - l'aéronavale, dont le Case 1 et le Case 3 en F/A-18, l'ILS, les attaques au sol et l'air-air ;
-   - la reconnaissance vocale pour la radio.
-
-Le départ et l'arrivée avec contrôle sont faits, avec leurs leçons : voir « Le départ et l'arrivée avec la tour ».
-
-Prévu aussi, sans place dans cette feuille de route :
-
-- Le raccord au site et l'examen.
-- Le poste de pilotage (demande de la VEAF, 2026-12-22) :
-  - **Instruments à aiguilles** : faits, voir « L'exercice ».
-  - **Radio à régler** : le pilote affiche lui-même la fréquence avant de parler. Le modèle est une radio classique, comme l'UHF de l'A-10. Un message passé sur une mauvaise fréquence reste sans réponse.
-  - **Deux radios à gérer** : par exemple la tour en VHF et l'AWACS en UHF. Le pilote choisit sur laquelle il parle, et écoute les deux.
-
-Plus tard, si possible : tracer sa trajectoire sur le schéma, et une vue 3D.
+Les priorités, ce qui est fait et ce qui est écarté sont dans la [feuille de route](FEUILLE-DE-ROUTE.md).
 
 ### Le temps réel : ce qui est décidé
 

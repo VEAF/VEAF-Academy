@@ -2,6 +2,7 @@
 
 Web app to practise flight procedures and radio calls for DCS World.
 The design and its decisions are in `docs/CONCEPTION.md`: read it before adding a feature.
+What is done, next and dropped is in `docs/FEUILLE-DE-ROUTE.md`: a pull request that starts, finishes or drops one of its items updates it. The maintainer sets the priorities.
 
 ## Commands
 

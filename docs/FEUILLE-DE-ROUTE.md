@@ -1,0 +1,82 @@
+# Feuille de route de VEAF-Academy
+
+Ce que l'app sait faire, ce qui vient ensuite, et ce qu'on a écarté.
+Les décisions et leurs raisons sont dans [CONCEPTION.md](CONCEPTION.md).
+
+## Où on en est
+
+L'app est en ligne : <https://academy.veaf.org>.
+
+| Version | En ligne depuis | Ce qu'elle apporte |
+|---|---|---|
+| v1.0 | 27 décembre 2026 | Les procédures et la radio autour d'un terrain, seul ou en patrouille, avec ou sans contrôleur. Leçons, pas à pas, temps réel et examen blanc, avec six avions |
+| Version du 28 décembre | 28 décembre 2026 | La voix à la demande, et les nouveautés ci-dessous |
+
+La version du 28 décembre ajoute :
+
+- **Voix à la demande** : l'app dit n'importe quelle phrase, sans son fabriqué d'avance.
+- **Rôle « ailier »** : le pilote prend la place du dernier avion d'une patrouille.
+- **Terrain vivant** : plusieurs avions volent et parlent. La tour gère la file, et demande ce qui manque dans un message.
+- **Progression** : le menu dit où le pilote en est dans chaque leçon.
+- **Accueil et scénarios** : le pilote compose son vol, ou le tire au hasard. Un éditeur prépare des scénarios.
+- **Mode relecture**, pour les instructeurs.
+- **Batumi et Krasnodar-Pashkovsky**, avec la tour.
+- **Approche ILS** à Kutaisi, avec le cadran ILS / DME.
+- **Scratchpad**, et temps accéléré en examen blanc.
+
+## Ensuite
+
+### 1. Voler avec ou sans contrôleur sur les quatre terrains
+
+C'est la priorité (décision de la VEAF du 28 décembre 2026).
+Aujourd'hui, seul Kobuleti offre les deux, et il n'a que l'arrivée avec un contrôleur.
+Il y aura une livraison par terrain, dans cet ordre :
+
+| Terrain | Ce qui manque | État |
+|---|---|---|
+| Kobuleti | Le départ et le tour de piste avec un contrôleur | Prêt à développer |
+| Kutaisi | Tous les vols sans contrôleur | À décider : quels points de report pour quelle piste |
+| Krasnodar | Tous les vols sans contrôleur | À décider : quelle piste prendre, la 05 et la 23 étant doubles |
+| Batumi | Le départ et l'arrivée sans contrôleur | À décider : garder ou non la 31 au départ et la 13 à l'arrivée |
+
+Sans contrôleur, le pilote parle sur la fréquence de la tour, comme à Kobuleti (décision de la VEAF du 29 décembre 2026, sans document publié).
+
+### Puis, sans ordre pour l'instant
+
+- **Trafic réel**, peut-être en option : plusieurs avions seuls en tour de piste, une patrouille complète au break ou en entrée de zone, une ou plusieurs patrouilles au départ. L'attente au point aura alors une vraie raison.
+- **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
+- **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
+- **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
+- **Une voix différente pour chaque ailier.**
+- **Confort** : l'affichage sur téléphone, et les idées restantes de la relecture extérieure.
+
+### À plus long terme
+
+- L'aéronavale, dont le Case 1 et le Case 3 en F/A-18C.
+- Les attaques au sol et le combat air-air.
+- La reconnaissance vocale pour la radio : voir [le risque principal](CONCEPTION.md#le-risque-principal--la-reconnaissance-vocale).
+- Une version pour les élèves d'un aéroclub civil.
+- Des voix de vrais pilotes pour les autres avions : des volontaires, avec leur accord écrit, et un modèle de voix gardé privé.
+
+### Demandé, sans place pour l'instant
+
+- Le raccord à un site, qui reçoit les résultats d'examen.
+- Une radio à régler, sur le modèle de l'UHF de l'A-10 : le pilote affiche la fréquence avant de parler. Sur une mauvaise fréquence, personne ne répond.
+- Deux radios à gérer, par exemple la tour en VHF et l'AWACS en UHF : le pilote choisit sur laquelle il parle, et écoute les deux.
+- Tracer sa trajectoire sur le schéma, et une vue 3D, si possible.
+
+## En attente d'une réponse
+
+- **Le tour de piste à Batumi** attend trois réponses d'un contrôleur : voir [Batumi](CONCEPTION.md#batumi--le-vent-ne-choisit-pas-la-piste).
+- **Les phrases et les valeurs sans source publiée** : `npm run to-validate` en donne la liste.
+
+## Écarté
+
+- **Le fan break** : posé un par un, il diffère trop peu du break classique.
+
+## Tenir ce fichier à jour
+
+- Une PR qui finit, commence ou écarte un travail de cette liste change aussi ce fichier.
+- Un travail est « en ligne » quand il est sur <https://academy.veaf.org>, pas quand sa PR est mergée.
+- L'ordre des priorités est une décision de la VEAF.
+- Le dépôt est public : aucun nom de personne, aucun document interne, rien sur les serveurs de la VEAF.

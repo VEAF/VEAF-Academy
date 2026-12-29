@@ -88,6 +88,7 @@ npm run check
 ## Pour aller plus loin
 
 - [docs/CONCEPTION.md](docs/CONCEPTION.md) : les décisions, et comment l'app est faite.
+- [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md) : ce qui est fait, ce qui vient ensuite, et ce qui est écarté.
 - [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) : les comptes et la voix en local, les relectures, la carte et les sons.
 - [docs/RELECTURE.md](docs/RELECTURE.md) : relire les leçons, pour les instructeurs.
 - [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) : la mise en ligne sur un serveur.

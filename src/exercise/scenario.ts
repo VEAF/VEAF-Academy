@@ -417,8 +417,8 @@ export function sweepDeg({ wingSweep }: Aircraft, speedKt: number): number | und
 export const runwayDirections = (field: Airfield) =>
   runwayEnds(field).map(({ name, axis }) => ({ name, deg: norm360(axis.deg - field.magneticVariationDeg.value) }))
 
-/** Those that a drawn wind may give. No limits: all of them. */
-export const drawnRunways = (field: Airfield, { into }: Partial<DrawnWind> = {}) => runwayDirections(field).filter((x) => !into || x.name === into)
+/** The two ways that a wind may give. A second runway beside the first one has the same ones: who uses it is another question. */
+export const windRunways = (field: Airfield) => runwayDirections(field).slice(0, 2)
 
 const reported = new Set<string>()
 /** A sentence with a hole must not stop a flight: the console says it once, and any test where it happens fails. */
@@ -602,6 +602,12 @@ function windOf({ wind }: Exercise, field: Airfield, flight: Flight): Wind | und
 }
 
 type Gates = NonNullable<NonNullable<NonNullable<Exercise['arrival']>['value']['points']>['tower']>['gates']
+/** Without those of a runway that this wind does not give. A point with its own wind brings it: it is always there. */
+const openGates = (gates: Gates, field: Airfield, wind?: Wind): Gates =>
+  wind ? gates.filter((x) => !x.runway || x.wind || cosDeg(runwayDirections(field).find((end) => end.name === x.runway)!.deg - wind.fromDeg) > 0) : gates
+/** The wind of this flight, where it is drawn: one that the data give does not close a point. */
+const drawnWindOf = (exercise: Exercise, field: Airfield, flight: Flight): Wind | undefined =>
+  exercise.wind && 'stepDeg' in exercise.wind.value ? windOf(exercise, field, flight) : undefined
 /**
  * Nobody takes off from the runway where this flight lands, or where the others land before it: who lands first comes from out of the
  * zone, from one of these directions. Empty: it takes off from there, and flies the circuit.
@@ -648,9 +654,9 @@ export function buildScenario(
   const land = airfield.runwayUse?.value
   const all = { ...traits, two: wingmen === 1, circuit: !land || land.takeoff === land.landing }
   const texts = textsFrom(exercise.follows && wingmen === 3 ? textsOfFour(allTexts) : allTexts, exercise, all.circuit, flight.queue?.leads !== undefined)
-  const field: Airfield = exercise.station ? { ...airfield, station: exercise.station.value, stationSpoken: undefined } : airfield
+  const field: Airfield = exercise.station ? { ...airfield, station: exercise.station.value, stationSpoken: undefined, stationHint: undefined } : airfield
   const byTower = exercise.arrival?.value.points?.tower
-  const gates = byTower && gatesFor(byTower.gates, flight.start)
+  const gates = byTower && gatesFor(openGates(byTower.gates, field, drawnWindOf(exercise, field, flight)), flight.start)
   const way = gates?.find((x) => (flight.start === 'arrival' ? flight.from && x.from.includes(flight.from) : x.point === flight.gate)) ?? gates?.[0]
   const wind = must(way?.wind ?? conditions?.wind ?? windOf(exercise, field, flight), `wind of ${exercise.id}`)
   const use = field.runwayUse?.value
@@ -909,7 +915,8 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   const theirs = types?.find((x) => x === flight?.theirs) ?? types?.[0] ?? mine
   const own = flownIn(mine)
   const use = field.runwayUse?.value
-  const gates = exercise.arrival?.value.points?.tower?.gates
+  const allGates = exercise.arrival?.value.points?.tower?.gates
+  const gates = allGates && openGates(allGates, field, drawnWindOf(exercise, field, flight ?? QUIET))
   // Who left by a point comes back from there. Whoever landed before the take-off is down: nobody else comes.
   const landing = use && use.takeoff !== use.landing && flight?.start !== 'arrival' && exercise.steps.some((x) => x.runway)
     ? loadScenario(id, conditions, { ...(flight ?? QUIET), start: 'arrival', from: (gates?.find((x) => x.point === flight?.gate) ?? gates?.[0])?.from[0], first: undefined, firstFrom: undefined, beside: undefined, queue: undefined, waits: false, taken: false })
@@ -1057,11 +1064,13 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
   const { weather, wind, airfield, arrival, landsFirst, qnhHpa, follows, ils } = must(exercises[id], `exercise ${id}`)
   if (follows && !wishes.wingmen) wishes = { ...wishes, wingmen: 1 }
   const field = must(airfields[airfield], `airfield ${airfield}`)
-  const runways = (wind && 'stepDeg' in wind.value ? drawnRunways(field, wind.value) : runwayDirections(field)).map((x) => x.deg)
+  const runways = windRunways(field).map((x) => x.deg)
   const byTower = arrival?.value.points?.tower
   if (byTower) {
     const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
-    const drawn = { gate: pick(gatesFor(byTower.gates, 'parking')).point, from: pick(directions), waits: random() < (byTower.wait?.share ?? 0) }
+    // The wind may close some of them, and it is drawn later.
+    const nth = random()
+    const drawn = { from: pick(directions), waits: random() < (byTower.wait?.share ?? 0) }
     if (wishes.traffic === 'none') drawn.waits = false
     // Four aircraft always come for a break. The others may not: the tower makes them wait before the zone, or they would see nobody.
     if (wishes.traffic === 'some' && byTower.wait) drawn.waits = !byTower.taken || wishes.wingmen !== 3 || random() < 0.5
@@ -1069,6 +1078,9 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     // Drawn for a flight only: the others stay as they were.
     const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits && wishes.traffic !== 'none') && (wishes.traffic === 'some' || random() < byTower.taken!.share)
     const blows = wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }
+    const gates = openGates(byTower.gates, field, blows ? blows.wind : undefined)
+    const outs = gatesFor(gates, 'parking')
+    const gate = outs[Math.floor(nth * outs.length)]!.point
     // Drawn last: the rest of a flight does not depend on it.
     const lands = landsFirst && wishes.start === 'parking' && wishes.traffic !== 'none' && (wishes.traffic === 'some' || random() < landsFirst.value.share)
     const somebody = lands || (wishes.start === 'arrival' && (drawn.waits || taken))
@@ -1076,15 +1088,15 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const theirs = first && typeOf(first, exercises[id]!.aircraft)
     const drawnQnh = qnhHpa && drawWhole(qnhHpa.value.drawn, random)
     const firstSlips = first && wishes.slips && landsFirst ? drawTowerSlips(landsFirst.value.slips, random) : undefined
-    const comes = first ? comesFrom(field, byTower.gates, wishes.start, from) : []
+    const comes = first ? comesFrom(field, gates, wishes.start, from) : []
     const firstFrom = comes.length ? pick(comes) : undefined
     const beside = byTower.beside && wishes.traffic !== 'none' && random() < byTower.beside.share
-      ? drawBeside(comesBeside(byTower.gates, wishes.start, from), [callsignOf(wishes.callsign).short, ...(first ? [first] : [])], exercises[id]!.aircraft, random)
+      ? drawBeside(comesBeside(gates, wishes.start, from), [callsignOf(wishes.callsign).short, ...(first ? [first] : [])], exercises[id]!.aircraft, random)
       : undefined
     const queue = byTower.queue && !wishes.wingmen && !follows && wishes.traffic !== 'none'
-      ? drawQueue(byTower.queue, byTower.gates, { start: wishes.start, from, first }, callsignOf(wishes.callsign).short, exercises[id]!.aircraft, random)
+      ? drawQueue(byTower.queue, gates, { start: wishes.start, from, first }, callsignOf(wishes.callsign).short, exercises[id]!.aircraft, random)
       : undefined
-    return loadScenario(id, undefined, { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, ...drawn, ...(queue && { queue }), ...(beside && { beside }), ...(firstFrom && { firstFrom }), taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh })
+    return loadScenario(id, undefined, { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, gate, ...drawn, ...(queue && { queue }), ...(beside && { beside }), ...(firstFrom && { firstFrom }), taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh })
   }
   if (!weather) {
     const ilsSide = ils && ilsSides[Math.floor(random() * ilsSides.length)]
@@ -1096,7 +1108,7 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
 
 /** Every wind that the tower may give in this exercise, when it is drawn: each direction and each speed at least once. */
 export const everyWindOf = ({ exercise: { wind }, airfield }: Scenario): Wind[] =>
-  (wind && 'stepDeg' in wind.value ? everyWind(wind.value, drawnRunways(airfield, wind.value).map((x) => x.deg)) : [])
+  (wind && 'stepDeg' in wind.value ? everyWind(wind.value, windRunways(airfield).map((x) => x.deg)) : [])
 
 /** Every QNH that the tower may give in this exercise. */
 export function everyQnhOf({ exercise: { qnhHpa } }: Scenario): number[] {
@@ -1108,7 +1120,7 @@ const STEADY_KT = 8
 /** A light wind along each end of the runway, always the same. `limits`: of an exercise that draws it, which has none stronger. */
 const steadyWinds = (field: Airfield, limits?: DrawnWind): Wind[] => {
   const { stepDeg, windKt } = limits ?? { stepDeg: 1, windKt: [0, STEADY_KT] }
-  return (limits ? drawnRunways(field, limits) : runwayDirections(field)).map(({ deg }) => ({ fromDeg: norm360(Math.round(deg / stepDeg) * stepDeg) || 360, kt: Math.min(STEADY_KT, windKt[1]) }))
+  return windRunways(field).map(({ deg }) => ({ fromDeg: norm360(Math.round(deg / stepDeg) * stepDeg) || 360, kt: Math.min(STEADY_KT, windKt[1]) }))
 }
 
 /** An ordinary weather for each end of the runway, always the same: for the sounds, the sources and the tests. */
@@ -1145,7 +1157,8 @@ export const everyFlight = (id: string): Scenario[] =>
 
 /** With a tower: out by each point, and in from each direction. */
 const towerFlights = (s: Scenario, theirs: string): Partial<Flight>[] => {
-  const { gates, wait, taken, beside, queue } = s.exercise.arrival!.value.points!.tower!
+  const { gates: all, wait, taken, beside, queue } = s.exercise.arrival!.value.points!.tower!
+  const gates = openGates(all, s.airfield, 'stepDeg' in s.exercise.wind!.value ? s.wind : undefined)
   const names = otherNames.filter((x) => x.short !== callsignOf().short)
   const [first, other] = [names[0]!.short, { callsign: names[1]!, aircraft: theirs }]
   const outs = gatesFor(gates, 'parking')

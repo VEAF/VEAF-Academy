@@ -1,7 +1,7 @@
 {
   "base": "tour-de-piste",
   "title": "Krasnodar-Pashkovsky, deux pistes",
-  "summary": "Deux pistes parallèles, avec la tour : la 05 gauche et la 05 droite. On dit laquelle, à chaque fois.",
+  "summary": "Deux pistes parallèles, avec la tour. On dit « gauche » ou « droite », à chaque fois.",
   "intro": [
     "Vous êtes en {aircraft}, indicatif {callsign}, autour de {airfield}. Au parking, vous choisissez dans votre demande de roulage : un tour de piste, ou une sortie de zone. En arrivée, vous appelez la tour avant d'entrer dans la zone.",
     "{airfield} a deux pistes parallèles. Elles ont le même numéro : c'est « gauche » ou « droite » qui les distingue. Quand vous nommez la piste, dites son nom entier, comme la tour.",
@@ -68,7 +68,7 @@
     "to-exit": {
       "ref": {
         "source": "dcs-krasnodar",
-        "where": "VAD 13 : trajet de départ de la piste 04R vers le point Est, 2 100 ft au plus",
+        "where": "VAD 13 : trajets de départ de la piste 04R vers le point Est, et de la piste 22L vers le point Sud, 2 100 ft au plus",
         "match": "adapted"
       }
     },

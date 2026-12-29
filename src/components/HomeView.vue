@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ScenarioFile } from '../scenario/format'
-import { ui } from '../ui'
+import { format, ui } from '../ui'
 import AidChoice from './AidChoice.vue'
 import AircraftChoice from './AircraftChoice.vue'
 import LessonChoice from './LessonChoice.vue'
@@ -52,6 +52,7 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
             <p v-if="isToDraw" class="mb-3">{{ ui.scenario.toDraw }}</p>
             <template v-else>
               <p v-for="p in example.texts.intro" :key="p" class="mb-3">{{ example.interpolate(p) }}</p>
+              <p v-if="example.airfield.stationHint" class="mb-3">{{ format(ui.stationHint, { station: example.airfield.station, hint: example.airfield.stationHint.value }) }}</p>
             </template>
           </div>
           <ScenarioTools :choices="choices" @again="emit('again', $event)" @prepare="emit('prepare')" />

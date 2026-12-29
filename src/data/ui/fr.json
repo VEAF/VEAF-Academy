@@ -916,6 +916,7 @@
   "waiting": "Un autre avion passe d'abord. Votre tour vient après.",
   "windsock": "Manche à air",
   "welcome": "Bienvenue à {airfield} — piste en service {runway}",
+  "stationHint": "« {station} » se dit « {hint} ».",
   "selfAnnounce": "Auto-information sur {mhz} VHF",
   "wind": "Vent {deg}° / {kt} kt",
   "north": "Nord",

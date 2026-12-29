@@ -2,6 +2,7 @@
   "id": "krasnodar",
   "name": "Krasnodar-Pashkovsky",
   "station": "Pashkovsky",
+  "stationHint": { "value": "pach-kof-ski", "ref": { "toValidate": "Prononciation proposée, à valider par la VEAF. Le nom de la tour vient de DCS." } },
   "runwaysSpoken": { "value": { "23": "vingt-trois", "23 gauche": "vingt-trois gauche", "23 droite": "vingt-trois droite" }, "ref": { "toValidate": "Usage de la VEAF, sans document publié : la 23 se dit « vingt-trois », et la 05 « zéro cinq »." } },
   "elevationFt": { "value": 112, "ref": { "source": "vmct", "where": "elevation : 34 m", "match": "adapted", "note": "Converti en pieds." } },
   "magneticVariationDeg": { "value": 6, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : 6° Est en 2010", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },

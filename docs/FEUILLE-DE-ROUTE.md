@@ -36,7 +36,7 @@ Il y aura une livraison par terrain, dans cet ordre :
 |---|---|---|
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
 | Kutaisi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur. Sans contrôleur, le pilote choisit ses points de report | Fait |
-| Krasnodar | Tous les vols sans contrôleur. Avec la tour, les pistes 23, donc le vent du sud-ouest. La prononciation de « Pashkovsky » | Décidé : le point de report choisi donne la piste |
+| Krasnodar | Tous les vols sans contrôleur. La prononciation de « Pashkovsky », affichée, est à valider | Décidé : le point de report choisi donne la piste |
 | Batumi | Tous les vols sans contrôleur. Avec la tour, le tour de piste, le départ en 13 et l'arrivée en 31 | Décidé : de jour en VFR, le vent choisit la piste, comme partout. En IFR ou de nuit, on arrive en 13 |
 
 Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.

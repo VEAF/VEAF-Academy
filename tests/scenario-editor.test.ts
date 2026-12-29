@@ -132,8 +132,9 @@ describe('the weather that an author may ask for', () => {
         for (const x of new Set([values[0], values.at(-1)])) if (x !== undefined) expect(() => checkScenario({ ...file, [name]: x }, me), `${kind.exercise} ${name} ${x}`).not.toThrow()
       }
     }
-    // Only the winds of the runways 05.
-    expect(weatherLeft(newScenario({ airfield: 'krasnodar' }), 'windFromDeg', me).every((x) => x < 140)).toBe(true)
+    // Both ways, with two runways side by side too.
+    const winds = weatherLeft(newScenario({ airfield: 'krasnodar' }), 'windFromDeg', me)
+    for (const is of [(x: number) => x < 140, (x: number) => x > 180]) expect(winds.some(is)).toBe(true)
   })
   it('gives only runways that a wind gives', () => {
     expect(runwaysToAsk.length).toBeGreaterThan(1)

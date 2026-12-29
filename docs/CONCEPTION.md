@@ -683,7 +683,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 | **Kutaisi, sans contrôleur** (`auto-information-kutaisi`) | Oui, seul ou leader | Oui, seul | Oui, seul ou leader | Un avion dans le circuit, et ses erreurs à la radio |
 | **Kutaisi, avec la tour** (`tour-de-piste`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | La tour fait attendre |
-| **Krasnodar, avec la tour** (`tour-krasnodar`) | Oui, seul ou leader, en 05 droite | Oui, seul, en 05 droite | Oui, seul ou leader, en 05 gauche ou droite | La tour fait attendre, ou envoie faire un circuit blanc |
+| **Krasnodar, avec la tour** (`tour-krasnodar`) | Oui, seul ou leader, en 05 droite ou 23 gauche | Oui, seul, en 05 droite ou 23 gauche | Oui, seul ou leader, sur les quatre pistes | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
 
 - **Ce tableau n'est pas écrit dans le code** : `everyKind`, dans `src/scenario/draw.ts`, le déduit des exercices. Un nouvel exercice apparaît donc tout seul.
@@ -1236,7 +1236,7 @@ Les erreurs proposées au pilote : oublier « gauche » ou « droite », et nomm
 
 #### Qui utilise quelle piste
 
-Le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2). Pour l'instant, seules les deux premières lignes sont dans l'exercice.
+Le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2).
 
 | Vent | Piste | Entrée | Sorties | Circuit |
 | --- | --- | --- | --- | --- |
@@ -1284,27 +1284,29 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - **Deux pistes** : `parallelRunway`, dans le terrain, donne les seuils de la seconde. Tout se mesure depuis le milieu de la première, comme sur les autres terrains.
 - **Un scénario n'a qu'une piste en service.** L'autre est dans `parallel`, pour les dessins et pour les erreurs du pilote.
 - **Le parking est le même pour les deux pistes**, entre elles. De la piste ouest, le roulage dessiné passe au-delà du bout nord-est et ne coupe aucune piste. Ce n'est pas le vrai taxiway.
-- **Le point d'entrée impose la piste** (`gates`). `way` dit qu'un point ne sert qu'à entrer ou à sortir. `into` limite le vent tiré à une direction de piste.
+- **Le point d'entrée impose la piste** (`gates`). `way` dit qu'un point ne sert qu'à entrer ou à sortir. Seuls comptent les points de la direction que donne le vent (`openGates`).
 - **Circuit à 1 600 ft** : avec un virage en base à 45°, la finale de 3 NM serait trop raide. L'avion perd donc 500 ft en base. Élargir le circuit le ferait sortir de la zone, qui s'arrête à 3,1 NM de la piste ouest.
 - **Break à 2 100 ft** (`initialHeightFt`) : 500 ft au-dessus du circuit, comme ailleurs, et le maximum de la carte.
 - **Dessins** : la carte et la vue de près montrent les deux pistes, dans le même ordre quelle que soit celle en service. Les noms y sont écrits « 05L » et « 05R », comme sur la piste.
-- **Erreurs des autres avec la tour** : l'autre avion confond la 05 gauche et la 05 droite, avec le côté du circuit. Il n'annonce jamais une 23, que personne n'utilise ce jour-là.
+- **Erreurs des autres avec la tour** : l'autre avion confond la 05 gauche et la 05 droite, avec le côté du circuit. Par vent du sud-ouest, c'est la 23 gauche et la 23 droite. Il n'annonce jamais une piste de l'autre direction, que personne n'utilise ce jour-là.
 - **Scénarios** : un vent ne peut être demandé que si l'exercice le tire lui-même. La piste ne peut pas être demandée ici, car le point d'entrée la donne.
-- **Tests** : `tests/krasnodar.test.ts` vole chaque arrivée et chaque départ, seul, à deux et à quatre. Au sol, personne ne coupe l'autre piste.
+- **Vent** : une fois sur deux du nord-est, une fois sur deux du sud-ouest (`windRunways`).
+- **Prononciation** : `stationHint`, dans le terrain. L'app l'écrit à l'accueil, et sous la phrase à dire.
+- **Tests** : `tests/krasnodar.test.ts` vole chaque arrivée et chaque départ, par les deux vents, seul, à deux et à quatre. Au sol, personne ne coupe l'autre piste.
 
 #### Pas encore fait
 
-- Les pistes 23, donc le vent du sud-ouest.
+- Les vols sans contrôleur.
 - Les erreurs de l'avion qui vole sur l'autre piste.
 - Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
 
 #### Décidé par la VEAF le 29 décembre 2026
 
-1. Le point d'entrée donne la piste : Ouest pour la 05 gauche, Sud pour la 05 droite.
-2. Le vent doit aussi venir du sud-ouest : les pistes 23 sont à ajouter. La version en ligne ne tire qu'un vent du nord-est.
+1. Le point d'entrée donne la piste : Ouest pour la 05 gauche, Sud pour la 05 droite, Nord pour la 23 droite, Est pour la 23 gauche.
+2. Le vent vient aussi du sud-ouest : on utilise alors les pistes 23.
 3. Le circuit est à 1 600 ft, comme sur les deux cartes VAD 13. Le break est 500 ft au-dessus, à 2 100 ft, comme partout. L'avion perd 500 ft en base.
 4. La tour s'appelle « Pashkovsky », comme dans DCS. « Krasnodar » y est, côté OTAN, l'indicatif du terrain voisin, Krasnodar-Center (`Radio.lua`).
-5. Le nom est difficile à dire : l'app doit écrire sa prononciation, « pach-kof-ski ». Cette prononciation est à valider, et l'aide reste à faire.
+5. Le nom est difficile à dire : l'app doit écrire sa prononciation, « pach-kof-ski ». Cette prononciation est à valider.
 
 ### L'approche ILS à Kutaisi
 

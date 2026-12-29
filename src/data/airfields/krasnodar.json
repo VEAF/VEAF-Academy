@@ -33,7 +33,7 @@
     "05 gauche": { "value": { "side": "left", "always": true }, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuit tracé au nord-ouest de la piste 04L", "match": "adapted" } },
     "23 droite": { "value": { "side": "right", "always": true }, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuit tracé au nord-ouest de la piste 22R", "match": "adapted" } }
   },
-  "patternHeightFt": { "value": 1500, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuits à 1 600 ft MSL", "match": "adapted", "note": "1 600 ft MSL, soit environ 1 500 ft au-dessus du sol. À valider par la VEAF lors des essais : ailleurs, le circuit est à 1 000 ft au-dessus du sol." } },
+  "patternHeightFt": { "value": 1500, "ref": { "source": "dcs-krasnodar", "where": "VAD 13 : circuits à 1 600 ft MSL", "match": "adapted", "note": "1 600 ft MSL, soit environ 1 500 ft au-dessus du sol. La VEAF garde la valeur de la carte : ailleurs, le circuit est à 1 000 ft au-dessus du sol." } },
   "initialHeightFt": { "value": 2000, "ref": { "toValidate": "Le break est à 500 ft au-dessus du circuit, comme sur les autres terrains de l'app. Ici, cela fait 2 100 ft MSL : c'est aussi le maximum de la carte sur les trajets. La carte ne donne pas la hauteur du break." } },
   "downwindSpacingM": { "value": 5556, "ref": { "toValidate": "3 NM, comme à Kobuleti : valeur proposée pour l'A-10C. À 220 kt et 30° d'inclinaison, un demi-tour demande au moins 2,7 NM, avec 10 % de marge." } },
   "zone": {

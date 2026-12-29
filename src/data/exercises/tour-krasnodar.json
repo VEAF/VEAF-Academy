@@ -21,7 +21,7 @@
       "into": "05 droite"
     },
     "ref": {
-      "toValidate": "Mêmes limites qu'à Kutaisi. Le vent vient toujours du nord-est, donc on utilise toujours les pistes 05 : un choix par défaut pour cette première version, à valider par la VEAF lors des essais. Les pistes 23 viendront ensuite."
+      "toValidate": "Mêmes limites qu'à Kutaisi. Le vent vient toujours du nord-est, donc on utilise toujours les pistes 05 : une limite de cette première version. Les pistes 23 viendront ensuite : c'est une demande de la VEAF."
     }
   },
   "steps": {

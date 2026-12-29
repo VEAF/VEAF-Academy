@@ -24,6 +24,7 @@ Exemples donnés par la VEAF :
 
 ## Ce que la VEAF veut
 
+- **Fil conducteur** (décision de la VEAF, 2026-12-29) : des règles réalistes, sans aller jusqu'au moindre détail, et cohérentes. Les mêmes règles valent sur tous les terrains, sauf exception rare.
 - **Langue** : le français d'abord, avec les termes aéronautiques et militaires tels qu'on les dit, souvent en anglais (« vent arrière », mais « Splash 3 »). L'anglais est secondaire.
 - **ATC** : approche, atterrissage en patrouille, break, tour de piste, IFR, VFR.
 - **AWACS** : contrôle de vol, interception, engagement air-sol.
@@ -1288,12 +1289,13 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - Les erreurs de l'avion qui vole sur l'autre piste.
 - Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
 
-#### Choix par défaut, à valider par la VEAF lors des essais
+#### Décidé par la VEAF le 29 décembre 2026
 
 1. Le point d'entrée donne la piste : Ouest pour la 05 gauche, Sud pour la 05 droite.
-2. Le vent vient toujours du nord-est.
-3. Le circuit est à 1 600 ft, avec 500 ft perdus en base, et le break à 2 100 ft.
-4. La tour s'appelle « Pashkovsky », comme dans DCS.
+2. Le vent doit aussi venir du sud-ouest : les pistes 23 sont à ajouter. La version en ligne ne tire qu'un vent du nord-est.
+3. Le circuit est à 1 600 ft, comme sur les deux cartes VAD 13. Le break est 500 ft au-dessus, à 2 100 ft, comme partout. L'avion perd 500 ft en base.
+4. La tour s'appelle « Pashkovsky », comme dans DCS. « Krasnodar » y est, côté OTAN, l'indicatif du terrain voisin, Krasnodar-Center (`Radio.lua`).
+5. Le nom est difficile à dire : l'app doit écrire sa prononciation, « pach-kof-ski ». Cette prononciation est à valider, et l'aide reste à faire.
 
 ### L'approche ILS à Kutaisi
 

@@ -6,7 +6,7 @@
   "runwaysSpoken": { "value": { "25": "vingt-cinq" }, "ref": { "toValidate": "Usage de la VEAF, sans document publié : la 25 se dit « vingt-cinq » partout, tour comprise." } },
   "elevationFt": { "value": 148, "ref": { "source": "vmct", "where": "elevation : 45 m", "match": "adapted", "note": "Converti en pieds. L'AIP donne 160 ft." } },
   "magneticVariationDeg": { "value": 7, "ref": { "source": "aip-ugko", "where": "AD 2.2, ligne 5 (7° Est en 2021)", "match": "exact", "note": "La déclinaison de DCS dépend de la date de la mission." } },
-  "towerMhz": { "value": 134.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 125,500 (AIP, AD 2.18)." } },
+  "towerMhz": { "value": 134.0, "ref": { "source": "vmct", "where": "airfield-frequencies.yaml, vhf", "match": "exact", "note": "Fréquence dans DCS. La vraie tour est sur 125,500 (AIP, AD 2.18). Sans contrôleur, on parle aussi sur cette fréquence : décision de la VEAF, sans document publié." } },
   "apron": { "value": { "runway": "07", "side": "right" }, "ref": { "source": "vmct", "where": "Positions de parking, au sud de la piste", "match": "adapted" } },
   "windsock": { "value": { "runway": "07", "side": "left" }, "ref": { "toValidate": "Place choisie pour l'exercice : à côté du milieu de la piste, en face du parking principal. La vraie place dans DCS n'est pas relevée." } },
   "runway": {
@@ -52,7 +52,7 @@
     "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : points de report de la CTR", "match": "exact", "note": "Coordonnées converties en degrés décimaux. GOLTI et KRESA ne sont pas là : au départ comme à l'arrivée, l'AIP les relie au terrain par des points intermédiaires." }
   },
   "transitMaxFt": { "value": 1500, "ref": { "source": "aip-ugko", "where": "AD 2.22, § 3 : en vol à vue, 1 500 ft MSL au plus dans la CTR, sauf autorisation de la tour", "match": "exact" } },
-  "initialNm": { "value": 4, "ref": { "toValidate": "Kutaisi n'a pas d'initial publié. 4 NM est une décision de la VEAF : à 350 kt, l'échange avec la tour ne tient pas dans les 3 NM habituels." } },
+  "initialNm": { "value": 4, "ref": { "toValidate": "Kutaisi n'a pas d'initial publié. 4 NM est une décision de la VEAF : à 350 kt, l'échange avec la tour ne tient pas dans les 3 NM habituels. Sans contrôleur, la valeur est la même : un terrain n'a qu'un seul initial pour chaque piste." } },
   "map": "kutaisi",
   "ils": { "value": {"runway": "07", "mhz": 109.75, "ident": "IKS", "courseDeg": 73, "slopeDeg": 3}, "ref": {"source": "aip-ugko", "where": "Carte ILS y RWY 07 : axe 073°, pente 3°", "match": "adapted", "note": "La fréquence et l'indicatif sont ceux de DCS (Beacons.lua du terrain Caucasus, et manuel de l'A-10C). Le vrai ILS est sur 110,100. Dans DCS, seule la piste 07 a un ILS. La pente de DCS n'est pas lisible dans ses fichiers : elle reste à vérifier en vol."} }
 }

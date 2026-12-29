@@ -6,7 +6,7 @@
 import type { Direction, OrderData } from '../data/schema'
 import { bankFor, headingForTrack, step as fly, turnRadius, usualBank, usualRadius, type Circle, type FlightState, type Orbit, type Orders } from '../sim/flight'
 import { clamp, fromAxis, inside, KT_TO_MS, NM_TO_M, norm360, offSegment, turnTo, type Point } from '../sim/geo'
-import type { Named } from './chart'
+import { pointsFor, type Named } from './chart'
 import { ilsPlace } from './ils'
 import { circuitCorners } from './reference'
 import { inCircuit, initialFt, phaseOf, type Scenario } from './scenario'
@@ -190,18 +190,27 @@ type Corner = Point & { high?: true }
 
 const middleOf = (zone: Point[]): Point => ({ x: zone.reduce((sum, p) => sum + p.x, 0) / zone.length, y: zone.reduce((sum, p) => sum + p.y, 0) / zone.length })
 
-/** From one place to another without going through the control zone, both of them out of it. */
+/** A reporting point that close to the limit of the zone is on it: the end of the way there may touch the zone. */
+const ON_LIMIT_M = 1000
+
+/** From one place to another without going through the control zone, both of them out of it, or on its limit. */
 function aroundZone(zone: Corner[], from: Point, to: Point): Point[] {
   const middle = middleOf(zone)
   const corners = zone.map((p) => ({ ...p, x: middle.x + (p.x - middle.x) * AROUND_ZONE, y: middle.y + (p.y - middle.y) * AROUND_ZONE }))
+  const onLimit = zone.some((p, i) => offSegment(p, zone[(i + 1) % zone.length]!, to) < ON_LIMIT_M)
+  const isThere = (p: Point) => onLimit && Math.hypot(p.x - to.x, p.y - to.y) < 2 * ON_LIMIT_M
   const legs = (way: Point[]) => way.slice(1).map((end, i) => ({ start: way[i]!, end, m: Math.hypot(end.x - way[i]!.x, end.y - way[i]!.y) }))
   const clear = (way: Point[]) =>
     legs(way).every(({ start, end, m }) => {
       const n = Math.ceil(m / LOOK_EVERY_M)
-      return Array.from({ length: n + 1 }, (_, i) => i / (n || 1)).every((x) => !inside(zone, { x: start.x + (end.x - start.x) * x, y: start.y + (end.y - start.y) * x }))
+      return Array.from({ length: n + 1 }, (_, i) => i / (n || 1)).map((x) => ({ x: start.x + (end.x - start.x) * x, y: start.y + (end.y - start.y) * x })).every((p) => isThere(p) || !inside(zone, p))
     })
-  const ways = [[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])].filter((x) => !x.some((p) => p.high)).map((x) => [from, ...x, to])
-  return ways.filter(clear).toSorted((a, b) => lengthOf(a) - lengthOf(b))[0] ?? [from, to]
+  const shortest = (all: Corner[][]) => all.filter((x) => !x.some((p) => p.high)).map((x) => [from, ...x, to]).filter(clear).toSorted((a, b) => lengthOf(a) - lengthOf(b))[0]
+  const few = shortest([[], ...corners.flatMap((a, i) => [[a], [a, corners.at(i - 1)!], [a, corners[(i + 1) % corners.length]!]])])
+  if (few) return few
+  // The other side of a zone with many corners.
+  const run = (i: number, n: number, on: number) => Array.from({ length: n }, (_, k) => corners[(i + on * k + corners.length * n) % corners.length]!)
+  return shortest(corners.flatMap((_, i) => corners.slice(3).flatMap((_, n) => [run(i, n + 3, 1), run(i, n + 3, -1)]))) ?? [from, to]
 }
 
 /** Sent to another point than the one on its way, an aircraft comes to it from straight outside: from that far, it turns there without cutting the zone. */
@@ -220,9 +229,9 @@ function toDownwindPoint(s: Scenario, zone: Corner[], from: Point, point: Point)
 /** Further than any flight goes before it turns back. */
 const AWAY_M = 60_000
 
-/** The reporting points of the chart that serve the runway in use. */
-export const servingPoints = ({ chart, airfield, runway }: Scenario, ways: 'entries' | 'exits') =>
-  chart?.points.filter((x) => airfield.visualRoutes?.[ways].value.some((r) => r.point === x.name && r.runway === runway)) ?? []
+/** The reporting points that serve the runway in use: all of them, where the data have no ways of a chart. */
+export const servingPoints = ({ chart, airfield, runway, otherRunway, runwayLengthM, world }: Scenario, ways: 'entries' | 'exits') =>
+  chart ? pointsFor(chart, airfield, { name: runway, other: otherRunway, axis: world.runway, lengthM: runwayLengthM }, ways).flatMap((x) => (x.off ? [] : [x.point])) : []
 
 /** How far this reporting point is for an arrival, which goes around the control zone. */
 export const metresTo = ({ zone }: Scenario, { x, y }: Point, point: Point): number =>
@@ -236,8 +245,18 @@ export function usualEntry(s: Scenario, from: Point) {
   const points = (s.runwayKnown ? servingPoints(s, 'entries') : (s.chart?.points ?? [])).map((point) => ({ point, m: metresTo(s, from, point) }))
   return points.toSorted((a, b) => a.m - b.m)[0]?.point
 }
-/** The first way out of the list: from the runway, the pilot goes where they want. */
+/** The first way out of the list, for who names none. */
 export const usualExit = (s: Scenario) => servingPoints(s, 'exits').at(0)
+
+/** Past the crosswind leg by that much, a departure may turn. */
+const PAST_CROSSWIND_M = 1000
+/** From one place to another without going through the circuit of the runway in use. Without the first one. */
+export const aroundCircuit = (s: Scenario, from: Point, to: Point): Point[] => aroundZone(circuitCorners(s), from, to).slice(1)
+/** Out by a point that the chart does not give for this runway: past the circuit first, then around it. Without the point. */
+function clearOfCircuit(s: Scenario, state: FlightState, to: Point): Point[] {
+  const past = at(s, Math.max(inCircuit(s, state).along, inCircuit(s, circuitCorners(s)[0]).along + PAST_CROSSWIND_M), 0)
+  return [past, ...aroundCircuit(s, past, to).slice(0, -1)]
+}
 
 /** The way through this reporting point. `named`: the one the pilot announced. Another one, or nothing: the usual one. */
 function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'downwindPoint' | 'exitPoint', named?: string): Point[] {
@@ -250,8 +269,8 @@ function wayThrough(s: Scenario, state: FlightState, place: 'entryPoint' | 'down
   if (place === 'entryPoint') return [...aroundZone(zone.corners, here, point), besideField(s, point)]
   // As on the chart: along the runway line, then the course to the point. The aircraft may already be past that corner.
   const turn = chart.exits[routes.findIndex((r) => r.point === point.name && r.runway === s.runway)]?.points[1]
-  const corner = turn && inCircuit(s, turn).along > inCircuit(s, state).along ? [turn] : []
-  const from = corner[0] ?? here
+  const corner = turn ? (inCircuit(s, turn).along > inCircuit(s, state).along ? [turn] : []) : s.gate ? [] : clearOfCircuit(s, state, point)
+  const from = corner.at(-1) ?? here
   const deg = (Math.atan2(point.x - from.x, point.y - from.y) * 180) / Math.PI
   return [here, ...corner, point, fromAxis({ ...point, deg }, AWAY_M, 0)]
 }
@@ -290,25 +309,28 @@ export function entryTurn(s: Scenario, state: FlightState, orders: Orders): Poin
 }
 
 /**
- * From a reporting point to the initial point, along the way of the chart. Nothing: the aircraft does not come from a
- * point that serves this runway, or it has already looked at the airfield from above.
+ * From a reporting point to the initial point, along the way of the chart if it has one. Nothing: the aircraft does not come from a
+ * point, or a tower sent it to one that does not serve this runway, or it has already looked at the airfield from above.
  */
 export function entryRoute(s: Scenario, state: FlightState, orders: Orders): Extract<Orders['lateral'], { mode: 'path' }> | undefined {
   // Who waited there has turned beside the point, and still goes in by it.
   const waited = orders.lateral.mode === 'fullTurn' && s.gate
   const ahead = waited ? { point: waited, pastM: -1 } : pointAhead(s, state, orders)
   if (!ahead) return undefined
-  const turn = entryTurn(s, state, orders) ?? (s.gate && !s.airfield.visualRoutes ? at(s, -s.initialM - MEETS_BEFORE_M, 0) : undefined)
+  const onChart = entryTurn(s, state, orders)
+  const turn = onChart ?? (s.gate && s.airfield.visualRoutes ? undefined : at(s, -s.initialM - MEETS_BEFORE_M, 0))
   if (!turn) return undefined
-  const { x, y } = ahead.point
+  // A tower gives the circuit of the side where the aircraft is not. Without one, the pilot goes around it.
+  const around = onChart || s.gate ? [] : aroundCircuit(s, ahead.point, turn).slice(0, -1)
+  const { x, y } = around.at(-1) ?? ahead.point
   const angle = Math.abs(turnTo((Math.atan2(turn.x - x, turn.y - y) * 180) / Math.PI, s.world.runway.deg))
   const radius = turnRadius(phaseOf(s, 'arrival').speedKt, tightDeg(s))
   // Almost the other way round: two turns, with a leg across the runway line between them, on the side of the point.
   const { along, out } = inCircuit(s, turn)
-  const across = angle > 90 ? [at(s, along, Math.sign(inCircuit(s, ahead.point).out - out) * 2.2 * radius)] : []
+  const across = angle > 90 ? [at(s, along, Math.sign(inCircuit(s, { x, y }).out - out) * 2.2 * radius)] : []
   const way = {
     mode: 'path' as const,
-    points: [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }, ...across, turn, at(s, 0, 0)],
+    points: [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x: ahead.point.x, y: ahead.point.y }, ...around, ...across, turn, at(s, 0, 0)],
     // Just what this turn needs: earlier, the aircraft would still be coming to the line at the initial point. For a way that is nearly
     // straight, that is nothing: an aircraft that has just turned at the point would swing from one side of it to the other.
     aheadM: radius * Math.max(Math.tan((Math.min(angle, 90) * Math.PI) / 360), LEAST_AHEAD),
@@ -502,9 +524,19 @@ export const directionOf = (deg: number): Direction =>
 
 /**
  * The altitude of the wide turn above the circuit. Inside the control zone, the aircraft is already above it, after a look at
- * the airfield. From outside, it goes under the ceiling: no higher than the arrivals of the chart.
+ * the airfield. From outside, it goes under the ceiling: no higher than the arrivals of the chart. `climbs`: this way passes above
+ * the circuit. Another one goes around it, and nobody climbs for it.
  */
-export function wideTurnFt(s: Scenario, state: FlightState): number {
+export function wideTurnFt(s: Scenario, state: FlightState, climbs = true): number {
+  const { zone, transitMaxFt = Infinity } = s
+  const least = s.patternAltitudeFt + LEAST_ABOVE_FT
+  // Where the arrivals of the chart are too low for that, the turn is above the whole zone.
+  const aboveZone = !s.gate && zone && transitMaxFt < least && zone.ceilingFt <= transitMaxFt && (climbs || state.altitudeFt > transitMaxFt + THERE_FT)
+  return Math.max(usualTurnFt(s, state), aboveZone ? least : 0)
+}
+/** Whoever flies above the circuit is that far above it. */
+const LEAST_ABOVE_FT = 1000
+function usualTurnFt(s: Scenario, state: FlightState): number {
   const high = aboveCircuitFt(s, s.exercise.arrival!.value.overheadFt)
   if (s.zone && !inside(s.zone.corners, state)) return Math.min(high, s.transitMaxFt ?? Infinity)
   // By the reporting points too, who has looked at the airfield from above the zone stays there.

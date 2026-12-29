@@ -31,11 +31,16 @@ const before = {
     if (field === 'ils' && savedAs('start') !== 'arrival') return 'kobuleti'
     return field && { free: 'kobuleti', controlled: 'kutaisi', ils: 'kutaisi', batumi: 'batumi' }[field]
   },
-  control: () => {
+  control: (): 'no' | 'yes' | 'any' => {
+    const last = savedAs('control')
+    if (last === 'any') return last
+    // Kutaisi had no flight without a controller: this choice counted for nothing there.
+    if (savedAs('airfield') === 'kutaisi' || last === 'yes') return 'yes'
+    if (last) return 'no'
     const field = savedAs('field')
     // Nobody left Kobuleti with a controller: the app took these two to the flight without one.
-    if (savedAs('start') !== 'arrival' && (field === 'ils' || !field || field === 'free')) return undefined
-    return (field && field !== 'free') || savedAs('manned') === 'on' ? 'yes' : undefined
+    if (savedAs('start') !== 'arrival' && (field === 'ils' || !field || field === 'free')) return 'no'
+    return (field && field !== 'free') || savedAs('manned') === 'on' ? 'yes' : 'no'
   },
 }
 
@@ -74,7 +79,8 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   // --- The situation ---
   const flight = keep('flight', ['circuit', 'departure', 'arrival', 'ils', 'any'], before.flight)
   const airfield = keep('airfield', ['kobuleti', ...Object.keys(airfields).filter((x) => x !== 'kobuleti'), 'any'], before.airfield)
-  const control = keep('control', ['no', 'yes', 'any'], before.control)
+  // Saved at once under this name, even when it is the default one: what it was before is read only once.
+  const control = keep('controller', ['no', 'yes', 'any'], before.control)
   const wingmen = keep('wingmen', ['0', '1', '3', 'any'])
   const anyRole = keep('role', ['chosen', 'any'])
   /** Kept with the pilot, but for « any »: the older versions of the app would not read it. */

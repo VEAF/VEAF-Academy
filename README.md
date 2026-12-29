@@ -30,6 +30,7 @@ Il s'entraîne sur quatre terrains de la carte Caucase :
 
 - **Kobuleti, sans contrôleur** : circuit, départ en patrouille et arrivée en auto-information, avec parfois d'autres avions.
 - **Kobuleti, avec un contrôleur** : tour de piste, départ et arrivée, seul ou en leader. C'est lui qui donne la piste et le point de sortie ou d'entrée.
+- **Kutaisi, sans contrôleur** : les mêmes vols qu'à Kobuleti, avec les points de report de l'AIP.
 - **Kutaisi, avec la tour** : tour de piste, départ et arrivée. La tour donne la météo et les autorisations.
 - **Batumi, avec la tour** : départ en 31 et arrivée en 13, quel que soit le vent. Après un départ, on peut revenir se poser. Le tour de piste viendra ensuite.
 - **Krasnodar-Pashkovsky, avec la tour** : deux pistes parallèles, 05 gauche et 05 droite. Il faut dire de laquelle on parle. Ses phrases n'ont une voix que si le service de `voice/` tourne, comme sur l'app en ligne. Sinon, l'app affiche leur texte.

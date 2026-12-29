@@ -757,9 +757,8 @@ export const slipKinds = ['runway', 'final', 'wrongRunway', 'turn'] as const
 
 /**
  * What must be true of a flight for a choice to be right: the runway is known, nobody
- * else is there, the base leg is on this side, the reporting point is on a way in, or out, of the runway in use,
- * the pilot has no wingmen. `pair`: they are two aircraft at most. */
-export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide', 'entry', 'exit'] as const
+ * else is there, the base leg is on this side, the pilot has no wingmen. `pair`: they are two aircraft at most. */
+export const needs = ['runway', 'empty', 'pair', 'alone', 'baseSide'] as const
 
 /** The parts of a call, in the only right order: whom the pilot calls, who they are, their situation, what they want or will do. Inside a part, any order is right. */
 export const blocks = ['station', 'self', 'situation', 'intentions'] as const
@@ -784,7 +783,11 @@ const elementSchema = z.union([
       intent: text,
       text,
       /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. {thePoint}: see `pointForms`. */
-      eachPoint: z.literal(true).optional(),
+      eachPoint: z.enum(['entry', 'exit']).optional(),
+      /** With `eachPoint`: what to tell a pilot whose point serves the other runway, on the chart. It is not a mistake. */
+      offChart: text.optional(),
+      /** Not for the data: which point it is. `blind`: a way in, while nothing gives the runway in use. */
+      point: z.enum(['entry', 'blind', 'exit']).optional(),
       /** Only for a flight, in an aircraft that has the values of a break. */
       breaks: z.literal(true).optional(),
       /** Left out of the list of a leader, which has one more name in it. */

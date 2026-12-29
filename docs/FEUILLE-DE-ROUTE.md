@@ -29,13 +29,13 @@ La version du 28 décembre ajoute :
 ### 1. Voler avec ou sans contrôleur sur les quatre terrains
 
 C'est la priorité (décision de la VEAF du 28 décembre 2026).
-Aujourd'hui, seul Kobuleti offre les deux.
+Aujourd'hui, Kobuleti et Kutaisi offrent les deux.
 Il y aura une livraison par terrain, dans cet ordre :
 
 | Terrain | Ce qui manque | État |
 |---|---|---|
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
-| Kutaisi | Tous les vols sans contrôleur | Décidé : le pilote choisit librement son point de report |
+| Kutaisi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur. Sans contrôleur, le pilote choisit ses points de report | Fait |
 | Krasnodar | Tous les vols sans contrôleur. Avec la tour, les pistes 23, donc le vent du sud-ouest. La prononciation de « Pashkovsky » | Décidé : le point de report choisi donne la piste |
 | Batumi | Tous les vols sans contrôleur. Avec la tour, le tour de piste, le départ en 13 et l'arrivée en 31 | Décidé : de jour en VFR, le vent choisit la piste, comme partout. En IFR ou de nuit, on arrive en 13 |
 

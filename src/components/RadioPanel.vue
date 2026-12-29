@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { lineText, soundOf } from '../audio/lines'
 import type { usePlayer } from '../audio/player'
 import type { PilotLine } from '../data/schema'
-import { asSeen, closerEntry, lineAt, offeredAt } from '../exercise/direction'
+import { asSeen, lineAt, offeredAt, pointRemark } from '../exercise/direction'
 import { judged, rightMessages, shownSentences, shownText, type Message } from '../exercise/live'
 import { usualIntent } from '../exercise/route'
 import { answersToChoose, answerTo, type Question } from '../exercise/questions'
@@ -87,7 +87,7 @@ function sayAgain() {
   emit('missed')
 }
 /** `remark`: a better choice, after one that is right. */
-const pass = (heard: boolean, intent?: string | null, text?: string) => emit('passed', heard, intent, text, closerEntry(props.scenario, props.line, asked.value.flight, intent) ?? waitsForNobody(props.scenario, props.line, text, props.detours, props.flight))
+const pass = (heard: boolean, intent?: string | null, text?: string) => emit('passed', heard, intent, text, pointRemark(props.scenario, props.line, asked.value.flight, intent) ?? waitsForNobody(props.scenario, props.line, text, props.detours, props.flight))
 function choose(message: Message) {
   const answer = props.question && answerTo(props.scenario, props.line, props.question, props, { ...message, begun: asked.value.flight })
   if (answer) return pass(false, answer.intent, answer.text)

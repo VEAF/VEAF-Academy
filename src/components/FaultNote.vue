@@ -19,7 +19,7 @@ const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean; 
 const raw = computed(() => props.fault.id && lineOf(props.scenario, props.fault.id))
 const line = computed(() => raw.value && lineAt(props.scenario, props.fault.unseen ? asUnseen(raw.value) : raw.value, props.fault.flight, props.fault.message?.text, props.fault.message?.begun))
 /** How to choose, when nothing gives the runway in use. */
-const advice = computed(() => (line.value && closestIsBest(props.scenario, line.value) ? props.scenario.texts.noRunway?.value : undefined))
+const advice = computed(() => (line.value && closestIsBest(line.value) ? props.scenario.texts.noRunway?.value : undefined))
 /** A flight does not wait along the runway: it goes around, and says so. */
 const around = computed(() => {
   const { kind, id } = props.fault

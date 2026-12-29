@@ -1,7 +1,8 @@
 import type { OrderData } from '../data/schema'
 import { flapLimit, headingForTrack, isTurning, stallSpeed, step as fly, STEP_S, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
-import { aboveCircuitFt, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
+import { circuitCorners } from './reference'
+import { aboveCircuitFt, aroundCircuit, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
 import { downwindLeadM, reached } from './events'
 import { ilsArcM, vectorTrue } from './ils'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
@@ -207,21 +208,31 @@ type Way = Extract<Orders['lateral'], { mode: 'path' }>
 /** Where the way of the chart is too short for a stable final, it meets the runway line further, by such steps. */
 const LONGER_M = 500
 const LONGEST_FINAL_M = 12_000
+/** Without a way on the chart, the shortest final to try begins there, along the runway line. */
+const MEETS_FINAL_M = -8000
 /** How far ahead the pilot looks on this way, in radii of a turn: far, the turns are wide and cut the corners. */
 const LOOKS_AHEAD = [1, 1.5, 2, 3, 4]
 /** More than that, from the point to the final, is a detour: another way may be shorter. */
 const FEW_DEG = 180
+/** That close to the runway line, an aircraft that turns onto the final is not in the way of the circuit. */
+const CLEAR_OF_FINAL_M = 1500
 /** On the final: that close to the runway line, and to its direction. */
 const ON_FINAL = { m: 60, deg: 4 }
 
 /**
  * From a reporting point to the final, along the way of the chart, or a little wider if the final would not be stable, or if
- * the aircraft would turn too much. Nothing: it does not come from a point that serves this runway.
+ * the aircraft would turn too much. Without a way on the chart, straight to the runway line, or around the circuit. Nothing: it does
+ * not come from a point, or a tower sent it to one that does not serve this runway.
  */
 function finalRoute(s: Scenario, state: FlightState, orders: Orders): Way | undefined {
   const ahead = pointAhead(s, state, orders)
-  const turn = entryTurn(s, state, orders)
-  if (!ahead || !turn) return undefined
+  if (!ahead) return undefined
+  const onChart = entryTurn(s, state, orders)
+  const turn = onChart ?? (s.gate ? undefined : at(s, MEETS_FINAL_M, 0))
+  if (!turn) return undefined
+  // The way of the chart is already clear of the circuit.
+  const box = onChart ? undefined : circuitCorners(s)
+  const around = onChart ? [] : aroundCircuit(s, ahead.point, turn).slice(0, -1)
   const { x, y } = ahead.point
   const from = [...(ahead.pastM < 0 ? [{ x: state.x, y: state.y }] : []), { x, y }]
   const radius = usualRadius(phaseOf(s, 'downwind').speedKt, s.world.performance)
@@ -231,28 +242,28 @@ function finalRoute(s: Scenario, state: FlightState, orders: Orders): Way | unde
   const sides = [[], ...[2, -2].map((n) => [fromAxis({ x, y, deg: course }, 0, n * radius)])]
   for (const aside of sides) for (let { along } = inCircuit(s, turn); along >= -LONGEST_FINAL_M; along -= aside.length ? 2 * LONGER_M : LONGER_M) {
     for (const far of LOOKS_AHEAD) {
-      const way: Way = { mode: 'path', toFinal: true, points: [...from, ...aside, at(s, along, 0), at(s, 0, 0)], aheadM: far * radius }
-      const turnedDeg = settles(s, state, { ...orders, lateral: way }, best?.turnedDeg)
+      const way: Way = { mode: 'path', toFinal: true, points: [...from, ...aside, ...around, at(s, along, 0), at(s, 0, 0)], aheadM: far * radius }
+      const turnedDeg = settles(s, state, { ...orders, lateral: way }, best?.turnedDeg, box)
       if (turnedDeg === undefined) continue
       best = { way, turnedDeg }
       if (turnedDeg < FEW_DEG) return way
     }
   }
-  return best?.way ?? { mode: 'path', toFinal: true, points: [...from, at(s, -LONGEST_FINAL_M, 0), at(s, 0, 0)] }
+  return best?.way ?? { mode: 'path', toFinal: true, points: [...from, ...around, at(s, -LONGEST_FINAL_M, 0), at(s, 0, 0)] }
 }
 
 /**
  * On this way, is the aircraft stable on the final, slow enough and at the height of the circuit, before it meets the slope? The
- * degrees it turns until then. Nothing: it is not, or it turns at least `most`.
+ * degrees it turns until then. Nothing: it is not, or it turns at least `most`, or it goes through the circuit, `box`.
  */
-function settles(s: Scenario, state: FlightState, orders: Orders, most = Infinity): number | undefined {
+function settles(s: Scenario, state: FlightState, orders: Orders, most = Infinity, box?: Point[]): number | undefined {
   const { speedKt } = phaseOf(s, 'approach')
   let leavesT: number | undefined
   let joined = false
   let turnedDeg = 0
   for (let now = state, last = state; now.t < state.t + LONGEST_S; last = now, now = fly(now, orders, s.world)) {
     turnedDeg += Math.abs(turnTo(last.headingDeg, now.headingDeg))
-    if (turnedDeg >= most) return undefined
+    if (turnedDeg >= most || (box && inside(box, now) && inCircuit(s, now).out > CLEAR_OF_FINAL_M)) return undefined
     if (leavesT === undefined && reached(s, now, orders, 'nearField')) {
       leavesT = now.t
       orders = { ...orders, speedKt }
@@ -487,7 +498,7 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'stayAbove':
       return { ...before, vertical: { mode: 'altitude', ft: wideTurnFt(s, state), fpm } }
     case 'descendLate': {
-      const ft = wideTurnFt(s, state)
+      const ft = wideTurnFt(s, state, false)
       const joinT = (before.lateral.mode === 'path' ? before.lateral.arriveT : undefined) ?? state.t
       return { ...before, vertical: { mode: 'altitude', ft, fpm, later: { t: lateDescentT(s, state, ft, joinT, fpm), ft: s.patternAltitudeFt } } }
     }

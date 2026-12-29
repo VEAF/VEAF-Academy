@@ -36,7 +36,8 @@ describe('the choices of the flight', () => {
     expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', texts.random])
     expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Krasnodar-Pashkovsky', texts.random])
     expect(options(circuit, controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
-    expect(options(await situation({ flight: 'circuit', airfield: 'kutaisi' }), controlled)).toEqual([texts.control.yes])
+    expect(options(await situation({ flight: 'circuit', airfield: 'krasnodar' }), controlled)).toEqual([texts.control.yes])
+    expect(options(await situation({ flight: 'circuit', airfield: 'kutaisi' }), controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
     expect(options(circuit, words.wingmen)).toEqual([words.wing[0]])
     const arrival = await situation({ flight: 'arrival', airfield: 'kobuleti', control: 'yes', wingmen: '1' })
     expect(options(arrival, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', 'Krasnodar-Pashkovsky', texts.random])
@@ -50,19 +51,19 @@ describe('the choices of the flight', () => {
     for (const [wanted, expected] of [
       [{ aid: 'training' }, words.slipsHint],
       [{ aid: 'training', traffic: 'none' }, words.why.slipsNobody],
-      [{ aid: 'training', airfield: 'kutaisi' }, words.slipsByTower],
+      [{ aid: 'training', airfield: 'kutaisi', control: 'yes' }, words.slipsByTower],
       [{ aid: 'discover' }, words.stopsHint],
-      [{ aid: 'discover', airfield: 'kutaisi' }, words.stopsTower],
+      [{ aid: 'discover', airfield: 'kutaisi', control: 'yes' }, words.stopsTower],
       [{ aid: 'discover', flight: 'arrival', airfield: 'batumi' }, words.stopsTower],
       [{ aid: 'discover', flight: 'departure', wingmen: '1', role: 'wingman' }, words.why.slipsLeader],
     ] as [Wanted, string][]) expect(await situation(wanted), JSON.stringify(wanted)).toContain(expected)
   })
   it('say what the other aircraft change with a controller', async () => {
     for (const traffic of ['any', 'some', 'none'] as const) {
-      for (const wingmen of ['0', '1', '3']) expect(await situation({ flight: 'arrival', airfield: 'kutaisi', traffic, wingmen })).toContain(words.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic])
-      expect(await situation({ airfield: 'kutaisi', traffic })).toContain(words.behindTower[traffic])
+      for (const wingmen of ['0', '1', '3']) expect(await situation({ flight: 'arrival', airfield: 'kutaisi', control: 'yes', traffic, wingmen })).toContain(words.byTower[wingmen === '0' ? 'alone' : 'flight'][traffic])
+      expect(await situation({ airfield: 'kutaisi', control: 'yes', traffic })).toContain(words.behindTower[traffic])
     }
-    expect(await situation({ flight: 'arrival', airfield: 'kutaisi' })).toContain(words.why.points.arrival)
+    expect(await situation({ flight: 'arrival', airfield: 'kutaisi', control: 'yes' })).toContain(words.why.points.arrival)
   })
   it('ask for the place of the pilot in a flight only', async () => {
     expect(await situation({ flight: 'departure' })).not.toContain(words.role)
@@ -145,7 +146,23 @@ describe('the choices of before', () => {
   it('give the default flight to who has saved nothing', () => {
     const choices = useChoices(pilotOf())
     expect(choices.own.value).toMatchObject({ flight: 'circuit', airfield: 'kobuleti', controlled: false, wingmen: 0, role: 'leader' })
-    expect([choices.plan.value, choices.aid.value, saved.size]).toEqual(['lesson', 'discover', 0])
+    expect([choices.plan.value, choices.aid.value, [...saved]]).toEqual(['lesson', 'discover', [['veaf-academy.controller', 'no']]])
+  })
+  it('keep the tower of Kutaisi, that had no flight without one', () => {
+    for (const control of [undefined, 'no', 'yes']) {
+      saved.clear()
+      saved.set('veaf-academy.airfield', 'kutaisi')
+      if (control) saved.set('veaf-academy.control', control)
+      const choices = useChoices(pilotOf())
+      expect(choices.own.value).toMatchObject({ airfield: 'kutaisi', controlled: true })
+      // From now on, it is a choice like another one.
+      choices.control.value = 'no'
+      saved.set('veaf-academy.controller', 'no')
+      expect(useChoices(pilotOf()).own.value).toMatchObject({ airfield: 'kutaisi', controlled: false })
+    }
+    saved.clear()
+    saved.set('veaf-academy.control', 'any')
+    expect(useChoices(pilotOf()).control.value).toBe('any')
   })
 })
 
@@ -183,7 +200,9 @@ describe('a flight again', () => {
     const choices = choose({ flight: 'departure', wingmen: '1' })
     expect(choices.isToDraw.value).toBe(false)
     choices.airfield.value = 'any'
-    // Without a controller, there is only one airfield: the page says it.
+    // Without a controller, a last wingman has only one airfield: the page says it.
+    expect(choices.isToDraw.value).toBe(true)
+    choices.role.value = 'wingman'
     expect(choices.isToDraw.value).toBe(false)
     expect(await page(SituationChoice, { choices })).toContain(format(texts.always, { value: 'Kobuleti' }))
     choices.control.value = 'any'

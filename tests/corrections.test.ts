@@ -30,7 +30,7 @@ describe('the tower puts another aircraft right', () => {
     expect(call).toBe('Kutaisi, Bengal, base main gauche piste 07.')
     expect(base('readBack')).toEqual([call, answer, 'Je rappelle finale piste 25, Bengal.', 'Négatif, Bengal, piste 07.', readBack])
     expect(base('silent')).toEqual([call, answer, 'Bengal, collationnez.', readBack])
-    expect(base('wrongRunway')).toEqual(['Kutaisi, Bengal, base main droite piste 25.', 'Négatif, Bengal, piste 07.', 'Correction, Bengal, base main gauche piste 07.', answer, readBack])
+    expect(base('wrongRunway')).toEqual(['Kutaisi, Bengal, base main gauche piste 25.', 'Négatif, Bengal, piste 07.', 'Correction, Bengal, base main gauche piste 07.', answer, readBack])
   })
   it('and a call without a runway has nothing wrong', () => {
     expect(legs(tower({ firstSlips: { airborne: 'wrongRunway' } })).airborne).toEqual(legs(tower({})).airborne)

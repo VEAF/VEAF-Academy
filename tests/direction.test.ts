@@ -191,7 +191,7 @@ describe('the lists', () => {
       const line = offeredAt(s, raw, startState(s))
       for (const [most, list] of [[mostLabels(line), labels(s, line)], [MOST_CHOICES, sentences(s, line).map((x) => x.text)]] as const) {
         expect(list.length, list.join(' | ')).toBeLessThanOrEqual(most)
-        expect(new Set(list).size).toBe(list.length)
+        expect(new Set(list).size, list.join(' | ')).toBe(list.length)
       }
     }
   })

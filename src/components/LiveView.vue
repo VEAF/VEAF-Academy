@@ -9,7 +9,7 @@ import { useJournal } from '../journal/useJournal'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { liveOutcome, type Outcome } from '../progress/results'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
-import { asSeen, closerEntry, offeredAt, politeExtras } from '../exercise/direction'
+import { asSeen, offeredAt, pointRemark, politeExtras } from '../exercise/direction'
 import { judgeWait, waitOffer, waitsForNobody } from '../exercise/waiting'
 import { answersToChoose } from '../exercise/questions'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
@@ -59,7 +59,7 @@ const circuit = computed(() => circuitCorners(here.value))
 const chart = useChart(s, () => view.value.route)
 // An exam begins without the circuit, whatever the pilot likes in the other modes.
 const hidesRunway = computed(() => circuitGivesRunway(here.value, view.value))
-const { shown: circuitShown, note: circuitNote, locked: circuitLocked } = useCircuit(props.exam ? ref(false) : showReference, () => hidesRunway.value, { exam: props.exam, neutral: Boolean(neutralCorners(s)) })
+const { shown: circuitShown, note: circuitNote, locked: circuitLocked } = useCircuit(props.exam ? ref(false) : showReference, () => hidesRunway.value, { exam: props.exam, neutral: Boolean(neutralCorners(s)), controlled: s.exercise.controlled })
 
 const session = shallowRef(engine.startLive(s))
 const player = usePlayer()
@@ -340,7 +340,7 @@ function send(message = draft.value?.message) {
     const nobody = waitsForNobody(flown.value, line, message.text, session.value.detours, flight, draft.value.at)
     session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at, ...(props.exam && { exam: true }) })
     needed = !useless
-    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? nobody ?? closerEntry(flown.value, line, flight, message.intent)
+    if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? nobody ?? pointRemark(flown.value, line, flight, message.intent)
   }
   if (session.value.faults.length > before) remember(session.value.faults.at(-1)!, draft.value)
   sayRight(!props.exam && !over && needed && session.value.faults.length === before)

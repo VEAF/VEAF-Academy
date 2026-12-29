@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { soundOf } from '../src/audio/lines'
 import { directions, fromField, metresTo, pointAhead, usualEntry } from '../src/exercise/arrival'
 import { rightWords } from '../src/components/titles'
-import { closerEntry, closestIsBest, lineAt, minutesAway, MOST_CHOICES, mostLabels, offeredAt } from '../src/exercise/direction'
+import { closestIsBest, lineAt, minutesAway, MOST_CHOICES, mostLabels, offeredAt, pointRemark } from '../src/exercise/direction'
 import { comeBack, compose, dueIntent, judged, labels, lineNow, lineOver, nextWords, readyToTalk, results, rightMessage, rightMessages, script, sentences, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { reached } from '../src/exercise/events'
+import { circuitCorners } from '../src/exercise/reference'
 import { knowsRunway } from '../src/exercise/route'
 import { callsignOf, inCircuit, initialFt, loadScenario, newFlight, phaseOf, runwayDirections, startState, type Flight, type Scenario } from '../src/exercise/scenario'
 import * as steps from '../src/exercise/session'
@@ -183,18 +184,39 @@ describe('an arrival by the reporting points', () => {
       expect(ids(s, flySteps(s, plan))).toEqual(ids(s, end))
     }
   })
-  it('explains a point of the other runway, when the pilot can know which one is in use', () => {
+  it('joins from the points of the other runway too, around the circuit', () => {
+    for (const runway of RUNWAYS) for (const point of ENTRIES[runway === '07' ? '25' : '07']) for (const way of ['downwind', 'final', 'break', 'overhead']) for (const from of ['north', 'south'] as const) {
+      const s = flight(runway, { from, ...(way === 'break' && { wingmen: 1 }) })
+      const plan = { 'entry-point': point, 'to-point': way, overhead: 'downwind' }
+      const box = circuitCorners(s)
+      const about = `${runway} ${point} ${way} ${from}`
+      let insideS = 0
+      const end = flyLive(s, plan, (x) => {
+        expect(warnings(x.flight, s.world.performance), about).toEqual([])
+        if (['join-final', 'join-initial'].includes(idOf(s, x)) && inside(box, x.flight) && inCircuit(s, x.flight).out > 1500) insideS += 0.1
+      })
+      expect(end.faults, about).toEqual([])
+      expect(insideS, about).toBeLessThan(10)
+      expect(closest(end, at(s, point)), about).toBeLessThan(NM)
+      expect(ids(s, end).at(-1)).toBe('parked')
+      expect(ids(s, flySteps(s, plan))).toEqual(ids(s, end))
+    }
+  })
+  it('accepts a point of the other runway, and says so when the pilot can know which one is in use', () => {
     for (const runway of RUNWAYS) for (const other of [{}, { weatherKnown: false, others: ninja }]) {
       const s = flight(runway, other)
-      const line = lineAt(s, raw(s, 'entry-point'), startState(s))
+      const start = startLive(s)
+      const line = lineAt(s, raw(s, 'entry-point'), start.flight)
       const all = sentences(s, line)
       for (const { name: point, said } of s.chart!.points) {
         const message = all.find((x) => x.text.endsWith(`je rappelle au point d'entrée ${said}.`))!
-        const why = message.problems?.whys[0]
-        if (ENTRIES[runway].includes(point)) expect(why).toBeUndefined()
-        else expect(why).toContain(`Entrez par ${ENTRIES[runway].map((x) => SAID[x] === x ? x : `le point ${SAID[x]}`).join(' ou ')}`)
+        expect(message.problems).toBeUndefined()
         const composed = compose(s, line, ['Kobuleti', 'Archer', 'un A-10 en arrivée', `je rappelle au point d'entrée ${said}`])
-        expect(composed.problems?.whys[0]).toBe(why)
+        expect(composed.problems).toBeUndefined()
+        expect(speak(s, start, start.lineIndex, message).faults).toEqual([])
+        const remark = pointRemark(s, line, start.flight, point)
+        if (ENTRIES[runway].includes(point)) expect(remark ?? '').not.toContain('carte VAC')
+        else expect(remark).toContain(`mène à la piste ${s.otherRunway}`)
       }
     }
   })
@@ -281,17 +303,17 @@ describe('the way in that is the closest', () => {
     // The other one is right too. The app only tells which one was closer, except when they are almost as far.
     const line = raw(s, 'entry-point')
     expect(speak(s, start, start.lineIndex, rightMessage(s, lineNow(s, start), other)).faults).toEqual([])
-    expect(closerEntry(s, line, start.flight, best)).toBeUndefined()
+    expect(pointRemark(s, line, start.flight, best)).toBeUndefined()
     const further = metresTo(s, start.flight, at(s, other!)) - metresTo(s, start.flight, at(s, best))
-    const told = closerEntry(s, line, start.flight, other)
+    const told = pointRemark(s, line, start.flight, other)
     if (further < NM) expect(told).toBeUndefined()
     else expect(told).toContain(`Le point d'entrée ${SAID[best]} était plus près`)
   })
   it('is not told to a pilot who cannot know the runway, nor about a way out', () => {
     const s = flight('07', { from: 'south', weatherKnown: false })
-    for (const x of ENTRIES['07']) expect(closerEntry(s, raw(s, 'entry-point'), startState(s), x)).toBeUndefined()
+    for (const x of ENTRIES['07']) expect(pointRemark(s, raw(s, 'entry-point'), startState(s), x)).toBeUndefined()
     const leaving = flight('07', { start: 'parking' })
-    for (const x of EXITS['07']) expect(closerEntry(leaving, raw(leaving, 'exit-point'), startState(leaving), x)).toBeUndefined()
+    for (const x of EXITS['07']) expect(pointRemark(leaving, raw(leaving, 'exit-point'), startState(leaving), x)).toBeUndefined()
   })
 })
 
@@ -300,7 +322,7 @@ describe('an arrival by the reporting points, when nothing gives the runway', ()
     const s = flight('07', { weatherKnown: false, from })
     const x = startLive(s)
     const line = lineNow(s, x)
-    expect(closestIsBest(s, line)).toBe(true)
+    expect(closestIsBest(line)).toBe(true)
     const rights = rightMessages(s, line)
     expect(rights.map((m) => m.intent).toSorted()).toEqual(['Black Sea', 'East', 'North-East', 'South'])
     const away = rights.map((m) => at(s, m.intent!)).map((p) => Math.hypot(p.x - x.flight.x, p.y - x.flight.y))
@@ -317,7 +339,7 @@ describe('an arrival by the reporting points, when nothing gives the runway', ()
   it('says nothing of it when the weather or somebody else gives the runway', () => {
     for (const other of [{}, { weatherKnown: false, others: ninja }]) {
       const s = flight('07', other)
-      expect(closestIsBest(s, lineNow(s, startLive(s)))).toBe(false)
+      expect(closestIsBest(lineNow(s, startLive(s)))).toBe(false)
     }
   })
 })
@@ -358,8 +380,8 @@ describe('from above the airfield to the initial point', () => {
 })
 
 describe('a departure by the reporting points', () => {
-  it('goes out by each point of the runway, says where it is, and may come back by another one', () => {
-    for (const runway of RUNWAYS) for (const point of EXITS[runway]) {
+  it('goes out by each point, whichever runway it serves, says where it is, and may come back by another one', () => {
+    for (const runway of RUNWAYS) for (const point of [...EXITS[runway], ...ENTRIES[runway]]) {
       const s = flight(runway, { start: 'parking' })
       const plan = { airborne: 'leave', 'exit-point': point, 'entry-point': ENTRIES[runway][0]!, 'to-point': 'downwind' }
       const end = flyLive(s, plan, (x) => expect(x.flight.altitudeFt).toBeLessThanOrEqual(s.transitMaxFt! + 10))
@@ -376,10 +398,15 @@ describe('a departure by the reporting points', () => {
       expect(ids(s, flySteps(s, plan, steps.comeBack(s, out))).at(-1)).toBe('parked')
     }
   })
-  it('explains a point where the chart does not go after this take-off', () => {
-    const s = flight('07', { start: 'parking' })
-    const wrong = sentences(s, raw(s, 'exit-point')).find((x) => x.text.endsWith('je rappelle au point de sortie Sud.'))!
-    expect(wrong.problems?.whys[0]).toContain('Sortez par le point Nord-Est ou le point Est')
+  it('accepts a point where the chart does not go after this take-off, and says so', () => {
+    for (const wingmen of [0, 1] as const) {
+      const s = flight('07', { start: 'parking', wingmen })
+      const line = raw(s, wingmen ? 'lead-airborne-point' : 'exit-point')
+      const message = sentences(s, line).find((x) => x.text.endsWith('rappelle au point de sortie Sud.'))!
+      expect(message.problems).toBeUndefined()
+      expect(pointRemark(s, line, startState(s), 'South')).toContain('on sort par le point Sud après un décollage en 25')
+      for (const x of EXITS['07']) expect(pointRemark(s, line, startState(s), x)).toBeUndefined()
+    }
   })
 })
 
@@ -515,8 +542,8 @@ describe('a pilot who has seen the windsock', () => {
       if (way) expect(message.text).toContain(`je rappelle en début de vent arrière ${runway}`)
       const after = speak(s, x, x.lineIndex, message)
       expect(after.faults).toEqual([])
-      // A point that serves the other end is wrong now.
-      if (points) expect(rightMessages(s, lineNow(s, x)).map((m) => m.intent).toSorted()).toEqual([...ENTRIES[runway]].toSorted())
+      // The points that serve the runway in use come first now.
+      if (points) expect(rightMessages(s, lineNow(s, x)).map((m) => m.intent).slice(0, 2).toSorted()).toEqual([...ENTRIES[runway]].toSorted())
     }
   })
 })

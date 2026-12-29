@@ -3,7 +3,7 @@ import { briefingValues } from './briefing'
 import type { Aircraft, Airfield, AirfieldMap, Direction, DrawnWind, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, RadioLine, TowerSlipKind, Trait, Wind } from '../data/schema'
 import { arrivalState, directionOf, directions } from './arrival'
 import { waysOut } from './compass'
-import { approachChart, type ApproachChart } from './chart'
+import { approachChart, pointsFor, type ApproachChart, type Served } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
 import { towerSlipKinds } from '../data/schema'
 import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
@@ -428,8 +428,8 @@ function noWord(key: string, text: string): string {
   return '…'
 }
 
-/** What is true of a flight. For a reporting point, it depends on which one the pilot announces. */
-export type Holds = Record<Need, boolean | ((intent: string) => boolean)>
+/** What is true of a flight. */
+export type Holds = Record<Need, boolean>
 
 /** A reporting point in a sentence, after each kind of word. « Point » comes before a name that is also a direction: « au point Sud ». */
 export const pointForms = ({ said, likeDirection }: Pick<ApproachChart['points'][number], 'said' | 'likeDirection'>) =>
@@ -446,8 +446,11 @@ function pointInFull(gate: ApproachChart['points'][number], text: string): strin
   return text.replace(new RegExp(`(^|, |rappelle |par |verticale )${gate.said}(?=[,.]|$)`, 'g'), (_, before: string) => before + (before === 'par ' ? the : before === 'verticale ' ? bare : at))
 }
 
-/** The message with a choice for each of these reporting points, where it asks for them. */
-function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine {
+/** The reporting points of the chart, the usual ones first, for each way. `off`: it serves the other runway. */
+type Ways = Record<'entry' | 'exit', Served[]>
+
+/** The message with a choice for each reporting point, where it asks for them. Each one is right: the pilot chooses. */
+function withPoints(line: PilotLine, ways: Ways, runwayKnown: boolean): PilotLine {
   const named = (text: string, point: ApproachChart['points'][number]) => text.replaceAll('{point}', point.said).replaceAll('{thePoint}', pointForms(point).the)
   return {
     ...line,
@@ -455,11 +458,12 @@ function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine
       'choices' in x
         ? {
             ...x,
-            choices: x.choices.flatMap(({ eachPoint, ...c }): typeof x.choices =>
-              eachPoint
-                ? points.map((p) => ({ intent: p.name, text: named(c.text, p), needs: Object.fromEntries(Object.entries(c.needs ?? {}).map(([need, why]) => [need, named(why, p)])) }))
-                : [c],
-            ),
+            choices: x.choices.flatMap(({ eachPoint, offChart, ...c }): typeof x.choices => {
+              if (!eachPoint) return [c]
+              // Nothing gives the runway: nor does the app.
+              const blind = eachPoint === 'entry' && !runwayKnown
+              return ways[eachPoint].map(({ point, off }) => ({ ...c, intent: point.name, text: named(c.text, point), point: blind ? 'blind' : eachPoint, ...(offChart && off && !blind && { offChart: named(offChart, point) }) }))
+            }),
           }
         : x,
     ),
@@ -473,11 +477,7 @@ function withPoints(line: PilotLine, points: ApproachChart['points']): PilotLine
  */
 export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): PilotLine {
   const all = line.elements.flatMap((x) => ('choices' in x ? x.choices : []))
-  const holdsFor = (need: Need, intent: string) => {
-    const now = holds[need]
-    return typeof now === 'function' ? now(intent) : now
-  }
-  const whyNot = ({ intent, needs = {} }: (typeof all)[number]) => (Object.entries(needs) as [Need, string][]).find(([need]) => !holdsFor(need, intent))?.[1]
+  const whyNot = ({ needs = {} }: (typeof all)[number]) => (Object.entries(needs) as [Need, string][]).find(([need]) => !holds[need])?.[1]
   // How many more times the right end of the runway is there: the wrong choices make up for it.
   let ahead = [...all.filter((x) => !whyNot(x)), ...line.wrong].reduce((n, { text }) => n + Number(text.includes('{runway}')) - Number(text.includes('{otherRunway}')), 0)
   const wrong = all.flatMap((choice) => {
@@ -485,7 +485,7 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
     const { intent, text } = choice
     const flips = bothEnds && ahead > 0
     if (why && text.includes('{runway}')) ahead += flips ? -1 : 1
-    const today = (words: string) => (flips ? words.replaceAll('{runway}', '{otherRunway}').replaceAll('{side}', '{otherSide}') : words)
+    const today = (words: string) => (flips ? words.replaceAll('{runway}', '{otherRunway}').replaceAll('{side}', '{farSide}') : words)
     return why ? [{ intent, text: today(text), said: today(sentence(line, intent)), why }] : []
   })
   if (!wrong.length) return line
@@ -563,15 +563,17 @@ function asLeader(line: PilotLine, say: (text: string) => string): PilotLine {
 }
 
 /** The texts of this flight. */
-function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds: Holds, bothEnds: boolean, breaks: boolean, circuit: boolean): ExerciseTexts {
+function textsToday(texts: ExerciseTexts, ways: Ways, holds: Holds, bothEnds: boolean, breaks: boolean, circuit: boolean, ceilingIsRight: boolean): ExerciseTexts {
   const names = holds.alone ? undefined : texts.wingmen?.names
   const beside = (line: PilotLine) => (texts.parallel ? withParallel(line, texts.parallel) : line)
   const say = forAll(holds.alone ? {} : (texts.wingmen?.we ?? {}))
   const breaksToday = (x: { breaks?: true }) => !x.breaks || breaks
+  // Where a departure may climb up to the ceiling of the zone, that altitude is no mistake.
+  const isWrong = (x: { breaks?: true; text: string }) => breaksToday(x) && !(ceilingIsRight && x.text.includes('{ceiling}'))
   const mine = (line: PilotLine): PilotLine => ({
     ...line,
-    wrong: line.wrong.filter(breaksToday),
-    traps: line.traps.filter(breaksToday),
+    wrong: line.wrong.filter(isWrong),
+    traps: line.traps.filter(isWrong),
     elements: line.elements.map((x) => {
       if ('choices' in x) return { ...x, choices: x.choices.filter((c) => breaksToday(c) && !(c.alone && names) && (!c.circuit || circuit)) }
       // A pilot alone has only one name. The last wingman has a number too.
@@ -581,7 +583,7 @@ function textsToday(texts: ExerciseTexts, points: ApproachChart['points'], holds
   const steps = Object.entries(texts.steps).map(([id, step]) => {
     const radio = step.radio?.map((line) => {
       if (line.who !== 'pilot') return line
-      const today = lineToday(withPoints(mine(asLeader(beside(line), say)), points), holds, bothEnds)
+      const today = lineToday(withPoints(mine(asLeader(beside(line), say)), ways, holds.runway), holds, bothEnds)
       return names ? withOtherName(today, names) : today
     })
     return [id, radio ? { ...step, radio } : step] as const
@@ -691,14 +693,14 @@ export function buildScenario(
   const arrival = exercise.arrival?.value
   const points = Boolean((flight.points || gate) && chart && arrival?.points)
   const mark = points ? chart!.initials.find((x) => x.runway === runwayName) : undefined
-  const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : gate && field.initialNm ? field.initialNm.value * NM_TO_M : INITIAL_M
+  const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : field.initialNm ? field.initialNm.value * NM_TO_M : INITIAL_M
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
   const arrivalFt = whole.ils?.value.altitudeFt ?? (arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt)
-  const waysOf = (kind: 'entries' | 'exits') => field.visualRoutes?.[kind].value.filter((x) => x.runway === runwayName).map((x) => x.point) ?? []
-  const saidOf = (kind: 'entries' | 'exits') => waysOf(kind).map((x) => pointForms(chart!.points.find((p) => p.name === x)!).the).join(' ou ')
+  const waysOf = (kind: 'entries' | 'exits') => (chart ? pointsFor(chart, field, used, kind) : [])
   const middle = fromAxis(runway, used.lengthM / 2, 0)
-  const exits = points && chart ? waysOf('exits').map((x) => chart.points.find((p) => p.name === x)!) : []
+  // A tower only sends the pilot where the chart goes. Without one, they go out where they want.
+  const exits = points && !(gate && !field.visualRoutes) ? waysOf('exits').flatMap((x) => (gate && x.off ? [] : [x.point])) : []
   const out = waysOut((exits.length ? exits.map((p) => (Math.atan2(p.x - middle.x, p.y - middle.y) * 180) / Math.PI) : [runway.deg]).map((x) => x - variation))
   const together = Boolean(flight.together) && wingmen === 1 && flight.start === 'parking'
   // Who takes off from here has read the weather. Otherwise the other pilots say the runway.
@@ -729,6 +731,8 @@ export function buildScenario(
     windDeg,
     side: circuitSide === 'right' ? 'droite' : 'gauche',
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
+    // Of the circuit at the other end of the runway: some airfields have both on the same side.
+    farSide: must(field.circuits[otherName], `circuit of runway ${otherName}`).value.side === 'right' ? 'droite' : 'gauche',
     wind: windText(wind),
     windKt: String(wind.kt),
     ...(qnhHpa !== undefined && { qnh: String(qnhHpa), otherQnh: String(otherQnh(qnhHpa, exercise.qnhHpa!.value.drawn)) }),
@@ -773,7 +777,6 @@ export function buildScenario(
     outBy: out.rights[0]!,
     outByAny: out.rights.join(' ou '),
     notOutBy: out.wrong,
-    ...(chart && { entries: saidOf('entries'), exits: saidOf('exits') }),
     circuitBank: String(plane.circuitBankDeg.value),
     ...(plane.breakTurn && { breakBank: String(Math.round(breakBankDeg(plane))), breakSpacing: (plane.breakTurn.value.spacingM / 1852).toFixed(1).replace('.', ',') }),
   }
@@ -865,14 +868,12 @@ export function buildScenario(
   // The side of the base leg depends on where the aircraft is when the pilot talks: see `direction.ts`.
   const holds: Holds = {
     runway: runwayKnown, empty: !flight.others.length, pair: wingmen <= 1, alone: !wingmen || exercise.follows !== undefined, baseSide: true,
-    entry: (point) => !runwayKnown || waysOf('entries').includes(point),
-    exit: (point) => waysOf('exits').includes(point),
   }
-  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, chart?.points ?? [], now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit)
+  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, { entry: waysOf('entries'), exit: waysOf('exits') }, now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit, field.zoneCeilingFt?.value === field.transitMaxFt?.value)
   return {
     ...scenario,
     texts: today(holds, !flight.weatherKnown),
-    ...(!runwayKnown && { textsOnceSeen: today({ ...holds, runway: true, entry: (point) => waysOf('entries').includes(point) }, false) }),
+    ...(!runwayKnown && { textsOnceSeen: today({ ...holds, runway: true }, false) }),
   }
 }
 
@@ -1264,7 +1265,7 @@ export function startState(s: Scenario): FlightState {
 
 /** The same call for the runway that somebody may take for this one, with the side of its circuit: the one beside it, or else its other end. */
 export const onOtherRunway = (s: Scenario, text: string): string =>
-  text.replace(new RegExp(`\\b${s.runway}\\b`), s.parallel?.runway ?? s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate('main {otherSide}'))
+  text.replace(new RegExp(`\\b${s.runway}\\b`), s.parallel?.runway ?? s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate(s.parallel ? 'main {otherSide}' : 'main {farSide}'))
 
 /** The labels of a pilot message, in order. With this intention, when the message announces one. `null`: with none, where the data allow it. */
 export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>

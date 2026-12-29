@@ -7,7 +7,7 @@
 import type { PilotLine } from '../data/schema'
 import { groundVelocity, type FlightState } from '../sim/flight'
 import { NM_TO_M, type Point } from '../sim/geo'
-import { baseIsOnTheWay, bearingFromField, fromField, metresTo, servingPoints } from './arrival'
+import { baseIsOnTheWay, bearingFromField, fromField, metresTo } from './arrival'
 import { closestTo, compass as directions, opposite, type Words } from './compass'
 import { isOutOfLastTurn } from './events'
 import { choicesOf, intentsOf } from './route'
@@ -81,7 +81,7 @@ function withMinutes(line: PilotLine, every: boolean, minutes?: Minutes): PilotL
 
 /** This message, for an aircraft in that direction. `every`: with all the wrong sentences, not only the ones of the list. */
 function lineFor(raw: PilotLine, right: Words, wrong: Words[], base: boolean, every: boolean, minutes?: Minutes): PilotLine {
-  const line = withMinutes(lineToday(raw, { runway: true, empty: true, pair: true, alone: true, entry: true, exit: true, baseSide: base }), every, minutes)
+  const line = withMinutes(lineToday(raw, { runway: true, empty: true, pair: true, alone: true, baseSide: base }), every, minutes)
   const why = say(line.direction!.why, right)
   const place = trueTexts(line).find(saysPlace)!
   const intents = intentsOf(line)
@@ -118,29 +118,27 @@ function inOrder({ traps, wrong, direction }: PilotLine, away: PilotLine['traps'
 }
 
 /** Any reporting point is right when nothing gives the runway in use, but only the closest one is worth showing. */
-export const closestIsBest = (s: Scenario, line: PilotLine): boolean =>
-  choicesOf(line).length > 1 && choicesOf(line).length === s.chart?.points.length && choicesOf(line).every((x) => s.chart?.points.some((p) => p.name === x.intent))
+export const closestIsBest = (line: PilotLine): boolean => choicesOf(line).some((x) => x.point === 'blind')
 
-/** Does this message choose a way in, knowing the runway in use? */
-function choosesEntry(s: Scenario, line: PilotLine): boolean {
-  const names = servingPoints(s, 'entries').map((x) => x.name)
-  return choicesOf(line).length > 1 && choicesOf(line).every((x) => names.includes(x.intent))
-}
-
-/** The choice of a way in, from the closest one. */
+/** The choice of a way in, from the closest one. The ones of the runway in use come first. */
 function closestFirst(s: Scenario, line: PilotLine, flight: Point): PilotLine {
-  if (!closestIsBest(s, line) && !choosesEntry(s, line)) return line
+  if (!choicesOf(line).some((x) => x.point && x.point !== 'exit')) return line
   const metres = new Map(s.chart!.points.map((p) => [p.name, metresTo(s, flight, p)]))
   const away = (intent: string) => metres.get(intent)!
-  return { ...line, elements: line.elements.map((e) => ('choices' in e ? { ...e, choices: e.choices.toSorted((a, b) => away(a.intent) - away(b.intent)) } : e)) }
+  return { ...line, elements: line.elements.map((e) => ('choices' in e ? { ...e, choices: e.choices.toSorted((a, b) => Number(Boolean(a.offChart)) - Number(Boolean(b.offChart)) || away(a.intent) - away(b.intent)) } : e)) }
 }
 
 /** Two ways in that are almost as far: nothing to tell. */
 const AS_FAR_M = NM_TO_M
-/** The pilot has announced a way in that is right, but another one was closer: what to tell them. It is not a mistake. */
-export function closerEntry(s: Scenario, line: PilotLine, flight: Point, intent?: string | null): string | undefined {
+/**
+ * The pilot has announced a reporting point, and any of them is right. What to tell them all the same: on the chart, it serves the
+ * other runway, or another way in was closer. It is not a mistake.
+ */
+export function pointRemark(s: Scenario, line: PilotLine, flight: Point, intent?: string | null): string | undefined {
   const { closerPoint } = s.texts
-  if (!closerPoint || !choosesEntry(s, line)) return undefined
+  const choice = choicesOf(line).find((x) => x.intent === intent)
+  if (choice?.offChart) return s.interpolate(choice.offChart)
+  if (!closerPoint || choice?.point !== 'entry') return undefined
   const [best, ...others] = choicesOf(closestFirst(s, line, flight)).map((x) => s.chart!.points.find((p) => p.name === x.intent)!)
   const said = others.find((x) => x.name === intent)
   if (!said || metresTo(s, flight, said) - metresTo(s, flight, best!) < AS_FAR_M) return undefined

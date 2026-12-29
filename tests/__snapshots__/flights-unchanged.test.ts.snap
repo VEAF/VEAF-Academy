@@ -298,17 +298,17 @@ exports[`the flight of the pilot > is the same as ever: tour-kobuleti, {"start":
 
 exports[`the flight of the pilot > is the same as ever: tour-kobuleti, {"start":"parking","wingmen":1} 1`] = `
 {
-  "late": "598.2 4176d169 a82ac2e7 25 8599a3ac",
-  "live": "459.0 f77cf538 fdc15060 25 faa11921",
-  "steps": "409.3 7db215f2 eba53711 25 cadc921c",
+  "late": "513.3 444cfc36 66dfafd3 25 18dbe286",
+  "live": "408.0 db8582fa 5b00cd21 25 77051cfc",
+  "steps": "359.6 1cb56716 370eee3a 25 ac1fd40d",
 }
 `;
 
 exports[`the flight of the pilot > is the same as ever: tour-kobuleti, {"start":"parking","wingmen":3} 1`] = `
 {
-  "late": "674.8 b4c6ae63 daf4058d 29 1070b2be",
-  "live": "535.6 30d71aa2 e9827728 29 a1733ffa",
-  "steps": "466.9 bcdc60c5 8d2f3252 29 6168f843",
+  "late": "572.2 5083606e fd4ff6c4 29 2aa512d6",
+  "live": "465.9 592dd5df 4534d321 29 6966234f",
+  "steps": "511.0 bedfbb99 45465019 29 75d6a085",
 }
 `;
 

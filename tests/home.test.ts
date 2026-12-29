@@ -35,7 +35,8 @@ describe('the choices of the flight', () => {
     const circuit = await situation({ flight: 'circuit' })
     expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', texts.random])
     expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Krasnodar-Pashkovsky', texts.random])
-    expect(options(circuit, controlled)).toEqual([texts.control.no])
+    expect(options(circuit, controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
+    expect(options(await situation({ flight: 'circuit', airfield: 'kutaisi' }), controlled)).toEqual([texts.control.yes])
     expect(options(circuit, words.wingmen)).toEqual([words.wing[0]])
     const arrival = await situation({ flight: 'arrival', airfield: 'kobuleti', control: 'yes', wingmen: '1' })
     expect(options(arrival, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', 'Krasnodar-Pashkovsky', texts.random])
@@ -118,7 +119,8 @@ describe('the choices of before', () => {
   })
   /** As the home page of 8e8b6fb5 did. */
   function exerciseThen(start: 'parking' | 'arrival', savedField: string, manned: string, wingmen: string, role: Role) {
-    const wanted = savedField === 'free' && manned === 'on' ? 'manned' : savedField
+    // Then, nobody left Kobuleti with a controller.
+    const wanted = savedField === 'free' && manned === 'on' && start === 'arrival' ? 'manned' : savedField
     const find = (x: string, as?: Role) => (x === 'ils' ? (start === 'arrival' ? ilsExercise() : undefined) : exerciseFor(start, x === 'controlled' || x === 'batumi', x === 'manned', as, x === 'batumi' ? x : undefined))
     const on = (x: string) => {
       const leads = find(x)

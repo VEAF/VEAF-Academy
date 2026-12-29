@@ -19,6 +19,24 @@
     "lead-contact": "point"
   },
   "reviews": {
+    "tour-kobuleti": {
+      "here": true,
+      "through": [
+        "lead-airborne"
+      ],
+      "cards": {
+        "lead-check-in": "lead-check-in",
+        "lead-contact": "lead-contact",
+        "taxi": "taxi",
+        "lead-holding-point": "lead-holding-point",
+        "lead-line-up": "lead-line-up",
+        "lead-run-up": "lead-run-up",
+        "lead-ready": "lead-ready",
+        "lead-take-off": "lead-take-off",
+        "lead-airborne": "lead-airborne",
+        "to-exit": "to-exit"
+      }
+    },
     "tour-krasnodar": {
       "through": [
         "lead-airborne"

@@ -184,24 +184,24 @@ exports[`the other aircraft > are drawn the same as ever: tour-kobuleti 1`] = `
   "arrival, some, true, 0": "3f8527aa",
   "arrival, some, true, 1": "1cf33564",
   "arrival, some, true, 3": "898cd1bd",
-  "parking, any, false, 0": "4ed3f8b2",
-  "parking, any, false, 1": "66120581",
-  "parking, any, false, 3": "911745e5",
-  "parking, any, true, 0": "260a2254",
-  "parking, any, true, 1": "a44b78e7",
-  "parking, any, true, 3": "2a5ac2bb",
-  "parking, none, false, 0": "67a23305",
-  "parking, none, false, 1": "faa14c8d",
-  "parking, none, false, 3": "157533a9",
-  "parking, none, true, 0": "67a23305",
-  "parking, none, true, 1": "faa14c8d",
-  "parking, none, true, 3": "157533a9",
-  "parking, some, false, 0": "263bd910",
-  "parking, some, false, 1": "3701fef6",
-  "parking, some, false, 3": "951e7deb",
-  "parking, some, true, 0": "c536100f",
-  "parking, some, true, 1": "4b6fc297",
-  "parking, some, true, 3": "b6c88512",
+  "parking, any, false, 0": "934a2f45",
+  "parking, any, false, 1": "83caa9c0",
+  "parking, any, false, 3": "561580f4",
+  "parking, any, true, 0": "6a5e27df",
+  "parking, any, true, 1": "a51e37f2",
+  "parking, any, true, 3": "125e3026",
+  "parking, none, false, 0": "99f18426",
+  "parking, none, false, 1": "cc9751a8",
+  "parking, none, false, 3": "17ba32b0",
+  "parking, none, true, 0": "99f18426",
+  "parking, none, true, 1": "cc9751a8",
+  "parking, none, true, 3": "17ba32b0",
+  "parking, some, false, 0": "8d84bbc3",
+  "parking, some, false, 1": "b612162b",
+  "parking, some, false, 3": "73978624",
+  "parking, some, true, 0": "617934c0",
+  "parking, some, true, 1": "3291f4fa",
+  "parking, some, true, 3": "546dd1a3",
 }
 `;
 
@@ -503,9 +503,9 @@ exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed
 
 exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed 2, {"start":"parking","traffic":"some","wingmen":1} 1`] = `
 {
-  "late": "645.2 39 c801e008 78e23df8",
-  "live": "580.0 42 de53d798 b3d5e594",
-  "steps": "514.6 37 b4236576 5c9b8805",
+  "late": "566.0 39 b1cc279f 244ce317",
+  "live": "528.6 42 e877b4b3 b78f4860",
+  "steps": "482.9 37 446ef13 d82de711",
 }
 `;
 
@@ -519,9 +519,9 @@ exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed
 
 exports[`the other aircraft > fly and talk the same as ever: tour-kobuleti, seed 3, {"start":"parking","traffic":"some","wingmen":3} 1`] = `
 {
-  "late": "703.7 43 495775a1 308ec927",
-  "live": "626.1 44 7b4169ee 902b0cda",
-  "steps": "541.4 44 26e5ca52 d4686885",
+  "late": "608.9 43 49e1a1cd e19958b3",
+  "live": "559.5 44 e25468e3 a4685325",
+  "steps": "590.7 44 bca45b02 8b677479",
 }
 `;
 
@@ -533,4 +533,4 @@ exports[`the other aircraft > may say the same as ever: tour-de-piste 1`] = `"81
 
 exports[`the other aircraft > may say the same as ever: tour-de-piste-ailier 1`] = `"425 20cc5f5a"`;
 
-exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"594 37b04c47"`;
+exports[`the other aircraft > may say the same as ever: tour-kobuleti 1`] = `"828 758b795b"`;

@@ -678,9 +678,10 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 | Terrain | Départ | Tour de piste | Arrivée | « Autres avions » |
 |---|---|---|---|---|
 | **Kobuleti, sans contrôleur** (`auto-information`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | Un avion dans le circuit, et ses erreurs à la radio |
-| **Kobuleti, avec un contrôleur** (`tour-kobuleti`) | Non | Non | Oui, seul ou leader | La tour fait attendre, ou envoie faire un circuit blanc |
+| **Kobuleti, avec un contrôleur** (`tour-kobuleti`) | Oui, seul ou leader | Oui, seul | Oui, seul ou leader | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, avec la tour** (`tour-de-piste`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | La tour fait attendre |
+| **Krasnodar, avec la tour** (`tour-krasnodar`) | Oui, seul ou leader, en 05 droite | Oui, seul, en 05 droite | Oui, seul ou leader, en 05 gauche ou droite | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
 
 - **Ce tableau n'est pas écrit dans le code** : `everyKind`, dans `src/scenario/draw.ts`, le déduit des exercices. Un nouvel exercice apparaît donc tout seul.
@@ -688,13 +689,13 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 - **« Au hasard »** est possible pour chaque choix. Si les autres choix ne laissent qu'une valeur, l'accueil dit laquelle.
 - **Avant un vol tiré au hasard**, une page dit au pilote ce qu'il va voler : vol, terrain, contrôleur, patrouille, place. Elle ne dit ni la météo ni les autres avions, qu'il découvre en vol. « Tirer un autre vol » en donne un autre.
 - **L'aide est à part** : « Découverte », « Entraînement », « Confirmé » et « Examen blanc ». Elle ne change rien à la situation. Voir [Les scénarios](#les-scénarios).
-- **Les choix enregistrés avant** se retrouvent : `useChoices` lit une fois les anciens noms (`start`, `field`, `manned`). Un test compare l'exercice d'avant et celui d'après, pour chaque combinaison.
+- **Les choix enregistrés avant** se retrouvent : `useChoices` lit une fois les anciens noms (`start`, `field`, `manned`). Un départ de Kobuleti y reste sans contrôleur : l'accueil d'alors n'en avait pas. Un test compare l'exercice d'avant et celui d'après, pour chaque combinaison.
 - « Autres avions » avec un contrôleur :
   - « Au hasard » garde les tirages d'avant : 30 % d'attente, et 25 % de circuits blancs pour une patrouille.
   - « Il y a quelqu'un » : la tour fait attendre à chaque vol. À quatre, elle envoie une fois sur deux faire un circuit blanc à la place.
   - « Personne » : la tour ne fait jamais attendre.
   - En arrivée, l'avion dont parle la tour vole et parle vraiment : voir « Un avion est dans le circuit avant une arrivée ».
-  - Au départ de Kutaisi, l'autre avion vole et parle : voir « Un avion se pose avant le départ ». « Au hasard » : 3 vols sur 10.
+  - Au départ de Kutaisi ou de Kobuleti, l'autre avion vole et parle : voir « Un avion se pose avant le départ ». « Au hasard » : 3 vols sur 10.
 - Un choix qui ne s'applique pas à ce vol reste affiché, avec la raison en une ligne (demande de la VEAF) : « Erreurs des autres avions » et « Par les points de report » avec un contrôleur, par exemple. Le choix du décollage à deux n'apparaît qu'au départ, avec un seul ailier.
 - **Une erreur de l'application en vol** : le vol s'arrête, l'erreur va dans la console, et le pilote peut recommencer (`useGuard`).
 - **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : la façon de commencer, l'avion et l'aide, puis le vol, puis sa présentation. Pour une leçon, la liste des leçons remplace le vol et l'aide. À partir de 768 px, « Commencer » reste collé au bas de la fenêtre : il se voit sans défiler, quels que soient les choix affichés.
@@ -827,13 +828,17 @@ Ces choix restent à valider.
     - Parmi les réponses, il y a toujours un QNH faux d'un seul chiffre, à 10 hPa du vrai. L'app explique l'erreur. Oublier le QNH reste une erreur expliquée aussi.
     - Le QNH est noté dans le vol (`qnhHpa`). Un vol sans cette note a 1013.
     - Chaque valeur est un petit son, par voix.
-  - À Kobuleti avec un contrôleur, c'est le point d'entrée qui donne la piste, et le vent reste fixe.
+  - À Kobuleti avec un contrôleur, c'est le point d'entrée ou de sortie qui donne la piste, et le vent reste fixe : 070° ou 250°, 8 kt.
   - Avant le message de la tour, rien ne donne la piste : ni le vent, ni le circuit, ni le cadrage de la carte. Au sol, la carte laisse la même place des deux côtés de la piste.
 - **L'entrée** : l'avion rejoint le début du vent arrière à 1 500 ft, au coin du vent traversier, puis il descend. Il prend le chemin le plus court dans la zone, toujours à l'extérieur du circuit.
   - L'app vole d'avance plusieurs chemins, vent compris (`toDownwind`). Elle garde le plus court qui finit le virage à 300 m au plus du bon endroit.
   - À Kobuleti, le vent arrière passe à 300 m du bord de la zone : le chemin par l'extérieur du circuit sort donc de la zone.
 - **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle dès que l'autre avion ne gêne plus (voir « Un avion est dans le circuit avant une arrivée »). Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
 - **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Pour un break, chaque point mène à la piste de la carte VAC.
+  - **Au départ**, le point de sortie donne la piste, comme sur la carte : Nord-Est et Est en 07, Black Sea et Sud en 25. C'est l'inverse des entrées. `way` sépare les deux dans les données, comme à Krasnodar.
+  - Un pilote qui ne demande aucun point, ou qui fait un tour de piste, a la piste du point tiré pour son vol.
+  - L'avion qui décolle juste avant une arrivée part de la piste où le pilote se pose, et sort par un autre point que le sien. Avant, il décollait toujours de la 07, donc face à un pilote en 25.
+  - `tests/kobuleti-tower.test.ts` vole les quatre sorties et le tour de piste avec les six avions, seul, à deux et à quatre, dans les deux modes.
 - **Mesuré** sur 546 vols simulés en 07 et à Kobuleti, avec un message oublié à chaque endroit possible : tous finissent. À Kutaisi, 160 vols tirés au hasard dans les deux sens finissent aussi, avec un pilote lent ou qui se tait.
 
 | Vol sans faute | Durée |
@@ -872,7 +877,7 @@ Si quelqu'un parle à la fin du délai, le pilote garde ses 5 secondes pour comm
 
 ### Un avion se pose avant le départ
 
-À Kutaisi, un autre avion se pose parfois pendant que le pilote est au point d'attente.
+À Kutaisi et à Kobuleti, un autre avion se pose parfois pendant que le pilote est au point d'attente.
 La VEAF a choisi les phrases, d'après le manuel de phraséologie de la DGAC, p. 54, 57 et 58.
 
 1. L'autre avion : « Kutaisi, Bengal, finale piste 25. » La tour l'autorise à atterrir, et il répète.

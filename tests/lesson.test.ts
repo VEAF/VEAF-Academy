@@ -9,7 +9,7 @@ import { cardAt, cardNow, cardOfStep, cardsOf, everyLesson, flyLesson, flyLesson
 import { flyLiveOn, readyToTalk, script, startLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { circuitCorners } from '../src/exercise/reference'
 import { firstStep, knowsRunway, reachable, stepAt, wholeRoute } from '../src/exercise/route'
-import { inCircuit, loadScenario, runwayDirections, wingmenOf } from '../src/exercise/scenario'
+import { inCircuit, loadScenario, runwayDirections, wingmenOf, type Flight } from '../src/exercise/scenario'
 import { happened } from '../src/exercise/wingmen'
 import { cosDeg, inside, onAxis, turnTo } from '../src/sim/geo'
 import { heightFt, isTurning, warnings } from '../src/sim/flight'
@@ -426,6 +426,24 @@ describe('from the report, the pilot sees the lesson again', () => {
     const seen = lessonSeen(lessons['arrivee-tour']!, s, true)
     expect(seen.example).toBeUndefined()
     expect(seen.scenario).toMatchObject({ airfield: { id: 'kobuleti' }, gate: s.gate })
+  })
+  it('from the parking of Kobuleti with a controller: the lessons of the tower, flown there', () => {
+    const of = (x: Partial<Flight>, says?: string) => {
+      const s = loadScenario('tour-kobuleti', undefined, { start: 'parking', weatherKnown: true, others: [], ...x })
+      const { route } = flyLiveOn(s, { ...startLive(s), ...(says && { intent: says }) })
+      const lesson = lessonOfFlight(s, route)!
+      const seen = lessonSeen(lesson, s, true)
+      expect(seen.example).toBeUndefined()
+      expect(seen.scenario).toMatchObject({ airfield: { id: 'kobuleti' }, runway: s.runway, gate: s.gate })
+      expect(lessonFilm(lesson, seen.scenario).at(-1)!.session).toMatchObject({ phase: 'finished', faults: [], reached: lesson.pauses.length })
+      return lesson.id
+    }
+    for (const gate of ['East', 'South']) {
+      expect(of({ gate })).toBe('tour-de-piste-tour')
+      expect(of({ gate }, 'point')).toBe('depart-tour')
+      expect(of({ gate, first: 'Ninja' }, 'point')).toBe('depart-derriere-tour')
+      expect(of({ gate, wingmen: 3 })).toBe('depart-patrouille-tour')
+    }
   })
   it('a step under another name, or in another lesson', () => {
     const arrival = flownAs('arrivee-circuit-a10')

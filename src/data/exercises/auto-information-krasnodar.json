@@ -1,0 +1,208 @@
+{
+  "id": "auto-information-krasnodar",
+  "base": "auto-information",
+  "order": 10,
+  "airfield": "krasnodar",
+  "spoken": {
+    "airborne": "èrborne",
+    "run up": "reunn-eup",
+    "green": "grine",
+    "numéro 2": "numéro deux",
+    "360": "trois cent soixante",
+    "1\\s600": "mille six cents",
+    "2\\s100": "deux mille cent"
+  },
+  "helicopter": null,
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 215,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié, comme à Kutaisi : un taxiway parallèle à chaque piste. Ce ne sont pas les vrais taxiways. Le parking est entre les deux pistes, à 215 m de l'axe de la piste est : la distance des parkings de DCS. De la piste ouest, on y roule sans couper une piste. La vitesse de roulage est estimée."
+    }
+  },
+  "arrival": {
+    "value": {
+      "step": "arrival",
+      "startNm": 12,
+      "nearNm": 8,
+      "farNm": 12,
+      "aboveZoneFt": 2000,
+      "overheadFt": 2000,
+      "noWeather": 0.35,
+      "descentFpm": 2500,
+      "besideM": 500,
+      "points": {
+        "startNm": 16,
+        "overZoneFt": 500,
+        "instead": {
+          "arrival": "entry-point",
+          "leave": "exit-point",
+          "lead-airborne": "lead-airborne-point"
+        },
+        "across": {
+          "to-point": "to-point-across"
+        }
+      }
+    },
+    "ref": {
+      "toValidate": "Distances choisies pour l'exercice, comme sur les autres terrains sans contrôleur. L'arrivée commence 2 000 ft au-dessus du plafond de la zone, à 12 NM, ou à 16 NM par les points de report, comme avec la tour. Le vent choisit entre les pistes 05 et 23. Le point d'entrée choisi par le pilote donne ensuite la piste : Ouest et Nord mènent à la piste ouest, Sud et Est à la piste est. C'est une décision de la VEAF. Sans les points, l'avion se pose sur la piste du côté d'où il vient : du nord ou de l'ouest, la piste ouest ; du sud ou de l'est, la piste est. Ce choix est à valider. On décolle toujours de la piste est, à côté des parkings. Par un point de l'autre côté du terrain, le départ coupe l'axe de la piste ouest seulement hors de la zone. Un avion sur l'autre piste ne compte pas dans les numéros, et ne fait attendre personne : à valider. Pas d'hélicoptère ici : le parking est entre les deux pistes, et il couperait un axe pour y arriver."
+    }
+  },
+  "steps": {
+    "base": {
+      "options": [
+        {
+          "id": "turn",
+          "correct": true,
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "base"
+            },
+            {
+              "do": "configure",
+              "phase": "base"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": -500
+            }
+          ]
+        },
+        {
+          "id": "too-far",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "downwind"
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "too-low",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "base"
+            },
+            {
+              "do": "configure",
+              "phase": "base"
+            },
+            {
+              "do": "descend",
+              "fpm": 700
+            }
+          ],
+          "showForS": 50
+        },
+        {
+          "id": "wrong-side",
+          "orders": [
+            {
+              "do": "turn",
+              "towards": "outside",
+              "byDeg": 90
+            },
+            {
+              "do": "configure",
+              "phase": "base"
+            }
+          ],
+          "showForS": 35
+        }
+      ]
+    },
+    "join-base": {
+      "options": [
+        {
+          "id": "slow-down",
+          "correct": true,
+          "orders": [
+            {
+              "do": "speed",
+              "phase": "approach"
+            },
+            {
+              "do": "goTo",
+              "place": "base",
+              "timed": true
+            },
+            {
+              "do": "descendLate"
+            }
+          ],
+          "then": {
+            "at": "flapSpeed",
+            "orders": [
+              {
+                "do": "configure",
+                "phase": "approach"
+              }
+            ],
+            "then": {
+              "at": "baseEntry",
+              "orders": [
+                {
+                  "do": "climb",
+                  "abovePatternFt": -500
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "gear-first",
+          "for": "!flaps",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "base"
+            },
+            {
+              "do": "gear",
+              "phase": "approach"
+            }
+          ],
+          "showForS": 15
+        },
+        {
+          "id": "flaps-first",
+          "for": "flaps",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "base"
+            },
+            {
+              "do": "flaps",
+              "phase": "approach"
+            }
+          ],
+          "showForS": 15
+        },
+        {
+          "id": "fast",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "base"
+            },
+            {
+              "do": "climb",
+              "abovePatternFt": 0
+            }
+          ],
+          "showForS": 60
+        }
+      ]
+    },
+    "to-point-across": {
+      "like": "to-point"
+    }
+  }
+}

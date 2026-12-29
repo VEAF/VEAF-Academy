@@ -34,8 +34,8 @@ const before = {
   control: (): 'no' | 'yes' | 'any' => {
     const last = savedAs('control')
     if (last === 'any') return last
-    // Kutaisi had no flight without a controller: this choice counted for nothing there.
-    if (savedAs('airfield') === 'kutaisi' || last === 'yes') return 'yes'
+    // These airfields had no flight without a controller: this choice counted for nothing there.
+    if (['kutaisi', 'krasnodar'].includes(savedAs('airfield') ?? '') || last === 'yes') return 'yes'
     if (last) return 'no'
     const field = savedAs('field')
     // Nobody left Kobuleti with a controller: the app took these two to the flight without one.

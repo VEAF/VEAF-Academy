@@ -105,12 +105,16 @@ interface Way extends Orbit {
   turnedDeg: number
 }
 
+/** In the control zone, on the side of the runway beside, too low to be above its circuit. */
+const isOverOthers = (s: Scenario, now: FlightState): boolean =>
+  now.altitudeFt < s.patternAltitudeFt + LEAST_ABOVE_FT - THERE_FT && inCircuit(s, now).out < inCircuit(s, s.parallel!.world.runway).out && inside(s.zone!.corners, now)
+
 /**
  * This way to the downwind leg, with its times: when the aircraft gets there, and when it comes down from `highFt` to be at the
  * height of the circuit just before the end of its turn. The flight itself says it, wind included. Nothing: it never gets
- * there, or costs at least `most`, and there is no need to fly it to its end.
+ * there, or costs at least `most`, and there is no need to fly it to its end. `anywhere`: even over the runway beside.
  */
-function timed(s: Scenario, state: FlightState, orders: Orders, orbit: Orbit, highFt: number, most = Infinity): Way | undefined {
+function timed(s: Scenario, state: FlightState, orders: Orders, orbit: Orbit, highFt: number, most = Infinity, anywhere = !s.parallel): Way | undefined {
   let arriveT: number | undefined
   let turnedDeg = 0
   const end = entryPlace(s, orbit)
@@ -118,6 +122,7 @@ function timed(s: Scenario, state: FlightState, orders: Orders, orbit: Orbit, hi
   const joins: Orders = { ...orders, bankDeg: s.aircraft.circuitBankDeg.value, lateral: downwindLine(s, s.spacingM) }
   for (let now = state, before = state; now.t < state.t + LONGEST_S; before = now, now = fly(now, arriveT === undefined ? { ...orders, lateral: orbit } : joins, s.world)) {
     turnedDeg += Math.abs(turnTo(before.headingDeg, now.headingDeg))
+    if (!anywhere && isOverOthers(s, now)) return undefined
     if (atEntry(s, now, orbit)) arriveT ??= now.t
     const off = turnTo(now.headingDeg, headingForTrack(s.world.runway.deg + 180, now.speedKt, s.world.wind))
     // At best: straight to the entry, and no more than what is left to turn.
@@ -141,10 +146,12 @@ export function wideTurn(s: Scenario, state: FlightState, orders: Orders): Orbit
   const cost = (x?: Way) => (x ? costOf(x.arriveT, x.turnedDeg) : Infinity)
   let best: Way | undefined
   let tooShort: Way | undefined
+  // Beside another runway, never over it, but for an aircraft that has no other way.
+  for (const anywhere of s.parallel ? [false, true] : [true]) if (!best && !tooShort)
   // The side of the circuit first: it is often the right one, and the others stop sooner.
   for (const join of side(s) === 'left' ? (['left', 'right'] as const) : (['right', 'left'] as const)) for (let i = 0; i <= FURTHER_MOST; i++) {
     const orbit: Orbit = { mode: 'orbit', centre: at(s, s.runwayLengthM + ENTRY_PAST_M + i * FURTHER_M, BESIDE_M + radius), radius, turn: side(s), join }
-    const way = timed(s, state, orders, orbit, highFt, cost(best))
+    const way = timed(s, state, orders, orbit, highFt, cost(best), anywhere)
     if (way && way.descendT >= readyT) best = way
     else if (cost(way) < cost(tooShort)) tooShort = way
   }
@@ -163,7 +170,7 @@ export function waitingTurn(s: Scenario, state: FlightState, orders: Orders): Or
   const radius = WAITING_ROOM * usualRadius(state.speedKt, s.world.performance)
   const centre = fromAxis({ x: state.x, y: state.y, deg: state.headingDeg }, 0, radius * s.circuitSign)
   const orbit: Orbit = { ...last, first: { centre, radius, untilT: state.t + (2 * Math.PI * radius) / (state.speedKt * KT_TO_MS) } }
-  const way = timed(s, state, orders, orbit, orders.vertical.mode === 'altitude' ? orders.vertical.ft : state.altitudeFt)
+  const way = timed(s, state, orders, orbit, orders.vertical.mode === 'altitude' ? orders.vertical.ft : state.altitudeFt, Infinity, true)
   if (!way) throw new Error('The waiting turn never gets to the downwind leg')
   return way
 }
@@ -251,9 +258,24 @@ export const usualExit = (s: Scenario) => servingPoints(s, 'exits').at(0)
 /** Past the crosswind leg by that much, a departure may turn. */
 const PAST_CROSSWIND_M = 1000
 /** From one place to another without going through the circuit of the runway in use. Without the first one. */
-export const aroundCircuit = (s: Scenario, from: Point, to: Point): Point[] => aroundZone(circuitCorners(s), from, to).slice(1)
+export function aroundCircuit(s: Scenario, from: Point, to: Point): Point[] {
+  const corners: Corner[] = circuitCorners(s)
+  // Beside another runway, only by the outside: on the inside, it is the circuit of the others.
+  return aroundZone(s.parallel ? corners.map((p, i) => (i === 0 || i === 3 ? { ...p, high: true } : p)) : corners, from, to).slice(1)
+}
+/** On the runway line, out of the control zone: nobody crosses the line of the runway beside before that. */
+function outOfZone(s: Scenario, zone: Point[], along: number): Point {
+  while (inside(zone, at(s, along, 0))) along += LOOK_EVERY_M
+  return at(s, along + OUT_BY_M, 0)
+}
+/** Out of the control zone by that much: room for the turn. */
+const OUT_BY_M = 2000
 /** Out by a point that the chart does not give for this runway: past the circuit first, then around it. Without the point. */
 function clearOfCircuit(s: Scenario, state: FlightState, to: Point): Point[] {
+  if (s.parallel && inCircuit(s, to).out < 0) {
+    const out = outOfZone(s, s.zone!.corners, inCircuit(s, state).along)
+    return [out, ...aroundZone(s.zone!.corners, out, to).slice(1, -1)]
+  }
   const past = at(s, Math.max(inCircuit(s, state).along, inCircuit(s, circuitCorners(s)[0]).along + PAST_CROSSWIND_M), 0)
   return [past, ...aroundCircuit(s, past, to).slice(0, -1)]
 }
@@ -445,7 +467,9 @@ const AWAY_SIDE_M = 6000
 /** By the reporting points, from above the airfield to the initial point: away from the circuit, on its other side. */
 export function wayAway(s: Scenario, { x, y }: FlightState): Point[] {
   // Straight away from it first: turning towards the line, the aircraft would take the end of it for its way.
-  return [{ x, y }, at(s, 0, -AWAY_SIDE_M), at(s, -LINE_UP_M + 3000, -AWAY_SIDE_M), at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)]
+  // Beside another runway, its circuit is there: on the outside then, further than the downwind leg.
+  const aside = s.parallel ? s.spacingM + OUTSIDE_M : -AWAY_SIDE_M
+  return [{ x, y }, at(s, 0, aside), at(s, -LINE_UP_M + 3000, aside), at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)]
 }
 
 /** The way there from here. It goes around the circuit, never through it. `named`: what the pilot announced. */
@@ -478,7 +502,7 @@ export function waysToFinal(s: Scenario, state: FlightState): Point[][] {
   const { along, out } = inCircuit(s, state)
   const wide = s.spacingM + OUTSIDE_M
   if (Math.abs(out) >= OUTSIDE_M || Math.abs(along) >= OUTSIDE_M) return [wayTo(s, state, 'final')]
-  return [wide, -OUTSIDE_M].map((aside) => [{ x: state.x, y: state.y }, at(s, 0, aside), at(s, -LINE_UP_M + 3000, aside), at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)])
+  return (s.parallel ? [wide] : [wide, -OUTSIDE_M]).map((aside) => [{ x: state.x, y: state.y }, at(s, 0, aside), at(s, -LINE_UP_M + 3000, aside), at(s, -LINE_UP_M, 0), at(s, -LINE_END_M, 0)])
 }
 
 function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initialAgain'>, named?: string): Point[] {
@@ -490,8 +514,12 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
     case 'downwindPoint':
     case 'exitPoint':
       return wayThrough(s, state, place, named)
-    case 'field':
-      return [here, besideField(s, here)]
+    case 'field': {
+      const back = besideField(s, here)
+      // Straight out on the runway line, beside another runway: it turns back by the outside, or it comes back on the side of the others.
+      const straightOut = s.parallel && along > wide && Math.abs(out) < OUTSIDE_M / 2 && Math.abs(turnTo(state.headingDeg, s.world.runway.deg)) < 90
+      return straightOut ? [here, at(s, along + OUT_BY_M, wide), back] : [here, back]
+    }
     case 'base': {
       // Where an aircraft of the circuit flies it.
       const x = -s.spacingM - usualRadius(phaseOf(s, 'base').speedKt, s.world.performance)
@@ -508,14 +536,14 @@ function usualWay(s: Scenario, state: FlightState, place: Exclude<Place, 'initia
         // Too close to roll out on the line in time: further back first.
         return Math.abs(out) < -LINE_END_M - along ? [at(s, along, 0), at(s, 0, 0)] : [here, ...line]
       }
-      const towards = out < 0 ? -1 : 1
+      const towards = out < 0 && !s.parallel ? -1 : 1
       const corner = at(s, -LINE_UP_M + 3000, towards * wide)
       return along > 0 && Math.abs(out) < wide ? [here, at(s, 0, towards * wide), corner, ...line] : [here, corner, ...line]
     }
   }
 }
 
-const bearings: Record<Direction, number> = { north: 0, east: 90, south: 180, west: 270 }
+export const bearings: Record<Direction, number> = { north: 0, east: 90, south: 180, west: 270 }
 export const directions = Object.keys(bearings) as Direction[]
 
 /** The direction that is closest to this one. */

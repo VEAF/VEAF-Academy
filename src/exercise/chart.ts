@@ -29,15 +29,18 @@ export interface ApproachChart {
 export interface Served {
   point: ApproachChart['points'][number]
   off: boolean
+  /** Then: the runway that it serves. */
+  serves?: string
 }
 /**
  * All the reporting points, the ones that serve this runway first. Without ways in the data, they all serve both runways: the first
- * way out is then the one that needs the smallest turn after the take-off.
+ * way out is then the one that needs the smallest turn after the take-off. `beside`: a runway that the pilot may choose as well.
  */
-export function pointsFor({ points }: ApproachChart, { visualRoutes }: Airfield, { name, axis, lengthM }: RunwayEnd, ways: 'entries' | 'exits'): Served[] {
+export function pointsFor({ points }: ApproachChart, { visualRoutes }: Airfield, { name, axis, lengthM }: RunwayEnd, ways: 'entries' | 'exits', beside?: string): Served[] {
   if (visualRoutes) {
-    const serves = (x: Named) => visualRoutes[ways].value.some((r) => r.point === x.name && r.runway === name)
-    return points.map((point) => ({ point, off: !serves(point) })).toSorted((a, b) => Number(a.off) - Number(b.off))
+    const routes = (x: Named) => visualRoutes[ways].value.filter((r) => r.point === x.name)
+    const isOff = (x: Named) => !routes(x).some((r) => r.runway === name || r.runway === beside)
+    return points.map((point) => ({ point, off: isOff(point), ...(isOff(point) && { serves: routes(point)[0]?.runway }) })).toSorted((a, b) => Number(a.off) - Number(b.off))
   }
   const from = fromAxis(axis, lengthM, 0)
   const turn = (p: Point) => Math.abs(turnTo(axis.deg, (Math.atan2(p.x - from.x, p.y - from.y) * 180) / Math.PI))

@@ -19,7 +19,7 @@ import { startOrders } from './orders'
 import { visitorOf, whoDoes, whoIs } from './participants'
 import { inCircuit, onOtherRunway, otherNames, sentence, theirsOf, type Scenario } from './scenario'
 import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
-import { othersAt, type Detour, type OtherCall } from './traffic'
+import { othersAt, outOfSight, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
 import type { Route } from './route'
 import { comesFromFar, visitorMoves, visitorStart } from './visitor'
@@ -233,7 +233,8 @@ const staysOnRunway = ({ flight, does }: PilotNow) => does('lineUp') || does('br
 
 /** What is wrong in this call, if anything, with what is really said. `putOff`: a mistake that still has to be made. */
 export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: PutOff): Slip | undefined {
-  if (!s.slips) return undefined
+  // On the other runway, nobody expects an answer from the pilot.
+  if (!s.slips || s.apart) return undefined
   const { flight } = pilot
   const base = { callsign: call.callsign, t: flight.t, flight, ...(pilot.alone && { alone: true as const }) }
   const step = s.exercise.steps.find((x) => x.id === call.step)
@@ -303,7 +304,7 @@ export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): {
   const visitor = visitorOf(s)
   const { flight } = pilot
   const callsign = visitor?.callsign.short
-  if (!visitor || !callsign || state.slip || state.slips.some((x) => x.callsign === callsign)) return undefined
+  if (!visitor || !callsign || s.apart || state.slip || state.slips.some((x) => x.callsign === callsign)) return undefined
   const base = { callsign, t: flight.t, flight, ...(pilot.alone && { alone: true as const }) }
   const { when } = visitor.plan
   if (when === 'holding') {
@@ -339,6 +340,7 @@ type Moving = OthersState & { orders: Orders; wing: readonly Wingman[]; route: R
 
 /** Another aircraft gives way with a 360, and says so, or the tower clears one to take off before the pilot lands. Nobody has to: nothing. */
 export function makeWay<T extends Moving>(s: Scenario, state: T, flight: FlightState, announced?: ExerciseStep): T | undefined {
+  if (s.apart) return undefined
   const cleared = clearsDeparture(s, flight, state.detours)
   if (cleared.length) return { ...state, detours: [...state.detours, ...cleared] }
   const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route, announced)
@@ -349,6 +351,7 @@ export function makeWay<T extends Moving>(s: Scenario, state: T, flight: FlightS
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. `announced`: see `giveWay`. */
 export function moveOthers<T extends Moving>(s: Scenario, state: T, flight: FlightState, knows: boolean, announced?: ExerciseStep): T {
+  if (s.apart) return { ...state, ...moveOthers(s.apart, { ...state, wing: [], orders: startOrders(s.apart) }, outOfSight(flight), knows), wing: state.wing, orders: state.orders }
   const way = makeWay(s, state, flight, announced)
   if (way) return way
   if (!s.slips) return state

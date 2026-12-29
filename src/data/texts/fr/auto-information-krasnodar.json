@@ -1,0 +1,147 @@
+{
+  "base": "auto-information",
+  "title": "Krasnodar-Pashkovsky, sans contrôleur",
+  "summary": "Deux pistes parallèles, et personne ne vous donne la vôtre. Votre point d'entrée la donne.",
+  "intro": [
+    "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
+    "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec votre indicatif. Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
+    "{airfield} a deux pistes parallèles, avec le même numéro. Le vent donne le numéro. On décolle toujours de la piste est, à côté du parking. À l'arrivée, votre point d'entrée donne la piste : Ouest et Nord pour la piste ouest, Sud et Est pour la piste est. Sans les points, prenez la piste du côté d'où vous venez.",
+    "Dites toujours le nom entier de la piste, avec « gauche » ou « droite ». Un avion sur l'autre piste ne vous gêne pas : ne le comptez pas, et ne l'attendez pas.",
+    "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Avec des ailiers, vous êtes le leader : vous parlez pour la patrouille. Après un break, chacun parle pour lui. Sans break, deux avions se posent ensemble. Depuis le parking, une patrouille fait un départ : l'exercice finit hors de la zone, une fois tout le monde rassemblé."
+  ],
+  "runwayClue": {
+    "value": "{who} a annoncé « {what} » : les pistes en service sont les {runwayNumber}. De votre côté, c'est la {runway}.",
+    "instead": [
+      "Elle se lit dans la météo, ou s'entend dans les messages des autres.",
+      "La piste en service est la {runway}."
+    ],
+    "ref": {
+      "toValidate": "Explication demandée par la VEAF, pour un vol sans météo : elle cite le message entendu."
+    }
+  },
+  "parallel": {
+    "other": {
+      "value": "C'est l'autre piste. Vous êtes du côté de la {runway} : la {parallelRunway} est à côté, dans le même sens, et un autre avion peut s'y trouver.",
+      "ref": {
+        "toValidate": "Explication écrite pour l'exercice. Le point choisi donne la piste, et on décolle de la piste est : décisions de la VEAF."
+      }
+    },
+    "bare": {
+      "value": "Il manque « gauche » ou « droite » : il y a deux pistes {runwayNumber}. Les autres ne savent pas de laquelle vous parlez. Dites « {runway} ».",
+      "ref": {
+        "source": "dgac",
+        "where": "p. 60, 149, 151 et 159 : le nom de la piste est toujours dit avec son côté, « piste 05 gauche », « piste 33 droite »",
+        "match": "adapted",
+        "note": "Le manuel le fait dans tous ses exemples. L'explication est écrite pour l'exercice."
+      }
+    }
+  },
+  "steps": {
+    "taxi": {
+      "options": {
+        "into-wind": {
+          "text": "La {runway}.",
+          "explain": "Exact. La météo donne les pistes {runwayNumber}. Le vent vient du {windDeg}° : on décolle et on se pose face au vent. Le parking est à côté de la piste est : on décolle toujours de celle-là, donc de la {runway}."
+        },
+        "downwind": {
+          "text": "La {otherRunway}.",
+          "explain": "Vous décolleriez avec le vent dans le dos, et il faudrait plus de piste. La météo donne les pistes {runwayNumber}. Le vent vient du {windDeg}° : on décolle et on se pose face au vent. De la piste est, c'est la {runway}."
+        },
+        "ask": {
+          "text": "Je demande la piste en service.",
+          "explain": "Personne ne vous répondra : il n'y a pas de tour. La météo donne les pistes {runwayNumber}. Le vent vient du {windDeg}° : on décolle et on se pose face au vent. On décolle de la piste est, à côté du parking : c'est la {runway}."
+        }
+      },
+      "ref": {
+        "toValidate": "Piste face au vent : principe général. Le décollage de la piste est, où sont les parkings, est une décision de la VEAF."
+      }
+    },
+    "base": {
+      "options": {
+        "turn": {
+          "text": "Je vire à {side}, à {bank}° d'inclinaison et {base.speed} kt, et je descends à 1 000 ft AGL.",
+          "explain": "Exact. La base est perpendiculaire à la piste. Ici, le circuit est à {patternFull} : on perd 500 ft en base, pour commencer la finale à 1 000 ft AGL et la descendre à 3°."
+        },
+        "too-far": {
+          "text": "Je continue tout droit encore une minute pour avoir une longue finale.",
+          "explain": "Vous vous éloignez de la piste. Le circuit s'allonge pour tout le monde."
+        },
+        "too-low": {
+          "text": "Je vire à {side}, et je descends tout de suite jusqu'à la piste.",
+          "explain": "Vous seriez trop bas, et encore loin de la piste. Arrêtez la descente à 1 000 ft AGL : en finale, une pente d'environ 3° vous amène au début de la piste."
+        },
+        "wrong-side": {
+          "text": "Je vire à {otherSide}, à {bank}° d'inclinaison et {base.speed} kt.",
+          "explain": "Vous tournez le dos à la piste. Le circuit est main {side} : tous les virages se font à {side}."
+        }
+      },
+      "ref": {
+        "toValidate": "Virage en base quand le seuil est à environ 45° : même règle qu'à Kutaisi (FAA, Airplane Flying Handbook). La descente de 500 ft en base est un choix de l'exercice : du circuit à 1 600 ft de la carte, une finale de 3 NM serait trop raide."
+      }
+    },
+    "final": {
+      "situation": "Vous êtes en base, à 1 000 ft AGL et {base.speed} kt. L'axe de la piste approche sur votre {side}."
+    },
+    "join-base": {
+      "options": {
+        "slow-down": {
+          "text": "Je ralentis, et je descends le plus tard possible, pour être à {patternFull} en entrant en base, puis 1 000 ft AGL avant la finale. Sous {out.limit} kt, je sors le train[flaps: et les volets sur {approach.flaps}].",
+          "explain": "Exact. Le circuit est vide : la VEAF accepte cette entrée. Les textes sont plus stricts : ils demandent le début de vent arrière, sauf cas particuliers."
+        },
+        "gear-first": {
+          "text": "Je sors tout de suite le train pour ralentir.",
+          "explain": "C'est trop tôt pour le train : il freine l'avion loin de la piste. Ralentissez d'abord, et sortez-le plus près du terrain."
+        },
+        "flaps-first": {
+          "text": "Je sors tout de suite les volets pour ralentir.",
+          "explain": "Vous dépassez la vitesse maximale des volets, {flaps.fullLimit} kt. Ralentissez d'abord."
+        },
+        "fast": {
+          "text": "Je garde {arrival.speed} kt jusqu'en base.",
+          "explain": "Vous arrivez en base bien trop vite, train rentré. Il ne reste pas le temps de tout sortir avant la finale."
+        }
+      }
+    },
+    "arrival": {
+      "options": {
+        "listen": {
+          "text": "Je cherche la piste en service, j'écoute qui est là, puis j'annonce comment je m'intègre.",
+          "explain": "Exact. La piste se lit dans la météo, ou s'entend dans les messages des autres. Sans l'une ni les autres, on passe verticale terrain, au-dessus du circuit. Ici, il y a deux pistes : prenez celle du côté d'où vous venez. Du nord ou de l'ouest, c'est la piste ouest ; du sud ou de l'est, la piste est."
+        },
+        "silent": {
+          "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",
+          "explain": "Personne ne sait que vous arrivez. On annonce où l'on est et ce que l'on va faire avant d'entrer dans le circuit."
+        },
+        "wait": {
+          "text": "Je tourne loin du terrain en attendant qu'un contrôleur m'autorise à entrer.",
+          "explain": "Personne ne vous répondra. En auto-information, vous choisissez vous-même, et vous l'annoncez."
+        }
+      },
+      "ref": {
+        "toValidate": "Même étape que sur les autres terrains sans contrôleur. Sans les points de report, on prend la piste du côté d'où l'on vient, pour ne pas couper l'axe de l'autre : choix à valider par la VEAF."
+      }
+    },
+    "entry-point": {
+      "options": {
+        "listen": {
+          "text": "Je cherche la piste en service, je lis la carte, puis j'annonce mon point d'entrée.",
+          "explain": "Exact. Sans contrôleur, vous choisissez votre point : le plus proche de votre route est le plus simple. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air. Ici, votre point donne aussi la piste. Les points Ouest et Nord mènent à la piste ouest, les points Sud et Est à la piste est."
+        },
+        "silent": {
+          "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",
+          "explain": "Personne ne sait que vous arrivez. On annonce où l'on est et ce que l'on va faire avant d'entrer dans la zone."
+        },
+        "wait": {
+          "text": "Je tourne loin du terrain en attendant qu'un contrôleur m'autorise à entrer.",
+          "explain": "Personne ne vous répondra. En auto-information, vous choisissez vous-même, et vous l'annoncez."
+        }
+      },
+      "ref": {
+        "toValidate": "Étape écrite pour l'exercice. Les points et l'altitude viennent des données du terrain. Sans contrôleur, tous les points sont permis, et le point choisi donne la piste : décisions de la VEAF."
+      }
+    },
+    "to-point-across": {
+      "like": "to-point"
+    }
+  }
+}

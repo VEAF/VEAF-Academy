@@ -118,7 +118,7 @@ describe('Krasnodar, with two runways side by side', () => {
 
   it('is the only airfield with two runways: elsewhere nothing changes', () => {
     for (const x of Object.values(airfields)) expect(Boolean(x.parallelRunway), x.id).toBe(x.id === 'krasnodar')
-    for (const id of Object.keys(exercises).filter((x) => x !== ID)) {
+    for (const id of Object.keys(exercises).filter((x) => exercises[x]!.airfield !== 'krasnodar')) {
       const s = loadScenario(id)
       expect([s.parallel, s.apronAt, s.texts.parallel], id).toEqual([undefined, undefined, undefined])
       expect(stripsOf(s)).toHaveLength(1)

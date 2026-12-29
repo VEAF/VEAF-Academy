@@ -574,6 +574,8 @@ export const exerciseSchema = z.strictObject({
         /** To look at the airfield, above the ceiling of the control zone: instead of `overheadFt`. */
         overZoneFt: positive,
         instead: z.record(text, text),
+        /** Where two runways are side by side, without a tower: these steps, instead of those, for a pilot whose point serves the other one. */
+        across: z.record(text, text).optional(),
         /**
          * On an airfield with a tower: every flight goes by a point. The pilot names it, or the direction it is in (`by`: « le
          * nord »), and the tower answers in the same words. `from`: the arrivals that go by it. `runway`, `wind`: in use then,

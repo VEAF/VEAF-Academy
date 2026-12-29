@@ -1,7 +1,7 @@
 import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '../data'
 import { briefingValues } from './briefing'
 import type { Aircraft, Airfield, AirfieldMap, Direction, DrawnWind, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, RadioLine, TowerSlipKind, Trait, Wind } from '../data/schema'
-import { arrivalState, directionOf, directions } from './arrival'
+import { arrivalState, bearings, directionOf, directions } from './arrival'
 import { waysOut } from './compass'
 import { approachChart, pointsFor, type ApproachChart, type Served } from './chart'
 import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
@@ -59,6 +59,8 @@ export interface Flight {
   together?: boolean
   /** For an approach by the ILS: the side of the runway line where it begins. */
   ilsSide?: IlsSide
+  /** Never drawn: on the other one of two runways side by side. See `Scenario.across`. */
+  across?: true
 }
 
 /** The pilot is alone, or leads a flight of two or four. */
@@ -145,6 +147,13 @@ export interface Scenario {
   apronAt?: Point
   /** The same flight, on the runway where it comes back to land, when it did not take off from that one. See `scenarioAt`. */
   landing?: Scenario
+  /**
+   * Without a tower, where two runways are side by side: the same flight on the other one, for a pilot who comes in by a point that
+   * serves it. See `scenarioAt`.
+   */
+  across?: Scenario
+  /** In that one: the flight as it was drawn. The others are there, on their own runway: nobody waits for them, and they wait for nobody. */
+  apart?: Scenario
   /** As a pilot hears it: magnetic. */
   wind: Wind
   /** The one that the tower gives. */
@@ -462,7 +471,7 @@ function withPoints(line: PilotLine, ways: Ways, runwayKnown: boolean): PilotLin
               if (!eachPoint) return [c]
               // Nothing gives the runway: nor does the app.
               const blind = eachPoint === 'entry' && !runwayKnown
-              return ways[eachPoint].map(({ point, off }) => ({ ...c, intent: point.name, text: named(c.text, point), point: blind ? 'blind' : eachPoint, ...(offChart && off && !blind && { offChart: named(offChart, point) }) }))
+              return ways[eachPoint].map(({ point, off, serves = '{otherRunway}' }) => ({ ...c, intent: point.name, text: named(c.text, point), point: blind ? 'blind' : eachPoint, ...(offChart && off && !blind && { offChart: named(offChart, point).replaceAll('{otherRunway}', serves) }) }))
             }),
           }
         : x,
@@ -505,6 +514,19 @@ export const hasWords = (s: Scenario, said: string, words: string): boolean => s
 /** « Le F-16 », « l'A-10 ». */
 const withArticle = (type: string) => (type.startsWith('A') ? `l'${type}` : `le ${type}`)
 
+/**
+ * The two ways of the runway of this flight. With one runway, there is nothing to choose. Of two side by side, a departure has the
+ * first one, where the apron is, and an arrival the one of the side it comes from: nobody cuts the line of the other one.
+ */
+function endsOfSide(field: Airfield, { start, from, across }: Flight): RunwayEnd[] {
+  const ends = runwayEnds(field)
+  const [first, second] = [ends[0]!, ends[2]]
+  if (!second) return ends
+  const comesFrom = start === 'arrival' && from && fromAxis({ x: 0, y: 0, deg: bearings[from] }, 1, 0)
+  const isSecond = comesFrom ? onAxis({ ...first.axis, x: 0, y: 0 }, comesFrom).right > 0 === onAxis(first.axis, second.axis).right > 0 : false
+  return isSecond === Boolean(across) ? ends.slice(0, 2) : ends.slice(2)
+}
+
 /** For a leader: the name of the flight where their own is due, or the other way round, is one more mistake. */
 function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingmen']>['names']): PilotLine {
   const role = line.elements.find((x) => 'text' in x && (x.text === '{callsign}' || x.text === '{self}'))
@@ -530,14 +552,17 @@ function withOtherName(line: PilotLine, names: NonNullable<ExerciseTexts['wingme
 /** Where two runways are side by side: the name of the other one, and the number alone, are two more mistakes where the message names the one in use. */
 function withParallel(line: PilotLine, { other, bare }: NonNullable<ExerciseTexts['parallel']>): PilotLine {
   const role = line.elements.find((x) => 'text' in x && x.text.includes('{runway}'))
-  if (!role || !('text' in role)) return line
+  const choice = line.elements.flatMap((x) => ('choices' in x ? x.choices : [])).find((x) => x.text.includes('{runway}'))
+  const words = role && 'text' in role ? role.text : choice?.text
+  if (!words) return line
   const mistakes = [{ name: '{parallelRunway}', why: other.value }, { name: '{runwayNumber}', why: bare.value }]
+  const all = role ? sentence(line) : sentence(line, choice!.intent)
   const misnamed = (text: string) => mistakes.map(({ name, why }) => ({ text: text.replaceAll('{runway}', name), why }))
   // They come first: the list is cut to its usual length, and these ones are what this airfield is for.
   return {
     ...line,
-    wrong: [...misnamed(sentence(line)), ...line.wrong].slice(0, Math.max(line.wrong.length, 3)),
-    traps: [...misnamed(role.text).map((x) => ({ ...x, instead: role.role })), ...line.traps].slice(0, Math.max(line.traps.length, 3)),
+    wrong: [...misnamed(all), ...line.wrong].slice(0, Math.max(line.wrong.length, 3)),
+    traps: [...misnamed(words).map((x) => (role ? { ...x, instead: role.role } : x)), ...line.traps].slice(0, Math.max(line.traps.length, 3)),
   }
 }
 
@@ -660,7 +685,7 @@ export function buildScenario(
   const way = gates?.find((x) => (flight.start === 'arrival' ? flight.from && x.from.includes(flight.from) : x.point === flight.gate)) ?? gates?.[0]
   const wind = must(way?.wind ?? conditions?.wind ?? windOf(exercise, field, flight), `wind of ${exercise.id}`)
   const use = field.runwayUse?.value
-  const runwayName = way?.runway ?? exercise.runway ?? use?.[flight.start === 'arrival' ? 'landing' : 'takeoff'] ?? runwayIntoWind(runwayDirections(field), wind.fromDeg).name
+  const runwayName = way?.runway ?? exercise.runway ?? use?.[flight.start === 'arrival' ? 'landing' : 'takeoff'] ?? runwayIntoWind(endsOfSide(field, flight).map((x) => ({ ...x, deg: norm360(x.axis.deg - field.magneticVariationDeg.value) })), wind.fromDeg).name
   const ends = runwayEnds(field)
   const used = must(ends.find((e) => e.name === runwayName), `runway ${runwayName} at ${field.id}`)
   const otherName = used.other
@@ -703,7 +728,9 @@ export function buildScenario(
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
   const arrivalFt = whole.ils?.value.altitudeFt ?? (arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt)
-  const waysOf = (kind: 'entries' | 'exits') => (chart ? pointsFor(chart, field, used, kind) : [])
+  const beside = ends.find((x) => x.name !== runwayName && x.name !== otherName && cosDeg(x.axis.deg - runway.deg) > 0)
+  // Without a tower, the point that the pilot chooses gives the runway: one that serves the runway beside is as good.
+  const waysOf = (kind: 'entries' | 'exits') => (chart ? pointsFor(chart, field, used, kind, kind === 'entries' && !exercise.controlled ? beside?.name : undefined) : [])
   const middle = fromAxis(runway, used.lengthM / 2, 0)
   // A tower only sends the pilot where the chart goes. Without one, they go out where they want.
   const exits = points && !(gate && !field.visualRoutes) ? waysOf('exits').flatMap((x) => (gate && x.off ? [] : [x.point])) : []
@@ -715,7 +742,6 @@ export function buildScenario(
 
   // Named even in a flight without it, for the list of the sources.
   const first = otherThan(callsign.short, flight.first)
-  const beside = ends.find((x) => x.name !== runwayName && x.name !== otherName && cosDeg(x.axis.deg - runway.deg) > 0)
   const firstType = must(aircraft[flight.theirs ?? plane.id], `aircraft of ${first.short}`).radioName?.value.short ?? plane.name
   const qnhHpa = exercise.qnhHpa && (flight.qnhHpa ?? exercise.qnhHpa.value.usual)
   const values: Record<string, string> = {
@@ -873,7 +899,7 @@ export function buildScenario(
   if (!arrival) return scenario
   // The side of the base leg depends on where the aircraft is when the pilot talks: see `direction.ts`.
   const holds: Holds = {
-    runway: runwayKnown, empty: !flight.others.length, pair: wingmen <= 1, alone: !wingmen || exercise.follows !== undefined, baseSide: true,
+    runway: runwayKnown, empty: !flight.others.length || flight.across === true, pair: wingmen <= 1, alone: !wingmen || exercise.follows !== undefined, baseSide: true,
   }
   const today = (now: Holds, bothEnds: boolean) => textsToday(texts, { entry: waysOf('entries'), exit: waysOf('exits') }, now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit, field.zoneCeilingFt?.value === field.transitMaxFt?.value)
   return {
@@ -932,7 +958,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     if (x.plan.does === 'departs') return { ...wholeFlight(x.aircraft ?? theirs, undefined, gatesFor(gates!, 'parking').find((gate) => (gate.runway ?? own.runway) === own.runway && gate.point !== own.gate?.name && gate.point !== own.downwindGate?.name)?.point), others: [x] }
     return x.aircraft && x.aircraft !== theirs ? { ...flownIn(x.aircraft), others: [x] } : undefined
   }
-  return {
+  const mineToday: Scenario = {
     ...own,
     ...(landing && { landing }),
     // Alone in its own flight: where the others are is asked in the one of the pilot.
@@ -942,6 +968,12 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
     }),
     ...(theirs !== mine && { theirs: flownIn(theirs) }),
   }
+  if (exercise.arrival?.value.points?.across && !flight?.across) {
+    const { theirs: type, others } = mineToday
+    const across = loadScenario(id, conditions, { ...(flight ?? QUIET), across: true })
+    mineToday.across = { ...across, others, theirs: type ?? own, apart: mineToday }
+  }
+  return mineToday
 }
 
 /**
@@ -1151,7 +1183,7 @@ export const everyFlight = (id: string): Scenario[] =>
         ]),
       ]).filter((x) => !s.leads || ('wingmen' in x && x.wingmen))
         // The briefing that a wingman reads back says how two aircraft take off.
-        .flatMap((x: Partial<Flight>) => (s.leads && x.wingmen === 1 && x.start !== 'arrival' ? [x, { ...x, together: true }] : [x])).map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane, wind: s.wind })),
+        .flatMap((x: Partial<Flight>) => (s.leads && x.wingmen === 1 && x.start !== 'arrival' ? [x, { ...x, together: true }] : [x])).map((x) => loadScenario(id, s.conditions, { ...QUIET, ...x, aircraft: plane, wind: s.wind })).flatMap((x) => (x.across ? [x, x.across] : [x])),
     ),
   )
 
@@ -1276,9 +1308,12 @@ export function startState(s: Scenario): FlightState {
   }
 }
 
-/** The same call for the runway that somebody may take for this one, with the side of its circuit: the one beside it, or else its other end. */
+/**
+ * The same call for the runway that somebody may take for this one, with the side of its circuit: the one beside it, or else its other
+ * end. Without a tower, both runways side by side are in use: only the other end is a mistake that a pilot can hear.
+ */
 export const onOtherRunway = (s: Scenario, text: string): string =>
-  text.replace(new RegExp(`\\b${s.runway}\\b`), s.parallel?.runway ?? s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate(s.parallel ? 'main {otherSide}' : 'main {farSide}'))
+  text.replace(new RegExp(`\\b${s.runway}\\b`), (s.exercise.controlled && s.parallel?.runway) || s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate(s.exercise.controlled && s.parallel ? 'main {otherSide}' : 'main {farSide}'))
 
 /** The labels of a pilot message, in order. With this intention, when the message announces one. `null`: with none, where the data allow it. */
 export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>

@@ -35,11 +35,12 @@ Il y aura une livraison par terrain, dans cet ordre :
 | Terrain | Ce qui manque | État |
 |---|---|---|
 | Kobuleti | Le départ et le tour de piste avec un contrôleur | Prêt à développer |
-| Kutaisi | Tous les vols sans contrôleur | À décider : quels points de report pour quelle piste |
-| Krasnodar | Tous les vols sans contrôleur | À décider : quelle piste prendre, la 05 et la 23 étant doubles |
-| Batumi | Le départ et l'arrivée sans contrôleur | À décider : garder ou non la 31 au départ et la 13 à l'arrivée |
+| Kutaisi | Tous les vols sans contrôleur | Décidé : le pilote choisit librement son point de report |
+| Krasnodar | Tous les vols sans contrôleur. Avec la tour, les pistes 23, donc le vent du sud-ouest. La prononciation de « Pashkovsky » | Décidé : le point de report choisi donne la piste |
+| Batumi | Le départ et l'arrivée sans contrôleur | Décidé : la 31 au départ, la 13 à l'arrivée |
 
-Sans contrôleur, le pilote parle sur la fréquence de la tour, comme à Kobuleti (décision de la VEAF du 29 décembre 2026, sans document publié).
+Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.
+Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF du 29 décembre 2026, sans document publié).
 
 ### Puis, sans ordre pour l'instant
 

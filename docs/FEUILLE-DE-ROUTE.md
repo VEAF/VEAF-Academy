@@ -20,7 +20,7 @@ La version du 28 décembre ajoute :
 - **Progression** : le menu dit où le pilote en est dans chaque leçon.
 - **Accueil et scénarios** : le pilote compose son vol, ou le tire au hasard. Un éditeur prépare des scénarios.
 - **Mode relecture**, pour les instructeurs.
-- **Batumi**, avec la tour, et **Krasnodar-Pashkovsky**, avec ou sans contrôleur.
+- **Batumi**, avec ou sans contrôleur, et **Krasnodar-Pashkovsky**, avec ou sans contrôleur.
 - **Approche ILS** à Kutaisi, avec le cadran ILS / DME.
 - **Scratchpad**, et temps accéléré en examen blanc.
 
@@ -29,15 +29,15 @@ La version du 28 décembre ajoute :
 ### 1. Voler avec ou sans contrôleur sur les quatre terrains
 
 C'est la priorité (décision de la VEAF du 28 décembre 2026).
-Aujourd'hui, Kobuleti, Kutaisi et Krasnodar offrent les deux.
-Il y aura une livraison par terrain, dans cet ordre :
+C'est fait : les quatre terrains offrent les deux.
+Il y a eu une livraison par terrain, dans cet ordre :
 
 | Terrain | Ce qui manque | État |
 |---|---|---|
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
 | Kutaisi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur. Sans contrôleur, le pilote choisit ses points de report | Fait |
 | Krasnodar | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur, sur les quatre pistes. Restent à valider : la prononciation de « Pashkovsky », et les règles propres aux deux pistes sans contrôleur (voir `CONCEPTION.md`) | Fait |
-| Batumi | Tous les vols sans contrôleur. Avec la tour, le tour de piste, le départ en 13 et l'arrivée en 31 | Décidé : de jour en VFR, le vent choisit la piste, comme partout. En IFR ou de nuit, on arrive en 13 |
+| Batumi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur, en 31 et en 13. De jour en VFR, le vent choisit la piste. En IFR ou de nuit, on arrivera en 13. Restent à valider en jeu : la base 31 près du relief, et la remise de gaz en 13 (voir `CONCEPTION.md`) | Fait |
 
 Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.
 Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF du 29 décembre 2026, sans document publié).

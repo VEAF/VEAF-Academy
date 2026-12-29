@@ -38,7 +38,7 @@ const flights = new WeakMap<Scenario, Point[]>()
 
 /** Where aircraft land the other way, nobody flies a whole circuit on one runway. Its picture is the one of a circuit there all the same. */
 const asOneWay = (s: Scenario): Scenario =>
-  s.airfield.runwayUse ? buildScenario({ ...s.exercise, runway: s.runway }, s.rawTexts, s.aircraft, { ...s.airfield, runwayUse: undefined }, s.map, s.conditions) : s
+  s.exercise.runwayUse ? buildScenario({ ...s.exercise, runway: s.runway, runwayUse: undefined }, s.rawTexts, s.aircraft, s.airfield, s.map, s.conditions) : s
 
 /** The last lap of the exercise from the parking, alone and without wind, as the model flies it: from the runway line and back to it. */
 function lapOf(s: Scenario): Point[] {

@@ -55,6 +55,22 @@
         "holding-point-second:2": "holding-point:2",
         "holding-point-second:3": "holding-point:1"
       }
+    },
+    "tour-batumi-deux-sens": {
+      "here": true,
+      "through": [
+        "to-exit"
+      ],
+      "cards": {
+        "contact": "contact",
+        "holding-point": "holding-point",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "to-exit": "to-exit",
+        "holding-point-second:1": "holding-point:1",
+        "holding-point-second:2": "holding-point:2",
+        "holding-point-second:3": "holding-point:1"
+      }
     }
   },
   "pauses": [

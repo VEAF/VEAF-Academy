@@ -1,0 +1,193 @@
+{
+  "id": "auto-information-batumi",
+  "base": "auto-information",
+  "order": 11,
+  "airfield": "batumi",
+  "spoken": {
+    "airborne": "èrborne",
+    "run up": "reunn-eup",
+    "green": "grine",
+    "numéro 2": "numéro deux",
+    "Huey": "Hioui",
+    "360": "trois cent soixante",
+    "Batumi": "Batoumi",
+    "1\\s050": "mille cinquante",
+    "3\\s000": "trois mille",
+    "4\\s000": "quatre mille"
+  },
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 250,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Batumi. La vitesse de roulage est estimée."
+    }
+  },
+  "arrival": {
+    "value": {
+      "step": "arrival",
+      "startNm": 12,
+      "nearNm": 8,
+      "farNm": 12,
+      "aboveZoneFt": 2000,
+      "overheadFt": 2000,
+      "noWeather": 0.35,
+      "descentFpm": 2500,
+      "besideM": 500,
+      "points": {
+        "always": true,
+        "startNm": 16,
+        "overZoneFt": 500,
+        "instead": {
+          "arrival": "entry-point",
+          "leave": "exit-point",
+          "lead-airborne": "lead-airborne-point"
+        }
+      }
+    },
+    "ref": {
+      "toValidate": "Distances choisies pour l'exercice, comme sur les autres terrains sans contrôleur. L'arrivée commence 2 000 ft au-dessus du plafond de la zone, à 16 NM. Le vent choisit la piste, 31 ou 13 : de jour et à vue, c'est un choix de la VEAF. L'AIP est plus stricte (UGSB, AD 2.20, § 7, et AD 2.22, § 1). Ici, on passe toujours par un point de report, un choix à valider : hors des trajets de la carte, les sommets sont trop près. Tous les points sont justes, au choix du pilote. Pour entrer par le point Est, l'avion vient de la mer, passe au point Sud, puis traverse le sud de la zone à 3 000 ft MSL, 2 000 ft au-dessus du circuit : contourner la zone de ce côté passerait dans le relief. Après une sortie par l'est, l'avion monte dès la limite de la zone, puis revient vers la mer au-dessus du terrain. La verticale se fait à 4 000 ft MSL, au-dessus du plafond de la zone. La descente vers l'initial, à 2 500 ft/min, est calculée pour finir à l'initial. L'avion passe à droite du milieu de la piste, à 500 m : la VEAF demande d'avoir le terrain à gauche, du côté du pilote, et la distance est estimée. Pour le vent arrière, la base et la finale, l'avion descend le plus tard possible : demande de la VEAF. La VEAF a volé les tours de piste en 31 et en 13 dans DCS, et le relief ne gêne pas."
+    }
+  },
+  "steps": {
+    "come-back": {
+      "options": [
+        {
+          "id": "away",
+          "correct": true,
+          "orders": [
+            {
+              "do": "climbToArrival"
+            },
+            {
+              "do": "turn",
+              "towards": "clear",
+              "byDeg": 180
+            }
+          ],
+          "then": {
+            "at": "farAway",
+            "orders": [
+              {
+                "do": "goTo",
+                "place": "field"
+              }
+            ]
+          }
+        },
+        {
+          "id": "straight-back",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "field"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "low",
+          "orders": [
+            {
+              "do": "descend",
+              "fpm": 1500
+            }
+          ],
+          "showForS": 40
+        }
+      ]
+    },
+    "to-exit": {
+      "options": [
+        {
+          "id": "by-the-point",
+          "correct": true,
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "exitPoint"
+            },
+            {
+              "do": "climbToTransit"
+            }
+          ],
+          "then": {
+            "at": "zoneLimit",
+            "orders": [
+              {
+                "do": "climbToArrival"
+              }
+            ]
+          }
+        },
+        {
+          "id": "straight-on",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "upwind"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "turn-back",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "field"
+            }
+          ],
+          "showForS": 60
+        }
+      ]
+    },
+    "lead-to-exit": {
+      "options": [
+        {
+          "id": "by-the-point",
+          "correct": true,
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "exitPoint"
+            },
+            {
+              "do": "climbToTransit"
+            }
+          ],
+          "then": {
+            "at": "zoneLimit",
+            "orders": [
+              {
+                "do": "climbToArrival"
+              }
+            ]
+          }
+        },
+        {
+          "id": "straight-on",
+          "orders": [
+            {
+              "do": "leg",
+              "leg": "upwind"
+            }
+          ],
+          "showForS": 60
+        },
+        {
+          "id": "turn-back",
+          "orders": [
+            {
+              "do": "goTo",
+              "place": "field"
+            }
+          ],
+          "showForS": 60
+        }
+      ]
+    }
+  }
+}

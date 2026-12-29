@@ -136,11 +136,6 @@ export const airfieldSchema = z.strictObject({
    */
   /** `always`: nobody flies the circuit on the other side, wherever they come from. */
   circuits: z.record(text, sourced(z.strictObject({ side, always: z.literal(true).optional(), turnM: positive.optional() }))),
-  /**
-   * Where the wind does not decide: the runway to take off from, and the one to land on. They may be the two ends of the
-   * same one. `why`: ends the sentence « la tour a donné la piste 31, … ». Absent: into the wind.
-   */
-  runwayUse: sourced(z.strictObject({ takeoff: text, landing: text, why: z.strictObject({ takeoff: text, landing: text }) })).optional(),
   patternHeightFt: sourced(positive),
   /** Of a break, above the ground, where the usual one is not above the circuit. */
   initialHeightFt: sourced(positive).optional(),
@@ -152,7 +147,8 @@ export const airfieldSchema = z.strictObject({
   /** Named as on the chart of the airfield. */
   /** `name`: on the chart. `radio`: how pilots say it, when it is not the same. */
   /** `likeDirection`: its name on the radio is also a direction. The pilots and the tower say « point » before it: « au point Sud ». */
-  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), likeDirection: z.literal(true).optional() })).min(1)).optional(),
+  /** `by`: mountains around it. An arrival passes by this other point first, then crosses the zone above the circuit. */
+  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), likeDirection: z.literal(true).optional(), by: text.optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
   /** Its ILS, for this runway only. `courseDeg` is magnetic. */
@@ -168,8 +164,11 @@ export const airfieldSchema = z.strictObject({
        * threshold the way meets the runway line. Absent: where the course leads.
        */
       entries: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number(), meetsNm: positive.optional() })).min(1)),
-      /** From a take-off on this runway to a reporting point. */
-      exits: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number() })).min(1)),
+      /**
+       * From a take-off on this runway to a reporting point. `first`: where the chart draws two legs, the course of the first one, and
+       * how far past the end of the runway it leaves the runway line.
+       */
+      exits: sourced(z.array(z.strictObject({ point: text, runway: text, courseDeg: z.number(), first: z.strictObject({ courseDeg: z.number(), leavesNm: positive }).optional() })).min(1)),
     })
     .optional(),
   /** Name of a file in `maps/`. */
@@ -380,8 +379,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('lastTurn') }),
   /** The heading that the controller has given, to meet the line of the ILS. */
   z.strictObject({ do: z.literal('interceptHeading') }),
-  /** Turn by this angle, towards the circuit side or away from it. `approach`: towards the side where the aircraft come from to land. */
-  z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside', 'approach']), byDeg: positive }),
+  /** Turn by this angle, towards the circuit side or away from it. `approach`: towards the side where the aircraft come from to land. `clear`: away from the mountains, whatever the runway, and never past that direction. */
+  z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside', 'approach', 'clear']), byDeg: positive }),
   /** The next turn is as tight as a break. The one after it is a usual one. */
   z.strictObject({ do: z.literal('tighten') }),
   z.strictObject({ do: z.literal('configure'), phase }),
@@ -550,6 +549,13 @@ export const exerciseSchema = z.strictObject({
       qnhHpa: range,
     }),
   ).optional(),
+  /** Only to fly the journals of before again: nobody may choose it any more. */
+  retired: z.literal(true).optional(),
+  /**
+   * Where the wind does not decide: the runway to take off from, and the one to land on. They may be the two ends of the
+   * same one. `why`: ends the sentence « la tour a donné la piste 31, … ». Absent: into the wind.
+   */
+  runwayUse: sourced(z.strictObject({ takeoff: text, landing: text, why: z.strictObject({ takeoff: text, landing: text }) })).optional(),
   /** The exercise starts on the apron. Absent: it starts at the holding point. Distances from the centre line. */
   ground: sourced(z.strictObject({ taxiwayM: positive, parkingM: positive, taxiKt: positive })).optional(),
   /** The exercise may begin away from the airfield. Distances from the middle of the runway, heights above the circuit. */
@@ -570,6 +576,8 @@ export const exerciseSchema = z.strictObject({
       noWeather: z.number().min(0).max(1),
       /** For a pilot who asks for the reporting points of the chart: these steps, instead of those. */
       points: z.strictObject({
+        /** Without a tower: mountains are too close for the other ways, so every flight goes by the points. */
+        always: z.literal(true).optional(),
         startNm: positive,
         /** To look at the airfield, above the ceiling of the control zone: instead of `overheadFt`. */
         overZoneFt: positive,

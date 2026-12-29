@@ -75,7 +75,10 @@ const noSlips = computed(() => {
 /** With a controller, the pilot has nothing to answer. */
 const byTower = computed(() => kinds.value.every((x) => x.mistakes !== 'pilot'))
 const slipsHint = computed(() => (steps.value ? (byTower.value ? words.stopsTower : words.stopsHint) : byTower.value ? words.slipsByTower : words.slipsHint))
-const noPoints = computed(() => (kinds.value.some((x) => x.points) || theFlight.value === 'ils' ? undefined : words.why.points[theFlight.value === 'arrival' ? 'arrival' : 'parking']))
+const noPoints = computed(() => {
+  if (kinds.value.some((x) => x.points) || theFlight.value === 'ils') return undefined
+  return words.why.points[kinds.value.some((x) => !x.controlled) ? 'mountains' : theFlight.value === 'arrival' ? 'arrival' : 'parking']
+})
 </script>
 
 <template>

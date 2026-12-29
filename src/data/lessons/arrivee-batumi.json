@@ -2,21 +2,21 @@
   "id": "arrivee-batumi",
   "order": 10,
   "group": "tower",
-  "exercise": "tour-batumi",
-  "title": "Batumi : se poser en 13",
-  "summary": "À {airfield}, en {aircraft}. On se pose toujours en arrivant par la mer, dans le sens contraire des départs.",
+  "exercise": "tour-batumi-deux-sens",
+  "title": "Batumi : l'arrivée",
+  "summary": "À {airfield}, en {aircraft}. On se pose face au vent, avec un circuit toujours au sud-ouest de la piste.",
   "flight": {
     "aircraft": "a10c",
     "start": "arrival",
     "from": "west",
     "wind": {
-      "fromDeg": 300,
-      "kt": 4
+      "fromDeg": 120,
+      "kt": 8
     }
   },
   "announces": {},
   "reviews": {
-    "tour-batumi": {
+    "tour-batumi-deux-sens": {
       "through": [
         "arrival"
       ],
@@ -51,17 +51,17 @@
       }
     },
     {
-      "title": "La piste ne suit pas le vent",
+      "title": "Collationner la piste",
       "step": "arrival",
       "at": "call",
       "message": 3,
       "mark": "point",
-      "gist": "La tour donne la 13, alors que le vent vient de derrière.",
+      "gist": "La tour donne la {runway}, face au vent, et vous la répétez.",
       "doing": "Vous répétez la piste, le QNH et le point de rappel, puis votre indicatif. Vous continuez vers {joinThe}.",
-      "why": "À {airfield}, on se pose en {runway} et on décolle en {otherRunway}. D'un côté il y a la mer, de l'autre des montagnes.",
-      "note": "Pour un atterrissage, la tour donne toujours {joinThe} : le circuit est au sud-ouest de la piste, au-dessus de la mer et loin du relief. Si vous venez du nord, contournez la zone par la mer.",
+      "why": "On décolle et on se pose face au vent, comme sur les autres terrains. À {airfield}, il y a la mer d'un côté et des montagnes de l'autre : les deux sens servent quand même, de jour et à vue.",
+      "note": "Pour un atterrissage, la tour donne toujours {joinThe} : le circuit est au sud-ouest de la piste, dans les deux sens. Si vous venez du nord, contournez la zone par la mer. De nuit ou aux instruments, on arrive toujours en 13.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Sens imposé : AIP de Géorgie, UGSB, AD 2.20, § 7. Circuit : carte DCS de Batumi, VAD 07. Contourner par la mer est un choix de l'exercice, à cause des sommets à l'est."
+        "toValidate": "Texte à relire par la VEAF. Le vent choisit la piste, dans les deux sens, de jour et à vue : choix de la VEAF. L'AIP de Géorgie est plus stricte (UGSB, AD 2.20, § 7, et AD 2.22, § 1). Circuit : carte DCS de Batumi, VAD 07. Contourner par la mer est un choix de l'exercice, à cause des sommets à l'est. L'arrivée en 13 de nuit et en IFR est une règle de la VEAF."
       }
     },
     {
@@ -122,9 +122,9 @@
       "mark": "final",
       "gist": "Vous êtes face à la piste, et vous appelez tout de suite.",
       "doing": "Attendez d'être sur la branche, ailes à plat, puis appelez sans attendre. Vous descendez ensuite à {final.speed} kt[flaps:, volets sur {final.flaps}].",
-      "why": "Un départ en {otherRunway} vient droit vers vous. Tant que la tour ne vous a pas autorisé, la piste n'est pas à vous.",
+      "why": "Vous n'êtes pas encore autorisé à atterrir. La tour doit avoir le temps de vous répondre.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 150 et 151. Vitesse et volets : fiche de l'avion. Départ face à la finale : conséquence des deux sens imposés, sans texte publié."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 150 et 151. Vitesse et volets : fiche de l'avion."
       }
     },
     {
@@ -137,9 +137,8 @@
       "doing": "Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur. Vous dites la piste, « j'atterris », puis votre indicatif.",
       "why": "Il faut cette autorisation pour se poser. Si elle ne vient pas à temps, vous remettez les gaz.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Autorisé » réservé au contrôleur : règle donnée par la VEAF. Effet du vent arrière : principe général."
-      },
-      "note": "Avec un peu de vent dans le dos, votre vitesse au sol est plus grande : la descente est plus rapide, et l'avion roule plus loin. Visez le début de la piste."
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 154. La remise de gaz sans autorisation est proposée pour la leçon. « Autorisé » réservé au contrôleur : règle donnée par la VEAF."
+      }
     },
     {
       "title": "Piste dégagée",

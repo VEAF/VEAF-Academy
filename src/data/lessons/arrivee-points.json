@@ -52,6 +52,16 @@
         "to-point": "to-point",
         "to-point-across": "to-point"
       }
+    },
+    "auto-information-batumi": {
+      "here": true,
+      "through": [
+        "entry-point"
+      ],
+      "cards": {
+        "entry-point": "entry-point",
+        "to-point": "to-point"
+      }
     }
   },
   "pauses": [

@@ -65,7 +65,6 @@ function refsOf(s: Scenario): NamedRef[] {
     { about: `${f.name} : fréquence de la tour, ${f.towerMhz.value.toFixed(3).replace('.', ',')}`, ref: f.towerMhz.ref },
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },
     { about: `${f.name} : place de la manche à air`, ref: f.windsock.ref },
-    ...(f.runwayUse ? [{ about: `${f.name} : décollage en ${f.runwayUse.value.takeoff}, atterrissage en ${f.runwayUse.value.landing}`, ref: f.runwayUse.ref }] : []),
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },
     ...(f.initialHeightFt ? [{ about: `${f.name} : hauteur du break, ${f.initialHeightFt.value} ft`, ref: f.initialHeightFt.ref }] : []),
     { about: `${f.name} : écartement du vent arrière, ${f.downwindSpacingM.value} m`, ref: f.downwindSpacingM.ref },

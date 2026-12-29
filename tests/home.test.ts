@@ -34,10 +34,10 @@ describe('the choices of the flight', () => {
     const { airfield, controlled, flight } = texts.names
     const circuit = await situation({ flight: 'circuit' })
     expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', texts.random])
-    expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Krasnodar-Pashkovsky', texts.random])
+    expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', 'Krasnodar-Pashkovsky', texts.random])
     expect(options(circuit, controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
-    for (const name of ['krasnodar', 'kutaisi']) expect(options(await situation({ flight: 'circuit', airfield: name }), controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
-    expect(options(await situation({ flight: 'arrival', airfield: 'batumi' }), controlled)).toEqual([texts.control.yes])
+    for (const name of ['krasnodar', 'kutaisi', 'batumi']) expect(options(await situation({ flight: 'circuit', airfield: name }), controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
+    expect(options(await situation({ flight: 'arrival', airfield: 'batumi' }), controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
     expect(options(circuit, words.wingmen)).toEqual([words.wing[0]])
     const arrival = await situation({ flight: 'arrival', airfield: 'kobuleti', control: 'yes', wingmen: '1' })
     expect(options(arrival, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', 'Krasnodar-Pashkovsky', texts.random])
@@ -54,7 +54,7 @@ describe('the choices of the flight', () => {
       [{ aid: 'training', airfield: 'kutaisi', control: 'yes' }, words.slipsByTower],
       [{ aid: 'discover' }, words.stopsHint],
       [{ aid: 'discover', airfield: 'kutaisi', control: 'yes' }, words.stopsTower],
-      [{ aid: 'discover', flight: 'arrival', airfield: 'batumi' }, words.stopsTower],
+      [{ aid: 'discover', flight: 'arrival', airfield: 'batumi', control: 'yes' }, words.stopsTower],
       [{ aid: 'discover', flight: 'departure', wingmen: '1', role: 'wingman' }, words.why.slipsLeader],
     ] as [Wanted, string][]) expect(await situation(wanted), JSON.stringify(wanted)).toContain(expected)
   })
@@ -74,10 +74,10 @@ describe('the choices of the flight', () => {
   })
   it('come back when they exist again', () => {
     const choices = choose({ flight: 'arrival', airfield: 'batumi', wingmen: '3' })
-    choices.flight.value = 'circuit'
-    expect(choices.own.value).toMatchObject({ flight: 'circuit', airfield: 'kobuleti', wingmen: 0 })
+    choices.flight.value = 'ils'
+    expect(choices.own.value).toMatchObject({ flight: 'ils', airfield: 'kutaisi', wingmen: 0 })
     choices.flight.value = 'arrival'
-    expect(choices.own.value).toMatchObject({ airfield: 'batumi', controlled: true, wingmen: 3 })
+    expect(choices.own.value).toMatchObject({ airfield: 'batumi', wingmen: 3 })
   })
   it('always make a scenario that can be drawn, and read again from its file', () => {
     let n = 0

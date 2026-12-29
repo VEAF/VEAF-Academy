@@ -2,7 +2,7 @@ import type { OrderData } from '../data/schema'
 import { flapLimit, headingForTrack, isTurning, stallSpeed, step as fly, STEP_S, trackOf, turnRadius, usualRadius, type FlightState, type FullTurn, type Orders, type Performance } from '../sim/flight'
 import { fromAxis, inside, norm360, onAxis, turnTo, type Point } from '../sim/geo'
 import { circuitCorners } from './reference'
-import { aboveCircuitFt, aroundCircuit, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
+import { clearDeg, clearSide, aboveCircuitFt, aroundCircuit, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
 import { downwindLeadM, reached } from './events'
 import { ilsArcM, vectorTrue } from './ils'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
@@ -476,8 +476,11 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'lastTurn':
       return lastTurn(s, state, before)
     case 'turn': {
-      const sign = order.towards === 'approach' ? Math.sign(turnTo(state.headingDeg, s.world.runway.deg + 180)) || 1 : order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
-      const deg = norm360(state.headingDeg + sign * order.byDeg)
+      const to = order.towards === 'approach' ? s.world.runway.deg + 180 : order.towards === 'clear' ? clearDeg(s) : undefined
+      const sign = order.towards === 'clear' ? clearSide(s, state) : to !== undefined ? Math.sign(turnTo(state.headingDeg, to)) || 1 : order.towards === 'circuit' ? s.circuitSign : -s.circuitSign
+      // Away from the mountains, never past the clear direction.
+      const most = order.towards === 'clear' ? Math.min(order.byDeg, norm360(sign * turnTo(state.headingDeg, to!))) : order.byDeg
+      const deg = norm360(state.headingDeg + sign * most)
       return { ...before, lateral: { mode: 'track', deg, turn: sign === 1 ? 'right' : 'left' } }
     }
     case 'configure':

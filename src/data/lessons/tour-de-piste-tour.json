@@ -77,6 +77,29 @@
         "crosswind": "crosswind",
         "downwind": "downwind"
       }
+    },
+    "tour-batumi-deux-sens": {
+      "here": true,
+      "through": [
+        "downwind"
+      ],
+      "cards": {
+        "contact": "contact",
+        "holding-point": "holding-point",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "crosswind": "crosswind",
+        "downwind": "downwind",
+        "base": "base",
+        "final": "final",
+        "landing": "landing",
+        "taxi-back": "taxi-back",
+        "holding-point-second:1": "holding-point:1",
+        "holding-point-second:3": "holding-point:1",
+        "final-continue:1": "final:1",
+        "final-continue:2": "final:1",
+        "final-continue:3": "final:2"
+      }
     }
   },
   "pauses": [
@@ -205,7 +228,9 @@
       "doing": "« Numéro 1 » : personne ne se pose avant vous. « Numéro 2 » : cherchez l'avion qui vous précède, et réglez votre espacement sur lui.",
       "why": "Vous savez ainsi qui suivre jusqu'à la piste. La tour donne toujours ce numéro, même à un avion seul.",
       "note": "Une patrouille qui vient pour un break reçoit un seul numéro, à l'initial. Après le break, chaque avion compte : derrière deux avions, le suivant est « numéro 3 ».",
-      "ref": { "toValidate": "Texte à relire par la VEAF. Le manuel de phraséologie de la DGAC (p. 151) donne « numéro 3 » à un avion qui en suit d'autres. « Numéro 1 » pour un avion seul, et un seul numéro pour une patrouille au break : pratiques données par un pilote, sans document vérifié. Elles peuvent changer selon l'armée." }
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Le manuel de phraséologie de la DGAC (p. 151) donne « numéro 3 » à un avion qui en suit d'autres. « Numéro 1 » pour un avion seul, et un seul numéro pour une patrouille au break : pratiques données par un pilote, sans document vérifié. Elles peuvent changer selon l'armée."
+      }
     },
     {
       "title": "Base",

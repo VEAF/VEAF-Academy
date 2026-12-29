@@ -46,7 +46,7 @@ it('the list goes from the first lesson of a beginner to the flights of four', (
 
 describe('each message of the pilot has its card', () => {
   /** An answer to the mistake of another aircraft is no message of a step: its explanation is in the note about it. */
-  it.each(Object.keys(exercises))('%s', (id) => {
+  it.each(Object.keys(exercises).filter((id) => !exercises[id]!.retired))('%s', (id) => {
     const s = loadScenario(id)
     const missing = s.exercise.steps.flatMap(({ id: step }, i) =>
       ([...reachable(s, false), ...(wingmenOf(s.exercise, s.aircraft).length ? reachable(s, true) : [])].includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
@@ -81,7 +81,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     if (!('offRunwayDeg' in drawn)) return void expect(s.wind).toEqual(drawn)
     const { windKt, offRunwayDeg } = drawn
     // Where the wind does not give the runway, it may blow along the other end.
-    const ends = runwayDirections(s.airfield).filter((x) => x.name === s.runway || s.airfield.runwayUse)
+    const ends = runwayDirections(s.airfield).filter((x) => x.name === s.runway || s.exercise.runwayUse)
     expect(Math.max(...ends.map(({ deg }) => cosDeg(deg - s.wind.fromDeg)))).toBeGreaterThanOrEqual(cosDeg(offRunwayDeg))
     expect(s.wind.kt).toBeGreaterThanOrEqual(windKt[0])
     expect(s.wind.kt).toBeLessThanOrEqual(windKt[1])
@@ -490,8 +490,8 @@ describe('a lesson in the flight of the pilot', () => {
     loadScenario(exercise, { wind: { fromDeg, kt }, temperatureC: 21, dewPointC: 9, qnhHpa: 1009 }, { start: 'arrival', from, weatherKnown: true, others: [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 10 } }], callsign: { name: 'Ninja' }, wingmen })
   const NM = 1852
 
-  // The ones of Batumi, where the wind does not give the runway, are in `batumi.test.ts`. The approach by the ILS has one runway and one direction: see `ils.test.ts`.
-  describe.each(all.filter((x) => x.exercise !== 'tour-batumi' && x.exercise !== 'approche-ils').map((x) => [x.id, x] as const))('%s', (_, lesson) => {
+  // The ones of Batumi, with its own runways, are in `batumi.test.ts`. The approach by the ILS has one runway and one direction: see `ils.test.ts`.
+  describe.each(all.filter((x) => x.exercise !== 'tour-batumi-deux-sens' && x.exercise !== 'approche-ils').map((x) => [x.id, x] as const))('%s', (_, lesson) => {
     it.each(flights)('from the $from, wind $fromDeg° $kt kt', (flight) => {
       const mine = loadScenario(lesson.exercise).exercise.controlled ? towerFlightOf(flight, lesson.flight.start, undefined, lesson.exercise) : flightOf(flight, lesson.flight.wingmen, lesson.exercise)
       const { scenario: s, example } = lessonSeen(lesson, mine, true)

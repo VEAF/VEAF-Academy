@@ -34,8 +34,9 @@ export interface Kind extends Pick<Values, 'aircraft' | 'flight' | 'airfield' | 
   others: boolean
   /** They may make mistakes: who puts them right. */
   mistakes?: 'pilot' | 'tower'
-  /** The pilot may ask for the reporting points. With a controller, there is no choice. */
+  /** The pilot may ask for the reporting points. With a controller, or with mountains around, there is no choice. */
   points: boolean
+  alwaysPoints: boolean
 }
 /** In this order, each one drawn among what the ones before leave. */
 export const kindNames = ['aircraft', 'flight', 'airfield', 'controlled', 'wingmen', 'role'] as const
@@ -44,11 +45,10 @@ type KindName = (typeof kindNames)[number]
 function kindsOf(id: string): Kind[] {
   const exercise = exercises[id]!
   const { airfield, station, follows, ils, arrival, only, traffic, landsFirst } = exercise
-  const use = airfields[airfield]!.runwayUse?.value
   const tower = arrival?.value.points?.tower
   const shared = {
     exercise: id, airfield, controlled: exercise.controlled || station !== undefined, role: follows ? 'wingman' as const : 'leader' as const,
-    others: Boolean(traffic ?? landsFirst ?? tower?.wait), mistakes: traffic ? 'pilot' as const : landsFirst ? 'tower' as const : undefined, points: Boolean(arrival?.value.points && !tower),
+    others: Boolean(traffic ?? landsFirst ?? tower?.wait), mistakes: traffic ? 'pilot' as const : landsFirst ? 'tower' as const : undefined, points: Boolean(arrival?.value.points && !tower && !arrival.value.points.always), alwaysPoints: Boolean(tower ?? arrival?.value.points?.always),
   }
   return exercise.aircraft.flatMap((plane) => {
     const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen })
@@ -57,8 +57,8 @@ function kindsOf(id: string): Kind[] {
     const all = follows ? flown : [0 as const, ...flown]
     return [
       ...(only ? [] : all.map((x) => kind('departure', x))),
-      // Who takes off from one end and lands on the other one flies no circuit. A flight of several always leaves.
-      ...(only || follows || (use && use.takeoff !== use.landing) ? [] : [kind('circuit', 0)]),
+      // A flight of several always leaves.
+      ...(only || follows ? [] : [kind('circuit', 0)]),
       ...(arrival ? all.map((x) => kind('arrival', x)) : []),
     ]
   })
@@ -78,8 +78,8 @@ function weatherOf({ airfield, weather, wind, qnhHpa, arrival }: Exercise): Reco
   const drawn = wind && 'stepDeg' in wind.value ? wind.value : undefined
   const ends = windRunways(field)
   const degs = ends.map((x) => x.deg)
-  // Elsewhere, the runway comes from the airfield, or from the point where the aircraft comes in: not from the wind.
-  const byWind = !field.runwayUse && !arrival?.value.points?.tower?.gates.some((x) => x.runway)
+  // Elsewhere, the runway comes from the point where the aircraft comes in, which brings its wind, or gives one of two runways side by side.
+  const byWind = !arrival?.value.points?.tower?.gates.some((x) => x.wind || (x.runway && field.parallelRunway))
   const runwayOf = (fromDeg: number) => (byWind ? runwayIntoWind(ends, fromDeg).name : undefined)
   if (weather) {
     const { offRunwayDeg, windKt, temperatureC, qnhHpa } = weather.value
@@ -115,7 +115,7 @@ const useful: Partial<Record<Name, (file: ScenarioFile, kind: Kind) => boolean>>
   from: (_, { flight }) => flight === 'arrival',
   together: ({ together }, { flight, wingmen }) => fixed(together) === false || (flight === 'departure' && wingmen === 1),
   mistakes: ({ mistakes }, kind) => fixed(mistakes) === false || kind.others,
-  points: ({ points }, kind) => fixed(points) === false || kind.points || kind.controlled,
+  points: ({ points }, kind) => fixed(points) === false || kind.points || kind.controlled || kind.alwaysPoints,
 }
 
 const own = (file: ScenarioFile, pilot: Pilot): ScenarioFile => ({ ...file, aircraft: file.aircraft ?? pilot.aircraft, callsign: file.callsign ?? pilot.callsign })

@@ -11,6 +11,23 @@
     "1\\s050": "mille cinquante",
     "3\\s000": "trois mille"
   },
+  "retired": true,
+  "runwayUse": {
+    "value": {
+      "takeoff": "31",
+      "landing": "13",
+      "why": {
+        "takeoff": "pour décoller vers la mer",
+        "landing": "pour arriver par la mer"
+      }
+    },
+    "ref": {
+      "source": "aip-ugsb",
+      "where": "AD 2.20, § 7 : vols d'instruction et d'entraînement, piste 30 au décollage seulement, piste 12 à l'atterrissage seulement",
+      "match": "adapted",
+      "note": "La piste 12/30 réelle est la 13/31 de DCS. L'AIP n'écrit pas la raison : la mer d'un côté et le relief de l'autre se lisent sur la carte. AD 2.22, § 1 : l'autre sens est réservé, de jour et à vue, aux avions de 5 700 kg au plus et aux hélicoptères. L'AIP ne donne pas de limite de vent arrière."
+    }
+  },
   "wind": {
     "value": {
       "offRunwayDeg": 40,

@@ -6,7 +6,7 @@ import { aircraft, airfields, exercises } from '../data'
 import type { Exercise } from '../data/schema'
 import { directions } from '../exercise/arrival'
 import { everyWind, runwayIntoWind } from '../exercise/conditions'
-import { drawnRunways, exerciseIds, loadScenario, newFlight, planeNames, wingmenOf, type Flight, type Scenario, type Wishes } from '../exercise/scenario'
+import { exerciseIds, loadScenario, newFlight, planeNames, windRunways, wingmenOf, type Flight, type Scenario, type Wishes } from '../exercise/scenario'
 import { drawnFor } from '../journal/format'
 import { norm360 } from '../sim/geo'
 import { ui } from '../ui'
@@ -76,8 +76,7 @@ const unique = <T>(items: T[]) => [...new Set(items)]
 function weatherOf({ airfield, weather, wind, qnhHpa, arrival }: Exercise): Record<WeatherName, number[]> & { runwayOf: (fromDeg: number) => string | undefined } {
   const field = airfields[airfield]!
   const drawn = wind && 'stepDeg' in wind.value ? wind.value : undefined
-  // Only the winds that the exercise draws: it may have no flight for the other runways.
-  const ends = drawnRunways(field, drawn)
+  const ends = windRunways(field)
   const degs = ends.map((x) => x.deg)
   // Elsewhere, the runway comes from the airfield, or from the point where the aircraft comes in: not from the wind.
   const byWind = !field.runwayUse && !arrival?.value.points?.tower?.gates.some((x) => x.runway)

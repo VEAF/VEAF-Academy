@@ -58,6 +58,7 @@ function refsOf(s: Scenario): NamedRef[] {
     ...(a.noAirfieldIls ? [{ about: `${a.name} : pas de réception de l'ILS d'un terrain dans DCS`, ref: a.noAirfieldIls.ref }] : []),
     ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
+    ...(f.stationHint ? [{ about: `${f.name} : « ${f.station} » se dit « ${f.stationHint.value} »`, ref: f.stationHint.ref }] : []),
     { about: `${f.name} : piste`, ref: f.runway.ref },
     ...(f.runwaysSpoken ? [{ about: `${f.name} : piste dite ${Object.entries(f.runwaysSpoken.value).map(([name, said]) => `« ${said} » (${name})`).join(', ')}`, ref: f.runwaysSpoken.ref }] : []),
     { about: `${f.name} : déclinaison magnétique, ${f.magneticVariationDeg.value}°`, ref: f.magneticVariationDeg.ref },

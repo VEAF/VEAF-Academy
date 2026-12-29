@@ -65,11 +65,15 @@ describe('at Batumi, who lands first comes from out of the zone', () => {
 
 describe('at Krasnodar, somebody may fly on the runway beside', () => {
   const condor = (x: Partial<Beside>): Beside => ({ callsign: { short: 'Condor', spoken: 'Condor' }, t: -60, aircraft: 'f14', ...x })
+  const southWest = { fromDeg: 230, kt: 8 }
   const ways: [string, Partial<Flight>][] = [
     ['lands on the left one while the pilot takes off', { beside: condor({ from: 'west' }) }],
     ['lands on the right one while the pilot lands on the left one', { start: 'arrival', from: 'west', beside: condor({ from: 'south' }) }],
     ['takes off from the right one while the pilot lands on the left one', { start: 'arrival', from: 'west', beside: condor({}) }],
     ['lands on the left one while the pilot lands on the right one', { start: 'arrival', from: 'south', beside: condor({ from: 'north' }) }],
+    ['takes off from the 23 left while the pilot lands on the 23 right', { start: 'arrival', from: 'north', wind: southWest, beside: condor({}) }],
+    ['lands on the 23 right while the pilot lands on the 23 left', { start: 'arrival', from: 'east', wind: southWest, beside: condor({ from: 'west' }) }],
+    ['lands on the 23 right while the pilot takes off', { wind: southWest, beside: condor({ from: 'north' }) }],
   ]
   const said = (log: readonly { text: string }[], name: string) => log.map((x) => x.text).filter((x) => x.includes(name))
 

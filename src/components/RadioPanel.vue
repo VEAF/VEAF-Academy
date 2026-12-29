@@ -132,6 +132,7 @@ function choose(message: Message) {
           <p class="border-l-4 border-magenta bg-magenta-pale px-3 py-2 text-lg">{{ shownText(scenario, here, r.text) }}</p>
           <button type="button" class="link mb-1 text-sm" @click="listen(r.intent)">{{ ui.listen }}</button>
         </template>
+        <p v-if="scenario.airfield.stationHint" class="mb-3 text-sm">{{ format(ui.stationHint, { station: scenario.airfield.station, hint: scenario.airfield.stationHint.value }) }}</p>
         <p class="mb-1 font-bold">{{ ui.checkList }}</p>
         <ul class="mb-4 text-sm">
           <li v-for="e in here.elements" :key="e.role" class="flex flex-wrap gap-x-2 border-b border-line py-1.5">

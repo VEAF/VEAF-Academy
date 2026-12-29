@@ -110,6 +110,8 @@ export const airfieldSchema = z.strictObject({
   station: text,
   /** How the synthetic voice must read it, when it gets the name wrong. */
   stationSpoken: text.optional(),
+  /** How a pilot says it, when the name is hard to read. */
+  stationHint: sourced(text).optional(),
   /** The runways that are not said digit by digit there: what the voice says. */
   runwaysSpoken: sourced(z.record(text, text)).optional(),
   elevationFt: sourced(z.number()),
@@ -478,8 +480,6 @@ const drawnWindSchema = z.strictObject({
   windKt: range,
   /** Only the multiples of this: the tower says the wind, and each one needs its sound. */
   stepDeg: positive,
-  /** Only the winds that give this runway: the exercise has no flight for the others yet. */
-  into: text.optional(),
 })
 export type DrawnWind = z.infer<typeof drawnWindSchema>
 

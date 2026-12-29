@@ -17,11 +17,10 @@
         5,
         15
       ],
-      "stepDeg": 10,
-      "into": "05 droite"
+      "stepDeg": 10
     },
     "ref": {
-      "toValidate": "Mêmes limites qu'à Kutaisi. Le vent vient toujours du nord-est, donc on utilise toujours les pistes 05 : une limite de cette première version. Les pistes 23 viendront ensuite : c'est une demande de la VEAF."
+      "toValidate": "Mêmes limites qu'à Kutaisi. Le vent vient du nord-est ou du sud-ouest, une fois sur deux : il donne les pistes 05 ou les pistes 23. C'est une demande de la VEAF."
     }
   },
   "steps": {
@@ -134,6 +133,33 @@
                 "east"
               ],
               "runway": "05 droite"
+            },
+            {
+              "point": "South",
+              "by": "le sud",
+              "way": "out",
+              "from": [],
+              "runway": "23 gauche"
+            },
+            {
+              "point": "North",
+              "by": "le nord",
+              "way": "in",
+              "from": [
+                "north",
+                "west"
+              ],
+              "runway": "23 droite"
+            },
+            {
+              "point": "East",
+              "by": "l'est",
+              "way": "in",
+              "from": [
+                "south",
+                "east"
+              ],
+              "runway": "23 gauche"
             }
           ],
           "wait": {
@@ -156,7 +182,7 @@
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Krasnodar. Le point d'entrée donne la piste, comme sur la carte VAC : Ouest mène à la 05 gauche, Sud à la 05 droite. Le côté d'où vient l'avion donne le point : ouest et nord pour Ouest, sud et est pour Sud. C'est un choix par défaut, à valider par la VEAF lors des essais. On décolle toujours de la 05 droite, la piste à côté des parkings, et on sort par le point Est, comme sur la carte. L'usage des deux pistes dans DCS n'est pas vérifié. Un autre avion utilise parfois l'autre piste : environ 3 vols sur 10, un choix fait pour l'exercice. Il s'y pose, ou il décolle de la 05 droite. Il parle à la tour comme un pilote, et ne change rien pour l'avion du pilote. La tour fait attendre environ 3 arrivées sur 10, comme à Kutaisi."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Krasnodar. Le vent choisit entre les pistes 05 et 23. Le point d'entrée donne ensuite la piste, comme sur la carte VAC : Ouest mène à la 05 gauche, Sud à la 05 droite, Nord à la 23 droite, Est à la 23 gauche. Le côté d'où vient l'avion donne le point : pour l'ouest et le nord, Ouest ou Nord ; pour le sud et l'est, Sud ou Est. C'est un choix par défaut, à valider par la VEAF lors des essais. On décolle toujours de la piste est, à côté des parkings : 05 droite, avec une sortie par Est, ou 23 gauche, avec une sortie par Sud, comme sur la carte. L'usage des deux pistes dans DCS n'est pas vérifié. Un autre avion utilise parfois l'autre piste : environ 3 vols sur 10, un choix fait pour l'exercice. Il s'y pose, ou il décolle de la piste est. Il parle à la tour comme un pilote, et ne change rien pour l'avion du pilote. La tour fait attendre environ 3 arrivées sur 10, comme à Kutaisi."
     }
   },
   "ground": {

@@ -182,9 +182,9 @@ describe('a scenario that cannot be', () => {
     expect(why({ airfield: 'kobuleti', controlled: true, windKt: 12 })).toContain('« Force du vent : 12 kt »')
     expect(why({ windKt: { between: [40, 50] } })).toBe("Aucun vol de l'app n'a « Force du vent : au hasard, de 40 kt à 50 kt ».")
     expect(why({ flight: 'circuit', airfield: 'kutaisi', runway: '07', windFromDeg: 250 })).toContain('« Direction du vent : 250° »')
-    // The exercise only has flights on the runways 05, and the point of entry tells which one.
-    expect(why({ airfield: 'krasnodar', windFromDeg: 230 })).toContain('« Direction du vent : 230° »')
-    expect(why({ airfield: 'krasnodar', windFromDeg: 50 })).toBeUndefined()
+    // The wind only gives the direction: the point of entry tells which runway.
+    expect(why({ airfield: 'krasnodar', windFromDeg: 140 })).toContain('« Direction du vent : 140° »')
+    for (const windFromDeg of [50, 230]) expect(why({ airfield: 'krasnodar', windFromDeg })).toBeUndefined()
     expect(why({ airfield: 'krasnodar', runway: '23 droite' })).toContain('« Piste en service : 23 droite »')
     expect(why({ flight: 'circuit', airfield: 'kobuleti', runway: '13' })).toContain('« Piste en service : 13 »')
   })

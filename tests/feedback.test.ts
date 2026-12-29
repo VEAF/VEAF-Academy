@@ -80,17 +80,18 @@ describe('a remark', () => {
 })
 
 describe('the moment of the flight', () => {
-  it('never gives the runway to a pilot who has to find it', () => {
-    let hidden = 0
-    for (const id of exerciseIds) {
-      for (const s of everyFlight(id)) {
-        const start = startLive(s)
-        const { runway } = momentOf(s, start, '', false)
-        expect(runway).toBe(circuitGivesRunway(s, start) ? ui.feedback.unknownRunway : s.runway)
-        if (runway !== s.runway) hidden++
-        expect(momentOf(s, start, '', true).runway).toBe(s.runway)
-      }
+  // One test for each exercise: all the flights of all of them take minutes.
+  let hidden = 0
+  it.each(exerciseIds)('never gives the runway to a pilot who has to find it: %s', (id) => {
+    for (const s of everyFlight(id)) {
+      const start = startLive(s)
+      const { runway } = momentOf(s, start, '', false)
+      expect(runway).toBe(circuitGivesRunway(s, start) ? ui.feedback.unknownRunway : s.runway)
+      if (runway !== s.runway) hidden++
+      expect(momentOf(s, start, '', true).runway).toBe(s.runway)
     }
+  })
+  it('hides the runway in some flights', () => {
     expect(hidden).toBeGreaterThan(0)
   })
   it('has names that the service takes whole', () => {

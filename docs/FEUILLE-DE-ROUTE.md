@@ -42,11 +42,17 @@ Il y aura une livraison par terrain, dans cet ordre :
 Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.
 Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF du 29 décembre 2026, sans document publié).
 
+### 2. Les approches aux instruments (IFR)
+
+À l'ILS ou au TACAN, sur tous les terrains équipés dans DCS (demande de la VEAF du 29 décembre 2026). Dans cet ordre :
+
+1. L'ILS à Batumi, en 13, et à Kobuleti, en 07. Kutaisi l'a déjà, en 07.
+2. Le TACAN à Batumi, Kobuleti et Kutaisi. Il sert surtout au F-14 et au F/A-18C, qui n'ont pas d'ILS de terrain. Le tracé de ces approches n'a pas encore de source.
+
+Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radiobalises (`Beacons.lua`).
+
 ### Puis, sans ordre pour l'instant
 
-- **Approches aux instruments (IFR)** sur tous les terrains équipés dans DCS, à l'ILS ou au TACAN (demande de la VEAF du 29 décembre 2026). Kutaisi a déjà l'ILS en 07.
-  Relevé dans DCS (`Beacons.lua`) : Batumi a un ILS en 13 et un TACAN, Kobuleti un ILS en 07 et un TACAN, Kutaisi un TACAN en plus de son ILS. Krasnodar-Pashkovsky n'a ni ILS ni TACAN, seulement un VOR et des radiobalises.
-  Le TACAN sert surtout au F-14 et au F/A-18C, qui n'ont pas d'ILS de terrain. Le tracé de ces approches n'a pas encore de source.
 - **Trafic réel**, peut-être en option : plusieurs avions seuls en tour de piste, une patrouille complète au break ou en entrée de zone, une ou plusieurs patrouilles au départ. L'attente au point aura alors une vraie raison.
 - **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.

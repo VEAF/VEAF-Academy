@@ -22,7 +22,6 @@ const spokenBy = (s: Scenario) => {
 describe.each(planeNames)('the callsign $short, chosen by the pilot', ({ short, spoken }) => {
   it('is the one of every exercise, and nobody else there has it', () => {
     for (const id of ['auto-information', 'tour-de-piste', 'tour-kobuleti']) for (const start of ['parking', 'arrival'] as const) for (let seed = 1; seed <= 30; seed++) {
-      if (id === 'tour-kobuleti' && start === 'parking') continue
       const s = newFlight(id, draws(seed * 7919), { start, from: 'any', callsign: { name: short }, traffic: 'some', slips: true })
       expect(s.callsign.short).toBe(short)
       expect(s.interpolate('{callsign}')).toBe(short)

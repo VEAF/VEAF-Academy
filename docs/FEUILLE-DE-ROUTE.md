@@ -29,12 +29,12 @@ La version du 28 décembre ajoute :
 ### 1. Voler avec ou sans contrôleur sur les quatre terrains
 
 C'est la priorité (décision de la VEAF du 28 décembre 2026).
-Aujourd'hui, seul Kobuleti offre les deux, et il n'a que l'arrivée avec un contrôleur.
+Aujourd'hui, seul Kobuleti offre les deux.
 Il y aura une livraison par terrain, dans cet ordre :
 
 | Terrain | Ce qui manque | État |
 |---|---|---|
-| Kobuleti | Le départ et le tour de piste avec un contrôleur | Prêt à développer |
+| Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
 | Kutaisi | Tous les vols sans contrôleur | À décider : quels points de report pour quelle piste |
 | Krasnodar | Tous les vols sans contrôleur | À décider : quelle piste prendre, la 05 et la 23 étant doubles |
 | Batumi | Le départ et l'arrivée sans contrôleur | À décider : garder ou non la 31 au départ et la 13 à l'arrivée |

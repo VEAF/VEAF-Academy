@@ -18,6 +18,22 @@
     "contact": "point"
   },
   "reviews": {
+    "tour-kobuleti": {
+      "here": true,
+      "through": [
+        "to-exit"
+      ],
+      "cards": {
+        "contact": "contact",
+        "holding-point": "holding-point",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "to-exit": "to-exit",
+        "holding-point-second:1": "holding-point:1",
+        "holding-point-second:2": "holding-point:2",
+        "holding-point-second:3": "holding-point:1"
+      }
+    },
     "tour-krasnodar": {
       "through": [
         "to-exit"
@@ -51,6 +67,11 @@
       "doing": "Vous dites qui vous appelez, puis votre indicatif. Vous ne roulez pas encore.",
       "why": "Sur un terrain contrôlé, il faut l'accord de la tour pour rouler. Elle doit d'abord savoir qui lui parle.",
       "note": "Vous pouvez aussi faire votre demande dans ce premier message.",
+      "inExercise": {
+        "tour-kobuleti": {
+          "why": "Un contrôleur est en service : il faut son accord pour rouler. Il doit d'abord savoir qui lui parle."
+        }
+      },
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 45."
       }

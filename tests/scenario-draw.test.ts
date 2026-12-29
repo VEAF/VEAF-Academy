@@ -126,7 +126,8 @@ describe('the weather of a scenario', () => {
   const drawn = (choices: Choices) => Array.from({ length: 80 }, (_, i) => drawScenario(newScenario(choices), i + 1, pilot, live).scenario)
   it('is the one it asks for, and the rest of the flight does not change', () => {
     for (const airfield of ['kobuleti', 'kutaisi']) {
-      const shape: Choices = { flight: 'circuit', airfield }
+      // At Kobuleti, a controller gives the runway with the reporting point, not with the wind: that flight takes no runway asked for.
+      const shape: Choices = { flight: 'circuit', airfield, controlled: airfield === 'kutaisi' }
       const usual = drawn(shape)
       const runway = airfield === 'kobuleti' ? '25' : '07'
       const asked = drawn({ ...shape, runway, windKt: { between: [6, 8] }, qnhHpa: 1018 })

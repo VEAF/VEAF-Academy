@@ -74,7 +74,6 @@ describe('the other aircraft', () => {
   const wishes = ['auto-information', 'tour-de-piste', 'tour-kobuleti'].flatMap((id) => (['parking', 'arrival'] as const).flatMap((start) =>
     ([0, 1, 3] as const).flatMap((wingmen) => ['Archer', 'Nitro'].map((name) => ({ id, start, wingmen, name })))))
   it.each(wishes)('fly the type of their name: $id, $start, $wingmen wingmen, $name', ({ id, start, wingmen, name }) => {
-    if (id === 'tour-kobuleti' && start === 'parking') return
     let n = 7
     const random = () => (n = (n * 69069 + 1) % 2 ** 32) / 2 ** 32
     const seen = new Set<string>()

@@ -215,7 +215,7 @@
           "who": "tower",
           "unless": "circuit",
           "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.",
-          "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)." }
+          "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. L'altitude maximale vient de l'AIP à Kutaisi (AD 2.22, § 3), et de la carte VAC sur les autres terrains." }
         },
         {
           "who": "pilot",
@@ -1031,7 +1031,7 @@
             { "text": "prêt au départ", "why": "Ce n'est pas faux, mais c'est tôt : une patrouille s'aligne d'abord, puis se dit prête une fois tout le monde aligné." }
           ]
         },
-        { "who": "tower", "unless": "circuit", "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.", "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)." } },
+        { "who": "tower", "unless": "circuit", "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.", "ref": { "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. L'altitude maximale vient de l'AIP à Kutaisi (AD 2.22, § 3), et de la carte VAC sur les autres terrains." } },
         {
           "who": "pilot",
           "unless": "circuit",
@@ -2558,7 +2558,7 @@
           "unless": "circuit",
           "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.",
           "ref": {
-            "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)."
+            "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. L'altitude maximale vient de l'AIP à Kutaisi (AD 2.22, § 3), et de la carte VAC sur les autres terrains."
           }
         },
         {
@@ -2934,7 +2934,7 @@
           "unless": "circuit",
           "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.",
           "ref": {
-            "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)."
+            "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. L'altitude maximale vient de l'AIP à Kutaisi (AD 2.22, § 3), et de la carte VAC sur les autres terrains."
           }
         },
         {
@@ -3588,7 +3588,7 @@
           "unless": "circuit",
           "text": "{callsign}, après décollage, sortie par {gateThe}, {transit} pieds maximum.",
           "ref": {
-            "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. Le plafond de 1 500 ft vient de l'AIP (AD 2.22, § 3)."
+            "toValidate": "Phrase validée par la VEAF, sans modèle exact dans le manuel de la DGAC. L'altitude maximale vient de l'AIP à Kutaisi (AD 2.22, § 3), et de la carte VAC sur les autres terrains."
           }
         },
         {

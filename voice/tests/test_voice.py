@@ -15,7 +15,7 @@ from academy_voice.main import make_app
 from academy_voice.radio_effect import RATE, radio_effect
 from academy_voice.sentences import Sentences, Unknown
 from academy_voice.sound import finish
-from academy_voice.speech import for_piper, one_accent
+from academy_voice.speech import better, for_piper
 from academy_voice.studio import Studio
 
 LIST = Path(__file__).parents[2] / "src/audio/sentences.json"
@@ -101,7 +101,11 @@ def test_the_real_list_can_be_read() -> None:
 
 def test_what_piper_reads() -> None:
     assert for_piper("reçu. reunn-eup.") == "Reçu. Reunn-eup."
-    assert one_accent(list("a ʁˈœnˈœp.")) == list("a ʁœnˈœp.")
+    assert better(list("a ʁˈœnˈœp.")) == list("a ʁœnˈœp.")
+
+
+def test_iaf_has_the_same_time_between_its_letters() -> None:
+    assert better(list("lə ˈiʲ a ˈɛf.")) == list("lə ˈiː ˈaː ˈɛf.")
 
 
 def test_the_sound(voice: FakeVoice) -> None:

@@ -5,6 +5,7 @@ import { flapsName, magnetic, sweepDeg, type Scenario } from '../exercise/scenar
 import { warnings, type FlightState, type Orders } from '../sim/flight'
 import { targetsOf, trendsOf, type Trend } from '../sim/trend'
 import { format, ui } from '../ui'
+import TacanDial from './TacanDial.vue'
 
 const props = defineProps<{
   scenario: Scenario
@@ -161,7 +162,8 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
 
       <!-- The pilot flies towards the needles. The distance is always there. -->
       <figure class="dial">
-        <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.ils.title} : ${dme} NM, ${ilsTold}`">
+        <TacanDial v-if="scenario.tacan" :scenario="scenario" :flight="flight" />
+        <svg v-else viewBox="0 0 100 100" role="img" :aria-label="`${ui.ils.title} : ${dme} NM, ${ilsTold}`">
           <circle cx="50" cy="50" r="48" class="face" />
           <circle v-for="d in ilsDots" :key="`${d.x} ${d.y}`" :cx="d.x" :cy="d.y" r="2.2" class="fill-none stroke-white" />
           <path d="M50 14 L50 86" class="ils" :class="ils.localizer === undefined && 'ils-off'" :transform="`translate(${(ils.localizer ?? PARKED.localizer) * ILS_WAY} 0)`" />
@@ -171,7 +173,7 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
           <rect x="33" y="81" width="34" height="13" rx="2" class="fill-black stroke-white/50" stroke-width="0.8" />
           <text x="50" y="87.5">{{ dme }}</text>
         </svg>
-        <figcaption>{{ ui.ils.title }} (NM)</figcaption>
+        <figcaption>{{ scenario.tacan ? ui.tacan.title : ui.ils.title }} (NM)</figcaption>
       </figure>
 
       <dl class="grid gap-1.5 text-center text-xs lg:gap-3 lg:text-sm">

@@ -776,7 +776,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
       <div v-show="!composing" class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5 lg:[&_label]:min-h-8" :class="draft && 'max-lg:hidden'">
         <div data-tutorial="sounds" class="contents"><SoundBoxes :beep="!exam || hasFlightRadio" /></div>
-        <CircuitBox v-model="circuitShown" :axis="Boolean(s.ils)" :note="circuitNote" :locked="circuitLocked" />
+        <CircuitBox v-model="circuitShown" :axis="s.instruments" :note="circuitNote" :locked="circuitLocked" />
         <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         <SoundTrouble :why="player.failed.value" class="pb-2" />
       </div>

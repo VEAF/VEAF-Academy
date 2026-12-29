@@ -33,7 +33,7 @@ describe('the choices of the flight', () => {
     const options = (html: string, label: string) => [...(html.split(`>${label}</span>`)[1]!.split('</label>')[0]!).matchAll(/<option[^>]*>([^<]*)</g)].map((x) => x[1])
     const { airfield, controlled, flight } = texts.names
     const circuit = await situation({ flight: 'circuit' })
-    expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', texts.random])
+    expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', 'Approche TACAN', texts.random])
     expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', 'Krasnodar-Pashkovsky', texts.random])
     expect(options(circuit, controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
     for (const name of ['krasnodar', 'kutaisi', 'batumi']) expect(options(await situation({ flight: 'circuit', airfield: name }), controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
@@ -46,6 +46,7 @@ describe('the choices of the flight', () => {
     expect(options(arrival, words.role)).toEqual([words.roles.leader])
     expect(arrival).toContain(words.noRole)
     expect(options(await situation({ flight: 'ils' }), airfield)).toEqual(['Kutaisi', 'Batumi', 'Kobuleti', texts.random])
+    expect(options(await situation({ flight: 'tacan' }), airfield)).toEqual(['Kutaisi', 'Batumi', 'Kobuleti', texts.random])
   })
   it('offer the mistakes of the others only where they change something, with the reason elsewhere', async () => {
     for (const [wanted, expected] of [
@@ -81,7 +82,7 @@ describe('the choices of the flight', () => {
   })
   it('always make a scenario that can be drawn, and read again from its file', () => {
     let n = 0
-    for (const flight of ['circuit', 'departure', 'arrival', 'ils', 'any']) for (const airfield of ['kobuleti', 'kutaisi', 'batumi', 'krasnodar', 'any']) for (const control of ['no', 'yes', 'any']) for (const wingmen of ['0', '1', '3', 'any']) for (const role of ['leader', 'wingman', 'any']) {
+    for (const flight of ['circuit', 'departure', 'arrival', 'ils', 'tacan', 'any']) for (const airfield of ['kobuleti', 'kutaisi', 'batumi', 'krasnodar', 'any']) for (const control of ['no', 'yes', 'any']) for (const wingmen of ['0', '1', '3', 'any']) for (const role of ['leader', 'wingman', 'any']) {
       const choices = choose({ flight, airfield, control, wingmen, role, traffic: ['any', 'some', 'none'][++n % 3]!, slips: ['on', 'off', 'any'][n % 2]! })
       const { file, number, scenario } = choices.draw()
       expect(file).toEqual(choices.own.value)

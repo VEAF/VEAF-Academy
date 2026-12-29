@@ -153,6 +153,8 @@ export const airfieldSchema = z.strictObject({
   transitMaxFt: sourced(positive).optional(),
   /** Its ILS, for this runway only. `courseDeg` is magnetic. */
   ils: sourced(z.strictObject({ runway: text, mhz: positive, ident: text, courseDeg: z.number().min(0).max(360), slopeDeg: positive })).optional(),
+  /** Its TACAN beacon, and the runway that an approach by it leads to. `courseDeg` is magnetic. */
+  tacan: sourced(latLon.extend({ runway: text, channel: text, ident: text, courseDeg: z.number().min(0).max(360) })).optional(),
   /** From the threshold to the initial point, where the chart has none. */
   initialNm: sourced(positive).optional(),
   /** The ways in and out of the approach chart. Courses are magnetic. */
@@ -248,10 +250,18 @@ export const eventNames = [
   'finalEstablished',
   /** Beside the runway line: from there, the heading that the controller gives meets it at the right place. */
   'vectorPlace',
-  /** On that heading: time to turn to the runway line. */
+  /** Approach by the TACAN. Some time before the arc: the pilot calls. */
+  'nearIaf',
+  /** Time to turn onto the arc. */
+  'arcTurn',
+  /** On that heading, or on the arc of the TACAN: time to turn to the runway line. */
   'nearLocalizer',
   /** Established on the line of the runway, wings level, however far it is. */
   'onLocalizer',
+  /** Established, where an approach by the TACAN goes down to its last level. */
+  'stepDown',
+  /** Below the altitude of the arc. */
+  'leavingLevel',
   /** Established, a little before `descentPoint`. */
   'nearGlide',
   /** On the slope: time for the gear and the flaps, see `gearNm`. */
@@ -379,6 +389,10 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('lastTurn') }),
   /** The heading that the controller has given, to meet the line of the ILS. */
   z.strictObject({ do: z.literal('interceptHeading') }),
+  /** Around the beacon of the TACAN, at the distance of the arc. */
+  z.strictObject({ do: z.literal('followArc') }),
+  /** To the altitude from which the last descent of an approach by the TACAN begins. */
+  z.strictObject({ do: z.literal('stepDown') }),
   /** Turn by this angle, towards the circuit side or away from it. `approach`: towards the side where the aircraft come from to land. `clear`: away from the mountains, whatever the runway, and never past that direction. */
   z.strictObject({ do: z.literal('turn'), towards: z.enum(['circuit', 'outside', 'approach', 'clear']), byDeg: positive }),
   /** The next turn is as tight as a break. The one after it is a usual one. */
@@ -632,6 +646,32 @@ export const exerciseSchema = z.strictObject({
       interceptDeg: positive,
       /** From the threshold: the gear and the flaps come out there, and all is done before the call on the long final. */
       gearNm: positive,
+      /** The base of the clouds. */
+      ceilingAglFt: positive,
+    }),
+  ).optional(),
+  /** An approach by the TACAN of the airfield, instead of `arrival`: an arc around the beacon, then the line of the runway. */
+  tacan: sourced(
+    z.strictObject({
+      /** Name of the step where it begins. */
+      step: text,
+      /** Where the pilot says that they are, seen from the airfield. */
+      from: z.enum(['north', 'east', 'south', 'west']),
+      /** Where the arc begins: magnetic, from the beacon. */
+      startRadialDeg: z.number().min(0).max(360),
+      arcNm: positive,
+      /** The flight begins this long before the turn onto the arc, and the pilot calls this long before it. */
+      startS: positive,
+      callS: positive,
+      /** On the arc. */
+      altitudeFt: positive,
+      /** On the line of the runway, up to the last descent. The same as on the arc: there is no `stepDownDme`. */
+      finalFt: positive,
+      stepDownDme: positive.optional(),
+      /** From the threshold, as for the ILS. */
+      gearNm: positive,
+      /** Nobody goes lower without seeing the runway. */
+      minimaFt: positive,
       /** The base of the clouds. */
       ceilingAglFt: positive,
     }),

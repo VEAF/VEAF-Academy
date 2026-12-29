@@ -36,7 +36,7 @@ it('the list goes from the first lesson of a beginner to the flights of four', (
   expect(all.map((x) => [x.group, x.id])).toEqual([
     ['alone', 'tour-de-piste-a10'], ['alone', 'depart'], ['alone', 'arrivee-circuit-a10'], ['alone', 'arrivee-points'],
     ['tower', 'tour-de-piste-tour'], ['tower', 'depart-tour'], ['tower', 'depart-derriere-tour'], ['tower', 'arrivee-tour'],
-    ['tower', 'depart-batumi'], ['tower', 'arrivee-batumi'], ['tower', 'approche-ils'],
+    ['tower', 'depart-batumi'], ['tower', 'arrivee-batumi'], ['tower', 'approche-ils'], ['tower', 'approche-tacan'],
     ['flight', 'depart-a-quatre'], ['flight', 'break-a-quatre-a10'], ['flight', 'break-tour'], ['flight', 'depart-patrouille-tour'],
     ['flight', 'ailier-depart'], ['flight', 'ailier-break'],
   ])
@@ -166,7 +166,7 @@ describe.each(all.map((x) => [x.id, x] as const))('lesson %s', (id, lesson) => {
     for (const { session: x } of talks) {
       const { opens } = script(s, wholeRouteOf(s, x))[x.onAir!.line]!
       if (opens) expect(happened(s, x, opens), x.onAir!.text).toBe(true)
-      expect(opens ?? '').not.toMatch(/^near(?!Point|ExitPoint)/)
+      expect(opens ?? '').not.toMatch(/^near(?!Point|ExitPoint|Iaf)/)
       expect(x.onAir!.text).toMatch(s.exercise.controlled ? /^((Kutaisi|Batumi), )?Archer|, Archer(, au revoir)?\.$|^Leader, |^Run up/ : /^(Kobuleti, )?Archer/)
     }
   })
@@ -301,13 +301,13 @@ it('says that « autorisé » belongs to the controller, on every card where the
     const s = lessonScenario(lesson)
     for (const { exchange, pause } of cardsOf(lesson, s, lessonFilm(lesson, s))) {
       if (!exchange.some((x) => x.who === 'tower' && x.text.includes('autorisé')) || isApproach(pause.title)) continue
-      const rule = lesson.id === 'approche-ils' ? /Pour l'atterrissage, on ne répète pas « autorisé » : ce mot est réservé au contrôleur\.$/ : /^Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur\. Vous /
+      const rule = lesson.id.startsWith('approche-') ? /Pour l'atterrissage, on ne répète pas « autorisé » : ce mot est réservé au contrôleur\.$/ : /^Ne répétez jamais « autorisé » : ce mot est réservé au contrôleur\. Vous /
       expect(pause.doing, pause.title).toMatch(rule)
       cards++
     }
   }
-  expect(cards).toBe(11)
-  for (const x of Object.values(lessons).filter((l) => l.id !== 'approche-ils').flatMap((l) => l.pauses)) {
+  expect(cards).toBe(12)
+  for (const x of Object.values(lessons).filter((l) => !l.id.startsWith('approche-')).flatMap((l) => l.pauses)) {
     if (x.title.startsWith('Autorisé')) expect(x.doing, x.title).toMatch(/^Ne répétez jamais « autorisé »/)
     expect([x.gist, x.doing].join(' '), x.title).not.toContain("répétez l'autorisation")
   }
@@ -490,8 +490,8 @@ describe('a lesson in the flight of the pilot', () => {
     loadScenario(exercise, { wind: { fromDeg, kt }, temperatureC: 21, dewPointC: 9, qnhHpa: 1009 }, { start: 'arrival', from, weatherKnown: true, others: [{ callsign: { short: 'Bengal', spoken: 'Bengal' }, before: { call: 0, s: 10 } }], callsign: { name: 'Ninja' }, wingmen })
   const NM = 1852
 
-  // The ones of Batumi, with its own runways, are in `batumi.test.ts`. The approach by the ILS has one runway and one direction: see `ils.test.ts`.
-  describe.each(all.filter((x) => x.exercise !== 'tour-batumi-deux-sens' && x.exercise !== 'approche-ils').map((x) => [x.id, x] as const))('%s', (_, lesson) => {
+  // The ones of Batumi, with its own runways, are in `batumi.test.ts`. The approaches have one runway and one direction: see `ils.test.ts` and `tacan.test.ts`.
+  describe.each(all.filter((x) => x.exercise !== 'tour-batumi-deux-sens' && !x.exercise.startsWith('approche-')).map((x) => [x.id, x] as const))('%s', (_, lesson) => {
     it.each(flights)('from the $from, wind $fromDeg° $kt kt', (flight) => {
       const mine = loadScenario(lesson.exercise).exercise.controlled ? towerFlightOf(flight, lesson.flight.start, undefined, lesson.exercise) : flightOf(flight, lesson.flight.wingmen, lesson.exercise)
       const { scenario: s, example } = lessonSeen(lesson, mine, true)

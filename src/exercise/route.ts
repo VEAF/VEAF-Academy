@@ -67,8 +67,8 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
 }
 
 /** The step where a flight begins in the air. */
-const beginsAt = ({ exercise: { id, arrival, ils } }: Scenario): string => {
-  const begins = arrival ?? ils
+const beginsAt = ({ exercise: { id, arrival, ils, tacan } }: Scenario): string => {
+  const begins = arrival ?? ils ?? tacan
   if (!begins) throw new Error(`${id} never begins in the air`)
   return begins.value.step
 }
@@ -108,8 +108,8 @@ function runwaySaid(s: Scenario, log: Heard): boolean {
 
 /** Would the circuit tell the runway in use to a pilot who has to find it? Before the take-off too: the weather gives it, for the pilot to read. */
 export function circuitGivesRunway(s: Scenario, { route, flight, trail, log }: { route: Route; flight: FlightState; trail: readonly { altitudeFt: number }[]; log: Heard }): boolean {
-  // The pilot asks for the ILS, and only one runway has it.
-  if (s.ils) return false
+  // The pilot asks for the ILS or the TACAN, and only one runway has it.
+  if (s.instruments) return false
   if (runwaySaid(s, log)) return false
   if (!knowsRunway(s, route)) return true
   if (!s.exercise.ground || !flight.onGround || flight.speedKt >= TAXIING_KT) return false

@@ -32,6 +32,8 @@ const yesNo = (x: boolean) => (x ? 'yes' : 'no')
 const fieldNames = Object.fromEntries(Object.values(airfields).map((x) => [x.id, x.name]))
 
 const theFlight = shown('flight', flight, String)
+/** An approach by the ILS or the TACAN: the pilot is alone, and never by the reporting points. */
+const byInstruments = computed(() => theFlight.value === 'ils' || theFlight.value === 'tacan')
 const flights = optionsOf<typeof flight.value>('flight', texts.flights)
 const theField = shown('airfield', airfield, String)
 const fields = optionsOf<string>('airfield', fieldNames)
@@ -63,7 +65,7 @@ const wingHint = computed(() => {
 const roleHint = computed(() => (theRole.value === 'wingman' && (theWing.value === '1' || theWing.value === '3') ? words.wingmanHint[theWing.value] : undefined))
 /** What the choice changes with a controller. */
 const othersHint = computed(() => {
-  if (theControl.value !== 'yes' || theFlight.value === 'any' || theFlight.value === 'ils') return undefined
+  if (theControl.value !== 'yes' || theFlight.value === 'any' || byInstruments.value) return undefined
   return (theFlight.value === 'arrival' ? words.byTower[theWing.value === '0' ? 'alone' : 'flight'] : words.behindTower)[traffic.value]
 })
 const steps = computed(() => flies.value === 'steps')
@@ -76,7 +78,7 @@ const noSlips = computed(() => {
 const byTower = computed(() => kinds.value.every((x) => x.mistakes !== 'pilot'))
 const slipsHint = computed(() => (steps.value ? (byTower.value ? words.stopsTower : words.stopsHint) : byTower.value ? words.slipsByTower : words.slipsHint))
 const noPoints = computed(() => {
-  if (kinds.value.some((x) => x.points) || theFlight.value === 'ils') return undefined
+  if (kinds.value.some((x) => x.points) || byInstruments.value) return undefined
   return words.why.points[kinds.value.some((x) => !x.controlled) ? 'mountains' : theFlight.value === 'arrival' ? 'arrival' : 'parking']
 })
 </script>

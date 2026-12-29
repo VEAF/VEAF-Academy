@@ -689,6 +689,9 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 | **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
 | **Batumi, approche ILS** (`approche-ils-batumi`) | Non | Non | Approche ILS en 13, seul | Pas d'autre avion |
 | **Kobuleti, approche ILS** (`approche-ils-kobuleti`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
+| **Kutaisi, approche TACAN** (`approche-tacan`) | Non | Non | Approche TACAN en 07, seul | Pas d'autre avion |
+| **Batumi, approche TACAN** (`approche-tacan-batumi`) | Non | Non | Approche TACAN en 13, seul | Pas d'autre avion |
+| **Kobuleti, approche TACAN** (`approche-tacan-kobuleti`) | Non | Non | Approche TACAN en 07, seul | Pas d'autre avion |
 
 - **Ce tableau n'est pas écrit dans le code** : `everyKind`, dans `src/scenario/draw.ts`, le déduit des exercices. Un nouvel exercice apparaît donc tout seul.
 - **Départ et tour de piste seul** sont le même exercice. Le pilote dit à la radio ce qu'il veut faire : l'accueil le lui rappelle, et l'app accepte les deux.
@@ -1374,6 +1377,36 @@ Comment c'est fait :
   - Tous les avions l'ont, même ceux qui ne reçoivent pas l'ILS d'un terrain dans DCS.
 - Toutes ces distances et le plafond de 800 ft sont des choix de l'app : à valider.
 - **Pas d'autre avion, pas de patrouille, pas d'approche interrompue** dans cet exercice.
+
+### L'approche TACAN à Kutaisi, à Batumi et à Kobuleti
+
+Décidé avec la VEAF le 29 décembre 2026 :
+
+- **Un arc DME de 14 NM, par le nord**, puis l'axe de la piste, sur les trois terrains. L'AIP de Géorgie ne publie ni approche TACAN ni arc DME : l'arc est un choix de la VEAF, à valider. Les altitudes, elles, suivent les cartes du terrain.
+- **Les phrases** suivent l'instruction n° 1950 de la DIRCAM (2021), p. 104 à 107.
+
+Le vol : le pilote demande l'approche, vole vers la balise, et rappelle avant le IAF (« Initial Approach Fix », le repère d'approche initiale), où l'arc commence. Il vole la procédure seul : le contrôleur ne lui donne pas de cap.
+
+| Terrain | Piste | TACAN dans DCS | Altitude sur l'arc | Descente finale | Minima | Source |
+|---|---|---|---|---|---|---|
+| Kutaisi (`approche-tacan`) | 07 | 44X KTS, 073° | 3 500 ft, puis 2 000 ft à 11,3 NM | 6,3 NM | 590 ft | AIP : minima radar, carte VOR RWY 07 |
+| Batumi (`approche-tacan-batumi`) | 13 | 16X BTM, 124° | 2 000 ft | 6,6 NM | 560 ft | AIP : carte NDB RWY 12, la 13 de DCS |
+| Kobuleti (`approche-tacan-kobuleti`) | 07 | 67X KBL, 070° | 2 000 ft | 6,6 NM | 560 ft | Aucune carte : les valeurs de Batumi, à valider |
+
+Les distances sont celles que montre le DME : elles partent de la balise, pas de la piste.
+
+- **« Quittant »** : à Kutaisi, le contrôleur demande « rappelez quittant 3 500 pieds », puis « rappelez longue finale ». À Batumi et à Kobuleti, l'avion est déjà à 2 000 ft : cet appel tomberait en même temps que la longue finale. Le contrôleur demande donc tout de suite « rappelez longue finale ». Choix de l'app, à valider.
+- **À vérifier dans DCS** : la réception des trois balises, l'arc, l'axe et la descente.
+
+Comment c'est fait :
+
+- **Dans les données**, le terrain a un bloc `tacan` : piste, canal, indicatif, axe et place de la balise. L'exercice a un autre bloc `tacan` : le début de l'arc, les altitudes et les distances. Il est écrit sur la base de l'approche ILS. Une étape de la base qui ne sert pas est retirée : `gone` dans l'exercice, `null` dans les textes.
+- **`src/exercise/tacan.ts`** calcule l'arc et les virages. L'avion vire avant l'arc et avant l'axe, pour ne pas les traverser. À partir de l'axe, l'approche ILS et l'approche TACAN ont le même code (`ils.ts`).
+- **Quatre événements de plus** : `nearIaf` (l'appel avant l'arc), `arcTurn` (le virage vers l'arc), `leavingLevel` et `stepDown` (la première descente).
+- **Le cadran TACAN** : la flèche montre la balise, la barre montre l'axe, et le DME donne la distance de la balise. La barre arrive au bord à 10° de l'axe : valeur usuelle, à valider. Il n'y a pas de glide.
+- **Sur la carte**, un trait montre l'arc et l'axe.
+- **Pour la voix**, « TACAN » s'écrit « tacan ». Pour « IAF », le service de voix allonge le I et le A : sinon, les lettres se suivent trop vite (avis de la VEAF).
+- Comme à l'ILS : plafond de 800 ft, pas d'autre avion, pas de patrouille, pas d'approche interrompue.
 
 ### Les autres appareils : ce qui est décidé
 

@@ -9,19 +9,24 @@ import onnxruntime
 from piper_tts import PiperVoice, SynthesisConfig
 from piper_tts.config import PiperConfig
 
-# « run up » has one accent, on « up ». With one on each word, « run » is too long.
-_TWO_ACCENTS = list("ʁˈœnˈœp")
-_ONE_ACCENT = list("ʁœnˈœp")
+# What the voice says badly, and how to say it.
+_BETTER = [
+    # « run up » has one accent, on « up ». With one on each word, « run » is too long.
+    (list("ʁˈœnˈœp"), list("ʁœnˈœp")),
+    # « IAF »: the letters follow each other too fast. With long vowels, there is the same time between them.
+    (list("ˈiʲ a ˈɛf"), list("ˈiː ˈaː ˈɛf")),
+]
 
 
-def one_accent(phonemes: list[str]) -> list[str]:
-    n = len(_TWO_ACCENTS)
+def better(phonemes: list[str]) -> list[str]:
     out: list[str] = []
     i = 0
     while i < len(phonemes):
-        if phonemes[i : i + n] == _TWO_ACCENTS:
-            out += _ONE_ACCENT
-            i += n
+        for bad, good in _BETTER:
+            if phonemes[i : i + len(bad)] == bad:
+                out += good
+                i += len(bad)
+                break
         else:
             out.append(phonemes[i])
             i += 1
@@ -35,7 +40,7 @@ def for_piper(text: str) -> str:
 
 class _Voice(PiperVoice):
     def phonemize(self, text: str) -> list[list[str]]:
-        return [one_accent(x) for x in super().phonemize(text)]
+        return [better(x) for x in super().phonemize(text)]
 
 
 class Speech:

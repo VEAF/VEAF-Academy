@@ -75,5 +75,6 @@
     }
   },
   "map": "kobuleti",
-  "ils": { "value": {"runway": "07", "mhz": 111.5, "ident": "IKB", "courseDeg": 70, "slopeDeg": 3}, "ref": {"toValidate": "Aucune carte ILS publiée pour Kobuleti. La fréquence et l'indicatif viennent de DCS (Beacons.lua du terrain Caucasus). L'axe est celui des seuils de la piste. La pente de 3° est la valeur usuelle : celle de DCS n'est pas lisible dans ses fichiers, et reste à vérifier en vol. Dans DCS, seule la piste 07 a un ILS."} }
+  "ils": { "value": {"runway": "07", "mhz": 111.5, "ident": "IKB", "courseDeg": 70, "slopeDeg": 3}, "ref": {"toValidate": "Aucune carte ILS publiée pour Kobuleti. La fréquence et l'indicatif viennent de DCS (Beacons.lua du terrain Caucasus). L'axe est celui des seuils de la piste. La pente de 3° est la valeur usuelle : celle de DCS n'est pas lisible dans ses fichiers, et reste à vérifier en vol. Dans DCS, seule la piste 07 a un ILS."} },
+  "tacan": {"value":{"runway":"07","channel":"67X","ident":"KBL","courseDeg":70,"lat":41.93077,"lon":41.86197},"ref":{"toValidate":"Le canal, l'indicatif et la place de la balise viennent de DCS (Beacons.lua du terrain Caucasus) : à vérifier en vol. L'axe est celui des seuils de la piste. La balise est à 120 m environ à gauche de l'axe : l'aiguille s'écarte un peu en courte finale."}}
 }

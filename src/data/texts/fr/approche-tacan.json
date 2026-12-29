@@ -1,0 +1,801 @@
+{
+  "base": "approche-ils",
+  "title": "Kutaisi, approche TACAN",
+  "summary": "Le plafond est bas. Vous suivez seul un arc autour de la balise, puis l'axe de la piste, et vous descendez selon la distance.",
+  "intro": [
+    "Vous êtes en {aircraft}, indicatif {callsign}, loin de {airfield}. Le plafond est à {cloudBase} au-dessus du sol : trop bas pour un tour de piste à vue. Vous demandez une approche TACAN.",
+    "Un seul contrôleur s'occupe de l'approche et de l'atterrissage, sur {tower}. Il ne vous donne pas de cap : vous suivez la procédure seul. Vous volez vers la balise jusqu'au IAF, le repère d'approche initiale (« Initial Approach Fix »). Là, vous tournez autour d'elle à {arcNm} NM, puis vous virez vers l'axe de la piste. Sur le cadran, la flèche montre la balise, et la barre montre l'axe. Le DME, en bas, donne la distance de la balise.",
+    "L'exercice porte sur la procédure et la radio, pas sur le pilotage. Le TACAN de {airfield} est sur le canal {channel}, indicatif {ident}, axe {course}. Il n'a pas de glide : vous descendez selon la distance. Cet arc est un choix de la VEAF : aucune carte publiée n'en a ici."
+  ],
+  "steps": {
+    "vector": null,
+    "localizer": null,
+    "glide": null,
+    "arrival": {
+      "title": "Premier appel",
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, dans les nuages. Le plafond est à {cloudBase} au-dessus du sol. Vous n'avez encore parlé à personne.",
+      "question": "Que faites-vous d'abord ?",
+      "options": {
+        "call": {
+          "text": "J'appelle le contrôleur maintenant, et je lui demande une approche TACAN.",
+          "explain": "Exact. Appelez tôt : il doit vous répondre avant que vous commenciez la procédure."
+        },
+        "below": {
+          "text": "Je descends sous les nuages pour trouver la piste à vue.",
+          "explain": "Vous descendez dans les nuages sans voir le relief. Et sous 1 500 ft de plafond, on n'entre pas dans la zone en VFR sans une autorisation spéciale."
+        },
+        "later": {
+          "text": "Je continue vers le terrain, et j'appellerai une fois au-dessus.",
+          "explain": "Trop tard : une approche TACAN commence loin du terrain, sur un arc. Et vous entrez dans la zone sans autorisation."
+        }
+      },
+      "ref": {
+        "source": "sera",
+        "where": "SERA.5005 b) : pas d'entrée en VFR dans une zone de contrôle sous 1 500 ft de plafond, sauf VFR spécial",
+        "match": "adapted",
+        "note": "Appeler tôt est un choix de l'exercice."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Premier contact : appelez le contrôleur, dites qui vous êtes et saluez.",
+          "when": "Cet appel se fait tôt, avant la zone : le contrôleur doit vous répondre avant le début de la procédure.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Salutation",
+              "text": "bonjour",
+              "anywhere": true
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, bonjour.",
+              "why": "Il manque votre indicatif : le contrôleur ne sait pas qui l'appelle."
+            },
+            {
+              "text": "{callsign}, bonjour à tous.",
+              "why": "Au premier appel, on nomme la station qu'on appelle : « {station} »."
+            },
+            {
+              "text": "{station}, {callsign}, j'entre dans la zone.",
+              "why": "Le contrôleur ne vous a pas encore autorisé à entrer."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'entre dans la zone",
+              "why": "Le contrôleur ne vous a pas encore autorisé à entrer."
+            },
+            {
+              "text": "bonjour à tous",
+              "why": "Vous parlez au contrôleur, pas à tout le monde. Dites seulement « bonjour »."
+            },
+            {
+              "text": "airborne",
+              "why": "« Airborne » se dit après le décollage."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 149, « Blagnac Tour, bonjour, FBX »",
+            "match": "adapted"
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, bonjour, j'écoute.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 149, « F B X, bonjour, j'écoute »",
+            "match": "exact"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Le contrôleur vous écoute. Dites votre avion, où vous êtes, votre altitude et ce que vous voulez faire.",
+          "when": "Ce message se passe dès que le contrôleur vous a répondu.",
+          "elements": [
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Avion et position",
+              "block": "situation",
+              "text": "un {type} {from}"
+            },
+            {
+              "role": "Distance",
+              "block": "situation",
+              "text": "à {minutes} de vos installations",
+              "spare": true
+            },
+            {
+              "role": "Altitude",
+              "block": "situation",
+              "text": "{cruise} pieds",
+              "asks": "altitude"
+            },
+            {
+              "role": "Intention",
+              "block": "intentions",
+              "text": "demande approche TACAN piste {runway}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{callsign}, un {type} {from}, à {minutes} de vos installations, {cruise} pieds, pour un atterrissage.",
+              "why": "Dites « demande approche TACAN ». Sinon, le contrôleur vous envoie dans le circuit, à vue."
+            },
+            {
+              "text": "{callsign}, un {type} {from}, {cruise} pieds, approchant le IAF.",
+              "why": "Vous en êtes encore loin. Demandez d'abord l'approche."
+            }
+          ],
+          "traps": [
+            {
+              "text": "pour un atterrissage",
+              "why": "Dites « demande approche TACAN ». Sinon, le contrôleur vous envoie dans le circuit, à vue."
+            },
+            {
+              "text": "approchant le IAF",
+              "why": "Vous en êtes encore loin. Demandez d'abord l'approche."
+            }
+          ],
+          "direction": {
+            "offered": 2,
+            "why": "Ce n'est pas de ce côté : vu du terrain, vous êtes {from}.",
+            "minutesWhy": "Vous êtes à {minutes} environ : c'est la distance divisée par votre vitesse. À {arrival.speed} kt, on parcourt {perMinute} par minute."
+          },
+          "extra": [
+            {
+              "text": "{station}",
+              "block": "station"
+            }
+          ],
+          "also": [
+            "{callsign}, un {type} {from}, {cruise} pieds, demande approche TACAN."
+          ],
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, « demande approche TACAN piste 07 »",
+            "match": "adapted",
+            "note": "L'avion, la position et l'altitude suivent le modèle du manuel de la DGAC, p. 149. « À 6 minutes de vos installations » est un usage de la VEAF. Une minute d'écart est acceptée, et l'oubli n'est pas une faute."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, piste en service {runway}, {wind}, QNH {qnh}, rappelez approchant le IAF pour débuter la procédure.",
+          "givesWeather": true,
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, « rappelez approchant le IAF pour débuter la procédure »",
+            "match": "adapted",
+            "note": "La piste, le vent et le QNH suivent le manuel de la DGAC, p. 148."
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez ce qui doit l'être.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler.",
+          "elements": [
+            {
+              "role": "Piste",
+              "text": "Piste {runway}"
+            },
+            {
+              "role": "QNH",
+              "text": "QNH {qnh}",
+              "needed": "Le QNH se répète toujours : le contrôleur vérifie ainsi que votre altimètre sera bien réglé."
+            },
+            {
+              "role": "Rappel",
+              "text": "je rappelle approchant le IAF"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Répétez la piste, le QNH et le rappel."
+            },
+            {
+              "text": "Piste {otherRunway}, QNH {qnh}, je rappelle approchant le IAF, {callsign}.",
+              "why": "Ce n'est pas la bonne piste. Le contrôleur a donné la piste {runway}."
+            },
+            {
+              "text": "Piste {runway}, QNH {otherQnh}, je rappelle approchant le IAF, {callsign}.",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft."
+            }
+          ],
+          "traps": [
+            {
+              "text": "Piste {otherRunway}",
+              "why": "Ce n'est pas la bonne piste. Le contrôleur a donné la piste {runway}."
+            },
+            {
+              "text": "QNH {otherQnh}",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}. Avec {otherQnh}, votre altimètre serait faux d'environ 300 ft."
+            },
+            {
+              "text": "autorisé approche TACAN",
+              "why": "Vous n'avez pas encore d'autorisation : le contrôleur vous demande de le rappeler avant le IAF."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{wind}",
+              "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 34, éléments à collationner : calage altimétrique, piste",
+            "match": "adapted",
+            "note": "« Je rappelle » suit le modèle de la p. 149."
+          },
+          "also": [
+            "Piste {runway}, QNH {qnh}, je rappelle approchant le IAF pour débuter la procédure, {callsign}."
+          ]
+        }
+      ]
+    },
+    "iaf": {
+      "title": "Vers le début de la procédure",
+      "next": "le IAF",
+      "callBack": "approchant le IAF",
+      "situation": "Le contrôleur veut un appel avant le IAF (« Initial Approach Fix »), le repère d'approche initiale. L'arc y commence, à {arcNm} NM de la balise. Vous volez vers elle, à {cruise} ft MSL.",
+      "question": "Que faites-vous jusqu'au IAF ?",
+      "options": {
+        "inbound": {
+          "text": "Je continue vers la balise, à {cruise} ft, et je ralentis vers {downwind.speed} kt.",
+          "explain": "Exact. Plus vite, vos virages seraient trop larges : vous arriveriez trop tard dans l'axe."
+        },
+        "to-axis": {
+          "text": "Je vire tout de suite vers l'axe de la piste.",
+          "explain": "La procédure commence au IAF. Un raccourci vous fait quitter le chemin où le relief est connu."
+        },
+        "descend": {
+          "text": "Je commence à descendre, pour gagner du temps.",
+          "explain": "Vous descendez dans les nuages, sans voir le relief. Gardez {cruise} ft sur tout l'arc."
+        }
+      },
+      "ref": {
+        "toValidate": "Vitesse sur l'arc : 250 kt au plus, un choix de l'exercice. À 350 kt, l'avion finirait son virage trop près de la piste. L'AIP limite les avions à 230 kt aux points initiaux de Kutaisi, et à 220 kt à ceux de Batumi."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "L'arc approche. Le contrôleur attend votre appel.",
+          "when": "Cet appel se fait environ une minute avant l'arc. Le DME montre alors 20 NM environ. Il faut l'autorisation avant le virage.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position",
+              "block": "situation",
+              "text": "approchant le IAF"
+            },
+            {
+              "role": "Intention",
+              "block": "intentions",
+              "spare": true,
+              "text": "pour débuter la procédure"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, longue finale piste {runway}.",
+              "why": "Vous êtes encore loin, et pas dans l'axe. Le contrôleur vous a demandé de rappeler avant le IAF."
+            },
+            {
+              "text": "{station}, {callsign}, quittant {cruise} pieds.",
+              "why": "Vous gardez {cruise} ft : vous n'êtes pas encore autorisé à l'approche."
+            },
+            {
+              "text": "{station}, approchant le IAF pour débuter la procédure.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "longue finale piste {runway}",
+              "why": "Vous êtes encore loin, et pas dans l'axe."
+            },
+            {
+              "text": "quittant {cruise} pieds",
+              "why": "Vous gardez {cruise} ft : vous n'êtes pas encore autorisé à l'approche."
+            }
+          ],
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, « approchant le IAF pour débuter la procédure »",
+            "match": "exact"
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, autorisé approche TACAN piste {runway}, QNH {qnh}, rappelez quittant {cruise} pieds, {wind}.",
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, « autorisé approche TACAN piste 07, QNH …, rappelez quittant (niveau) …, vent … »",
+            "match": "exact"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez son instruction.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler.",
+          "elements": [
+            {
+              "role": "Clairance",
+              "text": "Autorisé approche TACAN piste {runway}"
+            },
+            {
+              "role": "QNH",
+              "needed": "Le QNH se répète toujours : le contrôleur vérifie ainsi que votre altimètre sera bien réglé.",
+              "text": "QNH {qnh}"
+            },
+            {
+              "role": "Rappel",
+              "text": "je rappelle quittant {cruise} pieds"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Piste {runway}, QNH {qnh}, j'atterris, {callsign}.",
+              "why": "Le contrôleur a autorisé l'approche, pas l'atterrissage."
+            },
+            {
+              "text": "Autorisé approche TACAN piste {runway}, QNH {otherQnh}, je rappelle quittant {cruise} pieds, {callsign}.",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}."
+            },
+            {
+              "text": "Reçu, je rappelle quittant {cruise} pieds, {callsign}.",
+              "why": "L'autorisation d'approche se répète toujours, avec la piste."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'atterris",
+              "why": "Le contrôleur a autorisé l'approche, pas l'atterrissage."
+            },
+            {
+              "text": "Autorisé approche TACAN piste {otherRunway}",
+              "why": "Ce n'est pas la bonne piste. Le contrôleur a donné la piste {runway}."
+            },
+            {
+              "text": "QNH {otherQnh}",
+              "why": "Ce n'est pas le bon QNH : le contrôleur a donné {qnh}."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{wind}",
+              "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne."
+            }
+          ],
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 107, réponse du pilote : il répète l'autorisation, le QNH et le rappel",
+            "match": "adapted",
+            "note": "Ici, le pilote répète « autorisé », comme pour une approche ILS. Pour un atterrissage, il dit « j'atterris »."
+          }
+        }
+      ]
+    },
+    "arc": {
+      "title": "Entrer sur l'arc",
+      "situation": "Vous êtes autorisé à l'approche. Le DME arrive à {arcNm} NM : l'arc est devant vous. La balise est droit devant.",
+      "question": "Que faites-vous ?",
+      "noClearance": "Vous êtes au IAF, et le contrôleur ne vous a pas autorisé à l'approche. Sans autorisation, on ne commence pas la procédure : appelez-le avant le IAF.",
+      "options": {
+        "follow": {
+          "text": "Je vire d'un quart de tour, et je garde la balise {beaconSide}, à {arcNm} NM.",
+          "explain": "Exact. Sur un arc, l'aiguille de la balise reste sur le côté, et le DME ne change pas. S'il augmente, virez un peu vers la balise."
+        },
+        "to-beacon": {
+          "text": "Je continue tout droit jusqu'à la balise.",
+          "explain": "Vous arrivez au-dessus du terrain, à {cruise} ft et pas dans l'axe. L'arc sert à rejoindre l'axe de loin."
+        },
+        "descend": {
+          "text": "Je prends l'arc, et je descends tout de suite.",
+          "explain": "Trop tôt : l'altitude sur l'arc est {cruise} ft. Vous êtes dans les nuages, et rien d'autre ne vous protège du relief."
+        }
+      },
+      "ref": {
+        "toValidate": "Un arc se suit avec la balise sur le côté et une distance constante : manuel de l'US Navy (P-801, p. 7-21), et AFMAN 11-217, § 5.7. L'arc lui-même est un choix de la VEAF : l'AIP n'en publie pas."
+      },
+      "silence": "Pas de message ici : le contrôleur connaît la procédure, et il vous a déjà autorisé."
+    },
+    "axis": {
+      "title": "Tourner vers l'axe",
+      "situation": "Vous suivez l'arc, à {arcNm} NM et {cruise} ft MSL. L'aiguille d'axe commence à bouger : l'axe {course} de la piste approche.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "join": {
+          "text": "Je vire maintenant pour suivre l'axe, au {course}. Je garde {cruise} ft.",
+          "explain": "Exact. Le virage est large : il commence avant que l'aiguille soit au centre."
+        },
+        "late": {
+          "text": "J'attends que l'aiguille d'axe soit au centre, puis je vire.",
+          "explain": "Trop tard : vous traversez l'axe pendant le virage. Il faut ensuite revenir, et la piste approche."
+        },
+        "descend": {
+          "text": "Je vire vers l'axe, et je descends pendant le virage.",
+          "explain": "Trop tôt. On descend une fois dans l'axe, et à la distance prévue."
+        }
+      },
+      "ref": {
+        "toValidate": "Virer avant l'axe : manuel de l'US Navy (P-801, p. 7-21), et AFMAN 11-217, § 5.7. Le moment dépend de la vitesse : l'app le calcule."
+      },
+      "silence": "Pas de message ici : personne ne vous a demandé de rappeler dans l'axe."
+    },
+    "descent": {
+      "title": "Première descente",
+      "callBack": "quittant {cruise} pieds",
+      "situation": "Vous êtes dans l'axe, à {cruise} ft MSL. Le DME arrive à {stepDme} NM.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "down": {
+          "text": "Je descends à {finalAlt} ft, et je m'y arrête.",
+          "explain": "Exact. À {stepDme} NM, la procédure permet {finalAlt} ft, pas moins. La descente vers la piste viendra à {slopeDme} NM."
+        },
+        "stay": {
+          "text": "Je garde {cruise} ft jusqu'à ce que je voie la piste.",
+          "explain": "Vous restez dans les nuages, et vous arrivez trop haut. Sans glide, c'est la distance qui vous dit de descendre."
+        },
+        "dive": {
+          "text": "Je descends jusqu'aux minima, {minima} ft.",
+          "explain": "Trop bas, trop tôt : entre {stepDme} et {slopeDme} NM, on ne descend pas sous {finalAlt} ft. Le relief est caché par les nuages."
+        }
+      },
+      "ref": {
+        "source": "aip-ugko",
+        "where": "Carte VOR RWY 07 : descente à 2 000 ft MSL dans l'axe",
+        "match": "adapted",
+        "note": "La distance de la carte est adaptée à la place de la balise de DCS."
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous avez commencé à descendre. Le contrôleur attend votre appel.",
+          "when": "Cet appel se fait dès que vous quittez votre altitude.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Altitude quittée",
+              "block": "situation",
+              "text": "quittant {cruise} pieds"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "{station}, {callsign}, longue finale piste {runway}.",
+              "why": "Vous êtes encore loin. Le contrôleur vous a demandé de rappeler quand vous quittez {cruise} ft."
+            },
+            {
+              "text": "{station}, {callsign}, approchant le IAF.",
+              "why": "Le IAF est derrière vous. Dites que vous quittez {cruise} ft."
+            },
+            {
+              "text": "{station}, quittant {cruise} pieds.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "longue finale piste {runway}",
+              "why": "Vous êtes encore loin."
+            },
+            {
+              "text": "approchant le IAF",
+              "why": "Le IAF est derrière vous."
+            },
+            {
+              "text": "j'atterris",
+              "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase déduite de la demande du contrôleur, « rappelez quittant (niveau) » : instruction n° 1950 de la DIRCAM, p. 107. Le document ne donne pas l'appel du pilote."
+          }
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, rappelez longue finale.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 148, « rappelez longue finale »",
+            "match": "exact"
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Répondez au contrôleur : répétez son instruction.",
+          "when": "On répond au contrôleur dès qu'il a fini de parler.",
+          "elements": [
+            {
+              "role": "Rappel",
+              "text": "Je rappelle longue finale"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Reçu, {callsign}.",
+              "why": "Répétez le rappel : « je rappelle longue finale »."
+            },
+            {
+              "text": "Je rappelle longue finale.",
+              "why": "Il manque votre indicatif."
+            },
+            {
+              "text": "Piste {runway}, j'atterris, {callsign}.",
+              "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'atterris",
+              "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir."
+            },
+            {
+              "text": "Reçu",
+              "why": "« Reçu » ne prouve pas que vous avez bien compris. Répétez ce que le contrôleur a dit."
+            }
+          ],
+          "ref": {
+            "source": "dgac",
+            "where": "p. 149, « je rappelle »",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    "final-descent": {
+      "title": "Descente finale",
+      "situation": "Vous êtes dans l'axe, à {finalAlt} ft MSL, train rentré. Il n'y a pas de glide : c'est le DME qui vous dit quand descendre.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "configure": {
+          "text": "Je ralentis, et je sors le train[flaps: et les volets sur {final.flaps}]. À {slopeDme} NM au DME, je descends à 3° environ.",
+          "explain": "Exact. Sans voir la piste, vous vous arrêtez à {minima} ft : ce sont les minima. Ici, le plafond est plus haut, et vous la voyez avant."
+        },
+        "early": {
+          "text": "Je descends tout de suite vers les minima, pour passer sous les nuages.",
+          "explain": "Trop tôt : avant {slopeDme} NM au DME, on ne descend pas sous {finalAlt} ft. Vous arriveriez bas, et loin de la piste."
+        },
+        "stay-level": {
+          "text": "Je reste à {finalAlt} ft jusqu'à ce que je voie la piste.",
+          "explain": "Les nuages vous cachent la piste, et vous passez au-dessus de la pente. Il faudrait ensuite plonger."
+        },
+        "late": {
+          "text": "Je descends à {slopeDme} NM, et je sortirai le train en vue de la piste.",
+          "explain": "Trop tard : la piste apparaît à {cloudBase} du sol. Il faut alors regarder dehors, pas ralentir et tout sortir."
+        }
+      },
+      "ref": {
+        "toValidate": "La pente de 3° et les minima viennent des cartes VOR RWY 07 de Kutaisi et NDB RWY 12 de Batumi. La distance est calculée pour la balise de DCS. Le train sort à 6,2 NM de la piste, juste avant la descente : choix de l'exercice. L'instruction n° 1950 de la DIRCAM donne le même ordre (p. 106, « début de descente, train sorti verrouillé »)."
+      },
+      "silence": "Pas de message ici : le contrôleur vous a demandé de le rappeler en longue finale."
+    },
+    "long-final": {
+      "title": "Longue finale",
+      "callBack": "longue finale",
+      "next": "longue finale",
+      "situation": "Vous descendez vers la piste, à {final.speed} kt, à environ 5 NM de la piste. Le contrôleur vous a dit : « autorisé approche ».",
+      "question": "Avez-vous le droit de vous poser ?",
+      "options": {
+        "ask": {
+          "text": "Pas encore. J'appelle en longue finale, et j'attends « autorisé atterrissage ».",
+          "explain": "Exact. Ce sont deux autorisations différentes : la première pour l'approche, la seconde pour se poser."
+        },
+        "cleared": {
+          "text": "Oui : l'autorisation d'approche suffit pour se poser.",
+          "explain": "Non. Un autre avion est peut-être sur la piste. Il faut entendre « autorisé atterrissage »."
+        },
+        "level": {
+          "text": "Non. J'arrête ma descente jusqu'à l'autorisation.",
+          "explain": "Vous quittez la pente pour rien. Continuez l'approche et appelez : le contrôleur a le temps de répondre."
+        }
+      },
+      "ref": {
+        "source": "dgac",
+        "where": "p. 139, « autorisé approche ILS piste 10 », et p. 154, autorisation d'atterrissage",
+        "match": "adapted"
+      },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "Vous êtes en longue finale. Le contrôleur attend votre appel.",
+          "when": "Cet appel se fait entre {gearDme} et {callDme} NM au DME, quand le train est sorti. La balise est après le début de la piste : à {callDme} NM au DME, vous êtes à 5 NM de la piste. N'attendez pas : le contrôleur doit encore vous autoriser à atterrir.",
+          "elements": [
+            {
+              "role": "Station appelée",
+              "block": "station",
+              "text": "{station}"
+            },
+            {
+              "role": "Indicatif",
+              "block": "self",
+              "text": "{callsign}"
+            },
+            {
+              "role": "Position et piste",
+              "block": "situation",
+              "text": "longue finale piste {runway}"
+            }
+          ],
+          "wrong": [
+            {
+              "text": "Piste {runway}, j'atterris, {callsign}.",
+              "why": "C'est la réponse à l'autorisation d'atterrir. Vous ne l'avez pas encore reçue."
+            },
+            {
+              "text": "{station}, {callsign}, approchant le IAF.",
+              "why": "Vous l'avez déjà dit, bien avant. Le contrôleur attend maintenant votre position en longue finale."
+            },
+            {
+              "text": "{station}, longue finale piste {runway}.",
+              "why": "Il manque votre indicatif. Le contrôleur ne sait pas qui parle."
+            }
+          ],
+          "traps": [
+            {
+              "text": "j'atterris",
+              "why": "Vous n'avez pas encore reçu l'autorisation d'atterrir."
+            },
+            {
+              "text": "approchant le IAF",
+              "why": "Vous l'avez déjà dit, bien avant. Le contrôleur attend maintenant votre position en longue finale."
+            },
+            {
+              "text": "piste dégagée",
+              "why": "« Piste dégagée » se dit après l'atterrissage, une fois sorti de la piste."
+            }
+          ],
+          "ref": {
+            "toValidate": "Phrase acceptée par la VEAF. Le manuel de la DGAC donne la demande du contrôleur, « rappelez longue finale » (p. 148), mais pas l'appel du pilote."
+          },
+          "also": [
+            "{station}, {callsign}, longue finale piste {runway}, train sorti, verrouillé."
+          ],
+          "extra": [
+            {
+              "text": "train sorti, verrouillé",
+              "block": "situation",
+              "ref": {
+                "source": "dircam-1950",
+                "where": "p. 88, « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé »",
+                "match": "adapted",
+                "note": "Le document ne donne pas la longue finale. Le document s'adresse aux militaires français. Le manuel de la DGAC, pour les civils, n'a que « vérifiez train sorti et verrouillé », pour une panne (p. 253). Ici, le dire est facultatif."
+              }
+            }
+          ]
+        },
+        {
+          "who": "tower",
+          "text": "{callsign}, numéro 1, piste {runway}, autorisé atterrissage, {wind}.",
+          "ref": {
+            "toValidate": "Le manuel de la DGAC (p. 154) donne l'autorisation d'atterrissage, sans numéro. Donner « numéro 1 » même à un avion seul est la demande d'un contrôleur, acceptée par la VEAF, sans document publié. Son usage pendant une approche aux instruments n'est pas sourcé non plus."
+          }
+        },
+        {
+          "who": "pilot",
+          "cue": "Collationnez l'autorisation.",
+          "when": "On collationne l'autorisation dès que le contrôleur a fini de parler.",
+          "elements": [
+            {
+              "role": "Numéro",
+              "text": "Numéro 1"
+            },
+            {
+              "role": "Piste",
+              "text": "piste {runway}"
+            },
+            {
+              "role": "Clairance",
+              "text": "j'atterris"
+            },
+            {
+              "role": "Indicatif",
+              "text": "{callsign}"
+            }
+          ],
+          "orders": [
+            "Numéro 1, j'atterris piste {runway}"
+          ],
+          "wrong": [
+            {
+              "text": "Numéro 2, piste {runway}, j'atterris, {callsign}.",
+              "why": "Le contrôleur a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la."
+            },
+            {
+              "text": "Numéro 1, autorisé atterrissage, {callsign}.",
+              "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris », avec la piste. C'est la règle du manuel de la DGAC de 2023."
+            },
+            {
+              "text": "Numéro 1, j'atterris, {callsign}.",
+              "why": "Il manque la piste. Elle se répète toujours avec l'autorisation d'atterrir."
+            },
+            {
+              "text": "Reçu, {wind}, {callsign}.",
+              "why": "Il faut répéter le numéro et la piste, et dire « j'atterris ». Le vent n'a pas besoin d'être répété."
+            }
+          ],
+          "traps": [
+            {
+              "text": "numéro 2",
+              "why": "Le contrôleur a dit « numéro 1 ». C'est votre place pour l'atterrissage : répétez-la."
+            },
+            {
+              "text": "autorisé atterrissage",
+              "why": "« Autorisé atterrissage » est réservé au contrôleur. Le pilote dit « j'atterris »."
+            },
+            {
+              "text": "reçu",
+              "why": "Il faut répéter le numéro et la piste, et dire « j'atterris ». « Reçu » ne suffit pas."
+            }
+          ],
+          "extra": [
+            {
+              "text": "{wind}",
+              "why": "Répéter le vent n'est pas une faute, mais c'est inutile : il ne fait pas partie de ce qu'on collationne."
+            }
+          ],
+          "ref": {
+            "toValidate": "Le manuel de la DGAC (p. 154) donne l'autorisation d'atterrissage, sans numéro. Donner « numéro 1 » même à un avion seul est la demande d'un contrôleur, acceptée par la VEAF, sans document publié. Son usage pendant une approche aux instruments n'est pas sourcé non plus."
+          }
+        }
+      ],
+      "noClearance": null
+    }
+  }
+}

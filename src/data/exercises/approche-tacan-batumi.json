@@ -1,0 +1,60 @@
+{
+  "id": "approche-tacan-batumi",
+  "base": "approche-tacan",
+  "order": 15,
+  "airfield": "batumi",
+  "runway": "13",
+  "spoken": {
+    "2\\s000": "deux mille",
+    "TACAN": "tacan",
+    "IAF": "I A F",
+    "Batumi": "Batoumi"
+  },
+  "wind": {
+    "value": {
+      "fromDeg": 130,
+      "kt": 8
+    },
+    "ref": {
+      "toValidate": "Vent choisi pour l'exercice, presque dans l'axe de la piste 13."
+    }
+  },
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 250,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Batumi. La vitesse de roulage est estimée."
+    }
+  },
+  "tacan": {
+    "value": {
+      "step": "arrival",
+      "from": "north",
+      "startRadialDeg": 349,
+      "arcNm": 14,
+      "startS": 140,
+      "callS": 70,
+      "altitudeFt": 2000,
+      "finalFt": 2000,
+      "gearNm": 6.2,
+      "minimaFt": 560,
+      "ceilingAglFt": 800
+    },
+    "ref": {
+      "toValidate": "L'arc est un choix de la VEAF, faute de carte : l'AIP de Géorgie ne publie ni approche TACAN ni arc DME. Il a la même forme sur les trois terrains : 14 NM de la balise, par le nord, sur 45° environ. Des cartes militaires en ont ailleurs, comme le TACAN 25 de Landivisiau (20 NM). Le vol commence 140 secondes avant le virage vers l'arc, et l'appel se fait 70 secondes avant : choix de l'exercice. À 2 000 ft, l'avion est au minimum de l'AIP au-dessus de la mer, et déjà à l'altitude de la descente finale. Les minima, 560 ft, viennent de la carte NDB RWY 12, pour un avion qui remonte à 5 % : à valider pour nos avions. Édition du 24 décembre 2026."
+    }
+  },
+  "steps": [
+    {
+      "id": "descent",
+      "gone": true
+    },
+    {
+      "id": "axis",
+      "next": "final-descent"
+    }
+  ]
+}

@@ -8,6 +8,8 @@ import { bankFor, turnRadius, type FlightState, type Orders, type World } from '
 import { towerSlipKinds } from '../data/schema'
 import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
 import { ilsApproach, ilsSides, type IlsApproach, type IlsSide } from './ils'
+import { slopeHeightFt } from './slope'
+import { dmeOnSlope, tacanApproach, type TacanApproach } from './tacan'
 import { participantsOf, whoIs, type Participant } from './participants'
 import { cosDeg, fromAxis, NM_TO_M, norm360, onAxis, project, type Axis, type Point } from '../sim/geo'
 
@@ -189,6 +191,9 @@ export interface Scenario {
   arrivalFt?: number
   /** The pilot comes for an approach by the ILS. */
   ils?: IlsApproach
+  tacan?: TacanApproach
+  /** An approach by one of these two: alone, from the air, without a circuit. */
+  instruments?: true
   chart?: ApproachChart
   /** The pilot arrives and leaves by the reporting points of the chart. */
   points: boolean
@@ -660,6 +665,21 @@ const gatesFor = (gates: Gates, start: Flight['start']): Gates => gates.filter((
 /** What a sign beside the runway says, read from the apron: the end on the left comes first. `right`: the apron is on the right of `end`. */
 const signOf = (end: RunwayEnd, other: RunwayEnd, right: boolean) => (right ? [end, other] : [other, end]).map((x) => paintedName(x.name)).join('\u2011')
 
+/** The words of the texts of an approach by the TACAN. Its DME counts from the beacon, not from the runway. */
+function tacanValues({ tacan }: Exercise, field: Airfield, approach: TacanApproach, runway: Axis): Record<string, string> {
+  const { arcNm, startRadialDeg, finalFt, stepDownDme, gearNm, minimaFt } = tacan!.value
+  const { channel, ident, courseDeg } = field.tacan!.value
+  const [degrees, miles] = [(x: number) => String(x).padStart(3, '0'), (x: number) => x.toFixed(1).replace('.', ',')]
+  const slopeNm = Array.from({ length: 200 }, (_, i) => i / 10).find((nm) => slopeHeightFt(-nm * NM_TO_M) + field.elevationFt.value >= finalFt)!
+  return {
+    channel, ident, course: degrees(courseDeg), arcNm: String(arcNm), iafRadial: degrees(startRadialDeg),
+    finalAlt: feet(finalFt), minima: feet(minimaFt),
+    ...(stepDownDme && { stepDme: miles(stepDownDme) }),
+    slopeDme: miles(dmeOnSlope(approach, runway, slopeNm)), gearDme: miles(dmeOnSlope(approach, runway, gearNm)), callDme: miles(dmeOnSlope(approach, runway, 5)),
+    beaconSide: approach.turn === 'left' ? 'à gauche' : 'à droite', otherBeaconSide: approach.turn === 'left' ? 'à droite' : 'à gauche',
+  }
+}
+
 /** `conditions` is the weather of this flight, for an exercise that draws it. */
 export function buildScenario(
   whole: Exercise,
@@ -671,8 +691,9 @@ export function buildScenario(
   given: Flight = QUIET,
 ): Scenario {
   const ils = ilsApproach(whole, airfield, given.ilsSide)
-  // The approach by the ILS has only one beginning.
-  const flight: Flight = ils ? { ...given, start: 'arrival', from: whole.ils!.value.from } : given
+  // An approach by the instruments has only one beginning.
+  const byInstruments = whole.ils?.value ?? whole.tacan?.value
+  const flight: Flight = byInstruments ? { ...given, start: 'arrival', from: byInstruments.from } : given
   const traits = traitsOf(plane)
   const exercise = exerciseFrom(whole, traits)
   const wingmen = wingmenOf(exercise, plane).find((x) => x === flight.wingmen) ?? (exercise.follows ? 1 : 0)
@@ -690,6 +711,7 @@ export function buildScenario(
   const used = must(ends.find((e) => e.name === runwayName), `runway ${runwayName} at ${field.id}`)
   const otherName = used.other
   const runway = used.axis
+  const tacan = tacanApproach(whole, field, runway, placeOn(field))
 
   const chart = approachChart(field, placeOn(field), ends, flight.start === 'arrival' && wingmen > 0)
   const gate = way && must(chart?.points.find((x) => x.name === way.point), `${way.point} on the chart of ${field.id}`)
@@ -727,7 +749,7 @@ export function buildScenario(
   const initialM = mark ? -onAxis(ends.find((x) => x.name === runwayName)!.axis, mark).along : field.initialNm ? field.initialNm.value * NM_TO_M : INITIAL_M
   // Nobody arrives higher than the chart allows, when the pilot follows it.
   const overheadFt = arrival && (points && field.zoneCeilingFt ? field.zoneCeilingFt.value + arrival.points!.overZoneFt : patternAltitudeFt + arrival.overheadFt)
-  const arrivalFt = whole.ils?.value.altitudeFt ?? (arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt)
+  const arrivalFt = byInstruments?.altitudeFt ?? (arrival && must(field.zoneCeilingFt, `ceiling of the zone of ${field.id}`).value + arrival.aboveZoneFt)
   const beside = ends.find((x) => x.name !== runwayName && x.name !== otherName && cosDeg(x.axis.deg - runway.deg) > 0)
   // Without a tower, the point that the pilot chooses gives the runway: one that serves the runway beside is as good.
   const waysOf = (kind: 'entries' | 'exits') => (chart ? pointsFor(chart, field, used, kind, kind === 'entries' && !exercise.controlled ? beside?.name : undefined) : [])
@@ -803,9 +825,9 @@ export function buildScenario(
       otherVectorSide: ils.side === 'left' ? 'à gauche' : 'à droite',
       ilsMhz: field.ils!.value.mhz.toFixed(2).replace('.', ','),
       ilsCourse: String(field.ils!.value.courseDeg).padStart(3, '0'),
-      gearNm: String(whole.ils!.value.gearNm),
-      cloudBase: `${feet(whole.ils!.value.ceilingAglFt)} ft`,
     }),
+    ...(tacan && tacanValues(whole, field, tacan, runway)),
+    ...(byInstruments && { gearNm: String(byInstruments.gearNm), cloudBase: `${feet(byInstruments.ceilingAglFt)} ft` }),
     // Where a departure goes out of the zone: along the runway line, or by the reporting points that it leads to.
     outBy: out.rights[0]!,
     outByAny: out.rights.join(' ou '),
@@ -863,6 +885,8 @@ export function buildScenario(
     overheadFt,
     arrivalFt,
     ils,
+    tacan,
+    ...(byInstruments && { instruments: true as const }),
     chart,
     points,
     gate,
@@ -1175,7 +1199,7 @@ export function everyRunway(id: string): Scenario[] {
 export const everyFlight = (id: string): Scenario[] =>
   must(exercises[id], `exercise ${id}`).aircraft.flatMap((plane) =>
     everyRunway(id).flatMap((s): Scenario[] =>
-      (s.gate ? towerFlights(s, plane) : s.ils ? ilsSides.map((ilsSide) => ({ ilsSide })) : [
+      (s.gate ? towerFlights(s, plane) : s.ils ? ilsSides.map((ilsSide) => ({ ilsSide })) : s.tacan ? [{}] : [
         ...(s.exercise.arrival ? directions : [undefined]).map((from) => ({ from })),
         ...(s.exercise.arrival?.value.points ? [{ points: true }] : []),
         ...wingmenOf(s.exercise, s.aircraft).flatMap((wingmen) => [
@@ -1229,12 +1253,12 @@ export type Role = (typeof roles)[number]
 
 /**
  * The exercise with this beginning, on an airfield with a tower or without one. `manned`: a controller is on duty in the tower
- * of an airfield that usually has nobody there. `role`: whom the pilot flies. `airfield`: this one. Otherwise, the first of the list. Never an approach by the ILS. Absent: there is none yet.
+ * of an airfield that usually has nobody there. `role`: whom the pilot flies. `airfield`: this one. Otherwise, the first of the list. Never an approach by the ILS or the TACAN. Absent: there is none yet.
  */
 export const exerciseFor = (start: Wishes['start'], controlled: boolean, manned = false, role: Role = 'leader', airfield?: string): string | undefined =>
   exerciseIds.find((id) => {
-    const { station, only, arrival, follows, ils, ...x } = exercises[id]!
-    return !ils && Boolean(follows) === (role === 'wingman') && (!airfield || x.airfield === airfield) && Boolean(station) === manned && (manned || x.controlled === controlled) && (start === 'parking' ? !only : arrival)
+    const { station, only, arrival, follows, ils, tacan, ...x } = exercises[id]!
+    return !ils && !tacan && Boolean(follows) === (role === 'wingman') && (!airfield || x.airfield === airfield) && Boolean(station) === manned && (manned || x.controlled === controlled) && (start === 'parking' ? !only : arrival)
   })
 
 /** Position in the circuit: `along` from the threshold, `out` from the centre line towards the circuit side. */

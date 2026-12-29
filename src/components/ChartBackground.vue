@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { circuitOutline } from '../exercise/reference'
+import { tacanWay } from '../exercise/tacan'
 import type { Scenario } from '../exercise/scenario'
 import { fromAxis, project, type Point } from '../sim/geo'
 import { ui } from '../ui'
@@ -76,7 +77,7 @@ const TAXIWAYS_SCALE = 0.05
       :to-point="(place) => toPoints([place])[0]!" :taken="taken"
     />
 
-    <path v-if="circuit" :d="outline(circuitOutline(circuit), 13)" class="fill-none stroke-ink-soft" stroke-width="1.5" stroke-dasharray="7 6" />
+    <path v-if="circuit" :d="s.tacan ? linePath(px(tacanWay(s)), size, 13) : outline(circuitOutline(circuit), 13)" class="fill-none stroke-ink-soft" stroke-width="1.5" stroke-dasharray="7 6" />
 
     <template v-if="field && parking && view.scale > TAXIWAYS_SCALE">
       <path

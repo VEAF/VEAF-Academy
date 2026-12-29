@@ -3,7 +3,7 @@ import { arcM, BRAKE_KT_S, groundVelocity, headingForTrack, heightFt, isTurning,
 import { onAxis, inside, KT_TO_MS, NM_TO_M, turnTo, type Point } from '../sim/geo'
 import { AROUND_POINT_M, atInitial, atInitialDescent, atEntry, fromField, INITIAL_ASIDE_M, pointAhead, slopeHeightFt } from './arrival'
 import { crosswindM, TURNS_BELOW_FT } from './crosswind'
-import { reachedIls } from './ils'
+import { reachedApproach } from './ils'
 import { gearKt, inCircuit, outKt, phaseOf, places, turnsAtM, type Scenario } from './scenario'
 
 /** Rolling out of the turn. */
@@ -246,11 +246,15 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 0, LANDING_DEG) && along < 0 && Math.abs(out) < 100 &&
         height >= slopeHeightFt(along)
     case 'vectorPlace':
+    case 'nearIaf':
+    case 'arcTurn':
+    case 'stepDown':
+    case 'leavingLevel':
     case 'nearLocalizer':
     case 'onLocalizer':
     case 'nearGlide':
     case 'gearPoint':
-      return reachedIls(s, state, orders, event)
+      return reachedApproach(s, state, orders, event)
     case 'finalEstablished':
       return onLeg(s, state, 0) && along < 0 && Math.abs(out) < 30
     case 'shortFinal':

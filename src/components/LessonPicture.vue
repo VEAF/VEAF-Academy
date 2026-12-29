@@ -3,6 +3,7 @@ import { wingCallsign } from '../exercise/wingmen'
 import { servingPoints } from '../exercise/arrival'
 import type { LessonSession } from '../exercise/lesson'
 import { circuitOutline } from '../exercise/reference'
+import { tacanWay } from '../exercise/tacan'
 import { paintedName, type Scenario } from '../exercise/scenario'
 import { fromAxis, type Point } from '../sim/geo'
 import { ui } from '../ui'
@@ -63,7 +64,7 @@ const turned = (p: Point & { headingDeg: number }) => `${place(p)} rotate(${p.he
     <template v-if="field && scale > 0.05">
       <path v-for="(line, i) in field.lines" :key="i" :d="path(line)" class="fill-none stroke-[#9aa19d]" :stroke-width="Math.max(25 * scale, 3)" stroke-linejoin="round" />
     </template>
-    <path v-if="!flight.onGround" :d="`${path(circuitOutline(circuit))}Z`" class="fill-none stroke-ink-soft" stroke-width="1.2" stroke-dasharray="6 5" />
+    <path v-if="!flight.onGround" :d="s.tacan ? path(tacanWay(s)) : `${path(circuitOutline(circuit))}Z`" class="fill-none stroke-ink-soft" stroke-width="1.2" stroke-dasharray="6 5" />
     <path v-if="beside" :d="path([beside.world.runway, fromAxis(beside.world.runway, beside.runwayLengthM, 0)])" class="stroke-tarmac" :stroke-width="Math.max(s.airfield.runway.value.widthM * scale, 6)" />
     <path :d="path([runway, runwayEnd])" class="stroke-tarmac" :stroke-width="Math.max(s.airfield.runway.value.widthM * scale, 6)" />
     <path :d="path([runway, runwayEnd])" class="stroke-white" stroke-width="1" stroke-dasharray="6 5" />

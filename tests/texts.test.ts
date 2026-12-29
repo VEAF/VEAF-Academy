@@ -71,7 +71,7 @@ it('« autorisé » is a word of the controller: the pilot only says it to read 
     const line = offeredAt(s, raw, startState(s))
     const right = [...rightMessages(s, line), ...alsoRight(s, line)].map((x) => x.text)
     const wrong = [...line.traps, ...line.wrong].map((x) => s.interpolate(x.text))
-    for (const text of [...right, ...labels(s, line).filter((x) => !wrong.includes(x))]) expect(text.replace(/autorisé approche ILS/i, '')).not.toMatch(/autoris/i)
+    for (const text of [...right, ...labels(s, line).filter((x) => !wrong.includes(x))]) expect(text.replace(/autorisé approche (ILS|TACAN)/i, '')).not.toMatch(/autoris/i)
   }
 })
 

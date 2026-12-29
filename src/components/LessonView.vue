@@ -259,7 +259,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
       <div class="flex shrink-0 flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes />
         <template v-if="flying">
-          <CircuitBox v-model="showReference" :axis="Boolean(s.ils)" />
+          <CircuitBox v-model="showReference" :axis="s.instruments" />
           <label v-if="s.chart" class="flex min-h-11 items-center gap-2"><input v-model="chart.shown.value" type="checkbox" class="size-4 accent-ink" />{{ s.airfield.visualRoutes ? ui.vac.show : ui.vac.showPoints }}</label>
         </template>
         <SoundTrouble :why="player.failed.value" class="pb-2" />

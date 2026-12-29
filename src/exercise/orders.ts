@@ -5,6 +5,7 @@ import { circuitCorners } from './reference'
 import { clearDeg, clearSide, aboveCircuitFt, aroundCircuit, at, circleDeg, LONGEST_S, pointAhead, downwindLine, downwindStart, entryRoute, entryTurn, initialFpm, initialTime, initialTimeByZone, lateDescentT, slopeHeightFt, tightDeg, waitingTurn, wayAway, waysToFinal, wayTo, wideTurn, wideTurnBank, wideTurnFt, zoneDescentT } from './arrival'
 import { downwindLeadM, reached } from './events'
 import { ilsArcM, vectorTrue } from './ils'
+import { arcOrder } from './tacan'
 import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
 
 /** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
@@ -392,6 +393,9 @@ function staysOnTheWay(s: Scenario, state: FlightState, orders: Orders): boolean
 }
 
 /** Applies one order from the data files on top of the orders already given. `intent`: what the pilot has announced. */
+/** From the arc to the level before the last descent: no faster, to level off without going through it. */
+const STEP_DOWN_FPM = 2000
+
 export function giveOrder(s: Scenario, state: FlightState, before: Orders, order: OrderData, intent?: string): Orders {
   const p = s.world.performance
   // Until it is down at the altitude of the arrivals, it comes down at their rate.
@@ -424,9 +428,13 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
     case 'tighten':
       return { ...before, bankDeg: tightDeg(s), toInitial: 'back' }
     case 'leg':
-      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : order.leg === 'downwind' ? toDownwindLine(s, state) : order.leg === 'final' && s.ils ? { mode: 'line', axis: s.world.runway, arcM: ilsArcM(s, state) } : legOrder(s, order.leg) }
+      return { ...before, bankDeg: bankOf(s, order.leg), toInitial: undefined, lateral: order.leg === 'final' && s.wingmen === 1 ? halfOfRunway(s, 'leader') : order.leg === 'downwind' ? toDownwindLine(s, state) : order.leg === 'final' && s.instruments ? { mode: 'line', axis: s.world.runway, arcM: ilsArcM(s, state) } : legOrder(s, order.leg) }
     case 'interceptHeading':
       return { ...before, bankDeg: undefined, lateral: { mode: 'heading', deg: vectorTrue(s) } }
+    case 'followArc':
+      return { ...before, bankDeg: undefined, lateral: arcOrder(s) }
+    case 'stepDown':
+      return { ...before, vertical: { mode: 'altitude', ft: s.exercise.tacan!.value.finalFt, fpm: Math.min(p.climbFpm, STEP_DOWN_FPM) } }
     case 'followEntry': {
       if (order.to === 'final') {
         if (before.lateral.mode === 'path' && before.lateral.toFinal) return before

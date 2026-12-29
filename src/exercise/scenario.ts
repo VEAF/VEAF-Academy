@@ -485,7 +485,7 @@ export function lineToday(line: PilotLine, holds: Holds, bothEnds = false): Pilo
     const { intent, text } = choice
     const flips = bothEnds && ahead > 0
     if (why && text.includes('{runway}')) ahead += flips ? -1 : 1
-    const today = (words: string) => (flips ? words.replaceAll('{runway}', '{otherRunway}').replaceAll('{side}', '{otherSide}') : words)
+    const today = (words: string) => (flips ? words.replaceAll('{runway}', '{otherRunway}').replaceAll('{side}', '{farSide}') : words)
     return why ? [{ intent, text: today(text), said: today(sentence(line, intent)), why }] : []
   })
   if (!wrong.length) return line
@@ -731,6 +731,8 @@ export function buildScenario(
     windDeg,
     side: circuitSide === 'right' ? 'droite' : 'gauche',
     otherSide: circuitSide === 'right' ? 'gauche' : 'droite',
+    // Of the circuit at the other end of the runway: some airfields have both on the same side.
+    farSide: must(field.circuits[otherName], `circuit of runway ${otherName}`).value.side === 'right' ? 'droite' : 'gauche',
     wind: windText(wind),
     windKt: String(wind.kt),
     ...(qnhHpa !== undefined && { qnh: String(qnhHpa), otherQnh: String(otherQnh(qnhHpa, exercise.qnhHpa!.value.drawn)) }),
@@ -1263,7 +1265,7 @@ export function startState(s: Scenario): FlightState {
 
 /** The same call for the runway that somebody may take for this one, with the side of its circuit: the one beside it, or else its other end. */
 export const onOtherRunway = (s: Scenario, text: string): string =>
-  text.replace(new RegExp(`\\b${s.runway}\\b`), s.parallel?.runway ?? s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate('main {otherSide}'))
+  text.replace(new RegExp(`\\b${s.runway}\\b`), s.parallel?.runway ?? s.otherRunway).replace(s.interpolate('main {side}'), s.interpolate(s.parallel ? 'main {otherSide}' : 'main {farSide}'))
 
 /** The labels of a pilot message, in order. With this intention, when the message announces one. `null`: with none, where the data allow it. */
 export const wordsOf = (line: PilotLine, intent?: string | null): string[] =>

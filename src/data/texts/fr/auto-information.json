@@ -1281,7 +1281,7 @@
             },
             {
               "breaks": true,
-              "text": "{station}, {callsign}, verticale terrain, je rappelle à l'initial {otherRunway} pour un break main {otherSide}.",
+              "text": "{station}, {callsign}, verticale terrain, je rappelle à l'initial {otherRunway} pour un break main {farSide}.",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             },
             { "text": "{station}, {callsign}, verticale terrain.", "why": "Il manque ce que vous allez faire. Les autres doivent savoir par où vous entrez." }
@@ -1293,7 +1293,7 @@
             },
             {
               "breaks": true,
-              "text": "je rappelle à l'initial {otherRunway} pour un break main {otherSide}",
+              "text": "je rappelle à l'initial {otherRunway} pour un break main {farSide}",
               "why": "Ce n'est pas la piste en service : on se pose face au vent. Regardez la manche à air, et écoutez les autres."
             }
           ],

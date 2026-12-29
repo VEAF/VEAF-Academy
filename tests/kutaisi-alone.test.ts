@@ -4,7 +4,7 @@ import { directions, usualEntry, usualExit } from '../src/exercise/arrival'
 import { closestIsBest, pointRemark } from '../src/exercise/direction'
 import { lineNow, rightMessages, startLive } from '../src/exercise/live'
 import { circuitCorners, flyOn, neutralCorners } from '../src/exercise/reference'
-import { exerciseFor, inCircuit, loadScenario, type Flight, type Scenario } from '../src/exercise/scenario'
+import { exerciseFor, inCircuit, loadScenario, type Flight, type Scenario, everyFlight } from '../src/exercise/scenario'
 import { startSession } from '../src/exercise/session'
 import { choicesOf } from '../src/exercise/route'
 import { warnings, type FlightState } from '../src/sim/flight'
@@ -110,5 +110,11 @@ describe('Kutaisi without a controller', () => {
   it('leaves the exercises of before in their place', () => {
     expect(exerciseFor('parking', false, false)).toBe('auto-information')
     expect(exerciseFor('parking', true, false)).toBe('tour-de-piste')
+  })
+})
+
+describe('the other end of the runway', () => {
+  it.each([['auto-information-kutaisi', true], ['auto-information', false]] as const)('has the side of its own circuit: %s', (id, same) => {
+    for (const s of everyFlight(id)) expect(s.interpolate('{farSide}') === s.interpolate('{side}')).toBe(same)
   })
 })

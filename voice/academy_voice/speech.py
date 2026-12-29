@@ -14,7 +14,9 @@ _BETTER = [
     # « run up » has one accent, on « up ». With one on each word, « run » is too long.
     (list("ʁˈœnˈœp"), list("ʁœnˈœp")),
     # « l'IAF »: the letters follow each other too fast. An accent on « A » puts a silence before it.
-    (list("lˈiʲ a ˈɛf"), list("lˈiːʲː aː ˈɛf")),
+    # Without a short pause after it, « F » is not heard.
+    (list("lˈiʲ a ˈɛf "), list("lˈiːʲ a ˈɛf, ")),
+    (list("lˈiʲ a ˈɛf"), list("lˈiːʲ a ˈɛf")),
 ]
 
 

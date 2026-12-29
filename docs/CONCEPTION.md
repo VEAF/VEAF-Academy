@@ -1405,7 +1405,7 @@ Comment c'est fait :
 - **Quatre événements de plus** : `nearIaf` (l'appel avant l'arc), `arcTurn` (le virage vers l'arc), `leavingLevel` et `stepDown` (la première descente).
 - **Le cadran TACAN** : la flèche montre la balise, la barre montre l'axe, et le DME donne la distance de la balise. La barre arrive au bord à 10° de l'axe : valeur usuelle, à valider. Il n'y a pas de glide.
 - **Sur la carte**, un trait montre l'arc et l'axe.
-- **Pour la voix**, « TACAN » s'écrit « tacan ». Pour « l'IAF », le service de voix allonge les lettres et garde le même temps entre elles, sans silence : sinon, elles se suivent trop vite (avis de la VEAF).
+- **Pour la voix**, « TACAN » s'écrit « tacan ». Pour « l'IAF », le service de voix allonge le I, pour garder le même temps entre les lettres, et fait une courte pause après le F, pour qu'on l'entende (écouté et choisi par la VEAF).
 - Comme à l'ILS : plafond de 800 ft, pas d'autre avion, pas de patrouille, pas d'approche interrompue.
 
 ### Les autres appareils : ce qui est décidé

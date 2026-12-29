@@ -48,7 +48,11 @@ Sans contrôleur, le pilote parle sur la fréquence de la tour, comme à Kobulet
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
 - **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
 - **Une voix différente pour chaque ailier.**
-- **Confort** : l'affichage sur téléphone, et les idées restantes de la relecture extérieure.
+- **Exercice d'écoute seule** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont.
+- **Un bilan plus clair** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord.
+- **Un petit lexique**, pour les débutants.
+- **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
+- **Sources et crédits** : les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme
 
@@ -73,6 +77,7 @@ Sans contrôleur, le pilote parle sur la fréquence de la tour, comme à Kobulet
 ## Écarté
 
 - **Le fan break** : posé un par un, il diffère trop peu du break classique.
+- **Les autres idées de la relecture extérieure du 26 décembre 2026**, comme le thème sombre, le défi du jour ou le vol à plusieurs : l'app a d'autres priorités. Une idée revient si un pilote la demande.
 
 ## Tenir ce fichier à jour
 

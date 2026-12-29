@@ -1165,8 +1165,8 @@ La piste 12/30 de l'AIP est la 13/31 de DCS. La carte VAD 07 l'écrit 12/30 dans
 
 Les points, les initiaux et les trajets sont ceux de la carte DCS (VAD 07) : Nord, Est et Sud. La carte réserve l'entrée par le point Est à la 31.
 
-- **Avec la tour**, elle donne le point Nord ou le point Sud. Pour un atterrissage, c'est toujours le point Sud : le circuit est de ce côté. Elle ne donne jamais le point Est : il est entouré de sommets, et en revenir obligerait à traverser la zone.
-- **Sans contrôleur**, le pilote choisit son point, et tous sont justes. Mais il passe toujours par un point (`always`), alors qu'ailleurs il peut s'en passer : hors des trajets de la carte, les sommets sont trop près. C'est une exception, à valider.
+- **Avec la tour**, elle donne le point Nord ou le point Sud. Pour un atterrissage, c'est toujours le point Sud : le circuit est de ce côté. Elle ne donne jamais le point Est : il est entouré de sommets, et en revenir obligerait à traverser la zone. C'est un choix de l'app.
+- **Sans contrôleur**, le pilote choisit son point, et tous sont justes. Mais il passe toujours par un point (`always`), alors qu'ailleurs il peut s'en passer : hors des trajets de la carte, les sommets sont trop près. C'est une exception à la règle commune (décision de la VEAF du 2026-12-29).
 - **L'entrée par le point Est**, sans contrôleur, passe d'abord par le point Sud (`by`), puis traverse le sud de la zone à 3 000 ft. La contourner de ce côté passerait dans le relief.
 - **Une sortie en deux branches** (`first`) : de la 13 vers le point Nord, la carte donne le 060°, puis le 354°.
 - **Une courbe** : `meetsNm` dit où elle rejoint l'axe. Vers la 13, c'est 2 NM avant l'initial, un choix de l'app. Vers la 31, c'est à 3,3 NM du seuil, à peu près comme sur le dessin.
@@ -1178,7 +1178,7 @@ L'app ne connaît que les sommets dessinés sur la carte, pas le relief entier.
 - **Les coins de zone** marqués `high` ne sont jamais contournés : des sommets de 4 300 à 5 000 ft sont juste à l'est et au sud, et les arrivées volent à 3 000 ft. L'avion passe par la mer.
 - **La règle du test** (`tests/batumi-fly.ts`) : à moins de 800 m d'un sommet, l'avion le domine d'environ 500 ft au moins. C'est moins que les 1 000 ft à 1 NM de l'ancien exercice, parce que les trajets de la carte passent eux-mêmes entre les sommets.
 - **Plus loin sur le côté**, un sommet peut être plus haut que l'avion. En base et en finale 31, celui de 2 848 ft est à 1,6 km, et celui de 2 493 ft à 1,7 km. C'est accepté : la VEAF a volé ces circuits dans DCS.
-- **À valider en jeu** : la base 31, et la remise de gaz en 13, où l'avion part vers le relief.
+- **Pas d'essai de plus en jeu** pour la base et la finale 31, ni pour la remise de gaz en 13, où l'avion part vers le relief : la VEAF n'en demande pas (2026-12-29).
 
 #### Revenir au terrain
 

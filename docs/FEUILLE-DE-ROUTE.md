@@ -37,7 +37,7 @@ Il y a eu une livraison par terrain, dans cet ordre :
 | Kobuleti | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur | Fait |
 | Kutaisi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur. Sans contrôleur, le pilote choisit ses points de report | Fait |
 | Krasnodar | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur, sur les quatre pistes. Pour plus tard, sans contrôleur : une leçon propre à Krasnodar, et la place de dernier ailier | Fait |
-| Batumi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur, en 31 et en 13. De jour en VFR, le vent choisit la piste. En IFR ou de nuit, on arrivera en 13. Restent à valider en jeu : la base 31 près du relief, et la remise de gaz en 13 (voir `CONCEPTION.md`) | Fait |
+| Batumi | Rien : le départ, le tour de piste et l'arrivée se volent avec ou sans contrôleur, en 31 et en 13. De jour en VFR, le vent choisit la piste. En IFR ou de nuit, on arrivera en 13. Sans contrôleur, on passe toujours par un point, à cause du relief | Fait |
 
 Sans contrôleur, le pilote choisit librement son point de report, sur les quatre terrains.
 Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF du 29 décembre 2026, sans document publié).

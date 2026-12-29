@@ -41,6 +41,17 @@
         "entry-point": "entry-point",
         "to-point": "to-point"
       }
+    },
+    "auto-information-krasnodar": {
+      "here": true,
+      "through": [
+        "entry-point"
+      ],
+      "cards": {
+        "entry-point": "entry-point",
+        "to-point": "to-point",
+        "to-point-across": "to-point"
+      }
     }
   },
   "pauses": [

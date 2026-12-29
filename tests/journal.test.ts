@@ -41,7 +41,8 @@ function recorderOf(mode: JournalMode, s: Scenario, first: Parameters<typeof sta
 const saved = ({ journal }: Recorder): Journal => JSON.parse(JSON.stringify(journal)) as Journal
 
 describe('what was drawn', () => {
-  const seen = (s: Scenario): unknown => JSON.parse(JSON.stringify(s))
+  // `apart` leads back to the flight itself: it is compared there.
+  const seen = (s: Scenario): unknown => JSON.parse(JSON.stringify(s, (key, x: unknown) => (key === 'apart' ? undefined : x)))
   it('gives the same flight again, for every exercise', () => {
     for (const id of exerciseIds) {
       for (let seed = 1; seed <= 12; seed++) {

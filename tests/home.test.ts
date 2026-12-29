@@ -36,8 +36,8 @@ describe('the choices of the flight', () => {
     expect(options(circuit, flight)).toEqual(['Départ', 'Tour de piste', 'Arrivée', 'Approche ILS', texts.random])
     expect(options(circuit, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Krasnodar-Pashkovsky', texts.random])
     expect(options(circuit, controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
-    expect(options(await situation({ flight: 'circuit', airfield: 'krasnodar' }), controlled)).toEqual([texts.control.yes])
-    expect(options(await situation({ flight: 'circuit', airfield: 'kutaisi' }), controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
+    for (const name of ['krasnodar', 'kutaisi']) expect(options(await situation({ flight: 'circuit', airfield: name }), controlled)).toEqual([texts.control.no, texts.control.yes, texts.random])
+    expect(options(await situation({ flight: 'arrival', airfield: 'batumi' }), controlled)).toEqual([texts.control.yes])
     expect(options(circuit, words.wingmen)).toEqual([words.wing[0]])
     const arrival = await situation({ flight: 'arrival', airfield: 'kobuleti', control: 'yes', wingmen: '1' })
     expect(options(arrival, airfield)).toEqual(['Kobuleti', 'Kutaisi', 'Batumi', 'Krasnodar-Pashkovsky', texts.random])
@@ -148,17 +148,17 @@ describe('the choices of before', () => {
     expect(choices.own.value).toMatchObject({ flight: 'circuit', airfield: 'kobuleti', controlled: false, wingmen: 0, role: 'leader' })
     expect([choices.plan.value, choices.aid.value, [...saved]]).toEqual(['lesson', 'discover', [['veaf-academy.controller', 'no']]])
   })
-  it('keep the tower of Kutaisi, that had no flight without one', () => {
-    for (const control of [undefined, 'no', 'yes']) {
+  it('keep the tower of the airfields that had no flight without one', () => {
+    for (const airfield of ['kutaisi', 'krasnodar']) for (const control of [undefined, 'no', 'yes']) {
       saved.clear()
-      saved.set('veaf-academy.airfield', 'kutaisi')
+      saved.set('veaf-academy.airfield', airfield)
       if (control) saved.set('veaf-academy.control', control)
       const choices = useChoices(pilotOf())
-      expect(choices.own.value).toMatchObject({ airfield: 'kutaisi', controlled: true })
+      expect(choices.own.value).toMatchObject({ airfield, controlled: true })
       // From now on, it is a choice like another one.
       choices.control.value = 'no'
       saved.set('veaf-academy.controller', 'no')
-      expect(useChoices(pilotOf()).own.value).toMatchObject({ airfield: 'kutaisi', controlled: false })
+      expect(useChoices(pilotOf()).own.value).toMatchObject({ airfield, controlled: false })
     }
     saved.clear()
     saved.set('veaf-academy.control', 'any')

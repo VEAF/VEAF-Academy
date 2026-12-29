@@ -71,6 +71,30 @@
         "delay-downwind": "abeam",
         "touch-and-go": "airborne"
       }
+    },
+    "auto-information-krasnodar": {
+      "here": true,
+      "through": [
+        "downwind"
+      ],
+      "cards": {
+        "contact": "contact",
+        "taxi": "taxi",
+        "line-up": "line-up",
+        "take-off": "take-off",
+        "airborne": "airborne",
+        "crosswind": "crosswind",
+        "downwind": "downwind",
+        "abeam": "abeam",
+        "base": "base",
+        "final": "final",
+        "roll-out": "roll-out",
+        "taxi-back": "taxi-back",
+        "parked": "parked",
+        "delay-crosswind": "crosswind",
+        "delay-downwind": "abeam",
+        "touch-and-go": "airborne"
+      }
     }
   },
   "pauses": [

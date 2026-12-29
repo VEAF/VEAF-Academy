@@ -35,8 +35,22 @@ export function stepAt(s: Scenario, route: Route, stepIndex: number) {
  * so to the end, everything is measured on the one of the landings. The place of the aircraft stays the same: both are
  * measured from the middle of the runway. Everywhere else, it is always the same scenario.
  */
-export const scenarioAt = (s: Scenario, route: Route, stepIndex = route.length - 1): Scenario =>
-  s.landing && route.some((x, i) => i <= stepIndex && s.exercise.steps[x]!.runway) ? s.landing : s
+export function scenarioAt(s: Scenario, route: Route, stepIndex = route.length - 1): Scenario {
+  if (s.landing) return route.some((x, i) => i <= stepIndex && s.exercise.steps[x]!.runway) ? s.landing : s
+  if (!s.across && !s.apart) return s
+  // The last point that the pilot has chosen gives the runway, up to the next one.
+  const across = Object.entries(s.exercise.arrival!.value.points!.across!)
+  const last = route.slice(0, stepIndex + 1).findLast((x) => across.flat().includes(s.exercise.steps[x]!.id))
+  if (last === undefined) return s
+  return across.some(([, x]) => x === s.exercise.steps[last]!.id) ? (s.across ?? s) : (s.apart ?? s)
+}
+
+/** Does this point lead to the other one of two runways side by side? */
+function servesAcross(s: Scenario, point?: string): boolean {
+  const drawn = s.apart ?? s
+  const runways = drawn.across && drawn.chart?.points.find((x) => x.name === point)?.runways
+  return Boolean(runways?.length && !runways.some((x) => x === drawn.runway || x === drawn.otherRunway))
+}
 
 /** The same for a step of this lap. A step that is not in the route any more: the flight as it began. */
 export function scenarioOfStep(s: Scenario, route: Route, step: number, lap = 1): Scenario {
@@ -142,7 +156,8 @@ export function stepAfter(s: Scenario, step: number, intent?: string, before: Ro
   if (ends || comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   const named = typeof next === 'string' ? next : (next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
-  return indexOf(s, (s.wingmen && s.exercise.flights?.value.insteadAfter?.[id]?.[named]) || named)
+  const there = servesAcross(s, intent) && s.exercise.arrival?.value.points?.across?.[named]
+  return indexOf(s, (s.wingmen && s.exercise.flights?.value.insteadAfter?.[id]?.[named]) || there || named)
 }
 
 /** What happens when the pilot announces nothing. If that would be wrong today: the first thing that is right. */

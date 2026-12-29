@@ -398,6 +398,7 @@ export function othersAt(s: Scenario, t: number, detours: readonly Detour[] = no
 
 function placesAt(s: Scenario, t: number, detours: readonly Detour[]): readonly OtherNow[] {
   if (s.leads) return othersAt(s.leads, t, detours)
+  if (s.apart) return othersAt(s.apart, t, detours)
   return s.others.flatMap((who) => placeAt(s, who, t, detours) ?? [])
 }
 
@@ -453,8 +454,11 @@ export function runwayAheadS(s: Scenario, t: number, detours: readonly Detour[])
   return -inCircuit(theirsOf(s, callsign), flight).along / (flight.speedKt * KT_TO_MS)
 }
 
-/** Only those who fly the circuit. */
-export const lappingAt = (s: Scenario, t: number, detours?: readonly Detour[]) => othersAt(s, t, detours).filter((x) => x.laps)
+/** Only those who fly the circuit of the pilot. */
+export const lappingAt = (s: Scenario, t: number, detours?: readonly Detour[]) => (s.apart ? [] : othersAt(s, t, detours).filter((x) => x.laps))
+
+/** The pilot, for those who fly on the other runway: so far that nothing depends on them. */
+export const outOfSight = (flight: FlightState): FlightState => ({ ...flight, x: 1e7, y: 1e7, onGround: false })
 
 const lineOfStep = (s: Scenario, step: string) => s.rawTexts.steps[step]?.radio?.find((x) => x.who === 'pilot')
 
@@ -522,6 +526,7 @@ function said(s: Scenario, { callsign, film, start, rank }: Course, call: Film['
 /** The first call made after this second, and by now at the latest. `pilot`: where the pilot of the exercise is now. */
 export function nextCall(s: Scenario, afterT: number, pilot: Pilot, detours: readonly Detour[] = [], wing: readonly Wingman[] = []): OtherCall | undefined {
   const { t } = pilot.flight
+  if (s.apart) return nextCall(s.apart, afterT, { ...pilot, flight: outOfSight(pilot.flight) }, detours)
   const calls = coursesAt(s, t, detours).flatMap((course) => {
     const { film, start } = course
     film.upTo(t + start)

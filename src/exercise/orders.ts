@@ -208,6 +208,8 @@ type Way = Extract<Orders['lateral'], { mode: 'path' }>
 /** Where the way of the chart is too short for a stable final, it meets the runway line further, by such steps. */
 const LONGER_M = 500
 const LONGEST_FINAL_M = 12_000
+/** An aircraft that comes to the point from the other side of the airfield turns back there: it needs more room, if nothing shorter is stable. */
+const FURTHEST_FINAL_M = 20_000
 /** Without a way on the chart, the shortest final to try begins there, along the runway line. */
 const MEETS_FINAL_M = -8000
 /** How far ahead the pilot looks on this way, in radii of a turn: far, the turns are wide and cut the corners. */
@@ -240,7 +242,7 @@ function finalRoute(s: Scenario, state: FlightState, orders: Orders): Way | unde
   const course = ahead.pastM < 0 ? (Math.atan2(x - state.x, y - state.y) * 180) / Math.PI : state.headingDeg
   // An aircraft that has to turn back at the point does it at once, on one side: it would cross the way of the chart otherwise.
   const sides = [[], ...[2, -2].map((n) => [fromAxis({ x, y, deg: course }, 0, n * radius)])]
-  for (const aside of sides) for (let { along } = inCircuit(s, turn); along >= -LONGEST_FINAL_M; along -= aside.length ? 2 * LONGER_M : LONGER_M) {
+  for (const [nearest, furthest] of [[inCircuit(s, turn).along, -LONGEST_FINAL_M], [-LONGEST_FINAL_M - LONGER_M, -FURTHEST_FINAL_M]] as const) if (!best) for (const aside of sides) for (let along = nearest; along >= furthest; along -= aside.length ? 2 * LONGER_M : LONGER_M) {
     for (const far of LOOKS_AHEAD) {
       const way: Way = { mode: 'path', toFinal: true, points: [...from, ...aside, ...around, at(s, along, 0), at(s, 0, 0)], aheadM: far * radius }
       const turnedDeg = settles(s, state, { ...orders, lateral: way }, best?.turnedDeg, box)

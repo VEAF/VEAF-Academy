@@ -1,6 +1,6 @@
 import type { Exercise, ExerciseTexts } from './schema'
 
-type Step = { id: string }
+type Step = { id: string; like?: string }
 type Steps = Step[] | Record<string, object>
 export type WithBase = { base?: string; steps: Steps }
 
@@ -11,15 +11,20 @@ const dropped = (x: object): object => Object.fromEntries(Object.entries(x).filt
 /**
  * A file may begin with another one, its `base`: it only says what is different. In a step, by its name, what is
  * there takes the place of what the base says. The other steps are the ones of the base. `null`: the base has it, this file does not.
- * A step that the base does not have is a whole one, with its options: it comes after the others.
+ * A step that the base does not have is a whole one, with its options: it comes after the others. `like`: it is the same as this
+ * other step of the base, and only says what is different.
  */
 export function withBases<T>(files: Record<string, unknown>): Record<string, T> {
   return Object.fromEntries(Object.entries(files as Record<string, WithBase>).map(([name, file]) => {
     if (!file.base) return [name, file as T]
-    const { base, steps, ...rest } = file
+    const { base, steps: given, ...rest } = file
     const from = files[base] as WithBase | undefined
     if (!from) throw new Error(`No file ${base}, the base of ${name}`)
-    const changed = byId(steps)
+    const changed = Object.fromEntries(Object.entries(byId(given)).map(([id, step]) => {
+      const { like, ...own } = step as Partial<Step>
+      if (like && !byId(from.steps)[like]) throw new Error(`No step ${like} in ${base}, the base of ${name}`)
+      return [id, like ? { ...byId(from.steps)[like], ...(Array.isArray(from.steps) && { id }), ...own } : step]
+    }))
     const unknown = Object.keys(changed).find((id) => !byId(from.steps)[id] && !('options' in changed[id]!))
     if (unknown) throw new Error(`No step ${unknown} in ${base}, the base of ${name}`)
     const all = Object.entries(byId(from.steps)).map(([id, step]) => [id, dropped({ ...step, ...changed[id] })] as const)

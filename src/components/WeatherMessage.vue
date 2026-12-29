@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { weatherMessage } from '../exercise/conditions'
-import type { Scenario } from '../exercise/scenario'
+import { runwayNumber, type Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
 /**
@@ -9,7 +9,9 @@ import { format, ui } from '../ui'
  * message is part of the exercise. With a tower that gives it, it is there from then on: see `told`.
  */
 const props = defineProps<{ scenario: Scenario; onGround: boolean; exam?: boolean; /** The tower has given the weather. */ told: boolean; /** Something else needs the room for now. */ folded?: boolean; /** One line only, while the pilot prepares a message. */ brief?: boolean }>()
-const { conditions, airfield, wind, runway, runwayKnown, weatherKnown, points, texts } = props.scenario
+const { conditions, airfield, wind, parallel, runwayKnown, weatherKnown, points, texts } = props.scenario
+/** The wind gives the number only. Which one of two runways side by side: the pilot has to find it. */
+const runway = parallel && props.scenario.exercise.weather ? runwayNumber(props.scenario.runway) : props.scenario.runway
 /** An exam explains nothing before its end. */
 const advice = !props.exam && points && !runwayKnown ? texts.noRunway?.value : undefined
 const onAir = format(ui.selfAnnounce, { mhz: airfield.towerMhz.value.toFixed(3) })

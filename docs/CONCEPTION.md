@@ -683,6 +683,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 | **Kutaisi, sans contrôleur** (`auto-information-kutaisi`) | Oui, seul ou leader | Oui, seul | Oui, seul ou leader | Un avion dans le circuit, et ses erreurs à la radio |
 | **Kutaisi, avec la tour** (`tour-de-piste`) | Oui, à toutes les places | Oui, seul | Oui, à toutes les places | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Batumi, avec la tour** (`tour-batumi`) | Oui, seul ou leader, en 31 | Non : on se pose en 13 | Oui, seul ou leader, en 13 | La tour fait attendre |
+| **Krasnodar, sans contrôleur** (`auto-information-krasnodar`) | Oui, seul ou leader, en 05 droite ou 23 gauche | Oui, seul, en 05 droite ou 23 gauche | Oui, seul ou leader, sur les quatre pistes | Un avion sur sa piste, qui n'est pas toujours celle du pilote, et ses erreurs à la radio |
 | **Krasnodar, avec la tour** (`tour-krasnodar`) | Oui, seul ou leader, en 05 droite ou 23 gauche | Oui, seul, en 05 droite ou 23 gauche | Oui, seul ou leader, sur les quatre pistes | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
 
@@ -1205,7 +1206,7 @@ Les durées seront à mesurer, puis à valider.
 
 ### Krasnodar-Pashkovsky : deux pistes parallèles
 
-L'exercice est `tour-krasnodar`. **L'usage des deux pistes dans DCS n'est pas vérifié** : l'exercice les utilise toutes les deux quand même.
+Les exercices sont `tour-krasnodar`, avec la tour, et `auto-information-krasnodar`, sans contrôleur. **L'usage des deux pistes dans DCS n'est pas vérifié** : l'exercice les utilise toutes les deux quand même.
 Le terrain remplace Tbilissi, où une seule piste est ouverte (AIP de Géorgie).
 
 #### Ce que DCS contient
@@ -1248,6 +1249,7 @@ Le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2).
 - **Au départ**, toujours la piste est : les parkings y sont. Les sorties sont donc Est en 05 droite, et Sud en 23 gauche.
 - **À l'arrivée**, la tour donne la piste du point d'entrée. Le vent choisit entre 05 et 23.
 - Aucun trajet ne traverse l'autre piste, et aucun roulage non plus depuis la piste est.
+- **Sans contrôleur**, tous les points sont permis. Le côté du point donne le côté de la piste : Ouest et Nord mènent à la piste ouest, Sud et Est à la piste est.
 - Après un atterrissage à l'ouest, le pilote roule jusqu'au même parking, sur un tracé simplifié.
 
 #### Les données et leurs sources
@@ -1294,9 +1296,42 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 - **Prononciation** : `stationHint`, dans le terrain. L'app l'écrit à l'accueil, et sous la phrase à dire.
 - **Tests** : `tests/krasnodar.test.ts` vole chaque arrivée et chaque départ, par les deux vents, seul, à deux et à quatre. Au sol, personne ne coupe l'autre piste.
 
+#### Sans contrôleur
+
+`auto-information-krasnodar` a pour `base` l'exercice de Kobuleti : mêmes étapes, mêmes phrases, avec le nom entier de la piste.
+
+| Point d'entrée | Vent du nord-est | Vent du sud-ouest |
+| --- | --- | --- |
+| Ouest | 05 gauche | 23 droite, avec une remarque |
+| Nord | 05 gauche, avec une remarque | 23 droite |
+| Sud | 05 droite | 23 gauche, avec une remarque |
+| Est | 05 droite, avec une remarque | 23 gauche |
+
+- **La remarque** dit que, sur la carte, ce point mène à une piste de l'autre direction. Ce n'est pas une faute, comme sur les autres terrains.
+- **Départ** : toujours de la piste est, vers le point que le pilote choisit. Vers Nord ou Ouest, l'avion coupe l'axe de la piste ouest seulement hors de la zone.
+- **Altitudes** : circuit à 1 600 ft et break à 2 100 ft, comme avec la tour. L'avion perd 500 ft en base.
+- **La fréquence** est celle de la tour, comme à Kobuleti (décision de la VEAF, sans document publié).
+- **Pas d'hélicoptère** : le parking est entre les deux pistes. Il couperait un axe pour y arriver.
+- **Après une sortie**, le retour se fait vers la piste du point annoncé. Sans les points, vers la piste du départ.
+
+À valider par la VEAF :
+
+1. **Sans les points de report**, le pilote prend la piste du côté d'où il vient : du nord ou de l'ouest, la piste ouest ; du sud ou de l'est, la piste est. La règle est la même après une verticale terrain.
+2. **La météo** donne « 05 » ou « 23 », sans dire « gauche » ou « droite ».
+3. **Un avion sur l'autre piste** ne compte pas dans les numéros, et ne fait attendre personne.
+4. **La coupe de l'axe ouest hors de la zone**, au départ vers Nord ou Ouest.
+
+Comment c'est codé :
+
+- **Le même vol, sur l'autre piste** : `across`, dans le scénario, est ce vol vu de l'autre piste. L'étape `to-point-across`, qui suit un point de l'autre côté, y fait passer le pilote. `scenarioAt` (`route.ts`) donne le scénario de la piste du moment. Dans les données, `like` copie une étape de la base.
+- **Les autres avions restent où ils sont** : sur l'autre piste, `apart` garde le vol tel qu'il a été tiré, avec leur piste à eux.
+- **Par l'extérieur** : le virage large, le détour vers la finale et le demi-tour après une sortie passent du côté du circuit, jamais au-dessus de l'autre piste à basse altitude.
+- **Demi-tour au point** : un avion qui vient de l'autre côté du terrain peut rejoindre l'axe jusqu'à 20 km (environ 11 NM) du seuil, si aucune finale plus courte n'est stable.
+- **Tests** : `tests/krasnodar-alone*.test.ts` volent chaque départ et chaque arrivée, avec les six avions, seul, à deux et à quatre, dans les deux modes et par les deux vents. Personne ne coupe l'axe de l'autre piste à basse altitude, et chaque message dit le nom entier de la piste.
+
 #### Pas encore fait
 
-- Les vols sans contrôleur.
+- Sans contrôleur : la place de dernier ailier, et des leçons propres à ce vol.
 - Les erreurs de l'avion qui vole sur l'autre piste.
 - Le retour au terrain après une sortie : Kutaisi ne l'a pas non plus.
 

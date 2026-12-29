@@ -1395,7 +1395,7 @@ Le vol : le pilote demande l'approche, vole vers la balise, et rappelle avant l'
 
 Les distances sont celles que montre le DME : elles partent de la balise, pas de la piste.
 
-- **« Quittant »** : à Kutaisi, le contrôleur demande « rappelez quittant 3 500 pieds », puis « rappelez longue finale ». À Batumi et à Kobuleti, l'avion est déjà à 2 000 ft : cet appel tomberait en même temps que la longue finale. Le contrôleur demande donc tout de suite « rappelez longue finale ». Choix de l'app, à valider.
+- **« Quittant »** : à Kutaisi, le contrôleur demande « rappelez quittant 3 500 pieds », puis « rappelez longue finale ». À Batumi et à Kobuleti, l'avion est déjà à 2 000 ft : cet appel tomberait en même temps que la longue finale. Le contrôleur demande donc tout de suite « rappelez longue finale ». C'est une décision de la VEAF du 29 décembre 2026.
 - **À vérifier dans DCS** : la réception des trois balises, l'arc, l'axe et la descente.
 
 Comment c'est fait :

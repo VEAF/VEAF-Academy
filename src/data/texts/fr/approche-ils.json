@@ -393,7 +393,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes dans l'axe. Le contrôleur attend votre appel.",
-          "when": "Cet appel se fait une fois établi dans l'axe, ailes à plat, et au plus tard à 7 NM au DME. L'avion prend le glide même si vous n'avez pas encore appelé.",
+          "when": "Cet appel se fait une fois établi dans l'axe, ailes à plat, et au plus tard à {gearNm} NM au DME. L'avion prend le glide même si vous n'avez pas encore appelé.",
           "elements": [
             {
               "role": "Station appelée",
@@ -518,8 +518,8 @@
       "question": "Que faites-vous ?",
       "options": {
         "configure": {
-          "text": "Je ralentis vers {approach.speed} kt. Quand le glide arrive au centre, je descends avec lui. Vers 7 NM, je sors le train[flaps: et les volets sur {final.flaps}].",
-          "explain": "Exact. À 7 NM, vous avez le temps de tout sortir et de ralentir à {final.speed} kt avant l'appel en longue finale."
+          "text": "Je ralentis vers {approach.speed} kt. Quand le glide arrive au centre, je descends avec lui. Vers {gearNm} NM, je sors le train[flaps: et les volets sur {final.flaps}].",
+          "explain": "Exact. À {gearNm} NM, vous avez le temps de tout sortir et de ralentir à {final.speed} kt avant l'appel en longue finale."
         },
         "stay-level": {
           "text": "Je reste à {cruise} ft jusqu'à ce que je voie la piste.",
@@ -542,7 +542,7 @@
     "long-final": {
       "title": "Longue finale",
       "callBack": "longue finale",
-      "noClearance": "Vous êtes en longue finale, et le contrôleur ne vous a pas autorisé à l'approche. Il attendait votre appel « établi » : faites-le dès que vous suivez l'ILS, au plus tard à 7 NM.",
+      "noClearance": "Vous êtes en longue finale, et le contrôleur ne vous a pas autorisé à l'approche. Il attendait votre appel « établi » : faites-le dès que vous suivez l'ILS, au plus tard à {gearNm} NM.",
       "next": "longue finale",
       "situation": "Vous descendez avec le glide, à {final.speed} kt, à environ 5 NM de la piste. Le contrôleur vous a dit : « autorisé approche ».",
       "question": "Avez-vous le droit de vous poser ?",
@@ -569,7 +569,7 @@
         {
           "who": "pilot",
           "cue": "Vous êtes en longue finale. Le contrôleur attend votre appel.",
-          "when": "Cet appel se fait entre 7 et 5 NM de la piste, quand le train est sorti. Le DME donne cette distance. N'attendez pas : le contrôleur doit encore vous autoriser à atterrir.",
+          "when": "Cet appel se fait entre {gearNm} et 5 NM de la piste, quand le train est sorti. Le DME donne cette distance. N'attendez pas : le contrôleur doit encore vous autoriser à atterrir.",
           "elements": [
             {
               "role": "Station appelée",
@@ -626,7 +626,7 @@
               "text": "train sorti, verrouillé",
               "block": "situation",
               "ref": {
-                "toValidate": "Le manuel de la DGAC (p. 253) dit « vérifiez train sorti et verrouillé », pour un problème de train. L'annoncer à chaque atterrissage serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié."
+                "source": "dircam-1950", "where": "p. 88, « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé »", "match": "adapted", "note": "Le document ne donne pas la longue finale. Le document s'adresse aux militaires français. Le manuel de la DGAC, pour les civils, n'a que « vérifiez train sorti et verrouillé », pour une panne (p. 253). Ici, le dire est facultatif."
               }
             }
           ]

@@ -74,5 +74,6 @@
       "ref": { "source": "dcs-kobuleti", "where": "VAD 01 : trajets de départ", "match": "adapted", "note": "Les caps sont ceux de la carte. Le tracé est calculé : l'axe de la piste, puis ce cap jusqu'au point. La carte n'écrit pas la piste de décollage : c'est celle qui mène de ce côté." }
     }
   },
-  "map": "kobuleti"
+  "map": "kobuleti",
+  "ils": { "value": {"runway": "07", "mhz": 111.5, "ident": "IKB", "courseDeg": 70, "slopeDeg": 3}, "ref": {"toValidate": "Aucune carte ILS publiée pour Kobuleti. La fréquence et l'indicatif viennent de DCS (Beacons.lua du terrain Caucasus). L'axe est celui des seuils de la piste. La pente de 3° est la valeur usuelle : celle de DCS n'est pas lisible dans ses fichiers, et reste à vérifier en vol. Dans DCS, seule la piste 07 a un ILS."} }
 }

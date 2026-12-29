@@ -803,6 +803,7 @@ export function buildScenario(
       otherVectorSide: ils.side === 'left' ? 'à gauche' : 'à droite',
       ilsMhz: field.ils!.value.mhz.toFixed(2).replace('.', ','),
       ilsCourse: String(field.ils!.value.courseDeg).padStart(3, '0'),
+      gearNm: String(whole.ils!.value.gearNm),
       cloudBase: `${feet(whole.ils!.value.ceilingAglFt)} ft`,
     }),
     // Where a departure goes out of the zone: along the runway line, or by the reporting points that it leads to.
@@ -1228,16 +1229,13 @@ export type Role = (typeof roles)[number]
 
 /**
  * The exercise with this beginning, on an airfield with a tower or without one. `manned`: a controller is on duty in the tower
- * of an airfield that usually has nobody there. `role`: whom the pilot flies. `airfield`: this one. Otherwise, the first of the list. Never an approach by the ILS: see `ilsExercise`. Absent: there is none yet.
+ * of an airfield that usually has nobody there. `role`: whom the pilot flies. `airfield`: this one. Otherwise, the first of the list. Never an approach by the ILS. Absent: there is none yet.
  */
 export const exerciseFor = (start: Wishes['start'], controlled: boolean, manned = false, role: Role = 'leader', airfield?: string): string | undefined =>
   exerciseIds.find((id) => {
     const { station, only, arrival, follows, ils, ...x } = exercises[id]!
     return !ils && Boolean(follows) === (role === 'wingman') && (!airfield || x.airfield === airfield) && Boolean(station) === manned && (manned || x.controlled === controlled) && (start === 'parking' ? !only : arrival)
   })
-
-/** The approach by the ILS. */
-export const ilsExercise = (): string | undefined => exerciseIds.find((id) => exercises[id]!.ils)
 
 /** Position in the circuit: `along` from the threshold, `out` from the centre line towards the circuit side. */
 export function inCircuit(s: Scenario, p: Point): { along: number; out: number } {

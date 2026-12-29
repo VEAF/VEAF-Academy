@@ -69,7 +69,7 @@
               "text": "train sorti, verrouillé",
               "block": "situation",
               "ref": {
-                "toValidate": "Comme pour le leader, avec la tour : c'est ce que dit un pilote, sans document vérifié. Rien ne le demande."
+                "source": "dircam-1950", "where": "p. 88, « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé »", "match": "exact", "note": "Le document s'adresse aux militaires français. Le manuel de la DGAC, pour les civils, n'a que « vérifiez train sorti et verrouillé », pour une panne (p. 253). Ici, le dire est facultatif."
               }
             }
           ],

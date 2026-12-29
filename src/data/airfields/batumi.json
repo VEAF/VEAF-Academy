@@ -75,5 +75,6 @@
       "ref": { "source": "dcs-batumi", "where": "VAD 07 : trajets de départ des pistes 13 et 31", "match": "adapted", "note": "Les caps sont ceux de la carte. Le tracé est calculé : l'axe de la piste, puis ce cap jusqu'au point. De la 13 vers le nord, la carte donne deux caps, 060° puis 354° : l'endroit où l'avion quitte l'axe est relevé sur le dessin." }
     }
   },
-  "map": "batumi"
+  "map": "batumi",
+  "ils": { "value": {"runway": "13", "mhz": 110.3, "ident": "ILU", "courseDeg": 124, "slopeDeg": 3}, "ref": {"source": "aip-ugsb", "where": "Carte ILS y RWY 12 : ILU, 110,3 MHz, axe 124°, pente 3°", "match": "adapted", "note": "La piste 12 de l'AIP est la 13 de DCS. La fréquence et l'indicatif sont les mêmes dans DCS (Beacons.lua du terrain Caucasus). Dans DCS, seule la piste 13 a un ILS. La pente de DCS n'est pas lisible dans ses fichiers : elle reste à vérifier en vol."} }
 }

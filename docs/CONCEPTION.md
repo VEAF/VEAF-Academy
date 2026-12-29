@@ -687,6 +687,8 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 | **Krasnodar, sans contrôleur** (`auto-information-krasnodar`) | Oui, seul ou leader, en 05 droite ou 23 gauche | Oui, seul, en 05 droite ou 23 gauche | Oui, seul ou leader, sur les quatre pistes | Un avion sur sa piste, qui n'est pas toujours celle du pilote, et ses erreurs à la radio |
 | **Krasnodar, avec la tour** (`tour-krasnodar`) | Oui, seul ou leader, en 05 droite ou 23 gauche | Oui, seul, en 05 droite ou 23 gauche | Oui, seul ou leader, sur les quatre pistes | La tour fait attendre, ou envoie faire un circuit blanc |
 | **Kutaisi, approche ILS** (`approche-ils`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
+| **Batumi, approche ILS** (`approche-ils-batumi`) | Non | Non | Approche ILS en 13, seul | Pas d'autre avion |
+| **Kobuleti, approche ILS** (`approche-ils-kobuleti`) | Non | Non | Approche ILS en 07, seul | Pas d'autre avion |
 
 - **Ce tableau n'est pas écrit dans le code** : `everyKind`, dans `src/scenario/draw.ts`, le déduit des exercices. Un nouvel exercice apparaît donc tout seul.
 - **Départ et tour de piste seul** sont le même exercice. Le pilote dit à la radio ce qu'il veut faire : l'accueil le lui rappelle, et l'app accepte les deux.
@@ -742,7 +744,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
 **« Train sorti, verrouillé »** est accepté en base, en finale et au dernier virage après un break.
 
 - L'app ne le dit jamais d'elle-même et ne le demande pas. Une fiche l'explique.
-- Ce serait obligatoire chez les militaires français, et pas chez les civils : c'est ce que dit un pilote, sans document vérifié. Le manuel de la DGAC (p. 253) a seulement « vérifiez train sorti et verrouillé », pour une panne.
+- C'est la phrase des militaires français : l'instruction n° 1950 de la DIRCAM (4 juin 2021, p. 88) écrit « dernier virage (ou base ou finale) piste (nombre) train sorti verrouillé ». Elle ne donne pas la longue finale : là, c'est adapté. Le manuel de la DGAC (p. 253) a seulement « vérifiez train sorti et verrouillé », pour une panne.
 
 - **Un ou deux messages** : le pilote peut demander à rouler dès son premier appel. La tour répond alors aux deux à la fois. Le manuel ne montre que la version en deux messages : à valider.
 - **Collationnement** : la piste et le QNH sont obligatoires (p. 34). Les oublier, ou se tromper de piste ou de QNH, est une faute expliquée. « Je rappelle prêt » est facultatif.
@@ -1332,24 +1334,37 @@ Comment c'est codé :
 4. La tour s'appelle « Pashkovsky », comme dans DCS. « Krasnodar » y est, côté OTAN, l'indicatif du terrain voisin, Krasnodar-Center (`Radio.lua`).
 5. Le nom est difficile à dire : l'app doit écrire sa prononciation, « pach-kof-ski ». C'est la prononciation retenue.
 
-### L'approche ILS à Kutaisi
+### L'approche ILS à Kutaisi, à Batumi et à Kobuleti
 
 Décidé avec la VEAF :
 
 - **Le sujet** est la procédure et la radio, pas le pilotage. Il n'y a pas de vue de profil.
-- **Un seul contrôleur**, sur la fréquence de la tour de Kutaisi. Il donne un cap pour rejoindre l'axe.
+- **Un seul contrôleur**, sur la fréquence de la tour du terrain. Il donne un cap pour rejoindre l'axe.
 - **Tous les avions** peuvent voler l'exercice. Le F/A-18C et le F-14 ne reçoivent pas l'ILS d'un terrain dans DCS : la présentation le dit (`noAirfieldIls`, à confirmer pour le F-14).
 - **« Autorisé »** : le pilote collationne « autorisé approche ILS piste 07 », comme dans le manuel de la DGAC.
+- **Chaque terrain suit ses cartes** (décision de la VEAF du 29 décembre 2026), comme en VFR. Le reste est pareil partout.
+
+| Terrain | Piste | ILS dans DCS | Altitude | Prise du glide | Train et volets | Source de l'altitude |
+|---|---|---|---|---|---|---|
+| Kutaisi (`approche-ils`) | 07 | 109,75 IKS, 073° | 3 500 ft | Vers 10 NM | 7 NM | AIP, AD 2.22 : le minimum pour un avion guidé |
+| Batumi (`approche-ils-batumi`) | 13 | 110,30 ILU, 124° | 2 000 ft | Vers 6 NM | 6 NM | AIP, cartes ILS de la piste 12, la 13 de DCS |
+| Kobuleti (`approche-ils-kobuleti`) | 07 | 111,50 IKB, 070° | 2 000 ft | Vers 6 NM | 6 NM | Aucune carte : les valeurs de Batumi, à valider |
+
+- **À Batumi, on arrive toujours en 13 à l'ILS** : c'est la seule piste qui en a un, et la règle de la VEAF pour l'IFR.
+- **À Batumi et à Kobuleti**, le pilote a moins de temps : le glide, le train et l'appel en longue finale se suivent en 1 NM environ.
+- **Krasnodar n'a pas d'approche ILS** : ni ILS ni TACAN dans DCS.
+- **Le relief** : sur tout le vol, aucun sommet connu n'est à la fois à moins de 1 000 ft sous l'avion et à moins de 2,5 NM (OpenStreetMap, pas DCS). Un test le vérifie.
+- **À vérifier dans DCS** : la réception, l'axe et la pente des trois ILS. Les fréquences viennent de `Beacons.lua`.
 
 Comment c'est fait :
 
 - **Dans les données**, le terrain a un bloc `ils` : piste, fréquence, indicatif et axe. L'exercice a un autre bloc `ils`, à la place de `arrival` : le début du vol, l'altitude, l'endroit où l'avion rejoint l'axe et le plafond.
 - **Le début** : à 27 NM du seuil et à 3 NM de l'axe, à gauche ou à droite. Le côté est tiré au hasard. Un avion plus rapide que 250 kt part de plus loin, pour que le pilote ait le même temps pour parler.
-- **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
+- **Le cap** du contrôleur coupe l'axe sous 30° environ. Il est arrondi à la dizaine : à Kutaisi, 100 depuis la gauche de l'axe, 040 depuis la droite. L'avion rejoint l'axe vers 13 NM, avant le glide.
 - **Cinq événements** suivent l'avion : `vectorPlace` (l'endroit où le cap se donne), `nearLocalizer` (il est temps de virer), `onLocalizer` (établi sur l'axe), `nearGlide` (un peu avant la descente) et `gearPoint` (le train et les volets).
 - **En longue finale**, le pilote peut ajouter « train sorti, verrouillé ». Le contrôleur donne « numéro 1 » avec l'autorisation d'atterrir, et le pilote le répète : à valider pour une approche ILS.
-- **L'avion prend le glide de lui-même** dès qu'il l'atteint, même si le pilote n'a pas encore dit « établi » (règle de la VEAF, 28 décembre 2026). L'appel est accepté dès que l'avion est dans l'axe, et jusqu'à 7 NM. Avant, l'avion restait en palier jusqu'à l'autorisation d'approche : le pilote qui attendait le glide pour appeler passait au-dessus.
-- **Le train et les volets** sortent sur la pente, à 7 NM, pour tous les avions. La prise du glide, vers 10 NM, était trop tôt (avis de la VEAF, 28 décembre 2026). L'appel « longue finale » est attendu à 5 NM, et accepté dès que le train sort.
+- **L'avion prend le glide de lui-même** dès qu'il l'atteint, même si le pilote n'a pas encore dit « établi » (règle de la VEAF, 28 décembre 2026). L'appel est accepté dès que l'avion est dans l'axe, et jusqu'à l'endroit où le train sort. Avant, l'avion restait en palier jusqu'à l'autorisation d'approche : le pilote qui attendait le glide pour appeler passait au-dessus.
+- **Le train et les volets** sortent sur la pente, au même endroit pour tous les avions (`gearNm`) : 7 NM à Kutaisi, 6 NM ailleurs. À Kutaisi, la prise du glide, vers 10 NM, était trop tôt (avis de la VEAF, 28 décembre 2026). L'appel « longue finale » est attendu à 5 NM, et accepté dès que le train sort.
 - **Sur la carte**, l'axe de la piste remplace le circuit. La météo donne aussi le plafond.
 - **Le cadran ILS** (demande de la VEAF du 2026-12-28) montre le localizer et le glide, dans tous les modes, en examen aussi. Le pilote voit ainsi quand il est établi, et s'il est au-dessus ou au-dessous du plan.
   - On vole vers les aiguilles. Elles arrivent au bord à 2,5° de l'axe et à 0,7° du glide : valeurs usuelles, à valider.
@@ -1575,7 +1590,7 @@ Le même scénario se vole en découverte comme en examen blanc.
 - Chaque choix a sa propre suite de nombres : fixer le vent ne change pas l'avion tiré.
 - Les choix se tirent l'un après l'autre, parmi ce que les précédents laissent. Un tirage est donc toujours jouable.
 - Le reste du vol vient de `newFlight`, comme avant. Des tests comparent les deux, exercice par exercice.
-- **Un scénario impossible est refusé**, avec la raison : une approche ILS à Batumi, ou un choix qui ne sert dans aucun des vols possibles.
+- **Un scénario impossible est refusé**, avec la raison : une approche ILS à Krasnodar, ou un choix qui ne sert dans aucun des vols possibles.
 - **Une différence avec les vols d'avant** : pas à pas, le dernier ailier a maintenant la même situation qu'aux autres niveaux.
 - **Une autre version de l'app** peut donner un autre vol pour le même numéro, si les exercices ont changé.
 

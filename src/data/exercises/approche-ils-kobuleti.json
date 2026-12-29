@@ -1,0 +1,57 @@
+{
+  "id": "approche-ils-kobuleti",
+  "base": "approche-ils",
+  "order": 13,
+  "airfield": "kobuleti",
+  "runway": "07",
+  "station": {
+    "value": "Kobuleti",
+    "ref": {
+      "toValidate": "Un contrôleur est parfois en service à Kobuleti. On l'appelle « Kobuleti », sans « Tour » : règle donnée par la VEAF, sans document publié."
+    }
+  },
+  "spoken": {
+    "2\\s000": "deux mille",
+    "ILS": {
+      "pilot": "I L S",
+      "tower": "i elle èsse"
+    },
+    "Kobuleti": "Kobouléti"
+  },
+  "wind": {
+    "value": {
+      "fromDeg": 70,
+      "kt": 8
+    },
+    "ref": {
+      "toValidate": "Vent choisi pour l'exercice, presque dans l'axe : dans DCS, seule la piste 07 a un ILS."
+    }
+  },
+  "ground": {
+    "value": {
+      "taxiwayM": 150,
+      "parkingM": 250,
+      "taxiKt": 25
+    },
+    "ref": {
+      "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. La vitesse de roulage est estimée."
+    }
+  },
+  "ils": {
+    "value": {
+      "step": "arrival",
+      "from": "west",
+      "startNm": 27,
+      "besideNm": 3,
+      "altitudeFt": 2000,
+      "meetsNm": 14,
+      "interceptDeg": 30,
+      "gearNm": 6,
+      "ceilingAglFt": 800
+    },
+    "ref": {
+      "toValidate": "Aucune carte d'approche publiée pour Kobuleti. Le vol reprend les valeurs de Batumi, lui aussi au bord de la mer, dont les 2 000 ft de sa carte ILS. Le vol commence à 27 NM du seuil et à 3 NM de l'axe, comme à Kutaisi, et l'avion rejoint l'axe vers 14 NM. À 2 000 ft, il prend le glide vers 6 NM. Le train et les volets sortent au même moment : plus bas, tout ne serait pas sorti pour l'appel à 5 NM. Le plafond, 800 ft au-dessus du sol, est celui de Kutaisi."
+    }
+  },
+  "steps": {}
+}

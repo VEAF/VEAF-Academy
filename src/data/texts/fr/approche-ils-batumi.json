@@ -1,0 +1,31 @@
+{
+  "base": "approche-ils",
+  "title": "Batumi, approche ILS",
+  "summary": "Le plafond est bas, et le relief est tout près. Un contrôleur vous guide au-dessus de la mer jusqu'à l'axe, puis vous suivez l'ILS jusqu'au sol.",
+  "steps": {
+    "arrival": {
+      "situation": "Vous arrivez vers {airfield}, à {arrival.speed} kt et {cruise} ft MSL, dans les nuages. Le plafond est à {cloudBase} au-dessus du sol. Vous n'avez encore parlé à personne."
+    },
+    "vector": {
+      "ref": {
+        "source": "aip-ugsb",
+        "where": "AD 2.22, § 2.2 : un vol sans RNAV est guidé vers l'approche finale",
+        "match": "adapted",
+        "note": "Le cap donné par le contrôleur est une décision de la VEAF pour cet exercice."
+      }
+    },
+    "localizer": {
+      "ref": {
+        "source": "aip-ugsb",
+        "where": "Carte ILS y RWY 12 : 2 000 ft MSL jusqu'au glide",
+        "match": "adapted",
+        "note": "Le glide se prend par en dessous : le guide DCS du F-16C, p. 244, décrit aussi cette méthode."
+      }
+    },
+    "glide": {
+      "ref": {
+        "toValidate": "Moment choisi pour l'exercice, pour tous les avions : 6 NM. L'avion vole à 2 000 ft, et prend le glide presque au même endroit. À Kutaisi, il est plus haut : il sort le train à 7 NM, bien après la prise du glide."
+      }
+    }
+  }
+}

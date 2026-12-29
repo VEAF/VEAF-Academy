@@ -15,7 +15,11 @@
     }
   },
   "announces": {},
-  "reviews": { "approche-ils": { "through": ["arrival"], "cards": {} } },
+  "reviews": {
+    "approche-ils": { "through": ["arrival"], "cards": {} },
+    "approche-ils-batumi": { "here": true, "through": ["arrival"], "cards": { "arrival": "arrival", "vector": "vector", "localizer": "localizer", "glide": "glide", "long-final": "long-final", "landing": "landing", "taxi-back": "taxi-back" } },
+    "approche-ils-kobuleti": { "here": true, "through": ["arrival"], "cards": { "arrival": "arrival", "vector": "vector", "localizer": "localizer", "glide": "glide", "long-final": "long-final", "landing": "landing", "taxi-back": "taxi-back" } }
+  },
   "pauses": [
     {
       "title": "Appeler tôt",
@@ -100,11 +104,11 @@
       "step": "glide",
       "at": "gearPoint",
       "mark": "final",
-      "gist": "Vous suivez le glide, puis vous sortez le train vers 7 NM.",
-      "doing": "Vous avez commencé à descendre quand le glide est arrivé au centre. Vers 7 NM, vous sortez le train[flaps: et les volets], et vous ralentissez à {final.speed} kt.",
+      "gist": "Vous suivez le glide, puis vous sortez le train vers {gearNm} NM.",
+      "doing": "Vous avez commencé à descendre quand le glide est arrivé au centre. Vers {gearNm} NM, vous sortez le train[flaps: et les volets], et vous ralentissez à {final.speed} kt.",
       "why": "Vous êtes prêt avant de voir la piste. En sortant des nuages, il ne reste plus qu'à regarder dehors.",
       "ref": {
-        "toValidate": "Texte à relire par la VEAF. Le manuel DCS de l'A-10C (p. 602) sort le train à la radiobalise extérieure, que Kutaisi n'a pas dans DCS. La distance de 7 NM est un choix de l'exercice."
+        "toValidate": "Texte à relire par la VEAF. Le manuel DCS de l'A-10C (p. 602) sort le train à la radiobalise extérieure, que Kutaisi n'a pas dans DCS. La distance, 7 NM à Kutaisi, est un choix de l'exercice."
       }
     },
     {

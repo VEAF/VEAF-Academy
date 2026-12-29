@@ -174,7 +174,7 @@ describe('a scenario that cannot be', () => {
     }
   }
   it('is refused, with the choices that do not go together', () => {
-    expect(why({ flight: 'ils', airfield: 'batumi' })).toBe("Ce vol n'existe pas dans l'app : « Terrain : Batumi » ne va pas avec « Vol : Approche ILS ».")
+    expect(why({ flight: 'ils', airfield: 'krasnodar' })).toBe("Ce vol n'existe pas dans l'app : « Terrain : Krasnodar-Pashkovsky » ne va pas avec « Vol : Approche ILS ».")
     expect(why({ flight: 'ils', controlled: false })).toContain('« Contrôleur : Non »')
     expect(why({ wingmen: 0, role: 'wingman' })).toContain('« Votre place : Dernier ailier »')
     expect(why({ flight: 'ils', wingmen: { among: [1, 3] } })).toContain('au hasard parmi Patrouille de deux, Patrouille de quatre')

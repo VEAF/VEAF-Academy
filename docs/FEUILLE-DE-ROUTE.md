@@ -46,8 +46,8 @@ Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF 
 
 À l'ILS ou au TACAN, sur tous les terrains équipés dans DCS (demande de la VEAF du 29 décembre 2026). Dans cet ordre :
 
-1. L'ILS à Batumi, en 13, et à Kobuleti, en 07. Kutaisi l'a déjà, en 07.
-2. Le TACAN à Batumi, Kobuleti et Kutaisi. Il sert surtout au F-14 et au F/A-18C, qui n'ont pas d'ILS de terrain. Le tracé de ces approches n'a pas encore de source.
+1. **Fait** : l'ILS à Batumi, en 13, et à Kobuleti, en 07. Kutaisi l'avait déjà, en 07. À vérifier dans DCS : la réception, l'axe et la pente.
+2. Le TACAN à Batumi, Kobuleti et Kutaisi. Il sert surtout au F-14 et au F/A-18C, qui n'ont pas d'ILS de terrain. L'AIP ne publie ni approche TACAN ni arc DME. L'app aura un arc DME de 14 NM par le nord, à valider, puis les altitudes de l'AIP (décision de la VEAF du 29 décembre 2026).
 
 Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radiobalises (`Beacons.lua`).
 

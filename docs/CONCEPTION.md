@@ -1383,9 +1383,9 @@ Comment c'est fait :
 Décidé avec la VEAF le 29 décembre 2026 :
 
 - **Un arc DME de 14 NM, par le nord**, puis l'axe de la piste, sur les trois terrains. L'AIP de Géorgie ne publie ni approche TACAN ni arc DME : l'arc est un choix de la VEAF, à valider. Les altitudes, elles, suivent les cartes du terrain.
-- **Les phrases** suivent l'instruction n° 1950 de la DIRCAM (2021), p. 104 à 107.
+- **Les phrases** suivent l'instruction n° 1950 de la DIRCAM (2021), p. 104 à 107. Elle écrit « le IAF » ; l'app dit « l'IAF », comme on le dit en français (choix de la VEAF).
 
-Le vol : le pilote demande l'approche, vole vers la balise, et rappelle avant le IAF (« Initial Approach Fix », le repère d'approche initiale), où l'arc commence. Il vole la procédure seul : le contrôleur ne lui donne pas de cap.
+Le vol : le pilote demande l'approche, vole vers la balise, et rappelle avant l'IAF (« Initial Approach Fix », le repère d'approche initiale), où l'arc commence. Il vole la procédure seul : le contrôleur ne lui donne pas de cap.
 
 | Terrain | Piste | TACAN dans DCS | Altitude sur l'arc | Descente finale | Minima | Source |
 |---|---|---|---|---|---|---|
@@ -1405,7 +1405,7 @@ Comment c'est fait :
 - **Quatre événements de plus** : `nearIaf` (l'appel avant l'arc), `arcTurn` (le virage vers l'arc), `leavingLevel` et `stepDown` (la première descente).
 - **Le cadran TACAN** : la flèche montre la balise, la barre montre l'axe, et le DME donne la distance de la balise. La barre arrive au bord à 10° de l'axe : valeur usuelle, à valider. Il n'y a pas de glide.
 - **Sur la carte**, un trait montre l'arc et l'axe.
-- **Pour la voix**, « TACAN » s'écrit « tacan ». Pour « IAF », le service de voix allonge le I et le A : sinon, les lettres se suivent trop vite (avis de la VEAF).
+- **Pour la voix**, « TACAN » s'écrit « tacan ». Pour « l'IAF », le service de voix allonge les lettres et garde le même temps entre elles, sans silence : sinon, elles se suivent trop vite (avis de la VEAF).
 - Comme à l'ILS : plafond de 800 ft, pas d'autre avion, pas de patrouille, pas d'approche interrompue.
 
 ### Les autres appareils : ce qui est décidé

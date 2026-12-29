@@ -13,8 +13,8 @@ from piper_tts.config import PiperConfig
 _BETTER = [
     # « run up » has one accent, on « up ». With one on each word, « run » is too long.
     (list("ʁˈœnˈœp"), list("ʁœnˈœp")),
-    # « IAF »: the letters follow each other too fast. With long vowels, there is the same time between them.
-    (list("ˈiʲ a ˈɛf"), list("ˈiː ˈaː ˈɛf")),
+    # « l'IAF »: the letters follow each other too fast. An accent on « A » puts a silence before it.
+    (list("lˈiʲ a ˈɛf"), list("lˈiːʲː aː ˈɛf")),
 ]
 
 

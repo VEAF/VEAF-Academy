@@ -105,7 +105,7 @@ def test_what_piper_reads() -> None:
 
 
 def test_iaf_has_the_same_time_between_its_letters() -> None:
-    assert better(list("lə ˈiʲ a ˈɛf.")) == list("lə ˈiː ˈaː ˈɛf.")
+    assert better(list("apʁoʃˈɑ̃ lˈiʲ a ˈɛf.")) == list("apʁoʃˈɑ̃ lˈiːʲː aː ˈɛf.")
 
 
 def test_the_sound(voice: FakeVoice) -> None:

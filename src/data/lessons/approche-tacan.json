@@ -94,12 +94,12 @@
       }
     },
     {
-      "title": "Approchant le IAF",
+      "title": "Approchant l'IAF",
       "step": "iaf",
       "at": "call",
       "mark": "aircraft",
       "gist": "Vous rappelez le contrôleur, une minute environ avant l'arc.",
-      "doing": "Vous dites « approchant le IAF ». Vous pouvez ajouter « pour débuter la procédure ».",
+      "doing": "Vous dites « approchant l'IAF ». Vous pouvez ajouter « pour débuter la procédure ».",
       "why": "Il faut l'autorisation d'approche avant de prendre l'arc. Le contrôleur a besoin de temps pour vous répondre.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Instruction n° 1950 de la DIRCAM (2021), p. 107. Le moment est un choix de l'exercice."

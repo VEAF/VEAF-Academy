@@ -1,4 +1,4 @@
-import { aircraft, exerciseTexts } from '../data'
+import { aircraft, exerciseTexts, lexicon } from '../data'
 import { format, ui } from '../ui'
 import { lessonRefs } from './lesson'
 import { aircraftRefs, allRefs, type NamedRef } from './refs'
@@ -15,7 +15,7 @@ const keyOf = ({ about, ref }: NamedRef) => JSON.stringify([about, ref])
 
 /**
  * Everything the app says or uses, with where it comes from. Each element is there once: what several flights share comes
- * first, then each flight, then each aircraft. Never the weather of the flight in progress: the sentences are those of
+ * first, then each flight, then each aircraft, then the lexicon. Never the weather of the flight in progress: the sentences are those of
  * the first runway.
  */
 export function sourceGroups(): SourceGroup[] {
@@ -29,6 +29,7 @@ export function sourceGroups(): SourceGroup[] {
     { title: ui.sourcesShared, refs: flights.flatMap((x) => x.refs.filter(isShared)) },
     ...flights.map(({ title, refs }) => ({ title, refs: refs.filter((x) => !isShared(x)) })),
     ...planes,
+    { title: ui.lexicon.title, refs: lexicon.groups.flatMap((x) => x.entries.map(({ term, ref }) => ({ about: term, ref }))) },
   ].map(({ title, refs }) => {
     const once = [...new Map(refs.map((x) => [keyOf(x), x])).values()]
     return {

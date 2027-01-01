@@ -1191,6 +1191,30 @@ export const tutorialSeenSchema = z.strictObject({
   cardRead: z.boolean(),
 })
 
+export const lexiconGroups = ['circuit', 'ground', 'radio', 'flight', 'measures', 'instruments'] as const
+
+/** The words and abbreviations that a beginner may not know. */
+export const lexiconSchema = z.strictObject({
+  groups: z.array(
+    z.strictObject({
+      id: z.enum(lexiconGroups),
+      entries: z
+        .array(
+          z.strictObject({
+            term: text,
+            /** Other names of the same thing, also found by the search. */
+            also: z.array(text).min(1).optional(),
+            /** What an abbreviation stands for, in its own language. */
+            stands: text.optional(),
+            meaning: text,
+            ref: refSchema,
+          }),
+        )
+        .min(1),
+    }),
+  ),
+})
+
 /** How to use the app, on a flight that is always the same one. */
 export const tutorialSchema = z.strictObject({
   /** The flight is the one of this lesson, and the pilot goes to it at the end. */
@@ -1236,6 +1260,7 @@ export type TutorialSeen = z.infer<typeof tutorialSeenSchema>
 export type TutorialTarget = (typeof tutorialTargets)[number]
 export type Lesson = z.infer<typeof lessonSchema>
 export type LessonPause = Lesson['pauses'][number]
+export type Lexicon = z.infer<typeof lexiconSchema>
 export type Ref = z.infer<typeof refSchema>
 export type Sources = z.infer<typeof sourcesSchema>
 export type Aircraft = z.infer<typeof aircraftSchema>

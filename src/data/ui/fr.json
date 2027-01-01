@@ -573,7 +573,35 @@
     "waited": "Un plus : vous avez dit que vous attendiez. « {text} »",
     "replies": "Réponses aux autres avions",
     "reply": "Réponse à {callsign}",
-    "needless": "Message à un autre avion"
+    "needless": "Message à un autre avion",
+    "recovered": "Rattrapé",
+    "toReview": "À revoir",
+    "counts": {
+      "recovered": "Rattrapés : {n}. Il y a eu une erreur, puis vous avez passé le bon message.",
+      "toReview": "À revoir : {n}. L'erreur n'a pas été corrigée ensuite.",
+      "unsaid": "Pas passés : {n}. L'échange n'est pas allé jusque-là.",
+      "skipped": "Sautés : {n}. L'app a parlé à votre place."
+    },
+    "stepScore": "Étapes sans erreur : {n} sur {total}.",
+    "copy": {
+      "button": "Copier pour Discord",
+      "done": "Le bilan est copié. Collez-le sur Discord.",
+      "byHand": "Le navigateur refuse la copie. Copiez ce texte vous-même :",
+      "title": "VEAF-Academy, bilan",
+      "runway": "piste {runway}",
+      "right": "Messages sans erreur : {n} sur {total}",
+      "recovered": "Rattrapés : {n}",
+      "toReview": "À revoir : {n}",
+      "unsaid": "Pas passés : {n}",
+      "skipped": "Sautés : {n}",
+      "stepsRight": "Étapes sans erreur : {n} sur {total}",
+      "stepsWrong": "Étapes avec une erreur : {n}",
+      "item": "- {title} : {why}",
+      "said": "{why}, « {text} »",
+      "actions": "actions {n}",
+      "radio": "radio {n}",
+      "more": "- … et {n} de plus"
+    }
   },
   "settings": {
     "flights": {
@@ -1074,16 +1102,28 @@
     "again": "Recommencer le vol"
   },
   "toValidate": "À valider",
-  "toValidateIntro": "Ces éléments n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
-  "sourced": "D'où vient le reste",
+  "toValidateIntro": "Ces phrases et ces valeurs n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
+  "toValidateOpen": "Voir la liste « À valider » ({n})",
+  "sourced": "Phrases et valeurs sourcées",
+  "sourcedIntro": "Chaque phrase et chaque valeur, avec le document d'où elle vient.",
+  "sourcedOpen": "Voir ce qui a une source ({n})",
+  "sourcesBack": "Retour aux crédits et aux documents",
+  "sourcesShared": "Commun à plusieurs vols",
+  "sourcesAircraft": "Avion : {name}",
+  "sourcesCount": "{title} ({n})",
   "documents": "Documents",
+  "documentsIntro": "Les documents d'où viennent les phrases et les valeurs de l'app.",
   "credits": "Crédits",
-  "creditsLines": [
-    "Voix : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
-    "Voix à la demande : Piper (GPL-3.0), dans un service à part. Son modèle français de départ a été entraîné avec les corpus SIWIS (université d'Édimbourg) et Hi-Fi TTS (NVIDIA), sous licence CC BY 4.0.",
-    "Effet radio : VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone.",
-    "Côtes, rivières, routes, lignes électriques, villes et sommets : © les contributeurs d'OpenStreetMap (ODbL).",
-    "Police : B612, dessinée pour les cockpits d'Airbus (licence OFL)."
+  "creditsList": [
+    { "name": "L'app", "text": "faite par la VEAF, sous licence MIT. Son code est public.", "url": "https://github.com/VEAF/VEAF-Academy" },
+    { "name": "Cartes", "text": "côtes, rivières, routes, lignes électriques, villes et sommets, © les contributeurs d'OpenStreetMap (licence ODbL).", "url": "https://www.openstreetmap.org/copyright" },
+    { "name": "Voix", "text": "inventées par le modèle Qwen3-TTS (licence Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.", "url": "https://github.com/QwenLM/Qwen3-TTS" },
+    { "name": "Voix à la demande", "text": "Piper (licence GPL-3.0), dans un service à part.", "url": "https://github.com/OHF-Voice/piper1-gpl" },
+    { "name": "Modèle français de départ", "text": "points de départ de Piper (licence MIT). Nous l'avons entraîné de nouveau avec nos voix inventées.", "url": "https://huggingface.co/datasets/rhasspy/piper-checkpoints" },
+    { "name": "Corpus SIWIS", "text": "enregistrements de l'université d'Édimbourg, qui ont servi à entraîner ce modèle (licence CC BY 4.0).", "url": "https://datashare.ed.ac.uk/handle/10283/2353" },
+    { "name": "Corpus Hi-Fi TTS", "text": "enregistrements publiés par NVIDIA, qui ont servi à entraîner le modèle précédent (licence CC BY 4.0).", "url": "https://www.openslr.org/109/" },
+    { "name": "Effet radio", "text": "VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone (licence GPL-3.0).", "url": "https://github.com/VEAF/VEAF-SRS-Gateway" },
+    { "name": "Police", "text": "B612, dessinée pour les cockpits d'Airbus (licence OFL 1.1).", "url": "https://openfontlicense.org" }
   ],
   "disclaimer": "Pour la simulation seulement. Ne vous en servez pas pour un vol réel."
 }

@@ -68,6 +68,10 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont. Sur les quatre terrains, avec ou sans contrôleur. À valider : la durée de l'écoute, le nombre d'avions, et la règle « une patrouille compte pour un ».
 
+### 5. Le petit lexique
+
+**Fait** : une page explique les mots et les sigles aux débutants, avec leur source. Elle s'ouvre aussi en vol, sauf en examen blanc. À valider : les mots sans source, comme « échelon », « longue finale » ou « arc DME ».
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
@@ -75,7 +79,6 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 - **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
 - **Une voix différente pour chaque ailier.**
 - **Un bilan plus clair** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord.
-- **Un petit lexique**, pour les débutants.
 - **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
 - **Sources et crédits** : les crédits et les documents d'abord, et la liste « À valider » à part.
 

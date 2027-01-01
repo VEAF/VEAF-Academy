@@ -7,7 +7,7 @@ import { format, ui } from '../ui'
 import { aids } from './useChoices'
 
 /** How to use the app, to read. The names of the buttons and the keys come from where they are used. */
-const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: []; review: [] }>()
+const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: []; lexicon: []; review: [] }>()
 const { keys } = useSettings()
 const texts = ui.help
 const names = { lesson: lessons[tutorial.lesson]!.title, yours: ui.lesson.yours, voices: ui.voices, listen: ui.listen, incomplete: ui.faults.incomplete, feedback: ui.feedback.title, more: ui.scenario.more, exportLast: ui.scenario.exportLast, import: ui.scenario.import, prepare: ui.scenario.prepare, keep: ui.scenario.editor.keep }
@@ -81,6 +81,12 @@ onMounted(() => {
         <h4 class="mb-1 font-bold">{{ x.ask }}</h4>
         <p v-for="line in x.answer" :key="line" class="mb-1">{{ format(line, names) }}</p>
       </section>
+    </section>
+
+    <section class="mb-7">
+      <h3 class="mb-1 font-bold">{{ ui.lexicon.title }}</h3>
+      <p class="mb-2">{{ ui.lexicon.help }}</p>
+      <button type="button" class="btn-second max-sm:w-full" @click="emit('lexicon')">{{ ui.lexicon.open }}</button>
     </section>
 
     <section class="mb-7">

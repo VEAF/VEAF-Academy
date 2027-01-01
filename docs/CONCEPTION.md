@@ -2558,6 +2558,17 @@ Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit sa
 - **Les choix de l'accueil** passent par `useChoices` : enregistrés pour l'accueil, gardés en mémoire seulement pour le tutoriel.
 - **L'aide** prend les touches dans les réglages du pilote, et les noms des boutons et des modes là où l'app les affiche.
 
+### Le lexique
+
+Demande de la VEAF du 1er janvier 2027 : un débutant trouve vite le sens d'un mot ou d'un sigle.
+
+- **Une ou deux phrases par mot**, avec la source juste dessous. Sans source, le mot est « À valider », avec la raison.
+- **Il s'ouvre par-dessus l'écran** : depuis l'accueil, l'aide, et pendant un vol ou une leçon. Le vol attend pendant la lecture. On ne perd donc rien à chercher un mot.
+- **Pas en examen blanc** : le bouton disparaît, comme celui des remarques.
+- **Il reste court** : seulement les mots que l'app emploie, ou que le pilote entend autour d'un terrain.
+- **Une source qui ne donne que le sens d'un sigle** le dit dans sa note : l'explication est alors de VEAF-Academy.
+- **Les mots** sont dans `src/data/lexicon.json`. La recherche (`src/components/lexicon.ts`) ignore les accents et les majuscules. `npm run to-validate` liste aussi les mots sans source.
+
 ### Choix par défaut, à changer si besoin
 
 - L'app est en français, avec les textes rangés à part pour permettre une traduction.

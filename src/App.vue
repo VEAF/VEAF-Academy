@@ -12,6 +12,7 @@ import LeaveDialog from './components/LeaveDialog.vue'
 import LessonCardsView from './components/LessonCardsView.vue'
 import LessonView from './components/LessonView.vue'
 import ProgressOffer from './components/ProgressOffer.vue'
+import LexiconDialog from './components/LexiconDialog.vue'
 import ListeningView from './components/ListeningView.vue'
 import LiveView from './components/LiveView.vue'
 import ReviewDialog from './components/ReviewDialog.vue'
@@ -122,7 +123,7 @@ function toFirstLesson() {
 }
 /** An instructor reads the lessons again, and writes what they would change. The lesson waits meanwhile. */
 const { on: reviewOn, changes: reviewChanges, asked: reviewAsked, listOpen: reviewOpen } = useReview()
-const waits = computed(() => feedbackOpen.value || reviewOpen.value || reviewAsked.value !== undefined)
+const waits = computed(() => feedbackOpen.value || lexiconOpen.value || reviewOpen.value || reviewAsked.value !== undefined)
 const { account, offer } = useAccount()
 /** The page of the account, and the link that opened it, if any. */
 const accountOpen = ref(false)
@@ -182,6 +183,9 @@ async function closeCards() {
   document.getElementById(`cards-${lessonId.value}`)?.focus({ preventScroll: true })
   window.scrollTo(0, y)
 }
+/** The flight waits while the pilot reads. */
+const lexiconOpen = ref(false)
+const lexiconDialog = ref<InstanceType<typeof LexiconDialog>>()
 const sourcesDialog = ref<InstanceType<typeof SourcesDialog>>()
 
 /** The scenarios of the pilot, on screen, or behind the flight that tries one. */
@@ -322,7 +326,7 @@ function toMenu() {
   else void closeAccount()
 }
 useBack(() => away.value || waits.value, () => {
-  if (feedbackDialog.value?.close()) return
+  if (feedbackDialog.value?.close() || lexiconDialog.value?.close()) return
   if (reviewAsked.value) return void (reviewAsked.value = undefined)
   if (reviewOpen.value) return void (reviewOpen.value = false)
   if (review.value) void backToReport()
@@ -353,6 +357,8 @@ useBack(() => away.value || waits.value, () => {
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="sm:hidden"><path d="M3 3.5 H17 V13.5 H9 L5 17 V13.5 H3 Z M10 6 V9 M10 11 V11.6" class="fill-none stroke-ink" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg>
         <span class="max-sm:sr-only">{{ ui.feedback.title }}</span>
       </button>
+      <!-- On the home page, it is beside the help. A mock exam explains nothing before its end. -->
+      <button v-if="away && !inExam" type="button" class="link" @click="lexiconDialog?.open()">{{ ui.lexicon.title }}</button>
       <button type="button" class="link" @click="sourcesDialog?.open()"><span class="max-sm:hidden">{{ ui.sources }}</span><span class="sm:hidden">{{ ui.sourcesShort }}</span></button>
     </div>
   </header>
@@ -382,7 +388,7 @@ useBack(() => away.value || waits.value, () => {
     <ListeningView v-else-if="listening" ref="listeningView" :choice="toHear" :asking="waits" />
     <LessonCardsView v-else-if="cards" :key="`${cards.lesson.id} ${cards.at}`" :lesson="cards.lesson" :scenario="cards.scenario" :at="cards.at" @start="start" />
     <BriefingView v-else-if="drawn" :key="drawn.number" :drawn="drawn" @fly="begin(drawn.scenario)" @another="prepare()" />
-    <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" @review="reviewOpen = true" />
+    <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" @lexicon="lexiconDialog?.open()" @review="reviewOpen = true" />
     <HomeView v-else-if="!tutorialOn && !desk" :choices="choices" @start="start" @again="prepare" @cards="openCards" @prepare="openScenarios">
       <div v-if="tutorialOffer === 'new'" role="group" aria-labelledby="tutorial-offer" class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border-2 border-magenta bg-magenta-pale px-4 py-3">
         <p class="min-w-60 flex-1"><strong id="tutorial-offer">{{ ui.tutorial.offer }}</strong> {{ ui.tutorial.offerText }}</p>
@@ -395,6 +401,7 @@ useBack(() => away.value || waits.value, () => {
       <div class="-mt-2 mb-1 flex justify-end gap-5 text-sm sm:-mt-4">
         <button ref="tutorialButton" type="button" class="link" @click="openTutorial">{{ ui.tutorial.title }}</button>
         <button ref="helpButton" type="button" class="link" @click="helpOpen = true">{{ ui.help.title }}</button>
+        <button type="button" class="link" @click="lexiconDialog?.open()">{{ ui.lexicon.title }}</button>
       </div>
     </HomeView>
   </main>
@@ -402,5 +409,6 @@ useBack(() => away.value || waits.value, () => {
   <FeedbackDialog ref="feedbackDialog" v-model:open="feedbackOpen" />
   <ReviewDialog :free="!started && !tutorialOn" @see="seeReviewed" />
   <ReviewEditor />
+  <LexiconDialog ref="lexiconDialog" v-model:open="lexiconOpen" />
   <SourcesDialog ref="sourcesDialog" />
 </template>

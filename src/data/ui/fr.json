@@ -6,6 +6,7 @@
     "title": "Quitter ce vol ?",
     "text": "Le vol s'arrête là, et vous n'aurez pas son bilan.",
     "exam": "Pendant ce temps, l'examen continue.",
+    "official": "L'essai est déjà enregistré. Si vous quittez, il reste « non terminé », et l'examen n'est pas réussi.",
     "stay": "Continuer le vol",
     "leave": "Quitter le vol"
   },
@@ -102,6 +103,15 @@
         ]
       },
       {
+        "ask": "Comment passer un examen officiel ?",
+        "answer": [
+          "Connectez-vous à votre compte. À l'accueil, sous « {library} », choisissez un exercice avec un examen, puis « {take} ».",
+          "Chaque essai est un nouveau vol, sauf si l'instructeur a choisi le même pour tous. Vous pouvez recommencer : tous les essais sont gardés.",
+          "Vos résultats sont dans la page du compte. Les instructeurs les voient aussi, avec votre pseudo.",
+          "Un instructeur ajoute un examen à un exercice dans la liste de ses exercices publiés. Il choisit le pourcentage de messages justes pour réussir."
+        ]
+      },
+      {
         "ask": "Où noter la piste, le vent ou le QNH ?",
         "answer": [
           "Dans le Scratchpad, sur la carte. Sur un téléphone, il est sous la carte. C'est l'équivalent du mod Scratchpad de DCS, avec les mêmes touches : Ctrl+Maj+X.",
@@ -113,7 +123,7 @@
         "ask": "Faut-il un compte ?",
         "answer": [
           "Non. Tout marche sans compte : vos réglages et votre progression restent dans ce navigateur.",
-          "Un compte sert seulement à les retrouver sur un autre appareil."
+          "Un compte sert à les retrouver sur un autre appareil, et à passer un examen officiel."
         ]
       },
       {
@@ -295,8 +305,57 @@
       "forbidden": "Votre compte n'a pas le droit de faire cela. Demandez à l'administrateur.",
       "gone": "Cet exercice n'est plus publié. Vous pouvez le publier de nouveau.",
       "library-full": "Il y a trop d'exercices publiés. Retirez-en un d'abord.",
-      "unavailable": "Le service ne répond pas pour l'instant. Réessayez plus tard."
+      "unavailable": "Le service ne répond pas pour l'instant. Réessayez plus tard.",
+      "changed": "L'examen vient de changer. Lisez-le de nouveau, puis commencez.",
+      "too-many": "Trop d'essais en une heure. Réessayez plus tard."
     }
+  },
+  "exams": {
+    "name": "Examen officiel",
+    "has": "Avec un examen officiel",
+    "toPass": "Il faut {percent} % de messages justes.",
+    "levels": {
+      "choose": "Vous choisissez vos phrases.",
+      "compose": "Vous composez vos phrases avec des étiquettes."
+    },
+    "talk": {
+      "choose": "Phrases à choisir.",
+      "compose": "Phrases à composer avec des étiquettes."
+    },
+    "rules": [
+      "Le vol est en temps réel, sans aide et sans pause. Le bilan arrive à la fin.",
+      "Si vous continuez sans une autorisation, le vol s'arrête et l'examen est échoué."
+    ],
+    "seenBy": "L'essai est enregistré dès que vous commencez. Les instructeurs voient votre pseudo et votre résultat.",
+    "take": "Passer l'examen",
+    "fly": "Commencer le vol",
+    "needsAccount": "Il faut un compte pour passer l'examen. Sans compte, vous pouvez voler cet exercice pour vous entraîner.",
+    "toAccount": "Ouvrir la page du compte",
+    "states": { "passed": "Réussi", "failed": "Échoué", "unfinished": "Non terminé" },
+    "stoppedFails": "Le vol s'est arrêté faute d'autorisation : l'examen est échoué.",
+    "sending": {
+      "sending": "Envoi du résultat…",
+      "sent": "Le résultat est enregistré dans votre compte.",
+      "kept": "Le résultat n'est pas encore envoyé. Il est gardé dans ce navigateur, et l'app réessaie quand vous la rouvrez."
+    },
+    "sendAgain": "Envoyer maintenant",
+    "mine": "Mes examens",
+    "everybody": "Résultats des examens",
+    "trust": "La note est calculée dans le navigateur du pilote. Confirmez toujours en vol.",
+    "none": "Aucun essai pour l'instant.",
+    "search": "Pilote ou examen",
+    "noMatch": "Rien ne correspond.",
+    "onlyLast": "Voici les {shown} derniers essais, sur {count}.",
+    "mark": "Messages justes : {right} sur {total}.",
+    "details": "Le {date}, version {version} de l'exercice, tirage {number}.",
+    "readAgain": "Réessayer",
+    "make": "En faire un examen",
+    "change": "Modifier l'examen",
+    "drop": "Retirer l'examen",
+    "makeHint": "Les pilotes qui ont un compte peuvent passer cet exercice en examen. Il reste ouvert à tous pour s'entraîner. Les résultats déjà enregistrés ne changent pas.",
+    "percent": "Messages justes pour réussir, en %",
+    "level": "Façon de parler du pilote",
+    "save": "Enregistrer"
   },
   "listenOnly": {
     "which": "Quelle fréquence ?",
@@ -911,7 +970,7 @@
     "button": "Compte",
     "title": "Mon compte",
     "back": "Retour à l'accueil",
-    "optional": "Le compte est facultatif : tous les exercices marchent sans lui. Il garde vos réglages et votre progression dans les leçons d'un appareil à l'autre.",
+    "optional": "Le compte est facultatif : tous les exercices marchent sans lui, sauf les examens officiels. Il garde vos réglages et votre progression dans les leçons d'un appareil à l'autre.",
     "unavailable": "Les comptes ne répondent pas pour l'instant. Vous pouvez voler sans compte, et réessayer plus tard.",
     "logIn": "Se connecter",
     "signUp": "Créer un compte",
@@ -933,7 +992,7 @@
     "logOut": "Se déconnecter",
     "admin": "Administration",
     "delete": "Supprimer mon compte",
-    "deleteAsk": "Le compte sera effacé pour de bon, avec sa copie de vos réglages et votre progression. Les réglages de ce navigateur restent.",
+    "deleteAsk": "Le compte sera effacé pour de bon, avec sa copie de vos réglages, votre progression et vos résultats d'examen. Les réglages de ce navigateur restent.",
     "deleteYes": "Supprimer pour de bon",
     "cancel": "Annuler",
     "deleted": "Votre compte est supprimé.",
@@ -944,8 +1003,9 @@
       "Votre mot de passe, sous une forme qui ne permet pas de le relire. Avec Discord : votre identifiant Discord, et pas de mot de passe.",
       "La date de création du compte et celle de la dernière connexion.",
       "Si vous êtes instructeur : les exercices que vous publiez. Tout le monde les voit, avec votre pseudo. Si vous supprimez le compte, ils restent, sans votre pseudo. Retirez-les avant si vous ne voulez pas les laisser.",
+      "Vos examens officiels : la date, l'exercice, et le résultat de chaque essai, même non terminé. Vous les voyez, et les instructeurs aussi, avec votre pseudo. Un résultat qui n'a pas pu partir attend dans ce navigateur.",
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
-      "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement ces résultats.",
+      "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement les résultats.",
       "Avec ou sans compte, ce navigateur garde le déroulement de vos 10 derniers vols. Il ne part que si vous le joignez à un signalement. Vous pouvez l'effacer dans les réglages.",
       "Si vous relisez les leçons, vos changements restent aussi dans ce navigateur. « Tout effacer », dans la relecture, les efface.",
       "Avec « Suggérer / signaler », votre message part dans un salon Discord de la VEAF, avec les informations montrées avant l'envoi, et le déroulement de votre vol si vous le joignez. L'app n'en garde pas de copie.",

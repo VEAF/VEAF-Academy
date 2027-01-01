@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { readArrival, type Arrival } from './account/arrival'
+import { Refusal } from './account/client'
 import { startAccount, useAccount } from './account/useAccount'
 import AccountView from './components/AccountView.vue'
 import BriefingView from './components/BriefingView.vue'
+import ExamVerdict from './components/ExamVerdict.vue'
 import ExerciseView from './components/ExerciseView.vue'
 import FeedbackDialog from './components/FeedbackDialog.vue'
 import HelpView from './components/HelpView.vue'
@@ -31,19 +33,22 @@ import { lessonSeen, type LessonPlace } from './exercise/lesson'
 import type { Scenario } from './exercise/scenario'
 import type { Context, Moment } from './feedback'
 import type { Outcome } from './progress/results'
-import type { Drawn } from './scenario/draw'
+import { drawScenario, type Drawn } from './scenario/draw'
 import type { ScenarioFile } from './scenario/format'
+import type { Mark } from './exam/format'
+import { useExam } from './exam/useExam'
 import { readLink } from './library/link'
 import { useLibrary } from './library/useLibrary'
 import { lessonFlown, lessonSeen as lessonSeenNow, lessonStarted, progressKey } from './progress/store'
 import { useReview } from './review/useReview'
+import { whyRefused } from './components/publishing'
 import { slipsBefore, useSettings } from './settings/useSettings'
 import { format, ui } from './ui'
 
 const settings = useSettings()
 const { exercises: library, state: libraryState, load: loadLibrary } = useLibrary()
 const choices = useChoices(settings, useStored, slipsBefore, library)
-const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario, toHear, pickedId } = choices
+const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario, toHear, pickedId, picked } = choices
 /** The flight of a lesson that the pilot does in their turn, as an exercise. */
 const flown = shallowRef<Scenario>()
 /** The lesson of that flight: its result goes to it. */
@@ -127,11 +132,44 @@ function toFirstLesson() {
 /** An instructor reads the lessons again, and writes what they would change. The lesson waits meanwhile. */
 const { on: reviewOn, changes: reviewChanges, asked: reviewAsked, listOpen: reviewOpen } = useReview()
 const waits = computed(() => feedbackOpen.value || lexiconOpen.value || reviewOpen.value || reviewAsked.value !== undefined)
-const { account, offer, pending } = useAccount()
+const { account, offer, pending, connect } = useAccount()
 /** The exercise that a link asks for. It waits for the end of the flight, and for the list. */
 const linked = ref<number>()
 /** Why the link gives nothing. */
 const linkTrouble = ref('')
+/** The exam that counts, from the briefing to its report. The flight is the one of a mock exam. */
+const { official, state: examState, begin: beginExam, finish: finishExam, send: sendMarks } = useExam()
+const examBusy = ref(false)
+const examTrouble = ref('')
+watch(pickedId, () => (examTrouble.value = ''))
+/** What an exam could not send goes as soon as its pilot is back. */
+watch(() => account.value?.id, (id) => id !== undefined && void sendMarks(id))
+async function takeExam() {
+  const exercise = picked.value
+  if (!exercise?.file || examBusy.value) return
+  examBusy.value = true
+  examTrouble.value = ''
+  try {
+    const now = await beginExam(exercise)
+    // The pilot has gone elsewhere meanwhile.
+    if (away.value) return
+    flown.value = review.value = undefined
+    official.value = now
+    drawn.value = drawScenario(now.file, now.number, { aircraft: settings.aircraft, callsign: settings.callsign.name }, { steps: false })
+    window.scrollTo(0, 0)
+  } catch (error) {
+    examTrouble.value = whyRefused(error)
+    // The page must show what the service knows now: the exam, or the account.
+    await (error instanceof Refusal && ['logged-out', 'other-account'].includes(error.code) ? connect() : loadLibrary())
+  } finally {
+    examBusy.value = false
+  }
+}
+/** Another attempt: the pilot has read the rules. */
+function examAgain() {
+  leave()
+  void takeExam()
+}
 /** The page of the account, and the link that opened it, if any. */
 const accountOpen = ref(false)
 const arrival = shallowRef<Arrival>()
@@ -164,13 +202,13 @@ function readAddress() {
   arrival.value = found
   return true
 }
-onMounted(() => void startAccount(computed(() => started.value || tutorialOn.value)))
+onMounted(() => void startAccount(computed(() => started.value || tutorialOn.value || official.value !== undefined)))
 /** Who is logged in changes which exercises are theirs. Not during a flight: « again » must find the same exercise. */
 watch([pending, offer, started, tutorialOn], ([waiting, , flies, learns], [waitedBefore, before]) => {
   if (!waiting && !flies && !learns && (waitedBefore || before !== offer.value || libraryState.value !== 'ready')) void loadLibrary()
 })
-watch([linked, libraryState, started, tutorialOn], () => {
-  if (!linked.value || libraryState.value === 'waiting' || started.value || tutorialOn.value) return
+watch([linked, libraryState, started, tutorialOn, official], () => {
+  if (!linked.value || libraryState.value === 'waiting' || started.value || tutorialOn.value || official.value) return
   settingsOpen.value = helpOpen.value = accountOpen.value = listening.value = false
   cards.value = drawn.value = desk.value = undefined
   if (library.value.some((x) => x.id === linked.value)) {
@@ -267,6 +305,8 @@ const listening = ref(false)
 const listeningView = ref<InstanceType<typeof ListeningView>>()
 /** What was drawn, when the pilot has to read it before the flight. */
 const drawn = shallowRef<Drawn>()
+/** Neither its briefing nor its flight is on screen: the exam is behind the pilot. */
+watch([drawn, started], () => !drawn.value && !started.value && (official.value = undefined))
 /** `again`: the situation of a flight of before. Its pilot knows it. */
 function prepare(again?: Pick<Drawn, 'file' | 'number'>) {
   const next = draw(again)
@@ -278,11 +318,14 @@ function prepare(again?: Pick<Drawn, 'file' | 'number'>) {
 }
 function flyLesson(x: Scenario, of: Lesson) {
   flown.value = x
+  // « Your turn », from the report of an exam.
+  official.value = undefined
   flownLesson = of.id
   begin(x)
 }
 /** A flight of the pilot is over: its lesson keeps the result. */
-function keepResult(outcome: Outcome) {
+function keepResult(outcome: Outcome, mark?: Mark) {
+  if (mark) finishExam(mark)
   const id = flown.value ? flownLesson : outcome.lesson
   if (id) lessonFlown(id, outcome, flightOf)
 }
@@ -300,6 +343,7 @@ function leave() {
   review.value = undefined
   started.value = false
   running.value = false
+  drawn.value = undefined
   trial = undefined
   if (desk.value) void backToScenarios()
 }
@@ -307,9 +351,10 @@ function leave() {
 const running = ref(false)
 const asking = ref(false)
 const leaveDialog = ref<InstanceType<typeof LeaveDialog>>()
-const askToLeave = () => (running.value ? leaveDialog.value?.ask() : leave())
+const askToLeave = () => (running.value || (official.value && drawn.value) ? leaveDialog.value?.ask() : leave())
 /** A mock exam never stops: the pilot tells it once it is over. */
-const inExam = computed(() => running.value && mode.value === 'live' && goal.value === 'exam' && !flown.value)
+const isExam = computed(() => official.value !== undefined || (mode.value === 'live' && goal.value === 'exam' && !flown.value))
+const inExam = computed(() => running.value && isExam.value)
 const feedbackOpen = ref(false)
 const feedbackDialog = ref<InstanceType<typeof FeedbackDialog>>()
 type Shown = { moment: () => Moment } | null
@@ -331,9 +376,9 @@ function context(): Context {
   }
   const seen = review.value?.scenario ?? wait ?? (started.value ? scenario.value : mode.value === 'lesson' ? drawLesson(lesson.value) : example.value)
   const inLesson = review.value?.lesson ?? (mode.value === 'lesson' && !(started.value && flown.value) ? lesson.value : undefined)
-  const flies = started.value && flown.value ? 'live' : mode.value
+  const flies = official.value || (started.value && flown.value) ? 'live' : mode.value
   return {
-    mode: inLesson ? modes.lesson : flies === 'live' && goal.value === 'exam' && !flown.value ? exam : modes[flies],
+    mode: inLesson ? modes.lesson : official.value ? ui.exams.name : flies === 'live' && goal.value === 'exam' && !flown.value ? exam : modes[flies],
     exercise: inLesson?.title ?? seen.texts.title,
     aircraft: seen.aircraft.name,
     airfield: seen.airfield.name,
@@ -350,6 +395,7 @@ function toMenu() {
   else if (started.value) askToLeave()
   else if (cards.value) void closeCards()
   else if (listening.value) listening.value = false
+  else if (drawn.value && official.value) askToLeave()
   else if (drawn.value) drawn.value = undefined
   else if (desk.value) void closeScenarios()
   else if (settingsOpen.value) void closeSettings()
@@ -403,24 +449,26 @@ useBack(() => away.value || waits.value, () => {
     <ScenariosView v-if="desk" v-show="!started" ref="scenariosView" :choices="choices" :edit="desk.edit" @try="tryScenario" />
     <!-- Hidden, not closed: the pilot comes back to the same report. -->
     <ExerciseView
-      v-if="started && mode === 'steps' && !flown" v-show="!review" ref="flightShown" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking || waits" @flying="running = $event"
+      v-if="started && mode === 'steps' && !flown && !official" v-show="!review" ref="flightShown" :key="flight" v-model:show-reference="showReference" :scenario="scenario" :asking="asking || waits" @flying="running = $event"
       @again="start" @home="leave" @lesson="openLesson" @result="keepResult"
     />
     <LessonView
-      v-else-if="started && mode === 'lesson' && !flown" ref="flightShown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :asking="waits" :lesson="lesson" :scenario="scenario"
+      v-else-if="started && mode === 'lesson' && !flown && !official" ref="flightShown" :key="`lesson ${flight}`" v-model:show-reference="showReference" :asking="waits" :lesson="lesson" :scenario="scenario"
       @again="start" @yours="flyLesson(scenario, lesson)" @seen="lessonSeenNow(lesson.id, flightOf)"
     />
     <LiveView
       v-else-if="started" v-show="!review" ref="flightShown" :key="-flight" v-model:show-reference="showReference"
-      :scenario="scenario" :exam="goal === 'exam' && !flown" :level="level" :asking="asking || waits" @flying="running = $event" @again="flown ? begin(flown) : start()" @home="leave" @lesson="openLesson" @result="keepResult"
-    />
+      :scenario="scenario" :exam="isExam" :official="official !== undefined" :level="official?.exam.level ?? level" :asking="asking || waits" @flying="running = $event" @again="official ? examAgain() : flown ? begin(flown) : start()" @home="leave" @lesson="openLesson" @result="keepResult"
+    >
+      <template #verdict><ExamVerdict v-if="official?.mark" :exam="official.exam" :mark="official.mark" :state="examState" @send="sendMarks(official.account)" /></template>
+    </LiveView>
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <AccountView v-else-if="accountOpen && !tutorialOn" :arrival="arrival" @close="closeAccount" />
     <ListeningView v-else-if="listening" ref="listeningView" :choice="toHear" :asking="waits" />
     <LessonCardsView v-else-if="cards" :key="`${cards.lesson.id} ${cards.at}`" :lesson="cards.lesson" :scenario="cards.scenario" :at="cards.at" @start="start" />
-    <BriefingView v-else-if="drawn" :key="drawn.number" :drawn="drawn" @fly="begin(drawn.scenario)" @another="prepare()" />
+    <BriefingView v-else-if="drawn" :key="drawn.number" :drawn="drawn" :exam="official?.exam" @fly="begin(drawn.scenario)" @another="prepare()" />
     <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" @lexicon="lexiconDialog?.open()" @review="reviewOpen = true" />
-    <HomeView v-else-if="!tutorialOn && !desk" :choices="choices" @start="start" @again="prepare" @cards="openCards" @prepare="openScenarios">
+    <HomeView v-else-if="!tutorialOn && !desk" :choices="choices" :exam-busy="examBusy" :exam-trouble="examTrouble" @start="start" @exam="takeExam" @account="accountOpen = true" @again="prepare" @cards="openCards" @prepare="openScenarios">
       <div v-if="tutorialOffer === 'new'" role="group" aria-labelledby="tutorial-offer" class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border-2 border-magenta bg-magenta-pale px-4 py-3">
         <p class="min-w-60 flex-1"><strong id="tutorial-offer">{{ ui.tutorial.offer }}</strong> {{ ui.tutorial.offerText }}</p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -437,7 +485,7 @@ useBack(() => away.value || waits.value, () => {
       </div>
     </HomeView>
   </main>
-  <LeaveDialog ref="leaveDialog" v-model:open="asking" :exam="mode === 'live' && goal === 'exam' && !flown" @leave="leave" />
+  <LeaveDialog ref="leaveDialog" v-model:open="asking" :exam="isExam && started" :official="official !== undefined" @leave="leave" />
   <FeedbackDialog ref="feedbackDialog" v-model:open="feedbackOpen" />
   <ReviewDialog :free="!started && !tutorialOn" @see="seeReviewed" />
   <ReviewEditor />

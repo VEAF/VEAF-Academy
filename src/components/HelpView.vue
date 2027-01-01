@@ -10,7 +10,7 @@ import { aids } from './useChoices'
 const emit = defineEmits<{ close: []; tutorial: []; lessons: []; settings: []; lexicon: []; review: [] }>()
 const { keys } = useSettings()
 const texts = ui.help
-const names = { lesson: lessons[tutorial.lesson]!.title, yours: ui.lesson.yours, voices: ui.voices, listen: ui.listen, incomplete: ui.faults.incomplete, feedback: ui.feedback.title, more: ui.scenario.more, exportLast: ui.scenario.exportLast, import: ui.scenario.import, prepare: ui.scenario.prepare, keep: ui.scenario.editor.keep, library: ui.plans.library, publish: ui.library.publish, copyLink: ui.library.copyLink }
+const names = { lesson: lessons[tutorial.lesson]!.title, yours: ui.lesson.yours, voices: ui.voices, listen: ui.listen, incomplete: ui.faults.incomplete, feedback: ui.feedback.title, more: ui.scenario.more, exportLast: ui.scenario.exportLast, import: ui.scenario.import, prepare: ui.scenario.prepare, keep: ui.scenario.editor.keep, library: ui.plans.library, publish: ui.library.publish, copyLink: ui.library.copyLink, take: ui.exams.take }
 const modes = [
   { name: ui.plans.lesson, text: ui.modes.lessonHint },
   { name: ui.plans.own, text: ui.plans.ownHint },

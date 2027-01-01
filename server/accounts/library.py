@@ -5,10 +5,10 @@ Whether it can be flown is for the app to say: it reads it again each time, like
 """
 
 import json
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import AfterValidator, BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import func, select
 
 from .db import Exercise, User, now
@@ -50,6 +50,19 @@ class Published(BaseModel):
     scenario: Annotated[dict[str, Any], AfterValidator(_scenario)]
 
 
+class Exam(BaseModel):
+    """`level`: the way to talk, as the app names it. `percent`: of right messages, to pass."""
+
+    level: Literal["choose", "compose"]
+    percent: Annotated[int, Field(ge=1, le=100, strict=True)]
+
+
+def exam_of(exercise: Exercise) -> dict[str, Any] | None:
+    if exercise.exam_percent is None:
+        return None
+    return {"level": exercise.exam_level, "percent": exercise.exam_percent}
+
+
 def instructor(user: CurrentPilot) -> User:
     if not may_publish(user):
         raise Refused("forbidden", 403)
@@ -59,11 +72,18 @@ def instructor(user: CurrentPilot) -> User:
 Instructor = Annotated[User, Depends(instructor)]
 
 
-def _exercise(db: Db, exercise_id: int) -> Exercise:
+def find(db: Db, exercise_id: int) -> Exercise:
     found = db.get(Exercise, exercise_id)
     if not found:
         raise Refused("gone", 404)
     return found
+
+
+def _own(db: Db, exercise_id: int, user: User) -> Exercise:
+    exercise = find(db, exercise_id)
+    if exercise.author_id != user.id:
+        raise Refused("forbidden", 403)
+    return exercise
 
 
 @router.get("")
@@ -80,6 +100,8 @@ def read_all(user: MaybePilot, db: Db) -> list[dict[str, Any]]:
             "author": author,
             "mine": user is not None and x.author_id == user.id,
             "scenario": json.loads(x.scenario),
+            "version": x.version,
+            "exam": exam_of(x),
         }
         for x, author in rows
     ]
@@ -97,17 +119,34 @@ def publish(body: Published, user: Instructor, db: Db) -> dict[str, int]:
 
 @router.put("/{exercise_id}", status_code=204)
 def change(exercise_id: int, body: Published, user: Instructor, db: Db) -> None:
-    exercise = _exercise(db, exercise_id)
-    if exercise.author_id != user.id:
-        raise Refused("forbidden", 403)
-    exercise.scenario = str(body.scenario)
+    exercise = _own(db, exercise_id, user)
+    scenario = str(body.scenario)
+    if scenario == exercise.scenario:
+        return
+    exercise.scenario = scenario
+    exercise.version += 1
     exercise.updated_at = now()
+    db.commit()
+
+
+@router.put("/{exercise_id}/exam", status_code=204)
+def make_exam(exercise_id: int, body: Exam, user: Instructor, db: Db) -> None:
+    exercise = _own(db, exercise_id, user)
+    exercise.exam_level, exercise.exam_percent = body.level, body.percent
+    db.commit()
+
+
+@router.delete("/{exercise_id}/exam", status_code=204)
+def drop_exam(exercise_id: int, user: Instructor, db: Db) -> None:
+    """The exercise stays, and so do the results."""
+    exercise = _own(db, exercise_id, user)
+    exercise.exam_level = exercise.exam_percent = None
     db.commit()
 
 
 @router.delete("/{exercise_id}", status_code=204)
 def withdraw(exercise_id: int, user: Instructor, db: Db) -> None:
-    exercise = _exercise(db, exercise_id)
+    exercise = find(db, exercise_id)
     if exercise.author_id != user.id and not user.admin:
         raise Refused("forbidden", 403)
     db.delete(exercise)

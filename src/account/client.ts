@@ -1,4 +1,5 @@
 /** The service that keeps the accounts. It is optional: see `server/`. */
+import type { Exam, Mark } from '../exam/format'
 
 export interface Account {
   id: number
@@ -107,6 +108,19 @@ export async function publishExercise(scenario: object, id?: number): Promise<nu
   return answer.id
 }
 export const withdrawExercise = (id: number) => ask('DELETE', `exercises/${id}`)
+/** Nothing: the exercise is no longer an exam. */
+export const setExam = (id: number, exam?: Exam) => (exam ? ask('PUT', `exercises/${id}/exam`, exam) : ask('DELETE', `exercises/${id}/exam`))
+
+/** The service writes the attempt down, and draws the number of its flight. `changed`: the exam is no longer what the pilot has read. */
+export async function startAttempt(exercise: number, version: number, { level, percent }: Exam): Promise<{ id: number; number: number }> {
+  const answer = await ask('POST', 'exams/attempts', { exercise, version, level, percent })
+  if (!isObject(answer) || typeof answer.id !== 'number' || typeof answer.number !== 'number') throw new Refusal('unavailable')
+  return { id: answer.id, number: answer.number }
+}
+/** For the account `as`, whatever the page shows by then. The same mark may be sent again. */
+export const finishAttempt = (as: number, attempt: number, mark: Mark) => ask('PUT', `exams/attempts/${attempt}`, mark, false, as)
+/** `all`: of every pilot, for the instructors. */
+export const readExams = (all: boolean) => ask('GET', `exams/${all ? 'all' : 'mine'}`)
 
 export const readOverview = () => ask('GET', 'admin') as Promise<Overview>
 export const setPlaces = (places: number) => ask('PUT', 'admin/places', { places })

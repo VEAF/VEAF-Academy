@@ -1,16 +1,18 @@
 import { ref, shallowRef } from 'vue'
 import { publishExercise, readExercises, Refusal } from '../account/client'
 import { useAccount } from '../account/useAccount'
+import { readExam, type Exam } from '../exam/format'
 import { readScenario, Refused, writeScenario, type ScenarioFile } from '../scenario/format'
 
 /** What an instructor has published. `refused`: why this version of the app cannot read it. */
-export type Exercise = { id: number; /** Nobody, once the account is deleted. */ author: string | null; mine: boolean } & ({ file: ScenarioFile; refused?: undefined } | { file?: undefined; refused: string })
+export type Exercise = { id: number; /** Nobody, once the account is deleted. */ author: string | null; mine: boolean; /** Goes up with each change. */ version: number; /** It may also be passed as an exam. */ exam?: Exam } & ({ file: ScenarioFile; refused?: undefined } | { file?: undefined; refused: string })
 
 /** The answer of the service. The scenarios are read like files from anywhere: the app may have changed since. */
 export function toExercises(answer: unknown): Exercise[] {
   if (!Array.isArray(answer)) throw new Refusal('unavailable')
-  return answer.map(({ id, author, mine, scenario }: Record<string, unknown>) => {
-    const about = { id: Number(id), author: typeof author === 'string' ? author : null, mine: mine === true }
+  return answer.map(({ id, author, mine, scenario, version, exam: asked }: Record<string, unknown>) => {
+    const exam = readExam(asked)
+    const about = { id: Number(id), author: typeof author === 'string' ? author : null, mine: mine === true, version: Number(version), ...(exam && { exam }) }
     try {
       return { ...about, file: readScenario(scenario) }
     } catch (error) {

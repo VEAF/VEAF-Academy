@@ -40,11 +40,12 @@ Les réponses viennent de la VEAF, sauf la section « Choix par défaut ».
 ### L'app
 
 - **Autonome** : un dépôt public dans l'organisation VEAF, sous licence MIT, avec une image Docker. Elle ne vit pas dans le site : elle y serait trop liée à notre infrastructure pour servir hors VEAF.
-- **Hors VEAF** : elle marche sans compte, et la progression reste dans le navigateur. L'examen officiel demande un site raccordé.
+- **Hors VEAF** : elle marche sans compte, et la progression reste dans le navigateur. L'examen officiel demande un compte.
 - **Raccord facultatif à un site**, veaf.org en premier. Il apporte :
   - la connexion, sans second compte (ticket à usage unique, comme pour la passerelle SRS) ;
   - les modules du pilote ;
   - le renvoi des résultats d'examen vers sa fiche.
+- **Les résultats des examens officiels restent dans l'app** (décision de la VEAF du 1er janvier 2027), avec un compte obligatoire pour les passer. Le raccord à un site n'est donc plus nécessaire pour un examen.
 
 ### Les usages
 
@@ -1733,9 +1734,27 @@ Décision de la VEAF du 2026-12-28 : chacun peut préparer un scénario dans l'a
 
 #### La suite
 
-**Ce qu'on pourra ajouter sans changer ce format** : des scénarios enregistrés sur le serveur, une bibliothèque, puis des examens officiels.
-Un examen officiel sera un objet autour du scénario : ce scénario avec son numéro, un niveau d'aide, une note de réussite et son auteur.
-Rien de cela n'existe encore : il reste à décider qui publie, qui est instructeur, et qui voit les résultats.
+**La bibliothèque** existe : voir [La bibliothèque des instructeurs](#la-bibliothèque-des-instructeurs).
+Un examen officiel sera un objet autour d'un scénario publié : une façon de parler, un seuil de réussite et son auteur.
+
+- **Décidé par la VEAF le 1er janvier 2027** : les résultats restent dans l'app, et il faut un compte pour passer l'examen. Le pilote voit les siens, les instructeurs voient ceux de tous.
+- **Proposé, à valider** : un nouveau tirage à chaque essai, un seuil choisi par l'instructeur, et des essais sans limite, tous gardés.
+- **Limite connue** : la note se calcule dans le navigateur, donc quelqu'un qui sait programmer peut en envoyer une fausse. L'instructeur valide de toute façon en vol.
+
+### La bibliothèque des instructeurs
+
+Un instructeur publie un scénario, et tous les pilotes le trouvent à l'accueil, même sans compte.
+Ces choix restent à valider.
+
+- **Qui est instructeur** : l'administrateur le décide, compte par compte, dans sa page. Il l'est lui-même d'office. Le rôle Discord ne sert pas : il n'est lu qu'à la connexion, et tous les comptes ne viennent pas de Discord. Le droit est lu à chaque requête : le retirer vaut tout de suite.
+- **Publier** : le bouton est dans l'éditeur, pour un instructeur seulement. Il faut un titre. Personne ne relit avant. Le brouillon garde le numéro de l'exercice, et l'éditeur dit si les pilotes voient la dernière version.
+- **Modifier et retirer** : l'auteur seulement. L'administrateur peut retirer, pas modifier.
+- **À l'accueil** : « Exercice d'un instructeur » apparaît quand il y a au moins un exercice. Le pilote choisit son niveau d'aide. Sans numéro dans le scénario, chaque vol est un nouveau tirage.
+- **Un exercice impossible** pour cet avion ou cette version de l'app reste dans la liste, grisé, avec la raison.
+- **Le lien** : `/#exercice=12`. Pendant un vol, l'app attend la fin pour l'ouvrir. Si l'exercice n'existe plus, ou si le service ne répond pas, l'accueil le dit. Un numéro ne sert jamais deux fois.
+- **Un compte supprimé** laisse ses exercices, sans pseudo.
+- **Dans le service** (`server/accounts/library.py`) : il contrôle la forme et la taille du scénario, 12 Kio au plus, et 200 exercices en tout. Il ne sait pas si le vol est jouable : l'app relit chaque scénario avec `readScenario` et `checkScenario`, comme un fichier venu de n'importe où.
+- **Sans le service**, l'accueil ne change pas.
 
 ### Le journal des vols
 

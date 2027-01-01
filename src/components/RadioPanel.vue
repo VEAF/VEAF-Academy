@@ -14,6 +14,7 @@ import { shuffled, type Said } from '../exercise/session'
 import { turnNow, turnProblem, type Detour } from '../exercise/traffic'
 import type { FlightState } from '../sim/flight'
 import { format, ui } from '../ui'
+import PickKey from './PickKey.vue'
 import { announcedText, rightWords } from './titles'
 
 const props = defineProps<{
@@ -124,7 +125,7 @@ function choose(message: Message) {
     <template v-if="mode === 'say'">
       <template v-if="!revealed">
         <p class="mb-3 font-bold">{{ ui.sayHint }}</p>
-        <button type="button" class="btn-main w-full" @click="reveal">{{ ui.reveal }}</button>
+        <button type="button" data-go class="btn-main w-full" @click="reveal">{{ ui.reveal }}<PickKey /></button>
       </template>
       <div v-else aria-live="polite">
         <template v-for="(r, i) in rights" :key="r.text">
@@ -143,10 +144,10 @@ function choose(message: Message) {
         <p v-if="free.length > 1" class="mb-4 text-sm">{{ format(ui.anyOrder, { roles: free.join(', ') }) }}</p>
         <p v-if="here.orders" class="mb-4 text-sm">{{ ui.orders }} <template v-for="(x, i) in here.orders" :key="x">{{ i ? ' ; ' : '' }}« {{ scenario.interpolate(x) }} »</template>.</p>
         <div class="grid gap-2">
-          <button v-for="r in rights" :key="r.text" type="button" class="btn-main" @click="pass(true, r.intent, r.text)">
-            {{ rights.length > 1 && intentText(r.intent) ? format(ui.sayGoodIntent, { intent: intentText(r.intent)! }) : ui.sayGood }}
+          <button v-for="(r, i) in rights" :key="r.text" type="button" data-pick class="btn-main" @click="pass(true, r.intent, r.text)">
+            <PickKey :n="i + 1" />{{ rights.length > 1 && intentText(r.intent) ? format(ui.sayGoodIntent, { intent: intentText(r.intent)! }) : ui.sayGood }}
           </button>
-          <button type="button" class="btn-second" @click="sayAgain">{{ ui.sayMissed }}</button>
+          <button type="button" data-pick class="btn-second" @click="sayAgain"><PickKey :n="rights.length + 1" />{{ ui.sayMissed }}</button>
         </div>
       </div>
     </template>
@@ -155,11 +156,11 @@ function choose(message: Message) {
       <p class="mb-3 font-bold">{{ ui.chooseHint }}</p>
       <div class="grid gap-2">
         <button
-          v-for="p in phrases" :key="p.text" type="button" class="choice"
+          v-for="(p, i) in phrases" :key="p.text" type="button" data-pick class="choice flex"
           :class="wasTried(p) && 'border-bad! bg-bad-pale! text-ink-soft line-through'"
           :disabled="wasTried(p) || advice?.text === p.text" @click="choose(p)"
         >
-          {{ p.text }}
+          <PickKey :n="i + 1" /><span>{{ p.text }}</span>
         </button>
       </div>
       <p v-if="advice" role="status" class="mt-3 border-l-4 border-good bg-good-pale px-3 py-2">{{ advice.why }}</p>

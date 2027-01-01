@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { lessons, tutorial } from '../data'
-import { actions, keyName } from '../settings/keys'
+import { actions, keyName, withKeys } from '../settings/keys'
 import { useSettings } from '../settings/useSettings'
 import { format, ui } from '../ui'
 import { aids } from './useChoices'
@@ -57,7 +57,7 @@ onMounted(() => {
 
     <section class="mb-7">
       <h3 class="mb-1 font-bold">{{ texts.keys }}</h3>
-      <p class="mb-3 text-sm text-ink-soft">{{ texts.keysHint }}</p>
+      <p class="mb-3 text-sm text-ink-soft">{{ withKeys(texts.keysHint, keys) }}</p>
       <dl class="border-t border-line">
         <div v-for="x in actions" :key="x" class="flex items-center gap-3 border-b border-line py-1.5">
           <dt class="flex-1">{{ ui.settings.actions[x] }}</dt>

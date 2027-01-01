@@ -52,3 +52,11 @@ it('explains an answer that nobody needed, with and without a tower', async () =
   const tower = loadScenario('tour-de-piste', undefined, { start: 'parking', weatherKnown: true, others: [], first: 'Saphir', stops: true })
   expect(await render(tower, answerOther(tower, upTo(tower, () => true)))).toContain(ui.listening.towerWhy)
 })
+
+it('has one key for each choice, in the order of the screen', async () => {
+  const s = kobuleti(true)
+  const x = upTo(s, () => true)
+  const picks = (page: string) => [...page.matchAll(/<button[^>]*data-pick[^>]*><kbd[^>]*>([^<]*)/g)].map((m) => m[1])
+  expect(picks(await render(s, x))).toEqual(['1', '2'])
+  expect(picks(await render(s, keepQuiet(s, x)))).toEqual(mayAnswer(s, x).map((_, i) => String(i + 1)))
+})

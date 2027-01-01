@@ -113,7 +113,7 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
 </script>
 
 <template>
-  <div class="relative bg-ink text-white">
+  <div class="@container relative bg-ink text-white">
     <div class="mx-auto grid max-w-4xl grid-cols-[repeat(4,minmax(0,1fr))_minmax(4.25rem,0.9fr)] items-center gap-1 p-1 sm:gap-3 sm:px-3 lg:gap-4 lg:py-2">
       <figure class="dial">
         <svg viewBox="0 0 100 100" role="img" :aria-label="`${ui.band.speed} : ${told(`${Math.round(flight.speedKt)} kt`, trends.speed, aims.speed?.toFixed())}`">
@@ -176,11 +176,11 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
         <figcaption>{{ scenario.tacan ? ui.tacan.title : ui.ils.title }} (NM)</figcaption>
       </figure>
 
-      <dl class="grid gap-1.5 text-center text-xs lg:gap-3 lg:text-sm">
+      <dl class="grid gap-1.5 text-center text-xs @max-lg:gap-0.5 @max-lg:text-[11px] @max-lg:leading-[1.15] lg:gap-3 lg:text-sm">
         <div class="lamp" :class="alerts.includes('gear') ? 'bg-bad' : lit.gear && 'lamp-moving'">
           <dt class="text-[#b9cbdb]">{{ ui.band.gear }}</dt>
           <dd>
-            <span aria-hidden="true" class="flex justify-center gap-1 py-0.5">
+            <span aria-hidden="true" class="flex justify-center gap-1 py-0.5 @max-lg:hidden">
               <i v-for="i in 3" :key="i" class="size-2.5 rounded-full border lg:size-3.5" :class="gearDown ? 'border-[#5ee08a] bg-[#5ee08a]' : 'border-white/50'"></i>
             </span>
             {{ gear }}
@@ -189,7 +189,7 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
         <div v-if="flapStops.length" class="lamp" :class="alerts.includes('flaps') ? 'bg-bad' : lit.flaps && 'lamp-moving'">
           <dt class="text-[#b9cbdb]">{{ ui.band.flaps }}</dt>
           <dd>
-            <span aria-hidden="true" class="relative mx-auto my-1 block h-1.5 w-16 max-w-full rounded-full bg-white/25">
+            <span aria-hidden="true" class="relative mx-auto my-1 block h-1.5 @max-lg:hidden w-16 max-w-full rounded-full bg-white/25">
               <i class="absolute inset-y-0 left-0 rounded-full bg-white" :style="{ width: `${(100 * flight.flapsDeg) / fullFlaps}%` }"></i>
               <i v-for="x in flapStops" :key="x.deg" class="absolute -top-0.5 h-2.5 w-px bg-white" :style="{ left: `${(100 * x.deg) / fullFlaps}%` }"></i>
             </span>
@@ -239,6 +239,8 @@ const alerts = computed(() => warnings(props.flight, props.scenario.world.perfor
 }
 @keyframes appear { from { opacity: 0; } }
 .lamp { border-radius: 0.25rem; padding: 0.25rem 0.125rem; box-shadow: 0 0 0 2px transparent; transition: box-shadow 0.6s; }
+/* On a phone, this column is the highest thing of the band, and the words say all of it. */
+@container (width < 32rem) { .lamp { padding: 1px 2px; } }
 .lamp-moving { box-shadow: 0 0 0 2px #ffd35c; }
 .ticks { stroke: white; stroke-width: 1.2; }
 .needle { fill: white; stroke: #0b1a29; stroke-width: 0.6; }

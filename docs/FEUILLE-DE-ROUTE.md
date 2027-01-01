@@ -77,6 +77,10 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : une page explique les mots et les sigles aux débutants, avec leur source. Elle s'ouvre aussi en vol, sauf en examen blanc. À valider : les mots sans source, comme « échelon », « longue finale » ou « arc DME ».
 
+### 7. Le confort
+
+**Fait** : l'affichage sur téléphone, debout et couché, les réponses au clavier en pas à pas, et le réglage du volume. À essayer sur un vrai téléphone.
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : **fait**, en deux livraisons. Les choix de la conception restent à valider.
@@ -85,7 +89,6 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
 - **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
 - **Une voix différente pour chaque ailier.**
-- **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
 - **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme

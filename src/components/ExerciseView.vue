@@ -15,6 +15,7 @@ import { momentOf } from '../feedback'
 import { stillCheckingIn } from '../exercise/wingmen'
 import type { Reply } from '../exercise/slips'
 import { STEP_S } from '../sim/flight'
+import { stepCounts, stepsText } from '../report'
 import { format, ui } from '../ui'
 import { useChart } from './useChart'
 import { useGuard } from './useGuard'
@@ -31,6 +32,7 @@ import LessonCardDialog from './LessonCardDialog.vue'
 import LastHeard from './LastHeard.vue'
 import LessonLink from './LessonLink.vue'
 import RadioLog from './RadioLog.vue'
+import ReportCopy from './ReportCopy.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
 import { placesOf, titleOf } from './titles'
@@ -177,6 +179,7 @@ const waiting = computed(() => {
   return step.waitsFor && busy(scenarioAt(s, session.value.route), step.waitsFor, flight, orders, detours) ? ui.waiting : undefined
 })
 const skipped = computed(() => history.skippedSteps(film.value).map((i) => steps.value[i]?.title).join(', '))
+const tally = computed(() => stepCounts(session.value, history.skippedSteps(film.value)))
 const nth = computed(() => engine.lineOfStep(s, session.value))
 watch(() => session.value.phase === 'finished', (over) => over && emit('result', stepsOutcome(s, session.value, skipped.value !== '')))
 const errors = computed(() => session.value.scores.map((score) => ({ ...score, title: titleOf(s, score.step, score.lap), about: cardsAbout(score) })))
@@ -389,6 +392,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
         </template>
 
         <template v-else-if="session.phase === 'finished'">
+          <p class="mb-2 text-lg font-bold">{{ format(ui.report.stepScore, { n: tally.right, total: tally.total }) }}</p>
           <p class="mb-4">{{ errors.length ? ui.finishedErrors : skipped ? ui.finishedSkipped : ui.finishedPerfect }}</p>
           <p v-if="skipped" class="mb-4">{{ format(ui.skippedSteps, { steps: skipped }) }}</p>
           <table v-if="errors.length" class="mb-5 w-full text-sm">
@@ -407,6 +411,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
               </tr>
             </tbody>
           </table>
+          <ReportCopy :text="stepsText(s, session, history.skippedSteps(film))" class="mb-5" />
           <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && emit('lesson', { lesson })" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
         </template>
       </div>

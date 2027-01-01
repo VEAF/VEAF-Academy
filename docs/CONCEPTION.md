@@ -236,6 +236,11 @@ Le journal radio montre seulement le dernier message émis et le dernier message
 À la fin, l'écran dit « Examen terminé » et propose « Refaire un examen ».
 
 **Le bilan.**
+Un résumé est en tête (demande de la VEAF du 2027-01-01) : les messages sans erreur, puis ceux à revoir, rattrapés, pas passés et sautés. Une ligne à zéro ne s'affiche pas.
+Un message est « rattrapé » si le pilote s'est trompé, puis l'a passé juste lui-même, même en retard ou après « Recommencer ce message ». Il est « à revoir » si le bon message n'est jamais venu, ou si l'app l'a dit à sa place. Un message inutile à un autre avion est toujours à revoir.
+Un message rattrapé reste une erreur pour la progression : une leçon est « réussie » sans aucune erreur.
+En pas à pas, l'app fait recommencer jusqu'à la bonne réponse : le résumé compte seulement les étapes sans erreur.
+« Copier pour Discord » copie le vol, les comptes et la liste des erreurs, avec ce que le pilote a dit (`src/report.ts`). Le texte tient dans un message de Discord : s'il est trop long, il perd d'abord les phrases, puis les dernières erreurs. Il ne contient ni pseudo ni compte.
 Chaque message attendu a une seule carte.
 Elle contient tous les essais, numérotés, puis la bonne phrase une seule fois.
 Ce qui ne concerne qu'une patrouille (`whenFlight`) s'affiche seulement avec des ailiers.
@@ -1637,7 +1642,7 @@ Demande de la VEAF du 2026-12-26 : le menu montre à chaque pilote où il en est
 Ces choix restent à valider.
 
 - **Le résultat d'un exercice** va à la leçon d'où le pilote l'a lancé avec « À vous ». Lancé depuis l'accueil, il va à la leçon qui montre ce vol (`lessonOfFlight`).
-- **Compte** : les erreurs sont celles du bilan. Une erreur refaite avec « Réessayer » en temps réel ne compte plus, comme au bilan.
+- **Compte** : les erreurs sont celles du bilan. Une erreur rattrapée compte, comme au bilan.
 - **Un vol incomplet** (étape sautée, message dit par l'app) sans erreur ne dit rien. Un vol arrêté faute d'autorisation est à retravailler.
 - **L'état affiché** vient du dernier résultat. Une leçon déjà réussie le dit à côté.
 - **Le format** (`src/progress/progress.ts`) a un numéro de version. Chaque valeur est contrôlée à la lecture. Une version plus récente n'est ni lue ni écrasée.

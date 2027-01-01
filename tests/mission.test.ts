@@ -71,7 +71,7 @@ describe('a return from a mission', () => {
     const tower = heard(load(TOWER))
     expect(tower.slice(0, 3).map((x) => [x.who, x.text])).toEqual([
       ['pilot', 'Magic, Archer, RTB Kutaisi.'],
-      ['tower', 'Archer, contactez Kutaisi 134 décimale 0.'],
+      ['tower', 'Archer, contactez Kutaisi sur 134 décimale 0.'],
       ['pilot', 'Kutaisi 134 décimale 0, Archer.'],
     ])
     expect(tower[1]!.magic).toBe(true)

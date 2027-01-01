@@ -11,6 +11,22 @@
     "leave": "Quitter le vol"
   },
   "sourcesShort": "Sources",
+  "lexicon": {
+    "title": "Lexique",
+    "intro": "Les mots et les sigles de l'app, en une ou deux phrases.",
+    "search": "Chercher un mot",
+    "none": "Aucun mot trouvé. Essayez un autre mot, ou signalez-nous celui qui manque avec « {feedback} ».",
+    "groups": {
+      "circuit": "Le circuit",
+      "ground": "Le terrain",
+      "radio": "La radio",
+      "flight": "La patrouille et le break",
+      "measures": "Les altitudes et les unités",
+      "instruments": "Le vol aux instruments"
+    },
+    "help": "Un mot ou un sigle vous échappe ? Le lexique l'explique. Vous pouvez aussi l'ouvrir en vol, sauf en examen blanc : le vol attend pendant que vous lisez.",
+    "open": "Ouvrir le lexique"
+  },
   "tutorial": {
     "title": "Tutoriel",
     "offer": "Première visite ?",

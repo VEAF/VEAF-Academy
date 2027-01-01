@@ -74,8 +74,8 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
         </div>
       </div>
     </div>
-    <!-- Always in sight on a wide window, however many choices there are. -->
-    <div class="md:sticky md:-bottom-px md:-mx-8 md:border-t md:border-line md:bg-paper md:px-8 md:py-3">
+    <!-- Always in sight, however many choices there are. -->
+    <div class="sticky -bottom-px -mx-5 border-t border-line bg-paper px-5 py-3 sm:-mx-8 sm:px-8">
       <button type="button" data-tutorial="start" class="btn-main w-full disabled:opacity-50 sm:w-auto" :disabled="!canStart" @click="emit('start')">{{ ui.start }}</button>
     </div>
     <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>

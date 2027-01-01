@@ -713,7 +713,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
   - Au départ de Kutaisi ou de Kobuleti, l'autre avion vole et parle : voir « Un avion se pose avant le départ ». « Au hasard » : 3 vols sur 10.
 - Un choix qui ne s'applique pas à ce vol reste affiché, avec la raison en une ligne (demande de la VEAF) : « Erreurs des autres avions » et « Par les points de report » avec un contrôleur, par exemple. Le choix du décollage à deux n'apparaît qu'au départ, avec un seul ailier.
 - **Une erreur de l'application en vol** : le vol s'arrête, l'erreur va dans la console, et le pilote peut recommencer (`useGuard`).
-- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : la façon de commencer, l'avion et l'aide, puis le vol, puis sa présentation. Pour une leçon, la liste des leçons remplace le vol et l'aide. À partir de 768 px, « Commencer » reste collé au bas de la fenêtre : il se voit sans défiler, quels que soient les choix affichés.
+- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : la façon de commencer, l'avion et l'aide, puis le vol, puis sa présentation. Pour une leçon, la liste des leçons remplace le vol et l'aide. « Commencer » reste collé au bas de la fenêtre, sur téléphone aussi : il se voit sans défiler, quels que soient les choix affichés.
 
 ### Le tour de piste avec la tour, en A-10C : ce qui est décidé
 
@@ -1557,6 +1557,7 @@ Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l
 - **Indicatif** : il se choisit à l'accueil, à côté de l'avion, pour les exercices et les leçons (demande de la VEAF : dans les réglages, on ne le trouvait pas). C'est une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
 - **Avion** : il se choisit à l'accueil depuis qu'il y en a plusieurs. Le choix vaut pour tous les exercices, et reste d'une visite à l'autre.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
+- **Volume** : un seul curseur pour tous les sons, de 10 à 100 %, sous le journal radio et dans les réglages. Il ne descend pas à zéro : pour couper les voix, il y a la case « Voix », et un silence sans raison passerait pour un bug. Dans les réglages, « Écouter un message » sert à le régler.
 - **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip sert en temps réel, et avant un message sur la fréquence de la patrouille, dans tous les modes. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
 
 ### Les réglages du pilote : comment c'est fait
@@ -1569,6 +1570,8 @@ Ces choix restent à valider.
 - `src/settings/useSettings.ts` est le seul fichier qui sait où ils sont gardés. `src/account` en fait une copie dans le compte du pilote, s'il en a un.
 - Chaque valeur est contrôlée à la lecture. Une valeur illisible, ou qui n'est plus proposée, revient à sa valeur par défaut. Les autres restent.
 - Le moteur ne lit pas les réglages : l'interface lui donne l'indicatif et l'avion, comme la météo.
+
+**Le volume.** Tous les sons passent par un même gain (`setVolume`, dans `src/audio/parts.ts`), même un fichier joué en entier : sur un iPhone, le volume d'un élément audio ne change rien. Le gain est le carré du réglage, car l'oreille n'entend pas la moitié d'un niveau comme la moitié d'un son. Un changement s'entend tout de suite, même pendant une phrase.
 
 **Le son de l'indicatif.**
 Enregistrer chaque phrase pour chaque indicatif demanderait environ 20 000 fichiers.
@@ -1934,6 +1937,24 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 | Kobuleti, arrivée à deux | 7, 11, 13 | 0, 1, 3 |
 
 Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi, sur 70 vols, avant que le vent y choisisse la piste : 2 au départ, 4 à l'arrivée. À Krasnodar, sur 70 vols : 3 au départ et 4 à l'arrivée, mais 7 et 8 quand un avion vole aussi sur l'autre piste. En approche ILS, personne d'autre ne vole : aucun arrêt.
+
+### Le pas à pas au clavier
+
+Ces choix restent à valider.
+
+- **Les mêmes touches qu'en temps réel** : un chiffre choisit une réponse ou une phrase, la touche « Envoyer le message » (`Entrée`, au départ) continue, et la touche « Fermer » revient en arrière. Il n'y a donc aucun réglage de plus.
+- Chaque réponse porte son chiffre, et le bouton pour continuer porte le nom de sa touche. Sur téléphone, rien de cela ne s'affiche.
+- Une réponse déjà refusée garde son chiffre : les autres ne changent pas de place.
+- `src/components/stepKeys.ts` appuie sur le bouton affiché (`data-pick`, `data-go`, `data-back`). L'écran et le clavier ne peuvent donc pas se contredire.
+- Une touche qui reste enfoncée ne compte qu'une fois. Les touches ne font rien pendant qu'on écrit dans le Scratchpad, ni sous une fenêtre ouverte.
+
+### L'affichage sur téléphone
+
+Ces choix restent à valider. Mesuré sur des écrans de 375 × 667, 390 × 844, 667 × 375 et 844 × 390.
+
+- **Debout**, la carte, les cadrans et la barre de temps restent en haut, et la suite défile dessous. Ils prennent 365 px sur 667, au lieu de 513 : les voyants du train, des volets et des aérofreins n'ont que leurs mots, et la ligne de la carte VAC ne prend de la place qu'avec la carte.
+- **Couché**, l'écran a deux colonnes : le vol à gauche, qui ne bouge pas, et ce que le pilote doit faire à droite. Avant, la carte et les cadrans remplissaient l'écran, et les phrases étaient dessous. La variante `beside` de `src/style.css` dit quand. Les boutons + et − n'y sont pas : deux doigts font pareil.
+- `FlightDisplay` mesure la place qu'il couvre (`--display`) : ce que la page montre arrive juste dessous.
 
 ### L'hélicoptère de passage
 

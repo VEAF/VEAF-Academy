@@ -1206,6 +1206,32 @@ Le tirage prend environ 0,3 s. Dans l'éditeur, la ligne « qui est là » de ch
 **Essais.** `tests/movements.test.ts` vole des dizaines de programmes, sur chaque terrain et avec les six avions, pour un pilote rapide ou lent.
 Il vérifie que tous les vols finissent sans faute, que personne n'apparaît ni ne saute, que deux avions ne sont jamais en finale ensemble, et que chaque phrase est dans la liste des sons.
 
+### L'écoute seule : ce qui est décidé
+
+Le pilote écoute la fréquence, puis il dit quelle piste est en service, combien d'avions volent, et où ils sont.
+Il ne vole pas et ne parle pas : c'est le premier pas avant d'appeler sur un terrain occupé.
+
+- **Une question ne porte que sur ce que la fréquence a dit.** La correction cite le message qui donne chaque réponse. On ne demande jamais d'estimer une position.
+- **Une patrouille compte pour un**, comme dans « numéro 3 ». Un avion au sol, ou parti de la zone, ne vole pas pour cette question.
+- **Les indicatifs arrivent après le nombre d'avions** : leur liste donnerait la réponse.
+- **Rien n'aide pendant l'écoute** : ni schéma, ni texte. Sans la voix, le message s'affiche le temps de le lire. Le pilote peut prendre des notes et tout réécouter avant la question sur les places.
+- **Les longs silences sont raccourcis**, à 8 secondes au plus. L'app le dit.
+- **Le résultat n'est pas enregistré** : ni dans la progression, ni dans le journal des vols.
+- **Aucune phrase nouvelle** : ce sont les messages du trafic réel.
+
+### L'écoute seule : comment c'est fait
+
+- `src/scenario/listening.ts` tire le terrain, la météo et de 4 à 6 mouvements. Un même numéro donne la même écoute.
+- `src/exercise/listening.ts` fait vivre 15 minutes de fréquence sans le pilote : il reste au parking, et personne ne l'attend. Puis il y découpe un passage de 4 à 9 appels, avec 2 à 4 indicatifs, en 8 minutes au plus.
+- **Un passage n'est gardé que s'il suffit** : un message donne la piste, chaque indicatif entendu a dit sa place, et chaque avion y est vraiment. Aucun avion inconnu ne vole à moins de 20 km.
+- Un avion qui a dit « aligné » ou « break » change de place tout de suite : aucun passage ne se termine là.
+- À Krasnodar, la réponse est le numéro, 05 ou 23 : les deux pistes parallèles ont le même.
+- Le nombre d'avions en vol est tiré d'abord parmi les passages possibles. Sinon la réponse serait presque toujours « un ».
+- Un tirage prend de 0,5 à 2 s. La page le fait par morceaux, et dit qu'elle prépare la fréquence.
+- Ces valeurs sont choisies pour l'exercice, et restent à valider.
+
+`tests/listening.test.ts` tire des écoutes sur chaque fréquence. Il compare les réponses aux mots entendus et à la place des avions, et vérifie que chaque phrase est dans la liste des sons.
+
 ### Batumi : la mer et le relief
 
 Les exercices sont `tour-batumi-deux-sens`, avec la tour, et `auto-information-batumi`, sans contrôleur.

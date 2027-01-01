@@ -5,6 +5,7 @@ import { everyLesson, lessonScenario } from '../exercise/lesson'
 import type { ChosenCallsign, Role } from '../exercise/scenario'
 import { drawScenario, kindNames, kindsLeft, namesThatCount, newNumber, valuesFor, type Drawn } from '../scenario/draw'
 import { fixed, freeTraining, isNumber, newScenario, RANDOM, type Choices as Wanted, type FlightKind, type Name, type ScenarioFile } from '../scenario/format'
+import { listeningFields, type ListeningChoice } from '../scenario/listening'
 import { savedAs, useStored } from './useStored'
 
 export interface Pilot {
@@ -15,7 +16,7 @@ export interface Pilot {
 export const aids = ['discover', 'training', 'confirmed', 'exam'] as const
 /** How much the app helps. It changes nothing to the situation. */
 export type Aid = (typeof aids)[number]
-export type Plan = 'lesson' | 'own' | 'free'
+export type Plan = 'lesson' | 'own' | 'free' | 'listen'
 
 /** The start and the airfield were chosen otherwise before the scenarios: everybody finds their choices again. */
 const before = {
@@ -63,7 +64,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
       if (x !== 'exam') level.value = x === 'confirmed' ? 'compose' : 'choose'
     },
   })
-  const flown = keep('plan', ['own', 'free'])
+  const flown = keep('plan', ['own', 'free', 'listen'])
   const plan = computed<Plan>({
     get: () => (mode.value === 'lesson' ? 'lesson' : flown.value),
     set: (x) => {
@@ -82,6 +83,13 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   // Saved at once under this name, even when it is the default one: what it was before is read only once.
   const control = keep('controller', ['no', 'yes', 'any'], before.control)
   const wingmen = keep('wingmen', ['0', '1', '3', 'any'])
+  // Only to listen: the same two choices, apart from those of a flight. At random until the pilot chooses.
+  const heardField = keep('listen-airfield', ['any', ...listeningFields])
+  const heardControl = keep('listen-controller', ['any', 'no', 'yes'])
+  const toHear = computed<ListeningChoice>(() => ({
+    ...(heardField.value !== 'any' && { airfield: heardField.value }),
+    ...(heardControl.value !== 'any' && { controlled: heardControl.value === 'yes' }),
+  }))
   const anyRole = keep('role', ['chosen', 'any'])
   /** Kept with the pilot, but for « any »: the older versions of the app would not read it. */
   const role = computed<Role | 'any'>({
@@ -150,7 +158,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   return {
     pilot, mode, goal, level, flies, aid, plan, lessonId, lesson, drawLesson,
     flight, airfield, control, wingmen, role, direction, traffic, slips, points, takeoff,
-    own, loaded, file, number, numberIsWrong, draw, isToDraw, example, scenario,
+    heardField, heardControl, toHear, own, loaded, file, number, numberIsWrong, draw, isToDraw, example, scenario,
   }
 }
 export type Choices = ReturnType<typeof useChoices>

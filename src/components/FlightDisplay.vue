@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { readsChart, seesWind, type Route } from '../exercise/route'
-import { whoIs } from '../exercise/participants'
-import { places, theirsOf, type Scenario } from '../exercise/scenario'
+import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import { othersAt, type Detour, type OtherNow } from '../exercise/traffic'
 import { wingCallsign, type Wingman } from '../exercise/wingmen'
@@ -11,6 +10,7 @@ import type { Point } from '../sim/geo'
 import { ui } from '../ui'
 import CircuitChart from './CircuitChart.vue'
 import FlightInstruments from './FlightInstruments.vue'
+import { withLabels } from './otherLabels'
 import { useSize } from './useSize'
 
 /** The chart, and the instruments, the same in every mode. The slot is for the time bar. `corner`: what stays in a corner of the chart. `instead`: what takes the place of the chart and the instruments, while the time bar stays. */
@@ -67,22 +67,8 @@ watch(() => props.flight, () => {
 }, { flush: 'sync' })
 onBeforeUnmount(() => clearTimeout(later))
 
-/** In a flight that close to its leader, only the leader has a label. In metres. */
-const TOGETHER_M = 800
-/** Who comes and goes, at its place on the parking. Several names would be one on the other there: the close view has them. */
-const isParked = ({ callsign, flight }: OtherNow): boolean => {
-  const who = whoIs(props.scenario, callsign)
-  return who?.flies !== undefined && (who.plan.does === 'moves' || who.plan.does === 'passes') && flight.onGround && flight.speedKt < 1 && Math.hypot(flight.x - places(who.flies).parking.x, flight.y - places(who.flies).parking.y) < PARKED_M
-}
-const PARKED_M = 200
 const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boolean })[] => [
-  ...othersAt(props.scenario, props.flight.t, props.detours).map((x, _, all) => {
-    if (x.helicopter) return x
-    if (isParked(x)) return { ...x, label: '', ...(x.member && { callsign: `${x.callsign} ${x.member}`, n: x.member }) }
-    if (!x.member) return { ...x, label: `${x.callsign} (${theirsOf(props.scenario, x.callsign).aircraft.name})` }
-    const leader = all.find((y) => y.callsign === x.callsign && !y.member)!.flight
-    return { ...x, callsign: `${x.callsign} ${x.member}`, n: x.member, label: Math.hypot(x.flight.x - leader.x, x.flight.y - leader.y) < TOGETHER_M ? '' : `${x.callsign} ${x.member}` }
-  }),
+  ...withLabels(props.scenario, othersAt(props.scenario, props.flight.t, props.detours)),
   // Close to each other: only the number, and nothing at all beside the leader.
   // Landed in formation, nobody says « sorti »: the leader has to see that wingman leave the runway.
   ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, n: x.n, pair: x.pair && x.phase !== 'taxi', label: x.phase === 'formation' ? '' : x.n === 1 ? 'leader' : String(x.n) })),

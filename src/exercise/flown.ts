@@ -10,7 +10,7 @@ import { giveOrders, taxiPath } from './orders'
 import { allWho, whoIs } from './participants'
 import { flyOn } from './reference'
 import { stepAt, type Route } from './route'
-import type { Scenario } from './scenario'
+import { callsignOf, type Scenario } from './scenario'
 import { startSession, type Session } from './session'
 import { isOffRunway, type Detour, type Film } from './traffic'
 import { flyWing, type Wingman } from './wingmen'
@@ -75,10 +75,12 @@ export function flownBy(mine: Scenario, callsign: string): Flown {
     }
   }
   const says: { t: number; exchange: Exchange[number][] }[] = []
+  // Only the names that a pilot may choose are in the words of its flight. Who has another one would say the first of the list.
+  const named = callsignOf({ name: s.callsign.short }).short
   for (const { who, text, t, flight: among } of end.log) {
     // Nobody else hears what a flight says to itself.
     if (among) continue
-    const message = { who: who === 'tower' ? 'tower' as const : 'other' as const, text: text.replaceAll(s.callsign.short, callsign) }
+    const message = { who: who === 'tower' ? 'tower' as const : 'other' as const, text: text.replaceAll(named, callsign) }
     // In a flight without a mistake, the messages of one exchange take no time.
     if (says.at(-1)?.t === t) says.at(-1)!.exchange.push(message)
     else says.push({ t, exchange: [message] })

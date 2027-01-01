@@ -144,3 +144,28 @@ export function drawPassing(load: (movements: Movement[]) => Scenario, shares: P
   }
   return all
 }
+
+/** When somebody who is heard by a pilot on the parking may begin to move, in seconds: some are there before the first one. Chosen for the exercise. */
+const AROUND = { from: -400, to: 700 }
+
+/** For a pilot who only listens: the tower has somebody to talk to, one after the other on the runway. `load`: see `drawPassing`. */
+export function drawTowerTraffic(load: (movements: Movement[]) => Scenario, { count, patrol }: { count: readonly number[]; patrol: number }, { ways, free }: Pick<Drawn, 'ways' | 'free'>, random: () => number): Movement[] {
+  const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
+  const names = [...free]
+  const all: (Flying & { from: number; to: number; movement: Movement })[] = []
+  let stand = FIRST_STAND
+  for (let n = pick(count); n > 0 && names.length; n--) {
+    const [name] = names.splice(Math.floor(random() * names.length), 1)
+    const way = pick(ways)
+    const wingmen = random() < patrol ? pick([1, 3] as const) : 0
+    const movement: Movement = { ...name!, t: 0, ...(way && { from: way }), laps: 0, then: way ? 'lands' : 'leaves', ...(wingmen && { wingmen }), stand: stand - wingmen }
+    const { film, from, to } = runwayOf(load([movement]), movement.callsign.short)
+    const begins = Math.round(AROUND.from + random() * (AROUND.to - AROUND.from))
+    const t = Array.from({ length: LATER.times }, (_, k) => begins + k * LATER.s).find((t) =>
+      all.every((x) => (from + t > x.to + x.t + SPARE_S || to + t + SPARE_S < x.from + x.t) && !crosses(x, { film: film.states, t })))
+    if (t === undefined) continue
+    all.push({ film: film.states, t, from, to, movement: { ...movement, t } })
+    stand -= wingmen + 1
+  }
+  return all.map((x) => x.movement).toSorted((a, b) => a.t - b.t)
+}

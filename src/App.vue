@@ -12,6 +12,7 @@ import LeaveDialog from './components/LeaveDialog.vue'
 import LessonCardsView from './components/LessonCardsView.vue'
 import LessonView from './components/LessonView.vue'
 import ProgressOffer from './components/ProgressOffer.vue'
+import ListeningView from './components/ListeningView.vue'
 import LiveView from './components/LiveView.vue'
 import ReviewDialog from './components/ReviewDialog.vue'
 import ReviewEditor from './components/ReviewEditor.vue'
@@ -38,7 +39,7 @@ import { format, ui } from './ui'
 
 const settings = useSettings()
 const choices = useChoices(settings, useStored, slipsBefore)
-const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario } = choices
+const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario, toHear } = choices
 /** The flight of a lesson that the pilot does in their turn, as an exercise. */
 const flown = shallowRef<Scenario>()
 /** The lesson of that flight: its result goes to it. */
@@ -141,6 +142,7 @@ function readAddress() {
   // The link holds a secret: it must stay neither in the address bar nor in the history.
   history.replaceState(history.state, '', location.pathname + location.search)
   settingsOpen.value = helpOpen.value = false
+  listening.value = false
   cards.value = drawn.value = desk.value = undefined
   // Back from Discord, all is well: the name of the pilot in the header is enough.
   accountOpen.value = !(found.kind === 'discord' && found.result === 'ok')
@@ -168,6 +170,7 @@ async function openCards(id: string, at?: number) {
 function seeReviewed(id: string, at: number) {
   settingsOpen.value = helpOpen.value = accountOpen.value = false
   // A flight that waits to begin is forgotten: after the cards, the pilot is among the lessons.
+  listening.value = false
   drawn.value = desk.value = undefined
   plan.value = 'lesson'
   void openCards(id, at)
@@ -215,10 +218,18 @@ function start() {
   flown.value = undefined
   // Its author knows it: nothing to read before.
   if (trial) return begin(draw(trial).scenario)
+  if (plan.value === 'listen') {
+    listening.value = true
+    window.scrollTo(0, 0)
+    return
+  }
   if (mode.value === 'lesson') lessonStarted(lesson.value.id)
   if (mode.value === 'lesson') begin(drawLesson(lesson.value))
   else prepare()
 }
+/** Only to listen: nothing flies for the pilot, and nothing is kept. */
+const listening = ref(false)
+const listeningView = ref<InstanceType<typeof ListeningView>>()
 /** What was drawn, when the pilot has to read it before the flight. */
 const drawn = shallowRef<Drawn>()
 /** `again`: the situation of a flight of before. Its pilot knows it. */
@@ -242,6 +253,7 @@ function keepResult(outcome: Outcome) {
 }
 function begin(next: Scenario) {
   review.value = undefined
+  listening.value = false
   cards.value = drawn.value = undefined
   scenario.value = next
   flightOf = progressKey()
@@ -276,6 +288,7 @@ function context(): Context {
     return { mode: ui.tutorial.title, exercise: texts.title, aircraft: aircraft.name, airfield: airfield.name, version: __COMMIT__, ...tutorialView.value.moment() }
   }
   if (desk.value && !started.value) return { mode: ui.scenario.editor.title, exercise: '', aircraft: '', airfield: '', version: __COMMIT__, step: screens.editor }
+  if (listeningView.value) return { mode: ui.plans.listen, exercise: '', aircraft: '', version: __COMMIT__, ...listeningView.value.moment() }
   const wait = drawn.value?.scenario
   // Nothing is drawn yet: there is no flight to tell.
   if (!review.value && !started.value && !wait && !away.value && mode.value !== 'lesson' && isToDraw.value) {
@@ -293,7 +306,7 @@ function context(): Context {
     ...((review.value ? reviewShown : flightShown).value?.moment() ?? { step: settingsOpen.value ? screens.settings : helpOpen.value ? screens.help : accountOpen.value ? screens.account : screens.home }),
   }
 }
-const away = computed(() => started.value || tutorialOn.value || helpOpen.value || settingsOpen.value || accountOpen.value || cards.value !== undefined || drawn.value !== undefined || desk.value !== undefined)
+const away = computed(() => started.value || tutorialOn.value || helpOpen.value || settingsOpen.value || accountOpen.value || cards.value !== undefined || drawn.value !== undefined || desk.value !== undefined || listening.value)
 /** A trial goes back to the editor. */
 const toMenuText = computed(() => (started.value && desk.value ? { long: ui.scenario.editor.toEditor, short: ui.scenario.editor.toEditorShort } : { long: ui.toMenu, short: ui.menu }))
 /** From a lesson seen again too: the way back to the report has its own button. */
@@ -301,6 +314,7 @@ function toMenu() {
   if (tutorialOn.value) void leaveTutorial()
   else if (started.value) askToLeave()
   else if (cards.value) void closeCards()
+  else if (listening.value) listening.value = false
   else if (drawn.value) drawn.value = undefined
   else if (desk.value) void closeScenarios()
   else if (settingsOpen.value) void closeSettings()
@@ -365,6 +379,7 @@ useBack(() => away.value || waits.value, () => {
     />
     <SettingsView v-else-if="settingsOpen" @close="closeSettings" />
     <AccountView v-else-if="accountOpen && !tutorialOn" :arrival="arrival" @close="closeAccount" />
+    <ListeningView v-else-if="listening" ref="listeningView" :choice="toHear" :asking="waits" />
     <LessonCardsView v-else-if="cards" :key="`${cards.lesson.id} ${cards.at}`" :lesson="cards.lesson" :scenario="cards.scenario" :at="cards.at" @start="start" />
     <BriefingView v-else-if="drawn" :key="drawn.number" :drawn="drawn" @fly="begin(drawn.scenario)" @another="prepare()" />
     <HelpView v-else-if="helpOpen" @close="closeHelp" @tutorial="openTutorial" @lessons="helpToLessons" @settings="helpToSettings" @review="reviewOpen = true" />

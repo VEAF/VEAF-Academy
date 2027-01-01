@@ -41,6 +41,8 @@ const props = defineProps<{
   windsock: boolean
   /** A lesson points at the windsock. */
   windsockMarked?: boolean
+  /** The pilot has only listened: neither their aircraft, nor the close view around it. */
+  nobody?: boolean
   /** Nothing on the chart catches the eye. */
   exam?: boolean
   /** The approach chart is shown. */
@@ -211,7 +213,7 @@ watch([view, () => props.trail], redraw, { flush: 'post' })
 const closeChoice = useStored('close', ['on', 'off'])
 const needsClose = computed(() => {
   const { flight, orders } = props
-  if (!size.width || !needsCloseView(s, flight, orders, props.hidesRunway ?? false)) return false
+  if (props.nobody || !size.width || !needsCloseView(s, flight, orders, props.hidesRunway ?? false)) return false
   const close = closeView(s, { ...flight, height: heightFt(flight, s.world) }, [], closeSize(size), entersBreak(s, flight, orders))
   return showsMore(close, view.value, size, flight)
 })
@@ -287,7 +289,7 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
         </svg>
         <svg v-if="label !== ''" width="1" height="1" class="name"><text y="26" class="chart-text">{{ label ?? callsign }}</text></svg>
       </div>
-      <div :ref="keep(drawn, PILOT)" aria-hidden="true" class="aircraft">
+      <div :ref="keep(drawn, PILOT)" aria-hidden="true" class="aircraft" :class="nobody && 'invisible'">
         <svg :ref="keep(icons, PILOT)" width="40" height="40" viewBox="-20 -20 40 40" class="icon">
           <path :d="PLANE" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />
         </svg>

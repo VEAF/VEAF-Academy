@@ -246,7 +246,8 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   if (step.calls![0]!.opens === 'finalLevel' && onRunway(s, flight)) {
     return { ...base, kind: 'runway', heard: call.text, ...(!staysOnRunway(pilot) && { lenient: true }) }
   }
-  const drawn = s.slips.calls[call.nth % s.slips.calls.length]!
+  // Nothing is drawn where the pilot may answer, and nobody makes a mistake.
+  const drawn = s.slips.calls[call.nth % s.slips.calls.length] ?? { runway: false, turn: false }
   // Who came for one mistake only makes that one.
   if (!pilot.free || !['laps', 'moves'].includes(comes?.does ?? '')) return undefined
   const ahead = toGo(s, flight)
@@ -316,7 +317,7 @@ export function visitorSlip(s: Scenario, state: OthersState, pilot: PilotNow): {
     const m = toGo(s, flight)
     const ready = lastDetour(state, callsign)?.path === 'taxi' && othersAt(s, flight.t, state.detours).some((x) => x.callsign === callsign && reached(s, x.flight, startOrders(s), 'holdingPoint'))
     if (!ready || !pilot.saidFinal || !pilot.free || legNow(s, flight) !== 'final' || m === undefined || m < TIME_TO_ANSWER_M) return undefined
-    return { slip: { ...base, kind: 'final', heard: visitorCalls.lineUp(s, callsign) } }
+    return { slip: { ...base, kind: 'final', heard: visitorCalls.lineUp(s, callsign) }, ...(visitor.plan.deaf && { detour: { callsign, t: flight.t, path: 'lineUp' as const } }) }
   }
   if (comesFromFar(visitor)) {
     if (lastDetour(state, callsign)?.path !== 'straightIn' || !onRunway(s, flight) || !staysOnRunway(pilot)) return undefined
@@ -405,7 +406,7 @@ export function moveOthers<T extends Moving>(s: Scenario, state: T, flight: Flig
   if (last.path === 'lineUp') {
     const it = othersAt(s, t, state.detours).find((x) => x.callsign === callsign)
     const ready = it && it.flight.speedKt < 0.5 && onRunway(s, it.flight)
-    const free = [flight, ...state.wing.map((x) => x.flight)].every((x) => !keepsOnGround(s, x)) && !blocker(s, 'climbOut', flight, state.orders, state.detours, callsign)
+    const free = [flight, ...state.wing.map((x) => x.flight)].every((x) => !keepsOnGround(s, x, visitor.plan.deaf)) && !blocker(s, 'climbOut', flight, state.orders, state.detours, callsign)
     return ready && free ? go(callsign, 'depart', visitorCalls.takeOff(s, callsign)) : state
   }
   // Kept at the holding point by the pilot: goes by the rule that the pilot follows there, and gives way to them too.

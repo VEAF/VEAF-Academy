@@ -265,6 +265,8 @@
     },
     {
       "id": "short-final",
+      "waitsFor": "landing",
+      "givesUp": { "at": "shortFinal", "next": "go-around" },
       "decideAt": "shortFinal",
       "options": [
         { "id": "flare", "correct": true, "orders": [{ "do": "land" }] },
@@ -478,6 +480,18 @@
       "radioAt": "now",
       "calls": [{ "opens": "now", "closes": { "afterS": 45 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 45 secondes à partir du moment où le break n'est plus possible, soit à peu près jusqu'au virage en vent arrière." } }],
       "next": "lead-initial"
+    },
+    {
+      "id": "go-around",
+      "decideAt": "now",
+      "options": [
+        { "id": "climb", "correct": true, "orders": [{ "do": "leg", "leg": "upwind" }, { "do": "configure", "phase": "climb" }, { "do": "climb", "abovePatternFt": 0 }] },
+        { "id": "land-anyway", "orders": [{ "do": "land" }], "showForS": 20 },
+        { "id": "turn-low", "orders": [{ "do": "leg", "leg": "crosswind" }, { "do": "level" }], "showForS": 30 }
+      ],
+      "radioAt": "now",
+      "calls": [{ "opens": "now", "closes": { "at": "crosswindTurn" }, "ref": { "toValidate": "Limites choisies pour l'exercice : du moment où la piste est prise, jusqu'au premier virage." } }],
+      "next": "crosswind"
     },
     {
       "id": "delay-crosswind",

@@ -152,7 +152,8 @@
     "groups": {
       "alone": "D'abord seul : Kobuleti, sans contrôleur",
       "tower": "Ensuite : Kutaisi, avec la tour",
-      "flight": "Enfin en patrouille"
+      "flight": "Enfin en patrouille",
+      "short": "Leçons courtes : un seul cas, en quelques fiches"
     },
     "first": "Commencez par ici",
     "doing": "Ce qu'on fait",

@@ -720,6 +720,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <FaultNote data-tutorial="fault" :scenario="flown" :fault="explained" :log="session.log">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
               <LessonLink v-if="explained.id" data-tutorial="card" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
+              <LessonLink v-else-if="explained.slip" :scenario="s" :route="route" :slip="explained.slip.kind" @open="readCard" />
             </FaultNote>
             <div data-tutorial="after-fault" class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>

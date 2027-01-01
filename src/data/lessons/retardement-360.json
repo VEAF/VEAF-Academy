@@ -1,0 +1,77 @@
+{
+  "id": "retardement-360",
+  "order": 19,
+  "group": "short",
+  "exercise": "auto-information",
+  "title": "Le 360 de retardement",
+  "summary": "La place devant vous est prise. Vous perdez du temps avec un tour complet, puis vous entrez dans le circuit.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "south",
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    },
+    "others": [
+      {
+        "name": "Ninja",
+        "before": {
+          "call": 0,
+          "s": 200
+        }
+      }
+    ]
+  },
+  "startsLate": true,
+  "stopsEarly": true,
+  "announces": {
+    "arrival": "downwind"
+  },
+  "reviews": {},
+  "pauses": [
+    {
+      "title": "La place est prise",
+      "step": "enter-downwind",
+      "at": "call",
+      "mark": "other",
+      "gist": "Un autre avion va entrer en vent arrière juste devant vous.",
+      "doing": "Vous comptez les avions du circuit, à l'oreille puis à l'œil. L'autre avion vient de décoller : vous annoncez un 360 de retardement, avant d'entrer.",
+      "why": "Un seul avion dans chaque phase du circuit. Il est déjà dans le circuit, donc c'est à vous d'attendre.",
+      "note": "Avec une tour, c'est le contrôleur qui le demande, par exemple : « Faites un 360 par la droite ». Vous répétez, et vous le faites.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle de la VEAF : un seul avion dans chaque phase du circuit. Phrase de l'exercice. « Faites un 360 par la droite » : manuel de phraséologie de la DGAC, p. 150."
+      }
+    },
+    {
+      "title": "Le tour complet",
+      "step": "delay",
+      "at": "now",
+      "mark": "aircraft",
+      "gist": "Vous tournez à l'extérieur du circuit, sans descendre.",
+      "doing": "Vous faites un tour complet, et vous gardez votre altitude. Pendant le tour, vous cherchez l'autre avion et vous écoutez ses annonces.",
+      "why": "L'autre avion prend de l'avance. Vous restez au-dessus du circuit et hors de sa route : personne ne vous gêne.",
+      "note": "On peut aussi attendre ailleurs, avant le vent traversier ou en fin de vent arrière. L'annonce est la même, avec le nom de l'endroit.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. L'altitude gardée et le côté du virage sont ceux de l'exercice."
+      }
+    },
+    {
+      "title": "La place est libre",
+      "step": "descend-downwind",
+      "at": "call",
+      "mark": "entry",
+      "gist": "Le tour est fini et la place est libre : vous entrez dans le circuit.",
+      "doing": "Vous regardez encore une fois, puis vous annoncez le début de vent arrière. La suite est la même que sans le 360.",
+      "why": "Un tour ne suffit pas toujours. Si la place était encore prise, vous annonceriez un second 360.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Annonce du début de vent arrière : celle de l'exercice sans 360."
+      }
+    }
+  ]
+}

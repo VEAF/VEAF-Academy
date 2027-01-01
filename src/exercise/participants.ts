@@ -21,7 +21,7 @@ export type Plan =
   /** Takes off from the runway of the pilot, before they use it: see `departing.ts`. */
   | { does: 'departs' }
   /** Comes only to make a mistake, once: see `slips.ts`. */
-  | { does: 'visits'; when: Visitor['when']; far?: true }
+  | { does: 'visits'; when: Visitor['when']; far?: true; deaf?: true }
   /** With a tower, comes or goes: all its flight is known. See `Movement`, `flown.ts` and `passing.ts`. */
   | ({ does: 'passes' } & Omit<Movement, 'callsign' | 'aircraft'>)
   /** Comes and goes: see `Movement`, and `moving.ts`. */
@@ -49,7 +49,7 @@ export function participantsOf({ others, slips, helicopter, firstSlips, firstFro
     ...(queue?.leads && first ? [{ callsign: queue.leads.callsign, aircraft: queue.leads.aircraft, plan: { does: 'leads', from: queue.leads.from } } satisfies Participant] : []),
     ...(queue?.departs ? [{ callsign: queue.departs.callsign, aircraft: queue.departs.aircraft, plan: { does: 'departs' } } satisfies Participant] : []),
     ...movements.map(({ callsign, aircraft, ...plan }): Participant => ({ callsign, aircraft, plan: { does: controlled ? 'passes' : 'moves', ...plan } })),
-    ...(visitor ? [{ callsign: visitor.callsign, aircraft: visitor.aircraft, plan: { does: 'visits', when: visitor.when, ...(visitor.far && { far: true }) } } satisfies Participant] : []),
+    ...(visitor ? [{ callsign: visitor.callsign, aircraft: visitor.aircraft, plan: { does: 'visits', when: visitor.when, ...(visitor.far && { far: true }), ...(visitor.deaf && { deaf: true }) } } satisfies Participant] : []),
     ...(helicopter ? [{ callsign: helicopter.callsign, plan: { does: 'toParking', t: helicopter.t, offDeg: helicopter.offDeg } } satisfies Participant] : []),
   ]
 }
@@ -70,7 +70,7 @@ export function drawnOthers(s: Scenario): Pick<Flight, 'others' | 'slips' | 'hel
   const [leads, departs] = [whoDoes(s, 'leads'), whoDoes(s, 'departs')]
   return {
     others: allWho(s, 'laps').map(({ callsign, plan: { before } }) => ({ callsign, before })),
-    slips: s.slips && { calls: s.slips.calls, ...(visitor && { visitor: { callsign: visitor.callsign, when: visitor.plan.when, aircraft: visitor.aircraft, ...(visitor.plan.far && { far: true }) } }) },
+    slips: s.slips && { calls: s.slips.calls, ...(visitor && { visitor: { callsign: visitor.callsign, when: visitor.plan.when, aircraft: visitor.aircraft, ...(visitor.plan.far && { far: true }), ...(visitor.plan.deaf && { deaf: true }) } }) },
     helicopter: helicopter && { callsign: helicopter.callsign, t: helicopter.plan.t, offDeg: helicopter.plan.offDeg },
     first: lander?.callsign.short,
     ...(lander?.plan.slips && { firstSlips: lander.plan.slips }),

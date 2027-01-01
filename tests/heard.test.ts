@@ -133,6 +133,8 @@ describe('in a lesson, each message of the log is heard once, in order, one at a
   it.each(everyLesson.map((x) => [x.id, x] as const))('%s', (_, lesson) => {
     const s = lessonScenario(lesson)
     let session = startLesson(lesson, s)
+    // A short lesson begins later: what was said until then is only written.
+    const before = session.log.length
     const played: Said[] = []
     let owed = 0
     while (session.phase === 'flying') {
@@ -145,7 +147,7 @@ describe('in a lesson, each message of the log is heard once, in order, one at a
       if (isOver(session)) session = flyLesson(lesson, s, session, true)
       else ({ session, owed } = flyLessonFor(lesson, s, session, owed + 0.1, true))
     }
-    const { log } = session
+    const log = session.log.slice(before)
     expect(played.map((x) => x.text).toSorted()).toEqual(log.map((x) => x.text).toSorted())
     // Of one frequency, the order is that of the log.
     for (const flight of [true, undefined]) expect(played.filter((x) => x.flight === flight)).toEqual(log.filter((x) => x.flight === flight))

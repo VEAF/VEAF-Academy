@@ -6,7 +6,7 @@ import { clearDeg, clearSide, aboveCircuitFt, aroundCircuit, at, circleDeg, LONG
 import { downwindLeadM, reached } from './events'
 import { ilsArcM, vectorTrue } from './ils'
 import { arcOrder } from './tacan'
-import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, startState, traitsOf, type Scenario } from './scenario'
+import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, STAND_M, startState, traitsOf, type Scenario } from './scenario'
 
 /** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
 function configured(before: Orders, { speedKt }: FlightState, p: Performance, phase: ReturnType<typeof phaseOf>): Orders {
@@ -73,8 +73,6 @@ export function halfOfRunway(s: Scenario, who: 'leader' | 'wingman'): Extract<Or
   return { mode: 'line', axis: { ...fromAxis(runway, 0, (who === 'leader' ? -1 : 1) * wingSide(s) * halfM(s)), deg: runway.deg } }
 }
 
-/** Between two aircraft of a flight that taxi, and at the parking. */
-export const STAND_M = 45
 /** They wait on the exit, each one behind the other: from the centre line, the last one, then the leader, at least. */
 const LAST_WAITS_M = 82
 const LEADER_WAITS_M = 140

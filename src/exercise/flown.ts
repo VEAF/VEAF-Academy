@@ -4,15 +4,16 @@
  * one beside. Its place and its words are only a function of the time: it lives its own life, and never waits for the pilot.
  */
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
-import type { OrderData } from '../data/schema'
+import type { Later, OrderData } from '../data/schema'
 import type { Exchange } from './corrections'
 import { giveOrders, taxiPath } from './orders'
 import { allWho, whoIs } from './participants'
 import { flyOn } from './reference'
-import { stepAt } from './route'
+import { stepAt, type Route } from './route'
 import type { Scenario } from './scenario'
 import { startSession, type Session } from './session'
-import type { Detour, Film } from './traffic'
+import { isOffRunway, type Detour, type Film } from './traffic'
+import { flyWing, type Wingman } from './wingmen'
 
 /** Its place on the parking, further than the last wingman of the pilot. */
 export const STAND = 6
@@ -23,7 +24,7 @@ export const standOf = (s: Scenario): number => (s.queued && s.start === 'arriva
 const STAND_BESIDE = 7
 
 export interface Flown {
-  film: Film
+  film: Film & { /** Its wingmen, at each second. */ wing: (readonly Wingman[])[] }
   /** What it says and hears, one exchange after the other. `t`: second of its flight. */
   says: readonly { t: number; exchange: Exchange }[]
   /** Seconds of its flight when it gets to these legs. Nothing: it does not land. */
@@ -45,6 +46,7 @@ export function flownBy(mine: Scenario, callsign: string): Flown {
   const start = startSession(s)
   const states: FlightState[] = [start.flight]
   const given: Orders[] = [start.orders]
+  const wing = [start.wing]
   const legs: Pick<Flown, 'downwindS' | 'baseS'> = {}
   const see = (now: Session) => {
     const { t } = now.flight
@@ -53,21 +55,29 @@ export function flownBy(mine: Scenario, callsign: string): Flown {
     if (Math.round(t / STEP_S) !== Math.round(states.length / STEP_S)) return
     states.push(now.flight)
     given.push(now.orders)
+    wing.push(now.wing)
   }
   // It has its own place on the parking: the one of the pilot stays free.
-  const end = flyOn(s, start, see, s.start === 'parking' ? 'point' : undefined, (now) => now.phase === 'decision' && gives(s, now, toParking) && s.start === 'arrival')
-  let { flight, orders } = end
+  const end = flyOn(s, start, see, s.start === 'parking' ? 'point' : undefined, (now) => now.phase === 'decision' && gives(s, now, toParking) && s.start === 'arrival' && plan.does !== 'passes')
+  let { flight, orders, wing: crew } = end
+  // Out of the zone, a whole flight goes on.
   if (end.phase !== 'finished') orders = { ...giveOrders(s, flight, orders, [{ do: 'taxi', to: 'parking' }]), lateral: taxiPath(s, flight, 'parking', plan.does === 'lands' ? STAND : STAND_BESIDE) }
-  const film: Film = { states, orders: given, calls: [], turns: [], upTo }
+  const film: Flown['film'] = { states, orders: given, calls: [], turns: [], wing, upTo }
   function upTo(t: number) {
     while (states.length <= t + 1) {
-      while (Math.round(flight.t / STEP_S) < Math.round(states.length / STEP_S)) flight = fly(flight, orders, s.world)
+      while (Math.round(flight.t / STEP_S) < Math.round(states.length / STEP_S)) {
+        flight = fly(flight, orders, s.world)
+        crew = flyWing(s, crew, { flight, orders }).wing
+      }
       states.push(flight)
       given.push(orders)
+      wing.push(crew)
     }
   }
   const says: { t: number; exchange: Exchange[number][] }[] = []
-  for (const { who, text, t } of end.log) {
+  for (const { who, text, t, flight: among } of end.log) {
+    // Nobody else hears what a flight says to itself.
+    if (among) continue
     const message = { who: who === 'tower' ? 'tower' as const : 'other' as const, text: text.replaceAll(s.callsign.short, callsign) }
     // In a flight without a mistake, the messages of one exchange take no time.
     if (says.at(-1)?.t === t) says.at(-1)!.exchange.push(message)
@@ -88,6 +98,26 @@ export const flownCall = (mine: Scenario, callsign: string, t: number, log: Log)
 /** Who flies on the runway beside is on its way from the first second. */
 export const besideStarts = (s: Scenario): readonly Detour[] => allWho(s, 'beside').map(({ callsign, plan: { t } }) => ({ callsign: callsign.short, t, path: 'flown' }))
 
-/** All that they may say in this flight, for the sounds. Their first exchange is always over: they begin before the pilot. */
+/** With a tower, who is there before the pilot uses the runway: on its way from the first second, or a little later. */
+export const passingStarts = (s: Scenario): readonly Detour[] => allWho(s, 'passes').filter((x) => !x.plan.after).map(({ callsign, plan: { t } }) => ({ callsign: callsign.short, t, path: 'flown' }))
+
+/** Do these orders, or those that follow, lead out of the runway? */
+const vacates = ({ orders, then }: Pick<Later, 'orders' | 'then'>): boolean => orders.some((x) => x.do === 'vacate') || (then !== undefined && vacates(then))
+
+/** The pilot does not need the runway any more: on their way out of the zone, or out of the runway after their landing. */
+export function leavesRunway(s: Scenario, { flight, wing, route }: { flight: FlightState; wing: readonly Wingman[]; route: Route }): boolean {
+  if (!flight.onGround) return s.exercise.steps[route.at(-1)!]!.endsPast !== undefined
+  const landed = route.some((i) => s.exercise.steps[i]!.options.some((x) => x.correct && vacates(x)))
+  return landed && [flight, ...wing.map((x) => x.flight)].every((x) => x.onGround && isOffRunway(s, x))
+}
+
+/** Those who come after the pilot begin to move. Nobody, when it is not time, or when they have. */
+export function passingAfter(s: Scenario, now: Parameters<typeof leavesRunway>[1] & { detours: readonly Detour[] }): readonly Detour[] {
+  const all = allWho(s, 'passes').filter((x) => x.plan.after)
+  if (!all.length || now.detours.some((x) => x.callsign === all[0]!.callsign.short) || !leavesRunway(s, now)) return []
+  return all.map(({ callsign, plan: { t } }) => ({ callsign: callsign.short, t: now.flight.t + t, path: 'flown' }))
+}
+
+/** All that they may say in this flight, for the sounds. The first exchange is always over, except for those who come and go: the others begin before the pilot. */
 export const everyFlownCall = (s: Scenario): Exchange =>
-  s.others.filter((x) => x.plan.does === 'beside' || x.plan.does === 'leads' || (x.plan.does === 'lands' && x.plan.from)).flatMap((x) => flownBy(s, x.callsign.short).says.filter(({ t }) => t > 0).flatMap(({ exchange }) => exchange))
+  s.others.filter((x) => x.plan.does === 'beside' || x.plan.does === 'passes' || x.plan.does === 'leads' || (x.plan.does === 'lands' && x.plan.from)).flatMap((x) => flownBy(s, x.callsign.short).says.filter(({ t }) => t > 0 || x.plan.does === 'passes').flatMap(({ exchange }) => exchange))

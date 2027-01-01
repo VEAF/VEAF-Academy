@@ -1,6 +1,6 @@
 /** A scenario in words, for the pilot who reads it before they fly it. */
 import { aircraft, airfields } from '../data'
-import { visitorOf } from '../exercise/participants'
+import { visitorOf, type PlanFor } from '../exercise/participants'
 import { format, ui } from '../ui'
 import type { Drawn, WeatherName } from './draw'
 import { isRandom, names, type Name, type Param, type ScenarioFile, type Values } from './format'
@@ -53,13 +53,19 @@ export function describeSpans(name: WeatherName, values: readonly number[]): str
   return by > 1 && spans.some(([min, max]) => max > min) ? format(step, { said, by }) : said
 }
 
+/** What somebody who comes and goes does, one thing after the other. */
+function movement({ from, laps, then, wingmen }: PlanFor<'moves'> | PlanFor<'passes'>): Record<string, string> {
+  const { moves } = texts.editor.drawn
+  return { wing: wingmen ? format(moves.wing, { count: wingmen + 1 }) : '', begins: from ? moves.outside : moves.parking, laps: laps ? format(laps > 1 ? moves.laps : moves.oneLap, { count: laps }) : '', ends: moves[then] }
+}
+
 /** Everything about a drawn flight, for its author: a pilot would find the end of it in flight. */
 export function describeDrawn({ kind, scenario: s }: Drawn): { title: string; lines: string[] } {
   const { drawn } = texts.editor
   // The last wingman hears the others from the flight of their leader.
   const from = s.others.length || !s.leads ? s : s.leads
   const visitor = visitorOf(from)
-  const others = from.others.filter((x) => x.plan.does !== 'visits' || x === visitor).map((x) => format(drawn.does[x.plan.does], { name: x.callsign.short }))
+  const others = from.others.filter((x) => x.plan.does !== 'visits' || x === visitor).map(({ plan, callsign }) => format(drawn.does[plan.does === 'passes' ? 'moves' : plan.does], { name: callsign.short, ...((plan.does === 'moves' || plan.does === 'passes') && movement(plan)) }))
   const mistakes = visitor || from.slips?.calls.length || from.others.some((x) => x.plan.does === 'lands' && x.plan.slips)
   const sequence = from.sequence && drawn.sequence[from.sequence]
   const there = [...others, ...(sequence ? [sequence] : [])]

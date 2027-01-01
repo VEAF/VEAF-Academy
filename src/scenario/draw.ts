@@ -199,8 +199,11 @@ export interface Drawn {
   number: number
 }
 
-/** `steps`: step by step, where the flight stops to listen to the others. It changes nothing to the situation. */
-export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, { steps }: { steps: boolean }): Drawn {
+/**
+ * `steps`: step by step, where the flight stops to listen to the others. It changes nothing to the situation. `alone`: without those who
+ * come and go, for who only looks at the choices: they take half a second to draw.
+ */
+export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, { steps, alone }: { steps: boolean; alone?: true }): Drawn {
   if (!isNumber(number)) refuse('number', { last: LAST_NUMBER })
   const file = own(from, pilot)
   // Each choice has its own numbers: a choice added one day to this format changes none of the others.
@@ -222,6 +225,7 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
     // What is left to chance here is drawn by the exercise, with its own odds.
     from: isRandom(file.from) ? 'any' : among('from', directions),
     traffic: isRandom(file.others) ? 'any' : among('others', kind.others ? ['none', 'some'] : ['none']),
+    ...(!alone && { movements: true }),
     slips: mistakes,
     // The last wingman answers nobody: their leader does.
     stops: steps && mistakes && !follows,

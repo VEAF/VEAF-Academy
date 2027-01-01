@@ -143,7 +143,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const isToDraw = computed(() => loaded.value !== undefined || isOpen(file.value))
 
   /** What the choices give, before the draw: for the home page. */
-  const example = computed(() => drawScenario(own.value, 1, { aircraft: pilot.aircraft, callsign: pilot.callsign.name }, { steps: flies.value === 'steps' }).scenario)
+  const example = computed(() => drawScenario(own.value, 1, { aircraft: pilot.aircraft, callsign: pilot.callsign.name }, { steps: flies.value === 'steps', alone: true }).scenario)
   /** The flight of the pilot, once it has begun. */
   const scenario = shallowRef(example.value)
   const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: { ...pilot.callsign }, aircraft: pilot.aircraft, slips: slips.value !== 'off' })

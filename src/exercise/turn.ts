@@ -103,25 +103,55 @@ export function turnsBehind(s: Scenario, line: Pick<PilotLine, 'turn'>, me: Flig
     .toSorted((a, b) => a.m - b.m)
   const last = ahead.at(-1)
   if (!last) return []
-  const long = turnText(s, ahead.length + 1, last.callsign)
-  return line.turn === 'short' ? [turnText(s, ahead.length + 1), long] : [long]
+  // A flight counts as one.
+  const number = new Set(ahead.map((x) => x.callsign)).size + 1
+  const long = turnText(s, number, last.callsign)
+  return line.turn === 'short' ? [turnText(s, number), long] : [long]
 }
 
 /** Does this message give the place of the pilot? */
 export const givesTurn = (s: Scenario, line: PilotLine): boolean => (line.turn === true || line.turn === 'short') && s.texts.turn !== undefined
 
+/** A message, with the places that the list offers when others come and go: see `placesAt`. Without them, any place that somebody could have. */
+export type Placed = PilotLine & { places?: string[] }
+
+/** Nobody is further than that in the landing sequence: one aircraft on each leg. */
+export const turnNumbers = [2, 3, 4] as const
+
+const isShort = ({ turn }: PilotLine) => (typeof turn === 'object' ? turn.short : turn === 'short')
+
+/**
+ * When others come and go, the list cannot name all of them: it would tell who comes. Always a number 2 and a number 3, each one behind
+ * somebody else: the list does not tell which one is right, nor if there is one. `right`: the place of the pilot now.
+ */
+export function placesAt(s: Scenario, line: PilotLine, right?: string): string[] | undefined {
+  if (!line.turn || !s.texts.turn || !allWho(s, 'moves').length) return undefined
+  const short = isShort(line)
+  const called = names.map((x) => x.short).filter((x) => x !== s.callsign.short && !right?.includes(x))
+  // Not always the same two, and always the same ones in this message of this flight.
+  const first = (line.elements.length + s.runway.length + allWho(s, 'moves').reduce((sum, x) => sum + x.callsign.short.length, 0)) % called.length
+  const others = called.map((_, i) => called[(first + i) % called.length]!)
+  const all = [2, 3].map((n, i) => turnText(s, n, others[i]))
+  const mine = right && [2, 3].findIndex((n) => right.startsWith(turnText(s, n)))
+  const placed = right === undefined ? all : mine === undefined || mine === '' || mine < 0 ? [all[0]!, right] : all.map((x, i) => (i === mine ? right : x))
+  if (!short) return placed
+  return [turnText(s, 2), turnText(s, 3), ...placed.filter((x) => ![turnText(s, 2), turnText(s, 3)].includes(x)).slice(0, 1)]
+}
+
 /**
  * The places offered in the list, always the same ones wherever the aircraft are: the list must not give the
  * answer away. The other aircraft, or somebody who is not there, then somebody else who is not there.
  */
-export function offeredTurns(s: Scenario, line: PilotLine): string[] {
+export function offeredTurns(s: Scenario, line: Placed): string[] {
   if (!line.turn || !s.texts.turn) return []
+  if (line.places) return line.places
+  const moving = allWho(s, 'moves').map((x) => x.callsign.short)
+  if (moving.length) return turnNumbers.flatMap((n) => [...(isShort(line) ? [turnText(s, n)] : []), ...moving.map((x) => turnText(s, n, x))])
   const there = allWho(s, 'laps').map((x) => x.callsign.short)
   const first = names.findIndex((x) => x.short === s.callsign.short) + 1
   const absent = names.map((_, i) => names[(first + i) % names.length]!.short).filter((x) => !there.includes(x) && x !== s.callsign.short)
   const long = [...there, ...absent].slice(0, Math.max(there.length, 1) + 1).map((x) => turnText(s, 2, x))
-  const short = typeof line.turn === 'object' ? line.turn.short : line.turn === 'short'
-  return short ? [turnText(s, 2), ...long] : long
+  return isShort(line) ? [turnText(s, 2), ...long] : long
 }
 
 /** Adds the place at the end of a sentence. */

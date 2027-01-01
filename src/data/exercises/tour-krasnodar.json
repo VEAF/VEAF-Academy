@@ -162,6 +162,7 @@
               "runway": "23 gauche"
             }
           ],
+          "comes": { "before": 0.35, "after": [0, 1, 1, 2, 3], "patrol": 0.25 },
           "wait": {
             "share": 0.3,
             "instead": {
@@ -182,7 +183,7 @@
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Krasnodar. Le vent choisit entre les pistes 05 et 23. Le point d'entrée donne ensuite la piste, comme sur la carte VAC : Ouest mène à la 05 gauche, Sud à la 05 droite, Nord à la 23 droite, Est à la 23 gauche. Le côté d'où vient l'avion donne le point : pour l'ouest et le nord, Ouest ou Nord ; pour le sud et l'est, Sud ou Est. C'est un choix par défaut, à valider par la VEAF lors des essais. On décolle toujours de la piste est, à côté des parkings : 05 droite, avec une sortie par Est, ou 23 gauche, avec une sortie par Sud, comme sur la carte. L'usage des deux pistes dans DCS n'est pas vérifié. Un autre avion utilise parfois l'autre piste : environ 3 vols sur 10, un choix fait pour l'exercice. Il s'y pose, ou il décolle de la piste est. Il parle à la tour comme un pilote, et ne change rien pour l'avion du pilote. La tour fait attendre environ 3 arrivées sur 10, comme à Kutaisi."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Krasnodar. Le vent choisit entre les pistes 05 et 23. Le point d'entrée donne ensuite la piste, comme sur la carte VAC : Ouest mène à la 05 gauche, Sud à la 05 droite, Nord à la 23 droite, Est à la 23 gauche. Le côté d'où vient l'avion donne le point : pour l'ouest et le nord, Ouest ou Nord ; pour le sud et l'est, Sud ou Est. C'est un choix par défaut, à valider par la VEAF lors des essais. On décolle toujours de la piste est, à côté des parkings : 05 droite, avec une sortie par Est, ou 23 gauche, avec une sortie par Sud, comme sur la carte. L'usage des deux pistes dans DCS n'est pas vérifié. Un autre avion utilise parfois l'autre piste : environ 3 vols sur 10, un choix fait pour l'exercice. Il s'y pose, ou il décolle de la piste est. Il parle à la tour comme un pilote, et ne change rien pour l'avion du pilote. La tour fait attendre environ 3 arrivées sur 10, comme à Kutaisi. D'autres avions vont et viennent : environ une fois sur trois, l'un d'eux utilise la piste avant le pilote, et de 0 à 3 autres viennent après lui. Un sur quatre est une patrouille. Ils partent et arrivent par un autre point que le pilote, et ils laissent la piste libre au moins une minute avant qu'il en ait besoin. Ces parts et ces durées sont choisies pour l'exercice, à valider."
     }
   },
   "ground": {

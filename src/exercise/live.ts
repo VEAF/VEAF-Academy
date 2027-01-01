@@ -633,7 +633,9 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
     // The one who asks for more time has something else to announce too: it does not count here.
     const waits = waitingIntent(s, wholeRouteOf(s, session)[now.stepIndex]!)
     const said = waits ? session.intent === waits : session.intent !== undefined && !session.early
-    const past = (here && said) || session.stepIndex > now.stepIndex || ('at' in closes && reached(s, session.flight, session.orders, closes.at))
+    // Who asked for a 360 at the last moment is already where the message of that 360 closes: it has not begun. The flights of before stay as they were.
+    const closed = 'at' in closes && (!waits || !whoDoes(s, 'moves') || opened(s, session, now, now.opens ?? 'now')) && reached(s, session.flight, session.orders, closes.at)
+    const past = (here && said) || session.stepIndex > now.stepIndex || closed
     if (past) {
       // Unless they had to: somebody has the place, and the aircraft goes there.
       const step = stepAt(s, wholeRouteOf(s, session), now.stepIndex)
@@ -748,7 +750,7 @@ const HESITATES_S = 8
 /** Who talks to the tower, as the aircraft that lands first, cuts neither an exchange of the pilot with the tower, nor one with the wingmen. */
 function towerMayTalk(s: Scenario, session: LiveSession): boolean {
   const { t } = session.flight
-  if (!(whoDoes(s, 'lands') ?? whoDoes(s, 'beside') ?? whoDoes(s, 'departs')) || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
+  if (!(whoDoes(s, 'lands') ?? whoDoes(s, 'beside') ?? whoDoes(s, 'departs') ?? whoDoes(s, 'passes')) || stillCheckingIn(session) || t - Math.max(0, session.freeSinceT ?? 0, session.quietSinceT ?? 0, session.log.at(-1)?.t ?? 0) < PAUSE_S) return false
   const now = wholeScript(s, session)[session.lineIndex]
   if (!withTower(s, session) || (now && isAboutLander(now.line))) return true
   return Boolean(now?.who === 'pilot' && now.opens && session.openSinceT !== undefined && t - session.openSinceT >= HESITATES_S)
@@ -1037,7 +1039,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
     return transmit(fault ? { ...session, faults: [...session.faults, fault] } : session, said)
   }
   // Too early, the aircraft is not in its place yet: only the moment is wrong.
-  const why = !answer && (open || index < session.lineIndex) ? turnProblem(s, line, flight, message.turn, session.detours) : undefined
+  const why = !answer && (open || index < session.lineIndex) ? turnProblem(s, line, flight, message.turn, session.detours, message.begun) : undefined
   if (why) message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [...(message.problems?.whys ?? []), why] } }
   if (between !== line.flight && s.texts.wingmen && !(message.common && !between)) {
     const wrongOne = s.texts.wingmen.wrongFrequency[between ? 'flight' : 'common']

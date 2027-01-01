@@ -4,22 +4,24 @@
  * Helicopters do not count, nor does an aircraft that waits on the ground.
  */
 import type { ExerciseStep, Zone } from '../data/schema'
-import { isTurning, step as fly, STEP_S, TOUCHDOWN_M, usualRadius, type FlightState, type Orders } from '../sim/flight'
+import { groundVelocity, isTurning, step as fly, STEP_S, TOUCHDOWN_M, usualRadius, type FlightState, type Orders } from '../sim/flight'
 import { KT_TO_MS } from '../sim/geo'
 import { entryTime } from './arrival'
 import { crosswindM } from './crosswind'
 import { downwindLeadM, lastTurnM, reached } from './events'
 import { giveOrders, isComingBack, TURN_ROOM } from './orders'
-import { callsignOf, inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, theirsOf, type Scenario } from './scenario'
+import { callsignOf, inCircuit, isBreaking, HOLDING_POINT_M, isDeparting, phaseOf, places, theirsOf, type Scenario } from './scenario'
 import { timingOf } from './timing'
-import { courseAt, delayCall, hasPassed, lappingAt, ON_AXIS_M, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
+import { allWho, whoDoes, whoIs } from './participants'
+import { gateOf, type Gate, type MovingFilm } from './moving'
+import { comesIn, courseAt, delayCall, hasPassed, isOffRunway, lappingAt, ON_AXIS_M, othersAt, type Detour, type OtherNow, type SharedLeg } from './traffic'
 import { beforeBase, inPlace, legNow, onCrosswind, toGo } from './turn'
-import type { Route } from './route'
+import { insteadOf, scenarioAt, stepAt, type Route } from './route'
 import { flyWing, type Wingman } from './wingmen'
 
 /** Where another aircraft is, in the words of the explanations. */
 export { hasPassed }
-export type Where = 'upwind' | 'crosswind' | 'downwind' | 'base' | 'final' | 'runway'
+export type Where = 'breaks' | 'upwind' | 'crosswind' | 'downwind' | 'base' | 'final' | 'runway'
 /** The one who has the place. */
 export interface Blocker {
   callsign: string
@@ -35,6 +37,8 @@ const AHEAD_M = 4500
 const LEAVING_S = 10
 /** An arrival is on the downwind leg this long before the end of its wide turn. Who is there at the same time, or before, passes. */
 const ENTRY_S = 5
+/** Two aircraft never come to the downwind leg that close to each other: who has looked first goes first. */
+const SOON_BEHIND_S = 40
 /** An arrival this close to the downwind leg is on its way down: it does not wait any more. */
 const COMMITTED_S = 60
 /** The others look at who is on the leg this long before they turn to it. */
@@ -44,8 +48,11 @@ const LOOK_ARRIVAL_S = 32
 /** On the downwind leg this far past the place where the others leave the runway line, it is still coming towards their turn. */
 const BEYOND_M = 1500
 
-const whereIs = (s: Scenario, flight: FlightState): Where =>
+export const whereIs = (s: Scenario, flight: FlightState): Where =>
   flight.onGround ? 'runway' : (legNow(s, flight) ?? (onCrosswind(s, flight) ? 'crosswind' : 'upwind'))
+
+/** The same for somebody else: a flight that is about to break is on the runway line, and does not take off. */
+const placeOfOther = (s: Scenario, { flight, stage }: OtherNow): Where => ((stage === 'coming' || stage === 'breaking') && whereIs(s, flight) === 'upwind' ? 'breaks' : whereIs(s, flight))
 
 const speedOf = ({ speedKt }: FlightState) => speedKt * KT_TO_MS
 
@@ -64,19 +71,40 @@ function beforeTurn(s: Scenario, leg: SharedLeg, flight: FlightState): number {
 
 /** Is this aircraft on the downwind leg before an arrival that gets there at `t`? */
 const firstOnDownwind = (s: Scenario, callsign: string, t: number, detours?: readonly Detour[]) =>
-  lappingAt(s, t - ENTRY_S, detours).some((x) => x.callsign === callsign && whereIs(s, x.flight) === 'downwind')
+  lappingAt(s, t - ENTRY_S, detours).some((x) => x.callsign === callsign && (whereIs(s, x.flight) === 'downwind' || (x.arrives !== undefined && x.arrives < t + SOON_BEHIND_S)))
+
+/** Who is in the circuit at this second of the exercise. */
+type There = (t: number) => readonly OtherNow[]
 
 /** The other one that the pilot has to let pass before they enter this leg. The way of the others is known in advance. */
-function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: readonly Detour[]): OtherNow | undefined {
+function onSharedLeg(s: Scenario, leg: SharedLeg, pilot: FlightState, detours?: readonly Detour[], there: There = (t) => lappingAt(s, t, detours)): OtherNow | undefined {
   const at = pilot.t + beforeTurn(s, leg, pilot)
-  const later = (x: OtherNow, t: number) => lappingAt(s, t, detours).find((y) => y.callsign === x.callsign)?.flight ?? x.flight
-  return lappingAt(s, pilot.t, detours).find((x) => {
+  const later = (x: OtherNow, t: number) => there(t).find((y) => y.callsign === x.callsign && y.member === x.member)?.flight ?? x.flight
+  return there(pilot.t).find((x) => {
+    // The same rule as for the flight of the pilot: nobody is in the way of a break.
+    if (leg === 'base' && (x.stage === 'coming' || x.stage === 'breaking')) return staysInTheWay(s, pilot, x, there)
     const place = (t: number) => whereIs(s, x.detour === 'delay' ? x.flight : later(x, t))
+    if (leg === 'downwind' && x.arrives !== undefined && x.arrives < at + SOON_BEHIND_S) return true
     if (leg === 'downwind') return whereIs(s, x.flight) !== 'crosswind' && place(at + LEAVING_S) === 'downwind'
     if (whereIs(s, x.flight) !== 'runway' && (toGo(s, x.flight) ?? Infinity) >= (toGo(s, pilot) ?? 0)) return false
     return place(at + LEAVING_S) === 'base' || place(at + timingOf(s).baseS + LEAVING_S) === 'final'
   })
 }
+
+/**
+ * A flight is about to break, or has just begun. Does the pilot who turns to the base leg get in its way? From its break to the last turn of
+ * its last aircraft, that leg is for the flight. Before, who has the time to land goes on. Its downwind leg is closer to the runway.
+ */
+function staysInTheWay(s: Scenario, pilot: FlightState, { callsign, stage }: OtherNow, there: There): boolean {
+  if (stage === 'breaking') return true
+  const { breakS, lastTurnS } = timingOf(theirsOf(s, callsign))
+  const leader = there(pilot.t).find((x) => x.callsign === callsign && !x.member)
+  const toBreak = leader ? Math.max(-inCircuit(s, leader.flight).along, 0) / speedOf(leader.flight) : 0
+  const clearS = beforeTurn(s, 'base', pilot) + timingOf(s).baseS + timingOf(s).shortFinalS + FINAL_S
+  return clearS > toBreak + breakS + lastTurnS
+}
+/** From the last turn of a pilot alone to the short final, then to the exit of the runway, give or take. */
+const FINAL_S = 70
 
 /** The turn of another aircraft is known to that many seconds. */
 const LOOKED_S = 2
@@ -97,7 +125,7 @@ function onShortCircuit(s: Scenario, pilot: FlightState, detours?: readonly Deto
   const turn = join + (Math.max(along, 0) + lastTurnM(s)) / ((phaseOf(s, 'approach').speedKt + s.world.wind.kt) * KT_TO_MS)
   const final = turn + lastTurnS
   /** The first moment when they may be on it. Two types of aircraft do not fly the circuit at the same speeds: a little more room. */
-  const soonest = final - Math.max(soonerS, s.theirs ? LOOKED_S : 0)
+  const soonest = final - Math.max(soonerS, s.theirs || whoDoes(s, 'moves') ? LOOKED_S : 0)
   return lappingAt(s, pilot.t, detours).find((x) => {
     // Who flies a 360 for the pilot is out of the way, outside the circuit, and looks again before it goes on.
     if (x.detour === 'delay') return false
@@ -135,7 +163,7 @@ function isTouchingDown(s: Scenario, flight: FlightState): boolean {
  * it has passed in front of the holding point. A leg belongs to who is on it. An arrival looks at who gets to the downwind leg before it.
  */
 export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Orders, detours?: readonly Detour[], but?: string): Blocker | undefined {
-  const named = (x?: OtherNow): Blocker | undefined => x && { callsign: x.callsign, where: whereIs(s, x.flight), ...(x.detour === 'goAround' && { goesAround: true }) }
+  const named = (x?: OtherNow): Blocker | undefined => x && { callsign: x.callsign, where: placeOfOther(s, x), ...(x.detour === 'goAround' && { goesAround: true }) }
   switch (zone) {
     case 'climbOut':
       return named(othersAt(s, state.t, detours).find((x) => !x.helicopter && x.callsign !== but && keepsOnGround(s, x.flight, x.detour === 'goAround')))
@@ -155,17 +183,21 @@ export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Ord
 }
 
 /** Everybody who keeps the pilot at the holding point. */
-export const waitsOnGroundFor = (s: Scenario, { t }: FlightState, detours?: readonly Detour[]): Blocker[] =>
-  lappingAt(s, t, detours).filter(({ flight, detour }) => {
-    if (hasPassed(s, flight)) return false
-    if (flight.onGround) return true
-    if (detour === 'goAround' || detour === 'delay') return false
-    const leg = legNow(s, flight)
-    return leg === 'base' || leg === 'final' || (leg === 'downwind' && (s.wingmen ? beforeTurn(s, 'base', flight) <= LOOK_S + LOOKED_S : beforeBase(s, flight) === 0))
-  }).map((x) => ({ callsign: x.callsign, where: whereIs(s, x.flight) }))
+export const waitsOnGroundFor = (s: Scenario, { t }: FlightState, detours?: readonly Detour[]): Blocker[] => lappingAt(s, t, detours).filter((x) => hasRunway(s, x)).map((x) => ({ callsign: x.callsign, where: placeOfOther(s, x) }))
+
+/** Is the runway for this aircraft, before anybody who waits at the holding point? */
+function hasRunway(s: Scenario, { flight, detour, stage }: Pick<OtherNow, 'flight' | 'detour' | 'stage'>): boolean {
+  // A flight counts as one: nobody goes between two of its aircraft, nor takes off under its break.
+  if (stage === 'coming' || stage === 'breaking' || stage === 'landing') return true
+  if (hasPassed(s, flight)) return false
+  if (flight.onGround) return true
+  if (detour === 'goAround' || detour === 'delay') return false
+  const leg = legNow(s, flight)
+  return leg === 'base' || leg === 'final' || (leg === 'downwind' && (s.wingmen ? beforeTurn(s, 'base', flight) <= LOOK_S + LOOKED_S : beforeBase(s, flight) === 0))
+}
 
 /** Where the others are, for a pilot who names one of these places. */
-export const legsTaken = (s: Scenario, { t }: FlightState, detours?: readonly Detour[]): Where[] => lappingAt(s, t, detours).map((x) => whereIs(s, x.flight))
+export const legsTaken = (s: Scenario, { t }: FlightState, detours?: readonly Detour[]): Where[] => lappingAt(s, t, detours).map((x) => placeOfOther(s, x))
 
 export const busy = (...about: Parameters<typeof blocker>): boolean => blocker(...about) !== undefined
 
@@ -223,7 +255,7 @@ function pilotHas(s: Scenario, leg: SharedLeg, pilot: FlightState, orders: Order
   if (leg === 'downwind') return where === 'downwind' && beforeTurn(s, 'base', pilot) > inS
   if (where !== 'final') return where === 'base'
   const slow = (phaseOf(s, 'final').speedKt - s.world.wind.kt) * KT_TO_MS
-  return (toGo(s, pilot)! + TOUCHDOWN_M) / slow > timingOf(theirsOf(s)).baseS + LEAVING_S + inS - LOOK_S
+  return (toGo(s, pilot)! + TOUCHDOWN_M) / slow > timingOf(theirsOf(s, callsign)).baseS + LEAVING_S + inS - LOOK_S
 }
 
 /**
@@ -313,7 +345,7 @@ function wouldBeInTheWay(s: Scenario, leg: SharedLeg, callsign: string, leader: 
   if (leg === 'downwind') return place(join - LOOKED_S) === 'downwind'
   const turn = join + lastTurnM(s) / ((phaseOf(s, 'approach').speedKt + s.world.wind.kt) * KT_TO_MS)
   const final = turn + lastTurnS
-  const soonest = final - Math.max(soonerS, s.theirs ? LOOKED_S : 0)
+  const soonest = final - Math.max(soonerS, s.theirs || whoDoes(s, 'moves') ? LOOKED_S : 0)
   return [turn - LOOKED_S, turn].some((x) => place(x) === 'base') || [soonest - LOOKED_S, final].some((x) => ['base', 'final'].includes(place(x) ?? '')) || place(final + shortFinalS) === 'runway'
 }
 
@@ -376,18 +408,10 @@ function inTheWay(mine: Scenario, callsign: string, pilot: FlightState, detours:
  */
 export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[] = [], route: Route = [], announced?: ExerciseStep): { detour: Detour; says?: string } | undefined {
   const { t } = pilot
+  const mustWait = waitsForPilot(s, detours, pilot, orders, wing, route, announced)
   const flightIs = placeOfFlight(s, pilot, orders, wing, route)
-  const mustWait = (callsign: string, delays: boolean, { leg, from }: { leg: SharedLeg; from: number }): boolean => {
-    const goesOn: readonly Detour[] = delays ? [...detours, { callsign, t, path: 'lap', before: { leg, from } }] : detours
-    if (flightIs === 'coming') return wouldBeInTheWay(s, leg, callsign, pilot, goesOn)
-    // After a 360, its turn may still be ahead: it looks again there.
-    const inS = delays ? Math.max(turnsIn(s, callsign, t, goesOn), LOOK_S) : LOOK_S
-    // Its last aircraft may be about to leave the leg.
-    if (flightIs === 'breaking') return leg === 'base' || isBreaking(s, orders) || wingIn(s, pilot, orders, wing, Math.max(LEAVING_S, inS)).some((x) => beforeLastTurn.includes(x.phase) || x.phase === 'crosswind')
-    if (pilotHas(s, leg, pilot, orders, callsign, detours, inS) || wing.some((x) => wingHas(s, leg, x))) return true
-    return leg === 'base' && (isDeparting(s) ? holdsRunway(s, pilot, orders, wing, route, announced) : landsMeanwhile(s, pilot, orders, wing, callsign, goesOn))
-  }
   for (const { callsign, detour, flight } of lappingAt(s, t, detours)) {
+    if (whoIs(s, callsign)?.plan.does === 'moves') continue
     const delays = detour === 'delay'
     let before: Detour['before']
     if (delays) {
@@ -409,4 +433,225 @@ export function giveWay(s: Scenario, detours: readonly Detour[], pilot: FlightSt
     if (delays) return { detour: { callsign, t, path: 'lap', before: { leg, from } } }
   }
   return undefined
+}
+
+/** Does this aircraft have to wait for the pilot before it turns to that leg? `delays`: it is at the end of a 360. */
+function waitsForPilot(s: Scenario, detours: readonly Detour[], pilot: FlightState, orders: Orders, wing: readonly Wingman[], route: Route, announced?: ExerciseStep) {
+  const { t } = pilot
+  const flightIs = placeOfFlight(s, pilot, orders, wing, route)
+  return (callsign: string, delays: boolean, { leg, from }: { leg: SharedLeg; from: number }, goesOn: readonly Detour[] = delays ? [...detours, { callsign, t, path: 'lap', before: { leg, from } }] : detours): boolean => {
+    if (flightIs === 'coming') return wouldBeInTheWay(s, leg, callsign, pilot, goesOn)
+    // After a 360, its turn may still be ahead: it looks again there.
+    const inS = delays ? Math.max(turnsIn(s, callsign, t, goesOn), LOOK_S) : LOOK_S
+    // Its last aircraft may be about to leave the leg.
+    if (flightIs === 'breaking') return leg === 'base' || isBreaking(s, orders) || wingIn(s, pilot, orders, wing, Math.max(LEAVING_S, inS)).some((x) => beforeLastTurn.includes(x.phase) || x.phase === 'crosswind')
+    if (pilotHas(s, leg, pilot, orders, callsign, detours, inS) || wing.some((x) => wingHas(s, leg, x))) return true
+    return leg === 'base' && (isDeparting(s) ? holdsRunway(s, pilot, orders, wing, route, announced) : landsMeanwhile(s, pilot, orders, wing, callsign, goesOn))
+  }
+}
+
+// --- Who comes and goes ----------------------------------------------------------------------------
+
+/** What the others know about the flight of the pilot. */
+export interface PilotFlight {
+  flight: FlightState
+  orders: Orders
+  wing: readonly Wingman[]
+  route: Route
+  /** See `giveWay`. */
+  announced?: ExerciseStep
+}
+
+/**
+ * Who comes and goes follows the rules of the pilot: they look at who is there just before they go on, and wait. In the circuit, with a 360;
+ * on the ground, where they are. They see the pilot, and they see each other.
+ */
+export function movingWay(s: Scenario, detours: readonly Detour[], pilot: PilotFlight): { detour: Detour; says?: string } | undefined {
+  const { t } = pilot.flight
+  for (const { callsign: { short: callsign }, flies, plan } of allWho(s, 'moves')) {
+    const { film: itsFilm, start, detour: now } = courseAt(s, callsign, t, detours)!
+    const film = itsFilm as MovingFilm
+    const at = t + start
+    if (at < -LOOK_S || now?.path === 'goAround') continue
+    const second = Math.max(Math.floor(at), 0)
+    film.upTo(second + LOOK_ARRIVAL_S + 1)
+    const session = film.sessions[second]!
+    const own = scenarioAt(flies!, session.route)
+    const sinceT = second - start
+    const does = now?.moving?.does
+    /** The pilot is on the same runway. */
+    const meets = own.runway === s.runway
+    const goes = (moving: Detour['moving']): Detour => ({ callsign, t, path: 'moves', moving })
+    const on = { ...session.flight, t: sinceT }
+    const waits = (zone: Gate, goesOn = detours, delays = false, arrivesT?: number): boolean => movesBusy(s, own, zone, { callsign, flight: on, arrivesT }, pilot, meets, detours, goesOn, delays)
+    if (does === 'holds') {
+      const zone = session.phase === 'decision' ? gateOf(flies!, session) : undefined
+      if (zone && !waits(zone)) return { detour: goes({ session, sinceT }) }
+      continue
+    }
+    if (does === 'turns') {
+      if (!session.flight.turning || isTurning(session.flight)) continue
+      const resumed = goes({ session: { ...session, flight: { ...session.flight, turning: undefined } }, sinceT })
+      const leg = now!.before?.leg
+      if (leg && waits(leg, [...detours, resumed], true)) return { detour: { ...resumed, path: 'delay', before: now!.before, moving: { ...resumed.moving!, does: 'turns' } }, says: delayCall(flies!, callsign) }
+      return { detour: resumed }
+    }
+    if ((!does || does === 'delays') && plan.from && !plan.wingmen && at > 0 && comesIn(flies!, session) && session.phase !== 'finished' && meetsSoon(s, callsign, session.flight, pilot, detours)) return { detour: goes({ session, sinceT, does: 'turns' }) }
+    const turnsAt = (leg: SharedLeg) => ({ detour: { ...goes({ session, sinceT, does: 'turns' }), path: 'delay' as const, before: { leg, from: 0 } }, says: delayCall(flies!, callsign) })
+    const look = meets && isComing(s, pilot.flight, pilot.orders) ? LOOK_ARRIVAL_S : LOOK_S
+    const gate = film.gates.find((x) => x.t > at && x.t <= at + (x.zone === 'downwind' || x.zone === 'base' ? look : LOOK_S))
+    /** It may be told where to go at the same moment. */
+    const after = gate?.zone === 'entry' ? Math.ceil(gate.t) + 1 : undefined
+    const entry = after === undefined ? undefined : film.sessions[after]!
+    const there = entry && entryTime(entry.orders)
+    if (gate?.zone === 'break' && waits('break')) {
+      // Seen just before: its step may still be the one of the initial point.
+      const { steps } = own.exercise
+      const breaks = steps.findIndex((x) => x.waitsFor === 'break')
+      const begun = stepAt(own, session.route, session.stepIndex) === steps[breaks] ? session.stepIndex : session.stepIndex + 1
+      const route = insteadOf(own, [...session.route.slice(0, begun), breaks], steps[breaks]!.givesUp!.next)
+      return { detour: goes({ session: { ...session, route, stepIndex: begun, phase: 'flying', next: 'decision', lineIndex: 0, pending: undefined, intent: undefined, kept: undefined }, sinceT, does: 'overflies' }) }
+    }
+    if (gate && waits(gate.zone, detours, false, there === undefined ? undefined : there - entry!.flight.t + after! - start)) {
+      if (gate.zone === 'downwind' || gate.zone === 'base') return turnsAt(gate.zone)
+      return { detour: goes({ session, sinceT, does: gate.zone === 'entry' ? 'delays' : 'holds' }) }
+    }
+    // The flight of the pilot is about to break: it does not wait for its next turn to give way.
+    if (meets && !gate && pilot.wing.length && !session.flight.onGround && placeOfFlight(s, pilot.flight, pilot.orders, pilot.wing, pilot.route) === 'coming'
+      && whereIs(own, session.flight) === 'downwind' && reached(own, session.flight, session.orders, 'downwindLevel') && onShortCircuit(s, pilot.flight, detours)?.callsign === callsign) return turnsAt('base')
+  }
+  return undefined
+}
+
+/** Out of the circuit, each one looks after themselves: an arrival that is about to cross somebody at the same height turns round once. */
+function meetsSoon(s: Scenario, callsign: string, mine: FlightState, { flight, wing }: PilotFlight, detours: readonly Detour[]): boolean {
+  const ahead = (x: FlightState, inS: number) => {
+    const v = groundVelocity(x, s.world.wind)
+    return { x: x.x + v.x * inS, y: x.y + v.y * inS, altitudeFt: x.altitudeFt + (x.verticalFpm / 60) * inS, onGround: x.onGround }
+  }
+  const crew = [flight, ...wing.map((x) => x.flight)]
+  return SEES_S.some((inS) => {
+    const it = ahead(mine, inS)
+    const all = [...crew.map((x) => ahead(x, inS)), ...othersAt(s.apart ?? s, flight.t, detours).filter((x) => x.callsign !== callsign && !x.helicopter).map((x) => ahead(x.flight, inS))]
+    return all.some((x) => !x.onGround && Math.hypot(x.x - it.x, x.y - it.y) < SEES_M && Math.abs(x.altitudeFt - it.altitudeFt) < SEES_FT)
+  })
+}
+const SEES_S = [10, 15, 20, 25, 30]
+const SEES_M = 1800
+const SEES_FT = 400
+
+/** Just off the runway, or on the crosswind leg: soon on the downwind leg. */
+function climbsOut(s: Scenario, flight: FlightState): boolean {
+  const { along, out } = inCircuit(s, flight)
+  return onCrosswind(s, flight) || (!flight.onGround && along > 0 && Math.abs(out) < ON_AXIS_M && flight.altitudeFt <= s.patternAltitudeFt && flight.verticalFpm > 0)
+}
+
+/** The pilot has just begun the turn from the downwind leg to the base leg. */
+const turnsToBase = (s: Scenario, { flight, orders: { lateral } }: PilotFlight): boolean =>
+  lateral.mode === 'track' && whereIs(s, flight) === 'downwind' && legNow(s, { ...flight, headingDeg: lateral.deg }) === 'base'
+
+/** The pilot is about to end a 360 on the downwind leg, and lands first. */
+const comesOut = (s: Scenario, pilot: FlightState, mine = 0): boolean =>
+  turnLeft(s, pilot) > 0 && turnLeft(s, pilot) < ENDS_S && whereIs(s, pilot) === 'downwind' && (toGo(s, pilot) ?? Infinity) < mine + LEVEL_M
+const ENDS_S = 25
+/** Side by side, or almost. */
+const LEVEL_M = 500
+
+/** The pilot rolls, or will soon: soon on the downwind leg too. */
+const takesOff = (s: Scenario, { flight, orders }: PilotFlight): boolean =>
+  touchesSoon(s, flight) || (flight.onGround && (orders.power === 'takeoff' || (flight.speedKt > 1 && inCircuit(s, flight).along < LINES_UP_M && takesRunway(s, flight, orders))))
+/** About to touch the runway, or just on it: nobody knows yet if this one stops there. */
+const touchesSoon = (s: Scenario, flight: FlightState): boolean => (flight.onGround ? !isOffRunway(s, flight) && flight.speedKt > FAST_KT : ['base', 'final'].includes(whereIs(s, flight)) && (toGo(s, flight) ?? Infinity) < SHORT_M)
+const FAST_KT = 60
+const SHORT_M = 7000
+/** Who lines up is not further than that past the threshold. */
+const LINES_UP_M = 200
+
+/** The pilot would be in the way of a flight that breaks now: it flies over the circuit, and comes back. Out of the way in a 360. */
+function keepsFromBreak(s: Scenario, { flight, orders, wing, route, announced }: PilotFlight): boolean {
+  if (flight.onGround) return !isOffRunway(s, flight)
+  if (hasWaited(s, { flight, route })) return true
+  if (isTurning(flight)) return false
+  const entersT = entryTime(orders)
+  if (entersT !== undefined && entersT > flight.t && entersT < flight.t + COMMITTED_S) return true
+  // On the downwind leg, outside of the break: the pilot gives way at the end of it, unless they have just announced their base leg.
+  const turns = announced?.options.some((x) => x.correct && x.orders.some((o) => o.do === 'leg' && o.leg === 'base')) ?? false
+  return wing.length > 0 || turns || turnsToBase(s, { flight, orders, wing, route }) || climbsOut(s, flight) || ['base', 'final'].includes(whereIs(s, flight))
+}
+
+/** A second 360 in a row: now it is the turn of the pilot, and the others go behind. Nobody waits forever. */
+function hasWaited(s: Scenario, { flight, route }: Pick<PilotFlight, 'flight' | 'route'>): boolean {
+  if (flight.onGround) return false
+  const goesRound = (i: number) => s.exercise.steps[i]!.options.some((x) => x.correct && x.orders.some((o) => o.do === 'fullTurn'))
+  return route.slice(-PATIENT_TURNS).filter(goesRound).length === PATIENT_TURNS
+}
+const PATIENT_TURNS = 2
+
+/** From its place at the beginning of the downwind leg to where the others turn to it, and a little more: seconds. */
+const MEETS_S = [0, 25, 50]
+
+interface Mover {
+  callsign: string
+  flight: FlightState
+  /** On the downwind leg, if it goes on. */
+  arrivesT?: number
+}
+
+/** Is somebody there, for this one? `own`: its own flight, on the runway that it uses. `goesOn`: what it does if it does not wait. */
+function movesBusy(s: Scenario, own: Scenario, zone: Gate, { callsign, flight, arrivesT: at }: Mover, pilot: PilotFlight, meets: boolean, detours: readonly Detour[], goesOn: readonly Detour[], delays: boolean): boolean {
+  const whole = s.apart ?? s
+  const there: There = (t) => othersAt(whole, t, detours).filter((x) => x.callsign !== callsign && !x.helicopter && (x.on ?? ((x.laps || x.detour === 'lineUp' || x.detour === 'depart') && whole.runway)) === own.runway)
+  const crew = meets ? [pilot.flight, ...pilot.wing.map((x) => x.flight)] : []
+  const { t } = pilot.flight
+  switch (zone) {
+    case 'downwind':
+    case 'base':
+      if (meets && hasWaited(s, pilot)) return true
+      if (meets && zone === 'base' && (turnsToBase(s, pilot) || comesOut(s, pilot.flight, toGo(s, flight)))) return true
+      return (meets && waitsForPilot(s, detours, pilot.flight, pilot.orders, pilot.wing, pilot.route, pilot.announced)(callsign, delays, { leg: zone, from: 0 }, goesOn)) || onSharedLeg(own, zone, flight, detours, there) !== undefined
+    case 'entry': {
+      if (at === undefined) return false
+      if (meets && hasWaited(s, pilot)) return true
+      if (meets && (pilotHas(s, 'downwind', pilot.flight, pilot.orders, callsign, detours, at - t) || (!isComingBack(pilot.orders) && !isBreaking(s, pilot.orders) && (climbsOut(s, pilot.flight) || takesOff(s, pilot) || pilot.announced?.waitsFor === 'runway')) || pilot.wing.some((x) => wingHas(s, 'downwind', x)))) return true
+      // Who turns to the downwind leg at the same time would have to fly a 360 in front of this one.
+      if (MEETS_S.some((inS) => there(at + inS).some((x) => x.detour !== 'delay' && whereIs(own, x.flight) === 'crosswind'))) return true
+      return there(at - ENTRY_S).some((x) => whereIs(own, x.flight) === 'downwind' || (x.arrives !== undefined && x.arrives < at + SOON_BEHIND_S))
+    }
+    case 'runway': {
+      const lands = meets && holdsRunway(s, pilot.flight, pilot.orders, pilot.wing, pilot.route, pilot.announced)
+      // At the holding point, the runway is for who has said that they line up.
+      const asks = pilot.flight.onGround && pilot.announced?.waitsFor === 'runway'
+      return lands || (meets && asks) || crew.some((x) => !isOffRunway(s, x) && hasRunway(s, { flight: x })) || there(t).some((x) => hasRunway(own, x) || (x.detour === 'delay' && isAhead(own, x.flight)))
+    }
+    case 'climbOut':
+      return [...crew.map((x) => ({ flight: x, detour: undefined })), ...there(t)].some((x) => keepsOnGround(own, x.flight, x.detour === 'goAround'))
+    case 'break':
+      return (meets && keepsFromBreak(s, pilot)) || there(t).some((x) => x.detour !== 'delay' && (climbsOut(own, x.flight) || ['base', 'final', 'runway'].includes(whereIs(own, x.flight))))
+    case 'taxi':
+      return pilot.flight.onGround || othersAt(whole, t, detours).some((x) => x.callsign !== callsign && x.flight.onGround && (x.detour === 'taxi' || x.detour === 'lineUp' || isOnTheWay(s, x.callsign, t, detours)))
+  }
+}
+
+/** Nobody is far from their place on the parking so soon. */
+const STARTS_S = 5
+/** It flies its 360 where somebody who takes off would climb. */
+function isAhead(s: Scenario, flight: FlightState): boolean {
+  const { along, out } = inCircuit(s, flight)
+  return along > 0 && out < s.spacingM / 2
+}
+
+/** On the ground, this one has left its place on the parking, and is not back there yet. */
+export function isOnTheWay(s: Scenario, callsign: string, t: number, detours: readonly Detour[]): boolean {
+  const flies = whoIs(s, callsign)?.flies
+  if (whoIs(s, callsign)?.plan.does !== 'moves' || !flies) return false
+  const { film, start } = courseAt(s, callsign, t, detours)!
+  const at = t + start
+  if (at < 0) return false
+  // It waited, and has just been on its way again.
+  const last = detours.findLast((x) => x.callsign === callsign)
+  if (last?.moving && !last.moving.does && t - last.t < STARTS_S) return true
+  film.upTo(at)
+  const { flight } = (film as MovingFilm).sessions[Math.floor(at)]!
+  const { parking } = places(flies)
+  return Math.hypot(flight.x - parking.x, flight.y - parking.y) > 5
 }

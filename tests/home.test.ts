@@ -80,14 +80,15 @@ describe('the choices of the flight', () => {
     choices.flight.value = 'arrival'
     expect(choices.own.value).toMatchObject({ airfield: 'krasnodar', wingmen: 3 })
   })
-  it('always make a scenario that can be drawn, and read again from its file', () => {
-    let n = 0
-    for (const flight of ['circuit', 'departure', 'arrival', 'ils', 'tacan', 'any']) for (const airfield of ['kobuleti', 'kutaisi', 'batumi', 'krasnodar', 'any']) for (const control of ['no', 'yes', 'any']) for (const wingmen of ['0', '1', '3', 'any']) for (const role of ['leader', 'wingman', 'any']) {
+  // One test for each kind of flight: to draw the others takes a while.
+  it.each(['circuit', 'departure', 'arrival', 'ils', 'tacan', 'any'].map((flight, i) => [flight, i * 180] as const))('always make a scenario that can be drawn, and read again from its file: %s', (flight, before) => {
+    let n = before
+    for (const airfield of ['kobuleti', 'kutaisi', 'batumi', 'krasnodar', 'any']) for (const control of ['no', 'yes', 'any']) for (const wingmen of ['0', '1', '3', 'any']) for (const role of ['leader', 'wingman', 'any']) {
       const choices = choose({ flight, airfield, control, wingmen, role, traffic: ['any', 'some', 'none'][++n % 3]!, slips: ['on', 'off', 'any'][n % 2]! })
       const { file, number, scenario } = choices.draw()
       expect(file).toEqual(choices.own.value)
       expect(readScenarioText(writeScenario(file))).toEqual(file)
-      expect(drawScenario(file, number, { aircraft: 'f14', callsign: 'Nitro' }, { steps: true }).scenario.exercise.id).toBe(scenario.exercise.id)
+      expect(drawScenario(file, number, { aircraft: 'f14', callsign: 'Nitro' }, { steps: true, alone: true }).scenario.exercise.id).toBe(scenario.exercise.id)
     }
   })
 })

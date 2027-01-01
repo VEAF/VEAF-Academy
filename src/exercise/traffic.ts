@@ -5,18 +5,20 @@
  * on the pilot: who is ahead of them. When they give way is in `spacing.ts`.
  */
 import type { EventName, ExerciseStep, Later, OrderData, PilotLine } from '../data/schema'
-import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
+import { isTurning, step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { fromAxis, KT_TO_MS, NM_TO_M, turnTo } from '../sim/geo'
-import { fromField, usualExit } from './arrival'
+import { entryTime, fromField, usualExit } from './arrival'
 import { reached } from './events'
 import { flownBy, standOf } from './flown'
 import { helicopterAt, helicopterCalls } from './helicopter'
-import { giveOrders, isComingBack, STAND_M, startOrders, taxiPath } from './orders'
+import type { Session } from './session'
+import { aroundAgain, gateOf, movingFilm, type MovingFilm, type MovingFrom } from './moving'
+import { giveOrders, isComingBack, startOrders, taxiPath } from './orders'
 import { allWho, whoDoes, whoIs, type Participant, type PlanFor } from './participants'
-import { choicesOf, stepAfter } from './route'
+import { choicesOf, scenarioAt, stepAfter } from './route'
 import { givesTurn, toGo, turnsBehind, withTurn, type Seen } from './turn'
 import type { Wingman } from './wingmen'
-import { callsignOf, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, phaseOf, sentence, startState, theirsOf, type Scenario } from './scenario'
+import { callsignOf, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, isBreaking, phaseOf, sentence, STAND_M, startState, theirsOf, type Scenario } from './scenario'
 
 /** What another pilot says. */
 export interface OtherCall {
@@ -44,7 +46,7 @@ export interface Film {
   states: FlightState[]
   /** The orders it had then. */
   orders: Orders[]
-  calls: { t: number; step: string; text: string }[]
+  calls: { t: number; step: string; text: string; line?: PilotLine }[]
   /** The step it was in then, for who flies them. */
   steps?: number[]
   /** The turns to a leg where only one aircraft may be. `from`: the step before. */
@@ -155,17 +157,19 @@ function startOf(mine: Scenario, { plan }: Lapping): number {
  * The visitor who comes from far away: `inbound`, on the line of the runway. `hold`: a 360 there, while somebody lands. `straightIn`, then
  * `final`: once it has called it, up to one touch, then out of the zone. See `visitor.ts`.
  * `leave`: takes off from the runway, and goes out of the zone by its point. See `departing.ts`.
- * `flown`: a whole exercise, as a pilot. See `flown.ts`.
+ * `flown`: a whole exercise, as a pilot. See `flown.ts`. `moves`: the rest of its own one, for who comes and goes. See `moving.ts`.
  */
 export interface Detour {
   callsign: string
   /** Second of the exercise when it begins. */
   t: number
-  path: 'parked' | 'circuit' | 'straightIn' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart' | 'inbound' | 'hold' | 'final' | 'flown' | 'leave'
+  path: 'parked' | 'circuit' | 'straightIn' | 'base' | 'taxi' | 'goAround' | 'delay' | 'lap' | 'lineUp' | 'depart' | 'inbound' | 'hold' | 'final' | 'flown' | 'leave' | 'moves'
   /** For `inbound`: the second when it is where it looks at the final. */
   arrivesT?: number
   /** For a 360, and for the lap after it: the turn that the aircraft was about to make. */
   before?: { leg: SharedLeg; from: number }
+  /** For who comes and goes: what it was doing, and since when, in seconds of the exercise. */
+  moving?: MovingFrom
 }
 
 /** Where somebody new on the final appears, from the threshold. */
@@ -184,7 +188,7 @@ const rightOf = (s: Scenario, does: (order: OrderData) => boolean) =>
 const AWAY: OrderData[] = [{ do: 'turn', towards: 'outside', byDeg: 90 }, { do: 'configure', phase: 'climb' }, { do: 'climb', abovePatternFt: 0 }]
 
 /** What the aircraft does there: each group of orders waits for its event, one after the other. */
-type Planned = Exclude<Detour['path'], 'lap' | 'delay' | 'inbound' | 'final' | 'flown'>
+type Planned = Exclude<Detour['path'], 'lap' | 'delay' | 'inbound' | 'final' | 'flown' | 'moves'>
 const stagesOf = (later?: Later): Later[] => (later ? [later, ...stagesOf(later.then)] : [])
 function planOf(s: Scenario, path: Planned): { at: EventName; orders: OrderData[] }[] {
   switch (path) {
@@ -256,10 +260,23 @@ function detourFilm(mine: Scenario, detour: Detour, detours: readonly Detour[]):
   const known = ofScenario.get(detour)
   if (known) return known
   const { path } = detour
-  const film = path === 'flown' ? flownBy(mine, detour.callsign).film : path === 'lap' ? lapFilm(s, detour, detours) : path === 'delay' ? delayFilm(s, detour, detours) : path === 'inbound' ? inboundFilm(s, detour) : path === 'final' ? finalFilm(s, detour, detours) : planFilm(s, path, detourStart(s, detour, detours))
+  const moving = detour.moving ?? (whoIs(mine, detour.callsign)?.plan.does === 'moves' ? aroundOf(mine, detour, detours) : undefined)
+  const film = moving ? movingFilm(s, planOfMoves(mine, detour.callsign), moving) : path === 'flown' ? flownBy(mine, detour.callsign).film : path === 'lap' ? lapFilm(s, detour, detours) : path === 'delay' ? delayFilm(s, detour, detours) : path === 'inbound' ? inboundFilm(s, detour) : path === 'final' ? finalFilm(s, detour, detours) : planFilm(s, path as Planned, detourStart(s, detour, detours))
   ofScenario.set(detour, film)
   return film
 }
+
+/** Who comes and goes has to go around: from where it was, then around the circuit once more. */
+function aroundOf(s: Scenario, detour: Detour, detours: readonly Detour[]): MovingFrom {
+  const { callsign, t, path } = detour
+  const { film, start } = courseAt(s, callsign, t, detours.filter((x) => x !== detour && x.callsign === callsign && x.t <= t))!
+  film.upTo(t + start)
+  const session = (film as MovingFilm).sessions[Math.floor(t + start)]!
+  const now = { ...session, flight: between(film.states, t + start) }
+  return path === 'goAround' ? { session: now, sinceT: t, does: 'climbs' } : { session: aroundAgain(theirsOf(s, callsign), now), sinceT: t }
+}
+
+const planOfMoves = (s: Scenario, callsign: string) => whoIs(s, callsign)!.plan as PlanFor<'moves'>
 
 const CLIMB: OrderData[] = [{ do: 'leg', leg: 'upwind' }, { do: 'configure', phase: 'climb' }, { do: 'climb', abovePatternFt: 0 }]
 
@@ -360,8 +377,22 @@ export interface OtherNow {
   detour?: Detour['path']
   /** In the circuit: it has a place there, and others may follow it. */
   laps?: true
+  /** For who comes and goes: the runway whose circuit it is in. */
+  on?: string
+  /** It has looked at who is there, and comes to the downwind leg: it is there at that second of the exercise. */
+  arrives?: number
+  /** In a flight that comes and goes: its number, from 2. Nothing for the leader, whose callsign is the one of the flight. */
+  member?: number
+  /** What the whole flight does, for each of its aircraft. */
+  stage?: FlightStage
   helicopter?: true
 }
+
+/**
+ * A flight that comes to land. `coming`: it has called its initial point. `breaking`: until its last aircraft has left the downwind leg.
+ * `landing`: until all of them are out of the runway.
+ */
+export type FlightStage = 'coming' | 'breaking' | 'landing'
 
 /** Between two states, one second apart. */
 export function between(states: FlightState[], at: number): FlightState {
@@ -375,6 +406,11 @@ export function between(states: FlightState[], at: number): FlightState {
   }
 }
 
+/** Once its exercise is over, who leaves still flies on for a while: the film goes on until nobody sees it any more. */
+export function untilFar(s: Scenario, film: Pick<Film, 'states' | 'upTo'>): void {
+  const last = () => film.states.at(-1)!
+  for (let n = 0; n < 30 && !last().onGround && !isFar(s, last()); n++) film.upTo(film.states.length + 9)
+}
 const isFar = (s: Scenario, flight: FlightState) => fromField(s, flight).m > (s.exercise.arrival?.value.farNm ?? 13) * NM_TO_M
 
 /** Is this aircraft too far to matter any more? */
@@ -403,18 +439,85 @@ function placesAt(s: Scenario, t: number, detours: readonly Detour[]): readonly 
 }
 
 /** Nothing: it is not there yet, or has left. */
-function placeAt(s: Scenario, who: Participant, t: number, detours: readonly Detour[]): OtherNow | undefined {
+function placeAt(s: Scenario, who: Participant, t: number, detours: readonly Detour[]): OtherNow | readonly OtherNow[] | undefined {
   const { callsign: { short: callsign }, plan } = who
   if (plan.does === 'toParking') return { callsign, flight: helicopterAt(s, plan, t), helicopter: true }
   const course = courseAt(s, callsign, t, detours)
+  if (plan.does === 'passes') return passingAt(s, who as Participant<PlanFor<'passes'>>, course, t)
   if (!course) return undefined
   const { film, start, detour } = course
-  film.upTo(t + start)
-  const flight = between(film.states, t + start)
+  // Before its flight, an aircraft waits on the parking.
+  const at = Math.max(t + start, 0)
+  film.upTo(at)
+  const flight = between(film.states, at)
+  if (plan.does === 'moves') return movingAt(s, who as Participant<PlanFor<'moves'>>, course, flight, t)
   if (!detour) return { callsign, flight, laps: true }
   if (gone(s, detour, flight)) return undefined
   const { path } = detour
   return { callsign, flight, detour: path, ...((path === 'goAround' || path === 'lap' || path === 'delay' || path === 'final') && { laps: true }) }
+}
+
+/** With a tower: on its place on the parking before its flight, nowhere before it comes, and gone once it is far. */
+function passingAt(mine: Scenario, { callsign: { short: callsign }, flies }: Participant<PlanFor<'passes'>>, course: Course | undefined, t: number): readonly OtherNow[] | undefined {
+  const s = flies!
+  const crew = (flight: FlightState, wing: readonly { n: number; flight: FlightState }[], detour: Detour['path']): readonly OtherNow[] =>
+    [{ callsign, flight, detour }, ...wing.map((x) => ({ callsign, member: x.n, flight: x.flight, detour }))]
+  const { film } = flownBy(mine, callsign)
+  if (!course) return s.start === 'parking' ? crew(film.states[0]!, film.wing[0]!, 'parked') : undefined
+  const at = t + course.start
+  film.upTo(at)
+  const flight = between(film.states, at)
+  const second = Math.floor(at)
+  const wing = film.wing[second]!.map((x, i) => ({ n: x.n, flight: between([x.flight, film.wing[second + 1]![i]!.flight], at - second) }))
+  return s.start === 'parking' && isFar(s, flight) ? undefined : crew(flight, wing, 'flown')
+}
+
+/** Who comes and goes. It counts in the circuit from the holding point, or as soon as it flies, up to the exit of the runway. */
+function movingAt(s: Scenario, { callsign: { short: callsign }, flies, plan }: Participant<PlanFor<'moves'>>, { film, start, detour }: Course, flight: FlightState, t: number): readonly OtherNow[] | undefined {
+  const at = Math.max(t + start, 0)
+  const second = Math.floor(at)
+  const { sessions } = film as Partial<MovingFilm>
+  const session = sessions?.[second]
+  const wing = (session?.wing ?? []).map((x, i) => ({ member: x.n, flight: between([x.flight, sessions![second + 1]!.wing[i]!.flight], at - second) }))
+  if (t + start < 0) return flies!.start === 'parking' ? [{ callsign, flight, detour: 'parked' }, ...wing.map((x) => ({ callsign, ...x, detour: 'parked' as const }))] : undefined
+  if (session?.phase === 'finished' && [flight, ...wing.map((x) => x.flight)].every((x) => !x.onGround && isFar(s, x))) return undefined
+  const turns = flight.turning && isTurning(flight)
+  const gate = (film as Partial<MovingFilm>).gates?.findLast((x) => x.t <= t + start)
+  const there = session && entryTime(session.orders)
+  const arrives = gate?.zone === 'entry' && there !== undefined ? there - session!.flight.t + Math.floor(t + start) - start : undefined
+  const runway = session && scenarioAt(flies!, session.route).runway
+  const stage = wing.length && session ? stageOf(s, film as MovingFilm, at) : undefined
+  // On its way to its initial point, a flight passes above the circuit.
+  const above = wing.length > 0 && !flight.onGround && session?.orders.toInitial !== undefined
+  // Nor is it in the circuit before it has the place to enter it, wherever it waits for that.
+  const outside = !wing.length && plan.from !== undefined && session !== undefined && gate?.zone !== 'entry' && comesIn(flies!, session)
+  const place = (x: FlightState) => {
+    const on = above || outside || isOffRunway(s, x) ? undefined : runway
+    return { on, ...(on === s.runway && { laps: true as const }), ...(stage && { stage }) }
+  }
+  return [{ callsign, flight, detour: detour?.path === 'goAround' ? 'goAround' : detour?.path === 'delay' || turns ? 'delay' : 'moves', ...(arrives !== undefined && arrives > t && { arrives }), ...place(flight) },
+    ...wing.map((x) => ({ callsign, ...x, detour: 'moves' as const, ...place(x.flight) }))]
+}
+
+/** An arrival that has not had the place to enter the circuit yet. */
+export const comesIn = (s: Scenario, session: Session): boolean =>
+  !session.route.slice(0, session.stepIndex).some((i, stepIndex) => {
+    if (gateOf(s, { ...session, stepIndex }) !== 'entry') return false
+    const { next } = s.exercise.steps[i]!
+    // It may have announced a 360 there, and come back later.
+    return typeof next !== 'object' || !('byIntent' in next) || next.byIntent[next.whenBusy!.intent] !== s.exercise.steps[session.route[stepIndex + 1]!]!.id
+  })
+
+/** Somebody who has just heard its call needs that long to know it, in seconds. */
+const HEARD_S = 5
+const beforeLastTurn: readonly Wingman['phase'][] = ['formation', 'straight', 'break', 'downwind']
+/** Nothing: it has not called its initial point, or goes around above the circuit, or is out of the runway. */
+function stageOf(s: Scenario, film: MovingFilm, at: number): FlightStage | undefined {
+  const { orders, wing, flight } = film.sessions[Math.floor(at)]!
+  const broke = film.gates.findLast((x) => x.zone === 'break' && x.t <= at)
+  if (!broke) return !isComingBack(orders) && film.calls.some((x) => x.step === 'lead-initial' && x.t <= at - HEARD_S) ? 'coming' : undefined
+  if (isBreaking(s, orders) || wing.some((x) => beforeLastTurn.includes(x.phase) && !x.flight.onGround)) return 'breaking'
+  return [flight, ...wing.map((x) => x.flight)].every((x) => isOffRunway(s, x)) ? undefined : 'landing'
 }
 
 /** Around the runway line. */
@@ -455,7 +558,7 @@ export function runwayAheadS(s: Scenario, t: number, detours: readonly Detour[])
 }
 
 /** Only those who fly the circuit of the pilot. */
-export const lappingAt = (s: Scenario, t: number, detours?: readonly Detour[]) => (s.apart ? [] : othersAt(s, t, detours).filter((x) => x.laps))
+export const lappingAt = (s: Scenario, t: number, detours?: readonly Detour[]) => (s.apart ? othersAt(s.apart, t, detours).filter((x) => x.on === s.runway) : othersAt(s, t, detours).filter((x) => x.laps))
 
 /** The pilot, for those who fly on the other runway: so far that nothing depends on them. */
 export const outOfSight = (flight: FlightState): FlightState => ({ ...flight, x: 1e7, y: 1e7, onGround: false })
@@ -477,12 +580,21 @@ const lapsOf = (s: Scenario, other: Lapping): Course => ({ callsign: other.calls
 /** What this aircraft flies at this second. Nothing: it is not there. */
 export function courseAt(s: Scenario, callsign: string, t: number, detours: readonly Detour[]): Course | undefined {
   const detour = detourAt(callsign, t, detours)
+  const who = whoIs(s, callsign)
+  if (!detour && who?.plan.does === 'moves') return { callsign, film: wholeFilm(who as Participant<PlanFor<'moves'>>), start: -who.plan.t, rank: 0 }
   if (!detour) {
     const other = allWho(s, 'laps').find((x) => x.callsign.short === callsign)
     return other && lapsOf(s, other)
   }
   const rank = detour.before ? CALLS_PER_LAP * detours.filter((x) => x.callsign === callsign && x.t <= t).length : 0
-  return { callsign, film: detourFilm(s, detour, detours), start: -detour.t, detour, rank }
+  return { callsign, film: detourFilm(s, detour, detours), start: -(detour.moving?.sinceT ?? detour.t), detour, rank }
+}
+const wholeFilms = new WeakMap<Scenario, MovingFilm>()
+/** All that this one does, if it never waits for anybody. */
+export function wholeFilm({ flies, plan }: Participant<PlanFor<'moves'>>): MovingFilm {
+  const film = wholeFilms.get(flies!) ?? movingFilm(flies!, plan)
+  wholeFilms.set(flies!, film)
+  return film
 }
 /** About as many as in one lap: the mistakes drawn for the calls are not those of the start again. */
 const CALLS_PER_LAP = 4
@@ -492,13 +604,25 @@ const CALLS_PER_LAP = 4
  * for whoever has the place. Each one is a list of detours, with those that are already known.
  */
 export function mayDelay(s: Scenario, t: number, withinS: number, detours: readonly Detour[]): (readonly Detour[])[] {
-  return [detours, ...lappingAt(s, t, detours).flatMap(({ callsign, detour }) => {
-    if (detour === 'delay') return []
+  return [detours, ...lappingAt(s, t, detours).flatMap(({ callsign, detour, member }) => {
+    if (detour === 'delay' || member) return []
     const { film, start } = courseAt(s, callsign, t, detours)!
     film.upTo(t + withinS + start)
     const next = film.turns.find((x) => x.t > t + start && x.t <= t + withinS + start)
-    return next ? [[...detours, { callsign, t: Math.max(next.t - start - 1, t), path: 'delay' as const, before: { leg: next.leg, from: next.from } }]] : []
+    if (!next) return []
+    const turnsT = Math.max(next.t - start - 1, t)
+    const moves = (film as Partial<MovingFilm>).sessions
+    const second = Math.floor(turnsT + start)
+    return [[...detours, { callsign, t: turnsT, path: 'delay' as const, before: { leg: next.leg, from: next.from }, ...(moves && { moving: { session: moves[second]!, sinceT: second - start, does: 'turns' as const } }) }]]
   })]
+}
+
+const staying = new WeakMap<Scenario, Scenario>()
+/** Those who come and go see the flight of the pilot wherever it is, and have their own way to do everything. */
+export function withoutMoves(s: Scenario): Scenario {
+  const known = staying.get(s) ?? { ...s, others: s.others.filter((x) => x.plan.does !== 'moves') }
+  staying.set(s, known)
+  return known
 }
 
 const coursesAt = (s: Scenario, t: number, detours: readonly Detour[]): Course[] =>
@@ -510,15 +634,24 @@ interface Pilot {
 }
 /** `pilot`: where the pilot of the exercise is while this one talks. */
 function said(s: Scenario, { callsign, film, start, rank }: Course, call: Film['calls'][number], pilot?: Pilot, detours?: readonly Detour[], wing: readonly Wingman[] = []): OtherCall {
-  const line = lineOfStep(s, call.step)
+  const line = call.line ?? lineOfStep(s, call.step)
   let turn: string | undefined
   if (pilot && line && givesTurn(s, line)) {
     const { flight, orders } = pilot
     // A flight counts as one, and has one name: who comes behind follows its last aircraft.
     const mine: Seen[] = isComingBack(orders) ? [] : [{ callsign: s.callsign.short, flight }, ...wing.map((x) => ({ callsign: s.callsign.short, flight: x.flight }))]
     const last = mine.toSorted((a, b) => (toGo(s, b.flight) ?? -1) - (toGo(s, a.flight) ?? -1)).slice(0, 1)
-    const all: Seen[] = [...lappingAt(s, flight.t, detours), ...last]
-    turn = turnsBehind(s, line, all.find((x) => x.callsign === callsign)!.flight, all.filter((x) => x.callsign !== callsign))[0]
+    const who = whoIs(s, callsign)
+    if (who?.plan.does === 'moves') {
+      // Only those on its own runway are before it.
+      const session = (film as MovingFilm).sessions[Math.floor(flight.t + start)]!
+      const own = scenarioAt(who.flies!, session.route)
+      const there = othersAt(s.apart ?? s, flight.t, detours).filter((x) => x.callsign !== callsign && (x.on ?? (x.laps && (s.apart ?? s).runway)) === own.runway)
+      turn = turnsBehind(own, line, session.flight, [...there, ...(own.runway === s.runway ? last : [])])[0]
+    } else {
+      const all: Seen[] = [...lappingAt(s, flight.t, detours), ...last]
+      turn = turnsBehind(s, line, all.find((x) => x.callsign === callsign)!.flight, all.filter((x) => x.callsign !== callsign))[0]
+    }
   }
   return { t: call.t - start, callsign, step: call.step, turn, nth: rank + film.calls.indexOf(call), text: withTurn(s.fill(call.text, { callsign }), turn) }
 }
@@ -526,15 +659,16 @@ function said(s: Scenario, { callsign, film, start, rank }: Course, call: Film['
 /** The first call made after this second, and by now at the latest. `pilot`: where the pilot of the exercise is now. */
 export function nextCall(s: Scenario, afterT: number, pilot: Pilot, detours: readonly Detour[] = [], wing: readonly Wingman[] = []): OtherCall | undefined {
   const { t } = pilot.flight
-  if (s.apart) return nextCall(s.apart, afterT, { ...pilot, flight: outOfSight(pilot.flight) }, detours)
-  const calls = coursesAt(s, t, detours).flatMap((course) => {
+  const comes = (x: Course) => whoIs(s, x.callsign)!.plan.does === 'moves'
+  const apart = s.apart && nextCall(withoutMoves(s.apart), afterT, { ...pilot, flight: outOfSight(pilot.flight) }, detours)
+  const calls = coursesAt(s, t, detours).filter((x) => !s.apart || comes(x)).flatMap((course) => {
     const { film, start } = course
     film.upTo(t + start)
     const call = film.calls.find((x) => x.t - start > afterT && x.t - start <= t)
     return call ? [said(s, course, call, pilot, detours, wing)] : []
   })
   const helicopter = allWho(s, 'toParking').flatMap((who) => helicopterCalls(s, who).map((x, nth) => ({ ...x, callsign: who.callsign.short, step: '', nth }))).filter((x) => x.t > afterT && x.t <= t)
-  return [...calls, ...helicopter].toSorted((a, b) => a.t - b.t)[0]
+  return [...calls, ...(apart ? [apart] : s.apart ? [] : helicopter)].toSorted((a, b) => a.t - b.t)[0]
 }
 
 /** What the pilot adds now to this message about their place. Nothing: nobody is ahead, or the message does not give it. */
@@ -545,10 +679,11 @@ export const turnNow = (s: Scenario, line: PilotLine, flight: FlightState, detou
 const TURN_BEFORE_S = 20
 const TURN_AFTER_S = 10
 
-/** Why the place given in this message is wrong, or the lack of it. Nothing: it is right. */
-export function turnProblem(s: Scenario, line: PilotLine, flight: FlightState, claimed?: string, detours?: readonly Detour[]): string | undefined {
+/** Why the place given in this message is wrong, or the lack of it. Nothing: it is right. `begun`: when the pilot chose their words, for a list that only has who was there then. */
+export function turnProblem(s: Scenario, line: PilotLine, flight: FlightState, claimed?: string, detours?: readonly Detour[], begun?: FlightState): string | undefined {
   const { turn } = s.texts
   if (!turn || !givesTurn(s, line)) return undefined
+  if (begun && whoDoes(s, 'moves') && turnNow(s, line, begun, detours) === claimed) return undefined
   const right = turnNow(s, line, flight, detours)
   const rights = [0, -TURN_BEFORE_S, TURN_AFTER_S].flatMap((inS): (string | undefined)[] => {
     const turns = turnsBehind(s, line, flight, lappingAt(s, flight.t + inS, detours), inS)

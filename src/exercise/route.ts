@@ -39,10 +39,22 @@ export function scenarioAt(s: Scenario, route: Route, stepIndex = route.length -
   if (s.landing) return route.some((x, i) => i <= stepIndex && s.exercise.steps[x]!.runway) ? s.landing : s
   if (!s.across && !s.apart) return s
   // The last point that the pilot has chosen gives the runway, up to the next one.
-  const across = Object.entries(s.exercise.arrival!.value.points!.across!)
-  const last = route.slice(0, stepIndex + 1).findLast((x) => across.flat().includes(s.exercise.steps[x]!.id))
-  if (last === undefined) return s
-  return across.some(([, x]) => x === s.exercise.steps[last]!.id) ? (s.across ?? s) : (s.apart ?? s)
+  const sides = sidesOf(s.exercise)
+  for (let i = Math.min(stepIndex, route.length - 1); i >= 0; i--) {
+    const side = sides[route[i]!]
+    if (side) return side === 'across' ? (s.across ?? s) : (s.apart ?? s)
+  }
+  return s
+}
+/** For each step that chooses one of two runways side by side: which one. The engine asks it at each moment of the flight. */
+const sidesKnown = new WeakMap<Scenario['exercise'], readonly ('across' | 'own' | undefined)[]>()
+function sidesOf(exercise: Scenario['exercise']) {
+  const known = sidesKnown.get(exercise)
+  if (known) return known
+  const across = Object.entries(exercise.arrival!.value.points!.across!)
+  const sides = exercise.steps.map(({ id }) => (across.some(([, x]) => x === id) ? 'across' as const : across.some(([x]) => x === id) ? 'own' as const : undefined))
+  sidesKnown.set(exercise, sides)
+  return sides
 }
 
 /** Does this point lead to the other one of two runways side by side? */

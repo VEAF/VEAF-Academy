@@ -16,7 +16,7 @@ import { everyKeptPlace } from '../exercise/spacing'
 import { everyWingCall } from '../exercise/wingmen'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
 import { everyQuestion, everyShortAnswer } from '../exercise/questions'
-import { turnText, withTurn } from '../exercise/turn'
+import { turnNumbers, turnText, withTurn } from '../exercise/turn'
 import takeGroups from './takes.json'
 
 export interface SpokenLine {
@@ -87,9 +87,16 @@ function spokenText(s: Scenario, who: SpokenLine['who'], text: string): SpokenLi
 const runwaysOf = (s: Scenario) => [s.runway, s.otherRunway, ...(s.parallel ? [s.parallel.runway, runwayNumber(s.runway)] : [])]
 
 /** A piece is said like a short sentence. The same words share one sound, capital letter or not. */
-const spokenPart = (s: Scenario, who: SpokenLine['who'], text: string): SpokenLine => ({
-  ...spokenText(s, who, text.charAt(0).toUpperCase() + text.slice(1) + (text.endsWith('?') ? '' : '.')), part: true,
-})
+const spokenPart = (s: Scenario, who: SpokenLine['who'], text: string): SpokenLine => {
+  const said = partsOf.get(s) ?? new Map<string, SpokenLine>()
+  partsOf.set(s, said)
+  const key = `${who} ${text}`
+  const line = said.get(key) ?? { ...spokenText(s, who, text.charAt(0).toUpperCase() + text.slice(1) + (text.endsWith('?') ? '' : '.')), part: true as const }
+  said.set(key, line)
+  return line
+}
+/** Already written for the voice: the same piece is in many sentences of a flight. */
+const partsOf = new WeakMap<Scenario, Map<string, SpokenLine>>()
 
 const { names, members } = callsigns.value
 /** A callsign is one sound, « Archer leader » as well as « Archer »: between two sounds, one would hear a pause. */
@@ -181,10 +188,22 @@ function ledSounds(s: Scenario, leads: Scenario): Sound[] {
   ]
 }
 
+/** What those who come and go say: the same right messages as the pilot, in the voice of another one. */
+function movingSounds(s: Scenario): Sound[] {
+  const types = s.exercise.traffic?.value
+  if (!types?.movements || !types.aircraft.includes(s.aircraft.id)) return []
+  return [
+    ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => reachable(s).flatMap((id) => x.steps[id]!.radio ?? [])).flatMap((x) => (x.who === 'pilot' && !x.flight ? everywhere(s, x) : []))
+      .flatMap((line) => rightMessages(s, line)).map(({ text }) => soundOf(s, { who: 'other', text })),
+    ...otherNames.flatMap((x) => [1, 2, 3, 4].map((n) => callsignPart('other', memberOf(x.short, n)))),
+  ]
+}
+
 /** Everything that is heard: right sentences, wrong ones, and labels. Each callsign that may be chosen is there. */
 export function allSpokenLines(s: Scenario): SpokenLine[] {
   const sounds: Sound[] = [
     ...(s.leads ? ledSounds(s, s.leads) : [
+      ...movingSounds(s),
       ...slipSounds(s),
       ...everyQuestion(s, [callsignOf().short]).map((x) => soundOf(s, x)),
       ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
@@ -221,8 +240,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
     ...(traffic || landsFirst ? names.map((x) => callsignPart('other', x.short)) : []),
     // The aircraft of any flight. The leader, once out of it for a break: somebody may ask what their message lacks.
     ...(callsign === 'chosen' && flights ? planeNames.flatMap((x) => [1, 2, 3, 4].flatMap((n) => (!tower ? (['other'] as const) : n === 1 ? (['tower'] as const) : (['other', 'tower'] as const)).map((who) => callsignPart(who, memberOf(x.short, n))))) : []),
-    // Only the number 2: there is one other aircraft.
-    ...(traffic && s.texts.turn ? (['pilot', 'other'] as const).flatMap((who) => [...cut(s, who, turnText(s, 2, callsignOf().short)), ...cut(s, who, turnText(s, 2))]) : []),
+    ...(traffic && s.texts.turn ? turnNumbers.flatMap((n) => (['pilot', 'other'] as const).flatMap((who) => [...cut(s, who, turnText(s, n, callsignOf().short)), ...cut(s, who, turnText(s, n))])) : []),
   ]
 }
 

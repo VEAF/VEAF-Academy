@@ -13,13 +13,13 @@ import type { Spoken } from './corrections'
 import { placeFrom } from './direction'
 import { reached } from './events'
 import { clearsDeparture } from './departing'
-import { besideStarts } from './flown'
+import { besideStarts, passingAfter, passingStarts } from './flown'
 import { landerStarts } from './lander'
 import { startOrders } from './orders'
 import { visitorOf, whoDoes, whoIs } from './participants'
 import { inCircuit, onOtherRunway, otherNames, sentence, theirsOf, type Scenario } from './scenario'
-import { blocker, busy, giveWay, hasPassed, holdsRunway, keepsOnGround } from './spacing'
-import { othersAt, outOfSight, type Detour, type OtherCall } from './traffic'
+import { blocker, busy, giveWay, hasPassed, holdsRunway, isOnTheWay, keepsOnGround, movingWay } from './spacing'
+import { othersAt, outOfSight, withoutMoves, type Detour, type OtherCall } from './traffic'
 import { legNow, toGo, withTurn, type Leg } from './turn'
 import type { Route } from './route'
 import { comesFromFar, visitorMoves, visitorStart } from './visitor'
@@ -238,13 +238,17 @@ export function slipOf(s: Scenario, call: OtherCall, pilot: PilotNow, putOff?: P
   const { flight } = pilot
   const base = { callsign: call.callsign, t: flight.t, flight, ...(pilot.alone && { alone: true as const }) }
   const step = s.exercise.steps.find((x) => x.id === call.step)
+  // A helicopter, or a wingman.
   if (!step) return undefined
+  const comes = whoIs(s, call.callsign)?.plan
+  // A flight does not go around for a pilot who is in its way.
+  if (comes?.does === 'moves' && comes.wingmen) return undefined
   if (step.calls![0]!.opens === 'finalLevel' && onRunway(s, flight)) {
     return { ...base, kind: 'runway', heard: call.text, ...(!staysOnRunway(pilot) && { lenient: true }) }
   }
   const drawn = s.slips.calls[call.nth % s.slips.calls.length]!
   // Who came for one mistake only makes that one.
-  if (!pilot.free || whoIs(s, call.callsign)?.plan.does !== 'laps') return undefined
+  if (!pilot.free || !['laps', 'moves'].includes(comes?.does ?? '')) return undefined
   const ahead = toGo(s, flight)
   if ((drawn.turn || putOff === 'turn') && call.turn?.includes(s.callsign.short) && ahead !== undefined && ahead > TIME_TO_ANSWER_M) {
     return { ...base, kind: 'turn', heard: call.text.replace(`, ${call.turn}`, ''), corrected: call.text }
@@ -288,6 +292,7 @@ const nobodyClose = (s: Scenario, t: number, detours: readonly Detour[]) =>
 /** Who is there from the first second, out of the laps of the circuit. The visitor who comes to the holding point is on the parking. */
 export const othersStart = (s: Scenario, live = false): readonly Detour[] => [
   ...besideStarts(s),
+  ...passingStarts(s),
   ...s.others.flatMap(({ callsign, plan }): readonly Detour[] => {
     if (plan.does === 'lands' || plan.does === 'departs') return landerStarts(s, live)
     const visitor = visitorOf(s)
@@ -338,9 +343,18 @@ const LONG_CLIMB_M = 4 * NM_TO_M
 
 type Moving = OthersState & { orders: Orders; wing: readonly Wingman[]; route: Route }
 
+/** Who comes and goes waits for somebody, or goes on. They are on both of two runways side by side. */
+function makeMove<T extends Moving>(s: Scenario, state: T, flight: FlightState, announced?: ExerciseStep): T | undefined {
+  const way = movingWay(s, state.detours, { flight, orders: state.orders, wing: state.wing, route: state.route, announced })
+  return way && { ...state, detours: [...state.detours, way.detour], ...(way.says && { owed: [...state.owed, { callsign: way.detour.callsign, text: way.says }] }) }
+}
+
 /** Another aircraft gives way with a 360, and says so, or the tower clears one to take off before the pilot lands. Nobody has to: nothing. */
 export function makeWay<T extends Moving>(s: Scenario, state: T, flight: FlightState, announced?: ExerciseStep): T | undefined {
-  if (s.apart) return undefined
+  const moves = makeMove(s, state, flight, announced)
+  if (moves || s.apart) return moves
+  const passing = passingAfter(s, { ...state, flight })
+  if (passing.length) return { ...state, detours: [...state.detours, ...passing] }
   const cleared = clearsDeparture(s, flight, state.detours)
   if (cleared.length) return { ...state, detours: [...state.detours, ...cleared] }
   const way = giveWay(s, state.detours, flight, state.orders, state.wing, state.route, announced)
@@ -351,7 +365,9 @@ export function makeWay<T extends Moving>(s: Scenario, state: T, flight: FlightS
 
 /** The others move because of the flight of the pilot, whoever is talking. `knows`: the pilot knows the runway in use. `announced`: see `giveWay`. */
 export function moveOthers<T extends Moving>(s: Scenario, state: T, flight: FlightState, knows: boolean, announced?: ExerciseStep): T {
-  if (s.apart) return { ...state, ...moveOthers(s.apart, { ...state, wing: [], orders: startOrders(s.apart) }, outOfSight(flight), knows), wing: state.wing, orders: state.orders }
+  const moves = s.apart && makeMove(s, state, flight, announced)
+  if (moves) return moves
+  if (s.apart) return { ...state, ...moveOthers(withoutMoves(s.apart), { ...state, wing: [], orders: startOrders(s.apart) }, outOfSight(flight), knows), wing: state.wing, orders: state.orders }
   const way = makeWay(s, state, flight, announced)
   if (way) return way
   if (!s.slips) return state
@@ -382,7 +398,7 @@ export function moveOthers<T extends Moving>(s: Scenario, state: T, flight: Flig
   const last = lastDetour(state, callsign)
   const m = toGo(s, flight)
   // Early enough to be at the holding point before the pilot lands: they never meet on the taxiway.
-  const comes = knows && m !== undefined && m > TIME_TO_TAXI_M
+  const comes = knows && m !== undefined && m > TIME_TO_TAXI_M && !othersAt(s, t, state.detours).some((x) => x.callsign !== callsign && x.flight.onGround && isOnTheWay(s, x.callsign, t, state.detours))
   if (last?.path === 'parked') return comes ? go(callsign, 'taxi', visitorCalls.taxi(s, callsign)) : state
   if (!last) return state
   // Lined up: takes off by the rule of the pilot too.

@@ -1766,12 +1766,7 @@ Décision de la VEAF du 2026-12-28 : chacun peut préparer un scénario dans l'a
 
 #### La suite
 
-**La bibliothèque** existe : voir [La bibliothèque des instructeurs](#la-bibliothèque-des-instructeurs).
-Un examen officiel sera un objet autour d'un scénario publié : une façon de parler, un seuil de réussite et son auteur.
-
-- **Décidé par la VEAF le 1er janvier 2027** : les résultats restent dans l'app, et il faut un compte pour passer l'examen. Le pilote voit les siens, les instructeurs voient ceux de tous.
-- **Proposé, à valider** : un nouveau tirage à chaque essai, un seuil choisi par l'instructeur, et des essais sans limite, tous gardés.
-- **Limite connue** : la note se calcule dans le navigateur, donc quelqu'un qui sait programmer peut en envoyer une fausse. L'instructeur valide de toute façon en vol.
+La bibliothèque et les examens officiels existent : voir [La bibliothèque des instructeurs](#la-bibliothèque-des-instructeurs) et [Les examens officiels](#les-examens-officiels).
 
 ### La bibliothèque des instructeurs
 
@@ -1787,6 +1782,29 @@ Ces choix restent à valider.
 - **Un compte supprimé** laisse ses exercices, sans pseudo.
 - **Dans le service** (`server/accounts/library.py`) : il contrôle la forme et la taille du scénario, 12 Kio au plus, et 200 exercices en tout. Il ne sait pas si le vol est jouable : l'app relit chaque scénario avec `readScenario` et `checkScenario`, comme un fichier venu de n'importe où.
 - **Sans le service**, l'accueil ne change pas.
+
+### Les examens officiels
+
+Un instructeur ajoute un examen à un exercice publié : un seuil de réussite et une façon de parler.
+L'exercice reste ouvert à tous pour s'entraîner.
+
+- **Décidé par la VEAF le 1er janvier 2027** : les résultats restent dans l'app, et il faut un compte pour passer l'examen. Le pilote voit les siens, les instructeurs voient ceux de tous.
+- **Le vol** est celui de l'examen blanc : rien n'est expliqué ni soufflé avant le bilan. Il finit une seule fois : on ne revient pas au terrain après le bilan.
+
+Ces choix restent à valider :
+
+- **Le seuil** est un pourcentage de messages justes, choisi par l'instructeur. L'app n'en conseille aucun. Une erreur rattrapée et un message jamais passé ne sont pas justes. C'est le compte du bilan (`markOf`), pas un second calcul.
+- **Un vol arrêté** faute d'autorisation est toujours un échec. Un vol sans aucun message à passer aussi.
+- **Un nouveau tirage à chaque essai**, fait par le service. Si le scénario a un numéro, tout le monde a la même situation.
+- **Les essais** sont sans limite, et tous gardés. Le service en accepte 30 par heure pour un compte.
+- **Un essai est noté dès le départ.** Le pilote le sait avant de commencer. S'il quitte ou ferme la page, l'essai reste « non terminé » : ce n'est pas un échec.
+- **Le résultat garde l'examen de son jour** : titre, version de l'exercice, seuil, façon de parler et tirage. Modifier ou retirer l'exercice ne change rien aux anciens résultats. Si l'examen change pendant que le pilote le lit, il doit le relire.
+- **Un résultat ne change jamais.** Le service accepte deux fois le même envoi, mais refuse une autre note.
+- **Un envoi qui échoue** : l'app écrit le résultat dans le navigateur avant de l'envoyer, le dit au pilote, et réessaie quand ce compte revient. Un autre compte ne peut pas l'envoyer.
+- **Un compte supprimé** emporte ses résultats.
+- **La liste** montre les 500 derniers essais, et dit quand il y en a plus.
+
+**Limite connue** : la note se calcule dans le navigateur, donc quelqu'un qui sait programmer peut en envoyer une fausse. L'instructeur valide de toute façon en vol, et la page des résultats le rappelle.
 
 ### Le journal des vols
 

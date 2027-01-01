@@ -13,7 +13,7 @@ import { ui } from '../src/ui'
 
 const page = (view: Parameters<typeof createSSRApp>[0], props: Record<string, unknown>) => renderToString(createSSRApp(view, props)).then((x) => x.replaceAll('&#39;', "'"))
 const arrival = newScenario({ flight: 'arrival', airfield: 'kutaisi', controlled: true, wingmen: 1 }, { title: 'Arrivée à deux', about: '<b>Le break</b>' })
-const ours: Exercise = { id: 4, author: 'Ninja', mine: false, file: arrival }
+const ours: Exercise = { id: 4, author: 'Ninja', mine: false, version: 1, file: arrival }
 const pilot = (aircraft = 'a10c') => reactive({ callsign: { name: 'Archer' }, aircraft, role: 'leader' as const })
 function choose(list: Exercise[], aircraft?: string) {
   const library = shallowRef(list)
@@ -25,7 +25,7 @@ function choose(list: Exercise[], aircraft?: string) {
 describe('the exercises of the instructors', () => {
   it('are read like files from anywhere', () => {
     const found = toExercises([
-      { id: 4, author: 'Ninja', mine: false, scenario: arrival },
+      { id: 4, author: 'Ninja', mine: false, version: 1, scenario: arrival },
       { id: 3, author: null, mine: true, scenario: { ...arrival, airfield: 'atlantis' } },
     ])
     expect(found[0]).toEqual(ours)
@@ -59,7 +59,7 @@ describe('the exercises of the instructors', () => {
   })
   it('that this pilot cannot fly stay in the list, with the reason', async () => {
     const wrong = newScenario({ flight: 'ils', airfield: 'krasnodar' }, { title: 'Impossible' })
-    const { choices } = choose([{ ...ours, file: wrong }, { id: 5, author: null, mine: false, refused: 'Trop vieux.' }])
+    const { choices } = choose([{ ...ours, file: wrong }, { id: 5, author: null, mine: false, version: 1, refused: 'Trop vieux.' }])
     choices.pickedId.value = 4
     expect(choices.canStart.value).toBe(false)
     const html = await page(HomeView, { choices })

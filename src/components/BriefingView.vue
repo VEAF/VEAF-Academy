@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import type { Exam } from '../exam/format'
 import type { Drawn } from '../scenario/draw'
 import { valueName } from '../scenario/describe'
 import { format, ui } from '../ui'
+import ExamRules from './ExamRules.vue'
 
-/** What was drawn, before the flight begins. Neither the weather nor the other aircraft: the pilot finds them in flight. */
-const props = defineProps<{ drawn: Drawn }>()
+/**
+ * `exam`: an official one, already begun: no other draw.
+ * What was drawn, before the flight begins. Neither the weather nor the other aircraft: the pilot finds them in flight. */
+const props = defineProps<{ drawn: Drawn; exam?: Exam }>()
 defineEmits<{ fly: []; another: [] }>()
 const texts = ui.scenario
 const lines = computed(() => {
@@ -31,9 +35,10 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
       </template>
     </dl>
     <p class="mb-5">{{ hint }}</p>
+    <ExamRules v-if="exam" :exam="exam" class="mb-5" />
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="btn-main max-sm:w-full" @click="$emit('fly')">{{ texts.fly }}</button>
-      <button v-if="!drawn.file.number" type="button" class="btn-second max-sm:w-full" @click="$emit('another')">{{ texts.another }}</button>
+      <button type="button" class="btn-main max-sm:w-full" @click="$emit('fly')">{{ exam ? ui.exams.fly : texts.fly }}</button>
+      <button v-if="!drawn.file.number && !exam" type="button" class="btn-second max-sm:w-full" @click="$emit('another')">{{ texts.another }}</button>
     </div>
   </section>
 </template>

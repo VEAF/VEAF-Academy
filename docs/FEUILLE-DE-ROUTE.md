@@ -75,9 +75,9 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 ### Puis, sans ordre pour l'instant
 
-- **Examens officiels**, en deux livraisons :
-  - **Fait** : la bibliothèque. Un instructeur publie un exercice depuis l'éditeur, et tous les pilotes le trouvent à l'accueil ou avec un lien. L'administrateur nomme les instructeurs.
-  - **Ensuite** : les examens, avec un seuil de réussite. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
+- **Examens officiels** : **fait**, en deux livraisons. Les choix de la conception restent à valider.
+  - La bibliothèque. Un instructeur publie un exercice depuis l'éditeur, et tous les pilotes le trouvent à l'accueil ou avec un lien. L'administrateur nomme les instructeurs.
+  - Les examens. L'instructeur choisit un seuil de réussite et la façon de parler. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
 - **Arrivées depuis une zone de combat** : **fait**, sur les quatre terrains, avec ou sans contrôleur. Le pilote quitte Magic, change de fréquence, puis appelle le terrain. À valider : les phrases avec « RTB », les délais, les directions possibles et les textes des deux leçons.
 - **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
 - **Une voix différente pour chaque ailier.**

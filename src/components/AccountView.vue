@@ -4,6 +4,7 @@ import type { Arrival } from '../account/arrival'
 import { changePassword, discordUrl, logIn, Refusal, signUp } from '../account/client'
 import { useAccount } from '../account/useAccount'
 import { format, ui } from '../ui'
+import ExamResults from './ExamResults.vue'
 import AdminView from './AdminView.vue'
 
 const props = defineProps<{ arrival?: Arrival }>()
@@ -20,6 +21,8 @@ async function toTop() {
 onMounted(toTop)
 
 const administration = ref(false)
+/** The results of the exams: whose? */
+const results = ref<'mine' | 'all'>()
 /** The link has served: the page goes on as usual. */
 const served = ref(false)
 watch(() => props.arrival, () => (served.value = false))
@@ -32,7 +35,10 @@ const password = ref('')
 const busy = ref(false)
 const asksDelete = ref(false)
 /** Another account comes on screen: nothing asked for the one before goes on. */
-watch(() => account.value?.id, () => (asksDelete.value = administration.value = false))
+watch(() => account.value?.id, () => {
+  asksDelete.value = administration.value = false
+  results.value = undefined
+})
 const answer = ref<{ text: string; bad: boolean } | undefined>(
   props.arrival?.kind === 'discord' && props.arrival.result !== 'ok' ? { text: texts.discordResults[props.arrival.result], bad: true } : undefined,
 )
@@ -82,6 +88,7 @@ function show(create: boolean) {
 
 <template>
   <AdminView v-if="administration && account?.admin" @close="(administration = false), toTop()" />
+  <ExamResults v-else-if="results && account" :key="results" :all="results === 'all'" @close="(results = undefined), toTop()" />
   <section v-else class="mx-auto mt-3 max-w-xl rounded-md border border-line bg-paper p-5 sm:mt-8 sm:p-8">
     <h2 ref="heading" tabindex="-1" class="mb-1 text-2xl font-bold">{{ texts.title }}</h2>
     <p v-if="answer" role="status" class="my-3 rounded-md px-3 py-2" :class="answer.bad ? 'bg-bad-pale text-bad' : 'bg-good-pale text-good'">{{ answer.text }}</p>
@@ -92,6 +99,8 @@ function show(create: boolean) {
       <p class="mb-1">{{ format(texts.hello, { name: account.name }) }}</p>
       <p class="mb-6 text-sm text-ink-soft">{{ unsaved ? ui.settings.notInAccount : texts.kept }}</p>
       <div class="mb-6 flex flex-wrap gap-3">
+        <button type="button" class="btn-second" @click="results = 'mine'">{{ ui.exams.mine }}</button>
+        <button v-if="account.instructor" type="button" class="btn-second" @click="results = 'all'">{{ ui.exams.everybody }}</button>
         <button v-if="account.admin" type="button" class="btn-second" @click="administration = true">{{ texts.admin }}</button>
         <button type="button" class="btn-second" :disabled="busy" @click="goOut">{{ texts.logOut }}</button>
       </div>

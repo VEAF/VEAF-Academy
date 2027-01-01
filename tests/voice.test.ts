@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { soundName, soundOf, soundOfLabels, type SpokenLine } from '../src/audio/lines'
 import { askVoice, forgetPause, voiceAddress } from '../src/audio/voice'
 import { exercises } from '../src/data'
-import { everyFlight } from '../src/exercise/scenario'
+import { everyFlight, newFlight } from '../src/exercise/scenario'
+import { flyCase } from './fly'
 
 const line: SpokenLine = { who: 'tower', text: 'Négatif.', spoken: 'Négatif.' }
 const sound = () => new Response(new Uint8Array([1, 2]), { headers: { 'content-type': 'audio/mpeg' } })
@@ -37,6 +38,21 @@ describe('what is asked of the voice', () => {
     ])
     const labels = soundOfLabels(s!, ['bonjour', 'Archer', 'je roule'])
     expect('parts' in labels && labels.joints).toEqual(['-', '-'])
+  })
+  it('tells the place of a wingman, and sends the same words', () => {
+    const as = (who: 'other' | 'tower', callsign?: string) => voiceAddress(soundOf(s!, { who, text: '2, airborne.', callsign }), false).split('?')
+    const [said] = as('other')
+    for (const n of [2, 3, 4]) expect(as('other', `Archer ${n}`)).toEqual([said, `v=2&as=${n}`])
+    // Alone, or leading: the voice of the other pilots.
+    for (const x of ['Archer', 'Archer leader', undefined]) expect(as('other', x)).toEqual([said, 'v=2'])
+    expect(as('tower', 'Archer 2')[1]).toBe('v=2')
+  })
+  it('hears three wingmen in a flight of four, each with a place', () => {
+    const four = newFlight('auto-information', () => 0.3, { start: 'parking', traffic: 'some', wingmen: 3, from: 'any' })
+    const { log } = flyCase(four, {})
+    const heard = log.filter((x) => x.callsign?.startsWith(`${four.callsign.short} `) && x.who === 'other')
+    for (const x of heard) expect(soundOf(four, x).wing, x.text).toBe(Number(x.callsign!.split(' ')[1]))
+    expect(new Set(heard.map((x) => soundOf(four, x).wing))).toEqual(new Set([2, 3, 4]))
   })
 })
 

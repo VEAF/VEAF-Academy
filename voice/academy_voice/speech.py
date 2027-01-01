@@ -2,6 +2,8 @@
 
 import json
 import re
+import threading
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -45,22 +47,38 @@ class _Voice(PiperVoice):
         return [better(x) for x in super().phonemize(text)]
 
 
+def _load(model: Path) -> tuple[_Voice, dict[str, int], int]:
+    config = json.loads(Path(f"{model}.json").read_text(encoding="utf-8"))
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = 1
+    options.inter_op_num_threads = 1
+    # Every sentence has another length: with these two, the memory only grows. Measured with two sentences at a
+    # time: 768 MB and more with them, 505 MB at most without, in the same time.
+    options.enable_cpu_mem_arena = False
+    options.enable_mem_pattern = False
+    session = onnxruntime.InferenceSession(str(model), sess_options=options, providers=["CPUExecutionProvider"])
+    voice = _Voice(config=PiperConfig.from_dict(config), session=session)
+    return voice, config["speaker_id_map"], config["audio"]["sample_rate"]
+
+
 class Speech:
-    def __init__(self, model: Path) -> None:
-        config = json.loads(Path(f"{model}.json").read_text(encoding="utf-8"))
-        options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = 1
-        options.inter_op_num_threads = 1
-        # Every sentence has another length: with these two, the memory only grows. Measured with two sentences at a
-        # time: 768 MB and more with them, 505 MB at most without, in the same time.
-        options.enable_cpu_mem_arena = False
-        options.enable_mem_pattern = False
-        session = onnxruntime.InferenceSession(str(model), sess_options=options, providers=["CPUExecutionProvider"])
-        self._voice = _Voice(config=PiperConfig.from_dict(config), session=session)
-        self._speakers: dict[str, int] = config["speaker_id_map"]
-        self.rate: int = config["audio"]["sample_rate"]
+    """The voices of one or more models. They must have the same rate."""
+
+    def __init__(self, *models: Path) -> None:
+        self._voices: dict[str, tuple[_Voice, int]] = {}
+        rates = set()
+        for model in models:
+            voice, speakers, rate = _load(model)
+            self._voices |= {who: (voice, n) for who, n in speakers.items()}
+            rates.add(rate)
+        (self.rate,) = rates
+        self._first = self._voices["pilot"][0]
+        self._alone = threading.Lock()
 
     def say(self, who: str, text: str) -> np.ndarray:
         """Between -1 and 1. Several threads may ask at the same time."""
-        chunks = self._voice.synthesize(for_piper(text), SynthesisConfig(speaker_id=self._speakers[who]))
-        return np.concatenate([x.audio_float_array for x in chunks])
+        voice, speaker = self._voices[who]
+        # The other models one sentence at a time: two at once would take more memory than the container has.
+        with nullcontext() if voice is self._first else self._alone:
+            chunks = voice.synthesize(for_piper(text), SynthesisConfig(speaker_id=speaker))
+            return np.concatenate([x.audio_float_array for x in chunks])

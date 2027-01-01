@@ -1231,6 +1231,7 @@
     { "name": "Modèle français de départ", "text": "points de départ de Piper (licence MIT). Nous l'avons entraîné de nouveau avec nos voix inventées.", "url": "https://huggingface.co/datasets/rhasspy/piper-checkpoints" },
     { "name": "Corpus SIWIS", "text": "enregistrements de l'université d'Édimbourg, qui ont servi à entraîner ce modèle (licence CC BY 4.0).", "url": "https://datashare.ed.ac.uk/handle/10283/2353" },
     { "name": "Corpus Hi-Fi TTS", "text": "enregistrements publiés par NVIDIA, qui ont servi à entraîner le modèle précédent (licence CC BY 4.0).", "url": "https://www.openslr.org/109/" },
+    { "name": "Voix de deux ailiers", "text": "« pierre » et « jessica », de Piper, apprises sur les corpus UPMC Pierre et UPMC Jessica de l'ISIR, université Pierre et Marie Curie (licence CC BY-SA 4.0). Modèle non modifié.", "url": "https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium" },
     { "name": "Effet radio", "text": "VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone (licence GPL-3.0).", "url": "https://github.com/VEAF/VEAF-SRS-Gateway" },
     { "name": "Police", "text": "B612, dessinée pour les cockpits d'Airbus (licence OFL 1.1).", "url": "https://openfontlicense.org" }
   ],

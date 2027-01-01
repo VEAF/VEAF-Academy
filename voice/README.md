@@ -24,6 +24,7 @@ Le reste du dépôt est sous licence MIT.
 | `/voice/health` | `ok` |
 
 Entre deux noms, `-` est une virgule, `_` une espace et `~` un point.
+Pour un autre pilote, `?as=2`, `?as=3` ou `?as=4` donne la voix de cet ailier : voir `WINGMEN` dans `academy_voice/sentences.py`.
 
 ## Le modèle
 
@@ -41,10 +42,22 @@ Ses trois voix (pilote, tour, autre avion) sont inventées : elles n'imitent per
 Le modèle et ses réglages sont sous la licence MIT du dépôt, comme nos sons.
 Si vous les réutilisez, citez aussi ces quatre origines.
 
+### Les voix de deux ailiers
+
+Le 2 et le 3 ont les voix « pierre » et « jessica » d'un autre modèle, [`fr_FR-upmc-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium) de Piper.
+L'image Docker le télécharge tel quel : nous ne l'avons pas modifié.
+
+| Origine | Licence | Rôle |
+|---|---|---|
+| Corpus [UPMC Pierre](https://github.com/marytts/upmc-pierre-data) et [UPMC Jessica](https://github.com/marytts/upmc-jessica-data), ISIR, université Pierre et Marie Curie | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Enregistrements de deux personnes, qui ont servi à entraîner ce modèle |
+| [Hi-Fi TTS](https://www.openslr.org/109/), NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Enregistrements qui ont servi à entraîner le modèle dont il est parti |
+
+Ce modèle n'est pas sous la licence MIT du dépôt : si vous le réutilisez ou le modifiez, gardez CC BY-SA 4.0 et citez ces origines.
+
 ## Travailler dessus
 
 Il faut [uv](https://docs.astral.sh/uv/).
-Téléchargez les deux fichiers de la version `voice-1` dans `voice/model`, puis, dans le dossier `voice` :
+Téléchargez dans `voice/model` les deux fichiers de la version `voice-1` et les deux de `fr_FR-upmc-medium` (les quatre adresses sont dans le `Dockerfile`), puis, dans le dossier `voice` :
 
 ```sh
 uv sync
@@ -65,7 +78,7 @@ docker build --build-context audio=src/audio -t veaf-academy-voice voice
 ```
 
 - **Une phrase change** : refaites la liste avec `npm run audio:lines`. Il n'y a pas de son à fabriquer.
-- **La façon de dire change** (effet radio, prononciation) : augmentez `RECIPE` dans `academy_voice/studio.py`, pour vider le cache du service, et `VERSION` dans `src/audio/voice.ts`, pour celui des navigateurs.
+- **La façon de dire change** (effet radio, prononciation, voix d'un ailier) : augmentez `RECIPE` dans `academy_voice/studio.py`, pour vider le cache du service, et `VERSION` dans `src/audio/voice.ts`, pour celui des navigateurs.
 - **Le modèle change** : publiez une nouvelle version (`voice-2`), changez les deux adresses et leurs empreintes dans le `Dockerfile`, puis augmentez `VERSION`.
 
 La CI fait dire toute la liste au service (`tests/say_all.py`).

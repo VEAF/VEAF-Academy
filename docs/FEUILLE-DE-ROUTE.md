@@ -92,13 +92,16 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : quatre leçons de trois ou quatre fiches, sur le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions. Le pilote joue ensuite le même cas avec « À vous ». À valider : les textes, et la manœuvre de la remise de gaz. Pour plus tard : la remise de gaz ordonnée par la tour, et un avion qui n'écoute pas dans les vols tirés au hasard.
 
+### 9. Une voix pour chaque ailier
+
+**Fait** : le 2 et le 3 ont chacun leur voix, dans toutes les patrouilles. Le 4 garde la voix des autres pilotes : il en manque une troisième qui soit naturelle.
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : **fait**, en deux livraisons. Les choix de la conception restent à valider.
   - La bibliothèque. Un instructeur publie un exercice depuis l'éditeur, et tous les pilotes le trouvent à l'accueil ou avec un lien. L'administrateur nomme les instructeurs.
   - Les examens. L'instructeur choisit un seuil de réussite et la façon de parler. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
-- **Une voix différente pour chaque ailier.**
 - **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme

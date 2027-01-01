@@ -18,7 +18,7 @@ const { pilot, aid, level } = props.choices
 const texts = ui.scenario.editor
 const groups: { title: string; names: Name[] }[] = [
   { title: texts.groups.pilot, names: ['aircraft', 'callsign'] },
-  { title: texts.groups.flight, names: ['flight', 'airfield', 'controlled', 'wingmen', 'role', 'together', 'from', 'points'] },
+  { title: texts.groups.flight, names: ['flight', 'airfield', 'controlled', 'wingmen', 'role', 'together', 'from', 'mission', 'points'] },
   { title: texts.groups.others, names: ['others', 'mistakes'] },
   { title: texts.groups.weather, names: ['runway', 'windFromDeg', 'windKt', 'temperatureC', 'qnhHpa'] },
 ]

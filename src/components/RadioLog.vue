@@ -8,6 +8,8 @@ const props = defineProps<{
   lines: readonly T[]
   /** Leaves the room to a list of sentences: the last messages only. */
   compact?: boolean
+  /** The second when the flight began. Absent: zero. */
+  since?: number
   /** Below a message being prepared: room for the last two at least, without a title. */
   below?: boolean
   /** Changed by an instructor: its words have no voice yet. */
@@ -41,8 +43,8 @@ onBeforeUnmount(() => sizes?.disconnect())
       <ol>
         <li v-for="(l, i) in lines" :key="i" class="border-l-4 py-1 pl-2 text-sm" :class="l.refused || l.lacking ? 'border-bad bg-bad-pale' : l.flight ? 'border-dashed border-zone bg-desk' : l.who === 'pilot' ? 'border-magenta' : 'border-line'">
           <span class="flex items-center gap-2">
-            <span class="font-mono text-ink-soft">{{ clock(l.t) }}</span>
-            <strong>{{ l.callsign ?? (l.who === 'tower' ? ui.tower : ui.you) }}</strong>
+            <span class="font-mono text-ink-soft">{{ clock(l.t - (since ?? 0)) }}</span>
+            <strong>{{ l.callsign ?? (l.who === 'tower' ? (l.magic ? ui.magic : ui.tower) : ui.you) }}</strong>
             <span v-if="l.flight" class="rounded-sm border border-zone px-1 text-xs text-zone">{{ ui.log.flight }}</span>
             <strong v-if="l.refused || l.lacking" class="text-bad">{{ l.lacking ? ui.faults.incomplete : ui.log.refused }}</strong>
             <span v-if="silent?.(l)" class="ml-auto text-ink-soft">{{ ui.review.noVoice }}</span>

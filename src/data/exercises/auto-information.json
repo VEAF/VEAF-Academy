@@ -16,6 +16,7 @@
     "value": { "taxiwayM": 150, "parkingM": 250, "taxiKt": 25 },
     "ref": { "toValidate": "Tracé simplifié : un taxiway parallèle, et un parking au milieu. Ce ne sont pas les vrais taxiways de Kobuleti. La vitesse de roulage est estimée." }
   },
+  "mission": {"value": {"step": "mission", "startS": 120, "station": "Magic", "mhz": 282.2, "from": ["north", "west"]}, "ref": {"toValidate": "Le retour commence 120 secondes avant le début d'une arrivée ordinaire, sur le même trajet et à la même altitude : une durée choisie pour finir l'échange avec Magic, même répété, puis changer de fréquence. 282,2 MHz est la fréquence de l'AWACS dans les préréglages radio par défaut de VEAF Mission Creation Tools. À Kobuleti, du nord ou de l'ouest : la côte et la mer. Au sud et à l'est, des montagnes dépassent l'altitude de l'arrivée. Ces directions viennent d'une carte, pas de DCS."}},
   "arrival": {
     "value": { "step": "arrival", "startNm": 12, "nearNm": 8, "farNm": 12, "aboveZoneFt": 2000, "overheadFt": 2000, "noWeather": 0.35, "descentFpm": 2500, "besideM": 500, "points": { "startNm": 13, "overZoneFt": 500, "instead": { "arrival": "entry-point", "leave": "exit-point", "lead-airborne": "lead-airborne-point" } } },
     "ref": {
@@ -23,7 +24,7 @@
     }
   },
   "flights": {
-    "value": { "wingmen": [1, 3], "offsetM": 90, "first": "lead-check-in", "instead": { "roll-out": "lead-out", "take-off": "lead-run-up" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
+    "value": { "wingmen": [1, 3], "offsetM": 90, "first": "lead-check-in", "instead": { "tune": "lead-tune", "roll-out": "lead-out", "take-off": "lead-run-up" }, "insteadAfter": { "short-final": { "roll-out": "pair-out" } } },
     "ref": { "toValidate": "Choix de départ : seul, à deux ou à quatre, en arrivée ou au départ du parking. Le leader parle pour tous, et chacun pour soi après un break. À quatre, il faut un break : la VEAF limite un atterrissage à deux avions. Dès que le leader est à l'initial, un avion qui n'est pas encore en base attend avec des 360, jusqu'à « piste dégagée ». L'écart de 90 m entre les avions est choisi pour le dessin. La VEAF demande une sortie tardive, à la dernière bretelle, une attente après le point d'attente, sur la bretelle, à 45° l'un derrière l'autre, puis un roulage ensemble. Sur la piste, chacun garde sa vitesse et freine le plus tard possible, demande de la VEAF. Les 200 m gardés avec l'avion de devant, les 26 m entre deux avions à l'arrêt, le côté du virage à 45° et les 45 m au roulage sont choisis pour l'exercice." }
   },
   "pairLanding": {
@@ -370,7 +371,7 @@
         { "id": "wait", "orders": [{ "do": "turn", "towards": "circuit", "byDeg": 180 }], "showForS": 60 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : jusqu'à 8 NM du terrain. L'arrêté dit seulement « avant de s'intégrer dans la circulation d'aérodrome »." } }],
+      "calls": [{ "opens": "now", "ahead": "onField", "closes": { "at": "nearField" }, "ref": { "toValidate": "Limites choisies pour l'exercice : jusqu'à 8 NM du terrain. L'arrêté dit seulement « avant de s'intégrer dans la circulation d'aérodrome »." } }],
       "next": {
         "byIntent": { "downwind": "join-downwind", "base": "join-base", "final": "join-final", "break": "join-initial", "overhead": "overhead" },
         "otherwise": "overhead"
@@ -387,7 +388,7 @@
         { "id": "wait", "orders": [{ "do": "turn", "towards": "circuit", "byDeg": 180 }], "showForS": 60 }
       ],
       "radioAt": "now",
-      "calls": [{ "opens": "now", "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour chercher la piste, lire la carte et annoncer le point d'entrée." } }],
+      "calls": [{ "opens": "now", "ahead": "onField", "closes": { "afterS": 60 }, "ref": { "toValidate": "Délai choisi pour l'exercice : 60 secondes pour chercher la piste, lire la carte et annoncer le point d'entrée." } }],
       "next": { "byIntent": { "arrive": "to-point" }, "otherwise": "arrive", "keeps": true }
     },
     {
@@ -937,6 +938,10 @@
       "radioAt": "nearExitPoint",
       "calls": [{ "opens": "nearExitPoint", "closes": { "afterS": 40 }, "ref": { "toValidate": "Règle donnée par la VEAF, sans document publié : en sortie, on appelle sur le point. Les délais sont choisis pour l'exercice : de 5 secondes avant le point à 35 secondes après, comme pour un avion seul." } }],
       "ends": true
-    }
+    },
+    {"id": "mission", "beforeRunway": true, "decideAt": "now", "options": [{"id": "magic", "correct": true, "orders": [{"do": "straightOn"}]}, {"id": "field", "orders": [{"do": "straightOn"}], "showForS": 20}, {"id": "silent", "orders": [{"do": "straightOn"}], "showForS": 20}], "radioAt": "now", "calls": [{"opens": "now", "closes": {"afterS": 45}, "ref": {"toValidate": "Délai choisi pour l'exercice : 45 secondes pour dire que vous rentrez, comme pour le premier appel au terrain."}}], "next": "tune"},
+    {"id": "tune", "beforeRunway": true, "decideAt": "now", "options": [{"id": "field", "correct": true, "orders": [{"do": "tune"}]}, {"id": "stay", "orders": [{"do": "straightOn"}], "showForS": 20}, {"id": "other", "orders": [{"do": "straightOn"}], "showForS": 20}], "next": "arrival"},
+    {"id": "lead-tune", "beforeRunway": true, "decideAt": "now", "options": [{"id": "tell", "correct": true, "orders": [{"do": "tune"}]}, {"id": "alone", "orders": [{"do": "straightOn"}], "showForS": 20}, {"id": "call", "orders": [{"do": "straightOn"}], "showForS": 20}], "radioAt": "now", "calls": [{"opens": "now", "closes": {"afterS": 30}, "ref": {"toValidate": "Délai choisi pour l'exercice : 30 secondes pour dire aux ailiers de changer de fréquence."}}], "next": "lead-field-check-in"},
+    {"id": "lead-field-check-in", "beforeRunway": true, "decideAt": "onFrequency", "options": [{"id": "ask", "correct": true, "orders": [{"do": "checkIn"}]}, {"id": "call", "orders": [{"do": "straightOn"}], "showForS": 20}, {"id": "trust", "orders": [{"do": "straightOn"}], "showForS": 20}], "radioAt": "now", "calls": [{"opens": "now", "closes": {"afterS": 30}, "ref": {"toValidate": "Délai choisi pour l'exercice : 30 secondes pour demander aux ailiers de s'annoncer."}}], "next": "arrival"}
   ]
 }

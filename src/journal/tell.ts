@@ -1,5 +1,6 @@
 /** A journal in plain words: for the pilot before they send it, and for who reads it. */
-import { worldOf } from '../exercise/scenario'
+import { startT, worldOf } from '../exercise/scenario'
+import { tunedTo } from '../stations'
 import { lessons } from '../data'
 import { titleOf } from '../components/titles'
 import { circuitGivesRunway, laps, scenarioAt, stepAt, textsAt } from '../exercise/route'
@@ -69,7 +70,8 @@ export function tell(journal: Journal, whole = false): Telling {
   let speed = ''
   /** Older journals, and lessons, only say that the time went faster. */
   const saysSpeed = journal.entries.some((x) => x.do === 'speed')
-  const add = ({ at }: Entry, t: number, text: string) => void lines.push({ t, at, text })
+  const sinceT = again ? startT(again.s) : 0
+  const add = ({ at }: Entry, t: number, text: string) => void lines.push({ t: t - sinceT, at, text })
 
   journal.entries.forEach((entry, i) => {
     const s = again?.s
@@ -78,20 +80,20 @@ export function tell(journal: Journal, whole = false): Telling {
     const flown = now && again
     if (broken && i === (broken.entry ?? 0)) add(entry, entry.t, texts.broken)
     /** What was said during this entry. */
-    const fresh = (now?.log ?? []).filter((x) => !known.has(`${x.t} ${x.text}`))
+    const fresh = (now?.log ?? []).filter((x) => !x.unheard && !known.has(`${x.t} ${x.text}`))
     if (now) known = new Set(now.log.map((x) => `${x.t} ${x.text}`))
     const own = ownWords(entry)
     if (own) add(entry, entry.t, own)
     if (entry.do !== 'go') {
       for (const x of fresh) {
-        const who = x.who === 'pilot' ? ('byApp' in x && x.byApp ? texts.byApp : texts.pilot) : (x.callsign ?? s!.interpolate('{station}'))
+        const who = x.who === 'pilot' ? ('byApp' in x && x.byApp ? texts.byApp : texts.pilot) : (x.callsign ?? s!.interpolate(x.magic ? '{magic}' : '{station}'))
         add(entry, x.t, format(x.flight ? texts.saidToFlight : texts.said, { who, text: x.text }))
       }
       if ((entry.do === 'say' || entry.do === 'answer') && entry.message && now && !fresh.some((x) => x.who === 'pilot')) add(entry, entry.t, format(texts.notHeard, { text: entry.message.text }))
     }
     if (now && s) {
       const title = titleOf(s, now.route[now.stepIndex]!, laps(now.route)[now.stepIndex]!)
-      if (`${now.stepIndex} ${title}` !== place) add(entry, place ? now.flight.t : 0, format(texts.step, { title }))
+      if (`${now.stepIndex} ${title}` !== place) add(entry, place ? now.flight.t : startT(s), format(texts.step, { title }))
       place = `${now.stepIndex} ${title}`
     }
 
@@ -110,13 +112,14 @@ export function tell(journal: Journal, whole = false): Telling {
         }
         case 'missed': return entry.asked ? texts.incomplete : format(texts.missed, { text: entry.text ?? '?' })
         // A lesson begins at the first moment of its film.
-        case 'go': return 'film' in entry && !entry.film ? undefined : format(texts.go, { time: clock(now?.flight.t ?? entry.t) })
+        case 'go': return 'film' in entry && !entry.film ? undefined : format(texts.go, { time: clock((now?.flight.t ?? entry.t) - sinceT) })
         case 'say': case 'answer': return !entry.message ? texts.answerNobody : flown ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
         case 'passed': return flown || !entry.text ? undefined : format(texts.said, { who: texts.pilot, text: entry.text })
+        case 'tune': return again && format(texts.tuned, { station: tunedTo(again.s, entry.to) })
         case 'quiet': return entry.wrong ? texts.quietWrong : texts.quiet
         case 'skip': case 'retry': case 'comeBack': case 'toReport': case 'goOn': case 'cut': case 'left': return texts[entry.do]
         case 'pause': case 'compose': case 'card': case 'voices': return texts[entry.do][entry.on ? 'on' : 'off']
-        case 'look': return entry.to === undefined ? texts.present : format(texts.look, { time: clock(entry.to) })
+        case 'look': return entry.to === undefined ? texts.present : format(texts.look, { time: clock(entry.to - sinceT) })
         // While the flight goes on, the pilot finds it in the results, not here.
         case 'fault': return entry.quiet ? (whole || !isGoingOn(journal) ? (entry.kind === 'wrong' ? texts.incomplete : texts.oversight) : undefined) : format(texts.fault, { kind: entry.kind === 'late' && !entry.said ? ui.faults.late : ui.faults[entry.kind as 'wrong'], why: (entry.why ?? []).join(' ') }).trim()
         case 'noSound': return format(texts.noSound, { files: entry.files.join(', '), error: entry.error })

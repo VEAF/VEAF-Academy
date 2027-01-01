@@ -62,6 +62,8 @@ const mistakes = computed(() => {
   const { once } = line.value
   if (kind === 'early' && props.fault.waits) return [ui.faults.earlyWhy, props.fault.waits]
   if (kind === 'early') return [once && isTurningTo(props.scenario, props.scenario.exercise.steps[id.step]!, props.fault.flight) ? format(ui.faults.turningWhy, { where: once }) : ui.faults.earlyWhy, when]
+  const { radio } = props.fault
+  if (radio && props.scenario.texts.mission) return [props.scenario.interpolate(props.scenario.texts.mission[radio])]
   if (kind === 'late') return [ui.faults.lateWhy, when]
   if (kind === 'busy') {
     const { blocker } = props.fault

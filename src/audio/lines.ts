@@ -56,6 +56,8 @@ const digitByDigit = (number: string) => [...number].map((d) => digits[Number(d)
 const spell = (text: string, runways: string[], known: Record<string, string> = {}) =>
   text
     .replace(new RegExp(`\\b(?:${runways.join('|')})\\b`, 'g'), (x) => known[x] ?? x.replace(/\d+/, digitByDigit))
+    // A frequency: « un trois quatre décimale zéro ».
+    .replace(/\b\d{3}(?= décimale)|(?<=décimale )\d+\b/g, digitByDigit)
     .replace(/\d{3}(?= degrés)|(?<=\bcap )\d{3}\b/g, digitByDigit)
     // « 8 nœuds » is a sound of its own: at the start of one, the voice reads a number in figures badly.
     .replace(/\b\d+(?= nœuds)/g, (n) => upToFifteen[Number(n)] ?? n)
@@ -65,8 +67,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». « November » loses its end too. */
-const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ', November: 'Novemmbeur' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». « November » loses its end too. « Magic » is said as in English (asked by the VEAF). */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ', November: 'Novemmbeur', Magic: 'Madjik' }
 
 const typesSpoken = Object.fromEntries(Object.values(aircraft).flatMap(({ radioName }) => (radioName ? [[radioName.value.short, radioName.value.spoken]] : [])))
 
@@ -181,9 +183,16 @@ function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
   return [...waitLegs.map((leg) => soundOf(s, { who: 'pilot', text: waitSentence(s, mine, leg).text })), soundOfLabels(s, waitLabels(s, mine))]
 }
 
+/** The steps of those who never come back from a mission: only the pilot does. */
+const usualSteps = (s: Scenario) => {
+  const { mission, steps } = s.exercise
+  const tunes = new Set(steps.filter((x) => x.options.some((o) => o.orders.some((y) => y.do === 'tune'))).map((x) => x.id))
+  return reachable({ ...s, exercise: { ...s.exercise, mission: undefined } }).filter((id) => id !== mission?.value.step && !tunes.has(id))
+}
+
 /** What the last wingman hears: the leader, in the voice of another pilot, and all those that the leader hears. */
 function ledSounds(s: Scenario, leads: Scenario): Sound[] {
-  const mine = reachable(leads).flatMap((id) => leads.texts.steps[id]!.radio ?? []).flatMap((x) => (x.who === 'pilot' ? everywhere(leads, x).flatMap((line) => [line, asUnseen(line)]) : []))
+  const mine = usualSteps(leads).flatMap((id) => leads.texts.steps[id]!.radio ?? []).flatMap((x) => (x.who === 'pilot' ? everywhere(leads, x).flatMap((line) => [line, asUnseen(line)]) : []))
   // Only one number of minutes is in the sentence: the others are among the traps.
   const minutes = mine.flatMap((x) => x.traps).filter((x) => /\d minutes?\b/.test(x.text))
   return [
@@ -202,7 +211,7 @@ function movingSounds(s: Scenario): Sound[] {
   const types = s.exercise.traffic?.value
   if (!types?.movements || !types.aircraft.includes(s.aircraft.id)) return []
   return [
-    ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => reachable(s).flatMap((id) => x.steps[id]!.radio ?? [])).flatMap((x) => (x.who === 'pilot' && !x.flight ? everywhere(s, x) : []))
+    ...[s.texts, ...(s.textsOnceSeen ? [s.textsOnceSeen] : [])].flatMap((x) => usualSteps(s).flatMap((id) => x.steps[id]!.radio ?? [])).flatMap((x) => (x.who === 'pilot' && !x.flight ? everywhere(s, x) : []))
       .flatMap((line) => rightMessages(s, line)).map(({ text }) => soundOf(s, { who: 'other', text })),
     ...otherNames.flatMap((x) => [1, 2, 3, 4].map((n) => callsignPart('other', memberOf(x.short, n)))),
   ]

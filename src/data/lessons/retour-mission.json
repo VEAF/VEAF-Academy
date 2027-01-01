@@ -1,0 +1,115 @@
+{
+  "id": "retour-mission",
+  "order": 23,
+  "group": "short",
+  "exercise": "auto-information",
+  "title": "Le retour de mission, sans contrôleur",
+  "summary": "Vers {airfield}, à deux {aircraft}. Vous dites que vous partez, vous changez de fréquence, puis vous vous annoncez au terrain.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "west",
+    "wingmen": 1,
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    },
+    "mission": true
+  },
+  "stopsEarly": true,
+  "announces": {},
+  "reviews": {
+    "auto-information": {
+      "through": [],
+      "cards": {
+        "tune": "lead-tune"
+      }
+    },
+    "auto-information-kutaisi": {
+      "here": true,
+      "through": [],
+      "cards": {
+        "mission": "mission",
+        "tune": "lead-tune",
+        "lead-tune": "lead-tune",
+        "lead-field-check-in": "lead-field-check-in"
+      }
+    },
+    "auto-information-batumi": {
+      "through": [],
+      "cards": {
+        "mission": "mission",
+        "tune": "lead-tune",
+        "lead-tune": "lead-tune",
+        "lead-field-check-in": "lead-field-check-in"
+      }
+    },
+    "auto-information-krasnodar": {
+      "here": true,
+      "through": [],
+      "cards": {
+        "mission": "mission",
+        "tune": "lead-tune",
+        "lead-tune": "lead-tune",
+        "lead-field-check-in": "lead-field-check-in"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Dire que vous partez",
+      "step": "mission",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous dites que vous rentrez, et que vous quittez la fréquence.",
+      "doing": "La fréquence de Magic est en auto-information : vous parlez à tous, et personne ne vous répond. Vous dites où vous rentrez, puis « je quitte la fréquence ».",
+      "why": "Les autres savent ainsi que vous n'êtes plus là. Sinon, ils pourraient vous appeler sans réponse.",
+      "note": "« RTB » veut dire « retour à la base ». Vous pouvez ajouter votre avion et votre altitude.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Règle donnée par la VEAF, sans document publié. « Je quitte la fréquence » : manuel de phraséologie de la DGAC, p. 126 et 228."
+      }
+    },
+    {
+      "title": "Changer de fréquence",
+      "step": "lead-tune",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous dites à vos ailiers quelle fréquence prendre, puis vous changez aussi.",
+      "doing": "Vous le dites sur la fréquence de la patrouille, et chaque ailier répond. Puis vous affichez {tower} MHz, la fréquence de {airfield}.",
+      "why": "Sans votre message, un ailier resterait sur la fréquence de Magic. Il n'entendrait plus rien de ce qui se passe au terrain.",
+      "note": "Seul, vous n'avez rien à dire : vous affichez la fréquence du terrain, puis vous appelez.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. L'ordre du leader et la réponse des ailiers sont choisis pour l'exercice, sans document publié."
+      }
+    },
+    {
+      "title": "Vérifier la patrouille",
+      "step": "lead-field-check-in",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous vérifiez que tous vos ailiers sont sur la nouvelle fréquence.",
+      "doing": "Vous demandez à vos ailiers de s'annoncer, et chacun dit son numéro. Un numéro manque : vous attendez avant d'appeler le terrain.",
+      "why": "Les ailiers ne parlent pas à votre place. Ils doivent pourtant entendre tout ce qui vous est dit.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange donné par la VEAF pour le premier contact au parking, et repris ici après un changement de fréquence."
+      }
+    },
+    {
+      "title": "S'annoncer au terrain",
+      "step": "arrival",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous êtes sur la bonne fréquence, et vous annoncez votre arrivée.",
+      "doing": "Vous dites votre position, votre altitude et ce que vous allez faire. La suite est celle de toutes les arrivées sans contrôleur.",
+      "why": "Ceux qui sont déjà au terrain ne vous ont pas encore entendu. Ils savent maintenant d'où vous venez.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. La première annonce d'une arrivée est celle des autres leçons."
+      }
+    }
+  ]
+}

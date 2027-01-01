@@ -215,6 +215,13 @@
     "starts": { "parking": "Au sol", "arrival": "En arrivée" },
     "from": "Vous arrivez",
     "directions": { "any": "Au hasard", "north": "Du nord", "east": "De l'est", "south": "Du sud", "west": "De l'ouest" },
+    "mission": "Retour de mission",
+    "missionHint": {
+      "no": "Vous partez de la fréquence de Magic, le contrôleur à bord de l'AWACS. Personne n'y répond : vous dites que vous rentrez, puis vous changez de fréquence.",
+      "yes": "Vous partez de la fréquence de Magic, le contrôleur à bord de l'AWACS. Vous lui dites que vous rentrez, et il vous donne la fréquence du terrain.",
+      "any": "Vous partez de la fréquence de Magic, le contrôleur à bord de l'AWACS, avant de passer sur celle du terrain."
+    },
+    "missionFrom": "{ways} seulement : ailleurs, des montagnes sont trop près de la route.",
     "points": "Par les points de report",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de report du terrain, à l'altitude autorisée. Sans contrôleur, vous choisissez vos points.",
     "why": {
@@ -416,7 +423,7 @@
   "scenario": {
     "names": {
       "aircraft": "Avion", "callsign": "Indicatif", "flight": "Vol", "airfield": "Terrain", "controlled": "Contrôleur", "wingmen": "Patrouille", "role": "Votre place",
-      "together": "Décollage à deux", "from": "Vous arrivez", "points": "Par les points de report", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
+      "together": "Décollage à deux", "from": "Vous arrivez", "mission": "Retour de mission", "points": "Par les points de report", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
       "runway": "Piste en service", "windFromDeg": "Direction du vent", "windKt": "Force du vent", "temperatureC": "Température", "qnhHpa": "QNH"
     },
     "flights": { "departure": "Départ", "circuit": "Tour de piste", "arrival": "Arrivée", "ils": "Approche ILS", "tacan": "Approche TACAN" },
@@ -575,9 +582,14 @@
     "onCommon": "Sur la fréquence du terrain",
     "onTower": "Sur la fréquence de la tour",
     "onFlight": "Sur la fréquence de la patrouille",
+    "onMagic": "Sur la fréquence de Magic",
+    "onOther": "Sur la fréquence d'un autre terrain",
+    "tuned": "Fréquence affichée",
+    "station": "{mhz}, {name}",
     "toKey": "Touche {other} pour changer.",
     "otherKey": "touche {other}",
     "noRunway": "trouvez d'abord la piste en service",
+    "nobodyThere": "personne à qui répondre",
     "repliesOff": "erreurs des autres avions désactivées à l'accueil",
     "chooseHint": "Quelle phrase dites-vous ?",
     "composeHint": "Posez les étiquettes dans l'ordre. Certaines sont des pièges.",
@@ -918,6 +930,7 @@
     "missed": "Message refusé : « {text} »",
     "quiet": "Écoute l'échange, et continue",
     "answerNobody": "Veut répondre, alors que l'échange ne le concerne pas",
+    "tuned": "Règle la radio sur {station}",
     "quietWrong": "Continue, alors qu'il fallait répondre",
     "go": "Reprise du vol à {time}",
     "skip": "Avance jusqu'à la prochaine action",
@@ -1194,6 +1207,7 @@
     "towerWhy": "Cet échange ne vous concerne pas : la tour s'en occupe. Un message inutile occupe la fréquence."
   },
   "tower": "Tour",
+  "magic": "Magic",
   "you": "Vous",
   "listen": "Écouter",
   "soundFailed": "Le son n'a pas pu être joué.",

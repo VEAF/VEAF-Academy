@@ -95,6 +95,7 @@ export function replay(journal: Journal): Replay {
       case 'cut': return see(live.cutShort(s, session, see))
       case 'say': return see(sayLive(index, session, (now) => live.speak(s, now, entry.line, entry.message)))
       case 'answer': return see(sayLive(index, session, (now) => live.reply(s, now, entry.message!)))
+      case 'tune': return see(live.tune(s, session, entry.to))
       case 'comeBack': return see(live.comeBack(s, session))
       case 'toReport': return see(live.finishNow(s, session))
       case 'go': return 'to' in entry ? see({ ...(at(entry.to) as live.LiveSession), faults: session.faults }) : undefined

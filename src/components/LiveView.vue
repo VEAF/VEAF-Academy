@@ -18,7 +18,8 @@ import { answersToChoose } from '../exercise/questions'
 import { composeReply, replyLabels, replyName, replySentences, type Reply } from '../exercise/slips'
 import { seenInFlight, skipTo, type Seen } from '../exercise/tutorial'
 import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAfter, stepBack } from '../exercise/route'
-import type { Scenario } from '../exercise/scenario'
+import { MAGIC, startT, type Scenario } from '../exercise/scenario'
+import { stationsOf } from '../stations'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
@@ -235,6 +236,7 @@ function openTalk() {
 /** Why the pilot cannot answer anybody. These answers name the runway. It never tells whether somebody is wrong. */
 const noAnswer = computed(() => {
   if (!s.slips) return ui.talk.repliesOff
+  if (tuned.value !== undefined || session.value.flight.t < 0) return ui.talk.nobodyThere
   return knowsRunway(s, session.value.route) ? undefined : ui.talk.noRunway
 })
 const canAnswer = computed(() => !noAnswer.value)
@@ -258,7 +260,13 @@ function talkTo(to: Recipient) {
   // The answer to somebody else is apart: the pilot's own message keeps its frequency meanwhile.
   draft.value = { ...draft.value, toOther, ...(!toOther && { toFlight: to === 'toFlight' || undefined }), ...(toOther && !draft.value.reply.length && { replyT: session.value.flight.t }) }
 }
-const frequency = computed(() => (recipient.value === 'toFlight' ? ui.talk.onFlight : s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon))
+const tuned = computed(() => session.value.orders.tuned)
+const frequency = computed(() => (recipient.value === 'toFlight' ? ui.talk.onFlight : tuned.value === MAGIC ? ui.talk.onMagic : tuned.value ? ui.talk.onOther : s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon))
+/** Back from a mission: every frequency that the pilot knows, in the same order during the whole flight, so that it never tells which one to take. */
+const frequencies = stationsOf(s)
+function tuneTo(station: string) {
+  session.value = engine.tune(s, session.value, station === s.airfield.id ? undefined : station)
+}
 const nextRecipient = () => {
   const now = recipients.indexOf(recipient.value)
   return [...recipients.slice(now + 1), ...recipients.slice(0, now)].find(mayTalkTo)
@@ -357,7 +365,7 @@ function pressTalk() {
 /** Who is on the frequency of the airfield, for who does not hear the voices. */
 const talking = computed(() => {
   const now = onAir.value
-  return now && (now.who === 'pilot' ? ui.talk.youTalk : format(ui.talk.talks, { who: now.callsign ?? s.interpolate('{station}') }))
+  return now && (now.who === 'pilot' ? ui.talk.youTalk : format(ui.talk.talks, { who: now.callsign ?? s.interpolate(now.magic ? '{magic}' : '{station}') }))
 })
 /** Exam only, where the radio log keeps two messages: the last message on this frequency, from those the pilot is about to talk to. It is there whether they have to answer it or not. */
 const heardLast = computed(() => {
@@ -576,7 +584,7 @@ const sight = computed(() => {
   return found && s.interpolate(format(ui.sight[found.seen ? 'near' : 'far'], { type: '{firstType}', nm: found.nm.toFixed(1).replace('.', ',') }))
 })
 const over = computed(() => view.value.phase !== 'flying')
-const said = computed(() => view.value.log)
+const said = computed(() => view.value.log.filter((x) => !x.unheard))
 const faults = computed(() => view.value.faults)
 /** Once the tower has finished its sentence. */
 const weather = computed(() => hasWeather(here.value, said.value.filter((x) => x !== view.value.onAir)))
@@ -629,6 +637,12 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->
       <div class="shrink-0 px-4 pt-4 sm:px-5" :class="composing ? 'lg:px-3 lg:pt-2' : flying && 'lg:pt-3 lg:pb-3'">
         <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3 lg:mb-2'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(var(--display,0px)+0.75rem)]">{{ title }}</h2>
+        <label v-if="s.mission && !over && shown === undefined" class="mb-2 flex items-center gap-2 text-sm">
+          {{ ui.talk.tuned }}
+          <select class="min-h-9 flex-1 rounded-md border border-ink bg-white px-2 font-bold disabled:opacity-60" :value="tuned ?? s.airfield.id" :disabled="!engine.mayTune(s, session)" @change="tuneTo(($event.target as HTMLSelectElement).value)">
+            <option v-for="x in frequencies" :key="x.id" :value="x.id">{{ x.text }}</option>
+          </select>
+        </label>
         <template v-if="flying && !composing">
           <section v-if="draft?.message" ref="readyBox" :aria-label="ui.talk.ready" class="talk border-magenta max-lg:scroll-mb-42">
             <div class="talk-words">
@@ -745,7 +759,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
 
       <!-- In an exam, only the last message sent and the last one received: is the tower silent, or not heard? -->
-      <RadioLog v-if="log" data-tutorial="log" :lines="log" :compact="(composing && exam) || pile !== undefined" :below="composing" @listen="listen" />
+      <RadioLog v-if="log" data-tutorial="log" :lines="log" :since="startT(s)" :compact="(composing && exam) || pile !== undefined" :below="composing" @listen="listen" />
       <div v-else class="flex-1"></div>
 
       <!-- Always there, and never says when to talk, nor to whom. -->

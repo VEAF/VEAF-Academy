@@ -6,7 +6,7 @@ import { clearDeg, clearSide, aboveCircuitFt, aroundCircuit, at, circleDeg, LONG
 import { downwindLeadM, reached } from './events'
 import { ilsArcM, vectorTrue } from './ils'
 import { arcOrder } from './tacan'
-import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, phaseOf, places, STAND_M, startState, traitsOf, type Scenario } from './scenario'
+import { breakBankDeg, HOLDING_ALONG_M, HOLDING_POINT_M, inCircuit, initialFt, isDeparting, MAGIC, phaseOf, places, STAND_M, startState, traitsOf, type Scenario } from './scenario'
 
 /** The aircraft as in this phase. Still too fast for the flaps or the gear: they wait until it is slow enough. */
 function configured(before: Orders, { speedKt }: FlightState, p: Performance, phase: ReturnType<typeof phaseOf>): Orders {
@@ -25,8 +25,10 @@ export function startOrders(s: Scenario): Orders {
     rotateKt: s.world.performance.rotateKt,
   }
   if (s.start === 'parking') return parked
-  const { altitudeFt: ft, headingDeg: deg } = startState(s)
-  return { ...parked, ...phaseOf(s, 'arrival'), lateral: { mode: 'track', deg }, vertical: { mode: 'altitude', ft, fpm: 500 } }
+  const state = startState(s)
+  const { altitudeFt: ft } = state
+  const deg = s.mission ? trackOf(state, s.world.wind) : state.headingDeg
+  return { ...parked, ...(s.mission && { tuned: MAGIC }), ...phaseOf(s, 'arrival'), lateral: { mode: 'track', deg }, vertical: { mode: 'altitude', ft, fpm: 500 } }
 }
 
 /** The turns to these legs are fast, so tighter. The other ones have the usual bank. */
@@ -408,6 +410,8 @@ export function giveOrder(s: Scenario, state: FlightState, before: Orders, order
       return before
     case 'checkIn':
       return { ...before, checkIn: true }
+    case 'tune':
+      return { ...before, tuned: undefined }
     case 'runUp':
       return { ...before, power: 'speed', speedKt: 0, runUp: true }
     case 'lineUp':

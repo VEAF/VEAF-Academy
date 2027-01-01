@@ -1,0 +1,124 @@
+{
+  "id": "retour-mission-tour",
+  "order": 24,
+  "group": "short",
+  "exercise": "tour-de-piste",
+  "title": "Le retour de mission avec la tour",
+  "summary": "Vers {airfield}, à deux {aircraft}. Magic vous donne la fréquence du terrain, vous changez, puis vous appelez la tour.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "west",
+    "wingmen": 1,
+    "mission": true,
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    }
+  },
+  "stopsEarly": true,
+  "announces": {},
+  "reviews": {
+    "tour-de-piste": {
+      "through": [],
+      "cards": {
+        "tune": "lead-tune"
+      }
+    },
+    "tour-kobuleti": {
+      "here": true,
+      "through": [],
+      "cards": {
+        "mission": "mission",
+        "tune": "lead-tune",
+        "lead-tune": "lead-tune",
+        "lead-field-check-in": "lead-field-check-in"
+      }
+    },
+    "tour-batumi-deux-sens": {
+      "here": true,
+      "through": [],
+      "cards": {
+        "mission": "mission",
+        "tune": "lead-tune",
+        "lead-tune": "lead-tune",
+        "lead-field-check-in": "lead-field-check-in"
+      }
+    },
+    "tour-krasnodar": {
+      "through": [],
+      "cards": {
+        "mission": "mission",
+        "tune": "lead-tune",
+        "lead-tune": "lead-tune",
+        "lead-field-check-in": "lead-field-check-in"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "Dire que vous rentrez",
+      "step": "mission",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous dites à Magic que vous rentrez, et vers quel terrain.",
+      "doing": "Vous êtes encore loin, sur la fréquence de Magic. Vous l'appelez, vous donnez votre indicatif, puis « RTB {station} ».",
+      "why": "Magic est le contrôleur à bord de l'AWACS. Il sait ainsi que vous quittez la zone, et où vous allez.",
+      "note": "« RTB » veut dire « retour à la base ». Vous pouvez ajouter votre avion et votre altitude.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase composée pour l'exercice. « RTB » n'a pas de source publiée pour la phonie."
+      }
+    },
+    {
+      "title": "Répéter la fréquence",
+      "step": "mission",
+      "at": "call",
+      "message": 2,
+      "mark": "aircraft",
+      "gist": "Magic vous donne la fréquence du terrain, et vous la répétez.",
+      "doing": "Vous dites le nom du terrain, la fréquence, puis votre indicatif. Vous ne changez pas avant d'avoir répété.",
+      "why": "Avec une mauvaise fréquence, vous parleriez dans le vide. Si vous répétez mal, Magic vous corrige.",
+      "note": "Magic ne vous donne ni la piste, ni la météo : c'est la tour qui le fera.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 23, 35 et 124. La même règle pour l'AWACS est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Changer de fréquence",
+      "step": "lead-tune",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous dites à vos ailiers quelle fréquence prendre, puis vous changez aussi.",
+      "doing": "Vous le dites sur la fréquence de la patrouille, et chaque ailier répond. Puis vous affichez {tower} MHz, la fréquence de {airfield}.",
+      "why": "Sans votre message, un ailier resterait sur la fréquence de Magic. Il n'entendrait plus rien de ce qui se passe au terrain.",
+      "note": "Seul, vous n'avez rien à dire : vous affichez la fréquence du terrain, puis vous appelez.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. L'ordre du leader et la réponse des ailiers sont choisis pour l'exercice, sans document publié."
+      }
+    },
+    {
+      "title": "Vérifier la patrouille",
+      "step": "lead-field-check-in",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous vérifiez que tous vos ailiers sont sur la nouvelle fréquence.",
+      "doing": "Vous demandez à vos ailiers de s'annoncer, et chacun dit son numéro. Un numéro manque : vous attendez avant d'appeler la tour.",
+      "why": "Les ailiers ne parlent pas à votre place. Ils doivent pourtant entendre tout ce qui vous est dit.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange donné par la VEAF pour le premier contact au parking, et repris ici après un changement de fréquence."
+      }
+    },
+    {
+      "title": "Appeler la tour",
+      "step": "lead-arrival",
+      "at": "call",
+      "mark": "aircraft",
+      "gist": "Vous êtes sur la bonne fréquence, et vous appelez la tour.",
+      "doing": "Vous dites bonjour, et vous attendez la réponse. La suite est celle de toutes les arrivées avec la tour.",
+      "why": "La tour ne sait pas encore que vous arrivez. Magic vous a donné sa fréquence, mais pas l'accord d'entrer dans la zone.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149."
+      }
+    }
+  ]
+}

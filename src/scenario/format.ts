@@ -38,6 +38,8 @@ export interface Values {
   together: boolean
   /** Where an arrival comes from. */
   from: Direction
+  /** The arrival begins on the way back from a mission, with the AWACS. Absent: it does not, as in older files. */
+  mission: boolean
   /** By the reporting points, where nobody gives them. */
   points: boolean
   others: 'none' | 'some'
@@ -75,6 +77,7 @@ const allowed: { [N in Name]: readonly Values[N][] | { whole: Limits } } = {
   role: roles,
   together: [true, false],
   from: directions,
+  mission: [true, false],
   points: [true, false],
   others: ['none', 'some'],
   mistakes: [true, false],

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { airfields } from '../data'
+import { directions } from '../exercise/arrival'
 import { kindsLeft, namesThatCount, valuesFor, type kindNames } from '../scenario/draw'
 import { fixed, isRandom, type Name } from '../scenario/format'
 import { format, ui } from '../ui'
@@ -9,7 +10,7 @@ import type { Choices } from './useChoices'
 
 /** The situation, choice by choice. Each one only offers what exists with the ones before it. */
 const props = defineProps<{ choices: Choices }>()
-const { flight, airfield, control, wingmen, role, direction, traffic, slips, points, takeoff, own, flies } = props.choices
+const { flight, airfield, control, wingmen, role, direction, mission, traffic, slips, points, takeoff, own, flies } = props.choices
 const { scenario: texts, flight: words } = ui
 
 type Option<T> = { value: T; text: string }
@@ -77,6 +78,16 @@ const noSlips = computed(() => {
 /** With a controller, the pilot has nothing to answer. */
 const byTower = computed(() => kinds.value.every((x) => x.mistakes !== 'pilot'))
 const slipsHint = computed(() => (steps.value ? (byTower.value ? words.stopsTower : words.stopsHint) : byTower.value ? words.slipsByTower : words.slipsHint))
+/** Back from a mission, the pilot only comes from where no mountain is in the way. */
+const ways = computed(() => (mission.value === 'on' && counts.value.includes('mission') ? directions.filter((x) => kinds.value.some((kind) => kind.mission.includes(x))) : directions))
+const theDirection = shown('from', direction, String)
+const from = computed(() => listOf(words.directions).filter(({ value }) => value === 'any' || ways.value.includes(value)))
+const fromHint = computed(() => {
+  if (ways.value.length === directions.length) return undefined
+  const names = ways.value.map((x) => words.directions[x]).join(' ou ')
+  return format(words.missionFrom, { ways: names.charAt(0).toUpperCase() + names.slice(1).replace(/ou D/, 'ou d') })
+})
+const missionHint = computed(() => (mission.value === 'off' ? undefined : words.missionHint[theControl.value]))
 const noPoints = computed(() => {
   if (kinds.value.some((x) => x.points) || byInstruments.value) return undefined
   return words.why.points[kinds.value.some((x) => !x.controlled) ? 'mountains' : theFlight.value === 'arrival' ? 'arrival' : 'parking']
@@ -94,7 +105,8 @@ const noPoints = computed(() => {
       <ParamChoice v-model="theWing" :label="words.wingmen" :options="wings" :hint="wingHint" :why="texts.only" />
       <ParamChoice v-if="counts.includes('role')" v-model="theRole" :label="words.role" :options="seats" :hint="roleHint" :why="words.noRole" />
       <ParamChoice v-if="counts.includes('together')" v-model="takeoff" :label="words.takeoff" :options="[...listOf(words.takeoffs), { value: 'any', text: texts.random }]" />
-      <ParamChoice v-if="counts.includes('from')" v-model="direction" :label="words.from" :options="listOf(words.directions)" />
+      <ParamChoice v-if="counts.includes('mission')" v-model="mission" :label="words.mission" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="missionHint" />
+      <ParamChoice v-if="counts.includes('from')" v-model="theDirection" :label="words.from" :options="from" :hint="fromHint" />
     </div>
     <ParamChoice v-if="counts.includes('others')" v-model="traffic" :label="words.traffic" :options="listOf(words.others)" :hint="othersHint" />
     <ParamChoice v-else :model-value="'none'" :label="words.traffic" :options="[{ value: 'none', text: words.others.none }]" />

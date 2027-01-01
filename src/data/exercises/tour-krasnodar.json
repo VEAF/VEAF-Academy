@@ -90,6 +90,7 @@
       ]
     }
   },
+  "mission": {"value": {"step": "mission", "startS": 120, "station": "Magic", "mhz": 282.2, "from": ["north", "east", "south", "west"]}, "ref": {"toValidate": "Le retour commence 120 secondes avant le début d'une arrivée ordinaire, sur le même trajet et à la même altitude : une durée choisie pour finir l'échange avec Magic, même répété, puis changer de fréquence. 282,2 MHz est la fréquence de l'AWACS dans les préréglages radio par défaut de VEAF Mission Creation Tools. À Krasnodar, de partout : c'est une plaine, et les premières collines au sud restent sous l'altitude de l'arrivée. Ces directions viennent d'une carte, pas de DCS."}},
   "arrival": {
     "value": {
       "step": "arrival",

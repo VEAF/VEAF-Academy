@@ -1,5 +1,5 @@
 import { directions } from '../src/exercise/arrival'
-import { comeBack, dueIntent, lineNow, lineOver, readyToTalk, reply, rightMessage, script, SENTENCE_S, speak, startLive, tickLive, wholeRouteOf, type LiveSession } from '../src/exercise/live'
+import { comeBack, dueIntent, isTimeToTune, lineNow, lineOver, readyToTalk, reply, rightMessage, script, SENTENCE_S, speak, startLive, tickLive, tune, wholeRouteOf, type LiveSession } from '../src/exercise/live'
 import { choicesOf, scenarioAt } from '../src/exercise/route'
 import { callsignOf, loadScenario, runwayDirections, wingmenCounts, type Flight, type Scenario } from '../src/exercise/scenario'
 import { rightReply } from '../src/exercise/slips'
@@ -45,6 +45,7 @@ export function flyCase(s: Scenario, says: Record<string, string> = {}, visit?: 
     visit?.(x)
     if (x.onAir) x = x.flight.t - x.onAir.t >= SENTENCE_S ? lineOver(s, x) : tickLive(s, x)
     else if (answers && x.slip && !x.slip.lenient) x = reply(s, x, rightReply(s, x.slip, x.flight), true)
+    else if (isTimeToTune(s, x)) x = tune(s, x)
     else if (readyToTalk(s, x)) {
       const route = wholeRouteOf(s, x)
       const { stepIndex, opens } = script(s, route)[x.lineIndex]!

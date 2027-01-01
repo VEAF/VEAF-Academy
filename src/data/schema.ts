@@ -344,6 +344,8 @@ export const eventNames = [
    * For a pilot who flies the last wingman. The moment of each of their messages: see `cues` in `wingmen.ts`.
    */
   'myCheckIn', 'myBriefing', 'myLineUp', 'myRunUp', 'myAirborne', 'myBreak', 'myLastTurn', 'myClear',
+  /** Back from a mission: the pilot is on the frequency of the airfield, or should be by now. `onField`: and the wingmen have said that they are there. */
+  'onFrequency', 'onField',
   /** What the flight does, as this wingman sees it: their turn to leave the parking, then to go to the runway. */
   'myTaxi', 'myTurnToLineUp',
   /** The leader tries their engines, puts full power, then breaks. */
@@ -362,6 +364,8 @@ export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('lineUp') }),
   /** At the parking, the wingmen say in turn that they are there. In real time, the words of the leader give this order: see `asksWing`. */
   z.strictObject({ do: z.literal('checkIn') }),
+  /** Back from a mission: the radio goes to the frequency of the airfield. In real time, the pilot does it: see `tune` in `live.ts`. */
+  z.strictObject({ do: z.literal('tune') }),
   /** The wingmen try their engines, and answer in turn. The leader does not move. */
   z.strictObject({ do: z.literal('runUp') }),
   z.strictObject({ do: z.literal('takeoff'), rotateFactor: positive.optional() }),
@@ -629,6 +633,12 @@ export const exerciseSchema = z.strictObject({
     }),
   ).optional(),
   /**
+   * An arrival may begin before its usual beginning, on the frequency of the AWACS: the flight comes back from a mission. `startS`: how
+   * long before, on the same track. `from`: only from there, clear of the mountains. With a tower on the airfield, a controller
+   * answers on that frequency too. Without one, nobody does.
+   */
+  mission: sourced(z.strictObject({ /** Name of the step where it begins. */ step: text, startS: positive, station: text, mhz: positive, from: z.array(z.enum(['north', 'east', 'south', 'west'])).min(1) })).optional(),
+  /**
    * An approach by the ILS of the airfield, instead of `arrival`: the flight begins in the air, beside the line of the runway.
    * Distances from the threshold.
    */
@@ -887,7 +897,7 @@ const lineSchema = z.discriminatedUnion('who', [
    * `whileComes`: said as long as it has not passed. After that, see `ifPassed` in the steps. `inBase`: said only if it is on its base when
    * the pilot is ready, and not about to leave it. `unlessSaid`: left out once the pilot has said these words.
    */
-  z.strictObject({ who: z.literal('tower'), text, unless, givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), inBase: z.literal(true).optional(), unlessSaid: text.optional(), /** The number in the landing sequence. `behind`: said only if the aircraft that lands first is still ahead of the pilot. `first`: only if it is not, or if there is none. `third`: only if two are. */ turn: z.enum(['first', 'behind', 'third']).optional(), /** Said only while this aircraft keeps the runway busy: who takes off, up to its take-off; who lands, once it is down. */ while: z.enum(['departs', 'lands']).optional(), ref: refSchema }),
+  z.strictObject({ who: z.literal('tower'), text, unless, /** The controller of the AWACS, on its own frequency. */ magic: z.literal(true).optional(), givesWeather: z.literal(true).optional(), onceClear: z.literal(true).optional(), onceRoom: z.literal(true).optional(), whileThere: text.optional(), comes: z.literal(true).optional(), whileComes: z.literal(true).optional(), inBase: z.literal(true).optional(), unlessSaid: text.optional(), /** The number in the landing sequence. `behind`: said only if the aircraft that lands first is still ahead of the pilot. `first`: only if it is not, or if there is none. `third`: only if two are. */ turn: z.enum(['first', 'behind', 'third']).optional(), /** Said only while this aircraft keeps the runway busy: who takes off, up to its take-off; who lands, once it is down. */ while: z.enum(['departs', 'lands']).optional(), ref: refSchema }),
   z.strictObject({
     who: z.literal('pilot'),
     unless,
@@ -895,6 +905,8 @@ const lineSchema = z.discriminatedUnion('who', [
     checkedIn: z.literal(true).optional(),
     /** On the frequency of the pilot's flight, that the others do not hear. */
     flight: z.literal(true).optional(),
+    /** On the frequency of the AWACS. */
+    magic: z.literal(true).optional(),
     cue: text,
     /** Real-time mode: when this message is due. Shown after a mistake only. */
     when: text,
@@ -980,6 +992,8 @@ export const exerciseTextsSchema = z.strictObject({
    * `bare`: why the number alone is.
    */
   parallel: z.strictObject({ other: sourced(text), bare: sourced(text) }).optional(),
+  /** Back from a mission: why a message on another frequency than the one of the airfield is for nobody. `leftMagic`: one for the AWACS, once the pilot has left it. `checkIn`: the wingmen are asked too soon. */
+  mission: z.strictObject({ /** They left before the end of their exchange with it. */ left: text, onMagic: text, elsewhere: text, leftMagic: text, checkIn: text }).optional(),
   /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
@@ -1084,6 +1098,8 @@ export const lessonSchema = z.strictObject({
     /** With a tower: the reporting point of a departure, and an arrival that has to wait above its own. */
     gate: text.optional(),
     waits: z.literal(true).optional(),
+    /** An arrival that begins on the way back from a mission. */
+    mission: z.literal(true).optional(),
     /** With a tower: the callsign of the aircraft that lands before the departure, or that has the place of `taken`. */
     first: text.optional(),
     /** With a tower: a flight finds the place taken at the initial point, and is sent around. */

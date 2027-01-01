@@ -53,7 +53,7 @@ const stepByStep: Mode<Session> = {
 
 export const sameLiveEvent = (a: LiveSession, b: LiveSession) =>
   a.stepIndex === b.stepIndex && a.phase === b.phase && a.onAir === b.onAir && a.lineIndex === b.lineIndex &&
-  a.faults === b.faults && a.openSinceT === b.openSinceT && a.slip === b.slip && a.slips === b.slips && a.detours === b.detours
+  a.faults === b.faults && a.openSinceT === b.openSinceT && a.slip === b.slip && a.slips === b.slips && a.detours === b.detours && a.orders.tuned === b.orders.tuned
 
 /** In real time, everything takes flying time: an event needs no more room than its place. */
 const live: Mode<LiveSession> = {
@@ -143,7 +143,7 @@ export interface Mark {
   /** Second of flight. */
   t: number
   /** Absent for a mistake that is not a message. */
-  said?: Pick<Said, 'who' | 'callsign' | 'text'>
+  said?: Pick<Said, 'who' | 'magic' | 'callsign' | 'text'>
 }
 
 /**
@@ -152,17 +152,19 @@ export interface Mark {
  */
 export function marksOf<S extends Flown & { log: readonly Said[] }>(film: readonly Moment<S>[], refused: (said: S['log'][number]) => boolean): Mark[] {
   const known = new Set<Said>()
+  // Back from a mission, the flight begins before zero: the clock of the pilot does not.
+  const startT = Math.min(film[0]?.session.flight.t ?? 0, 0)
   let log: readonly Said[] = []
   return film.flatMap(({ session, error, skipped }, i) => {
-    const said = session.log === log ? [] : session.log.filter((x) => !known.has(x))
+    const said = session.log === log ? [] : session.log.filter((x) => !known.has(x) && !x.unheard)
     log = session.log
     for (const x of said) known.add(x)
     const wrong = said.filter((x) => x.who === 'pilot' && (error || refused(x)))
     const marks = said
       .filter((x) => !wrong.includes(x) && !(x.who === 'pilot' && skipped))
-      .map((x): Mark => ({ i, kind: x.who === 'pilot' ? 'sent' : 'received', t: x.t, said: x }))
-    if (wrong.length) return [...marks, ...wrong.map((x): Mark => ({ i, kind: 'error', t: x.t, said: x }))]
-    return error ? [...marks, { i, kind: 'error', t: session.flight.t }] : marks
+      .map((x): Mark => ({ i, kind: x.who === 'pilot' ? 'sent' : 'received', t: x.t - startT, said: x }))
+    if (wrong.length) return [...marks, ...wrong.map((x): Mark => ({ i, kind: 'error', t: x.t - startT, said: x }))]
+    return error ? [...marks, { i, kind: 'error', t: session.flight.t - startT }] : marks
   })
 }
 

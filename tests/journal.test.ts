@@ -32,6 +32,8 @@ const WISHES: [string, Partial<Wishes>][] = [
   ['tour-de-piste', { start: 'arrival', traffic: 'some', stops: true }],
   ['auto-information', { slips: true, traffic: 'some', movements: true }],
   ['tour-de-piste', { traffic: 'some', movements: true }],
+  ['tour-de-piste', { start: 'arrival', traffic: 'some', mission: true }],
+  ['auto-information', { start: 'arrival', slips: true, wingmen: 1, mission: true }],
 ]
 const flightOf = (seed: number, [id, wishes]: [string, Partial<Wishes>]): Scenario => newFlight(id, numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes })
 
@@ -99,6 +101,7 @@ describe('in real time', () => {
         saidT = session.flight.t
         show(live.speak(s, session, index, { ...message, flight: line.flight, begun: session.flight }))
       }
+      if (live.isTimeToTune(s, session) && random() < 0.1) show(live.tune(s, session))
       if (s.slips && !session.onAir && random() < 0.002) show(live.reply(s, session, { text: 'Test.' }))
       if ((session.phase as string) === 'stopped' || (tries < 3 && frame % 700 === 699)) {
         if (tries++ > 6) break
@@ -177,6 +180,8 @@ describe('a flight of each kind', () => {
     ['Kobuleti, out, with a visitor', 'auto-information', { slips: true }, (s) => whoDoes(s, 'visits')?.flies],
     ['Kobuleti, in, with a visitor', 'auto-information', { start: 'arrival', slips: true }, (s) => whoDoes(s, 'visits')],
     ['Kobuleti, out, in a flight', 'auto-information', { traffic: 'some', wingmen: 3 }, (s) => s.wingmen === 3],
+    ['Kutaisi, in, back from a mission', 'tour-de-piste', { start: 'arrival', traffic: 'some', mission: true }, (s) => s.mission && whoDoes(s, 'lands')],
+    ['Kobuleti, in, back from a mission in a flight', 'auto-information', { start: 'arrival', wingmen: 3, mission: true }, (s) => s.mission && s.wingmen === 3],
   ]
   const drawn = ([name, id, wishes, is]: Kind): Scenario => {
     for (let seed = 1; seed < 400; seed++) {
@@ -191,6 +196,7 @@ describe('a flight of each kind', () => {
     const recorder = recorderOf('live', s, session)
     for (let i = 0; i < 60_000 && session.phase === 'flying'; i++) {
       live.flyFor(s, session, 0.1, (now) => (session = now), i % 4000 < 3000, false)
+      if (live.isTimeToTune(s, session)) session = live.tune(s, session)
       const index = live.nextMessage(s, session)
       if (index !== undefined && live.readyToTalk(s, session)) session = live.speak(s, session, index, live.nextWords(s, session))
     }

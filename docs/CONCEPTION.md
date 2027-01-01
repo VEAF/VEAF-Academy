@@ -1243,6 +1243,33 @@ Il ne vole pas et ne parle pas : c'est le premier pas avant d'appeler sur un ter
 
 `tests/listening.test.ts` tire des écoutes sur chaque fréquence. Il compare les réponses aux mots entendus et à la place des avions, et vérifie que chaque phrase est dans la liste des sons.
 
+### Le retour de mission : ce qui est décidé
+
+Le pilote rentre d'une mission. Il est encore sur la fréquence de Magic, l'AWACS de la VEAF. Il dit qu'il rentre, change de fréquence, puis appelle le terrain.
+
+- **Un seul choix pour les deux fréquences** (décision de la VEAF du 1er janvier 2027). Avec contrôleur, il y en a un au terrain **et** dans l'AWACS. Sans contrôleur, les deux fréquences sont en auto-information. Il n'y a pas de cas mélangé.
+- **Avec contrôleur**, Magic donne la fréquence du terrain, et le pilote la répète. Magic ne donne ni la piste, ni la météo.
+- **Sans contrôleur**, le pilote annonce qu'il rentre et qu'il quitte la fréquence. Personne ne lui répond.
+- **En patrouille**, le leader dit à ses ailiers de changer, et chacun répond.
+- **Le pilote affiche lui-même la fréquence.** Sur la mauvaise, personne ne l'entend, et il n'entend pas le terrain.
+- C'est un choix de l'accueil, « Retour de mission », qui n'est pas coché au départ. Il existe pour les arrivées des quatre terrains.
+- **Les directions sont limitées** : Kutaisi de l'ouest, Kobuleti et Batumi du nord ou de l'ouest, Krasnodar de partout. Ailleurs, des montagnes dépassent l'altitude de l'arrivée. À vérifier dans DCS.
+
+« RTB », les phrases sans contrôleur, celles de la patrouille, les délais et 282,2 MHz restent à valider : `npm run to-validate`.
+
+### Le retour de mission : comment c'est fait
+
+- **Le temps commence avant zéro.** Le retour débute 120 secondes avant une arrivée ordinaire, sur la même route. À zéro, l'avion est là où l'arrivée commençait déjà : tout le reste du vol est le même, et un ancien journal se rejoue comme avant. L'app affiche le temps depuis le début du vol.
+- **Le bloc `mission`** d'un exercice donne l'étape du retour, la durée, la fréquence de Magic et les directions possibles. Un autre terrain n'a donc besoin que de données.
+- **Régler la radio est un ordre**, `tune`, gardé dans l'état de l'avion et dans le journal. Une phrase avec `magic` se dit sur la fréquence de Magic.
+- **Ce que le pilote n'entend pas se passe quand même.** Les autres parlent au terrain, et ces phrases sont marquées `unheard` : elles n'ont ni son, ni ligne dans le journal radio. Le pilote ne peut donc pas connaître la piste par elles.
+- **Trois erreurs de radio** : quitter Magic sans rien dire, appeler le terrain sur la fréquence de Magic, et appeler sur la fréquence d'un autre terrain.
+- **En temps réel**, la liste « Fréquence affichée » est là pendant tout le vol, et rien ne dit quand changer. Pas à pas, c'est une question.
+- **Deux leçons** montrent ce qui change, avec et sans contrôleur : « Le retour de mission, sans contrôleur » et « Le retour de mission avec la tour ». Elles se volent à deux avions, et s'arrêtent au premier appel au terrain. Leurs fiches ne servent que pour les étapes du retour (`through` vide) : la suite garde la leçon de son arrivée.
+- **Dans un scénario**, `mission` a son propre tirage. Un fichier sans ce choix n'a pas de retour de mission, et ses tirages ne changent pas.
+
+`tests/mission.test.ts` vole ces retours sur les quatre terrains, avec chaque avion, seul et en patrouille, et avec chacune des trois erreurs.
+
 ### Batumi : la mer et le relief
 
 Les exercices sont `tour-batumi-deux-sens`, avec la tour, et `auto-information-batumi`, sans contrôleur.
@@ -2475,7 +2502,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   - Depuis un vol avec un contrôleur, aucune fiche ne montre une phrase d'une leçon sans contrôleur. Un test le vérifie.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a dix-huit leçons, dans l'ordre où un débutant les suit, puis quatre [leçons courtes](#les-leçons-courtes).
+- Il y a dix-huit leçons, dans l'ordre où un débutant les suit, puis six [leçons courtes](#les-leçons-courtes).
   L'accueil les numérote, les range en quatre groupes, et marque la première « Commencez par ici ».
 
 | Groupe | Leçons |
@@ -2483,7 +2510,7 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
 | D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
 | Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. S'aligner derrière un avion. 8. L'arrivée. À Batumi : 9. Le départ. 10. L'arrivée. Aux instruments : 11. L'approche ILS. 12. L'approche TACAN |
 | Enfin en patrouille | Sans contrôleur, à Kobuleti : 13. Le départ, à quatre. 14. Le break à quatre. Avec la tour, à Kutaisi : 15. Le break à quatre. 16. Le départ, à quatre. Comme dernier ailier, à deux : 17. Le départ, à Kobuleti. 18. Le break, à Kutaisi |
-| Leçons courtes | Le 360 de retardement. Le circuit blanc. La remise de gaz. Les erreurs des autres avions |
+| Leçons courtes | Le 360 de retardement. Le circuit blanc. La remise de gaz. Les erreurs des autres avions. Le retour de mission, sans contrôleur, puis avec la tour |
 
 - **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
   Un test échoue si un message n'en a pas.
@@ -2581,7 +2608,7 @@ Ces choix restent à valider, comme tous les textes des leçons.
 
 ### Les leçons courtes
 
-Quatre leçons montrent chacune un seul cas, en trois ou quatre fiches. Leurs textes et leurs choix sont à valider.
+Six leçons montrent chacune un seul cas, en trois à cinq fiches. Leurs textes et leurs choix sont à valider.
 
 | Leçon | Où | Ce qui se passe |
 |---|---|---|
@@ -2589,9 +2616,11 @@ Quatre leçons montrent chacune un seul cas, en trois ou quatre fiches. Leurs te
 | Le circuit blanc | Kutaisi, avec la tour, à quatre | Un avion est dans le circuit : la tour ne donne pas le break, et la patrouille revient à l'initial |
 | La remise de gaz | Kobuleti, sans contrôleur | Un avion s'aligne quand le pilote est en finale, et n'écoute pas sa réponse |
 | Les erreurs des autres avions | Kobuleti, sans contrôleur | Mauvaise piste, place oubliée, avion qui s'aligne, avion en finale quand le pilote est sur la piste |
+| Le retour de mission, sans contrôleur | Kobuleti, à deux | Le leader annonce qu'il quitte la fréquence de Magic, fait changer son ailier, puis s'annonce au terrain |
+| Le retour de mission avec la tour | Kutaisi, à deux | Magic donne la fréquence, le leader la répète, puis appelle la tour |
 
 - **Le début** (`startsLate`) : la leçon commence à sa première fiche. Ce qui précède est volé d'avance, et le journal radio garde les messages déjà passés.
-- **Les autres avions** sont dans le fichier de la leçon (`others`, `slips`, `visitor`, `taken`). Leur heure est réglée pour chaque avion du pilote (`beforeWith`) : un test vole les quatre leçons avec les six avions, et avec des phrases courtes ou longues.
+- **Les autres avions** sont dans le fichier de la leçon (`others`, `slips`, `visitor`, `taken`). Leur heure est réglée pour chaque avion du pilote (`beforeWith`) : un test vole ces quatre leçons avec les six avions, et avec des phrases courtes ou longues.
 - **La météo reste celle de la leçon**, même à côté d'un exercice : avec un autre vent, les avions ne se rencontreraient pas. La fiche écrit « Exemple de la leçon ».
 - **« À vous »** garde les mêmes avions et les mêmes erreurs : le pilote joue le cas qu'il vient de voir.
 - **Une fiche sur l'erreur d'un autre** (`at: mistake`) s'arrête juste après son message. Elle montre ce qu'il a dit, la réponse du pilote, puis la sienne.

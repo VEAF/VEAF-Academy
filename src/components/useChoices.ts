@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, type Ref } from 'vue'
 import { airfields, lessons } from '../data'
-import type { Lesson } from '../data/schema'
+import type { Direction, Lesson } from '../data/schema'
 import { everyLesson, lessonScenario } from '../exercise/lesson'
 import type { ChosenCallsign, Role } from '../exercise/scenario'
 import type { Exercise } from '../library/useLibrary'
@@ -103,6 +103,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
     },
   })
   const direction = keep('from', ['any', 'north', 'east', 'south', 'west'])
+  const mission = keep('mission', ['off', 'on', 'any'])
   const traffic = keep('traffic', ['any', 'some', 'none'])
   const slips = keep('slips', ['on', 'off', 'any'], slipsBefore)
   const points = keep('points', ['off', 'on', 'any'])
@@ -121,10 +122,13 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
     settle('controlled', control.value === 'any' ? 'any' : control.value === 'yes')
     settle('wingmen', wingmen.value === 'any' ? 'any' : Number(wingmen.value))
     settle('role', role.value)
-    const counts = namesThatCount(kindsLeft(newScenario(wanted)))
+    const kinds = kindsLeft(newScenario(wanted))
+    const counts = namesThatCount(kinds)
     const yes = (x: string, value: string) => (x === 'any' ? RANDOM : x === value)
     const more: Wanted = {
-      from: direction.value === 'any' ? RANDOM : direction.value,
+      // Back from a mission, not over the mountains.
+      from: direction.value === 'any' || (mission.value === 'on' && counts.includes('mission') && !kinds.some((x) => x.mission.includes(direction.value as Direction))) ? RANDOM : direction.value,
+      mission: yes(mission.value, 'on'),
       others: traffic.value === 'any' ? RANDOM : traffic.value,
       mistakes: yes(slips.value, 'on'),
       points: yes(points.value, 'on'),
@@ -178,7 +182,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: { ...pilot.callsign }, aircraft: pilot.aircraft, slips: slips.value !== 'off' })
   return {
     pilot, mode, goal, level, flies, aid, plan, lessonId, lesson, drawLesson,
-    flight, airfield, control, wingmen, role, direction, traffic, slips, points, takeoff,
+    flight, airfield, control, wingmen, role, direction, mission, traffic, slips, points, takeoff,
     heardField, heardControl, toHear, own, loaded, file, number, numberIsWrong, canStart, library, pickedId, picked, whyNot, draw, isToDraw, example, scenario,
   }
 }

@@ -37,6 +37,8 @@ export interface Kind extends Pick<Values, 'aircraft' | 'flight' | 'airfield' | 
   /** The pilot may ask for the reporting points. With a controller, or with mountains around, there is no choice. */
   points: boolean
   alwaysPoints: boolean
+  /** Where an arrival may come back from a mission. Empty: it may not. */
+  mission: readonly Values['from'][]
 }
 /** In this order, each one drawn among what the ones before leave. */
 export const kindNames = ['aircraft', 'flight', 'airfield', 'controlled', 'wingmen', 'role'] as const
@@ -44,14 +46,14 @@ type KindName = (typeof kindNames)[number]
 
 function kindsOf(id: string): Kind[] {
   const exercise = exercises[id]!
-  const { airfield, station, follows, ils, tacan, arrival, only, traffic, landsFirst } = exercise
+  const { airfield, station, follows, ils, tacan, arrival, only, traffic, landsFirst, mission } = exercise
   const tower = arrival?.value.points?.tower
   const shared = {
     exercise: id, airfield, controlled: exercise.controlled || station !== undefined, role: follows ? 'wingman' as const : 'leader' as const,
     others: Boolean(traffic ?? landsFirst ?? tower?.wait), mistakes: traffic ? 'pilot' as const : landsFirst ? 'tower' as const : undefined, points: Boolean(arrival?.value.points && !tower && !arrival.value.points.always), alwaysPoints: Boolean(tower ?? arrival?.value.points?.always),
   }
   return exercise.aircraft.flatMap((plane) => {
-    const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen })
+    const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen, mission: (flight === 'arrival' && !follows && mission?.value.from) || [] })
     if (ils) return [kind('ils', 0)]
     if (tacan) return [kind('tacan', 0)]
     const flown = wingmenOf(exercise, aircraft[plane]!)
@@ -106,6 +108,7 @@ const windsFor = (file: ScenarioFile, { windFromDeg, runwayOf }: (typeof weather
 const promises: Partial<Record<Name, (file: ScenarioFile, kind: Kind) => boolean>> = {
   ...Object.fromEntries(kindNames.map((name) => [name, (file: ScenarioFile, kind: Kind) => takes(file[name] as Param<unknown>, kind[name])])),
   others: ({ others }, kind) => takes(others, 'none') || kind.others,
+  mission: ({ mission, from }, kind) => takes(mission, false) || kind.mission.some((x) => takes(from, x)),
   runway: (file, { exercise }) => isRandom(file.runway) || windsFor({ ...file, windFromDeg: undefined }, weathers[exercise]!).length > 0,
   windFromDeg: (file, { exercise }) => isRandom(file.windFromDeg) || windsFor(file, weathers[exercise]!).length > 0,
   ...Object.fromEntries((['windKt', 'temperatureC', 'qnhHpa'] as const).map((name) => [name, (file: ScenarioFile, { exercise }: Kind) => isRandom(file[name]) || weathers[exercise]![name].some((x) => takes(file[name], x))])),
@@ -176,6 +179,7 @@ export function namesThatCount(kinds: readonly Kind[]): Name[] {
     role: some((x) => x.wingmen > 0),
     together: some((x) => x.flight === 'departure' && x.wingmen === 1),
     from: some((x) => x.flight === 'arrival'),
+    mission: some((x) => x.mission.length > 0),
     points: some((x) => x.points),
     others: some((x) => x.others),
     mistakes: some((x) => x.others),
@@ -220,10 +224,13 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
   const either = (name: 'together' | 'points' | 'mistakes') => among(name, [false, true])
   const follows = exercises[id]!.follows !== undefined
   const mistakes = either('mistakes')
+  const ways = kind.mission.filter((x) => takes(file.from, x))
+  const mission = file.mission !== undefined && ways.length > 0 && among('mission', [false, true])
   const wishes: Wishes = {
     start,
     // What is left to chance here is drawn by the exercise, with its own odds.
-    from: isRandom(file.from) ? 'any' : among('from', directions),
+    from: isRandom(file.from) ? 'any' : among('from', mission ? ways : directions),
+    ...(mission && { mission }),
     traffic: isRandom(file.others) ? 'any' : among('others', kind.others ? ['none', 'some'] : ['none']),
     slips: mistakes,
     // The last wingman answers nobody: their leader does.

@@ -1231,7 +1231,7 @@ function drawPassings(id: string, flight: Flight, random: () => number): Flight 
 }
 
 /** The names that nobody has, with what they usually fly. */
-const freeNames = (types: readonly string[], taken: readonly (string | undefined)[]) => otherNames.flatMap(({ short, spoken }) => {
+export const freeNames = (types: readonly string[], taken: readonly (string | undefined)[]) => otherNames.flatMap(({ short, spoken }) => {
   const aircraft = typeOf(short, types)
   return aircraft && !taken.includes(short) ? [{ callsign: { short, spoken }, aircraft }] : []
 })
@@ -1248,6 +1248,12 @@ function passingWays({ runwayUse }: Exercise, gates: Gates, start: Flight['start
   const comes = start === 'arrival' ? otherWays(gates, from) : directions.filter((x) => by(x) && by(x)!.runway === mine && by(x)!.point !== gate)
   const out = gatesFor(gates, 'parking').some((x) => x.runway === mine && (start === 'parking' || x.point !== by(from)?.point))
   return [...comes, ...(out && !faces ? [undefined] : [])]
+}
+
+/** The same for a pilot who stays on the parking, by the way out that was drawn for them. */
+export function waysAround({ exercise, airfield, start, from }: Scenario, { wind, gate }: Flight): (Direction | undefined)[] {
+  const all = must(exercise.arrival?.value.points?.tower, `tower of ${exercise.id}`).gates
+  return passingWays(exercise, openGates(all, airfield, wind), start, from, gate!)
 }
 
 /** In so many arrivals without the weather, somebody who is there says the runway in use soon enough. */

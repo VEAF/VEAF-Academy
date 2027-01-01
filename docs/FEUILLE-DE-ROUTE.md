@@ -64,13 +64,16 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** (demande de la VEAF du 1er janvier 2027) : des avions seuls et des patrouilles arrivent, partent ou font des tours de piste, au hasard, avec ou sans contrôleur, sur les quatre terrains. Le pilote a toujours la place de passer. À valider : le nombre d'avions, les parts, les 4 minutes de piste au plus, et « numéro 3 derrière ». Les nouvelles phrases sont dites par la voix à la demande.
 
+### 4. L'écoute seule
+
+**Fait** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont. Sur les quatre terrains, avec ou sans contrôleur. À valider : la durée de l'écoute, le nombre d'avions, et la règle « une patrouille compte pour un ».
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
 - **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
 - **Une voix différente pour chaque ailier.**
-- **Exercice d'écoute seule** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont.
 - **Un bilan plus clair** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord.
 - **Un petit lexique**, pour les débutants.
 - **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.

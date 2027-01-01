@@ -11,7 +11,7 @@ import { entryPlace, pointAhead, usualEntry, usualExit } from './arrival'
 import { briefingText, briefingWords } from './briefing'
 import { asUnseen } from './direction'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { isOthers, isTime, lineNow, lineOver, nextWords, PATIENCE_S, script, SENTENCE_S, speak, startLive, tickLive, timeRate, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
+import { isOthers, isTime, isTimeToTune, lineNow, lineOver, nextWords, PATIENCE_S, script, SENTENCE_S, speak, startLive, tickLive, timeRate, tune, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
 import { allWho } from './participants'
 import { stepAt, type Route } from './route'
@@ -37,7 +37,7 @@ export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own
   if (!like) return withoutBase(loadScenario(exercise, conditions, shape))
   return withoutBase(loadScenario(exercise, like.conditions, {
     ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind, qnhHpa: like.qnhHpa,
-    from: like.start === 'arrival' ? like.from : rest.from,
+    from: like.start === 'arrival' && (!rest.mission || like.mission) ? like.from : rest.from,
     gate: like.start === 'parking' ? (like.gate?.name ?? rest.gate) : rest.gate,
     ilsSide: like.ils?.side,
   }))
@@ -141,7 +141,9 @@ export function flyLesson(lesson: Lesson, s: Scenario, session: LessonSession, h
     ? lineOver(s, session)
     : !saidNow(session) && !listens(lesson, session) && isTime(s, session)
       ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
-      : tickLive(s, session)
+      : !saidNow(session) && isTimeToTune(s, session)
+        ? tune(s, session)
+        : tickLive(s, session)
   const fresh = next.log.slice(session.log.length).filter((x) => x.flight)
   return atPause(lesson, s, { ...next, reached, explaining, between: fresh.length ? [...between, ...fresh] : between })
 }

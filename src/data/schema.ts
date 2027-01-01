@@ -1097,6 +1097,8 @@ export const lessonSchema = z.strictObject({
     /** With a tower: the reporting point of a departure, and an arrival that has to wait above its own. */
     gate: text.optional(),
     waits: z.literal(true).optional(),
+    /** An arrival that begins on the way back from a mission. */
+    mission: z.literal(true).optional(),
     /** With a tower: the callsign of the aircraft that lands before the departure. */
     first: text.optional(),
     /** The wind is magnetic, and gives the runway in use. */
@@ -1114,8 +1116,8 @@ export const lessonSchema = z.strictObject({
   reviews: z.record(
     text,
     z.strictObject({
-      /** A flight that went through one of these steps. If it suits several lessons, the last one of the list is the closest. */
-      through: z.array(text).min(1),
+      /** A flight that went through one of these steps. If it suits several lessons, the last one of the list is the closest. Empty: this lesson only explains its cards. */
+      through: z.array(text),
       /** This lesson explains a step only when the flight went on with one of these, right after it. */
       onlyBefore: z.record(text, z.array(text).min(1)).optional(),
       /**

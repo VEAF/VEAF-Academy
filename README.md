@@ -40,6 +40,7 @@ Il s'entraîne sur quatre terrains de la carte Caucase :
 - **Kutaisi, approche ILS** : le plafond est bas, et un contrôleur guide le pilote jusqu'à l'axe de la piste 07. L'exercice porte sur la procédure et la radio, pas sur le pilotage.
 - **Batumi et Kobuleti, approche ILS** : la même approche au-dessus de la mer, en 13 à Batumi et en 07 à Kobuleti. L'avion vole plus bas, et tout va plus vite près du terrain.
 - **Kutaisi, Batumi et Kobuleti, approche TACAN** : le pilote suit seul un arc à 14 NM de la balise, puis l'axe de la piste. Il descend selon la distance, sans glide.
+- **Retour de mission**, sur les quatre terrains : le pilote quitte Magic, l'AWACS, change de fréquence, puis appelle le terrain. Avec un contrôleur, Magic lui donne la fréquence. Sans contrôleur, les deux fréquences sont en auto-information.
 
 Sous chaque leçon, le menu dit où vous en êtes.
 Les réglages et cette progression restent dans le navigateur.

@@ -4,6 +4,8 @@ import { arrivalState } from '../src/exercise/arrival'
 import { compose, flyLiveOn, labels, lineNow, mayTune, nextMessage, nextWords, results, speak, startLive, tickLive, tune, lineOver, type LiveSession, type Message } from '../src/exercise/live'
 import { loadScenario, MAGIC, newFlight, startState, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
 import { startSession } from '../src/exercise/session'
+import { soundOf } from '../src/audio/lines'
+import { unlisted } from './listed'
 import { flyOn } from '../src/exercise/reference'
 
 const bases = Object.values(exercises).filter((x) => x.mission && !x.follows).map((x) => x.id)
@@ -196,5 +198,11 @@ describe('a return from a mission', () => {
     expect(startState(load(TOWER)).t).toBe(-120)
     expect(startLive(load(TOWER)).orders.tuned).toBe(MAGIC)
     expect(startLive(load(TOWER, { mission: undefined })).orders).not.toHaveProperty('tuned')
+  })
+  it('has a sound for each sentence', () => {
+    for (const id of bases) for (const wingmen of [0, 3] as Wingmen[]) {
+      const s = load(id, { wingmen, from: exercises[id]!.mission!.value.from[0] })
+      expect(flyLiveOn(s, startLive(s)).log.flatMap((x) => unlisted(soundOf(s, x))), `${id} ${wingmen}`).toEqual([])
+    }
   })
 })

@@ -449,7 +449,7 @@ describe('from the report, the pilot sees the lesson again', () => {
   }
 
   /** These ones only explain the steps before the arrival: the lesson of the flight is the one of its arrival. */
-  const isWhole = (x: Lesson) => x.reviews[x.exercise]!.through.length > 0
+  const isWhole = (x: Lesson) => Boolean(x.reviews[x.exercise]?.through.length)
   // A lesson about the others explains their mistakes, and no whole flight.
   it.each(all.filter((x) => isWhole(x) && !hasOthers(x)).map((x) => x.id))('the flight of %s', (id) => {
     const { s, route } = flownAs(id)

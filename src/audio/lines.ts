@@ -175,7 +175,11 @@ function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
 }
 
 /** The steps of those who never come back from a mission: only the pilot does. */
-const usualSteps = (s: Scenario) => reachable({ ...s, exercise: { ...s.exercise, mission: undefined } })
+const usualSteps = (s: Scenario) => {
+  const { mission, steps } = s.exercise
+  const tunes = new Set(steps.filter((x) => x.options.some((o) => o.orders.some((y) => y.do === 'tune'))).map((x) => x.id))
+  return reachable({ ...s, exercise: { ...s.exercise, mission: undefined } }).filter((id) => id !== mission?.value.step && !tunes.has(id))
+}
 
 /** What the last wingman hears: the leader, in the voice of another pilot, and all those that the leader hears. */
 function ledSounds(s: Scenario, leads: Scenario): Sound[] {

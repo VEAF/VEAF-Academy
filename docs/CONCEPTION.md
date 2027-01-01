@@ -805,14 +805,14 @@ Le pilote est seul. Pour une patrouille, voir « La patrouille avec la tour ».
   - Dès que la tour l'autorise, l'avion quitte son tour et part vers le vent arrière.
 - **Quand la tour fait attendre**, un autre avion est dans le circuit, et il parle à la tour. Voir « Un avion est dans le circuit avant une arrivée ».
 - **Le point ou la direction** : le pilote peut demander « par OQIZO » ou « par le nord ». La tour répond toujours avec le nom du point, et le pilote le répète (règle donnée par la VEAF, sans document publié). Une direction est vague ; un point est précis, et il est sur la carte.
-  - **Un point qui a le nom d'une direction** se dit avec « point » devant (demande de la VEAF) : « au point Nord-Est », « par le point Nord-Est », « verticale point Nord-Est ». C'est le cas de trois points de Kobuleti. Le nom seul reste juste : c'est moins clair, pas faux.
-  - **Dans les données**, `likeDirection` marque ce point sur le terrain. Les textes écrivent `{gateAt}`, `{gateTo}`, `{gateThe}` ou `{gatePoint}` selon la phrase : pour un autre nom, `{gateAt}` donne « OQIZO ». Un test vérifie que tout point qui a le nom d'une direction porte la marque.
+  - **Un point qui a le nom d'un point cardinal** se dit avec l'alphabet radio (décision de la VEAF du 2027-01-01) : « November » pour North, « Sierra » pour South, « Echo » pour East, « Whiskey » pour West, « November Echo » pour North-East. La règle est la même à Batumi, à Krasnodar et à Kobuleti. Elle remplace « au point Nord », qui ressemblait trop à une direction.
+  - **Une direction reste une direction** : « par le nord », « à 10 NM au nord ». Dans les données, `radio` donne le nom dit, et `name` celui de la carte. Un test vérifie la règle sur tous les terrains.
   - Répéter « par le nord » est une erreur expliquée, pas une faute grave. Ensuite, tout le monde emploie le nom du point, jusqu'à l'appel au point.
   - « On sort par OQIZO » est juste aussi.
 - **Les points** : OQIZO, UMZEL et ZINDE. GOLTI et KRESA demandent des points intermédiaires : ils ne sont pas dans l'exercice.
 - **Un contrôleur en service à Kobuleti** : le pilote l'appelle comme à Kutaisi, « Kobuleti, Archer, bonjour. » (demande de la VEAF). Le contrôleur répond, et le pilote donne ensuite ses avions, sa position, son altitude et son intention.
   - Dire tout de suite ses avions, sa position, la distance ou l'altitude n'est pas une faute, si c'est vrai.
-  - « Je rappelle au point d'entrée Sud » est refusé : c'est le contrôleur qui donne le point où rappeler.
+  - « Je rappelle au point d'entrée Sierra » est refusé : c'est le contrôleur qui donne le point où rappeler.
   - Dans les données, une étiquette de `extra` avec `block` peut contenir {from} et {minutes} : elle est jugée comme les autres, et la liste propose aussi une direction fausse.
   - **Les minutes proposées sont toujours justes** (demande de la VEAF du 2026-12-28), dans tous les exercices. Les estimer de tête est difficile, et ce n'est pas le sujet : une fausse durée était un piège.
   - Sans contrôleur, rien ne change : un seul message, avec la position et le point d'entrée.
@@ -825,9 +825,9 @@ Ces choix restent à valider.
 - **Le point du vol** (`gate`) : tiré au hasard au départ. En arrivée pour un break, il dépend de la direction : OQIZO au nord et à l'est, UMZEL à l'ouest, ZINDE au sud. L'avion part du côté de son point, à 40° au plus de la direction choisie.
 - **Le point pour un atterrissage** (`downwindGate`) : la tour donne le point du même côté de la piste qui est le plus proche du début du vent arrière. C'est un choix de la VEAF : l'avion contourne la zone par l'extérieur, au lieu de longer tout le circuit puis de faire demi-tour.
   - À Kutaisi : UMZEL en 25 et OQIZO en 07, pour qui vient du nord, de l'est ou de l'ouest. ZINDE sert aux deux pistes.
-  - À Kobuleti en 25 : Sud pour qui vient de l'est, Black Sea pour qui vient du nord. En 07 : Est pour qui vient du sud, Nord-Est pour qui vient de l'ouest.
+  - À Kobuleti en 25 : Sierra pour qui vient de l'est, Black Sea pour qui vient du nord. En 07 : Echo pour qui vient du sud, November Echo pour qui vient de l'ouest.
   - Sur la carte VAC, ces points sont des sorties quand cette piste est en service. La tour n'y envoie donc personne quand un avion sort par là. Aucun avion de l'exercice ne le fait.
-  - Sur la carte, le nom d'un point s'écrit dessous, sinon au-dessus ou à côté : l'échelle cachait celui du point Sud.
+  - Sur la carte, le nom d'un point s'écrit dessous, sinon au-dessus ou à côté : l'échelle cachait celui du point Sierra.
   - L'attente éventuelle est à ce point. Aucune donnée ne le nomme : l'app le trouve d'après la carte et la piste.
   - L'avion arrive au point par l'extérieur, sur les derniers 1 500 m. Sans cette marge, son virage coupait le coin de la zone.
 - **Le côté du circuit** : la tour donne le circuit du côté du point, pour que l'avion ne coupe pas l'axe. En 07, c'est « main gauche » par OQIZO et UMZEL, « main droite » par ZINDE. En 25, c'est l'inverse. Au départ, le tour de piste est toujours main gauche.
@@ -844,7 +844,7 @@ Ces choix restent à valider.
   - À Kobuleti, le vent arrière passe à 300 m du bord de la zone : le chemin par l'extérieur du circuit sort donc de la zone.
 - **L'attente** : environ 3 arrivées sur 10. L'avion fait un tour complet à 45° d'inclinaison, juste avant le point, pour rester hors de la zone. La tour rappelle dès que l'autre avion ne gêne plus (voir « Un avion est dans le circuit avant une arrivée »). Avec du vent arrière, le tour commence plus tôt, car il prend plus de place au sol.
 - **Kobuleti** : `tour-kobuleti` a pour `base` l'exercice de Kutaisi, et ne donne que ce qui change. Pour un break, chaque point mène à la piste de la carte VAC.
-  - **Au départ**, le point de sortie donne la piste, comme sur la carte : Nord-Est et Est en 07, Black Sea et Sud en 25. C'est l'inverse des entrées. `way` sépare les deux dans les données, comme à Krasnodar.
+  - **Au départ**, le point de sortie donne la piste, comme sur la carte : November Echo et Echo en 07, Black Sea et Sierra en 25. C'est l'inverse des entrées. `way` sépare les deux dans les données, comme à Krasnodar.
   - Un pilote qui ne demande aucun point, ou qui fait un tour de piste, a la piste du point tiré pour son vol.
   - L'avion qui décolle juste avant une arrivée part de la piste où le pilote se pose, et sort par un autre point que le sien. Avant, il décollait toujours de la 07, donc face à un pilote en 25.
   - `tests/kobuleti-tower.test.ts` vole les quatre sorties et le tour de piste avec les six avions, seul, à deux et à quatre, dans les deux modes.
@@ -1246,12 +1246,12 @@ La piste 12/30 de l'AIP est la 13/31 de DCS. La carte VAD 07 l'écrit 12/30 dans
 
 #### Les points de la carte
 
-Les points, les initiaux et les trajets sont ceux de la carte DCS (VAD 07) : Nord, Est et Sud. La carte réserve l'entrée par le point Est à la 31.
+Les points, les initiaux et les trajets sont ceux de la carte DCS (VAD 07) : November, Echo et Sierra. La carte réserve l'entrée par le point Echo à la 31.
 
-- **Avec la tour**, elle donne le point Nord ou le point Sud. Pour un atterrissage, c'est toujours le point Sud : le circuit est de ce côté. Elle ne donne jamais le point Est : il est entouré de sommets, et en revenir obligerait à traverser la zone. C'est un choix de l'app.
+- **Avec la tour**, elle donne le point November ou le point Sierra. Pour un atterrissage, c'est toujours le point Sierra : le circuit est de ce côté. Elle ne donne jamais le point Echo : il est entouré de sommets, et en revenir obligerait à traverser la zone. C'est un choix de l'app.
 - **Sans contrôleur**, le pilote choisit son point, et tous sont justes. Mais il passe toujours par un point (`always`), alors qu'ailleurs il peut s'en passer : hors des trajets de la carte, les sommets sont trop près. C'est une exception à la règle commune (décision de la VEAF du 2026-12-29).
-- **L'entrée par le point Est**, sans contrôleur, passe d'abord par le point Sud (`by`), puis traverse le sud de la zone à 3 000 ft. La contourner de ce côté passerait dans le relief.
-- **Une sortie en deux branches** (`first`) : de la 13 vers le point Nord, la carte donne le 060°, puis le 354°.
+- **L'entrée par le point Echo**, sans contrôleur, passe d'abord par le point Sierra (`by`), puis traverse le sud de la zone à 3 000 ft. La contourner de ce côté passerait dans le relief.
+- **Une sortie en deux branches** (`first`) : de la 13 vers le point November, la carte donne le 060°, puis le 354°.
 - **Une courbe** : `meetsNm` dit où elle rejoint l'axe. Vers la 13, c'est 2 NM avant l'initial, un choix de l'app. Vers la 31, c'est à 3,3 NM du seuil, à peu près comme sur le dessin.
 
 #### Le relief
@@ -1313,15 +1313,15 @@ Le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2).
 
 | Vent | Piste | Entrée | Sorties | Circuit |
 | --- | --- | --- | --- | --- |
-| Du nord-est | 05 gauche | Ouest, cap 042 | Nord, cap 019 | main gauche, au nord-ouest |
-| Du nord-est | 05 droite | Sud, cap 004 | Est, cap 090 | main droite, au sud-est |
-| Du sud-ouest | 23 droite | Nord, cap 199 | Ouest, cap 222 | main droite, au nord-ouest |
-| Du sud-ouest | 23 gauche | Est, cap 270 | Sud, cap 184 | main gauche, au sud-est |
+| Du nord-est | 05 gauche | Whiskey, cap 042 | November, cap 019 | main gauche, au nord-ouest |
+| Du nord-est | 05 droite | Sierra, cap 004 | Echo, cap 090 | main droite, au sud-est |
+| Du sud-ouest | 23 droite | November, cap 199 | Whiskey, cap 222 | main droite, au nord-ouest |
+| Du sud-ouest | 23 gauche | Echo, cap 270 | Sierra, cap 184 | main gauche, au sud-est |
 
-- **Au départ**, toujours la piste est : les parkings y sont. Les sorties sont donc Est en 05 droite, et Sud en 23 gauche.
+- **Au départ**, toujours la piste est : les parkings y sont. Les sorties sont donc Echo en 05 droite, et Sierra en 23 gauche.
 - **À l'arrivée**, la tour donne la piste du point d'entrée. Le vent choisit entre 05 et 23.
 - Aucun trajet ne traverse l'autre piste, et aucun roulage non plus depuis la piste est.
-- **Sans contrôleur**, tous les points sont permis. Le côté du point donne le côté de la piste : Ouest et Nord mènent à la piste ouest, Sud et Est à la piste est.
+- **Sans contrôleur**, tous les points sont permis. Le côté du point donne le côté de la piste : Whiskey et November mènent à la piste ouest, Sierra et Echo à la piste est.
 - Après un atterrissage à l'ouest, le pilote roule jusqu'au même parking, sur un tracé simplifié.
 
 #### Les données et leurs sources
@@ -1329,7 +1329,7 @@ Le point de report décide, comme sur les cartes de DCS (VAD 13, 1/2 et 2/2).
 - **Tour** : 128,000 dans DCS (VMCT, et `Radio.lua` du terrain). La vraie tour est sur 118,200 (SkyVector). Indicatif dans DCS : « Pashkovsky ».
 - **Altitude du terrain** : 112 ft. Déclinaison : 6° Est sur les cartes (2010).
 - **Seuils de la piste ouest** : 45°01,991' N 039°08,464' E et 45°02,749' N 039°09,800' E (carte au sol). Ceux de la piste est viennent du relevé en jeu ; ils sont à moins de 80 m de la carte.
-- **Points** : Ouest 44°57,236' N 038°59,757' E ; Nord 45°09,435' N 039°16,950' E ; Est 45°04,360' N 039°22,494' E ; Sud 44°54,829' N 039°04,920' E.
+- **Points** : Whiskey 44°57,236' N 038°59,757' E ; November 45°09,435' N 039°16,950' E ; Echo 45°04,360' N 039°22,494' E ; Sierra 44°54,829' N 039°04,920' E.
 - **Points « initial »** : à 2,8 NM du seuil en 05 gauche, 3,4 en 05 droite, et 3,0 en 23. La carte ne donne pas leurs coordonnées : ils sont relevés sur le dessin, et tombent à 0,2 ou 0,3 NM de l'axe. L'app les met sur l'axe.
 - **Zone** : un rectangle, du sol à 2 600 ft. Ses coins sont relevés sur le dessin : 45,1615 / 39,2491 ; 45,0415 / 39,3849 ; 44,9028 / 39,1392 ; 45,0228 / 39,0034.
 - **Altitudes** : 2 100 ft au plus sur les trajets, 1 600 ft dans le circuit. Ce sont environ 1 500 ft au-dessus du sol : plus haut que les 1 000 ft du circuit sur les autres terrains.
@@ -1374,13 +1374,13 @@ Les phrases sont celles de Kutaisi, avec le nom entier de la piste. Il n'y a pas
 
 | Point d'entrée | Vent du nord-est | Vent du sud-ouest |
 | --- | --- | --- |
-| Ouest | 05 gauche | 23 droite, avec une remarque |
-| Nord | 05 gauche, avec une remarque | 23 droite |
-| Sud | 05 droite | 23 gauche, avec une remarque |
-| Est | 05 droite, avec une remarque | 23 gauche |
+| Whiskey | 05 gauche | 23 droite, avec une remarque |
+| November | 05 gauche, avec une remarque | 23 droite |
+| Sierra | 05 droite | 23 gauche, avec une remarque |
+| Echo | 05 droite, avec une remarque | 23 gauche |
 
 - **La remarque** dit que, sur la carte, ce point mène à une piste de l'autre direction. Ce n'est pas une faute, comme sur les autres terrains.
-- **Départ** : toujours de la piste est, vers le point que le pilote choisit. Vers Nord ou Ouest, l'avion coupe l'axe de la piste ouest seulement hors de la zone.
+- **Départ** : toujours de la piste est, vers le point que le pilote choisit. Vers November ou Whiskey, l'avion coupe l'axe de la piste ouest seulement hors de la zone.
 - **Altitudes** : circuit à 1 600 ft et break à 2 100 ft, comme avec la tour. L'avion perd 500 ft en base.
 - **La fréquence** est celle de la tour, comme à Kobuleti (décision de la VEAF, sans document publié).
 - **Pas d'hélicoptère** : le parking est entre les deux pistes. Il couperait un axe pour y arriver.
@@ -1391,7 +1391,7 @@ Décidé par la VEAF le 29 décembre 2026 :
 1. **Sans les points de report**, le pilote prend la piste du côté d'où il vient : du nord ou de l'ouest, la piste ouest ; du sud ou de l'est, la piste est. La règle est la même après une verticale terrain.
 2. **La météo** donne « 05 » ou « 23 », sans dire « gauche » ou « droite ».
 3. **Un avion sur l'autre piste** ne compte pas dans les numéros, et ne fait attendre personne.
-4. **La coupe de l'axe ouest hors de la zone**, au départ vers Nord ou Ouest.
+4. **La coupe de l'axe ouest hors de la zone**, au départ vers November ou Whiskey.
 
 Comment c'est codé :
 
@@ -1409,7 +1409,7 @@ Comment c'est codé :
 
 #### Décidé par la VEAF le 29 décembre 2026
 
-1. Le point d'entrée donne la piste : Ouest pour la 05 gauche, Sud pour la 05 droite, Nord pour la 23 droite, Est pour la 23 gauche.
+1. Le point d'entrée donne la piste : Whiskey pour la 05 gauche, Sierra pour la 05 droite, November pour la 23 droite, Echo pour la 23 gauche.
 2. Le vent vient aussi du sud-ouest : on utilise alors les pistes 23.
 3. Le circuit est à 1 600 ft, comme sur les deux cartes VAD 13. Le break est 500 ft au-dessus, à 2 100 ft, comme partout. L'avion perd 500 ft en base.
 4. La tour s'appelle « Pashkovsky », comme dans DCS. « Krasnodar » y est, côté OTAN, l'indicatif du terrain voisin, Krasnodar-Center (`Radio.lua`).
@@ -1922,17 +1922,16 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 
 **À l'arrivée**, le pilote passe deux messages.
 
-1. Loin du terrain, il dit d'où il vient et choisit son point : « Kobuleti, Archer, un A-10 au sud, à 3 minutes de vos installations, je rappelle au point d'entrée Sud. »
+1. Loin du terrain, il dit d'où il vient et choisit son point : « Kobuleti, Archer, un A-10 au sud, à 3 minutes de vos installations, je rappelle au point d'entrée Sierra. »
    « Un A-10 en arrivée », sans la position, reste juste : c'est une étiquette de plus (`or`, dans les données). Avec des ailiers, elle prend la place du piège sur le nom.
-2. Au point, il choisit comment il s'intègre : « Kobuleti, Archer, un A-10 au point d'entrée Sud, je rappelle en début de vent arrière 07. »
+2. Au point, il choisit comment il s'intègre : « Kobuleti, Archer, un A-10 au point d'entrée Sierra, je rappelle en début de vent arrière 07. »
 
 **Au départ**, il en passe deux aussi, après « airborne ».
 
-1. Dans l'axe : « Kobuleti, Archer, je rappelle au point de sortie Est. »
-2. Au point : « Kobuleti, Archer, au point de sortie Est, je quitte la zone et la fréquence, au revoir. »
+1. Dans l'axe : « Kobuleti, Archer, je rappelle au point de sortie Echo. »
+2. Au point : « Kobuleti, Archer, au point de sortie Echo, je quitte la zone et la fréquence, au revoir. »
 
-- **Les noms** se disent en français à la radio : « point d'entrée Sud », « Est », « Nord-Est ». Black Sea reste en anglais. La carte montre les deux : « Sud (South) ».
-- **La forme anglaise** serait juste aussi. L'app ne la propose pas : le pilote choisit une phrase, il ne l'écrit pas.
+- **Les noms** des points cardinaux se disent avec l'alphabet radio : « point d'entrée Sierra », « Echo », « November Echo ». Black Sea et les noms de l'AIP ne changent pas. La carte montre les deux : « Sierra (South) ».
 - **« Point de sortie »**, au départ, suit le même modèle : à valider.
 - **Tous les points** sont toujours dans la liste. Si le point sert l'autre piste sur la carte VAC, l'app le dit par une simple remarque (`offChart` dans les textes) : ce n'est pas une faute, et le bilan ne la compte pas. En examen blanc, elle ne dit rien. La remarque est une proposition, à valider.
 - **Un terrain sans carte VAC**, comme Kutaisi, n'a que des points, donnés par l'AIP. Ils valent tous pour les deux pistes, sans remarque. L'app ne dessine pas de trajet : l'AIP n'en donne pas.
@@ -2223,7 +2222,7 @@ C'est un départ seulement : la patrouille décolle, se rassemble et sort de la 
 | Juste après | commune | « Archer, airborne, on rappelle en sortie de zone par l'est. » |
 | À la limite de la zone | commune | « Archer, on quitte la zone par l'est, on quitte la fréquence, au revoir. » |
 
-- Par les points de report, les deux derniers messages deviennent « airborne, on rappelle au point de sortie Nord-Est » et « au point de sortie Nord-Est, on quitte la zone et la fréquence, au revoir ».
+- Par les points de report, les deux derniers messages deviennent « airborne, on rappelle au point de sortie November Echo » et « au point de sortie November Echo, on quitte la zone et la fréquence, au revoir ».
 - La patrouille garde l'axe de la piste : elle sort par l'est en 07, et par l'ouest en 25.
 - Dire « airborne » avant le signal du dernier ailier est une erreur expliquée : un ailier est peut-être encore sur la piste.
 

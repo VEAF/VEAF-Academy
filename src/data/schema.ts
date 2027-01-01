@@ -145,10 +145,9 @@ export const airfieldSchema = z.strictObject({
   /** The zone goes from the ground to this altitude. */
   zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
-  /** `name`: on the chart. `radio`: how pilots say it, when it is not the same. */
-  /** `likeDirection`: its name on the radio is also a direction. The pilots and the tower say « point » before it: « au point Sud ». */
+  /** `name`: on the chart. `radio`: how pilots say it, when it is not the same. A cardinal point is said with the radio alphabet: « Sierra » for « South ». */
   /** `by`: mountains around it. An arrival passes by this other point first, then crosses the zone above the circuit. */
-  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), likeDirection: z.literal(true).optional(), by: text.optional() })).min(1)).optional(),
+  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), by: text.optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
   /** Its ILS, for this runway only. `courseDeg` is magnetic. */
@@ -839,7 +838,7 @@ const elementSchema = z.union([
     choices: z.array(z.strictObject({
       intent: text,
       text,
-      /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. {thePoint}: see `pointForms`. */
+      /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. {thePoint} is its name too. */
       eachPoint: z.enum(['entry', 'exit']).optional(),
       /** With `eachPoint`: what to tell a pilot whose point serves the other runway, on the chart. It is not a mistake. */
       offChart: text.optional(),

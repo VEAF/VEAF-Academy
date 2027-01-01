@@ -43,7 +43,7 @@ describe('the texts that an instructor may change', () => {
       if (!pieces.length) bare.add(said.text)
     }
     // Only names: nothing to write there.
-    expect([...bare]).toEqual(['Kutaisi, Archer, OQIZO.', 'Batumi, Archer, au point Nord.', 'Batumi, Archer, au point Sud.', 'Archer 2.', 'Archer 4.', '4.'])
+    expect([...bare]).toEqual(['Kutaisi, Archer, OQIZO.', 'Batumi, Archer, November.', 'Batumi, Archer, Sierra.', 'Archer 2.', 'Archer 4.', '4.'])
   })
   it('come back the same when the instructor changes nothing', () => {
     for (const { piece } of everyPiece) {

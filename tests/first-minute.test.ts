@@ -73,10 +73,10 @@ describe('without the weather', () => {
     const all = JSON.stringify(exerciseTexts['auto-information'])
     for (const x of instead) expect(all.split(x).length, x).toBeGreaterThan(2)
     const heard = [{ who: 'other', callsign: 'Bengal', text: 'Kobuleti, Bengal, vent arrière main gauche piste 25, pour un toucher.' }]
-    const why = `Sur la carte VAC, Sud mène à la piste 07. La piste en service est la ${s.runway}. Entrez par Nord-Est ou Est.`
+    const why = `Sur la carte VAC, Sierra mène à la piste 07. La piste en service est la ${s.runway}. Entrez par November Echo ou Echo.`
     const clue = withClue(s, why, heard).replace(/\s/g, ' ')
     expect(clue).toContain('Bengal a annoncé « vent arrière main gauche piste 25 »')
-    expect(clue).toMatch(/Entrez par Nord-Est ou Est\.$/)
+    expect(clue).toMatch(/Entrez par November Echo ou Echo\.$/)
     expect(withClue(s, why, [])).toBe(why)
     expect(withClue(s, why, [{ who: 'other', callsign: 'Bengal', text: 'Kobuleti, Bengal, airborne.' }])).toBe(why)
     expect(withClue({ ...s, weatherKnown: true }, why, heard)).toBe(why)

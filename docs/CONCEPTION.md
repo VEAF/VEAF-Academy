@@ -174,7 +174,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
 - **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan. Un message seulement incomplet amène une question, pas cet écran : voir « L'interlocuteur demande ce qui manque ».
-- **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
+- **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. Elle ne fait pas remettre les gaz. Sans contrôleur, une [remise de gaz](#les-leçons-courtes) est une étape du vol.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix. Depuis le 2026-12-28, une phrase nouvelle peut attendre sa voix : voir « Le son ».
 
 Le tour à Kutaisi, volé sans erreur en A-10C, du parking au parking, dure environ 780 secondes de vol.
@@ -1869,7 +1869,7 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 - « Continuer » est faux s'il fallait répondre. L'app explique l'erreur, et le vol attend la bonne réponse.
 - « Répondre » montre les réponses du temps réel. Une mauvaise phrase est barrée, avec la raison, et le pilote en essaie une autre. S'il n'y avait rien à répondre, l'app le dit, et le vol continue.
 - Avec une tour, le pilote n'a rien à dire à un autre avion : répondre est toujours inutile, même quand l'autre se trompe. La tour s'en occupe.
-- Une erreur compte comme un message faux de l'étape en cours. Elle ne renvoie à aucune fiche : aucune leçon n'en parle encore.
+- Une erreur compte comme un message faux de l'étape en cours. Au pas à pas, elle ne renvoie à aucune fiche. En temps réel, « Revoir la fiche » ouvre celle de cette erreur, dans la leçon « Les erreurs des autres avions ».
 - La barre de temps montre la suite, volée sans erreur. Regarder plus loin donne donc la bonne réponse, comme pour toutes les autres questions du pas à pas.
 - Le temps ne passe pas pendant l'arrêt. Il n'y a donc pas de délai pour répondre.
 
@@ -2408,18 +2408,19 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   - Depuis un vol avec un contrôleur, aucune fiche ne montre une phrase d'une leçon sans contrôleur. Un test le vérifie.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a douze leçons, dans l'ordre où un débutant les suit.
-  L'accueil les numérote, les range en trois groupes, et marque la première « Commencez par ici ».
+- Il y a dix-huit leçons, dans l'ordre où un débutant les suit, puis quatre [leçons courtes](#les-leçons-courtes).
+  L'accueil les numérote, les range en quatre groupes, et marque la première « Commencez par ici ».
 
 | Groupe | Leçons |
 |---|---|
 | D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
-| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. S'aligner derrière un avion. 8. L'arrivée |
-| Enfin en patrouille | Sans contrôleur, à Kobuleti : 9. Le départ, à quatre. 10. Le break à quatre. Avec la tour, à Kutaisi : 11. Le break à quatre. 12. Le départ, à quatre. Comme dernier ailier, à deux : 13. Le départ, à Kobuleti. 14. Le break, à Kutaisi |
+| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. S'aligner derrière un avion. 8. L'arrivée. À Batumi : 9. Le départ. 10. L'arrivée. Aux instruments : 11. L'approche ILS. 12. L'approche TACAN |
+| Enfin en patrouille | Sans contrôleur, à Kobuleti : 13. Le départ, à quatre. 14. Le break à quatre. Avec la tour, à Kutaisi : 15. Le break à quatre. 16. Le départ, à quatre. Comme dernier ailier, à deux : 17. Le départ, à Kobuleti. 18. Le break, à Kutaisi |
+| Leçons courtes | Le 360 de retardement. Le circuit blanc. La remise de gaz. Les erreurs des autres avions |
 
 - **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
   Un test échoue si un message n'en a pas.
-  Seule exception : la réponse à l'erreur d'un autre avion n'est pas un message d'une étape, et n'a pas de fiche.
+  Seule exception : la réponse à l'erreur d'un autre avion n'est pas un message d'une étape. Elle a sa fiche dans une leçon courte.
 - **Une fiche n'écrit ni le nom ni la vitesse d'un appareil** : ils viennent de la fiche de l'avion.
 - Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
@@ -2510,6 +2511,27 @@ Ces choix restent à valider, comme tous les textes des leçons.
   - « Revoir ce moment » n'y est pas : il n'y a pas de vol de la leçon à déplacer.
 - **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
+
+### Les leçons courtes
+
+Quatre leçons montrent chacune un seul cas, en trois ou quatre fiches. Leurs textes et leurs choix sont à valider.
+
+| Leçon | Où | Ce qui se passe |
+|---|---|---|
+| Le 360 de retardement | Kobuleti, sans contrôleur | Un avion va entrer en vent arrière devant le pilote, qui fait un tour et entre ensuite |
+| Le circuit blanc | Kutaisi, avec la tour, à quatre | Un avion est dans le circuit : la tour ne donne pas le break, et la patrouille revient à l'initial |
+| La remise de gaz | Kobuleti, sans contrôleur | Un avion s'aligne quand le pilote est en finale, et n'écoute pas sa réponse |
+| Les erreurs des autres avions | Kobuleti, sans contrôleur | Mauvaise piste, place oubliée, avion qui s'aligne, avion en finale quand le pilote est sur la piste |
+
+- **Le début** (`startsLate`) : la leçon commence à sa première fiche. Ce qui précède est volé d'avance, et le journal radio garde les messages déjà passés.
+- **Les autres avions** sont dans le fichier de la leçon (`others`, `slips`, `visitor`, `taken`). Leur heure est réglée pour chaque avion du pilote (`beforeWith`) : un test vole les quatre leçons avec les six avions, et avec des phrases courtes ou longues.
+- **La météo reste celle de la leçon**, même à côté d'un exercice : avec un autre vent, les avions ne se rencontreraient pas. La fiche écrit « Exemple de la leçon ».
+- **« À vous »** garde les mêmes avions et les mêmes erreurs : le pilote joue le cas qu'il vient de voir.
+- **Une fiche sur l'erreur d'un autre** (`at: mistake`) s'arrête juste après son message. Elle montre ce qu'il a dit, la réponse du pilote, puis la sienne.
+- **La remise de gaz est une étape** de l'auto-information (`go-around`). En courte finale, si un avion est sur la piste, le pilote remonte dans l'axe, le dit, et refait un tour. Le message est « … je remets les gaz », du manuel de phraséologie de la DGAC (p. 159), avec l'indicatif devant.
+  - Les autres étapes et les autres vols ne changent pas : dans un vol ordinaire, la piste est toujours libre à temps.
+  - L'avion qui n'écoute pas (`deaf`) n'existe que dans cette leçon. Aucun vol tiré au hasard ne l'a.
+  - Avec la tour, la remise de gaz n'est pas encore dans les vols. Une fiche donne la phrase du contrôleur.
 
 ### Le mode relecture : ce qui est décidé
 

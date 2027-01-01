@@ -68,11 +68,14 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont. Sur les quatre terrains, avec ou sans contrôleur. À valider : la durée de l'écoute, le nombre d'avions, et la règle « une patrouille compte pour un ».
 
+### 5. Les leçons courtes
+
+**Fait** : quatre leçons de trois ou quatre fiches, sur le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions. Le pilote joue ensuite le même cas avec « À vous ». À valider : les textes, et la manœuvre de la remise de gaz. Pour plus tard : la remise de gaz ordonnée par la tour, et un avion qui n'écoute pas dans les vols tirés au hasard.
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
-- **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
 - **Une voix différente pour chaque ailier.**
 - **Un bilan plus clair** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord.
 - **Un petit lexique**, pour les débutants.

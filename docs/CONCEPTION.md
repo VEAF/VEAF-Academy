@@ -2600,11 +2600,22 @@ Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit sa
 - **Les choix de l'accueil** passent par `useChoices` : enregistrés pour l'accueil, gardés en mémoire seulement pour le tutoriel.
 - **L'aide** prend les touches dans les réglages du pilote, et les noms des boutons et des modes là où l'app les affiche.
 
+### Le lexique
+
+Demande de la VEAF du 1er janvier 2027 : un débutant trouve vite le sens d'un mot ou d'un sigle.
+
+- **Une ou deux phrases par mot**, avec la source juste dessous. Sans source, le mot est « À valider », avec la raison.
+- **Il s'ouvre par-dessus l'écran** : depuis l'accueil, l'aide, et pendant un vol ou une leçon. Le vol attend pendant la lecture. On ne perd donc rien à chercher un mot.
+- **Pas en examen blanc** : le bouton disparaît, comme celui des remarques.
+- **Il reste court** : seulement les mots que l'app emploie, ou que le pilote entend autour d'un terrain.
+- **Une source qui ne donne que le sens d'un sigle** le dit dans sa note : l'explication est alors de VEAF-Academy.
+- **Les mots** sont dans `src/data/lexicon.json`. La recherche (`src/components/lexicon.ts`) ignore les accents et les majuscules. `npm run to-validate` liste aussi les mots sans source.
+
 ### Les sources et les crédits
 
 - **Les crédits et les documents viennent d'abord** : c'est ce qu'un pilote cherche. Chaque crédit a son lien et sa licence.
 - **Deux listes à part**, derrière un bouton qui dit leur longueur : « À valider », et les phrases et valeurs qui ont une source. Elles s'ouvrent dans la même fenêtre, pour ne pas quitter un vol en cours.
-- **Chaque élément n'y est qu'une fois** : ce que plusieurs vols partagent, puis chaque vol, puis chaque avion. Les valeurs et les documents des six avions y sont, pas seulement ceux de l'A-10C.
+- **Chaque élément n'y est qu'une fois** : ce que plusieurs vols partagent, puis chaque vol, puis chaque avion, puis le lexique. Les valeurs et les documents des six avions y sont, pas seulement ceux de l'A-10C.
 - `src/exercise/sourceList.ts` fait ces listes, pour la fenêtre et pour `npm run to-validate`. Un test échoue si un document de `sources.json` ne sert plus.
 
 ### Choix par défaut, à changer si besoin

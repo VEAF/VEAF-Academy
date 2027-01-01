@@ -1,10 +1,11 @@
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, type Ref } from 'vue'
 import { airfields, lessons } from '../data'
 import type { Direction, Lesson } from '../data/schema'
 import { everyLesson, lessonScenario } from '../exercise/lesson'
 import type { ChosenCallsign, Role } from '../exercise/scenario'
-import { drawScenario, kindNames, kindsLeft, namesThatCount, newNumber, valuesFor, type Drawn } from '../scenario/draw'
-import { fixed, freeTraining, isNumber, newScenario, RANDOM, type Choices as Wanted, type FlightKind, type Name, type ScenarioFile } from '../scenario/format'
+import type { Exercise } from '../library/useLibrary'
+import { checkScenario, drawScenario, kindNames, kindsLeft, namesThatCount, newNumber, valuesFor, type Drawn } from '../scenario/draw'
+import { fixed, freeTraining, isNumber, newScenario, RANDOM, Refused, type Choices as Wanted, type FlightKind, type Name, type ScenarioFile } from '../scenario/format'
 import { listeningFields, type ListeningChoice } from '../scenario/listening'
 import { savedAs, useStored } from './useStored'
 
@@ -16,7 +17,7 @@ export interface Pilot {
 export const aids = ['discover', 'training', 'confirmed', 'exam'] as const
 /** How much the app helps. It changes nothing to the situation. */
 export type Aid = (typeof aids)[number]
-export type Plan = 'lesson' | 'own' | 'free' | 'listen'
+export type Plan = 'lesson' | 'own' | 'free' | 'listen' | 'library'
 
 /** The start and the airfield were chosen otherwise before the scenarios: everybody finds their choices again. */
 const before = {
@@ -45,8 +46,8 @@ const before = {
   },
 }
 
-/** What the pilot chooses on the home page, and the flight it gives. `keep`: where the choices go. The tutorial has its own, that nobody keeps. */
-export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, slipsBefore?: () => 'on' | 'off' | undefined) {
+/** What the pilot chooses on the home page, and the flight it gives. `keep`: where the choices go. The tutorial has its own, that nobody keeps. `library`: what the instructors have published. */
+export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, slipsBefore?: () => 'on' | 'off' | undefined, library: Ref<readonly Exercise[]> = shallowRef([])) {
   // --- The help: how the flight goes, whatever its situation ---
   const mode = keep('mode', ['lesson', 'steps', 'live'])
   const goal = keep('goal', ['practice', 'exam'])
@@ -64,9 +65,11 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
       if (x !== 'exam') level.value = x === 'confirmed' ? 'compose' : 'choose'
     },
   })
-  const flown = keep('plan', ['own', 'free', 'listen'])
+  const flown = keep('plan', ['own', 'free', 'listen', 'library'])
+  /** Without any exercise, the page has nothing to show for the library. */
+  const way = computed(() => (flown.value === 'library' && !library.value.length ? 'own' : flown.value))
   const plan = computed<Plan>({
-    get: () => (mode.value === 'lesson' ? 'lesson' : flown.value),
+    get: () => (mode.value === 'lesson' ? 'lesson' : way.value),
     set: (x) => {
       if (x !== 'lesson') flown.value = x
       mode.value = x === 'lesson' ? 'lesson' : flies.value
@@ -135,16 +138,34 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   })
   /** A scenario from a file. It takes the place of the choices, until the pilot closes it. */
   const loaded = shallowRef<ScenarioFile>()
-  const file = computed(() => loaded.value ?? (flown.value === 'free' ? freeTraining({ aircraft: pilot.aircraft, callsign: pilot.callsign.name, role: role.value === 'any' ? RANDOM : role.value }) : own.value))
+  /** The exercise chosen in the library, by its number: the list may be read again. */
+  const pickedId = ref<number>()
+  const picked = computed(() => library.value.find((x) => x.id === pickedId.value))
+  /** Why this pilot cannot fly it. Empty: they can. */
+  const whyNot = ({ file, refused }: Exercise): string => {
+    if (!file) return refused
+    try {
+      checkScenario(file, { aircraft: pilot.aircraft, callsign: pilot.callsign.name })
+      return ''
+    } catch (error) {
+      if (error instanceof Refused) return error.message
+      throw error
+    }
+  }
+  const file = computed(() => (way.value === 'library' ? picked.value?.file : undefined) ?? loaded.value ?? (way.value === 'free' ? freeTraining({ aircraft: pilot.aircraft, callsign: pilot.callsign.name, role: role.value === 'any' ? RANDOM : role.value }) : own.value))
   /** The number that the pilot asks for, as they write it. Empty: a new one for each flight. */
   const number = ref('')
   const numberIsWrong = computed(() => Boolean(number.value.trim()) && !isNumber(Number(number.value)))
+  const canStart = computed(() => {
+    if (plan.value === 'library') return picked.value !== undefined && !whyNot(picked.value)
+    return plan.value === 'lesson' || plan.value === 'listen' || !numberIsWrong.value
+  })
 
   /** Of this situation again: the same number. */
   const draw = (again?: { file: ScenarioFile; number?: number }): Drawn => {
     const from = again?.file ?? file.value
     // Only for the choices of the home page.
-    const asked = !again && number.value.trim() ? Number(number.value) : undefined
+    const asked = !again && way.value !== 'library' && number.value.trim() ? Number(number.value) : undefined
     return drawScenario(from, again?.number ?? from.number ?? asked ?? newNumber(Math.random), { aircraft: pilot.aircraft, callsign: pilot.callsign.name }, { steps: flies.value === 'steps' })
   }
   /** Is there something to tell the pilot before the flight: what kind of flight it is, and from where? */
@@ -152,7 +173,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
     const left = kindsLeft({ ...of, aircraft: of.aircraft ?? pilot.aircraft })
     return kindNames.some((name) => new Set(left.map((x) => x[name])).size > 1) || (namesThatCount(left).includes('together') && fixed(of.together) === undefined)
   }
-  const isToDraw = computed(() => loaded.value !== undefined || isOpen(file.value))
+  const isToDraw = computed(() => way.value === 'library' || loaded.value !== undefined || isOpen(file.value))
 
   /** What the choices give, before the draw: for the home page. */
   const example = computed(() => drawScenario(own.value, 1, { aircraft: pilot.aircraft, callsign: pilot.callsign.name }, { steps: flies.value === 'steps', alone: true }).scenario)
@@ -162,7 +183,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   return {
     pilot, mode, goal, level, flies, aid, plan, lessonId, lesson, drawLesson,
     flight, airfield, control, wingmen, role, direction, mission, traffic, slips, points, takeoff,
-    heardField, heardControl, toHear, own, loaded, file, number, numberIsWrong, draw, isToDraw, example, scenario,
+    heardField, heardControl, toHear, own, loaded, file, number, numberIsWrong, canStart, library, pickedId, picked, whyNot, draw, isToDraw, example, scenario,
   }
 }
 export type Choices = ReturnType<typeof useChoices>

@@ -40,11 +40,12 @@ Les réponses viennent de la VEAF, sauf la section « Choix par défaut ».
 ### L'app
 
 - **Autonome** : un dépôt public dans l'organisation VEAF, sous licence MIT, avec une image Docker. Elle ne vit pas dans le site : elle y serait trop liée à notre infrastructure pour servir hors VEAF.
-- **Hors VEAF** : elle marche sans compte, et la progression reste dans le navigateur. L'examen officiel demande un site raccordé.
+- **Hors VEAF** : elle marche sans compte, et la progression reste dans le navigateur. L'examen officiel demande un compte.
 - **Raccord facultatif à un site**, veaf.org en premier. Il apporte :
   - la connexion, sans second compte (ticket à usage unique, comme pour la passerelle SRS) ;
   - les modules du pilote ;
   - le renvoi des résultats d'examen vers sa fiche.
+- **Les résultats des examens officiels restent dans l'app** (décision de la VEAF du 1er janvier 2027), avec un compte obligatoire pour les passer. Le raccord à un site n'est donc plus nécessaire pour un examen.
 
 ### Les usages
 
@@ -236,6 +237,11 @@ Le journal radio montre seulement le dernier message émis et le dernier message
 À la fin, l'écran dit « Examen terminé » et propose « Refaire un examen ».
 
 **Le bilan.**
+Un résumé est en tête (demande de la VEAF du 2027-01-01) : les messages sans erreur, puis ceux à revoir, rattrapés, pas passés et sautés. Une ligne à zéro ne s'affiche pas.
+Un message est « rattrapé » si le pilote s'est trompé, puis l'a passé juste lui-même, même en retard ou après « Recommencer ce message ». Il est « à revoir » si le bon message n'est jamais venu, ou si l'app l'a dit à sa place. Un message inutile à un autre avion est toujours à revoir.
+Un message rattrapé reste une erreur pour la progression : une leçon est « réussie » sans aucune erreur.
+En pas à pas, l'app fait recommencer jusqu'à la bonne réponse : le résumé compte seulement les étapes sans erreur.
+« Copier pour Discord » copie le vol, les comptes et la liste des erreurs, avec ce que le pilote a dit (`src/report.ts`). Le texte tient dans un message de Discord : s'il est trop long, il perd d'abord les phrases, puis les dernières erreurs. Il ne contient ni pseudo ni compte.
 Chaque message attendu a une seule carte.
 Elle contient tous les essais, numérotés, puis la bonne phrase une seule fois.
 Ce qui ne concerne qu'une patrouille (`whenFlight`) s'affiche seulement avec des ailiers.
@@ -1637,7 +1643,7 @@ Demande de la VEAF du 2026-12-26 : le menu montre à chaque pilote où il en est
 Ces choix restent à valider.
 
 - **Le résultat d'un exercice** va à la leçon d'où le pilote l'a lancé avec « À vous ». Lancé depuis l'accueil, il va à la leçon qui montre ce vol (`lessonOfFlight`).
-- **Compte** : les erreurs sont celles du bilan. Une erreur refaite avec « Réessayer » en temps réel ne compte plus, comme au bilan.
+- **Compte** : les erreurs sont celles du bilan. Une erreur rattrapée compte, comme au bilan.
 - **Un vol incomplet** (étape sautée, message dit par l'app) sans erreur ne dit rien. Un vol arrêté faute d'autorisation est à retravailler.
 - **L'état affiché** vient du dernier résultat. Une leçon déjà réussie le dit à côté.
 - **Le format** (`src/progress/progress.ts`) a un numéro de version. Chaque valeur est contrôlée à la lecture. Une version plus récente n'est ni lue ni écrasée.
@@ -1733,9 +1739,27 @@ Décision de la VEAF du 2026-12-28 : chacun peut préparer un scénario dans l'a
 
 #### La suite
 
-**Ce qu'on pourra ajouter sans changer ce format** : des scénarios enregistrés sur le serveur, une bibliothèque, puis des examens officiels.
-Un examen officiel sera un objet autour du scénario : ce scénario avec son numéro, un niveau d'aide, une note de réussite et son auteur.
-Rien de cela n'existe encore : il reste à décider qui publie, qui est instructeur, et qui voit les résultats.
+**La bibliothèque** existe : voir [La bibliothèque des instructeurs](#la-bibliothèque-des-instructeurs).
+Un examen officiel sera un objet autour d'un scénario publié : une façon de parler, un seuil de réussite et son auteur.
+
+- **Décidé par la VEAF le 1er janvier 2027** : les résultats restent dans l'app, et il faut un compte pour passer l'examen. Le pilote voit les siens, les instructeurs voient ceux de tous.
+- **Proposé, à valider** : un nouveau tirage à chaque essai, un seuil choisi par l'instructeur, et des essais sans limite, tous gardés.
+- **Limite connue** : la note se calcule dans le navigateur, donc quelqu'un qui sait programmer peut en envoyer une fausse. L'instructeur valide de toute façon en vol.
+
+### La bibliothèque des instructeurs
+
+Un instructeur publie un scénario, et tous les pilotes le trouvent à l'accueil, même sans compte.
+Ces choix restent à valider.
+
+- **Qui est instructeur** : l'administrateur le décide, compte par compte, dans sa page. Il l'est lui-même d'office. Le rôle Discord ne sert pas : il n'est lu qu'à la connexion, et tous les comptes ne viennent pas de Discord. Le droit est lu à chaque requête : le retirer vaut tout de suite.
+- **Publier** : le bouton est dans l'éditeur, pour un instructeur seulement. Il faut un titre. Personne ne relit avant. Le brouillon garde le numéro de l'exercice, et l'éditeur dit si les pilotes voient la dernière version.
+- **Modifier et retirer** : l'auteur seulement. L'administrateur peut retirer, pas modifier.
+- **À l'accueil** : « Exercice d'un instructeur » apparaît quand il y a au moins un exercice. Le pilote choisit son niveau d'aide. Sans numéro dans le scénario, chaque vol est un nouveau tirage.
+- **Un exercice impossible** pour cet avion ou cette version de l'app reste dans la liste, grisé, avec la raison.
+- **Le lien** : `/#exercice=12`. Pendant un vol, l'app attend la fin pour l'ouvrir. Si l'exercice n'existe plus, ou si le service ne répond pas, l'accueil le dit. Un numéro ne sert jamais deux fois.
+- **Un compte supprimé** laisse ses exercices, sans pseudo.
+- **Dans le service** (`server/accounts/library.py`) : il contrôle la forme et la taille du scénario, 12 Kio au plus, et 200 exercices en tout. Il ne sait pas si le vol est jouable : l'app relit chaque scénario avec `readScenario` et `checkScenario`, comme un fichier venu de n'importe où.
+- **Sans le service**, l'accueil ne change pas.
 
 ### Le journal des vols
 
@@ -2557,6 +2581,13 @@ Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit sa
 - **Clavier et lecteur d'écran** : chaque bulle est une nouvelle boîte de dialogue, qui prend le focus et se fait lire. La touche Tab va de la bulle à l'élément montré. En vol, seules les touches dont parle la bulle répondent.
 - **Les choix de l'accueil** passent par `useChoices` : enregistrés pour l'accueil, gardés en mémoire seulement pour le tutoriel.
 - **L'aide** prend les touches dans les réglages du pilote, et les noms des boutons et des modes là où l'app les affiche.
+
+### Les sources et les crédits
+
+- **Les crédits et les documents viennent d'abord** : c'est ce qu'un pilote cherche. Chaque crédit a son lien et sa licence.
+- **Deux listes à part**, derrière un bouton qui dit leur longueur : « À valider », et les phrases et valeurs qui ont une source. Elles s'ouvrent dans la même fenêtre, pour ne pas quitter un vol en cours.
+- **Chaque élément n'y est qu'une fois** : ce que plusieurs vols partagent, puis chaque vol, puis chaque avion. Les valeurs et les documents des six avions y sont, pas seulement ceux de l'A-10C.
+- `src/exercise/sourceList.ts` fait ces listes, pour la fenêtre et pour `npm run to-validate`. Un test échoue si un document de `sources.json` ne sert plus.
 
 ### Choix par défaut, à changer si besoin
 

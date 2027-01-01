@@ -696,7 +696,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <p class="mb-3 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ flown.interpolate(stopReason) }}</p>
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
-          <LiveReport :scenario="s" :session="session" :can-retry="!exam" @retry="retry" @card="readCard" />
+          <LiveReport :scenario="s" :session="session" :can-retry="!exam" :exam="exam" @retry="retry" @card="readCard" />
           <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" :exam="exam" @lesson="lesson && see({ lesson })" @again="emit('again')" @home="emit('home')" @back="comeBack" />
         </template>
 

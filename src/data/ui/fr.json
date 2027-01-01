@@ -79,6 +79,13 @@
           ]
         },
       {
+        "ask": "Comment donner un exercice à tous les pilotes ?",
+        "answer": [
+          "Il faut un compte d'instructeur : l'administrateur donne ce droit. Dans l'éditeur, choisissez ensuite « {publish} ».",
+          "L'exercice apparaît à l'accueil, sous « {library} ». Avec « {copyLink} », vous obtenez une adresse qui l'ouvre directement, par exemple pour Discord."
+        ]
+      },
+      {
         "ask": "Où noter la piste, le vent ou le QNH ?",
         "answer": [
           "Dans le Scratchpad, sur la carte. Sur un téléphone, il est sous la carte. C'est l'équivalent du mod Scratchpad de DCS, avec les mêmes touches : Ctrl+Maj+X.",
@@ -247,7 +254,40 @@
     "free": "Entraînement libre",
     "freeHint": "L'app tire tout au hasard, sauf votre avion, votre indicatif et votre place.",
     "listen": "Écoute seule",
-    "listenHint": "Vous ne volez pas et vous ne parlez pas. Vous écoutez la fréquence, puis vous dites ce qui s'y passe."
+    "listenHint": "Vous ne volez pas et vous ne parlez pas. Vous écoutez la fréquence, puis vous dites ce qui s'y passe.",
+    "library": "Exercice d'un instructeur",
+    "libraryHint": "Un instructeur a préparé le vol. Vous choisissez votre niveau d'aide."
+  },
+  "library": {
+    "which": "Quel exercice ?",
+    "choose": "Choisissez un exercice dans la liste.",
+    "by": "Par {author}",
+    "noAuthor": "L'auteur n'a plus de compte",
+    "notNow": "Vous ne pouvez pas voler cet exercice pour l'instant.",
+    "link": "Lien de l'exercice",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié.",
+    "linkGone": "Cet exercice n'est plus publié. Demandez un nouveau lien à l'instructeur, ou choisissez un autre vol.",
+    "linkFailed": "L'app n'a pas pu lire les exercices des instructeurs. Ouvrez le lien de nouveau dans un instant.",
+    "publish": "Publier",
+    "publishAgain": "Publier les changements",
+    "needsTitle": "Donnez d'abord un titre à ce scénario.",
+    "notPublished": "Pas publié : vous seul le voyez.",
+    "isPublished": "Publié : tous les pilotes le voient, avec votre pseudo.",
+    "changedSince": "Publié, mais les pilotes ne voient pas encore vos derniers changements.",
+    "published": "Exercices publiés",
+    "publishedHint": "Tous les pilotes les voient à l'accueil, même sans compte. Pour en ajouter un, ouvrez un scénario, puis choisissez « Publier ».",
+    "nonePublished": "Aucun exercice publié.",
+    "withdraw": "Retirer",
+    "withdrawAsk": "Les pilotes ne verront plus cet exercice, et son lien ne marchera plus. Vos scénarios ne changent pas.",
+    "withdrawn": "« {title} » est retiré.",
+    "cancel": "Annuler",
+    "errors": {
+      "forbidden": "Votre compte n'a pas le droit de faire cela. Demandez à l'administrateur.",
+      "gone": "Cet exercice n'est plus publié. Vous pouvez le publier de nouveau.",
+      "library-full": "Il y a trop d'exercices publiés. Retirez-en un d'abord.",
+      "unavailable": "Le service ne répond pas pour l'instant. Réessayez plus tard."
+    }
   },
   "listenOnly": {
     "which": "Quelle fréquence ?",
@@ -569,7 +609,35 @@
     "waited": "Un plus : vous avez dit que vous attendiez. « {text} »",
     "replies": "Réponses aux autres avions",
     "reply": "Réponse à {callsign}",
-    "needless": "Message à un autre avion"
+    "needless": "Message à un autre avion",
+    "recovered": "Rattrapé",
+    "toReview": "À revoir",
+    "counts": {
+      "recovered": "Rattrapés : {n}. Il y a eu une erreur, puis vous avez passé le bon message.",
+      "toReview": "À revoir : {n}. L'erreur n'a pas été corrigée ensuite.",
+      "unsaid": "Pas passés : {n}. L'échange n'est pas allé jusque-là.",
+      "skipped": "Sautés : {n}. L'app a parlé à votre place."
+    },
+    "stepScore": "Étapes sans erreur : {n} sur {total}.",
+    "copy": {
+      "button": "Copier pour Discord",
+      "done": "Le bilan est copié. Collez-le sur Discord.",
+      "byHand": "Le navigateur refuse la copie. Copiez ce texte vous-même :",
+      "title": "VEAF-Academy, bilan",
+      "runway": "piste {runway}",
+      "right": "Messages sans erreur : {n} sur {total}",
+      "recovered": "Rattrapés : {n}",
+      "toReview": "À revoir : {n}",
+      "unsaid": "Pas passés : {n}",
+      "skipped": "Sautés : {n}",
+      "stepsRight": "Étapes sans erreur : {n} sur {total}",
+      "stepsWrong": "Étapes avec une erreur : {n}",
+      "item": "- {title} : {why}",
+      "said": "{why}, « {text} »",
+      "actions": "actions {n}",
+      "radio": "radio {n}",
+      "more": "- … et {n} de plus"
+    }
   },
   "settings": {
     "flights": {
@@ -872,6 +940,7 @@
       "Votre progression dans les leçons : commencée, vue, et pour l'exercice le meilleur et le dernier résultat (la date, le nombre d'erreurs, les fiches à revoir). Sans compte, elle reste dans ce navigateur. « Repartir de zéro » l'efface.",
       "Votre mot de passe, sous une forme qui ne permet pas de le relire. Avec Discord : votre identifiant Discord, et pas de mot de passe.",
       "La date de création du compte et celle de la dernière connexion.",
+      "Si vous êtes instructeur : les exercices que vous publiez. Tout le monde les voit, avec votre pseudo. Si vous supprimez le compte, ils restent, sans votre pseudo. Retirez-les avant si vous ne voulez pas les laisser.",
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
       "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement ces résultats.",
       "Avec ou sans compte, ce navigateur garde le déroulement de vos 10 derniers vols. Il ne part que si vous le joignez à un signalement. Vous pouvez l'effacer dans les réglages.",
@@ -880,7 +949,7 @@
       "Votre adresse IP sert à limiter les essais de mot de passe et le nombre de messages envoyés. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",
       "Avec ou sans compte, le serveur web écrit aussi votre adresse IP dans son journal, comme la plupart des sites. Les anciennes lignes s'effacent au fur et à mesure.",
       "Avec Discord, l'app lit vos rôles sur le serveur de la VEAF au moment de la connexion, et ne les garde pas.",
-      "Quand vous supprimez le compte, tout est effacé tout de suite. Une sauvegarde du serveur peut encore le contenir quelque temps."
+      "Quand vous supprimez le compte, tout le reste est effacé tout de suite. Une sauvegarde du serveur peut encore le contenir quelque temps."
     ],
     "discordResults": {
       "complet": "Toutes les places sont prises, et ce compte Discord n'a pas de rôle de membre ou de cadet de la VEAF. Vous pouvez voler sans compte.",
@@ -932,6 +1001,10 @@
         "admin": "administrateur"
       },
       "dates": "Créé le {created}, dernière connexion le {last}",
+      "instructor": "instructeur",
+      "instructorOn": "Nommer instructeur",
+      "instructorOff": "Retirer le droit d'instructeur",
+      "instructorHint": "Un instructeur publie des exercices pour tous les pilotes, avec son pseudo. Il voit le bouton « Publier » quand il rouvre l'app.",
       "reset": "Lien de mot de passe",
       "resetHint": "Donnez ce lien à {name}. Il marche une seule fois, pendant 48 heures.",
       "delete": "Supprimer",
@@ -1072,16 +1145,28 @@
     "again": "Recommencer le vol"
   },
   "toValidate": "À valider",
-  "toValidateIntro": "Ces éléments n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
-  "sourced": "D'où vient le reste",
+  "toValidateIntro": "Ces phrases et ces valeurs n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
+  "toValidateOpen": "Voir la liste « À valider » ({n})",
+  "sourced": "Phrases et valeurs sourcées",
+  "sourcedIntro": "Chaque phrase et chaque valeur, avec le document d'où elle vient.",
+  "sourcedOpen": "Voir ce qui a une source ({n})",
+  "sourcesBack": "Retour aux crédits et aux documents",
+  "sourcesShared": "Commun à plusieurs vols",
+  "sourcesAircraft": "Avion : {name}",
+  "sourcesCount": "{title} ({n})",
   "documents": "Documents",
+  "documentsIntro": "Les documents d'où viennent les phrases et les valeurs de l'app.",
   "credits": "Crédits",
-  "creditsLines": [
-    "Voix : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
-    "Voix à la demande : Piper (GPL-3.0), dans un service à part. Son modèle français de départ a été entraîné avec les corpus SIWIS (université d'Édimbourg) et Hi-Fi TTS (NVIDIA), sous licence CC BY 4.0.",
-    "Effet radio : VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone.",
-    "Côtes, rivières, routes, lignes électriques, villes et sommets : © les contributeurs d'OpenStreetMap (ODbL).",
-    "Police : B612, dessinée pour les cockpits d'Airbus (licence OFL)."
+  "creditsList": [
+    { "name": "L'app", "text": "faite par la VEAF, sous licence MIT. Son code est public.", "url": "https://github.com/VEAF/VEAF-Academy" },
+    { "name": "Cartes", "text": "côtes, rivières, routes, lignes électriques, villes et sommets, © les contributeurs d'OpenStreetMap (licence ODbL).", "url": "https://www.openstreetmap.org/copyright" },
+    { "name": "Voix", "text": "inventées par le modèle Qwen3-TTS (licence Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.", "url": "https://github.com/QwenLM/Qwen3-TTS" },
+    { "name": "Voix à la demande", "text": "Piper (licence GPL-3.0), dans un service à part.", "url": "https://github.com/OHF-Voice/piper1-gpl" },
+    { "name": "Modèle français de départ", "text": "points de départ de Piper (licence MIT). Nous l'avons entraîné de nouveau avec nos voix inventées.", "url": "https://huggingface.co/datasets/rhasspy/piper-checkpoints" },
+    { "name": "Corpus SIWIS", "text": "enregistrements de l'université d'Édimbourg, qui ont servi à entraîner ce modèle (licence CC BY 4.0).", "url": "https://datashare.ed.ac.uk/handle/10283/2353" },
+    { "name": "Corpus Hi-Fi TTS", "text": "enregistrements publiés par NVIDIA, qui ont servi à entraîner le modèle précédent (licence CC BY 4.0).", "url": "https://www.openslr.org/109/" },
+    { "name": "Effet radio", "text": "VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone (licence GPL-3.0).", "url": "https://github.com/VEAF/VEAF-SRS-Gateway" },
+    { "name": "Police", "text": "B612, dessinée pour les cockpits d'Airbus (licence OFL 1.1).", "url": "https://openfontlicense.org" }
   ],
   "disclaimer": "Pour la simulation seulement. Ne vous en servez pas pour un vol réel."
 }

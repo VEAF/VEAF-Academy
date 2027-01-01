@@ -4,6 +4,8 @@ export interface Account {
   id: number
   name: string
   admin: boolean
+  /** May publish exercises. Absent from an older service. */
+  instructor?: boolean
   /** Comes in with Discord: no password. */
   discord: boolean
   /** The saved settings, to read with `readSettings`. `null`: none yet. */
@@ -25,7 +27,7 @@ export type Origin = 'public' | 'veaf' | 'link' | 'admin'
 export interface Overview {
   places: number
   taken: number
-  users: { id: number; name: string; origin: Origin; admin: boolean; password: boolean; created: string; lastLogin: string }[]
+  users: { id: number; name: string; origin: Origin; admin: boolean; instructor: boolean; password: boolean; created: string; lastLogin: string }[]
   invites: { id: number; label: string; uses: number; maxUses: number; expires: string }[]
 }
 
@@ -95,9 +97,21 @@ export const saveAccountProgress = (id: number, revision: number, progress: obje
 export const sendFeedback = (feedback: object) => ask('POST', 'feedback', feedback, true)
 export const discordUrl = `${import.meta.env.BASE_URL}api/discord/start`
 
+/** With or without an account. Nothing in it is checked here: see `useLibrary.ts`. */
+export const readExercises = () => ask('GET', 'exercises')
+/** `id`: in place of this exercise. Gives the number of the exercise. */
+export async function publishExercise(scenario: object, id?: number): Promise<number> {
+  const answer = await ask(id === undefined ? 'POST' : 'PUT', id === undefined ? 'exercises' : `exercises/${id}`, { scenario })
+  if (id !== undefined) return id
+  if (!isObject(answer) || typeof answer.id !== 'number') throw new Refusal('unavailable')
+  return answer.id
+}
+export const withdrawExercise = (id: number) => ask('DELETE', `exercises/${id}`)
+
 export const readOverview = () => ask('GET', 'admin') as Promise<Overview>
 export const setPlaces = (places: number) => ask('PUT', 'admin/places', { places })
 export const addInvite = (label: string, days: number, uses: number) => ask('POST', 'admin/invites', { label, days, uses }) as Promise<{ url: string }>
 export const cancelInvite = (id: number) => ask('DELETE', `admin/invites/${id}`)
 export const deleteUser = (id: number) => ask('DELETE', `admin/users/${id}`)
+export const setInstructor = (id: number, instructor: boolean) => ask('PUT', `admin/users/${id}/instructor`, { instructor })
 export const passwordLink = (id: number) => ask('POST', `admin/users/${id}/password`) as Promise<{ url: string }>

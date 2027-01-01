@@ -10,7 +10,7 @@ import type { Scenario } from '../exercise/scenario'
 import { withClue } from '../exercise/clue'
 import type { Said } from '../exercise/session'
 import { format, ui } from '../ui'
-import { rightWords } from './titles'
+import { faultTitle, rightWords } from './titles'
 
 /** Explains a mistake, with the right sentence. In the final report, `answer` also gives what was said. */
 const props = defineProps<{ scenario: Scenario; fault: Fault; answer?: boolean; /** What the pilot has heard. Absent: an exam does not say what gave the runway. */ log?: readonly Said[]; /** In a card with every attempt: no box of its own. `n`: 0 when there is only one. */ attempt?: { n: number; last: boolean } }>()
@@ -50,11 +50,7 @@ const expectedAs = computed(() => {
   const waits = kind === 'busy' && id && props.scenario.exercise.steps[id.step]!.waitsFor
   return waits ? ui.faults.expectedLater : ui.faults.expected
 })
-const title = computed(() => {
-  const { kind, saidLate, question } = props.fault
-  if (question) return ui.faults.incomplete
-  return kind === 'late' && props.answer && !saidLate ? ui.faults.forgotten : ui.faults[kind]
-})
+const title = computed(() => faultTitle(props.fault, Boolean(props.answer)))
 const reasons = computed(() => [...mistakes.value.map((x) => withClue(props.scenario, x, props.log?.filter(({ t }) => t <= props.fault.flight.t))), ...(advice.value ? [advice.value] : [])])
 const mistakes = computed(() => {
   const { kind, message, id, slip } = props.fault

@@ -11,6 +11,7 @@ L'app est en ligne : <https://academy.veaf.org>.
 |---|---|---|
 | v1.0 | 27 décembre 2026 | Les procédures et la radio autour d'un terrain, seul ou en patrouille, avec ou sans contrôleur. Leçons, pas à pas, temps réel et examen blanc, avec six avions |
 | Version du 28 décembre | 28 décembre 2026 | La voix à la demande, et les nouveautés ci-dessous |
+| Version du 1er janvier | 1er janvier 2027 | Les quatre terrains avec ou sans contrôleur, les approches aux instruments et le trafic |
 
 La version du 28 décembre ajoute :
 
@@ -20,9 +21,17 @@ La version du 28 décembre ajoute :
 - **Progression** : le menu dit où le pilote en est dans chaque leçon.
 - **Accueil et scénarios** : le pilote compose son vol, ou le tire au hasard. Un éditeur prépare des scénarios.
 - **Mode relecture**, pour les instructeurs.
-- **Batumi**, avec ou sans contrôleur, et **Krasnodar-Pashkovsky**, avec ou sans contrôleur.
-- **Approches ILS et TACAN** à Kutaisi, Batumi et Kobuleti, avec leur cadran et le DME.
+- **Batumi et Krasnodar-Pashkovsky**, avec la tour.
+- **Approche ILS** à Kutaisi, avec le cadran ILS / DME.
 - **Scratchpad**, et temps accéléré en examen blanc.
+
+La version du 1er janvier ajoute :
+
+- **Avec ou sans contrôleur sur les quatre terrains** : le départ, le tour de piste et l'arrivée.
+- **Batumi dans les deux sens**, en 31 et en 13, et **Krasnodar-Pashkovsky sur ses quatre pistes**.
+- **Approche ILS** à Batumi et à Kobuleti.
+- **Approche TACAN** à Kutaisi, Batumi et Kobuleti, avec son cadran et le DME.
+- **Trafic** : des avions seuls et des patrouilles arrivent, partent ou font des tours de piste, au hasard.
 
 ## Ensuite
 

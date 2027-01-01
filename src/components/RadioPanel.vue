@@ -58,7 +58,7 @@ const here = computed(() => lineAt(props.scenario, seen.value, asked.value.fligh
 const turn = computed(() => turnNow(props.scenario, props.line, props.flight, props.detours))
 /** Several, when the pilot decides here what comes next. */
 const rights = computed(() => rightMessages(props.scenario, here.value, turn.value))
-const phrases = computed(() => shuffled((props.question && answersToChoose(props.scenario, here.value, props.question, rights.value)) ?? shownSentences(props.scenario, offeredAt(props.scenario, seen.value, asked.value.flight)), props.seed))
+const phrases = computed(() => shuffled((props.question && answersToChoose(props.scenario, here.value, props.question, rights.value)) ?? shownSentences(props.scenario, offeredAt(props.scenario, seen.value, asked.value.flight, 0, turnNow(props.scenario, props.line, asked.value.flight, props.detours))), props.seed))
 const lastWrong = computed(() => tried.value.at(-1))
 const wasTried = ({ text }: Message) => tried.value.some((x) => x.text === text)
 
@@ -95,7 +95,7 @@ function choose(message: Message) {
   if (aside) return void (advice.value = { text, why: useless })
   advice.value = undefined
   // Its own mistake first, then the place: the others have moved since the list appeared.
-  const misplaced = turnProblem(props.scenario, props.line, props.flight, turn, props.detours)
+  const misplaced = turnProblem(props.scenario, props.line, props.flight, turn, props.detours, asked.value.flight)
   const expected = rightWords(props.scenario, here.value, rights.value, { text, intent })
   if (problems && !misplaced && props.ask(message)) return void (tried.value = [...tried.value, { text, expected }])
   // A short answer is made of labels: it says itself what it lacks.

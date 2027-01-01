@@ -3,7 +3,7 @@ import { useTemplateRef, watch } from 'vue'
 import { HOLDING_ALONG_M, HOLDING_POINT_M, paintedName, places, type Scenario, type Strip } from '../exercise/scenario'
 import type { OtherNow } from '../exercise/traffic'
 import { heightFt, type FlightState, type Orders } from '../sim/flight'
-import { fromAxis, type Point } from '../sim/geo'
+import { fromAxis, onAxis, type Point } from '../sim/geo'
 import { ui } from '../ui'
 import { toPx, type Size, type View } from './chartView'
 import { closeView, entersBreak, numberPlace } from './closeView'
@@ -45,7 +45,10 @@ const bothEnds = ({ runwayLengthM }: Strip) => [HOLDING_ALONG_M, runwayLengthM -
 const placesOf = (strip: Strip) => places({ ...strip, exercise: s.exercise })
 const entries = field ? strips.flatMap((x) => bothEnds(x).map((along) => [placesOf(x).at(along, 0), placesOf(x).at(along, HOLDING_POINT_M)])) : []
 const APRON_M = 170
-const apron = field && path([-APRON_M, APRON_M].map((along) => fromAxis({ ...parking, deg: s.world.runway.deg }, along, 0)))
+/** Longer when many aircraft are parked there. */
+const stands = s.others.flatMap(({ flies, plan }) => (flies && (plan.does === 'moves' || plan.does === 'passes') ? [0, plan.wingmen ?? 0].map((n) => onAxis({ ...parking, deg: s.world.runway.deg }, places({ ...flies, stand: plan.stand + n }).parking).along) : []))
+const SPARE_M = 40
+const apron = field && path([Math.min(-APRON_M, ...stands.map((x) => x - SPARE_M)), Math.max(APRON_M, ...stands.map((x) => x + SPARE_M))].map((along) => fromAxis({ ...parking, deg: s.world.runway.deg }, along, 0)))
 /** Where the nose of an aircraft that holds is, at both ends. Two solid lines on its side, two dashed ones on the side of the runway. */
 const TAXIWAY_M = 24
 const holds = field ? strips.flatMap((x) => bothEnds(x).flatMap((along) => [22, 25, 28, 31].map((before, i) => (

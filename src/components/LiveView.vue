@@ -9,6 +9,7 @@ import { useJournal } from '../journal/useJournal'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
 import { liveOutcome, type Outcome } from '../progress/results'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
+import { turnNow } from '../exercise/traffic'
 import { asSeen, offeredAt, pointRemark, politeExtras } from '../exercise/direction'
 import { judgeWait, waitOffer, waitsForNobody } from '../exercise/waiting'
 import { answersToChoose } from '../exercise/questions'
@@ -265,7 +266,7 @@ const rawLine = computed(() =>
 )
 /** To tell the others that the pilot waits: always in the list, or it would tell that somebody comes. */
 const waits = computed(() => (draft.value && rawLine.value ? waitOffer(flown.value, rawLine.value, session.value, draft.value.at) : undefined))
-const composedLine = computed(() => draft.value && rawLine.value && offeredAt(flown.value, asSeen(flown.value, rawLine.value, draft.value.at, session.value.detours), draft.value.at, waits.value?.labels.length))
+const composedLine = computed(() => draft.value && rawLine.value && offeredAt(flown.value, asSeen(flown.value, rawLine.value, draft.value.at, session.value.detours), draft.value.at, waits.value?.labels.length, turnNow(flown.value, rawLine.value, draft.value.at, session.value.detours)))
 /** Who the answers name: the last one that talked. */
 const answered = computed(() => replyName(s, session.value.log))
 /** The callsign of the pilot in the answers: their own aircraft once they have left their flight for a break. */

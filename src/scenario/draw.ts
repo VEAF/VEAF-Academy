@@ -6,7 +6,7 @@ import { aircraft, airfields, exercises } from '../data'
 import type { Exercise } from '../data/schema'
 import { directions } from '../exercise/arrival'
 import { everyWind, runwayIntoWind } from '../exercise/conditions'
-import { exerciseIds, loadScenario, newFlight, planeNames, windRunways, wingmenOf, type Flight, type Scenario, type Wishes } from '../exercise/scenario'
+import { exerciseIds, loadScenario, newFlight, planeNames, windRunways, wingmenOf, withMovements, type Flight, type Scenario, type Wishes } from '../exercise/scenario'
 import { drawnFor } from '../journal/format'
 import { norm360 } from '../sim/geo'
 import { ui } from '../ui'
@@ -199,8 +199,11 @@ export interface Drawn {
   number: number
 }
 
-/** `steps`: step by step, where the flight stops to listen to the others. It changes nothing to the situation. */
-export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, { steps }: { steps: boolean }): Drawn {
+/**
+ * `steps`: step by step, where the flight stops to listen to the others. It changes nothing to the situation. `alone`: without those who
+ * come and go, for who only looks at the choices: they take half a second to draw.
+ */
+export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, { steps, alone }: { steps: boolean; alone?: boolean }): Drawn {
   if (!isNumber(number)) refuse('number', { last: LAST_NUMBER })
   const file = own(from, pilot)
   // Each choice has its own numbers: a choice added one day to this format changes none of the others.
@@ -232,8 +235,12 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
     aircraft: kind.aircraft,
   }
   const drawn = newFlight(id, numbersOf(`${number} flight`), wishes)
-  const changes = { ...weatherFor(file, drawn, id, pick), ...(steps && follows && mistakes && { slips: undefined, firstSlips: undefined }) }
-  const scenario = Object.keys(changes).length ? changed(drawn, changes) : drawn
+  const weather = weatherFor(file, drawn, id, pick)
+  const usual = Object.keys(weather).length ? changed(drawn, weather) : drawn
+  // Once the weather is known: it gives the runway that they use.
+  const { conditions, flight } = drawnFor(usual)
+  const busy = alone ? usual : withMovements(id, conditions, flight, wishes.traffic, numbersOf(`${number} movements`))
+  const scenario = steps && follows && mistakes ? changed(busy, { slips: undefined, firstSlips: undefined }) : busy
   made.set(scenario, { file, number })
   return { scenario, kind, file, number }
 }

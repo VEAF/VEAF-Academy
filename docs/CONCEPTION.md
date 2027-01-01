@@ -420,7 +420,7 @@ Décrit par la VEAF le 2026-12-23.
 **Les autres avions.**
 
 - Le trafic est simulé. Il est parfois là, parfois non.
-- **Tous les avions d'un vol sont là dès la première seconde** (demande de la VEAF : un environnement vivant, quel que soit l'exercice).
+- **Le terrain est vivant dès la première seconde** (demande de la VEAF, quel que soit l'exercice). D'autres avions viennent ensuite : voir « Le trafic réel ».
   - Chacun est à un endroit plausible : au parking, dans le circuit ou en route vers le terrain. Le modèle de vol le fait voler, on le voit sur la carte et on l'entend.
   - À la fin, il ne disparaît pas : il se pose et roule jusqu'au parking, ou il quitte la zone.
   - Un test vole chaque genre d'exercice, en temps réel et pas à pas. Le nombre d'avions ne change pas, sauf si l'un d'eux quitte la zone à plus de 12 NM. Aucun avion ne saute d'une seconde à l'autre.
@@ -1019,7 +1019,7 @@ Demande de la VEAF : le terrain vit, et le pilote n'en est qu'un des avions.
 
 - Un autre avion vit sa vie et n'attend jamais le pilote. C'est le pilote et la tour qui s'adaptent.
 - En auto-information, la priorité va à la finale, puis à la base. Il y a un seul avion par phase du circuit.
-- Aucun avion n'apparaît en route : tous ceux qui serviront sont là dès la première seconde, au parking, dans le circuit ou en arrivée.
+- Aucun avion n'apparaît en route : tous ceux qui serviront sont là dès la première seconde, au parking, dans le circuit ou en arrivée. Depuis le trafic réel, d'autres entrent plus tard, à plus de 12 NM du terrain.
 - Tout ce qui est tiré au sort est dans `Flight` : avec la même entrée, le vol est le même.
 - Au pas à pas, l'app s'arrête à chaque échange entendu, juste ou faux. Le pilote choisit « répondre » ou « continuer ».
 - Les autres se trompent dans tous les modes, avec et sans tour.
@@ -1153,6 +1153,58 @@ Chacune se livre seule.
 **La priorité en auto-information.**
 
 - En auto-information, l'avion du circuit fait un 360 quand une branche est prise, par le pilote aussi. C'est la règle « un seul avion par phase », la même pour tous.
+
+### Le trafic réel : ce qui est décidé
+
+Demandé par la VEAF le 1er janvier 2027.
+
+- **Les avions vont et viennent au hasard.** Il n'y a pas forcément un avion dans le circuit. L'un arrive de n'importe où, un autre décolle et s'en va, un autre décolle pour des tours de piste.
+- **Des patrouilles** rentrent de mission, et d'autres partent.
+- **Leur nombre aussi est tiré au hasard**, et il peut être nul.
+- C'est vrai partout : avec ou sans contrôleur, sur les quatre terrains, en temps réel et pas à pas.
+
+L'accueil garde ses trois choix pour « Autres avions ». « Il y a quelqu'un » garantit au moins un avion que le pilote entend.
+Rien n'annonce le programme : le pilote le découvre à la radio et sur la carte.
+
+### Le trafic réel : comment c'est fait
+
+Un **mouvement** est un avion seul ou une patrouille, avec une heure, une origine et un but.
+Le programme d'un vol est une liste de mouvements, tirée avant le départ (`Flight.movements`) et gardée dans le journal.
+Un journal ou un scénario sans cette liste se rejoue comme avant : les autres y volent des tours sans fin.
+Les valeurs de cette partie sont choisies pour l'exercice, et restent à valider.
+
+**Chacun vole l'exercice entier.** Comme le dernier ailier ou l'avion de l'autre piste, chaque avion a son scénario, son avion et ses propres étapes.
+Il dit donc les messages justes d'un pilote, du premier appel à « je quitte la fréquence ».
+
+**Personne n'apparaît ni ne disparaît près du terrain.** Un avion attend son heure au parking, ou il entre à plus de 12 NM. À la fin, il reste au parking, ou il sort à plus de 12 NM.
+
+**Sans contrôleur** : `programme.ts` tire le programme, `moving.ts` fait voler les avions, `spacing.ts` dit qui attend.
+
+- **De 0 à 6 mouvements**, chaque nombre avec autant de chances. Un sur quatre est une patrouille, à deux ou à quatre. Un avion seul fait de 0 à 3 tours de piste, puis il se pose ou s'en va.
+- **La règle est la même pour tous**, pilote compris : un seul avion par phase du circuit, et la finale passe d'abord, puis la base. Celui qui est derrière annonce un 360 de retardement.
+- **Le pilote passe toujours.** Sans limite, deux avions rapides qui tournent sans fin l'empêchent de décoller : mesuré à Kobuleti, 0 vol sur 8. L'app vole donc tout le programme d'avance. Elle retarde ou enlève ce qui prendrait la piste plus de 4 minutes de suite, et garde 45 secondes libres entre deux passages. Une attente en vol peut ajouter quelques secondes.
+- **Chacun son tour** : après deux 360 de suite du pilote, les autres passent derrière lui.
+- **Une patrouille garde la priorité du break**, avec une exception : si le pilote est en base, en finale ou sur la piste, elle passe au-dessus du circuit et revient à l'initial. Il n'y a jamais deux patrouilles près du terrain, ni une autre patrouille quand le pilote a des ailiers.
+- **Deux arrivées ne se croisent pas** : celle qui vient gêner l'autre fait un tour avant d'entrer.
+- **« Numéro 3 derrière Bengal »** : le numéro compte les avions devant, sur la même branche ou sur la suivante. Une patrouille compte pour un.
+- **Sans la météo**, l'un d'eux dit la piste en service assez tôt. Sinon le pilote passe verticale terrain.
+- **Krasnodar** : chaque piste a sa propre suite.
+
+**Avec un contrôleur** : `passing.ts` tire le programme, `flown.ts` fait voler les avions.
+
+- L'ordre vient de la tour : celui qui se pose avant le pilote, ou qui décolle juste avant, reste comme avant.
+- **Avant le pilote** : environ une fois sur trois, quand la tour n'a pas déjà une file pour lui, un avion de plus utilise la piste. Il l'a quittée une minute au moins avant que le pilote en ait besoin, même avec l'avion le plus rapide.
+- **Après le pilote** : de 0 à 3 mouvements. Ils attendent que le pilote ait quitté la piste pour de bon, en sortie ou après son atterrissage, à la vitesse où il vole ce jour-là.
+- Ils passent par un autre point que le pilote. À Batumi, personne d'autre ne décolle là où un départ et une arrivée se font face.
+
+**Dans un scénario**, le programme est tiré en dernier, avec ses propres nombres : il dépend de la piste, donc de la météo que l'auteur demande.
+Un même numéro garde son avion, sa météo et son départ d'avant. Seuls les autres avions changent.
+Le tirage prend environ 0,3 s. Dans l'éditeur, la ligne « qui est là » de chaque exemple arrive donc après le reste.
+
+**Les sons ne sont pas fabriqués.** Les nouvelles phrases sont dans la liste fermée : le service de voix les dit à la demande. Sans lui, l'app affiche leur texte.
+
+**Essais.** `tests/movements.test.ts` vole des dizaines de programmes, sur chaque terrain et avec les six avions, pour un pilote rapide ou lent.
+Il vérifie que tous les vols finissent sans faute, que personne n'apparaît ni ne saute, que deux avions ne sont jamais en finale ensemble, et que chaque phrase est dans la liste des sons.
 
 ### Batumi : la mer et le relief
 

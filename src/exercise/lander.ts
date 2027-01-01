@@ -315,6 +315,11 @@ export function talksToTower(s: Scenario, t: number, detours: readonly Detour[],
   if (its) return { callsign: leader, exchange: its }
   const departs = departingCall(s, t, detours, log)
   if (departs) return { callsign: whoDoes(s, 'departs')!.callsign.short, exchange: departs }
+  for (const { callsign: { short: callsign } } of allWho(s, 'passes')) {
+    const comes = detours.find((x) => x.callsign === callsign)
+    const exchange = comes && flownCall(s, callsign, t - comes.t, log)
+    if (exchange) return { callsign, exchange }
+  }
   for (const { callsign: { short: callsign }, plan } of allWho(s, 'beside')) {
     const exchange = flownCall(s, callsign, t - plan.t, log)
     if (exchange) return { callsign, exchange }

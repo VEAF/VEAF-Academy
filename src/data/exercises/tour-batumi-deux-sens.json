@@ -107,6 +107,7 @@
               "runway": "13"
             }
           ],
+          "comes": { "before": 0.35, "after": [0, 1, 1, 2, 3], "patrol": 0.25 },
           "wait": {
             "share": 0.3,
             "instead": {
@@ -124,7 +125,7 @@
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Batumi. Le vent choisit la piste, 31 ou 13. De jour et à vue, les deux sens servent au départ comme à l'arrivée : c'est un choix de la VEAF, sur l'avis d'un contrôleur. L'AIP est plus stricte (UGSB). Elle permet l'autre sens de jour et à vue, mais jusqu'à 5 700 kg (AD 2.22, § 1), et pas pour l'instruction (AD 2.20, § 7) : les jets de l'app sont plus lourds. Dans les deux sens, la tour donne le point Nord ou le point Sud, comme sur la carte (VAD 07). Le point dépend du côté d'où l'avion arrive. Pour un atterrissage, elle donne toujours le point Sud : le circuit est au sud-ouest de la piste. Elle ne donne pas le point Est, un choix de l'app : entouré de sommets, il obligerait à traverser la zone pour revenir. L'arrivée commence à 16 NM du terrain, 2 000 ft au-dessus du plafond de la zone. La VEAF a volé les tours de piste en 31 et en 13 dans DCS, et le relief ne gêne pas. La remise de gaz en 13 part vers le relief : la VEAF ne demande pas d'essai de plus. Un autre avion se pose parfois avant le pilote, et les parts sont celles de Kutaisi."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Batumi. Le vent choisit la piste, 31 ou 13. De jour et à vue, les deux sens servent au départ comme à l'arrivée : c'est un choix de la VEAF, sur l'avis d'un contrôleur. L'AIP est plus stricte (UGSB). Elle permet l'autre sens de jour et à vue, mais jusqu'à 5 700 kg (AD 2.22, § 1), et pas pour l'instruction (AD 2.20, § 7) : les jets de l'app sont plus lourds. Dans les deux sens, la tour donne le point Nord ou le point Sud, comme sur la carte (VAD 07). Le point dépend du côté d'où l'avion arrive. Pour un atterrissage, elle donne toujours le point Sud : le circuit est au sud-ouest de la piste. Elle ne donne pas le point Est, un choix de l'app : entouré de sommets, il obligerait à traverser la zone pour revenir. L'arrivée commence à 16 NM du terrain, 2 000 ft au-dessus du plafond de la zone. La VEAF a volé les tours de piste en 31 et en 13 dans DCS, et le relief ne gêne pas. La remise de gaz en 13 part vers le relief : la VEAF ne demande pas d'essai de plus. Un autre avion se pose parfois avant le pilote, et les parts sont celles de Kutaisi. D'autres avions vont et viennent : environ une fois sur trois, l'un d'eux utilise la piste avant le pilote, et de 0 à 3 autres viennent après lui. Un sur quatre est une patrouille. Ils partent et arrivent par un autre point que le pilote, et ils laissent la piste libre au moins une minute avant qu'il en ait besoin. Ces parts et ces durées sont choisies pour l'exercice, à valider."
     }
   },
   "steps": {

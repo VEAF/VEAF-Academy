@@ -113,7 +113,7 @@ describe('the place in the circuit', () => {
       expect(faults[0]!.message!.problems!.whys).toEqual([`Un avion est devant vous dans le circuit. Il fallait finir par «\u00a0${BEHIND_NINJA}\u00a0».`])
     }
     const someoneElse = offeredTurns(s, lineNow(s, x))[1]!
-    expect(say(s, x, `pour un complet, ${someoneElse}`).faults[0]!.message!.problems!.whys[0]).toContain("Ce n'est pas cet avion")
+    expect(say(s, x, `pour un complet, ${someoneElse}`).faults[0]!.message!.problems!.whys[0]).toContain("Ce n'est pas votre place")
   })
   it('is wrong ahead of the other aircraft, or alone', () => {
     // The same pilot, with the other aircraft elsewhere in its lap.
@@ -202,7 +202,7 @@ describe('the place in the circuit', () => {
     expect(accepted(touch + 15)).toEqual(claims)
     expect(accepted(touch + 25)).toEqual([undefined])
     expect(turnProblem(s, line, here(touch - 15))).toContain('numéro 2')
-    expect(turnProblem(s, line, here(touch - 15), 'numéro 2 derrière Nitro')).toContain("Ce n'est pas cet avion")
+    expect(turnProblem(s, line, here(touch - 15), 'numéro 2 derrière Nitro')).toContain("Ce n'est pas votre place")
     expect(sentences(s, line).filter((x) => x.turn).map((x) => x.turn)).toContain('numéro 2')
     // Nothing on the final.
     expect(s.texts.steps.final!.radio!.some((x) => x.who === 'pilot' && x.turn)).toBe(false)

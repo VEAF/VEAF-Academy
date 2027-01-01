@@ -30,6 +30,8 @@ const WISHES: [string, Partial<Wishes>][] = [
   ['tour-de-piste-ailier', { start: 'arrival', traffic: 'some', wingmen: 3 }],
   ['auto-information', { slips: true, traffic: 'some', stops: true }],
   ['tour-de-piste', { start: 'arrival', traffic: 'some', stops: true }],
+  ['auto-information', { slips: true, traffic: 'some', movements: true }],
+  ['tour-de-piste', { traffic: 'some', movements: true }],
 ]
 const flightOf = (seed: number, [id, wishes]: [string, Partial<Wishes>]): Scenario => newFlight(id, numbers(seed), { start: 'parking', from: 'any', traffic: 'any', ...wishes })
 
@@ -47,7 +49,7 @@ describe('what was drawn', () => {
     for (const id of exerciseIds) {
       for (let seed = 1; seed <= 12; seed++) {
         const s = newFlight(id, numbers(seed), {
-          start: exercises[id]!.arrival && seed % 2 ? 'arrival' : 'parking', from: 'any', traffic: seed % 3 ? 'some' : 'any', slips: seed % 4 < 2, stops: seed % 4 === 1, points: seed % 5 === 0,
+          start: exercises[id]!.arrival && seed % 2 ? 'arrival' : 'parking', from: 'any', traffic: seed % 3 ? 'some' : 'any', slips: seed % 4 < 2, stops: seed % 4 === 1, movements: seed % 4 > 1, points: seed % 5 === 0,
           wingmen: ([0, 1, 3] as const)[seed % 3], together: seed % 4 === 0, aircraft: ['f16c', 'fa18c', undefined][seed % 3], callsign: seed % 2 ? undefined : { name: 'Rafale' },
         })
         expect(seen(scenarioOf(JSON.parse(JSON.stringify(drawnFor(s))) as Journal)), `${id} ${seed}`).toEqual(seen(s))
@@ -92,7 +94,8 @@ describe('in real time', () => {
       if (index !== undefined && session.flight.t - saidT > 8 && !session.onAir && random() < (session.openSinceT === undefined ? 0.004 : 0.2)) {
         const line = live.pilotLine(s, index, live.wholeRouteOf(s, session))
         const list = live.shownSentences(s, offeredAt(s, line, session.flight))
-        const message = random() < 0.25 ? list[Math.floor(random() * list.length)]! : live.nextWords(s, session)
+        // The tower talks before that message: only the list has its words.
+        const message = random() < 0.25 || index !== session.lineIndex ? list[Math.floor(random() * list.length)]! : live.nextWords(s, session)
         saidT = session.flight.t
         show(live.speak(s, session, index, { ...message, flight: line.flight, begun: session.flight }))
       }

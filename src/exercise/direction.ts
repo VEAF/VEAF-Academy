@@ -13,7 +13,7 @@ import { isOutOfLastTurn } from './events'
 import { choicesOf, intentsOf } from './route'
 import { lineToday, magnetic, othersOf, sentence, type Scenario } from './scenario'
 import { sightOf, type Detour } from './traffic'
-import { givesTurn, offeredTurns } from './turn'
+import { givesTurn, offeredTurns, placesAt, type Placed } from './turn'
 
 /** The digits 1 to 9 choose a label or a sentence. */
 export const MOST_CHOICES = 9
@@ -191,7 +191,12 @@ function minutesAt(s: Scenario, flight: FlightState, said: string, begun: Flight
  * The same, with only what the list offers. The list is not the judge: near a limit, a direction may be
  * among the wrong ones here and be accepted. See `judged` in `live.ts`. `taken`: labels of another message in the same list.
  */
-export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState, taken = 0): PilotLine {
+export function offeredAt(s: Scenario, raw: PilotLine, flight: FlightState, taken = 0, turn?: string): Placed {
+  const places = placesAt(s, raw, turn)
+  return { ...offeredFrom(s, places ? { ...raw, places } : raw, flight, taken), ...(places && { places }) }
+}
+
+function offeredFrom(s: Scenario, raw: Placed, flight: FlightState, taken: number): Placed {
   if (!raw.direction) return shortened(s, raw, taken)
   const places = byPoint(raw) ? pointsFrom(s, flight) : closest(s, flight).map((x) => x.words)
   const [right, next] = places as [Words, Words]

@@ -51,9 +51,12 @@ Il parle sur la fréquence de la tour, comme à Kobuleti (décisions de la VEAF 
 
 Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radiobalises (`Beacons.lua`).
 
+### 3. Le trafic réel
+
+**Fait** (demande de la VEAF du 1er janvier 2027) : des avions seuls et des patrouilles arrivent, partent ou font des tours de piste, au hasard, avec ou sans contrôleur, sur les quatre terrains. Le pilote a toujours la place de passer. À valider : le nombre d'avions, les parts, les 4 minutes de piste au plus, et « numéro 3 derrière ». Les nouvelles phrases sont dites par la voix à la demande.
+
 ### Puis, sans ordre pour l'instant
 
-- **Trafic réel**, peut-être en option : plusieurs avions seuls en tour de piste, une patrouille complète au break ou en entrée de zone, une ou plusieurs patrouilles au départ. L'attente au point aura alors une vraie raison.
 - **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
 - **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.

@@ -5,7 +5,7 @@
   "aircraft": ["a10c", "f16c", "fa18c", "f14", "f15e", "m2000c"],
   "airfield": "kobuleti",
   "callsign": "chosen",
-  "spoken": { "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "Huey": "Hioui", "360": "trois cent soixante" },
+  "spoken": { "airborne": "èrborne", "run up": "reunn-eup", "green": "grine", "numéro 2": "numéro deux", "numéro 3": "numéro trois", "numéro 4": "numéro quatre", "Huey": "Hioui", "360": "trois cent soixante" },
   "weather": {
     "value": { "offRunwayDeg": 40, "windKt": [5, 15], "temperatureC": [8, 28], "dewSpreadC": [4, 10], "qnhHpa": [1005, 1025] },
     "ref": {
@@ -42,8 +42,8 @@
     "ref": { "source": "veaf-a10", "where": "Break d'une patrouille : 10 secondes entre deux avions", "match": "exact", "note": "Décision de la VEAF. L'AFMAN 11-2A-10C, volume 3, § 3.23.4, demande 5 secondes au minimum." }
   },
   "traffic": {
-    "value": { "share": 0.5, "aircraft": ["a10c", "f16c", "fa18c", "f14", "f15e", "m2000c"], "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 } },
-    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Leur type est tiré au hasard à chaque vol, parmi les avions de l'app, quel que soit celui du pilote. Ils volent le même circuit et ne font que des touchers. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
+    "value": { "share": 0.5, "aircraft": ["a10c", "f16c", "fa18c", "f14", "f15e", "m2000c"], "slips": { "runway": 0.12, "turn": 0.5, "visitor": 0.4 }, "movements": { "count": [0, 1, 2, 3, 4, 5, 6], "patrol": 0.25, "fromParking": 0.45 } },
+    "ref": { "toValidate": "Les autres avions prennent un indicatif de la même liste que le pilote, sans numéro. Leur type est tiré au hasard à chaque vol, parmi les avions de l'app, quel que soit celui du pilote. Ils volent le même circuit. Ils vont et viennent : de 0 à 6 mouvements par vol, chaque nombre avec autant de chances. Un sur quatre est une patrouille de deux ou de quatre avions, et un peu moins de la moitié partent du parking ; les autres arrivent de n'importe où. Un avion seul fait de 0 à 3 tours de piste, puis il se pose ou s'en va. Le programme ne prend jamais la piste plus de 4 minutes de suite, pour que le pilote passe toujours. Un avion qui a attendu deux 360 de suite passe avant les autres. Une patrouille se présente à l'initial et au break seulement si personne n'est en base, en finale ou sur la piste. Tous ces choix sont faits pour l'exercice, et la VEAF doit les valider, comme « numéro 3 derrière » quand deux avions sont devant. Celui qui est derrière attend avec un 360. Derrière une patrouille qui a annoncé son décollage, il continue en base si le dernier avion doit être en l'air avant sa finale : marge choisie pour l'exercice, il passe le seuil 50 secondes au moins après. Leurs erreurs : une annonce sur huit avec la mauvaise piste, une vent arrière sur deux sans la place quand le pilote est devant, et dans quatre vols sur dix, un avion de passage qui se trompe une fois. Il remet les gaz, puis se pose, ou décolle et quitte la zone." }
   },
   "helicopter": {
     "value": { "share": 0.3, "speedKt": 90, "heightFt": 300, "fromNm": 5, "offDeg": 40, "withinS": 360 },

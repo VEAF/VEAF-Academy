@@ -12,6 +12,8 @@ import { flyCase } from './fly'
 const pilot = { aircraft: 'a10c', callsign: 'Archer' }
 const live = { steps: false }
 const steps = { steps: true }
+/** Without those who come and go: they take a while to draw. */
+const alone = { steps: false, alone: true } as const
 const situation = (s: Scenario) => JSON.stringify(drawnFor(s))
 const named = ({ flight, airfield, controlled, wingmen, role }: Kind): Choices => ({ flight, airfield, controlled, wingmen, role })
 const ofA10 = everyKind.filter((x) => x.aircraft === 'a10c')
@@ -38,7 +40,8 @@ describe('the draws of before the scenarios', () => {
         ...named(kind), others: traffic === 'any' ? RANDOM : traffic, mistakes: slips && kind.others, points: points && (kind.points || kind.controlled),
         ...(kind.flight === 'departure' && kind.wingmen === 1 && { together }), ...(kind.flight === 'arrival' && { from: from === 'any' ? RANDOM : from }),
       })
-      const now = drawScenario(file, n, pilot, { steps: !isLive }).scenario
+      // Those who come and go are drawn after all that, with numbers of their own.
+      const now = drawScenario(file, n, pilot, { steps: !isLive, alone: true }).scenario
       const before = newFlight(kind.exercise, numbersOf(`${n} flight`), asked(kind, isLive, traffic, slips && kind.others, points && (kind.points || kind.controlled), kind.flight === 'departure' && kind.wingmen === 1 && together, kind.flight === 'arrival' ? from : 'any'))
       expect(now.exercise.id).toBe(kind.exercise)
       expect(situation(now)).toBe(situation(before))
@@ -95,7 +98,7 @@ describe('a draw can always be flown', () => {
   it('is a flight that the app has, with one aircraft at most in the circuit', () => {
     const seen = new Set<string>()
     for (let n = 1; n <= 1500; n++) {
-      const { kind, scenario: s } = drawScenario(free, n, pilot, live)
+      const { kind, scenario: s } = drawScenario(free, n, pilot, n % 15 ? alone : live)
       seen.add(nameOf({ ...kind, aircraft: '' }))
       expect([s.exercise.id, s.wingmen, s.aircraft.id, s.start]).toEqual([kind.exercise, kind.wingmen, kind.aircraft, ['arrival', 'ils', 'tacan'].includes(kind.flight) ? 'arrival' : 'parking'])
       const world = worldOf(s)
@@ -122,8 +125,19 @@ describe('a draw can always be flown', () => {
   })
 })
 
+describe('those who come and go in a scenario', () => {
+  it.each([['kobuleti', '07'], ['kobuleti', '25'], ['batumi', '13'], ['batumi', '31']])('are drawn for the weather that it asks for: %s, runway %s', (airfield, runway) => {
+    for (let n = 1; n <= 4; n++) {
+      const { scenario: s } = drawScenario(newScenario({ flight: 'circuit', airfield, controlled: false, others: 'some', runway }), n, pilot, live)
+      expect(s.runway).toBe(runway)
+      expect(allWho(s, 'moves').length).toBeGreaterThan(0)
+      expect(flyCase(s, {}, undefined, {}, true)).toMatchObject({ phase: 'finished', faults: [] })
+    }
+  })
+})
+
 describe('the weather of a scenario', () => {
-  const drawn = (choices: Choices) => Array.from({ length: 80 }, (_, i) => drawScenario(newScenario(choices), i + 1, pilot, live).scenario)
+  const drawn = (choices: Choices) => Array.from({ length: 80 }, (_, i) => drawScenario(newScenario(choices), i + 1, pilot, alone).scenario)
   it('is the one it asks for, and the rest of the flight does not change', () => {
     for (const airfield of ['kobuleti', 'kutaisi']) {
       // At Kobuleti, a controller gives the runway with the reporting point, not with the wind: that flight takes no runway asked for.

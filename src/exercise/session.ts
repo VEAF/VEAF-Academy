@@ -194,7 +194,7 @@ export function extendTrail(trail: TrailPoint[], before: FlightState, after: Fli
 
 /** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. A leader first talks to the wingmen. */
 export const listensForRunway = (s: Scenario, { route, stepIndex, phase, next, log }: Session): boolean =>
-  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && (whoDoes(s, 'laps') !== undefined || (s.stops === true && comesFromFar(visitorOf(s)))) && !runwayClue(s, log)
+  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && (whoDoes(s, 'laps') !== undefined || s.heardRunway === true || (s.stops === true && comesFromFar(visitorOf(s)))) && !runwayClue(s, log)
 
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
 function settle(whole: Scenario, session: Session): Session {

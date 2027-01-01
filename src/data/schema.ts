@@ -618,6 +618,8 @@ export const exerciseSchema = z.strictObject({
            * nobody lands first. `leads`, `close`: for an arrival that waits. `instead`: the steps that take the place of others then.
            */
           queue: z.strictObject({ departs: share, leads: share, close: share, instead: z.record(text, text) }).optional(),
+          /** Those who come and go: how often one of them uses the runway before the pilot, how many may come after them, each number as likely as the others, and how often it is a patrol. See `passing.ts`. */
+          comes: z.strictObject({ before: share, after: z.array(z.number().int().min(0)).min(1), patrol: share }).optional(),
         }).optional(),
       }).optional(),
       /** From above the airfield down to the initial point, and from the beginning down to the control zone. */
@@ -707,6 +709,11 @@ export const exerciseSchema = z.strictObject({
        * for each flight. See `slips.ts`.
        */
       slips: z.strictObject({ runway: share, turn: share, visitor: share }),
+      /**
+       * Those who come and go: how many of them there may be in a flight, each number as likely as the others, then how often one of them is a
+       * patrol, and how often it begins at the parking. See `programme.ts`.
+       */
+      movements: z.strictObject({ count: z.array(z.number().int().min(0)).min(1), patrol: share, fromParking: share }),
     }),
   ).optional(),
   /** A helicopter that sometimes comes straight to the parking, on the side of the apron: see `helicopter.ts`. */
@@ -956,7 +963,7 @@ const stepTextSchema = z.strictObject({
   /** Why the pilot must wait, for a step that waits for the other aircraft. {other}: who it is. {where}: where it is. */
   busy: text.optional(),
   /** Instead, by the place of that aircraft, unless it goes around. */
-  busyOn: z.partialRecord(z.enum(['upwind', 'crosswind', 'downwind', 'base', 'final', 'runway']), text).optional(),
+  busyOn: z.partialRecord(z.enum(['breaks', 'upwind', 'crosswind', 'downwind', 'base', 'final', 'runway']), text).optional(),
 })
 
 export const exerciseTextsSchema = z.strictObject({
@@ -982,7 +989,7 @@ export const exerciseTextsSchema = z.strictObject({
   /** After a way in that is right, when {point} was closer. */
   closerPoint: sourced(text).optional(),
   /** Where another aircraft is, when the pilot had to wait for it: {where} in the explanation of a step. */
-  where: z.strictObject({ upwind: text, crosswind: text, downwind: text, base: text, final: text, runway: text }).optional(),
+  where: z.strictObject({ /** In a flight that comes to land, before its break or in it. */ breaks: text, upwind: text, crosswind: text, downwind: text, base: text, final: text, runway: text }).optional(),
   /** What another aircraft says to a flight that has to go around because of it. {other}: that aircraft. {where}: its place, from `where`. */
   keepsPlace: sourced(text).optional(),
   /** With a tower: what it says after the mistake of another aircraft, wrong or silent, and what this one says then. {said}: its call, without the mistake. */

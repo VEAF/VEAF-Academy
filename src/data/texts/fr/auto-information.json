@@ -12,7 +12,7 @@
     "text": "numéro {number} derrière {ahead}",
     "short": "numéro {number}",
     "missing": "Un avion est devant vous dans le circuit. Il fallait finir par « {turn} ».",
-    "wrongName": "Ce n'est pas cet avion qui est devant vous. Il fallait finir par « {turn} ».",
+    "wrongName": "Ce n'est pas votre place : comptez les avions devant vous, et donnez l'indicatif de celui qui est juste devant. Il fallait finir par « {turn} ».",
     "nobody": "Personne n'est juste devant vous dans le circuit : ne donnez pas de numéro. On compte seulement un avion qui est sur la même branche que vous ou sur la suivante.",
     "twice": "Donnez une seule place : derrière l'avion qui est juste devant vous.",
     "ref": { "source": "veaf-radio", "where": "Vent arrière et base, avec un autre avion devant", "match": "exact", "note": "Phrases données par la VEAF en décembre 2026 : le numéro et l'indicatif en vent arrière, le numéro seul en base. Celui qui annonce sa vent arrière donne sa place, le pilote comme les autres." }
@@ -73,6 +73,7 @@
   },
   "keepsPlace": { "value": "Négatif {callsign}, {other} {where} {runway}.", "ref": { "toValidate": "Phrase choisie par la VEAF, sans document publié, sur le modèle de « Négatif Bengal, Archer sur la piste », donnée par elle. L'autre avion la dit quand la patrouille arrive au seuil et qu'il a encore la place." } },
   "where": {
+    "breaks": "en patrouille, entre l'initial et le break",
     "upwind": "dans l'axe, après son décollage",
     "crosswind": "en vent traversier",
     "downwind": "en vent arrière",

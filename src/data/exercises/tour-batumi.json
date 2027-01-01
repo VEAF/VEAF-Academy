@@ -85,6 +85,7 @@
               ]
             }
           ],
+          "comes": { "before": 0.35, "after": [0, 1, 1, 2, 3], "patrol": 0.25 },
           "wait": {
             "share": 0.3,
             "instead": {
@@ -96,7 +97,7 @@
       }
     },
     "ref": {
-      "toValidate": "Même vol qu'à Kutaisi, avec les points de Batumi. Le point dépend du côté d'où l'avion arrive. Pour un break, la tour donne ce point, et l'avion suit le trajet de la carte VAC jusqu'à l'initial 13. Pour un atterrissage, elle donne toujours le point Sud : le circuit est au sud-ouest de la piste, et le point Nord est de l'autre côté. L'arrivée commence à 16 NM du terrain, 2 000 ft au-dessus du plafond de la zone. Le relief sous ces trajets n'est pas vérifié en jeu. Un autre avion se pose parfois avant le pilote : la tour fait alors attendre environ 3 arrivées sur 10 au-dessus du point, comme à Kutaisi. Aucun autre avion ne décolle pour l'instant : un départ et une arrivée se font face, et les durées de séparation ne sont pas validées."
+      "toValidate": "Même vol qu'à Kutaisi, avec les points de Batumi. Le point dépend du côté d'où l'avion arrive. Pour un break, la tour donne ce point, et l'avion suit le trajet de la carte VAC jusqu'à l'initial 13. Pour un atterrissage, elle donne toujours le point Sud : le circuit est au sud-ouest de la piste, et le point Nord est de l'autre côté. L'arrivée commence à 16 NM du terrain, 2 000 ft au-dessus du plafond de la zone. Le relief sous ces trajets n'est pas vérifié en jeu. Un autre avion se pose parfois avant le pilote : la tour fait alors attendre environ 3 arrivées sur 10 au-dessus du point, comme à Kutaisi. Aucun autre avion ne décolle pour l'instant : un départ et une arrivée se font face, et les durées de séparation ne sont pas validées. D'autres avions vont et viennent : environ une fois sur trois, l'un d'eux utilise la piste avant le pilote, et de 0 à 3 autres viennent après lui. Un sur quatre est une patrouille. Ils partent et arrivent par un autre point que le pilote, et ils laissent la piste libre au moins une minute avant qu'il en ait besoin. Ces parts et ces durées sont choisies pour l'exercice, à valider."
     }
   },
   "landsFirst": {

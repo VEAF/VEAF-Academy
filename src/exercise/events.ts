@@ -196,7 +196,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'onRunway':
       return state.onGround && Math.abs(out) < s.airfield.runway.value.widthM / 2
     case 'linedUp':
-      return state.onGround && linedUp(state, s.world.runway, { m: 3, deg: 2 })
+      // Stopped there, it was still turning a little.
+      return state.onGround && linedUp(state, s.world.runway, state.speedKt < 1 ? undefined : { m: 3, deg: 2 })
     case 'liftOff':
       return !state.onGround
     case 'airborne':

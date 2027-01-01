@@ -2542,7 +2542,7 @@ Le mode d'emploi est dans [RELECTURE.md](RELECTURE.md).
 - **Sur place** : un crayon est à côté de chaque texte des fiches. Le changement se voit tout de suite, sur la fiche et dans la leçon. Un commentaire seul est possible.
 - **Le vol ne change pas** : ni la trajectoire, ni l'ordre des étapes, ni les textes des exercices.
 - **Un message changé est muet** : l'app affiche « Voix à enregistrer » à la place de « Écouter ».
-- **Ce qui ne se change pas** : le nom d'une leçon et son résumé, les phrases fausses et les explications des exercices. Les morceaux d'un message se corrigent, mais on n'en ajoute pas et on n'en enlève pas.
+- **Ce qui ne se change pas** : le nom d'une leçon et son résumé, l'erreur d'un autre avion et la réponse du pilote, les phrases fausses et les explications des exercices. Les morceaux d'un message se corrigent, mais on n'en ajoute pas et on n'en enlève pas.
 - **Les changements restent dans le navigateur**, jusqu'à ce que l'instructeur envoie son fichier. Un fichier ouvert ne remplace jamais un changement déjà fait sans le demander.
 - **Un fichier à télécharger, rien d'autre** : « Suggérer / signaler » n'accepte en pièce jointe que le déroulement d'un vol. Y joindre une relecture demanderait de changer le service.
 

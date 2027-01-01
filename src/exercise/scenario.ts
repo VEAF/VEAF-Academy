@@ -1079,7 +1079,7 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
   const weatherKnown = random() >= (start === 'arrival' ? arrival!.value.noWeather : 0)
   const somebody = random() < (traffic?.value.share ?? 0)
   const others: Other[] = []
-  if (traffic && !wishes.movements && (wishes.traffic === 'some' || (wishes.traffic === 'any' && somebody))) {
+  if (traffic && (wishes.traffic === 'some' || (wishes.traffic === 'any' && somebody))) {
     // Early enough for the pilot to hear which runway they use.
     // Who takes off has the weather. Anywhere in its lap, the other one is also behind the pilot at times: see `turn` in `slips.ts`.
     // An arrival has half a minute to call: the other one talks before that.
@@ -1165,6 +1165,7 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
   const field = must(airfields[airfield], `airfield ${airfield}`)
   const runways = windRunways(field).map((x) => x.deg)
   const byTower = arrival?.value.points?.tower
+  const complete = (weatherNow: Conditions | undefined, flight: Flight) => (wishes.movements ? withMovements(id, weatherNow, flight, wishes.traffic, random) : loadScenario(id, weatherNow, flight))
   if (byTower) {
     const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
     // The wind may close some of them, and it is drawn later.
@@ -1196,18 +1197,7 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
       ? drawQueue(byTower.queue, gates, { start: wishes.start, from, first }, callsignOf(wishes.callsign).short, exercises[id]!.aircraft, random)
       : undefined
     const drawnFlight: Flight = { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, gate, ...drawn, ...(queue && { queue }), ...(beside && { beside }), ...(firstFrom && { firstFrom }), taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh }
-    if (!wishes.movements || !byTower.comes || wishes.traffic === 'none') return loadScenario(id, undefined, drawnFlight)
-    // For a wingman, the exercise of their leader: it goes on without them.
-    const load = (movements: Movement[]) => loadScenario(follows ?? id, undefined, { ...drawnFlight, movements })
-    const names = [callsignOf(wishes.callsign).short, first, beside?.callsign.short, queue?.leads?.callsign.short, queue?.departs?.callsign.short]
-    const movements = drawPassing(load, byTower.comes, {
-      start: wishes.start,
-      busy: Boolean(queue),
-      flight: Boolean(wishes.wingmen),
-      ways: passingWays(exercises[id]!, gates, wishes.start, from, gate),
-      free: freeNames(exercises[id]!.aircraft, names),
-    }, random)
-    return loadScenario(id, undefined, movements.length ? { ...drawnFlight, movements } : drawnFlight)
+    return complete(undefined, drawnFlight)
   }
   if (!weather) {
     const ilsSide = ils && ilsSides[Math.floor(random() * ilsSides.length)]
@@ -1215,7 +1205,29 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
   }
   const conditions = drawConditions(weather.value, runways, random)
   const flight = { ...drawFlight(exercises[id]!, wishes, random), ...(wishes.stops && { stops: true }) }
-  return loadScenario(id, conditions, wishes.movements ? drawComings(id, conditions, flight, wishes, random) : flight)
+  return complete(conditions, flight)
+}
+
+/** This flight, with those who come and go. The weather is the one of the flight: they use its runway. */
+export const withMovements = (id: string, conditions: Conditions | undefined, flight: Flight, traffic: Wishes['traffic'], random: () => number): Scenario =>
+  loadScenario(id, conditions, traffic === 'none' ? flight : conditions ? drawComings(id, conditions, flight, traffic, random) : drawPassings(id, flight, random))
+
+/** The same with a tower. */
+function drawPassings(id: string, flight: Flight, random: () => number): Flight {
+  const exercise = exercises[id]!
+  const { gates: all, comes } = exercise.arrival?.value.points?.tower ?? {}
+  if (!all || !comes) return flight
+  const gates = openGates(all, must(airfields[exercise.airfield], `airfield ${exercise.airfield}`), flight.wind)
+  const { first, beside, queue, start, from } = flight
+  const names = [callsignOf(flight.callsign).short, first, beside?.callsign.short, queue?.leads?.callsign.short, queue?.departs?.callsign.short]
+  const movements = drawPassing((x) => loadScenario(exercise.follows ?? id, undefined, { ...flight, movements: x }), comes, {
+    start,
+    busy: Boolean(queue),
+    flight: Boolean(flight.wingmen),
+    ways: passingWays(exercise, gates, start, from!, flight.gate!),
+    free: freeNames(exercise.aircraft, names),
+  }, random)
+  return movements.length ? { ...flight, movements } : flight
 }
 
 /** The names that nobody has, with what they usually fly. */
@@ -1245,14 +1257,16 @@ const HEARD_SHARE = 0.7
 const led = (s: Scenario): Scenario => s.leads ?? s
 
 /** This flight, with those who come and go. */
-function drawComings(id: string, conditions: Conditions, flight: Flight, wishes: Wishes, random: () => number): Flight {
+function drawComings(id: string, conditions: Conditions, flight: Flight, wanted: Wishes['traffic'], random: () => number): Flight {
   const { traffic } = exercises[id]!
-  if (!traffic || wishes.traffic === 'none') return flight
+  if (!traffic) return flight
+  // Nobody flies laps without an end beside them.
+  flight = { ...flight, others: [], theirs: flight.slips?.visitor?.aircraft ?? aircraftFor(exercises[id]!, flight.aircraft) }
   const { aircraft: types, movements: shares } = traffic.value
   const visitor = flight.slips?.visitor
-  const taken = [callsignOf(wishes.callsign).short, visitor?.callsign.short, flight.helicopter?.callsign.short]
+  const taken = [callsignOf(flight.callsign).short, visitor?.callsign.short, flight.helicopter?.callsign.short]
   const free = freeNames(types, taken)
-  const some = wishes.traffic === 'some'
+  const some = wanted === 'some'
   // As it usually goes: nobody else is on the same way at the same time.
   const pilot: Movement | undefined = flight.start === 'arrival' && flight.from ? { callsign: callsignOf(flight.callsign), aircraft: aircraftFor(exercises[id]!, flight.aircraft), t: 0, from: flight.from, laps: 0, then: 'lands', wingmen: flight.wingmen, stand: 0 } : undefined
   // An arrival has half a minute to call: the other one talks before that.

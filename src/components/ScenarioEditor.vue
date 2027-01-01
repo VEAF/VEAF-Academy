@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { checkScenario, drawScenario, kindsLeft, namesThatCount, newNumber, weatherLeft, type WeatherName } from '../scenario/draw'
 import { describeDrawn } from '../scenario/describe'
 import { isRandom, LONGEST_ABOUT, LONGEST_TITLE, plain, Refused, type Name, type ScenarioFile } from '../scenario/format'
@@ -59,8 +59,32 @@ async function fix(number?: number) {
 
 const newNumbers = () => Array.from({ length: 5 }, () => newNumber(Math.random))
 const numbers = ref(newNumbers())
+/** What the flights depend on. The title and the words of the author change none of them. */
+const asked = computed(() => JSON.stringify([{ ...file.value, title: undefined, about: undefined }, me.value, numbers.value]))
+const describeFlight = (number: number, alone: boolean) => describeDrawn(drawScenario(file.value, number, me.value, { steps: false, alone }))
+/** Who else is there comes after: those who come and go take a while to draw, and the page must not wait. */
 const examples = computed(() =>
-  refused.value ? [] : (file.value.number ? [file.value.number] : numbers.value).map((number) => ({ number, ...describeDrawn(drawScenario(file.value, number, me.value, { steps: false })) })))
+  refused.value ? [] : (file.value.number ? [file.value.number] : numbers.value).map((number) => {
+    const { title, lines: [pilotLine, weatherLine] } = describeFlight(number, true)
+    return { number, title, lines: [pilotLine, weatherLine] }
+  }))
+const others = ref<Record<number, string>>({})
+let timer: ReturnType<typeof setTimeout> | undefined
+/** One at a time, once the author has stopped typing. */
+function drawOthers() {
+  clearTimeout(timer)
+  others.value = {}
+  const next = ([number, ...rest]: number[], waitMs: number) => {
+    if (number === undefined) return
+    timer = setTimeout(() => {
+      others.value[number] = describeFlight(number, false).lines[2]!
+      next(rest, 0)
+    }, waitMs)
+  }
+  next(examples.value.map((x) => x.number), 300)
+}
+onMounted(() => watch(asked, drawOthers, { immediate: true }))
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
@@ -98,6 +122,7 @@ const examples = computed(() =>
             <h4 class="font-bold">{{ x.title }}</h4>
             <p class="text-sm text-ink-soft">{{ format(ui.scenario.numberIs, { number: x.number }) }}</p>
             <p v-for="line in x.lines" :key="line" class="text-sm">{{ line }}</p>
+            <p class="text-sm">{{ others[x.number] ?? '…' }}</p>
             <div class="flex flex-wrap gap-x-4">
               <button type="button" class="link" :aria-label="format(texts.tryAbout, { number: x.number })" @click="emit('try', { file, number: x.number })">{{ texts.try }}</button>
               <button v-if="!file.number" type="button" class="link" :aria-label="format(texts.keepAbout, { number: x.number })" @click="fix(x.number)">{{ texts.keep }}</button>

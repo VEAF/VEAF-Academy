@@ -1197,6 +1197,10 @@ Il dit donc les messages justes d'un pilote, du premier appel à « je quitte la
 - **Après le pilote** : de 0 à 3 mouvements. Ils attendent que le pilote ait quitté la piste pour de bon, en sortie ou après son atterrissage, à la vitesse où il vole ce jour-là.
 - Ils passent par un autre point que le pilote. À Batumi, personne d'autre ne décolle là où un départ et une arrivée se font face.
 
+**Dans un scénario**, le programme est tiré en dernier, avec ses propres nombres : il dépend de la piste, donc de la météo que l'auteur demande.
+Un même numéro garde son avion, sa météo et son départ d'avant. Seuls les autres avions changent.
+Le tirage prend environ 0,3 s. Dans l'éditeur, la ligne « qui est là » de chaque exemple arrive donc après le reste.
+
 **Les sons ne sont pas fabriqués.** Les nouvelles phrases sont dans la liste fermée : le service de voix les dit à la demande. Sans lui, l'app affiche leur texte.
 
 **Essais.** `tests/movements.test.ts` vole des dizaines de programmes, sur chaque terrain et avec les six avions, pour un pilote rapide ou lent.

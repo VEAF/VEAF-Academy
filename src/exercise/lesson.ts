@@ -11,11 +11,14 @@ import { entryPlace, pointAhead, usualEntry, usualExit } from './arrival'
 import { briefingText, briefingWords } from './briefing'
 import { asUnseen } from './direction'
 import { filmOf, sameLiveEvent, type Moment } from './history'
-import { isOthers, isTime, isTimeToTune, lineNow, lineOver, nextWords, PATIENCE_S, script, SENTENCE_S, speak, startLive, tickLive, timeRate, tune, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
+import { isOthers, isTime, isTimeToTune, lineNow, lineOver, nextWords, PATIENCE_S, reply, script, SENTENCE_S, speak, startLive, tickLive, timeRate, tune, wholeRouteOf, type FastSpeed, type LiveSession, type Transmission } from './live'
 import type { NamedRef } from './refs'
 import { allWho } from './participants'
 import { stepAt, type Route } from './route'
-import { loadScenario, places, type ChosenCallsign, type Flight, type Scenario, type Wingmen } from './scenario'
+import { callsignOf, loadScenario, otherNames, otherThan, places, type ChosenCallsign, type Flight, type Scenario, type Wingmen } from './scenario'
+import { rightReply, type Slip } from './slips'
+import { blockerAhead } from './spacing'
+import { othersAt } from './traffic'
 import { happened } from './wingmen'
 
 /** Every lesson, in the order of the list. */
@@ -26,21 +29,38 @@ export const lessonsOf = (exercise: string): Lesson[] =>
 
 /**
  * The flight of a lesson. `slips`: the pilot may answer the others, as they asked in the settings. Nobody is there to make
- * a mistake. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
+ * a mistake, unless the lesson is about it. `like`: a flight of the pilot. The lesson keeps its shape, and takes the weather, the runway, the aircraft,
  * the callsign, the direction and the side of an ILS approach from it. `wingmen` and `together`: of the pilot, for a lesson that suits any size. `exercise`: elsewhere, with the same steps.
  */
-export function lessonScenario({ exercise: usual, flight, anySize }: Lesson, own: { exercise?: string; callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
-  const exercise = own.exercise ?? usual
+export function lessonScenario(lesson: Lesson, own: { exercise?: string; callsign?: ChosenCallsign; aircraft?: string; slips?: boolean; wingmen?: Wingmen; together?: boolean } = {}, like?: Scenario): Scenario {
+  const { flight, anySize } = lesson
+  const exercise = own.exercise ?? lesson.exercise
   const { conditions, ...rest } = flight
   const size = anySize && own.wingmen !== undefined && { wingmen: own.wingmen, together: own.together }
-  const shape: Flight = { weatherKnown: true, ...rest, ...size, others: [], callsign: own.callsign, ...(own.aircraft && { aircraft: own.aircraft }), ...(own.slips && { slips: { calls: [] } }) }
-  if (!like) return withoutBase(loadScenario(exercise, conditions, shape))
+  const shape: Flight = { weatherKnown: true, ...rest, ...size, ...whoIsThere(lesson, own), callsign: own.callsign, ...(own.aircraft && { aircraft: own.aircraft }) }
+  if (!like || hasOthers(lesson)) return withoutBase(loadScenario(exercise, conditions, shape))
   return withoutBase(loadScenario(exercise, like.conditions, {
     ...shape, callsign: { name: like.callsign.short }, aircraft: like.aircraft.id, wind: like.wind, qnhHpa: like.qnhHpa,
     from: like.start === 'arrival' && (!rest.mission || like.mission) ? like.from : rest.from,
     gate: like.start === 'parking' ? (like.gate?.name ?? rest.gate) : rest.gate,
     ilsSide: like.ils?.side,
   }))
+}
+
+/** Is this lesson about what another aircraft changes? It happens at one moment of one flight: in another weather, they would not meet. */
+export const hasOthers = ({ flight: { others, visitor, taken } }: Lesson): boolean => Boolean(others ?? visitor ?? taken)
+
+/** Nobody has the callsign of the pilot, nor the one of somebody else. */
+function whoIsThere({ flight }: Lesson, own: { callsign?: ChosenCallsign; aircraft?: string; slips?: boolean }): Pick<Flight, 'others' | 'theirs'> & { slips: Flight['slips'] } {
+  const mine = callsignOf(own.callsign).short
+  const others = (flight.others ?? []).map(({ name, before, beforeWith }) => ({ callsign: otherThan(mine, name), before: beforeWith?.[own.aircraft ?? flight.aircraft] ?? before }))
+  const typeOf = (name?: string) => otherNames.find((x) => x.short === name)?.aircraft
+  const theirs = typeOf(others[0]?.callsign.short)
+  const calls = flight.slips ?? []
+  if (!flight.visitor) return { others, ...(theirs && { theirs }), slips: calls.length || own.slips ? { calls } : undefined }
+  const { name, ...comes } = flight.visitor
+  const callsign = otherThan(mine, name)
+  return { others, theirs: theirs ?? typeOf(callsign.short), slips: { calls, visitor: { ...comes, callsign, aircraft: typeOf(callsign.short) } } }
 }
 
 /**
@@ -65,7 +85,11 @@ export interface LessonSession extends LiveSession {
 /** The pause that is being explained, or the last one. */
 export const pauseOf = ({ pauses }: Lesson, { reached }: LessonSession): LessonPause => pauses[Math.max(reached - 1, 0)]!
 
-export const startLesson = (lesson: Lesson, s: Scenario): LessonSession => atPause(lesson, s, { ...startLive(s), reached: 0, explaining: false, between: [] })
+export function startLesson(lesson: Lesson, s: Scenario): LessonSession {
+  let session = atPause(lesson, s, { ...startLive(s), reached: 0, explaining: false, between: [] })
+  while (lesson.startsLate && !session.reached && session.phase === 'flying') session = flyLesson(lesson, s, session, isOver(session))
+  return session
+}
 
 export const goOn = (session: LessonSession): LessonSession => ({ ...session, explaining: false })
 
@@ -83,8 +107,12 @@ const isFinalAgain = (radio: readonly RadioLine[], i: number) => {
   return before?.who === 'tower' && before.comes === true && radio.slice(0, i).some((x) => x.who === 'tower' && x.inBase)
 }
 
+/** Somebody has made a mistake, and the pilot has to answer. */
+const owesReply = ({ slip, onAir }: LiveSession): boolean => slip !== undefined && !slip.answered && !slip.lenient && slip.openT !== undefined && !onAir
+
 /** Is the flight at this pause, or already past it? */
-function isDue(s: Scenario, session: LiveSession, { step, at, message = 1 }: LessonPause): boolean {
+function isDue(s: Scenario, session: LiveSession, { step, at, message = 1, mistake }: LessonPause): boolean {
+  if (at === 'mistake') return (owesReply(session) && session.slip!.kind === mistake) || session.slips.some((x) => x.kind === mistake)
   if (at !== 'call' && at !== 'said') {
     const index = session.route.findIndex((_, i) => stepId(s, session, i) === step)
     return index >= 0 && (session.stepIndex > index || happened(s, session, at))
@@ -118,6 +146,7 @@ function atPause(lesson: Lesson, s: Scenario, session: LessonSession): LessonSes
 export function wordsAt(lesson: Lesson, s: Scenario, session: LessonSession): string | undefined {
   if (!session.explaining) return undefined
   const { at } = pauseOf(lesson, session)
+  if (at === 'mistake') return session.slip && rightReply(s, session.slip, session.flight).text
   return at === 'call' ? ownWords(lesson, s, session).text : undefined
 }
 
@@ -139,6 +168,8 @@ export function flyLesson(lesson: Lesson, s: Scenario, session: LessonSession, h
   if (heard && lesson.stopsEarly && reached === lesson.pauses.length && session.onAir?.who === 'pilot') return { ...session, onAir: undefined, phase: 'finished' }
   const next = heard
     ? lineOver(s, session)
+    : owesReply(session) && !saidNow(session)
+      ? reply(s, session, rightReply(s, session.slip!, session.flight), true)
     : !saidNow(session) && !listens(lesson, session) && isTime(s, session)
       ? speak(s, session, session.lineIndex, ownWords(lesson, s, session))
       : !saidNow(session) && isTimeToTune(s, session)
@@ -244,6 +275,11 @@ export interface LessonCard {
 /** What another aircraft says, or what the tower tells the one that lands first, or uses the runway beside: no card explains it. A wingman has only their own messages. */
 export const notForPilot = (s: Scenario, said: Transmission): boolean => (s.leads !== undefined && said.who !== 'pilot') || (said.who === 'tower' && [...allWho(s, 'lands'), ...allWho(s, 'beside'), ...allWho(s, 'leads'), ...allWho(s, 'departs'), ...allWho(s, 'passes')].some((x) => said.text.startsWith(`${x.callsign.short}, `))) || isOthers(said)
 
+/** What the other one said, the answer of the pilot, then what the other one says once they know, if they answer at once. */
+function aboutMistake([heard, answer, then]: Transmission[], { callsign }: NonNullable<LiveSession['slip']>): Transmission[] {
+  return [heard!, answer!, ...(then?.who === 'other' && then.callsign === callsign ? [then] : [])]
+}
+
 /** One card for each pause, in order. They come from the film: the flight does not change them. */
 export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<LessonSession>[]): LessonCard[] {
   const { session: end } = film.at(-1)!
@@ -252,7 +288,9 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
   const first = pauses.map((_, i) => film.findIndex(({ session }) => session.reached === i + 1))
   /** Where the messages of this card begin. What the tower has just said goes with its answer. */
   const begins = (i: number) => {
-    const { log } = film[first[i]!]!.session
+    const { session } = film[first[i]!]!
+    const { log } = session
+    if (pauses[i]!.at === 'mistake') return log.findLastIndex((x) => x.who === 'other' && x.callsign === session.slip?.callsign)
     return log.length - (pauses[i]!.at === 'call' && log.at(-1)?.who === 'tower' ? 1 : 0)
   }
   return pauses.map((usual, i) => {
@@ -260,7 +298,7 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const pause = Object.keys(mine).length ? { ...usual, ...mine } : usual
     const index = first[i]!
     const { session } = film[index]!
-    const after = pause.at === 'call' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
+    const after = pause.at === 'call' || pause.at === 'mistake' ? film.slice(index).find((x) => x.session.log.length > session.log.length) : undefined
     const next = film.slice(index).find(({ session: x }) => x.ordered && stepId(s, x, x.stepIndex) === pause.step)?.session.orders
     // At an event of the flight, what it changes is already ordered.
     const nowOn = pause.at === 'call' || pause.at === 'said' || pause.at === 'now'
@@ -268,7 +306,7 @@ export function cardsOf({ pauses }: Lesson, s: Scenario, film: readonly Moment<L
     const orders = nowOn && next && (!session.flight.onGround || next.power === 'takeoff') ? next : session.orders
     const briefing = pause.briefing && ({ who: 'pilot', text: briefingText(s, pause.briefing.value), line: -1, passed: true, t: session.flight.t, flight: true } as const)
     const said = briefing ?? after?.session.log.at(-1)
-    const exchange = pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => !notForPilot(s, x)) : said ? [said] : []
+    const exchange = pause.at === 'mistake' ? aboutMistake(all.slice(begins(i)), session.slip!) : pause.at === 'call' ? all.slice(begins(i), i + 1 < pauses.length ? begins(i + 1) : undefined).filter((x) => !notForPilot(s, x)) : said ? [said] : []
     return { pause, session, said, exchange, route, orders }
   })
 }
@@ -298,7 +336,7 @@ export function lessonSeen(lesson: Lesson, s: Scenario, knows: boolean, slips = 
   const own = { ...(here && { exercise: here }), callsign: { name: s.callsign.short }, aircraft: s.aircraft.id, slips, wingmen: s.wingmen, together: s.together }
   const elsewhere = !here && lesson.exercise !== s.exercise.id
   const scenario = lessonScenario(lesson, own, knows && !elsewhere ? s : undefined)
-  const example = elsewhere ? (scenario.exercise.controlled ? 'tower' : 'field') : knows ? undefined : 'runway'
+  const example = elsewhere && !(hasOthers(lesson) && scenario.exercise.controlled === s.exercise.controlled && scenario.airfield === s.airfield) ? (scenario.exercise.controlled ? 'tower' : 'field') : knows && !hasOthers(lesson) ? undefined : 'runway'
   return { scenario, ...(example && { example }), ...(scenario.wingmen !== s.wingmen && { planes: scenario.wingmen }) }
 }
 
@@ -339,6 +377,12 @@ export function cardOfStep(s: Scenario, route: Route, step: number, nth?: number
     if (card >= 0) return { lesson, card }
   }
   return undefined
+}
+
+/** The card about a mistake of another aircraft, that the pilot had to answer. None with a tower: it deals with them. */
+export function cardOfSlip({ exercise }: Scenario, kind: Slip['kind']): LessonPlace | undefined {
+  if (exercise.controlled) return undefined
+  return everyLesson.flatMap((lesson) => lesson.pauses.flatMap((x, card) => (x.mistake === kind ? [{ lesson, card }] : []))).at(-1)
 }
 
 /**
@@ -382,7 +426,7 @@ export function cardAt(s: Scenario, session: LiveSession): LessonPlace | undefin
  * What the pause points at: one point for a place, two for a leg. Three for an angle: the aircraft, what the pilot looks
  * at, and straight behind them. `corners`: of the circuit, see `circuitCorners`.
  */
-export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Point], { mark }: LessonPause, { flight, orders }: LiveSession): Point[] {
+export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Point], { mark }: LessonPause, { flight, orders, route, slip, detours }: LiveSession): Point[] {
   const { runway } = s.world
   const [climbEnd, crosswindEnd, downwindEnd, baseEnd] = corners
   switch (mark) {
@@ -390,6 +434,12 @@ export function markedAt(s: Scenario, corners: readonly [Point, Point, Point, Po
     // The windsock has its own circle on the chart, which draws it beside the runway at any scale.
     case 'windsock':
       return [{ x: flight.x, y: flight.y }]
+    case 'other': {
+      const { callsign } = slip ?? blockerAhead(s, stepAt(s, route, route.length - 1), flight, orders, detours) ?? {}
+      const all = othersAt(s, flight.t, detours).filter((x) => !x.helicopter)
+      const it = all.find((x) => x.callsign === callsign) ?? all.toSorted((a, b) => Math.hypot(a.flight.x - flight.x, a.flight.y - flight.y) - Math.hypot(b.flight.x - flight.x, b.flight.y - flight.y))[0]
+      return it ? [{ x: it.flight.x, y: it.flight.y }] : []
+    }
     case 'parking':
       return [places(s).parking]
     case 'holdingPoint':

@@ -1,0 +1,558 @@
+{
+  "groups": [
+    {
+      "id": "circuit",
+      "entries": [
+        {
+          "term": "Circuit d'aérodrome",
+          "meaning": "Le chemin que suivent les avions autour d'un terrain. Dans l'ordre : montée initiale, vent traversier, vent arrière, base, finale.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 150, positions dans le circuit",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Tour de piste",
+          "meaning": "Un circuit complet, du décollage à l'atterrissage.",
+          "ref": {
+            "toValidate": "Sens courant. Aucun document lu ne le définit."
+          }
+        },
+        {
+          "term": "Vent traversier",
+          "meaning": "La partie du circuit qui suit la montée initiale. L'avion vole perpendiculairement à la piste.",
+          "ref": {
+            "source": "afh",
+            "where": "p. 8-4, « crosswind leg »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Vent arrière",
+          "meaning": "La partie du circuit parallèle à la piste. L'avion vole dans le sens inverse de l'atterrissage.",
+          "ref": {
+            "source": "afh",
+            "where": "p. 8-3, « downwind leg »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Base",
+          "meaning": "La partie du circuit entre le vent arrière et la finale. L'avion vole perpendiculairement à l'axe de la piste, et il descend.",
+          "ref": {
+            "source": "afh",
+            "where": "p. 8-4, « base leg »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Dernier virage",
+          "meaning": "Le virage en descente qui place l'avion en finale.",
+          "ref": {
+            "source": "3rd-wing-sim",
+            "where": "§ 2.2",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Finale",
+          "meaning": "La descente vers la piste, dans son axe, jusqu'au toucher.",
+          "ref": {
+            "source": "afh",
+            "where": "p. 8-4, « final approach leg »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Longue finale",
+          "meaning": "Une finale qui commence loin de la piste. L'avion arrive droit, sans passer par le vent arrière.",
+          "ref": {
+            "toValidate": "La phrase « rappelez longue finale » est dans le manuel de la DGAC, p. 148, mais il ne dit pas à quelle distance elle commence."
+          }
+        },
+        {
+          "term": "Main gauche, main droite",
+          "meaning": "Le côté des virages du circuit. Main gauche : tous les virages se font à gauche. C'est le cas le plus courant.",
+          "ref": {
+            "source": "sera",
+            "where": "SERA.3225 c) : virages à gauche, sauf instruction contraire",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Travers",
+          "meaning": "L'avion passe à côté d'un repère, qui est alors à 90° de sa route. Exemple : travers du seuil, en vent arrière.",
+          "ref": {
+            "toValidate": "Le manuel de la DGAC, p. 150, emploie « travers mi-piste » sans le définir."
+          }
+        },
+        {
+          "term": "360",
+          "also": [
+            "360 de retardement"
+          ],
+          "meaning": "Un tour complet sur place, pour laisser passer un autre avion.",
+          "ref": {
+            "toValidate": "La phrase « faites un 360 par la droite » est dans le manuel de la DGAC, p. 150, sans définition."
+          }
+        },
+        {
+          "term": "Remise de gaz",
+          "meaning": "Le pilote renonce à se poser, remet de la puissance et remonte.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 147, interruption de l'approche : « je remets les gaz »",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ground",
+      "entries": [
+        {
+          "term": "QFU",
+          "also": [
+            "piste en service"
+          ],
+          "meaning": "L'orientation magnétique de la piste. À la radio, on dit « piste en service ». Une piste orientée vers 070° s'appelle 07.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « QFU »",
+            "match": "adapted",
+            "note": "Manuel de la DGAC, p. 12 : « QFU » s'énonce aussi « piste en service »."
+          }
+        },
+        {
+          "term": "Seuil",
+          "meaning": "Le début de la partie de la piste utilisable pour l'atterrissage.",
+          "ref": {
+            "source": "icao-an14",
+            "where": "Chapitre 1, définition « Seuil »",
+            "match": "exact"
+          }
+        },
+        {
+          "term": "Point d'attente",
+          "meaning": "L'endroit où l'avion s'arrête avant la piste. On ne le passe pas sans l'autorisation de la tour, s'il y en a une.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 114, « point d'attente avant piste »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Parking",
+          "also": [
+            "aire de trafic"
+          ],
+          "meaning": "La zone où les avions stationnent.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 42, « aire de trafic »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Roulage",
+          "meaning": "Le déplacement de l'avion au sol, par ses propres moyens, hors décollage et atterrissage.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 125, « circulation à la surface »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Zone de contrôle",
+          "also": [
+            "CTR"
+          ],
+          "stands": "Control Zone",
+          "meaning": "L'espace autour du terrain, du sol jusqu'à un plafond, où le contrôleur gère les avions.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 61, « zone de contrôle »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Point de report",
+          "also": [
+            "point de compte rendu"
+          ],
+          "meaning": "Un lieu précis, montré sur la carte. Le pilote dit où il est par rapport à lui.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 110, « point de compte rendu »",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "radio",
+      "entries": [
+        {
+          "term": "Auto-information",
+          "meaning": "Sans contrôleur, chaque pilote dit aux autres où il est et ce qu'il va faire.",
+          "ref": {
+            "source": "dgac-is-2022-02",
+            "where": "Annexe 1, § 8.2 : comptes rendus de position et intentions, sur un aérodrome non contrôlé",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Tour",
+          "also": [
+            "TWR"
+          ],
+          "meaning": "Les contrôleurs qui gèrent les avions sur le terrain et dans le circuit.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 8, « tour de contrôle d'aérodrome »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "ATC",
+          "stands": "Air Traffic Control",
+          "meaning": "Le contrôle aérien : les contrôleurs qui gèrent les avions.",
+          "ref": {
+            "source": "dgac",
+            "where": "Glossaire, p. 2",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "ATIS",
+          "stands": "Automatic Terminal Information Service",
+          "meaning": "Un message enregistré qui donne en boucle les informations du terrain.",
+          "ref": {
+            "source": "dgac",
+            "where": "Glossaire, p. 2, et p. 8 : « communication enregistrée ATIS »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Indicatif",
+          "meaning": "Le nom d'un avion ou d'une patrouille à la radio. Exemple : « Archer ».",
+          "ref": {
+            "toValidate": "Le manuel de la DGAC, p. 18, dit comment l'employer, sans le définir. Les noms de patrouille sont un usage de la VEAF."
+          }
+        },
+        {
+          "term": "Clairance",
+          "also": [
+            "autorisation"
+          ],
+          "meaning": "L'autorisation du contrôleur, avec ses conditions.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 28, « autorisation du contrôle de la circulation aérienne »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Collationner",
+          "also": [
+            "collationnement"
+          ],
+          "meaning": "Répéter tout ou partie du message du contrôleur. Il vérifie ainsi que le pilote a bien compris.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 34, Collationnement",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Numéro 2",
+          "meaning": "La place du pilote dans l'ordre d'atterrissage. Le numéro 2 se pose après un autre avion.",
+          "ref": {
+            "source": "dgac",
+            "where": "p. 151, « numéro 3, suivez un Cessna 172 »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "ETA",
+          "stands": "Estimated Time of Arrival",
+          "meaning": "L'heure d'arrivée estimée.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « ETA »",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "flight",
+      "entries": [
+        {
+          "term": "Patrouille",
+          "meaning": "Des avions qui volent ensemble, comme un seul. Dans l'app : deux ou quatre.",
+          "ref": {
+            "toValidate": "Sens courant. Aucun document lu ne le définit."
+          }
+        },
+        {
+          "term": "Leader et ailiers",
+          "meaning": "Le leader conduit la patrouille. Les ailiers le suivent. Chacun a un numéro : le leader est le 1.",
+          "ref": {
+            "toValidate": "Sens courant. Aucun document lu ne le définit."
+          }
+        },
+        {
+          "term": "Initial",
+          "meaning": "Un point dans l'axe de la piste, avant elle. Les avions y passent avant un break.",
+          "ref": {
+            "source": "3rd-wing-sim",
+            "where": "§ 2.2",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Break",
+          "meaning": "Une arrivée rapide au-dessus de la piste, puis un virage serré de 180°. L'avion ralentit et se retrouve en vent arrière.",
+          "ref": {
+            "source": "3rd-wing-sim",
+            "where": "§ 2.1 et 2.2",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Circuit blanc",
+          "meaning": "Un tour sans break, à la hauteur de l'initial, pour laisser passer les autres avions. On revient ensuite à l'initial.",
+          "ref": {
+            "source": "3rd-wing-sim",
+            "where": "§ 3.5.1",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Échelon",
+          "meaning": "Les ailiers se placent tous du même côté du leader, chacun un peu en arrière de celui d'avant.",
+          "ref": {
+            "toValidate": "Sens courant. Aucun document lu ne le définit."
+          }
+        },
+        {
+          "term": "Run-up",
+          "meaning": "Un essai des moteurs sur la piste, freins serrés, juste avant le décollage.",
+          "ref": {
+            "toValidate": "Usage de la VEAF, sans document publié."
+          }
+        }
+      ]
+    },
+    {
+      "id": "measures",
+      "entries": [
+        {
+          "term": "QNH",
+          "meaning": "Le réglage de l'altimètre qui donne l'altitude au-dessus de la mer. Au sol, l'altimètre indique alors l'altitude du terrain.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « QNH »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "MSL",
+          "stands": "Mean Sea Level",
+          "meaning": "Une altitude mesurée depuis le niveau de la mer.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « MSL »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "AGL",
+          "stands": "Above Ground Level",
+          "meaning": "Une hauteur mesurée depuis le sol, sous l'avion.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « AGL »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "hPa",
+          "meaning": "L'hectopascal, l'unité de pression du QNH. Exemple : 1013 hPa.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « HPA »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "ft",
+          "stands": "feet",
+          "meaning": "Le pied, l'unité d'altitude. 1 000 ft font environ 300 m.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « FT », et GEN 2.6 : 1 ft = 0,3048 m",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "NM",
+          "also": [
+            "nautique"
+          ],
+          "stands": "Nautical Mile",
+          "meaning": "Le mille nautique, l'unité de distance. 1 NM fait 1,852 km. À la radio, on dit « nautiques ».",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « NM », et GEN 2.6 : 1 NM = 1,852 km",
+            "match": "adapted",
+            "note": "Manuel de la DGAC, p. 11 : « NM » s'énonce « nautiques »."
+          }
+        },
+        {
+          "term": "kt",
+          "also": [
+            "nœud",
+            "noeud"
+          ],
+          "stands": "knot",
+          "meaning": "Le nœud, l'unité de vitesse : un mille nautique par heure. 100 kt font environ 185 km/h.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « KT », et GEN 2.6 : 1 NM = 1,852 km",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Cap",
+          "meaning": "La direction vers laquelle pointe le nez de l'avion, en degrés depuis le nord.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 83, « cap »",
+            "match": "adapted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "instruments",
+      "entries": [
+        {
+          "term": "VFR",
+          "stands": "Visual Flight Rules",
+          "meaning": "Le vol à vue : le pilote se guide en regardant dehors.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 140, « vol VFR »",
+            "match": "adapted",
+            "note": "La définition dit « règles de vol à vue ». L'explication est de VEAF-Academy."
+          }
+        },
+        {
+          "term": "IFR",
+          "stands": "Instrument Flight Rules",
+          "meaning": "Le vol aux instruments : le pilote peut voler sans voir dehors, par exemple dans les nuages.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 88, « vol IFR »",
+            "match": "adapted",
+            "note": "La définition dit « règles de vol aux instruments ». L'explication est de VEAF-Academy."
+          }
+        },
+        {
+          "term": "ILS",
+          "stands": "Instrument Landing System",
+          "meaning": "Un guidage radio vers la piste. Il donne l'axe, avec le localizer, et la pente, avec le glide.",
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 105, approche ILS : localizer et glide",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Localizer",
+          "meaning": "La partie de l'ILS qui guide l'avion dans l'axe de la piste.",
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 105, « localizer », ou alignement de piste",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "Glide",
+          "also": [
+            "plan de descente"
+          ],
+          "meaning": "La partie de l'ILS qui guide l'avion sur la pente de descente.",
+          "ref": {
+            "source": "dircam-1950",
+            "where": "p. 105, « plan de descente (ou glide) »",
+            "match": "adapted"
+          }
+        },
+        {
+          "term": "DME",
+          "stands": "Distance Measuring Equipment",
+          "meaning": "La distance entre l'avion et une balise, en milles nautiques.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « DME »",
+            "match": "adapted",
+            "note": "L'AIP donne le sens du sigle. L'explication est de VEAF-Academy."
+          }
+        },
+        {
+          "term": "TACAN",
+          "stands": "Tactical Air Navigation",
+          "meaning": "Une balise militaire. Elle donne sa direction et sa distance.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « TACAN »",
+            "match": "adapted",
+            "note": "L'AIP donne le sens du sigle. L'explication est de VEAF-Academy."
+          }
+        },
+        {
+          "term": "Radiale",
+          "meaning": "Une ligne droite qui part d'une balise, nommée par sa direction en degrés.",
+          "ref": {
+            "source": "aip-georgia-gen",
+            "where": "GEN 2.2, « RDL »",
+            "match": "adapted",
+            "note": "L'AIP donne le sens du sigle. L'explication est de VEAF-Academy."
+          }
+        },
+        {
+          "term": "Arc DME",
+          "meaning": "Un virage large autour d'une balise, à distance constante : le DME ne change pas.",
+          "ref": {
+            "toValidate": "Aucun document lu ne le définit."
+          }
+        },
+        {
+          "term": "IAF",
+          "stands": "Initial Approach Fix",
+          "meaning": "Le repère d'approche initiale : le point où commence une approche aux instruments. On dit « l'IAF ».",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 90, « procédure d'approche aux instruments » : elle commence au repère d'approche initiale",
+            "match": "adapted",
+            "note": "Le sigle est dans l'AIP de Géorgie, GEN 2.2."
+          }
+        },
+        {
+          "term": "AIP",
+          "stands": "Aeronautical Information Publication",
+          "meaning": "Le document officiel d'un pays sur ses terrains et son espace aérien. L'app y prend des altitudes et des points.",
+          "ref": {
+            "source": "sera",
+            "where": "Article 2, définition 13, « publication d'information aéronautique »",
+            "match": "adapted"
+          }
+        }
+      ]
+    }
+  ]
+}

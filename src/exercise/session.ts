@@ -228,7 +228,8 @@ function settle(whole: Scenario, session: Session): Session {
     const instead = givesUp(s, step, session.flight, session.orders, session.detours)
     if (instead) {
       const { callsign, where } = blockerAhead(s, step, session.flight, session.orders, session.detours)!
-      const text = keepsPlace(s, { callsign, where })
+      // Who is on the runway by mistake does not claim it.
+      const text = step.waitsFor === 'landing' ? undefined : keepsPlace(s, { callsign, where })
       const now: Session = { ...session, route: insteadOf(s, session.route, instead), ...(text && { log: [...session.log, { who: 'other', callsign, text, t: session.flight.t }] }) }
       return text && s.stops ? { ...now, phase: 'heard', heard: { phase: 'flying', from: session.log.length } } : settle(whole, now)
     }
@@ -443,11 +444,11 @@ export function answerOther(whole: Scenario, session: Session, message?: Reply):
     return { ...session, log, heard: { ...heard, ...(!slip ? { told: 'needless' } : message && { tried: [...(heard.tried ?? []), message] }) }, scores: countError(session, 'radioErrors') }
   }
   // The other one does it at once, and says so.
-  const { callsign, text, path } = heedReply(s, slip)
+  const heeds = heedReply(s, slip)
   return goOnFrom(whole, {
     ...session,
-    log: [...session.log, { who: 'pilot', text: message.text, t }, { who: 'other', callsign, text, t }],
-    ...(path && { detours: [...session.detours, { callsign, t, path }] }),
+    log: [...session.log, { who: 'pilot', text: message.text, t }, ...(heeds ? [{ who: 'other', callsign: heeds.callsign, text: heeds.text, t } as const] : [])],
+    ...(heeds?.path && { detours: [...session.detours, { callsign: heeds.callsign, t, path: heeds.path }] }),
   }, { ...heard, slip: { ...slip, answered: true } })
 }
 

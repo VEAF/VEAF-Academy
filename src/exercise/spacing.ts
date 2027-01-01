@@ -179,6 +179,9 @@ export function blocker(s: Scenario, zone: Zone, state: FlightState, orders: Ord
       return named(onShortCircuit(s, state, detours))
     case 'runway':
       return waitsOnGroundFor(s, state, detours)[0]
+    case 'landing':
+      // The aircraft of a flight land one behind the other: they have their own rules.
+      return s.wingmen || state.onGround ? undefined : named(othersAt(s, state.t, detours).find((x) => !x.helicopter && x.flight.onGround && keepsOnGround(s, x.flight)))
   }
 }
 

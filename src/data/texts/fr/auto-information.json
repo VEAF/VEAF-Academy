@@ -1215,7 +1215,7 @@
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par la VEAF." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report. Le point d'entrée remplace la direction : « au point d'entrée Sierra » est la forme donnée par la VEAF." }
         }
       ]
     },
@@ -1433,6 +1433,40 @@
             { "text": "je rappelle à l'initial {runway}", "block": "intentions" }
           ],
           "ref": { "toValidate": "Phrase donnée par la VEAF, sans document publié : la manœuvre, la piste, et l'altitude si on veut. Le pilote annonce ensuite l'initial de nouveau." }
+        }
+      ]
+    },
+    "go-around": {
+      "title": "Remise de gaz",
+      "situation": "Vous êtes en courte finale, à moins de 200 ft du sol. Un autre avion est sur la piste {runway}.",
+      "question": "Que faites-vous ?",
+      "options": {
+        "climb": { "text": "Je remets les gaz : plein gaz, j'arrête la descente, je monte dans l'axe, puis je rentre le train[flaps: et les volets].", "explain": "Exact. Vous montez jusqu'à {patternFull}, et vous refaites un tour de piste." },
+        "land-anyway": { "text": "Je me pose derrière lui.", "explain": "Vous êtes deux sur la piste. S'il ralentit ou s'arrête, vous lui rentrez dedans. Tant qu'un avion est sur la piste, on ne se pose pas." },
+        "turn-low": { "text": "Je vire tout de suite à {side}, en palier.", "explain": "Vous virez lent et près du sol. Montez d'abord dans l'axe, et virez au même endroit qu'après un décollage." }
+      },
+      "ref": { "toValidate": "Règle générale : on ne se pose pas sur une piste occupée. Il manque une source pour la manœuvre en avion de chasse. Le train et les volets rentrés, et la vitesse de montée, sont ceux du départ." },
+      "radio": [
+        {
+          "who": "pilot",
+          "cue": "La piste n'est pas libre : vous remontez. Dites-le aux autres.",
+          "when": "Ce message se passe dès que l'avion remonte, avant le premier virage.",
+          "elements": [
+            { "role": "Terrain", "block": "station", "text": "{station}", "spare": true },
+            { "role": "Indicatif", "block": "self", "text": "{callsign}" },
+            { "role": "Manœuvre", "block": "intentions", "text": "je remets les gaz" }
+          ],
+          "wrong": [
+            { "text": "{station}, {callsign}, circuit blanc, piste {runway}.", "why": "Un circuit blanc part de l'initial, au-dessus du circuit. Vous étiez en finale : dites « je remets les gaz »." },
+            { "text": "{station}, {callsign}, 360 de retardement en finale {runway}.", "why": "On ne fait pas un 360 en finale, près du sol. Vous remontez dans l'axe : dites « je remets les gaz »." },
+            { "text": "{station}, {callsign}, finale {runway}, pour un toucher.", "why": "Vous ne vous posez pas : la piste est prise. Dites « je remets les gaz »." }
+          ],
+          "traps": [
+            { "text": "circuit blanc", "why": "Un circuit blanc part de l'initial, au-dessus du circuit. Vous étiez en finale." },
+            { "text": "360 de retardement en finale {runway}", "why": "On ne fait pas un 360 en finale, près du sol. Vous remontez dans l'axe." },
+            { "text": "finale {runway}", "why": "Vous quittez la finale : vous remontez. Dites ce que vous faites." }
+          ],
+          "ref": { "source": "dgac", "where": "p. 159 : « Je remets les gaz. »", "match": "adapted", "note": "Dans le manuel, le pilote parle à un contrôleur. En auto-information, le nom du terrain et l'indicatif sont devant, comme dans les autres annonces." }
         }
       ]
     },

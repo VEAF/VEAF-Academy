@@ -145,10 +145,9 @@ export const airfieldSchema = z.strictObject({
   /** The zone goes from the ground to this altitude. */
   zoneCeilingFt: sourced(positive).optional(),
   /** Named as on the chart of the airfield. */
-  /** `name`: on the chart. `radio`: how pilots say it, when it is not the same. */
-  /** `likeDirection`: its name on the radio is also a direction. The pilots and the tower say « point » before it: « au point Sud ». */
+  /** `name`: on the chart. `radio`: how pilots say it, when it is not the same. A cardinal point is said with the radio alphabet: « Sierra » for « South ». */
   /** `by`: mountains around it. An arrival passes by this other point first, then crosses the zone above the circuit. */
-  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), likeDirection: z.literal(true).optional(), by: text.optional() })).min(1)).optional(),
+  reportingPoints: sourced(z.array(latLon.extend({ name: text, radio: text.optional(), by: text.optional() })).min(1)).optional(),
   /** Nobody arrives or leaves higher than this altitude. */
   transitMaxFt: sourced(positive).optional(),
   /** Its ILS, for this runway only. `courseDeg` is magnetic. */
@@ -485,7 +484,8 @@ export type Trait = (typeof traits)[number]
 const traitNames = traits.flatMap((x) => [x, `!${x}`] as const)
 
 /** The places a pilot does not enter while another aircraft is there, or about to be: see `spacing.ts`. */
-export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base', 'break'] as const
+/** `landing`: the runway itself, for a pilot alone who is about to land on it. */
+export const zones = ['runway', 'climbOut', 'entry', 'downwind', 'base', 'break', 'landing'] as const
 
 const windSchema = z.strictObject({ fromDeg: z.number().min(0).max(360), kt: z.number().min(0) })
 const share = z.number().min(0).max(1)
@@ -783,7 +783,7 @@ export const exerciseSchema = z.strictObject({
         /** From here, the pilot sees the windsock. */
         showsWind: z.literal(true).optional(),
         /** The aircraft stays where it is while another one is about to use this place. */
-        waitsFor: z.enum(['runway', 'climbOut', 'break']).optional(),
+        waitsFor: z.enum(['runway', 'climbOut', 'break', 'landing']).optional(),
         /** The place is still taken there: this other step takes the place of this one. */
         givesUp: z.strictObject({ at: z.enum(eventNames), next: text }).optional(),
         /** The aircraft that lands first has passed before the tower could say what depends on it. Once the runway is free, this other step follows. */
@@ -849,7 +849,7 @@ const elementSchema = z.union([
     choices: z.array(z.strictObject({
       intent: text,
       text,
-      /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. {thePoint}: see `pointForms`. */
+      /** One such choice for each reporting point of the chart: {point} is its name, and what it announces. {thePoint} is its name too. */
       eachPoint: z.enum(['entry', 'exit']).optional(),
       /** With `eachPoint`: what to tell a pilot whose point serves the other runway, on the chart. It is not a mistake. */
       offChart: text.optional(),
@@ -1062,12 +1062,13 @@ export const exerciseTextsSchema = z.strictObject({
 
 /**
  * What a lesson points at on the chart: a place, a leg of the circuit, or the aircraft itself. `behind`: the angle at
- * which the pilot sees the threshold. `point`: the reporting point of this flight. `windsock`: the windsock, and the aircraft.
+ * which the pilot sees the threshold. `other`: the other aircraft that the card is about. `point`: the reporting point of this flight. `windsock`: the windsock, and the aircraft.
  */
-export const lessonMarks = ['aircraft', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind', 'point', 'windsock'] as const
+export const lessonMarks = ['aircraft', 'other', 'parking', 'holdingPoint', 'runway', 'threshold', 'lastExit', 'initial', 'entry', 'crosswind', 'downwind', 'base', 'final', 'behind', 'point', 'windsock'] as const
 /** What the lessons are about, in the order of the list. */
-export const lessonGroups = ['alone', 'tower', 'flight'] as const
+export const lessonGroups = ['alone', 'tower', 'flight', 'short'] as const
 
+const beforeSchema = z.strictObject({ call: z.number().int().min(0), s: z.number() })
 const otherWords = z.strictObject({ gist: text, doing: text, why: text, note: text }).partial()
 
 /**
@@ -1085,7 +1086,7 @@ export const lessonSchema = z.strictObject({
   title: text,
   /** One line, for the list. */
   summary: text,
-  /** Always the same flight, without any other aircraft. */
+  /** Always the same flight. Without any other aircraft, unless the lesson is about what one of them changes: see `others` and `visitor`. */
   flight: z.strictObject({
     aircraft: text,
     start: z.enum(['parking', 'arrival']),
@@ -1099,8 +1100,16 @@ export const lessonSchema = z.strictObject({
     waits: z.literal(true).optional(),
     /** An arrival that begins on the way back from a mission. */
     mission: z.literal(true).optional(),
-    /** With a tower: the callsign of the aircraft that lands before the departure. */
+    /** With a tower: the callsign of the aircraft that lands before the departure, or that has the place of `taken`. */
     first: text.optional(),
+    /** With a tower: a flight finds the place taken at the initial point, and is sent around. */
+    taken: z.literal(true).optional(),
+    /** Without a tower: who flies laps, and how long before one of its calls it is when the flight begins. For some aircraft of the pilot, by name: another time. */
+    others: z.array(z.strictObject({ name: text, before: beforeSchema, beforeWith: z.record(text, beforeSchema).optional() })).min(1).optional(),
+    /** The mistakes of the others, call after call, then again from the first one. */
+    slips: z.array(z.strictObject({ runway: z.boolean(), turn: z.boolean() })).min(1).optional(),
+    /** Who comes only for a mistake: see `Slips` in `scenario.ts`. */
+    visitor: z.strictObject({ name: text, when: z.enum(['takeoff', 'landing', 'holding']), far: z.literal(true).optional(), deaf: z.literal(true).optional() }).optional(),
     /** The wind is magnetic, and gives the runway in use. */
     conditions: z.strictObject({ wind: windSchema, temperatureC: z.number(), dewPointC: z.number(), qnhHpa: positive }).optional(),
     /** The same, where the tower gives the weather. */
@@ -1110,6 +1119,8 @@ export const lessonSchema = z.strictObject({
   anySize: z.literal(true).optional(),
   /** What comes next is in another lesson: this one stops once its last message is said. */
   stopsEarly: z.literal(true).optional(),
+  /** What comes before is in another lesson: this one begins at its first pause. The radio log has what was said until then. */
+  startsLate: z.literal(true).optional(),
   /** What the app announces, by step. Elsewhere: what is usual. */
   announces: z.record(text, text),
   /** The flights of the pilot that this lesson explains, by exercise: the report offers to see it. */
@@ -1136,9 +1147,10 @@ export const lessonSchema = z.strictObject({
         title: text,
         step: text,
         /**
-         * `call`: right before the message of this step, which is shown. `said`: right after it. Otherwise, when the aircraft gets there: `now` is the beginning of the step.
+         * `call`: right before the message of this step, which is shown. `said`: right after it. `mistake`: somebody else has just made the one of `mistake`, and the pilot answers. Otherwise, when the aircraft gets there: `now` is the beginning of the step.
          */
-        at: z.union([z.enum(['call', 'said']), z.enum(eventNames)]),
+        at: z.union([z.enum(['call', 'said', 'mistake']), z.enum(eventNames)]),
+        mistake: z.enum(slipKinds).optional(),
         /** With `call` or `said`, where the pilot talks several times in the step: which time, from 1. The card is about what they say from there to the next card. */
         message: positive.int().optional(),
         /** What the leader tells the flight on the way to the runway, to read and to hear: see `briefingText`. */
@@ -1207,6 +1219,30 @@ export const tutorialSeenSchema = z.strictObject({
   cardRead: z.boolean(),
 })
 
+export const lexiconGroups = ['circuit', 'ground', 'radio', 'flight', 'measures', 'instruments'] as const
+
+/** The words and abbreviations that a beginner may not know. */
+export const lexiconSchema = z.strictObject({
+  groups: z.array(
+    z.strictObject({
+      id: z.enum(lexiconGroups),
+      entries: z
+        .array(
+          z.strictObject({
+            term: text,
+            /** Other names of the same thing, also found by the search. */
+            also: z.array(text).min(1).optional(),
+            /** What an abbreviation stands for, in its own language. */
+            stands: text.optional(),
+            meaning: text,
+            ref: refSchema,
+          }),
+        )
+        .min(1),
+    }),
+  ),
+})
+
 /** How to use the app, on a flight that is always the same one. */
 export const tutorialSchema = z.strictObject({
   /** The flight is the one of this lesson, and the pilot goes to it at the end. */
@@ -1252,6 +1288,7 @@ export type TutorialSeen = z.infer<typeof tutorialSeenSchema>
 export type TutorialTarget = (typeof tutorialTargets)[number]
 export type Lesson = z.infer<typeof lessonSchema>
 export type LessonPause = Lesson['pauses'][number]
+export type Lexicon = z.infer<typeof lexiconSchema>
 export type Ref = z.infer<typeof refSchema>
 export type Sources = z.infer<typeof sourcesSchema>
 export type Aircraft = z.infer<typeof aircraftSchema>

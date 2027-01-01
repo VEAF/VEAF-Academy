@@ -51,11 +51,13 @@ const labels = computed(() => {
   const { chart } = props
   const points: Label[] = []
   for (const p of chart.points) {
-    const text = p.said === p.name ? p.name : `${p.said} (${p.name})`
     const { x, y } = at(p)
     // Under the point, or above it, or beside it: the pilot has to find the one that the tower names.
-    const beside = boxOf({ text, x, y }).width / 2 + 10
-    const places = [[x, y + 16], [x, y - 16], [x + beside, y], [x - beside, y]].map(([x, y]): Label => ({ text, x: x!, y: y!, kind: 'zone' }))
+    // On a small chart, the name on the radio alone.
+    const places = [...(p.said === p.name ? [] : [`${p.said} (${p.name})`]), p.said].flatMap((text) => {
+      const beside = boxOf({ text, x, y }).width / 2 + 10
+      return [[x, y + 16], [x, y - 16], [x + beside, y], [x - beside, y]].map(([x, y]): Label => ({ text, x: x!, y: y!, kind: 'zone' }))
+    })
     const place = firstFitting(places, points, props.size, props.taken)
     if (place) points.push(place)
   }

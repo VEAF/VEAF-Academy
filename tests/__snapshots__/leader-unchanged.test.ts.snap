@@ -42,9 +42,9 @@ exports[`the flight of a leader > is the same as ever: 07, 1 wingmen take off, p
 
 exports[`the flight of a leader > is the same as ever: 07, 1 wingmen take off, points: true 1`] = `
 {
-  "app": "abcf34de",
-  "live": "abcf34de",
-  "steps": "486d836e",
+  "app": "b6f2f302",
+  "live": "b6f2f302",
+  "steps": "d2dbb2fe",
 }
 `;
 
@@ -58,9 +58,9 @@ exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, p
 
 exports[`the flight of a leader > is the same as ever: 07, 3 wingmen take off, points: true 1`] = `
 {
-  "app": "ce660b2a",
-  "live": "ce660b2a",
-  "steps": "369ab805",
+  "app": "2d51a8ba",
+  "live": "2d51a8ba",
+  "steps": "caae6d75",
 }
 `;
 
@@ -82,9 +82,9 @@ exports[`the flight of a leader > is the same as ever: 07, two aircraft out by O
 
 exports[`the flight of a leader > is the same as ever: 25, 1 wingmen from above the field, points true: final 1`] = `
 {
-  "app": "e79c60be",
-  "live": "9f004d40",
-  "steps": "77ec4e04",
+  "app": "3a615ff2",
+  "live": "b2e2c9c",
+  "steps": "1b63a2b8",
 }
 `;
 
@@ -178,8 +178,8 @@ exports[`the flight of a leader > is the same as ever: Kobuleti Tower, four airc
 
 exports[`the flight of a leader > is the same as ever: Kobuleti Tower, two aircraft in for a break, from the north 1`] = `
 {
-  "app": "b8faf9ad",
-  "live": "b8faf9ad",
-  "steps": "2850d2c8",
+  "app": "d1af5670",
+  "live": "d1af5670",
+  "steps": "4d0f0f17",
 }
 `;

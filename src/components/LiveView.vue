@@ -610,7 +610,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
 <template>
   <!-- From 1280 px, wide enough for the longest call of a flight on two lines: the nine sentences are in sight. -->
-  <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
+  <div class="flex flex-col gap-3 beside:grid beside:grid-cols-2 beside:items-start lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_32rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :key="here.runway" :exam="exam" :scenario="here" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="view.route" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather && !(exam && s.exercise.qnhHpa)" :owed="sinceStep" :leaves="pile !== undefined || tutorial">
       <template v-if="wide && !tutorial" #corner><ScratchpadBox /></template>
@@ -636,7 +636,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
 
       <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->
       <div class="shrink-0 px-4 pt-4 sm:px-5" :class="composing ? 'lg:px-3 lg:pt-2' : flying && 'lg:pt-3 lg:pb-3'">
-        <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3 lg:mb-2'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">{{ title }}</h2>
+        <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3 lg:mb-2'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(var(--display,0px)+0.75rem)]">{{ title }}</h2>
         <label v-if="s.mission && !over && shown === undefined" class="mb-2 flex items-center gap-2 text-sm">
           {{ ui.talk.tuned }}
           <select class="min-h-9 flex-1 rounded-md border border-ink bg-white px-2 font-bold disabled:opacity-60" :value="tuned ?? s.airfield.id" :disabled="!engine.mayTune(s, session)" @change="tuneTo(($event.target as HTMLSelectElement).value)">
@@ -734,6 +734,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <FaultNote data-tutorial="fault" :scenario="flown" :fault="explained" :log="session.log">
               <p v-if="explained.id && explained.kind === 'late' && explained.line === session.lineIndex">{{ ui.faults.stillTime }}</p>
               <LessonLink v-if="explained.id" data-tutorial="card" :scenario="s" :route="route" :step="explained.id.step" :nth="explained.id.nth" @open="readCard" />
+              <LessonLink v-else-if="explained.slip" :scenario="s" :route="route" :slip="explained.slip.kind" @open="readCard" />
             </FaultNote>
             <div data-tutorial="after-fault" class="mt-3 grid gap-2">
               <button type="button" class="btn-main" @click="retry(explained)">{{ ui.faults.retry }}</button>

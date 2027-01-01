@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exampleText } from '../../src/components/lessonCards'
 import { briefingText } from '../../src/exercise/briefing'
-import { cardsOf, everyLesson, lessonFilm, lessonScenario, lessonSeen } from '../../src/exercise/lesson'
+import { cardsOf, everyLesson, hasOthers, lessonFilm, lessonScenario, lessonSeen } from '../../src/exercise/lesson'
 import { inCircuit, loadScenario, phaseOf, traitsOf, type Scenario } from '../../src/exercise/scenario'
 import { warnings } from '../../src/sim/flight'
 import type { Lesson } from '../../src/data/schema'
@@ -64,7 +64,8 @@ export function lessonsWith(plane: string) {
       const controlled = lesson.exercise === 'tour-de-piste'
       const mine = loadScenario(lesson.exercise, controlled ? undefined : conditions, { start, from, weatherKnown: true, others: [], aircraft: plane, wingmen: wingmen ?? 0, ...(controlled && { wind }), callsign: { name: 'Ninja' } })
       const seen = lessonSeen(lesson, mine, true)
-      expect(exampleText(seen)).toBeUndefined()
+      // About the others, a lesson keeps its own weather: they would not meet in another one.
+      expect(exampleText(seen)).toBe(hasOthers(lesson) ? exampleText({ ...seen, example: 'runway' }) : undefined)
       check(lesson, seen.scenario)
     })
   })

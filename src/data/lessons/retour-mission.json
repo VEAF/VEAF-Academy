@@ -1,7 +1,7 @@
 {
   "id": "retour-mission",
-  "order": 19,
-  "group": "flight",
+  "order": 23,
+  "group": "short",
   "exercise": "auto-information",
   "title": "Le retour de mission, sans contrôleur",
   "summary": "Vers {airfield}, à deux {aircraft}. Vous dites que vous partez, vous changez de fréquence, puis vous vous annoncez au terrain.",

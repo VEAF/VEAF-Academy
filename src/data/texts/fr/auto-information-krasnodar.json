@@ -5,7 +5,7 @@
   "intro": [
     "Vous êtes en {aircraft} à {airfield}, indicatif {callsign}. Il y a parfois d'autres avions, parfois personne.",
     "Le terrain est en auto-information, sur {tower} : aucune tour ne répond. Vous annoncez ce que vous faites, avec votre indicatif. Le nom du terrain est obligatoire au premier appel, facultatif ensuite.",
-    "{airfield} a deux pistes parallèles, avec le même numéro. Le vent donne le numéro. On décolle toujours de la piste est, à côté du parking. À l'arrivée, votre point d'entrée donne la piste : Ouest et Nord pour la piste ouest, Sud et Est pour la piste est. Sans les points, prenez la piste du côté d'où vous venez.",
+    "{airfield} a deux pistes parallèles, avec le même numéro. Le vent donne le numéro. On décolle toujours de la piste est, à côté du parking. À l'arrivée, votre point d'entrée donne la piste : Whiskey et November pour la piste ouest, Sierra et Echo pour la piste est. Sans les points, prenez la piste du côté d'où vous venez.",
     "Dites toujours le nom entier de la piste, avec « gauche » ou « droite ». Un avion sur l'autre piste ne vous gêne pas : ne le comptez pas, et ne l'attendez pas.",
     "L'avion fait ce que vous annoncez : un toucher, un complet, un départ, ou une façon d'arriver. Avec des ailiers, vous êtes le leader : vous parlez pour la patrouille. Après un break, chacun parle pour lui. Sans break, deux avions se posent ensemble. Depuis le parking, une patrouille fait un départ : l'exercice finit hors de la zone, une fois tout le monde rassemblé."
   ],
@@ -125,7 +125,7 @@
       "options": {
         "listen": {
           "text": "Je cherche la piste en service, je lis la carte, puis j'annonce mon point d'entrée.",
-          "explain": "Exact. Sans contrôleur, vous choisissez votre point : le plus proche de votre route est le plus simple. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air. Ici, votre point donne aussi la piste. Les points Ouest et Nord mènent à la piste ouest, les points Sud et Est à la piste est."
+          "explain": "Exact. Sans contrôleur, vous choisissez votre point : le plus proche de votre route est le plus simple. La piste se lit dans la météo, ou s'entend dans les messages des autres. Si rien ne vous la donne, prenez le point le plus proche, puis passez verticale terrain pour voir la manche à air. Ici, votre point donne aussi la piste. Les points Whiskey et November mènent à la piste ouest, les points Sierra et Echo à la piste est."
         },
         "silent": {
           "text": "Je vais droit en finale. Je parlerai une fois dans l'axe.",

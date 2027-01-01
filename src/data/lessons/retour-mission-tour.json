@@ -1,7 +1,7 @@
 {
   "id": "retour-mission-tour",
-  "order": 20,
-  "group": "flight",
+  "order": 24,
+  "group": "short",
   "exercise": "tour-de-piste",
   "title": "Le retour de mission avec la tour",
   "summary": "Vers {airfield}, à deux {aircraft}. Magic vous donne la fréquence du terrain, vous changez, puis vous appelez la tour.",

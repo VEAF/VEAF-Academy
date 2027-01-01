@@ -33,6 +33,11 @@
     "edition": "FAA-H-8083-3",
     "url": "https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/09_afh_ch8.pdf"
   },
+  "aip-georgia-gen": {
+    "title": "AIP Géorgie, GEN 2, tableaux et codes : abréviations et conversions",
+    "edition": "AIRAC du 24 décembre 2026",
+    "url": "https://airnav.ge/eaip/2026-12-24-000000/html/eAIP/UG-GEN-2.2-en-GB.html"
+  },
   "aip-ugsb": {
     "title": "AIP Géorgie, AD 2.UGSB Batumi",
     "edition": "AIRAC du 24 décembre 2026",

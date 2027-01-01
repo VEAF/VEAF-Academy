@@ -73,16 +73,25 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord. À valider : ce qui compte comme « rattrapé ».
 
+### 6. Le petit lexique
+
+**Fait** : une page explique les mots et les sigles aux débutants, avec leur source. Elle s'ouvre aussi en vol, sauf en examen blanc. À valider : les mots sans source, comme « échelon », « longue finale » ou « arc DME ».
+
+### 7. Le confort
+
+**Fait** : l'affichage sur téléphone, debout et couché, les réponses au clavier en pas à pas, et le réglage du volume. À essayer sur un vrai téléphone.
+
+### 8. Les leçons courtes
+
+**Fait** : quatre leçons de trois ou quatre fiches, sur le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions. Le pilote joue ensuite le même cas avec « À vous ». À valider : les textes, et la manœuvre de la remise de gaz. Pour plus tard : la remise de gaz ordonnée par la tour, et un avion qui n'écoute pas dans les vols tirés au hasard.
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : **fait**, en deux livraisons. Les choix de la conception restent à valider.
   - La bibliothèque. Un instructeur publie un exercice depuis l'éditeur, et tous les pilotes le trouvent à l'accueil ou avec un lien. L'administrateur nomme les instructeurs.
   - Les examens. L'instructeur choisit un seuil de réussite et la façon de parler. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
 - **Arrivées depuis une zone de combat** : **fait**, sur les quatre terrains, avec ou sans contrôleur. Le pilote quitte Magic, change de fréquence, puis appelle le terrain. À valider : les phrases avec « RTB », les délais, les directions possibles et les textes des deux leçons.
-- **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
 - **Une voix différente pour chaque ailier.**
-- **Un petit lexique**, pour les débutants.
-- **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
 - **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme

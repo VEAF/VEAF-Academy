@@ -65,7 +65,7 @@ watch(turned, async () => {
           <div class="mt-2 min-h-16 flex-1 overflow-hidden border-y border-line bg-land">
             <HoldingPointPicture v-if="card.pause.drawing === 'holdingPoint'" :runways="interpolate('{runways}')" />
             <WindsockPicture v-else-if="card.pause.drawing === 'windsock'" />
-            <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" :entries="card.pause.mark === 'point'" />
+            <LessonPicture v-else :scenario="scenario" :session="card.session" :circuit="circuit" :marked="marked" :close="card.pause.close" :entries="card.pause.mark === 'point'" :other="card.pause.mark === 'other'" />
           </div>
           <p class="px-3 pt-2"><CardText :scenario="scenario" :pause="card.pause" field="gist" :label="labels.gist" /></p>
         </template>
@@ -77,7 +77,7 @@ watch(turned, async () => {
           <div v-if="card.exchange.length">
             <dt class="text-sm font-bold text-magenta">{{ card.said?.flight ? ui.lesson.sayingToFlight : ui.lesson.saying }}</dt>
             <dd v-for="{ said, text, changed, asks } in exchange" :key="said.line">
-              <template v-if="card.exchange.length > 1">{{ said.who === 'tower' ? ui.tower : ui.you }} : </template>
+              <template v-if="card.exchange.length > 1">{{ said.who === 'tower' ? ui.tower : said.who === 'other' ? said.callsign : ui.you }} : </template>
               <component :is="said.who === 'pilot' ? 'strong' : 'span'" :class="changed && 'bg-magenta-pale'">« {{ text }} »</component>
               <span v-if="changed" class="ml-2 text-sm text-ink-soft">{{ ui.review.noVoice }}</span>
               <button v-else type="button" class="ml-2 min-h-6 text-sm underline decoration-line underline-offset-4 hover:decoration-ink" :aria-label="`${ui.listen} : ${said.text}`" @click.stop="emit('listen', said)">{{ ui.listen }}</button>

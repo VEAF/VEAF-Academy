@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* A phone held on its side: the chart stays beside what the pilot has to do. */
+@custom-variant beside (@media (width >= 40rem) and (width < 64rem) and (height < 32rem) and (orientation: landscape));
+
 /* Colours of a French visual approach chart: blue water, pale green land, magenta for what matters. */
 @theme {
   --font-sans: 'B612', system-ui, sans-serif;
@@ -54,7 +57,7 @@
   }
   /* Held down: a long press must not select the text nor open a menu. */
   .btn-hold {
-    @apply min-h-12 shrink-0 touch-none rounded-md border border-ink px-3 leading-tight font-bold select-none disabled:cursor-default disabled:opacity-50;
+    @apply min-h-12 shrink-0 touch-none rounded-md border border-ink px-1 leading-tight lg:px-3 font-bold select-none disabled:cursor-default disabled:opacity-50;
     -webkit-touch-callout: none;
   }
   .option {
@@ -67,8 +70,11 @@
   .tag {
     @apply inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-left;
   }
+  .btn-main .digit {
+    color: inherit;
+  }
   .digit {
-    @apply font-mono text-sm text-ink-soft max-lg:hidden;
+    @apply shrink-0 font-mono text-sm text-ink-soft max-lg:hidden;
   }
   /* Written on the chart, readable over any line. */
   .chart-text {

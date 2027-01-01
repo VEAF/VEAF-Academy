@@ -1,5 +1,7 @@
 """Says every line of the closed list with the real model. A failure, or a strange length, stops the CI.
 
+Each line of another pilot is said a second time, by a wingman, one after the other.
+
 It does not judge whether a sentence is well said: somebody has to listen.
 """
 
@@ -7,10 +9,11 @@ import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from itertools import cycle
 
 from academy_voice.config import MODEL, SENTENCES
 from academy_voice.sound import trim
-from academy_voice.speech import Speech
+from academy_voice.speech import WINGMEN, Speech
 
 _speech: list[Speech] = []
 
@@ -31,6 +34,8 @@ def _sounds(line: dict[str, str]) -> int:
 
 if __name__ == "__main__":
     lines = json.loads(SENTENCES.read_text(encoding="utf-8"))
+    others = [x for x in lines if x["who"] == "other"]
+    lines += [x | {"who": f"other-{n}"} for x, n in zip(others, cycle(WINGMEN), strict=False)]
     with ProcessPoolExecutor(os.cpu_count(), initializer=_load) as pool:
         lengths = list(pool.map(_seconds, lines, chunksize=20))
     rates = [(n - 0.15) / _sounds(x) for x, n in zip(lines, lengths, strict=True)]

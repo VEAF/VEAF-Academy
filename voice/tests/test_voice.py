@@ -15,7 +15,7 @@ from academy_voice.main import make_app
 from academy_voice.radio_effect import RATE, radio_effect
 from academy_voice.sentences import Sentences, Unknown
 from academy_voice.sound import finish
-from academy_voice.speech import better, for_piper
+from academy_voice.speech import WINGMEN, better, for_piper, voices_in, with_wingmen
 from academy_voice.studio import Studio
 
 LIST = Path(__file__).parents[2] / "src/audio/sentences.json"
@@ -92,6 +92,37 @@ def test_pieces_cannot_make_a_speech(sentences: Sentences) -> None:
         sentences.find(f"{A}-{A}-{A}")
 
 
+def test_a_wingman_has_a_voice(sentences: Sentences) -> None:
+    sentences.lines[A]["who"] = sentences.lines[B]["who"] = "other"
+    said = sentences.find(f"{A}_{B}")
+    for n in "234":
+        his = sentences.find(f"{A}_{B}", n)
+        assert (his.who, his.text, his.mhz) == (f"other-{n}", said.text, said.mhz)
+    for asked, n in ((A, "1"), (A, "5"), (A, ""), (C, "2"), (D, "2")):
+        with pytest.raises(Unknown):
+            sentences.find(asked, n)
+    # His voice may be made longer first, and takes as much memory.
+    sentences.lines[A]["spoken"] = "x" * 201
+    assert sentences.find(A)
+    with pytest.raises(Unknown):
+        sentences.find(A, "2")
+
+
+def test_the_voices_of_the_wingmen_are_mixed(tmp_path: Path) -> None:
+    speakers = {"pilot": 0, "tower": 1, "other": 2}
+    rows = np.arange(3 * 512, dtype="<f4").reshape(3, 512)
+    model = tmp_path / "model.onnx"
+    model.write_bytes(b"before\x42\x0cemb_g.weight\x4a\x80\x30" + rows.tobytes() + b"after")
+    assert np.array_equal(voices_in(model, 3), rows)
+    table, known = with_wingmen(rows, speakers)
+    assert np.array_equal(table[:3], rows)
+    assert sorted(known.values()) == list(range(3 + len(WINGMEN)))
+    assert np.allclose(table[known["other-4"]], (rows[0] + rows[1]) / 2)
+    model.write_bytes(b"nothing")
+    with pytest.raises(ValueError, match="no table"):
+        voices_in(model, 3)
+
+
 def test_the_real_list_can_be_read() -> None:
     sentences = Sentences(LIST)
     assert len(sentences.lines) > 2000
@@ -157,6 +188,19 @@ def test_a_sound_is_made_once(client: httpx.AsyncClient, voice: FakeVoice) -> No
         assert first.headers["content-type"] == "audio/mpeg"
         assert first.content == same.content == (await client.get(path)).content
         assert voice.said == [("pilot", "Rocket, impair à gauche.")]
+
+    asyncio.run(scene())
+
+
+def test_each_wingman_has_a_sound(client: httpx.AsyncClient, voice: FakeVoice, sentences: Sentences) -> None:
+    sentences.lines[A]["who"] = "other"
+
+    async def scene() -> None:
+        path = f"/voice/clean/{A}.mp3"
+        found = await _get(client, *(f"{path}?v=2{x}" for x in ("", "&as=2", "&as=3")))
+        assert [x.status_code for x in found] == [200] * 3
+        assert sorted(who for who, _ in voice.said) == ["other", "other-2", "other-3"]
+        assert (await client.get(f"{path}?as=pilot")).status_code == 404
 
     asyncio.run(scene())
 

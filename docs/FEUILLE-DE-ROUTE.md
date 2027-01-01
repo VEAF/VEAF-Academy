@@ -68,12 +68,15 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont. Sur les quatre terrains, avec ou sans contrôleur. À valider : la durée de l'écoute, le nombre d'avions, et la règle « une patrouille compte pour un ».
 
+### 5. Une voix pour chaque ailier
+
+**Fait** : le 2, le 3 et le 4 ont chacun leur voix, dans toutes les patrouilles. Elles sont faites des trois voix du modèle. À valider à l'oreille.
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
 - **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
-- **Une voix différente pour chaque ailier.**
 - **Un bilan plus clair** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord.
 - **Un petit lexique**, pour les débutants.
 - **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.

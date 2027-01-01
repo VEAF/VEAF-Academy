@@ -88,6 +88,11 @@ Donc :
 - **L'app envoie des noms**, jamais des mots. Le service ne dit que ce qui est dans la liste fermée.
 - **L'app attend 2 secondes au plus.** Ensuite, elle joue le son fait d'avance s'il existe, sinon elle affiche le texte. Elle laisse alors le service tranquille pendant 30 secondes, pour ne pas ralentir chaque phrase.
 - **Les limites** : deux phrases à la fois, un cœur chacune, 768 Mo de mémoire et 1 Go de cache. Mesuré dans un conteneur avec ces limites, avec deux phrases en même temps : 484 Mo et 0,7 s au plus pour les phrases ordinaires, 692 Mo et 1 s pour les plus longues que le service accepte (220 lettres).
+- **Une voix par ailier** (demande de la VEAF) : le 2, le 3 et le 4 ont chacun la leur, dans toutes les patrouilles. Un avion seul et un leader gardent la voix des autres pilotes.
+  - Ces voix sont faites des trois du modèle : un mélange, puis un ton plus haut ou plus bas, à la même vitesse. Il n'y a ni nouveau modèle, ni nouvelle licence.
+  - Le 2 a une voix claire, le 3 une voix grave, le 4 une voix moyenne. Mesuré : deux de ces voix diffèrent à peu près autant que celle du pilote et celle des autres, ou plus. Un outil de dictée les comprend aussi bien.
+  - L'app envoie le numéro de l'ailier à côté des noms. La liste fermée ne change pas.
+  - Les sons de secours n'ont pas ces voix : sans le service, tous les ailiers ont celle des autres pilotes.
 - **« run up »** n'a qu'un accent, sur « up » : avec deux, la voix allonge « run ».
 - **Les sons déjà faits** (`public/audio`) ne changent plus. Ils servent de secours.
 

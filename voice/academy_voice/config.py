@@ -15,5 +15,7 @@ WAITING = 8
 MOST_PIECES = 12
 # Letters in a sentence made of pieces. The memory that Piper takes grows with the length.
 LONGEST = 220
+# The same for a wingman, whose voice may be made up to 10 % longer first: see `WINGMEN` in `speech.py`.
+LONGEST_WINGMAN = 200
 # What one visitor may have in progress or waiting. The app asks for one sentence at a time, but may leave it.
 MOST_PER_VISITOR = 3

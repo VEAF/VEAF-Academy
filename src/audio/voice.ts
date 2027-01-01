@@ -7,11 +7,11 @@ const LONGEST_MS = 2000
 /** The service is away or too slow: the next sentences do not wait for it. */
 const PAUSE_MS = 30_000
 
-/** Where the service says a sentence. It gets the names of the pieces, never words: it only says what is in `sentences.json`. */
+/** Where the service says a sentence. It gets the names of the pieces, never words: it only says what is in `sentences.json`. `as`: the wingman whose voice it is. */
 export function voiceAddress(sound: Sound, effect: boolean): string {
   const { parts, joints = [] } = 'parts' in sound ? sound : { parts: [sound] }
   const names = parts.map((x, i) => (i ? (joints[i - 1] ?? '-') : '') + soundName(x)).join('')
-  return `voice/${effect ? 'radio' : 'clean'}/${names}.mp3?v=${VERSION}`
+  return `voice/${effect ? 'radio' : 'clean'}/${names}.mp3?v=${VERSION}${sound.wing ? `&as=${sound.wing}` : ''}`
 }
 
 let pausedUntil = 0

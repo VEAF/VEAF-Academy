@@ -17,7 +17,7 @@ async def _sound(request: Request) -> Response:
     if effect not in ("radio", "clean"):
         return Response(status_code=404)
     try:
-        sentence = request.app.state.sentences.find(request.path_params["asked"])
+        sentence = request.app.state.sentences.find(request.path_params["asked"], request.query_params.get("as"))
     except Unknown:
         return Response(status_code=404)
     try:

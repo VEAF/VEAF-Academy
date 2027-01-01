@@ -24,12 +24,14 @@ Le reste du dépôt est sous licence MIT.
 | `/voice/health` | `ok` |
 
 Entre deux noms, `-` est une virgule, `_` une espace et `~` un point.
+Pour un autre pilote, `?as=2`, `?as=3` ou `?as=4` donne la voix de cet ailier.
 
 ## Le modèle
 
 Le modèle est trop gros pour Git.
 Il est dans la version [`voice-1`](https://github.com/VEAF/VEAF-Academy/releases/tag/voice-1) du dépôt, et l'image Docker le télécharge pendant sa construction.
 Ses trois voix (pilote, tour, autre avion) sont inventées : elles n'imitent personne.
+Les voix des ailiers sont des mélanges de ces trois voix, rendus plus aigus ou plus graves : voir `WINGMEN` dans `academy_voice/speech.py`.
 
 | Origine | Licence | Rôle |
 |---|---|---|
@@ -65,7 +67,7 @@ docker build --build-context audio=src/audio -t veaf-academy-voice voice
 ```
 
 - **Une phrase change** : refaites la liste avec `npm run audio:lines`. Il n'y a pas de son à fabriquer.
-- **La façon de dire change** (effet radio, prononciation) : augmentez `RECIPE` dans `academy_voice/studio.py`, pour vider le cache du service, et `VERSION` dans `src/audio/voice.ts`, pour celui des navigateurs.
+- **La façon de dire change** (effet radio, prononciation, voix d'un ailier) : augmentez `RECIPE` dans `academy_voice/studio.py`, pour vider le cache du service, et `VERSION` dans `src/audio/voice.ts`, pour celui des navigateurs.
 - **Le modèle change** : publiez une nouvelle version (`voice-2`), changez les deux adresses et leurs empreintes dans le `Dockerfile`, puis augmentez `VERSION`.
 
 La CI fait dire toute la liste au service (`tests/say_all.py`).

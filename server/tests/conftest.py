@@ -24,7 +24,7 @@ class Browser(TestClient):
         answer = super().request(method, url, **more)
         if answer.is_success and answer.content and answer.headers.get("content-type") == "application/json":
             body = answer.json()
-            shown = body.get("account") or body
+            shown = body.get("account") or body if isinstance(body, dict) else body
             if "settings" in shown:
                 self.headers[SHOWN] = str(shown["id"])
         return answer

@@ -27,7 +27,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="flex flex-col rounded-md border border-line bg-paper lg:h-[calc(100dvh-4.5rem)]">
+  <section class="flex flex-col overflow-x-clip rounded-md border border-line bg-paper lg:h-[calc(100dvh-4.5rem)]">
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3">
       <div class="min-w-0">
         <h2 ref="heading" tabindex="-1" class="text-xl font-bold">{{ lesson.title }}</h2>

@@ -37,8 +37,8 @@
     "modes": "Quatre façons de s'entraîner",
     "levels": "Le niveau règle l'aide pendant le vol. Il ne change ni le terrain, ni la météo, ni les autres avions.",
     "keys": "Les touches",
-    "keysHint": "Voici vos touches pour le temps réel, sur un ordinateur. Vous pouvez aussi tout faire à la souris ou au doigt. Un seul appui suffit, sauf pour ×5, ×10 et ×20 : maintenez la touche.",
-    "digits": "Choisir une phrase, ou poser une étiquette",
+    "keysHint": "Voici vos touches pour le temps réel, sur un ordinateur. Au pas à pas, les chiffres choisissent une réponse, et la touche {send} continue. Vous pouvez aussi tout faire à la souris ou au doigt. Un seul appui suffit, sauf pour ×5, ×10 et ×20 : maintenez la touche.",
+    "digits": "Choisir une phrase ou une réponse, ou poser une étiquette",
     "digitsKeys": "1, 2, 3…",
     "changeKeys": "Changer les touches ou le son",
     "questions": "Questions courantes",
@@ -47,7 +47,7 @@
         "ask": "Je n'entends rien. Que faire ?",
         "answer": [
           "Vérifiez que la case « {voices} » est cochée. Elle est dans les réglages, et sous le journal radio pendant le vol.",
-          "Vérifiez aussi le volume de votre appareil. L'onglet du navigateur ne doit pas être muet.",
+          "Vérifiez aussi le volume, dans l'app et sur votre appareil. L'onglet du navigateur ne doit pas être muet.",
           "Si vous accélérez le temps, le message en cours s'arrête. C'est normal : il reste dans le journal radio, et vous pouvez le réentendre avec « {listen} »."
         ]
       },
@@ -575,8 +575,8 @@
     "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",
     "chartChoices": { "auto": "Pendant un départ ou une arrivée", "shown": "Toujours", "hidden": "Jamais" },
     "keys": "Touches",
-    "keysHint": "Elles servent en temps réel. Choisissez « Changer », puis appuyez sur la nouvelle touche. Échap annule.",
-    "fixed": "Les chiffres posent les étiquettes et choisissent les phrases : ils ne changent pas.",
+    "keysHint": "Elles servent en temps réel. Au pas à pas, « Envoyer le message » sert aussi à continuer. Choisissez « Changer », puis appuyez sur la nouvelle touche. Échap annule.",
+    "fixed": "Les chiffres posent les étiquettes, et choisissent les phrases et les réponses : ils ne changent pas.",
     "actions": {
       "talk": "Parler à la radio",
       "other": "Répondre à un autre avion",
@@ -600,7 +600,8 @@
     "resetKeys": "Revenir aux touches d'origine",
     "keysReset": "Les touches d'origine sont revenues.",
     "sound": "Son",
-    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Il annonce aussi un message sur la fréquence de votre patrouille. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol."
+    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Il annonce aussi un message sur la fréquence de votre patrouille. « Volume » règle tous les sons de l'app. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol.",
+    "tryVolume": "Écouter un message"
   },
   "feedback": {
     "title": "Suggérer / signaler",
@@ -932,6 +933,8 @@
   "step": "Étape {n} sur {total}",
   "voices": "Voix",
   "beep": "Bip",
+  "volume": "Volume",
+  "percent": "{n} %",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
   "showAxis": "Axe de la piste affiché",

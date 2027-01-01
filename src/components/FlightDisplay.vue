@@ -47,6 +47,11 @@ const props = defineProps<{
 }>()
 
 const { element: cornerBox, size: cornerSize } = useSize()
+/** On an upright phone, it covers the top of the page: what the page scrolls to goes below it. */
+const { element: box, size: boxSize } = useSize()
+const covered = '--display'
+watch(() => boxSize.height, (height) => document.documentElement.style.setProperty(covered, `${props.lesson || props.leaves ? 0 : Math.ceil(height)}px`))
+onBeforeUnmount(() => document.documentElement.style.removeProperty(covered))
 
 /** The dials follow ten times per second, as in real time. Faster, they would be drawn at each image for nothing. */
 const DIALS_MS = 100
@@ -79,9 +84,9 @@ const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boo
 <template>
   <div class="contents min-h-0 flex-col lg:flex">
     <!-- On an upright phone the chart stays on screen while the choices scroll under it. -->
-    <div class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="[!(lesson || leaves) && 'max-lg:portrait:sticky max-lg:portrait:top-0', $slots.instead && 'max-lg:order-last']">
+    <div ref="box" class="z-10 flex flex-col overflow-hidden rounded-md border border-line lg:min-h-0 lg:flex-1" :class="[!(lesson || leaves) && 'max-lg:portrait:sticky max-lg:portrait:top-0', !$slots.instead && 'beside:sticky beside:top-1.5 beside:h-[calc(100svh-0.75rem)]', $slots.instead && 'max-lg:order-last']">
       <slot name="instead">
-        <div data-tutorial="chart" class="relative h-[30dvh] min-h-44 lg:h-auto lg:min-h-0 lg:flex-1">
+        <div data-tutorial="chart" class="relative h-[28svh] min-h-46 beside:h-auto beside:min-h-0 beside:flex-1 lg:h-auto lg:min-h-0 lg:flex-1">
           <CircuitChart
             :scenario="scenario" :flight="flight" :orders="orders" :trail="trail" :circuit="circuit"
             :show-circuit="showCircuit" :hides-runway="hidesRunway" :others="others" :weather="weather" :windsock="seesWind(scenario, route)" :approach="approach" :wide="readsChart(scenario, route)" :mistake-from="mistakeFrom" :marked="marked" :windsock-marked="windsockMarked" :exam="exam" :owed="owed" :notes="$slots.corner && cornerSize"
@@ -89,8 +94,8 @@ const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boo
           <!-- Above the ruler. -->
           <div ref="cornerBox" class="absolute bottom-13.5 left-3"><slot name="corner"></slot></div>
         </div>
-        <!-- Its line stays there without the chart: the height of the map would change, and move it. -->
-        <p v-if="scenario.chart" :class="!approach && 'invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
+        <!-- On a computer, its line stays there without the chart: the height of the map would change, and move it. -->
+        <p v-if="scenario.chart" :class="!approach && 'max-lg:hidden lg:invisible'" class="border-t border-line bg-paper px-3 py-1 text-[11px] leading-snug text-zone">
           {{ scenario.interpolate(scenario.airfield.visualRoutes ? ui.vac.from : ui.vac.pointsFrom) }}
           <template v-if="scenario.chart.initials.length && !scenario.airfield.visualRoutes">{{ ui.vac.initials }}</template>
         </p>

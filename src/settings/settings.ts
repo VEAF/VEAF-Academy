@@ -16,9 +16,13 @@ export interface Settings {
   /** In place of the voice of another aircraft, in a fast flight. Also before a message on the frequency of the flight. */
   beep: boolean
   radioEffect: boolean
+  /** Of all the sounds, in percent. The pilot never turns everything off by mistake: that is what the boxes are for. */
+  volume: number
   /** The approach chart: when it is useful, always, or never. */
   chart: ChartChoice
 }
+
+export const VOLUMES = { min: 10, max: 100, step: 10 } as const
 
 export const chartChoices = ['auto', 'shown', 'hidden'] as const
 export type ChartChoice = (typeof chartChoices)[number]
@@ -40,6 +44,7 @@ export const defaultSettings = (): Settings => ({
   voices: true,
   beep: true,
   radioEffect: true,
+  volume: VOLUMES.max,
   chart: 'auto',
 })
 
@@ -93,6 +98,7 @@ export function readSettings(text: string | null | undefined): Settings {
   // One box was for both once.
   for (const x of ['voices', 'beep'] as const) settings[x] = [saved[x], saved.sound].find((value) => typeof value === 'boolean') ?? settings[x]
   if (typeof saved.radioEffect === 'boolean') settings.radioEffect = saved.radioEffect
+  if (typeof saved.volume === 'number' && saved.volume >= VOLUMES.min && saved.volume <= VOLUMES.max) settings.volume = saved.volume
   settings.chart = chartChoices.find((x) => x === saved.chart) ?? settings.chart
   return settings
 }

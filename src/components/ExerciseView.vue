@@ -30,12 +30,14 @@ import HeardPanel from './HeardPanel.vue'
 import LessonCardDialog from './LessonCardDialog.vue'
 import LastHeard from './LastHeard.vue'
 import LessonLink from './LessonLink.vue'
+import PickKey from './PickKey.vue'
 import RadioLog from './RadioLog.vue'
 import RadioPanel from './RadioPanel.vue'
 import TimeBar from './TimeBar.vue'
 import { placesOf, titleOf } from './titles'
 import { useWideScreen } from './useSize'
 import ScratchpadBox from './ScratchpadBox.vue'
+import { useStepKeys } from './stepKeys'
 import { useStored } from './useStored'
 import WeatherMessage from './WeatherMessage.vue'
 
@@ -86,6 +88,9 @@ const heading = ref<HTMLElement>()
 watch(() => session.value.phase !== 'finished' && !broken.value, (now) => emit('flying', now), { immediate: true })
 
 const wide = useWideScreen()
+/** What the pilot has to do now. */
+const panel = ref<HTMLElement>()
+useStepKeys(panel)
 
 const mode = useStored('radio-mode', ['choose', 'say'])
 
@@ -284,7 +289,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
+  <div class="flex flex-col gap-3 beside:grid beside:grid-cols-2 beside:items-start lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)] lg:h-[calc(100dvh-4.5rem)]">
     <FlightBroken :broken="broken" @again="emit('again')" />
     <FlightDisplay :key="here.runway" :scenario="here" :flight="view.flight" :orders="view.orders" :trail="view.trail" :route="viewRoute" :detours="view.detours" :wing="view.wing" :circuit="circuit" :approach="chart.shown.value" :show-circuit="circuitShown" :hides-runway="hidesRunway" :weather="weather" :mistake-from="view.mistake?.resume.trail.length" :owed="sinceStep">
       <template v-if="wide" #corner><ScratchpadBox /></template>
@@ -306,8 +311,8 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
       <ScratchpadBox v-if="!wide" class="mx-4 mt-2 shrink-0 sm:mx-5" />
       <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :told="weather" />
 
-      <div class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
-        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(30dvh+15rem)]">
+      <div ref="panel" class="min-h-0 px-4 py-4 sm:px-5 lg:overflow-y-auto">
+        <h2 ref="heading" tabindex="-1" class="mb-3 text-xl font-bold max-lg:portrait:scroll-mt-[calc(var(--display,0px)+0.75rem)]">
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
@@ -345,8 +350,8 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
           <p class="mb-4">{{ words.interpolate(texts.situation) }}</p>
           <p class="mb-3 font-bold">{{ words.interpolate(texts.question) }}</p>
           <div class="grid gap-2">
-            <button v-for="o in options" :key="o.id" type="button" class="choice" @click="choose(o.id)">
-              {{ words.interpolate(texts.options[o.id]?.text ?? '') }}
+            <button v-for="(o, i) in options" :key="o.id" type="button" data-pick class="choice flex" @click="choose(o.id)">
+              <PickKey :n="i + 1" /><span>{{ words.interpolate(texts.options[o.id]?.text ?? '') }}</span>
             </button>
           </div>
         </template>
@@ -357,13 +362,13 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
             <p v-if="praise.silence" class="mb-3">{{ words.interpolate(praise.silence) }}</p>
           </template>
           <p class="mb-4 text-ink-soft">{{ talking ?? (stillCheckingIn(session) ? ui.wingChecksIn : heldHere ? ui.heldHere : engine.listensForRunway(s, session) ? ui.listenForRunway : waiting) ?? ui.flying }}</p>
-          <button type="button" class="btn-second" @click="skip">{{ ui.skip }}</button>
+          <button type="button" data-go class="btn-second" @click="skip">{{ ui.skip }}<PickKey /></button>
         </template>
 
         <template v-else-if="session.phase === 'consequence' && mistake">
           <p class="mb-2 font-bold text-bad">{{ ui.consequence }}</p>
           <p class="mb-4">{{ words.interpolate(mistake.text) }}</p>
-          <button type="button" class="btn-second" @click="skip">{{ ui.seeExplanation }}</button>
+          <button type="button" data-go class="btn-second" @click="skip">{{ ui.seeExplanation }}<PickKey /></button>
         </template>
 
         <template v-else-if="session.phase === 'correction' && mistake">
@@ -373,7 +378,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
             <p>{{ words.interpolate(mistake.explain) }}</p>
             <LessonLink :scenario="s" :route="wholeRoute" :step="viewRoute[stepIndex]!" @open="readCard" />
           </div>
-          <button type="button" class="btn-main w-full" @click="retry">{{ ui.retryStep }}</button>
+          <button type="button" data-go class="btn-main w-full" @click="retry">{{ ui.retryStep }}<PickKey /></button>
         </template>
 
         <template v-else-if="session.phase === 'radio' || session.phase === 'radioDone'">

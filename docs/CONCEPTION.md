@@ -1931,7 +1931,7 @@ Sans elle, les vols sont les mêmes qu'avant : `tests/unchanged.test.ts` le vér
 1. Dans l'axe : « Kobuleti, Archer, je rappelle au point de sortie Echo. »
 2. Au point : « Kobuleti, Archer, au point de sortie Echo, je quitte la zone et la fréquence, au revoir. »
 
-- **Les noms** des points cardinaux se disent avec l'alphabet radio : « point d'entrée Sierra », « Echo », « November Echo ». Black Sea et les noms de l'AIP ne changent pas. La carte montre les deux : « Sierra (South) ».
+- **Les noms** des points cardinaux se disent avec l'alphabet radio : « point d'entrée Sierra », « Echo », « November Echo ». Black Sea et les noms de l'AIP ne changent pas. La carte montre les deux, « Sierra (South) », ou « Sierra » seul quand la place manque.
 - **« Point de sortie »**, au départ, suit le même modèle : à valider.
 - **Tous les points** sont toujours dans la liste. Si le point sert l'autre piste sur la carte VAC, l'app le dit par une simple remarque (`offChart` dans les textes) : ce n'est pas une faute, et le bilan ne la compte pas. En examen blanc, elle ne dit rien. La remarque est une proposition, à valider.
 - **Un terrain sans carte VAC**, comme Kutaisi, n'a que des points, donnés par l'AIP. Ils valent tous pour les deux pistes, sans remarque. L'app ne dessine pas de trajet : l'AIP n'en donne pas.

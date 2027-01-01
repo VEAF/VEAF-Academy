@@ -79,6 +79,7 @@ def describe(user: User) -> dict[str, Any]:
         "id": user.id,
         "name": user.name,
         "admin": user.admin,
+        "instructor": user.instructor or user.admin,
         "discord": user.discord_id is not None,
         "settings": json.loads(user.settings) if user.settings else None,
     }

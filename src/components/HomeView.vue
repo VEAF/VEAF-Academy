@@ -5,6 +5,7 @@ import { listeningFields } from '../scenario/listening'
 import { format, ui } from '../ui'
 import AidChoice from './AidChoice.vue'
 import AircraftChoice from './AircraftChoice.vue'
+import LibraryChoice from './LibraryChoice.vue'
 import LessonChoice from './LessonChoice.vue'
 import ParamChoice from './ParamChoice.vue'
 import PlanChoice from './PlanChoice.vue'
@@ -16,7 +17,7 @@ import type { Choices } from './useChoices'
 /** The home page. The slot is above the choices. */
 const props = defineProps<{ choices: Choices }>()
 const emit = defineEmits<{ start: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number]; prepare: [file?: ScenarioFile] }>()
-const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, numberIsWrong, heardField, heardControl } = props.choices
+const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, canStart, library, heardField, heardControl } = props.choices
 const atRandom = { value: 'any' as const, text: ui.scenario.random }
 const heardFields = [...listeningFields.map((value) => ({ value, text: airfields[value]!.name })), atRandom]
 const heardControls = [...(['no', 'yes'] as const).map((value) => ({ value, text: ui.scenario.control[value] })), atRandom]
@@ -29,9 +30,9 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
     <!-- The order of reading is also the one of the keyboard: what the pilot comes for, alone in the first column, then what it asks for. -->
     <div class="grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
       <div>
-        <PlanChoice v-model="plan" />
+        <PlanChoice v-model="plan" :library="library.length > 0" />
         <AircraftChoice v-if="plan !== 'listen'" :exercise="example.exercise" :pilot="pilot" />
-        <AidChoice v-if="plan === 'own' || plan === 'free'" v-model:aid="aid" v-model:level="level" />
+        <AidChoice v-if="plan === 'own' || plan === 'free' || plan === 'library'" v-model:aid="aid" v-model:level="level" />
       </div>
       <LessonChoice v-if="plan === 'lesson'" v-model="lessonId" :aircraft="pilot.aircraft" class="xl:col-span-2" @cards="(id, at) => emit('cards', id, at)" />
       <div v-else-if="plan === 'listen'" class="mb-5">
@@ -39,6 +40,9 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
         <ParamChoice v-model="heardField" class="mb-4" :label="ui.scenario.names.airfield" :options="heardFields" />
         <ParamChoice v-model="heardControl" class="mb-4" :label="ui.scenario.names.controlled" :options="heardControls" />
         <p>{{ ui.listenOnly.about }}</p>
+      </div>
+      <div v-else-if="plan === 'library'" class="xl:col-span-2 xl:grid xl:grid-cols-2 xl:gap-x-8">
+        <LibraryChoice :choices="choices" @prepare="emit('prepare')" />
       </div>
       <div v-else class="xl:col-span-2 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-x-8">
         <div v-if="loaded" class="mb-5">
@@ -72,7 +76,7 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
     </div>
     <!-- Always in sight on a wide window, however many choices there are. -->
     <div class="md:sticky md:-bottom-px md:-mx-8 md:border-t md:border-line md:bg-paper md:px-8 md:py-3">
-      <button type="button" data-tutorial="start" class="btn-main w-full disabled:opacity-50 sm:w-auto" :disabled="(plan === 'own' || plan === 'free') && numberIsWrong" @click="emit('start')">{{ ui.start }}</button>
+      <button type="button" data-tutorial="start" class="btn-main w-full disabled:opacity-50 sm:w-auto" :disabled="!canStart" @click="emit('start')">{{ ui.start }}</button>
     </div>
     <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>
   </section>

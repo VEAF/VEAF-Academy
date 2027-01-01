@@ -51,7 +51,14 @@ def test_everybody_reads_what_an_instructor_publishes(browser, teacher) -> None:
     second = publish(teacher, title="Deux").json()["id"]
     found = browser().get(PATH).json()
     assert [x["id"] for x in found] == [second, first]
-    assert found[1] == {"id": first, "author": "Archer", "mine": False, "scenario": SCENARIO}
+    assert found[1] == {
+        "id": first,
+        "author": "Archer",
+        "mine": False,
+        "scenario": SCENARIO,
+        "version": 1,
+        "exam": None,
+    }
     assert all(x["mine"] for x in teacher.get(PATH).json())
 
 

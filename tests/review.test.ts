@@ -40,7 +40,8 @@ describe('the texts that an instructor may change', () => {
     for (const { s, cards } of seen) for (const card of cards) for (const said of card.exchange) {
       const { text, pieces } = shownBriefing(s, card, cardOf(card.pause), nothing) ?? shownMessage(s, card.route, said, cardOf(card.pause), nothing)
       expect(text).toBe(said.text)
-      if (!pieces.length) bare.add(said.text)
+      // What the others say by mistake, and the answers to it, belong to no step: a comment is possible, not a change.
+      if (!pieces.length && card.pause.at !== 'mistake') bare.add(said.text)
     }
     // Only names: nothing to write there.
     expect([...bare]).toEqual(['Kutaisi, Archer, OQIZO.', 'Batumi, Archer, November.', 'Batumi, Archer, Sierra.', 'Archer 2.', 'Archer 4.', '4.'])

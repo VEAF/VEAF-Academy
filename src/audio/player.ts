@@ -2,7 +2,7 @@ import { shallowRef, toRefs, watch } from 'vue'
 import { noteNoSound } from '../journal/record'
 import { useSettings } from '../settings/useSettings'
 import { soundAddress, type Sound, type SpokenLine } from './lines'
-import { playBeep, playParts, playReceived, type Beep } from './parts'
+import { playBeep, playParts, playReceived, setVolume, throughVolume, type Beep } from './parts'
 import { troubleOf, type SoundTrouble } from './trouble'
 import { askVoice } from './voice'
 
@@ -11,7 +11,8 @@ const LONGEST_MS = 20_000
 const tooLong = () => new Promise<void>((resolve) => setTimeout(resolve, LONGEST_MS))
 
 // The same ones as on the screen of the settings.
-const { voices, beep: beeps, radioEffect: effect } = toRefs(useSettings())
+const { voices, beep: beeps, radioEffect: effect, volume } = toRefs(useSettings())
+watch(volume, setVolume, { immediate: true, flush: 'sync' })
 
 /** Plays one or more sentences in a row. Starting a new one stops the previous one. `clean`: never with the radio effect. */
 export function usePlayer({ clean = false } = {}) {
@@ -26,14 +27,15 @@ export function usePlayer({ clean = false } = {}) {
     stopCurrent = undefined
   }
 
-  async function playWhole(line: SpokenLine) {
+  async function playWhole(line: SpokenLine, mine: number) {
     const audio = new Audio(`${import.meta.env.BASE_URL}audio/${soundAddress(line, radio())}`)
     stopCurrent = () => audio.pause()
+    await throughVolume(audio)
+    if (mine !== run) return
     await audio.play()
     await new Promise<void>((resolve, reject) => {
       audio.onended = audio.onpause = () => resolve()
       audio.onerror = () => reject(audio.error)
-      void tooLong().then(resolve)
     })
   }
 
@@ -56,7 +58,7 @@ export function usePlayer({ clean = false } = {}) {
         else if ('parts' in sound) {
           const files = sound.parts.map((x) => soundAddress(x, radio()))
           await Promise.race([playParts(files, radio(), onStart), tooLong()])
-        } else await playWhole(sound)
+        } else await Promise.race([playWhole(sound, mine), tooLong()])
       } catch (error) {
         // A sound stopped on purpose also ends up here.
         if (mine === run) {

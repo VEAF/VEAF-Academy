@@ -108,7 +108,7 @@ export interface Slips {
    * Somebody who comes only to make a mistake, once. `takeoff` and `landing`: on the final while the pilot is on the
    * runway. `holding`: lines up while the pilot is on the final.
    */
-  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding'; /** What it flies. Absent: the same as the others. */ aircraft?: string; /** It is on its way from the first second. Absent, as in older journals: `takeoff` and `landing` appear on the final. */ far?: true }
+  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding'; /** What it flies. Absent: the same as the others. */ aircraft?: string; /** With `holding`: it goes on the runway whatever the pilot says. Never drawn: only a lesson asks for it. */ deaf?: true; /** It is on its way from the first second. Absent, as in older journals: `takeoff` and `landing` appear on the final. */ far?: true }
 }
 
 /** For each exchange with the tower, the mistake of the aircraft that lands first, if any: see `corrections.ts`. */
@@ -279,7 +279,7 @@ export const helicopterNames = namesOf('helicopter')
 /** What the flight of this name usually flies, if the exercise has it. */
 const typeOf = (name: string, types: readonly string[]): string | undefined => types.find((x) => x === otherNames.find((y) => y.short === name)?.aircraft)
 /** Another aircraft, that is not the pilot. Absent: the first of the list. A flight of before may have a name that is no longer given to the others. */
-const otherThan = (mine: string, name?: string): Callsign => {
+export const otherThan = (mine: string, name?: string): Callsign => {
   const free = namesOf('plane').filter((x) => x.short !== mine)
   return callsignOf({ name: name ?? '' }, [...otherNames.filter((x) => x.short !== mine).slice(0, 1), ...free])
 }

@@ -9,7 +9,7 @@ import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/fligh
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
-import { whoDoes } from './participants'
+import { whoDoes, whoIs } from './participants'
 import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isEarly, isFork, isLeftOut, knowsRunway, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
 import { hasWords, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { asksOf, extendTrail, type TrailPoint } from './session'
@@ -439,7 +439,10 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     // Somebody else is about to use the place: only a message that passed lets the aircraft go.
     const waiting = step.waitsFor && line?.stepIndex === session.stepIndex
     // Once they have said their break, it is theirs. While a message is on air: a moment later.
-    const instead = waiting ? givesUp(s, step, flight, session.orders, session.detours) : undefined
+    // On the short final, the pilot has nothing to say: they land, or they go around.
+    const lands = step.waitsFor === 'landing'
+    const instead = waiting || lands ? givesUp(s, step, flight, session.orders, session.detours) : undefined
+    if (instead && lands) return session.onAir ? session : { ...session, route: insteadOf(s, session.route, instead) }
     if (instead && !session.onAir) {
       const around = blockerAhead(s, step, flight, session.orders, session.detours)!
       const text = keepsPlace(s, around)
@@ -835,13 +838,20 @@ function closeSlip(s: Scenario, session: LiveSession): LiveSession {
   session = { ...session, slip: undefined, slips: [...session.slips, { ...slip, closedT: flight.t }] }
   if (slip.answered || slip.lenient) return session
   if (slip.kind === 'runway') session = { ...session, sees: slip.callsign }
-  if (slip.kind === 'final') session = { ...session, owed: [...session.owed, { callsign: slip.callsign, text: afterwards.hold(s, slip.callsign) }] }
+  if (slip.kind === 'final' && !isDeaf(s, slip.callsign)) session = { ...session, owed: [...session.owed, { callsign: slip.callsign, text: afterwards.hold(s, slip.callsign) }] }
   if (slip.tried) return session
   return { ...session, faults: [...session.faults, { kind: 'silent', line: -1, slip, flight, backToT: Math.max(slip.t - 1, 0) }] }
 }
 
-/** What the other aircraft does with the right answer. */
-export function heedReply(s: Scenario, { kind, callsign, corrected }: Slip): Owed {
+/** Does this one go on whatever the pilot says? */
+const isDeaf = (s: Scenario, callsign: string): boolean => {
+  const plan = whoIs(s, callsign)?.plan
+  return plan?.does === 'visits' && plan.deaf === true
+}
+
+/** What the other aircraft does with the right answer. Nothing: it has not heard it. */
+export function heedReply(s: Scenario, { kind, callsign, corrected }: Slip): Owed | undefined {
+  if (isDeaf(s, callsign)) return undefined
   if (kind === 'runway') return { callsign, text: afterwards.goAround(s, callsign), path: 'goAround' }
   if (kind === 'final') return { callsign, text: afterwards.hold(s, callsign) }
   return { callsign, text: afterwards.correct(s, corrected!) }
@@ -870,7 +880,8 @@ export function reply(s: Scenario, session: LiveSession, message: Reply, byApp?:
     return transmit({ ...session, faults: [...session.faults, { kind: 'needless', line: -1, message, flight, backToT: Math.max(t - 1, 0) }] }, said)
   }
   const whys = replyProblems(s, slip, flight, message)
-  if (!whys.length) return transmit({ ...session, slip: { ...slip, answered: true, ...(message.advice && { advice: message.advice }), ...(byApp && { byApp }) }, owed: [heedReply(s, slip), ...session.owed] }, said)
+  const heeds = heedReply(s, slip)
+  if (!whys.length) return transmit({ ...session, slip: { ...slip, answered: true, ...(message.advice && { advice: message.advice }), ...(byApp && { byApp }) }, owed: [...(heeds ? [heeds] : []), ...session.owed] }, said)
   const fault: Fault = { kind: 'wrong', line: -1, slip, message: { ...message, problems: { missing: [], order: false, whys } }, flight, backToT: Math.max(slip.t - 1, 0) }
   return transmit({ ...session, slip: { ...slip, tried: true }, faults: [...session.faults, fault] }, said)
 }

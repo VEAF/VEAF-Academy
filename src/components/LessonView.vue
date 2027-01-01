@@ -201,7 +201,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 lg:grid lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)]">
+  <div class="flex flex-col gap-3 lg:grid lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[minmax(0,1fr)]" :class="flying && 'beside:grid beside:grid-cols-2 beside:items-start'">
     <FlightBroken :broken="broken" @again="emit('again')" />
     <!-- The circuit box does what it says: a lesson has no runway to hide. -->
     <FlightDisplay
@@ -228,7 +228,7 @@ watch(() => `${session.value.reached}/${session.value.explaining}/${flying.value
         <p ref="panelCards" role="status" class="shrink-0 truncate px-4 pt-2 text-sm text-ink-soft sm:px-5">{{ lesson.title }} · {{ state }}</p>
         <LessonCards
           :scenario="s" :cards="cards" :circuit="circuit" :marks="cardMarks" :now="Math.max(session.reached - 1, 0)" :explaining="session.explaining" :example="example"
-          class="h-[28rem] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="listen" @review="review"
+          class="h-[28rem] beside:h-[calc(100svh-6rem)] shrink-0 px-2 sm:px-3 lg:h-auto lg:min-h-104 lg:flex-1" @listen="listen" @review="review"
         />
         <div class="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper px-4 py-2 sm:px-5">
           <!-- One button for both: it keeps the focus. -->

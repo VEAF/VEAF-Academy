@@ -15,8 +15,8 @@ import SituationChoice from './SituationChoice.vue'
 import type { Choices } from './useChoices'
 
 /** The home page. The slot is above the choices. */
-const props = defineProps<{ choices: Choices }>()
-const emit = defineEmits<{ start: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number]; prepare: [file?: ScenarioFile] }>()
+const props = defineProps<{ choices: Choices; examBusy?: boolean; examTrouble?: string }>()
+const emit = defineEmits<{ start: []; exam: []; account: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number]; prepare: [file?: ScenarioFile] }>()
 const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, canStart, library, heardField, heardControl } = props.choices
 const atRandom = { value: 'any' as const, text: ui.scenario.random }
 const heardFields = [...listeningFields.map((value) => ({ value, text: airfields[value]!.name })), atRandom]
@@ -42,7 +42,7 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
         <p>{{ ui.listenOnly.about }}</p>
       </div>
       <div v-else-if="plan === 'library'" class="xl:col-span-2 xl:grid xl:grid-cols-2 xl:gap-x-8">
-        <LibraryChoice :choices="choices" @prepare="emit('prepare')" />
+        <LibraryChoice :choices="choices" :exam-busy="examBusy" :exam-trouble="examTrouble" @exam="emit('exam')" @account="emit('account')" @prepare="emit('prepare')" />
       </div>
       <div v-else class="xl:col-span-2 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-x-8">
         <div v-if="loaded" class="mb-5">
@@ -74,8 +74,8 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
         </div>
       </div>
     </div>
-    <!-- Always in sight on a wide window, however many choices there are. -->
-    <div class="md:sticky md:-bottom-px md:-mx-8 md:border-t md:border-line md:bg-paper md:px-8 md:py-3">
+    <!-- Always in sight, however many choices there are. -->
+    <div class="sticky -bottom-px -mx-5 border-t border-line bg-paper px-5 py-3 sm:-mx-8 sm:px-8">
       <button type="button" data-tutorial="start" class="btn-main w-full disabled:opacity-50 sm:w-auto" :disabled="!canStart" @click="emit('start')">{{ ui.start }}</button>
     </div>
     <p class="mt-6 text-sm text-ink-soft">{{ ui.disclaimer }}</p>

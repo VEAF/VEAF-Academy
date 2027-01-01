@@ -27,7 +27,8 @@ describe('the pilot has just taken the frequency', () => {
     }
   })
   it('nor in a lesson', () => {
-    for (const lesson of everyLesson) expect(startLesson(lesson, lessonScenario(lesson)).log).toEqual([])
+    // A short lesson begins later: the pilot has been there for some minutes.
+    for (const lesson of everyLesson.filter((x) => !x.startsLate)) expect(startLesson(lesson, lessonScenario(lesson)).log).toEqual([])
   })
 })
 

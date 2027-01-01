@@ -175,7 +175,7 @@ Décisions de la VEAF du 2026-12-22, pour la livraison qui suit l'essai.
 - **Pendant le choix ou la composition**, le temps passe à ×0,5, en exercice comme en examen : cliquer prend plus de temps que parler. Dès que la phrase est prête, il reprend à ×1, et le pilote peut accélérer.
 - **Barre de temps** : elle montre seulement le vol déjà fait, et s'allonge avec lui. Elle n'a pas les étapes : elles diraient ce qui vient. Chaque erreur y a son trait rouge. Le pilote clique dessus pour revoir ce moment, et peut reprendre de là.
 - **La phrase attendue** (demande de la VEAF) : en exercice, chaque erreur montre tout de suite la bonne phrase, pour une annonce comme pour une réponse à un autre avion. S'il fallait un 360, c'est la phrase du 360. S'il fallait attendre, l'app le dit avant la phrase. Le pas à pas fait de même. En examen blanc, la phrase attend le bilan. Un message seulement incomplet amène une question, pas cet écran : voir « L'interlocuteur demande ce qui manque ».
-- **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. La remise de gaz viendra après.
+- **Message oublié** : sans autorisation d'atterrir, l'exercice s'arrête en courte finale et explique pourquoi. Elle ne fait pas remettre les gaz. Sans contrôleur, une [remise de gaz](#les-leçons-courtes) est une étape du vol.
 - **Voix de toutes les phrases, justes ou fausses**, préparée d'avance comme aujourd'hui. Les phrases fausses à choisir ont chacune leur son. Pour une phrase composée, chaque étiquette a le sien, et l'app les enchaîne. La VEAF a écouté un essai et l'a retenu. Une synthèse à la demande, comme sur la SITAC, demanderait un serveur et une autre voix. Depuis le 2026-12-28, une phrase nouvelle peut attendre sa voix : voir « Le son ».
 
 Le tour à Kutaisi, volé sans erreur en A-10C, du parking au parking, dure environ 780 secondes de vol.
@@ -713,7 +713,7 @@ Le choix du pilote est gardé : il revient quand il existe de nouveau.
   - Au départ de Kutaisi ou de Kobuleti, l'autre avion vole et parle : voir « Un avion se pose avant le départ ». « Au hasard » : 3 vols sur 10.
 - Un choix qui ne s'applique pas à ce vol reste affiché, avec la raison en une ligne (demande de la VEAF) : « Erreurs des autres avions » et « Par les points de report » avec un contrôleur, par exemple. Le choix du décollage à deux n'apparaît qu'au départ, avec un seul ailier.
 - **Une erreur de l'application en vol** : le vol s'arrête, l'erreur va dans la console, et le pilote peut recommencer (`useGuard`).
-- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : la façon de commencer, l'avion et l'aide, puis le vol, puis sa présentation. Pour une leçon, la liste des leçons remplace le vol et l'aide. À partir de 768 px, « Commencer » reste collé au bas de la fenêtre : il se voit sans défiler, quels que soient les choix affichés.
+- **La largeur** : une colonne sur téléphone, deux à partir de 768 px, trois à partir de 1 280 px. L'ordre de lecture et de tabulation reste le même : la façon de commencer, l'avion et l'aide, puis le vol, puis sa présentation. Pour une leçon, la liste des leçons remplace le vol et l'aide. « Commencer » reste collé au bas de la fenêtre, sur téléphone aussi : il se voit sans défiler, quels que soient les choix affichés.
 
 ### Le tour de piste avec la tour, en A-10C : ce qui est décidé
 
@@ -1557,6 +1557,7 @@ Demande de la VEAF du 2026-12-23 : un écran de réglages lié au pilote, avec l
 - **Indicatif** : il se choisit à l'accueil, à côté de l'avion, pour les exercices et les leçons (demande de la VEAF : dans les réglages, on ne le trouvait pas). C'est une patrouille de la VEAF, dans l'ordre de la liste (Archer, Arctic, Astro, Nickel, Nitro, Ninja, Bengal), sans numéro : un avion seul dit juste « Archer ». Il vaut pour tous les exercices : la tour l'emploie aussi. Blade est une patrouille d'hélicoptères : `kind`, dans les données, le dit. Aucun avion ne porte ce nom, et un ancien réglage « Blade » revient à Archer.
 - **Avion** : il se choisit à l'accueil depuis qu'il y en a plusieurs. Le choix vaut pour tous les exercices, et reste d'une visite à l'autre.
 - **Touches** : chaque action a la sienne, et le pilote peut la changer. Les chiffres et les touches du système restent fixes.
+- **Volume** : un seul curseur pour tous les sons, de 10 à 100 %, sous le journal radio et dans les réglages. Il ne descend pas à zéro : pour couper les voix, il y a la case « Voix », et un silence sans raison passerait pour un bug. Dans les réglages, « Écouter un message » sert à le régler.
 - **Voix, effet radio et bip** : les mêmes réglages que pendant le vol. « Voix » coupe les messages parlés, et « Effet radio » est alors grisé. « Écouter » marche toujours. Le bip sert en temps réel, et avant un message sur la fréquence de la patrouille, dans tous les modes. Avant, une seule case « Son » réglait les voix et le bip : son choix est repris pour les deux.
 
 ### Les réglages du pilote : comment c'est fait
@@ -1569,6 +1570,8 @@ Ces choix restent à valider.
 - `src/settings/useSettings.ts` est le seul fichier qui sait où ils sont gardés. `src/account` en fait une copie dans le compte du pilote, s'il en a un.
 - Chaque valeur est contrôlée à la lecture. Une valeur illisible, ou qui n'est plus proposée, revient à sa valeur par défaut. Les autres restent.
 - Le moteur ne lit pas les réglages : l'interface lui donne l'indicatif et l'avion, comme la météo.
+
+**Le volume.** Tous les sons passent par un même gain (`setVolume`, dans `src/audio/parts.ts`), même un fichier joué en entier : sur un iPhone, le volume d'un élément audio ne change rien. Le gain est le carré du réglage, car l'oreille n'entend pas la moitié d'un niveau comme la moitié d'un son. Un changement s'entend tout de suite, même pendant une phrase.
 
 **Le son de l'indicatif.**
 Enregistrer chaque phrase pour chaque indicatif demanderait environ 20 000 fichiers.
@@ -1739,12 +1742,7 @@ Décision de la VEAF du 2026-12-28 : chacun peut préparer un scénario dans l'a
 
 #### La suite
 
-**La bibliothèque** existe : voir [La bibliothèque des instructeurs](#la-bibliothèque-des-instructeurs).
-Un examen officiel sera un objet autour d'un scénario publié : une façon de parler, un seuil de réussite et son auteur.
-
-- **Décidé par la VEAF le 1er janvier 2027** : les résultats restent dans l'app, et il faut un compte pour passer l'examen. Le pilote voit les siens, les instructeurs voient ceux de tous.
-- **Proposé, à valider** : un nouveau tirage à chaque essai, un seuil choisi par l'instructeur, et des essais sans limite, tous gardés.
-- **Limite connue** : la note se calcule dans le navigateur, donc quelqu'un qui sait programmer peut en envoyer une fausse. L'instructeur valide de toute façon en vol.
+La bibliothèque et les examens officiels existent : voir [La bibliothèque des instructeurs](#la-bibliothèque-des-instructeurs) et [Les examens officiels](#les-examens-officiels).
 
 ### La bibliothèque des instructeurs
 
@@ -1760,6 +1758,29 @@ Ces choix restent à valider.
 - **Un compte supprimé** laisse ses exercices, sans pseudo.
 - **Dans le service** (`server/accounts/library.py`) : il contrôle la forme et la taille du scénario, 12 Kio au plus, et 200 exercices en tout. Il ne sait pas si le vol est jouable : l'app relit chaque scénario avec `readScenario` et `checkScenario`, comme un fichier venu de n'importe où.
 - **Sans le service**, l'accueil ne change pas.
+
+### Les examens officiels
+
+Un instructeur ajoute un examen à un exercice publié : un seuil de réussite et une façon de parler.
+L'exercice reste ouvert à tous pour s'entraîner.
+
+- **Décidé par la VEAF le 1er janvier 2027** : les résultats restent dans l'app, et il faut un compte pour passer l'examen. Le pilote voit les siens, les instructeurs voient ceux de tous.
+- **Le vol** est celui de l'examen blanc : rien n'est expliqué ni soufflé avant le bilan. Il finit une seule fois : on ne revient pas au terrain après le bilan.
+
+Ces choix restent à valider :
+
+- **Le seuil** est un pourcentage de messages justes, choisi par l'instructeur. L'app n'en conseille aucun. Une erreur rattrapée et un message jamais passé ne sont pas justes. C'est le compte du bilan (`markOf`), pas un second calcul.
+- **Un vol arrêté** faute d'autorisation est toujours un échec. Un vol sans aucun message à passer aussi.
+- **Un nouveau tirage à chaque essai**, fait par le service. Si le scénario a un numéro, tout le monde a la même situation.
+- **Les essais** sont sans limite, et tous gardés. Le service en accepte 30 par heure pour un compte.
+- **Un essai est noté dès le départ.** Le pilote le sait avant de commencer. S'il quitte ou ferme la page, l'essai reste « non terminé » : ce n'est pas un échec.
+- **Le résultat garde l'examen de son jour** : titre, version de l'exercice, seuil, façon de parler et tirage. Modifier ou retirer l'exercice ne change rien aux anciens résultats. Si l'examen change pendant que le pilote le lit, il doit le relire.
+- **Un résultat ne change jamais.** Le service accepte deux fois le même envoi, mais refuse une autre note.
+- **Un envoi qui échoue** : l'app écrit le résultat dans le navigateur avant de l'envoyer, le dit au pilote, et réessaie quand ce compte revient. Un autre compte ne peut pas l'envoyer.
+- **Un compte supprimé** emporte ses résultats.
+- **La liste** montre les 500 derniers essais, et dit quand il y en a plus.
+
+**Limite connue** : la note se calcule dans le navigateur, donc quelqu'un qui sait programmer peut en envoyer une fausse. L'instructeur valide de toute façon en vol, et la page des résultats le rappelle.
 
 ### Le journal des vols
 
@@ -1893,7 +1914,7 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 - « Continuer » est faux s'il fallait répondre. L'app explique l'erreur, et le vol attend la bonne réponse.
 - « Répondre » montre les réponses du temps réel. Une mauvaise phrase est barrée, avec la raison, et le pilote en essaie une autre. S'il n'y avait rien à répondre, l'app le dit, et le vol continue.
 - Avec une tour, le pilote n'a rien à dire à un autre avion : répondre est toujours inutile, même quand l'autre se trompe. La tour s'en occupe.
-- Une erreur compte comme un message faux de l'étape en cours. Elle ne renvoie à aucune fiche : aucune leçon n'en parle encore.
+- Une erreur compte comme un message faux de l'étape en cours. Au pas à pas, elle ne renvoie à aucune fiche. En temps réel, « Revoir la fiche » ouvre celle de cette erreur, dans la leçon « Les erreurs des autres avions ».
 - La barre de temps montre la suite, volée sans erreur. Regarder plus loin donne donc la bonne réponse, comme pour toutes les autres questions du pas à pas.
 - Le temps ne passe pas pendant l'arrêt. Il n'y a donc pas de délai pour répondre.
 
@@ -1916,6 +1937,24 @@ Demande de la VEAF : au pas à pas aussi, les autres se trompent, et c'est au pi
 | Kobuleti, arrivée à deux | 7, 11, 13 | 0, 1, 3 |
 
 Avec la tour, mesuré sur 24 vols par cas : 3 arrêts au départ de Kutaisi, 4 ou 5 à l'arrivée, 5 à Kobuleti avec un contrôleur. À Batumi, sur 70 vols, avant que le vent y choisisse la piste : 2 au départ, 4 à l'arrivée. À Krasnodar, sur 70 vols : 3 au départ et 4 à l'arrivée, mais 7 et 8 quand un avion vole aussi sur l'autre piste. En approche ILS, personne d'autre ne vole : aucun arrêt.
+
+### Le pas à pas au clavier
+
+Ces choix restent à valider.
+
+- **Les mêmes touches qu'en temps réel** : un chiffre choisit une réponse ou une phrase, la touche « Envoyer le message » (`Entrée`, au départ) continue, et la touche « Fermer » revient en arrière. Il n'y a donc aucun réglage de plus.
+- Chaque réponse porte son chiffre, et le bouton pour continuer porte le nom de sa touche. Sur téléphone, rien de cela ne s'affiche.
+- Une réponse déjà refusée garde son chiffre : les autres ne changent pas de place.
+- `src/components/stepKeys.ts` appuie sur le bouton affiché (`data-pick`, `data-go`, `data-back`). L'écran et le clavier ne peuvent donc pas se contredire.
+- Une touche qui reste enfoncée ne compte qu'une fois. Les touches ne font rien pendant qu'on écrit dans le Scratchpad, ni sous une fenêtre ouverte.
+
+### L'affichage sur téléphone
+
+Ces choix restent à valider. Mesuré sur des écrans de 375 × 667, 390 × 844, 667 × 375 et 844 × 390.
+
+- **Debout**, la carte, les cadrans et la barre de temps restent en haut, et la suite défile dessous. Ils prennent 365 px sur 667, au lieu de 513 : les voyants du train, des volets et des aérofreins n'ont que leurs mots, et la ligne de la carte VAC ne prend de la place qu'avec la carte.
+- **Couché**, l'écran a deux colonnes : le vol à gauche, qui ne bouge pas, et ce que le pilote doit faire à droite. Avant, la carte et les cadrans remplissaient l'écran, et les phrases étaient dessous. La variante `beside` de `src/style.css` dit quand. Les boutons + et − n'y sont pas : deux doigts font pareil.
+- `FlightDisplay` mesure la place qu'il couvre (`--display`) : ce que la page montre arrive juste dessous.
 
 ### L'hélicoptère de passage
 
@@ -2431,18 +2470,19 @@ Il sert aussi à un instructeur qui projette la leçon et la commente.
   - Depuis un vol avec un contrôleur, aucune fiche ne montre une phrase d'une leçon sans contrôleur. Un test le vérifie.
 - Depuis l'accueil, les conditions sont fixées d'avance : une leçon montre toujours la même chose.
 - Les explications sont écrites, pas lues à voix haute.
-- Il y a douze leçons, dans l'ordre où un débutant les suit.
-  L'accueil les numérote, les range en trois groupes, et marque la première « Commencez par ici ».
+- Il y a dix-huit leçons, dans l'ordre où un débutant les suit, puis quatre [leçons courtes](#les-leçons-courtes).
+  L'accueil les numérote, les range en quatre groupes, et marque la première « Commencez par ici ».
 
 | Groupe | Leçons |
 |---|---|
 | D'abord seul, sans contrôleur (Kobuleti) | 1. Le tour de piste. 2. Le départ. 3. L'arrivée par la verticale terrain. 4. L'arrivée par les points de report |
-| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. S'aligner derrière un avion. 8. L'arrivée |
-| Enfin en patrouille | Sans contrôleur, à Kobuleti : 9. Le départ, à quatre. 10. Le break à quatre. Avec la tour, à Kutaisi : 11. Le break à quatre. 12. Le départ, à quatre. Comme dernier ailier, à deux : 13. Le départ, à Kobuleti. 14. Le break, à Kutaisi |
+| Ensuite avec la tour (Kutaisi) | 5. Le tour de piste. 6. Le départ. 7. S'aligner derrière un avion. 8. L'arrivée. À Batumi : 9. Le départ. 10. L'arrivée. Aux instruments : 11. L'approche ILS. 12. L'approche TACAN |
+| Enfin en patrouille | Sans contrôleur, à Kobuleti : 13. Le départ, à quatre. 14. Le break à quatre. Avec la tour, à Kutaisi : 15. Le break à quatre. 16. Le départ, à quatre. Comme dernier ailier, à deux : 17. Le départ, à Kobuleti. 18. Le break, à Kutaisi |
+| Leçons courtes | Le 360 de retardement. Le circuit blanc. La remise de gaz. Les erreurs des autres avions |
 
 - **Chaque message que le pilote compose a sa fiche**, donc « Revoir la fiche ».
   Un test échoue si un message n'en a pas.
-  Seule exception : la réponse à l'erreur d'un autre avion n'est pas un message d'une étape, et n'a pas de fiche.
+  Seule exception : la réponse à l'erreur d'un autre avion n'est pas un message d'une étape. Elle a sa fiche dans une leçon courte.
 - **Une fiche n'écrit ni le nom ni la vitesse d'un appareil** : ils viennent de la fiche de l'avion.
 - Chaque pause tombe là où se passe ce qu'elle explique (demande de la VEAF du 2026-12-24).
   « Regarder avant de descendre » arrive donc dans le virage large, juste avant la descente.
@@ -2534,6 +2574,27 @@ Ces choix restent à valider, comme tous les textes des leçons.
 - **« Revenir au bilan »**, en haut de la page, ramène au même bilan, au même endroit.
 - **« À vous »** ouvre toujours l'exercice en temps réel, jamais l'examen blanc.
 
+### Les leçons courtes
+
+Quatre leçons montrent chacune un seul cas, en trois ou quatre fiches. Leurs textes et leurs choix sont à valider.
+
+| Leçon | Où | Ce qui se passe |
+|---|---|---|
+| Le 360 de retardement | Kobuleti, sans contrôleur | Un avion va entrer en vent arrière devant le pilote, qui fait un tour et entre ensuite |
+| Le circuit blanc | Kutaisi, avec la tour, à quatre | Un avion est dans le circuit : la tour ne donne pas le break, et la patrouille revient à l'initial |
+| La remise de gaz | Kobuleti, sans contrôleur | Un avion s'aligne quand le pilote est en finale, et n'écoute pas sa réponse |
+| Les erreurs des autres avions | Kobuleti, sans contrôleur | Mauvaise piste, place oubliée, avion qui s'aligne, avion en finale quand le pilote est sur la piste |
+
+- **Le début** (`startsLate`) : la leçon commence à sa première fiche. Ce qui précède est volé d'avance, et le journal radio garde les messages déjà passés.
+- **Les autres avions** sont dans le fichier de la leçon (`others`, `slips`, `visitor`, `taken`). Leur heure est réglée pour chaque avion du pilote (`beforeWith`) : un test vole les quatre leçons avec les six avions, et avec des phrases courtes ou longues.
+- **La météo reste celle de la leçon**, même à côté d'un exercice : avec un autre vent, les avions ne se rencontreraient pas. La fiche écrit « Exemple de la leçon ».
+- **« À vous »** garde les mêmes avions et les mêmes erreurs : le pilote joue le cas qu'il vient de voir.
+- **Une fiche sur l'erreur d'un autre** (`at: mistake`) s'arrête juste après son message. Elle montre ce qu'il a dit, la réponse du pilote, puis la sienne.
+- **La remise de gaz est une étape** de l'auto-information (`go-around`). En courte finale, si un avion est sur la piste, le pilote remonte dans l'axe, le dit, et refait un tour. Le message est « … je remets les gaz », du manuel de phraséologie de la DGAC (p. 159), avec l'indicatif devant.
+  - Les autres étapes et les autres vols ne changent pas : dans un vol ordinaire, la piste est toujours libre à temps.
+  - L'avion qui n'écoute pas (`deaf`) n'existe que dans cette leçon. Aucun vol tiré au hasard ne l'a.
+  - Avec la tour, la remise de gaz n'est pas encore dans les vols. Une fiche donne la phrase du contrôleur.
+
 ### Le mode relecture : ce qui est décidé
 
 Un instructeur corrige les textes des leçons dans l'app, sans compte et sans toucher aux fichiers.
@@ -2543,7 +2604,7 @@ Le mode d'emploi est dans [RELECTURE.md](RELECTURE.md).
 - **Sur place** : un crayon est à côté de chaque texte des fiches. Le changement se voit tout de suite, sur la fiche et dans la leçon. Un commentaire seul est possible.
 - **Le vol ne change pas** : ni la trajectoire, ni l'ordre des étapes, ni les textes des exercices.
 - **Un message changé est muet** : l'app affiche « Voix à enregistrer » à la place de « Écouter ».
-- **Ce qui ne se change pas** : le nom d'une leçon et son résumé, les phrases fausses et les explications des exercices. Les morceaux d'un message se corrigent, mais on n'en ajoute pas et on n'en enlève pas.
+- **Ce qui ne se change pas** : le nom d'une leçon et son résumé, l'erreur d'un autre avion et la réponse du pilote, les phrases fausses et les explications des exercices. Les morceaux d'un message se corrigent, mais on n'en ajoute pas et on n'en enlève pas.
 - **Les changements restent dans le navigateur**, jusqu'à ce que l'instructeur envoie son fichier. Un fichier ouvert ne remplace jamais un changement déjà fait sans le demander.
 - **Un fichier à télécharger, rien d'autre** : « Suggérer / signaler » n'accepte en pièce jointe que le déroulement d'un vol. Y joindre une relecture demanderait de changer le service.
 
@@ -2581,11 +2642,22 @@ Demande de la VEAF du 2026-12-27, avant la version 1.0 : un nouveau venu doit sa
 - **Les choix de l'accueil** passent par `useChoices` : enregistrés pour l'accueil, gardés en mémoire seulement pour le tutoriel.
 - **L'aide** prend les touches dans les réglages du pilote, et les noms des boutons et des modes là où l'app les affiche.
 
+### Le lexique
+
+Demande de la VEAF du 1er janvier 2027 : un débutant trouve vite le sens d'un mot ou d'un sigle.
+
+- **Une ou deux phrases par mot**, avec la source juste dessous. Sans source, le mot est « À valider », avec la raison.
+- **Il s'ouvre par-dessus l'écran** : depuis l'accueil, l'aide, et pendant un vol ou une leçon. Le vol attend pendant la lecture. On ne perd donc rien à chercher un mot.
+- **Pas en examen blanc** : le bouton disparaît, comme celui des remarques.
+- **Il reste court** : seulement les mots que l'app emploie, ou que le pilote entend autour d'un terrain.
+- **Une source qui ne donne que le sens d'un sigle** le dit dans sa note : l'explication est alors de VEAF-Academy.
+- **Les mots** sont dans `src/data/lexicon.json`. La recherche (`src/components/lexicon.ts`) ignore les accents et les majuscules. `npm run to-validate` liste aussi les mots sans source.
+
 ### Les sources et les crédits
 
 - **Les crédits et les documents viennent d'abord** : c'est ce qu'un pilote cherche. Chaque crédit a son lien et sa licence.
 - **Deux listes à part**, derrière un bouton qui dit leur longueur : « À valider », et les phrases et valeurs qui ont une source. Elles s'ouvrent dans la même fenêtre, pour ne pas quitter un vol en cours.
-- **Chaque élément n'y est qu'une fois** : ce que plusieurs vols partagent, puis chaque vol, puis chaque avion. Les valeurs et les documents des six avions y sont, pas seulement ceux de l'A-10C.
+- **Chaque élément n'y est qu'une fois** : ce que plusieurs vols partagent, puis chaque vol, puis chaque avion, puis le lexique. Les valeurs et les documents des six avions y sont, pas seulement ceux de l'A-10C.
 - `src/exercise/sourceList.ts` fait ces listes, pour la fenêtre et pour `npm run to-validate`. Un test échoue si un document de `sources.json` ne sert plus.
 
 ### Choix par défaut, à changer si besoin

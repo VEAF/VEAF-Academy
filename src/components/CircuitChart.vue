@@ -321,8 +321,9 @@ const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90
       N
     </div>
     <div class="absolute right-3 top-16 grid rounded border border-line bg-white/85">
-      <button type="button" class="view-button" :title="ui.view.in" :aria-label="ui.view.in" @click="zoomIn">+</button>
-      <button type="button" class="view-button border-y border-line" :title="ui.view.out" :aria-label="ui.view.out" @click="zoomOut">−</button>
+      <!-- On a phone held on its side, the chart is too low for three: two fingers do the same. -->
+      <button type="button" class="view-button beside:hidden!" :title="ui.view.in" :aria-label="ui.view.in" @click="zoomIn">+</button>
+      <button type="button" class="view-button border-y border-line beside:hidden!" :title="ui.view.out" :aria-label="ui.view.out" @click="zoomOut">−</button>
       <button type="button" class="view-button" :title="ui.view.whole" :aria-label="ui.view.whole" @click="overview">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5 V1 H5 M11 1 H15 V5 M15 11 V15 H11 M5 15 H1 V11" class="fill-none stroke-ink" stroke-width="1.8" /></svg>
       </button>

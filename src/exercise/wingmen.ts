@@ -60,6 +60,8 @@ export interface Wingman {
   pair?: true
   /** At the parking, once the leader has asked: second when it says that it is there, then: it has said so. */
   checkT?: number
+  /** Back from a mission: it says so in the air, once it has changed its frequency. */
+  inAir?: true
   checkedIn?: true
   /** The last one, once everybody is in place on the runway: it has said so. */
   said?: true
@@ -226,7 +228,7 @@ const standOf = (s: Scenario, { x, y }: Point, n: number): Point => fromAxis({ x
 const ANSWER_S = 1
 /** Who has not answered yet, once the leader has asked the wingmen to say that they are there. `owed`: what waits for a free frequency. */
 const notCheckedIn = ({ orders, wing, owed = [] }: CheckIn): number[] =>
-  orders.checkIn ? wing.filter((x) => x.phase === 'parked' && (!x.checkedIn || x.cue === 'checkIn' || owed.some((y) => y.checksIn === x.n))).map((x) => x.n) : []
+  orders.checkIn ? wing.filter((x) => (x.phase === 'parked' || x.inAir) && (!x.checkedIn || x.cue === 'checkIn' || owed.some((y) => y.checksIn === x.n))).map((x) => x.n) : []
 export const stillCheckingIn = (now: CheckIn): boolean => notCheckedIn(now).length > 0
 interface CheckIn { orders: Orders; wing: readonly Wingman[]; owed?: readonly Pick<WingCall, 'checksIn'>[] }
 
@@ -235,7 +237,7 @@ export function startWing(s: Scenario, flight: FlightState, orders: Orders): Win
   return Array.from({ length: s.wingmen }, (_, i): Wingman => {
     const n = i + 2
     if (isDeparting(s)) return { n, phase: 'parked', flight: { ...flight, ...standOf(s, flight, n) }, orders }
-    return { n, phase: 'formation', flight: { ...flight, ...placeOf(s, n, flight) }, orders }
+    return { n, phase: 'formation', flight: { ...flight, ...placeOf(s, n, flight) }, orders, ...(s.mission && { inAir: true }) }
   })
 }
 
@@ -349,12 +351,23 @@ const goesToParking = (s: Scenario, { orders: { lateral } }: Leader) => {
   return last !== undefined && Math.hypot(last.x - parking.x, last.y - parking.y) < 1
 }
 
+/** Each wingman says that it is there, one after the other. Nothing said: not yet. */
+function answersCheckIn(s: Scenario, w: Wingman): { wingman: Wingman; says?: WingCall } {
+  const checkT = w.checkT ?? w.flight.t + ANSWER_S + (w.n - 2) * s.exercise.formationTakeoff!.value.answerS
+  return w.flight.t >= checkT ? { wingman: { ...w, checkedIn: true }, says: checkInCall(s, w.n) } : { wingman: { ...w, checkT } }
+}
+
 function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[]): { wingman: Wingman; says?: WingCall } {
   const { n, flight, orders } = w
   const at = (event: Parameters<typeof reached>[3]) => reached(s, flight, orders, event)
   const next = (phase: WingPhase, given: OrderData[], more: Partial<Wingman> = {}) => ({ wingman: { ...w, phase, orders: giveOrders(s, flight, orders, given), ...more } })
   switch (w.phase) {
     case 'formation': {
+      if (w.inAir && leader.orders.checkIn && !w.checkedIn) {
+        const now = answersCheckIn(s, w)
+        if (now.says) return { ...now, wingman: { ...now.wingman, orders: keepPlace(s, w, leader, wing) } }
+        w = now.wingman
+      }
       if (isBreaking(s, leader.orders)) {
         return next('straight', [{ do: 'leg', leg: 'upwind' }, { do: 'configure', phase: 'arrival' }, { do: 'climbToInitial' }, { do: 'straightOn' }], { breakT: flight.t + (n - 1) * s.exercise.breakEveryS!.value })
       }
@@ -416,9 +429,9 @@ function decide(s: Scenario, w: Wingman, leader: Leader, wing: readonly Wingman[
       return { wingman: w }
     case 'parked': {
       if (leader.orders.checkIn && !w.checkedIn) {
-        const checkT = w.checkT ?? flight.t + ANSWER_S + (n - 2) * s.exercise.formationTakeoff!.value.answerS
-        if (flight.t >= checkT) return { wingman: { ...w, checkedIn: true }, says: checkInCall(s, n) }
-        w = { ...w, checkT }
+        const now = answersCheckIn(s, w)
+        if (now.says) return now
+        w = now.wingman
       }
       // Each one follows the one before it, once it has left its place.
       const before = wing.find((x) => x.n === n - 1)
@@ -596,7 +609,23 @@ export const reachedBy = (s: Scenario, { flight, orders, detours }: Now, event: 
   event === 'firstPassed' || event === 'firstClear' ? firstHas(s, event, flight.t, detours) : reached(s, flight, orders, event)
 /** Has this happened for the pilot, or for the whole flight? */
 export const happened = (s: Scenario, now: Now & CheckIn & Followed, event: EventName): boolean =>
-  now.led ? seenByLast(s, now, now.led.world, event) : (takesOff(s, now, event) ?? landed(s, now, event))
+  now.led ? seenByLast(s, now, now.led.world, event) : (takesOff(s, now, event) ?? comesBack(s, now, event) ?? landed(s, now, event))
+
+/** Back from a mission. At the second zero the flight is where an arrival begins: it goes on, whatever the radio is on. */
+function comesBack(s: Scenario, now: Leader & CheckIn, event: EventName): boolean | undefined {
+  const { flight, orders } = now
+  const tuned = s.mission !== undefined && orders.tuned === undefined
+  switch (event) {
+    case 'onFrequency':
+      return tuned || flight.t >= 0
+    case 'onField':
+      return tuned && (!s.wingmen || (orders.checkIn === true && !stillCheckingIn(now)))
+    case 'inbound':
+      return s.mission && (flight.t < 0 || stillCheckingIn(now)) ? false : undefined
+    default:
+      return undefined
+  }
+}
 
 /** For a pilot who flies the last wingman: the flight of their leader, see `follow.ts`. */
 interface Followed { led?: { world: Leader & CheckIn & { phase: string } } }

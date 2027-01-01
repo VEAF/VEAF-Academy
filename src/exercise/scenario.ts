@@ -4,7 +4,7 @@ import type { Aircraft, Airfield, AirfieldMap, Direction, DrawnWind, Exercise, E
 import { arrivalState, bearings, directionOf, directions } from './arrival'
 import { waysOut } from './compass'
 import { approachChart, pointsFor, type ApproachChart, type Served } from './chart'
-import { bankFor, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
+import { bankFor, groundVelocity, headingForTrack, turnRadius, type FlightState, type Orders, type World } from '../sim/flight'
 import { towerSlipKinds } from '../data/schema'
 import { drawConditions, drawWhole, drawWind, everyWind, otherQnh, runwayIntoWind, type Conditions } from './conditions'
 import { ilsApproach, ilsSides, type IlsApproach, type IlsSide } from './ils'
@@ -67,6 +67,8 @@ export interface Flight {
   together?: boolean
   /** For an approach by the ILS: the side of the runway line where it begins. */
   ilsSide?: IlsSide
+  /** An arrival that begins before, on the frequency of the AWACS: see `mission` in the data. Absent, as in older journals: an ordinary one. */
+  mission?: true
   /** Never drawn: on the other one of two runways side by side. See `Scenario.across`. */
   across?: true
 }
@@ -194,6 +196,11 @@ export interface Scenario {
   /** The same flight in the aircraft of the others, when it is not the one of the pilot. */
   theirs?: Scenario
   start: Flight['start']
+  /**
+   * The flight comes back from a mission. Its seconds before zero are spent with the AWACS: at zero, it is where an ordinary
+   * arrival begins, so everything after it is the same.
+   */
+  mission?: { startS: number }
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
   weatherKnown: boolean
@@ -260,6 +267,37 @@ export interface Scenario {
   /** The same, with other values for some of them. */
   fill: (text: string, others: Record<string, string>) => string
 }
+
+/** The frequency of the AWACS, in `Orders.tuned`. Any other value is the airfield that has the frequency. */
+export const MAGIC = 'magic'
+/** A frequency as a pilot says it. */
+const mhzSaid = (mhz: number) => (Number.isInteger(mhz) ? `${mhz}.0` : String(mhz)).replace('.', ' décimale ')
+const mhzShown = (mhz: number) => mhz.toFixed(3).replace('.', ',')
+
+/** The words of a flight that comes back from a mission. The other frequency is one of another airfield. */
+function missionValues({ mission }: Exercise, field: Airfield): Record<string, string> {
+  if (!mission) return {}
+  const own = field.towerMhz.value
+  const other = Object.values(airfields).map((x) => x.towerMhz.value).find((x) => x !== own)!
+  return { magic: mission.value.station, magicMhz: mhzShown(mission.value.mhz), fieldMhz: mhzSaid(own), otherMhz: mhzSaid(other), otherMhzShown: mhzShown(other) }
+}
+
+/** Back from a mission, the wingmen say that they are there just before the first call to the airfield: a leader may answer them first, as on the parking. */
+const afterCheckIn = (texts: ExerciseTexts, { steps }: Exercise): ExerciseTexts => ({
+  ...texts,
+  steps: Object.fromEntries(Object.entries(texts.steps).map(([id, step]) => {
+    const calls = steps.find((x) => x.id === id)?.decideAt === 'inbound'
+    const first = calls && step.radio?.findIndex((x) => x.who === 'pilot')
+    return [id, calls && step.radio ? { ...step, radio: step.radio.map((x, i) => (x.who === 'pilot' && i === first ? { ...x, checkedIn: true as const } : x)) } : step]
+  })),
+})
+
+/** The same flight, but an arrival is an ordinary one: for the other aircraft. */
+const ordinary = (flight?: Flight): Flight | undefined => (flight?.mission ? { ...flight, mission: undefined } : flight)
+
+/** Does this flight come back from a mission? Only a pilot alone or a leader, and only from where no mountain is in the way. */
+const comesFromMission = ({ mission, follows }: Exercise, { start, from, mission: wanted }: Flight) =>
+  Boolean(wanted && mission && !follows && start === 'arrival' && from && mission.value.from.includes(from))
 
 /** What `places` needs to know about a runway. */
 export type Strip = Pick<Scenario, 'runway' | 'otherRunway' | 'world' | 'runwayLengthM' | 'apronSign' | 'apronAt'>
@@ -827,7 +865,8 @@ export function buildScenario(
     patternAgl: `${feet(field.patternHeightFt.value)} ft AGL`,
     patternFull: `${feet(field.patternHeightFt.value)} ft AGL (${feet(patternAltitudeFt)} ft MSL ici)`,
     rotate: String(plane.rotateKt.value),
-    tower: field.towerMhz.value.toFixed(3).replace('.', ','),
+    tower: mhzShown(field.towerMhz.value),
+    ...missionValues(exercise, field),
     aircraft: plane.name,
     ...(plane.radioName && { type: plane.radioName.value.short, planes: `${({ 0: 'un', 1: 'deux', 3: 'quatre' } as const)[wingmen]} ${plane.radioName.value.short}` }),
     ...(plane.initialHeightFt && { initial: feet(initialFt({ aircraft: plane, airfield: field })) }),
@@ -903,6 +942,7 @@ export function buildScenario(
     qnhHpa,
     conditions,
     start: flight.start,
+    ...(comesFromMission(exercise, flight) && { mission: { startS: exercise.mission!.value.startS } }),
     from,
     weatherKnown: flight.weatherKnown,
     runwayKnown,
@@ -958,7 +998,7 @@ export function buildScenario(
   const holds: Holds = {
     runway: runwayKnown, empty: !(flight.others.length || (!exercise.controlled && flight.movements?.length)) || flight.across === true, pair: wingmen <= 1, alone: !wingmen || exercise.follows !== undefined, baseSide: true,
   }
-  const today = (now: Holds, bothEnds: boolean) => textsToday(texts, { entry: waysOf('entries'), exit: waysOf('exits') }, now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit, field.zoneCeilingFt?.value === field.transitMaxFt?.value)
+  const today = (now: Holds, bothEnds: boolean) => textsToday(scenario.mission && wingmen ? afterCheckIn(texts, exercise) : texts, { entry: waysOf('entries'), exit: waysOf('exits') }, now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit, field.zoneCeilingFt?.value === field.transitMaxFt?.value)
   return {
     ...scenario,
     texts: today(holds, !flight.weatherKnown),
@@ -982,7 +1022,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   const mine = aircraftFor(exercise, flight?.aircraft)
   if (exercise.follows) {
     const own = flownIn(mine)
-    const leads: Scenario = { ...loadScenario(exercise.follows, conditions, { ...(flight ?? QUIET), stops: undefined, wingmen: own.wingmen }), seat: own.wingmen + 1 }
+    const leads: Scenario = { ...loadScenario(exercise.follows, conditions, { ...(ordinary(flight) ?? QUIET), stops: undefined, wingmen: own.wingmen }), seat: own.wingmen + 1 }
     // The other aircraft are in the flight of the leader, who answers them.
     return { ...own, theirs: leads.theirs ?? leads, others: [], slips: undefined, stops: undefined, leads }
   }
@@ -1002,11 +1042,12 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
   // Who left by a point comes back from there. Whoever landed before the take-off is down: nobody else comes.
   const out = own.gate && { ...own.gate, from: gates?.find((x) => x.point === own.gate!.name && x.from.length)?.from[0] }
   const landing = own.start !== 'arrival' && exercise.steps.some((x) => x.runway)
-    ? loadScenario(id, conditions, { ...(flight ?? QUIET), start: 'arrival', from: out && (out.from ?? directionOf((Math.atan2(out.x, out.y) * 180) / Math.PI)), first: undefined, firstFrom: undefined, beside: undefined, queue: undefined, movements: undefined, waits: false, taken: false })
+    ? loadScenario(id, conditions, { ...(ordinary(flight) ?? QUIET), start: 'arrival', from: out && (out.from ?? directionOf((Math.atan2(out.x, out.y) * 180) / Math.PI)), first: undefined, firstFrom: undefined, beside: undefined, queue: undefined, movements: undefined, waits: false, taken: false })
     : undefined
   /** The whole flight of another aircraft, on its own runway. `from`: where it comes from. Absent: it takes off. */
   const wholeFlight = (type: string, from?: Direction, gate?: string, more?: Partial<Flight>): Scenario =>
     loadScenario(id, conditions, { ...QUIET, ...more, gate, start: from ? 'arrival' : 'parking', from, aircraft: type, callsign: more?.callsign ?? flight?.callsign, wind: own.wind, qnhHpa: own.qnhHpa })
+  const alone = ordinary(flight?.movements ? { ...flight, movements: undefined } : flight)
   const itsOwn = (x: Participant): Scenario | undefined => {
     if (x.plan.does === 'beside') return wholeFlight(x.aircraft ?? mine, x.plan.from)
     if (x.plan.does === 'lands' && x.plan.from) return wholeFlight(theirs, x.plan.from)
@@ -1021,7 +1062,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
       return { ...wholeFlight(x.aircraft ?? mine, way, out?.point, { callsign: { name: x.callsign.short }, wingmen }), callsign: x.callsign, stand }
     }
     if (x.plan.does === 'moves') return { ...wholeFlight(x.aircraft ?? mine, x.plan.from, undefined, { callsign: { name: x.callsign.short }, wingmen: x.plan.wingmen, points: own.points }), callsign: x.callsign, stand: x.plan.stand }
-    return x.aircraft && x.aircraft !== theirs ? { ...flownIn(x.aircraft, flight?.movements ? { ...flight, movements: undefined } : flight), others: [x] } : undefined
+    return x.aircraft && x.aircraft !== theirs ? { ...flownIn(x.aircraft, alone), others: [x] } : undefined
   }
   const mineToday: Scenario = {
     ...own,
@@ -1031,7 +1072,7 @@ export function loadScenario(id: string, conditions?: Conditions, flight?: Fligh
       const flies = itsOwn(x)
       return flies ? { ...x, flies } : x
     }),
-    ...(theirs !== mine && { theirs: flownIn(theirs, flight?.movements ? { ...flight, movements: undefined } : flight) }),
+    ...(theirs !== mine && { theirs: flownIn(theirs, alone) }),
   }
   if (exercise.arrival?.value.points?.across && !flight?.across) {
     const { theirs: type, others } = mineToday
@@ -1065,17 +1106,30 @@ export interface Wishes {
   points?: boolean
   wingmen?: Wingmen
   together?: boolean
+  /** An arrival begins on the way back from a mission, where the exercise has one. */
+  mission?: boolean
+}
+
+/** Where this flight comes from: what the pilot asked for, or what was drawn. Back from a mission, only from where it can. */
+function wayIn(exercise: Exercise, wishes: Wishes, drawn: Direction): { from: Direction; mission?: true } {
+  const from = wishes.from === 'any' ? drawn : wishes.from
+  if (!wishes.mission || !exercise.mission || exercise.follows || wishes.start !== 'arrival') return { from }
+  const ways = exercise.mission.value.from
+  if (ways.includes(from)) return { from, mission: true }
+  // No other draw: the rest of the flight is the same as without a mission.
+  return wishes.from === 'any' ? { from: ways[directions.indexOf(from) % ways.length]!, mission: true } : { from }
 }
 
 /** About the longest time between two calls that name the runway. */
 const ANYWHERE_S = 180
 
 /** Who else is there, and what the pilot knows. `random`: see `drawConditions`. */
-function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, random: () => number): Flight {
+function drawFlight(exercise: Exercise, wishes: Wishes, random: () => number): Flight {
+  const { arrival, traffic, helicopter } = exercise
   const start = arrival ? wishes.start : 'parking'
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!
   const drawn = pick(directions)
-  const from = start === 'parking' ? undefined : wishes.from === 'any' ? drawn : wishes.from
+  const way = start === 'parking' ? { from: undefined } : wayIn(exercise, wishes, drawn)
   const weatherKnown = random() >= (start === 'arrival' ? arrival!.value.noWeather : 0)
   const somebody = random() < (traffic?.value.share ?? 0)
   const others: Other[] = []
@@ -1094,7 +1148,7 @@ function drawFlight({ arrival, traffic, helicopter }: Exercise, wishes: Wishes, 
   const lands = helicopter && wishes.traffic !== 'none' ? drawHelicopter(helicopter.value, random) : undefined
   // Who comes alone is the only one there.
   const theirs = traffic && others.map((x) => typeOf(x.callsign.short, traffic.value.aircraft))[0] || slips?.visitor?.aircraft
-  return { start, from, weatherKnown, others, theirs, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: wishes.wingmen, together: wishes.together, slips, helicopter: lands }
+  return { start, ...way, weatherKnown, others, theirs, callsign: wishes.callsign, aircraft: wishes.aircraft, points: wishes.points, wingmen: wishes.wingmen, together: wishes.together, slips, helicopter: lands }
 }
 
 function drawHelicopter({ share, offDeg, withinS }: NonNullable<Exercise['helicopter']>['value'], random: () => number): Helicopter | undefined {
@@ -1174,7 +1228,8 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     if (wishes.traffic === 'none') drawn.waits = false
     // Four aircraft always come for a break. The others may not: the tower makes them wait before the zone, or they would see nobody.
     if (wishes.traffic === 'some' && byTower.wait) drawn.waits = !byTower.taken || wishes.wingmen !== 3 || random() < 0.5
-    const from = wishes.from === 'any' ? drawn.from : wishes.from
+    const way = wayIn(exercises[id]!, wishes, drawn.from)
+    const { from } = way
     // Drawn for a flight only: the others stay as they were.
     const taken = Boolean(byTower.taken && wishes.start === 'arrival' && wishes.wingmen && !drawn.waits && wishes.traffic !== 'none') && (wishes.traffic === 'some' || random() < byTower.taken!.share)
     const blows = wind && 'stepDeg' in wind.value && { wind: drawWind(wind.value, runways, random) }
@@ -1196,7 +1251,7 @@ export function newFlight(id: string, random: () => number, wishes: Wishes = { s
     const queue = byTower.queue && !wishes.wingmen && !follows && wishes.traffic !== 'none'
       ? drawQueue(byTower.queue, gates, { start: wishes.start, from, first }, callsignOf(wishes.callsign).short, exercises[id]!.aircraft, random)
       : undefined
-    const drawnFlight: Flight = { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, gate, ...drawn, ...(queue && { queue }), ...(beside && { beside }), ...(firstFrom && { firstFrom }), taken, wingmen: wishes.wingmen, together: wishes.together, from, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh }
+    const drawnFlight: Flight = { ...QUIET, ...(wishes.stops && { stops: true }), start: wishes.start, callsign: wishes.callsign, aircraft: wishes.aircraft, gate, ...drawn, ...(queue && { queue }), ...(beside && { beside }), ...(firstFrom && { firstFrom }), taken, wingmen: wishes.wingmen, together: wishes.together, ...way, ...blows, first, ...(firstSlips && { firstSlips }), theirs, qnhHpa: drawnQnh }
     return complete(undefined, drawnFlight)
   }
   if (!weather) {
@@ -1445,8 +1500,19 @@ export function places(s: Strip & Pick<Scenario, 'exercise' | 'stand'>) {
   }
 }
 
+/** The second of flight when the exercise begins. */
+export const startT = (s: Scenario): number => (s.mission ? -s.mission.startS : 0)
+
+/** Before the beginning of an ordinary arrival: back along its track, so that it is there at the second zero. */
+function missionState(s: Scenario): FlightState {
+  const there = arrivalState(s)
+  const now = { ...there, t: startT(s), headingDeg: headingForTrack(there.headingDeg, there.speedKt, s.world.wind) }
+  const v = groundVelocity(now, s.world.wind)
+  return { ...now, x: there.x + v.x * now.t, y: there.y + v.y * now.t }
+}
+
 export function startState(s: Scenario): FlightState {
-  if (s.start === 'arrival') return arrivalState(s)
+  if (s.start === 'arrival') return s.mission ? missionState(s) : arrivalState(s)
   const { runway, elevationFt } = s.world
   const takeoff = phaseOf(s, 'takeoff')
   const { parking, holdingPoint } = places(s)

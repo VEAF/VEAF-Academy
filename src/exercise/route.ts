@@ -79,7 +79,8 @@ export function textsAt(s: Scenario, route: Route, stepIndex: number): ExerciseT
 }
 
 /** The step where a flight begins in the air. */
-const beginsAt = ({ exercise: { id, arrival, ils, tacan } }: Scenario): string => {
+const beginsAt = ({ mission, exercise: { id, arrival, ils, tacan, mission: back } }: Scenario): string => {
+  if (mission) return back!.value.step
   const begins = arrival ?? ils ?? tacan
   if (!begins) throw new Error(`${id} never begins in the air`)
   return begins.value.step
@@ -213,6 +214,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
     if (!ends && !comeBack) (typeof next === 'object' ? Object.values(next.byIntent) : [next]).forEach((x) => visit((x && after?.[x]) || x))
   }
   visit(beginsAt(s))
+  if (!s.leads) visit(s.exercise.mission?.value.step)
   if (!only) visit((wingmen && flights?.value.first) || steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }

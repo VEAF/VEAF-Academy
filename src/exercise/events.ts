@@ -339,6 +339,8 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out)
     case 'nearLastTurn':
       return onLeg(s, state, 180) && -along >= lastTurnM(s, out) - state.speedKt * KT_TO_MS * NEAR_BASE_S
+    case 'onFrequency':
+    case 'onField':
     case 'flightClear':
     case 'flightParked':
     case 'flightReady':

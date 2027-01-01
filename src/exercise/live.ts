@@ -11,7 +11,8 @@ import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { whoDoes } from './participants'
 import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isEarly, isFork, isLeftOut, knowsRunway, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
-import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
+import { hasWords, inFull, MAGIC, othersOf, sentence, startState, startT, wordsOf, type Scenario } from './scenario'
+import { runwayClue } from './clue'
 import { asksOf, extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
 import { talksToTower } from './lander'
@@ -81,6 +82,10 @@ export interface Transmission {
   t: number
   /** The pilot told the others that they waited for this one: right, and never due. */
   waitsFor?: string
+  /** On the frequency of the AWACS. */
+  magic?: true
+  /** Said at the airfield while the radio of the pilot was on another frequency. The tower knows it, the pilot does not. */
+  unheard?: true
   /** Said by the app, in a part of the exercise that the pilot skipped. */
   byApp?: true
   /** On the frequency of the pilot's flight. It is never on air: nobody else hears it, and the pilot may talk over it. */
@@ -129,6 +134,8 @@ export interface Fault {
   flight: FlightState
   /** Too late, but said in the end. Otherwise it was forgotten. */
   saidLate?: true
+  /** The pilot had left the frequency of the AWACS. Or they were still on the wrong one: nobody at the airfield could hear them. */
+  radio?: 'left' | 'onMagic' | 'elsewhere'
   /** Nothing was wrong in the message, but something was missing: what somebody asked. `unanswered`: the pilot did not answer. */
   question?: Question
   unanswered?: true
@@ -344,6 +351,8 @@ export function tickLive(s: Scenario, session: LiveSession, fast = false): LiveS
   const between = says.filter((x) => x.flight).map((x): Transmission => ({ ...x, who: 'other', line: -1, passed: false, t: flight.t }))
   const log = between.length ? [...session.log, ...between] : session.log
   const flown = { ...session, flight, wing, owed, log, trail: extendTrail(session.trail, session.flight, flight) }
+  // Back from a mission: nobody at the airfield sees the pilot yet.
+  if (flight.t < 0) return steer(s, talk(s, flown, fast))
   return steer(s, talk(s, moveOthers(s, flown, flight, knowsRunway(s, session.route), lastSaid(s, session)), fast))
 }
 
@@ -449,8 +458,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
     if (waiting && busy(s, step.waitsFor!, flight, session.orders, session.detours)) return session
     const right = step.options.find((o) => o.correct)
     if (!right) throw new Error(`Step ${step.id} has no right answer`)
-    // The wingmen are asked by the words of the leader, and never without them: see `speak`.
-    const mine = right.orders.filter((x) => x.do !== 'checkIn')
+    // The wingmen are asked by the words of the leader, and never without them: see `speak`. The pilot changes the frequency: see `tune`.
+    const mine = right.orders.filter((x) => x.do !== 'checkIn' && x.do !== 'tune')
     session = { ...session, ordered: true, orders: giveOrders(s, flight, session.orders, mine, session.intent), pending: right.then }
   }
   const present = session.route[session.stepIndex]!
@@ -460,6 +469,8 @@ function steer(s: Scenario, session: LiveSession): LiveSession {
   if (isFork(s, present) && undecided && !session.late && !session.onAir?.passed) return session
   // The leader waits for the wingmen, then says that the runway is free, or that everybody is off the ground.
   if ((step.radioAt === 'flightClear' || step.radioAt === 'flightAirborne') && open?.stepIndex === session.stepIndex && !session.late) return session
+  // Back from a mission, the aircraft flies straight on: each step waits for the end of its exchange, or of its time.
+  if (flight.t < 0 && open && open.stepIndex <= session.stepIndex && !session.late) return session
   const after = stepAfter(s, present, session.intent, session.route)
   const next = after === undefined ? undefined : s.exercise.steps[after]
   // The next step may be the one that changes the runway.
@@ -600,9 +611,10 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (question && !question.put) {
     const { who, callsign, text, line } = question
     const said = { text, passed: false, t: session.flight.t }
-    return transmit({ ...session, question: { ...question, put: true } }, who === 'tower' ? { ...said, who, line } : { ...said, who, callsign, line: -1 })
+    return transmit({ ...session, question: { ...question, put: true } }, who === 'tower' ? { ...said, who, line, ...(isMagic(s, session, line) && { magic: true as const }) } : { ...said, who, callsign, line: -1 })
   }
   session = closeSlip(s, session)
+  if (s.mission && !hearsField(session) && session.flight.t >= 0) session = talkWithoutPilot(s, session)
   const talking = s.leads ? undefined : othersTalk(s, session, fast)
   if (talking) return watchWindow(s, talking)
   // With the steps to come: the next message may be passed a little ahead of its step.
@@ -622,7 +634,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   if (now?.who === 'pilot' && now.line.unlessSaid && firstHas(s, 'firstPassed', session.flight.t, session.detours)) {
     // Too late. The tower does without it, and it counts only if the pilot had the time.
     const { flight, openSinceT = flight.t } = session
-    const fault: Fault = { kind: 'late', quiet: true, line: session.lineIndex, id: now.id, flight, backToT: Math.max(openSinceT - 1, 0) }
+    const fault: Fault = { kind: 'late', quiet: true, line: session.lineIndex, id: now.id, flight, backToT: Math.max(openSinceT - 1, startT(s)) }
     const counts = !session.tried && flight.t - openSinceT >= HESITATES_S
     return talk(s, goTo(counts ? { ...session, faults: [...session.faults, fault] } : session, session.lineIndex + 1), fast)
   }
@@ -641,7 +653,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
       const step = stepAt(s, wholeRouteOf(s, session), now.stepIndex)
       const forced = !said && here && forcedIntent(s, step, session.flight, session.orders, session.detours) !== undefined
       if (forced && justFree(session)) return session.openSinceT === undefined ? { ...session, openSinceT: session.flight.t } : session
-      const fault: Fault = { kind: 'busy', line: session.lineIndex, id: now.id, blocker: blockerAhead(s, step, session.flight, session.orders, session.detours), flight: session.flight, backToT: session.openSinceT ?? Math.max(session.flight.t - STALE_S, 0) }
+      const fault: Fault = { kind: 'busy', line: session.lineIndex, id: now.id, blocker: blockerAhead(s, step, session.flight, session.orders, session.detours), flight: session.flight, backToT: session.openSinceT ?? Math.max(session.flight.t - STALE_S, startT(s)) }
       return talk(s, goTo(forced ? { ...session, faults: [...session.faults, fault] } : session, session.lineIndex + 1), fast)
     }
   }
@@ -677,7 +689,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
         if (!firstHas(s, 'firstClear', t, session.detours)) return waiting
         return talk(s, { ...goTo(waiting, session.lineIndex + 1), route: thenGoTo(s, session.route, ifPassed), stepIndex: session.stepIndex + 1, ordered: false }, fast)
       }
-      return transmit(session, { who: now.who, text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t })
+      return transmit(session, { who: now.who, text: s.interpolate(now.line.text), line: session.lineIndex, passed: true, t, ...(now.line.magic && { magic: true as const }) })
     }
     session = { ...session, openSinceT: t }
   }
@@ -709,8 +721,8 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
   else if (!session.tried && !again) {
     // Back to a little before the window, or to what the tower had just asked. Never before the last message: it would have to be said again.
     const asked = now.opens ? undefined : session.log.findLast((x) => x.who === 'tower' && x.line >= 0)
-    const backToT = asked?.t ?? Math.max(session.openSinceT! - BEFORE_S, session.quietSinceT ?? 0)
-    session = { ...session, faults: [...session.faults, { kind: 'late', ...(repeats && { quiet: true }), line: session.lineIndex, id: now.id, turn: turnNow(s, now.line, session.flight, session.detours), ...(isUnseen(s, now.line, session.flight, session.detours) && { unseen: true }), flight: session.flight, backToT }] }
+    const backToT = asked?.t ?? Math.max(session.openSinceT! - BEFORE_S, session.quietSinceT ?? startT(s))
+    session = { ...session, faults: [...session.faults, { kind: 'late', ...(repeats && { quiet: true }), line: session.lineIndex, id: now.id, turn: turnNow(s, now.line, session.flight, session.detours), ...(isUnseen(s, now.line, session.flight, session.detours) && { unseen: true }), ...(offField(s, session, now.line) && { radio: offField(s, session, now.line) }), flight: session.flight, backToT }] }
   }
   if (repeats) {
     // Not what it has said to somebody else.
@@ -785,13 +797,17 @@ const otherSays = (session: LiveSession, callsign: string, text: string): LiveSe
  * waits for a later call, and who finds the pilot on the runway sees it by themselves.
  */
 function othersTalk(s: Scenario, session: LiveSession, fast: boolean): LiveSession | undefined {
+  if (s.mission && !hearsField(session)) return farFrom(session)
+  return somebodyTalks(s, session, fast)
+}
+function somebodyTalks(s: Scenario, session: LiveSession, fast: boolean): LiveSession | undefined {
   const { owed: [owed, ...later], flight } = session
   // The pilot has to answer: nobody cuts that.
   if (session.question) return undefined
   if (leaveRoom(s, session) && !owed?.goesOn) return undefined
   if (owed) {
     // Before the first answer of the tower, there is no exchange to disturb.
-    if (withTower(s, session) && !owed.goesOn && !(owed.checksIn && session.log.every((x) => x.who !== 'tower'))) return undefined
+    if (withTower(s, session) && !owed.goesOn && !(owed.checksIn && session.log.every((x) => x.who !== 'tower' || x.magic))) return undefined
     const { callsign, path, onceTurned, then, afterS } = owed
     // The frequency is silent, but it is still their exchange: the tower does not turn to the pilot.
     if (afterS && flight.t - (session.freeSinceT ?? 0) < afterS) return session
@@ -837,7 +853,7 @@ function closeSlip(s: Scenario, session: LiveSession): LiveSession {
   if (slip.kind === 'runway') session = { ...session, sees: slip.callsign }
   if (slip.kind === 'final') session = { ...session, owed: [...session.owed, { callsign: slip.callsign, text: afterwards.hold(s, slip.callsign) }] }
   if (slip.tried) return session
-  return { ...session, faults: [...session.faults, { kind: 'silent', line: -1, slip, flight, backToT: Math.max(slip.t - 1, 0) }] }
+  return { ...session, faults: [...session.faults, { kind: 'silent', line: -1, slip, flight, backToT: Math.max(slip.t - 1, startT(s)) }] }
 }
 
 /** What the other aircraft does with the right answer. */
@@ -854,7 +870,7 @@ export function reply(s: Scenario, session: LiveSession, message: Reply, byApp?:
   const { flight, onAir } = session
   const { t } = flight
   if (isOthers(onAir)) {
-    const fault: Fault = { kind: 'over', line: -1, slip: session.slip, message, flight, backToT: Math.max(onAir.t - 1, 0) }
+    const fault: Fault = { kind: 'over', line: -1, slip: session.slip, message, flight, backToT: Math.max(onAir.t - 1, startT(s)) }
     return { ...session, faults: [...session.faults, fault] }
   }
   if (onAir) return session
@@ -867,12 +883,72 @@ export function reply(s: Scenario, session: LiveSession, message: Reply, byApp?:
       const faults = session.faults.map((x): Fault => (x.kind === 'silent' && x.slip?.t === missed.t ? { ...x, saidLate: true } : x))
       return transmit({ ...session, faults }, said)
     }
-    return transmit({ ...session, faults: [...session.faults, { kind: 'needless', line: -1, message, flight, backToT: Math.max(t - 1, 0) }] }, said)
+    return transmit({ ...session, faults: [...session.faults, { kind: 'needless', line: -1, message, flight, backToT: Math.max(t - 1, startT(s)) }] }, said)
   }
   const whys = replyProblems(s, slip, flight, message)
   if (!whys.length) return transmit({ ...session, slip: { ...slip, answered: true, ...(message.advice && { advice: message.advice }), ...(byApp && { byApp }) }, owed: [heedReply(s, slip), ...session.owed] }, said)
-  const fault: Fault = { kind: 'wrong', line: -1, slip, message: { ...message, problems: { missing: [], order: false, whys } }, flight, backToT: Math.max(slip.t - 1, 0) }
+  const fault: Fault = { kind: 'wrong', line: -1, slip, message: { ...message, problems: { missing: [], order: false, whys } }, flight, backToT: Math.max(slip.t - 1, startT(s)) }
   return transmit({ ...session, slip: { ...slip, tried: true }, faults: [...session.faults, fault] }, said)
+}
+
+// --- Back from a mission --------------------------------------------------------------------------
+
+/** Is the radio on the frequency of the airfield, with the aircraft near enough to hear it? */
+const hearsField = ({ orders, flight }: LiveSession) => orders.tuned === undefined && flight.t >= 0
+/** The others talk all the same: the tower waits for them, and the pilot has missed it. */
+function talkWithoutPilot(s: Scenario, session: LiveSession): LiveSession {
+  const now = somebodyTalks(s, session, true)
+  return now?.onAir ? { ...now, onAir: undefined, log: [...now.log.slice(0, -1), { ...now.onAir, unheard: true }] } : session
+}
+/** Before the airfield is near enough, only the wingmen are heard, once they have changed too. */
+function farFrom(session: LiveSession): LiveSession | undefined {
+  if (session.flight.t >= 0) return undefined
+  const [owed, ...rest] = session.owed.filter((x) => x.checksIn)
+  if (!owed || session.orders.tuned !== undefined) return undefined
+  return otherSays({ ...session, owed: rest }, owed.callsign, owed.text)
+}
+const isMagic = (s: Scenario, session: LiveSession, line: number) => wholeScript(s, session)[line]?.line.magic === true
+/** Why nobody at the airfield can hear this message. Nothing: they can, or it is for somebody else. */
+const offField = (s: Scenario, { orders: { tuned } }: LiveSession, line: PilotLine): Fault['radio'] =>
+  (!s.mission || tuned === undefined || line.magic || line.flight ? undefined : tuned === MAGIC ? 'onMagic' : 'elsewhere')
+
+/** May the pilot change their frequency? Not while somebody talks, and not once the airfield has answered: they stay with it. */
+export const mayTune = (s: Scenario, session: LiveSession): boolean =>
+  s.mission !== undefined && session.phase === 'flying' && !session.onAir && !session.question && !session.reply && !calledField(s, session)
+const calledField = (s: Scenario, session: LiveSession) => {
+  const lines = wholeScript(s, session)
+  return session.log.some((x) => x.who === 'pilot' && x.passed && !x.flight && lines[x.line]?.line.magic === undefined)
+}
+
+/** The pilot puts their radio on another frequency. `to`: as in `Orders.tuned`. */
+export function tune(s: Scenario, session: LiveSession, to?: string): LiveSession {
+  s = scenarioAt(s, session.route)
+  if (!mayTune(s, session) || to === session.orders.tuned) return session
+  const { flight } = session
+  const lines = wholeScript(s, session)
+  const now = lines[session.lineIndex]
+  const next: LiveSession = { ...session, orders: { ...session.orders, tuned: to } }
+  if (session.orders.tuned === MAGIC && now?.line.magic) {
+    // What was still to be said there never will be.
+    const fault: Fault = { kind: 'late', radio: 'left', line: session.lineIndex, id: now.id, flight, backToT: Math.max(flight.t - 1, session.openSinceT ?? startT(s)) }
+    const before = session.faults.findLastIndex((x) => x.kind === 'late' && x.id && sameLine(x.id, now.id))
+    const faults = before < 0 ? [...session.faults, fault] : session.faults.map((x, i) => (i === before ? { ...x, quiet: undefined } : x))
+    return goTo({ ...next, faults, asked: undefined }, lines.findIndex((x) => !x.line.magic))
+  }
+  return to === undefined ? hearsLate(s, next) : next
+}
+
+/** Who changes late has not heard the others. When only they can give the runway in use, one of them says it once more. */
+function hearsLate(s: Scenario, session: LiveSession): LiveSession {
+  const clue = runwayClue(s, session.log) ? undefined : session.log.findLast((x) => x.unheard && runwayClue(s, [{ ...x, unheard: undefined }]))
+  return clue ? { ...session, owed: [...session.owed, { callsign: clue.callsign!, text: clue.text }] } : session
+}
+
+/** Has the pilot nothing more to say before they change? */
+export function isTimeToTune(s: Scenario, session: LiveSession): boolean {
+  if (session.orders.tuned === undefined || !mayTune(s, session)) return false
+  const now = wholeScript(scenarioAt(s, session.route), session)[session.lineIndex]
+  return now !== undefined && !now.line.magic && s.exercise.steps[now.id.step]!.decideAt !== 'now'
 }
 
 /** The sentence on air has been heard to its end. `fast`: see `tickLive`. */
@@ -1012,7 +1088,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   const between = message.flight
   // Two voices at the same time: nobody understands the message, and it may be sent again. Not on another frequency.
   if (isOthers(session.onAir) && !between) {
-    const fault: Fault = { kind: 'over', line: index, id, message, flight: session.flight, backToT: Math.max(session.onAir.t - 1, 0) }
+    const fault: Fault = { kind: 'over', line: index, id, message, flight: session.flight, backToT: Math.max(session.onAir.t - 1, startT(s)) }
     return { ...session, faults: [...session.faults, fault] }
   }
   if (session.onAir && !isOthers(session.onAir)) return session
@@ -1035,7 +1111,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
     const whys = [...(message.problems?.whys ?? []), ...(why ? [why] : [])]
     const problems = why || message.problems ? { missing: [], order: false, ...message.problems, whys } : undefined
     const said: Transmission = { who: 'pilot', text: message.text, line: index, passed: false, t, ...(message.parts && { parts: message.parts }), ...(blocker && !problems && !advice && { waitsFor: blocker.callsign }) }
-    const fault: Fault | undefined = problems && { kind: 'wrong', line: index, id, message: { ...message, problems }, ...(blocker && { blocker }), flight, backToT: Math.max(t - 1, open ? session.openSinceT! : 0) }
+    const fault: Fault | undefined = problems && { kind: 'wrong', line: index, id, message: { ...message, problems }, ...(blocker && { blocker }), flight, backToT: Math.max(t - 1, open ? session.openSinceT! : startT(s)) }
     return transmit(fault ? { ...session, faults: [...session.faults, fault] } : session, said)
   }
   // Too early, the aircraft is not in its place yet: only the moment is wrong.
@@ -1045,19 +1121,22 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
     const wrongOne = s.texts.wingmen.wrongFrequency[between ? 'flight' : 'common']
     message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [wrongOne, ...(message.problems?.whys ?? [])] } }
   }
+  // On another frequency, nobody hears it, even when its words are right.
+  const unheard = s.mission && (between ? (line.flight && asksWing(step) && session.orders.tuned !== undefined ? 'checkIn' : undefined) : line.magic ? (session.orders.tuned === MAGIC ? undefined : 'leftMagic') : offField(s, session, line))
+  if (unheard) message = { ...message, problems: { missing: [], order: false, ...message.problems, whys: [s.interpolate(s.texts.mission![unheard]), ...(message.problems?.whys ?? [])] } }
   const turn = turnNow(s, line, flight, session.detours)
   // Once for a message: who is asked, and forgets again, reads what was missing.
-  const mayAsk = open && !question && !session.late && !session.slip && !between && !why && !wait
+  const mayAsk = open && !unheard && !question && !(line.magic && !s.exercise.controlled) && !session.late && !session.slip && !between && !why && !wait
   const asks = mayAsk ? questionAbout(s, line, { flight, detours: session.detours, log: session.log, answered: towerAnswers(s, session, index) }, message) : undefined
   // Every time: without an answer, the exam would end there, and the pilot would not know why.
-  const again = exam && open && !asks && !between && !session.slip && message.problems ? askAgain(s, line, towerAnswers(s, session, index), session.log.findLast((x) => x.who === 'tower' && x.line >= 0 && x.line < index)?.text) : undefined
+  const again = exam && open && !unheard && !asks && !between && !session.slip && message.problems ? askAgain(s, line, towerAnswers(s, session, index), session.log.findLast((x) => x.who === 'tower' && x.line >= 0 && x.line < index)?.text) : undefined
   const said: Transmission = {
     who: 'pilot', text: message.text, line: index, passed: open && !message.problems && !wait, t,
     ...(message.parts && { parts: message.parts }), ...(byApp && { byApp }), ...(between && { flight: between }), ...(asks && { lacking: true as const }),
   }
   let { faults } = session
   // A message in its window is tried again in its window: before, it would be too early.
-  const backToT = Math.max(t - 1, open ? session.openSinceT! : 0)
+  const backToT = Math.max(t - 1, open ? session.openSinceT! : startT(s))
   if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, turn, ...(asks && { question: asks, quiet: true as const }), ...(isUnseen(s, line, flight, session.detours) && { unseen: true }), flight, backToT }]
   else if (open && wait) faults = [...faults, { kind: 'busy', line: index, id, message, blocker: blockerAhead(s, step, flight, session.orders, session.detours), flight, backToT }]
   // An exchange that is over was already counted as late.
@@ -1074,7 +1153,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   const orders = between && !message.problems && asksWing(step) ? giveOrders(s, flight, session.orders, [{ do: 'checkIn' }]) : session.orders
   // From here, a silence is told at once: see `talk`.
   const put = asks ?? again
-  const reply = exam && !open && !between && index >= session.lineIndex ? tooEarly(s, s.exercise.steps[id.step]!.id, id.nth, !message.problems) : undefined
+  const reply = exam && !open && !unheard && !between && index >= session.lineIndex ? tooEarly(s, s.exercise.steps[id.step]!.id, id.nth, !message.problems) : undefined
   const asked = put ? { question: { ...put, id, line: index }, asked: id } : question && open && !said.passed ? { question: undefined, asked: undefined } : {}
   const next = { ...session, faults, tried, orders, ...announced, ...asked, ...(reply && { reply }) }
   if (!between) return transmit(next, said)
@@ -1420,6 +1499,7 @@ export function flyLiveOn(s: Scenario, session: LiveSession, visit?: (session: L
     if (session.flight.t > until) throw new Error('The exercise never ends')
     const said = session.onAir
     if (said && session.flight.t - said.t >= SENTENCE_S) now(lineOver(s, session))
+    else if (isTimeToTune(s, session)) now(tune(s, session))
     else if (!said && session.slip && !session.slip.lenient) now(reply(s, session, rightReply(s, session.slip, session.flight), true))
     else if (!said && session.openSinceT !== undefined && readyToTalk(s, session)) now(speak(s, session, session.lineIndex, nextWords(s, session), true))
     else now(tickLive(s, session))

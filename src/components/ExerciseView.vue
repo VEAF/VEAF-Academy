@@ -6,7 +6,8 @@ import { stepsOutcome, type Outcome } from '../progress/results'
 import * as history from '../journal/history'
 import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAt, stepBack, textsAt } from '../exercise/route'
 import { isAnswer, talksToFlight } from '../exercise/live'
-import type { Scenario } from '../exercise/scenario'
+import { startT, type Scenario } from '../exercise/scenario'
+import { tunedTo } from '../stations'
 import * as engine from '../journal/session'
 import type { Message } from '../exercise/live'
 import { useJournal } from '../journal/useJournal'
@@ -164,7 +165,7 @@ const line = computed(() => engine.currentLine(s, session.value))
 const log = computed(() => view.value.log)
 const weather = computed(() => hasWeather(here.value, log.value))
 /** Who is heard now, for who does not hear them well. */
-const talking = computed(() => (onAir.value && onAir.value.who !== 'pilot' ? format(ui.talk.talks, { who: onAir.value.callsign ?? s.interpolate('{station}') }) : undefined))
+const talking = computed(() => (onAir.value && onAir.value.who !== 'pilot' ? format(ui.talk.talks, { who: onAir.value.callsign ?? s.interpolate(onAir.value.magic ? '{magic}' : '{station}') }) : undefined))
 /** What the tower said, when the message is an answer to it. */
 const toAnswer = computed(() => (line.value && isAnswer(s, line.value) ? session.value.log.findLast((x) => x.who === 'tower' && !x.to && x !== question.value) : undefined))
 /** What somebody asks about the message of the pilot, which lacked something. */
@@ -311,6 +312,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
           {{ view.phase === 'finished' ? ui.finishedTitle : texts.title }}
         </h2>
 
+        <p v-if="s.mission && view.phase !== 'finished'" class="mb-3 text-sm">{{ ui.talk.tuned }} : <strong>{{ tunedTo(s, view.orders.tuned) }}</strong></p>
         <p v-if="listenedNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ listenedNow }}</p>
         <p v-if="remarkNow" role="status" class="mb-4 border-l-4 border-good bg-good-pale px-3 py-2">{{ remarkNow }}</p>
         <template v-if="shown !== undefined">
@@ -410,7 +412,7 @@ useJournal(s, session, { mode: 'steps', settings: { radio: mode.value, seed: see
           <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" @lesson="lesson && emit('lesson', { lesson })" @again="emit('again')" @home="emit('home')" @back="session = engine.comeBack(s, session)" />
         </template>
       </div>
-      <RadioLog :lines="log" @listen="exchange.listen" />
+      <RadioLog :lines="log" :since="startT(s)" @listen="exchange.listen" />
 
       <div class="flex flex-wrap gap-x-5 border-t border-line px-4 py-1 text-sm sm:px-5">
         <SoundBoxes :beep="talksToFlight(s)" />

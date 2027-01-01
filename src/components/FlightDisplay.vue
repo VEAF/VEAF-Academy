@@ -68,7 +68,7 @@ watch(() => props.flight, () => {
 onBeforeUnmount(() => clearTimeout(later))
 
 const others = computed((): (OtherNow & { label?: string; n?: number; pair?: boolean })[] => [
-  ...withLabels(props.scenario, othersAt(props.scenario, props.flight.t, props.detours)),
+  ...withLabels(props.scenario, (props.flight.t < 0 ? [] : othersAt(props.scenario, props.flight.t, props.detours))),
   // Close to each other: only the number, and nothing at all beside the leader.
   // Landed in formation, nobody says « sorti »: the leader has to see that wingman leave the runway.
   ...(props.wing ?? []).map((x) => ({ callsign: wingCallsign(props.scenario, x.n), flight: x.flight, n: x.n, pair: x.pair && x.phase !== 'taxi', label: x.phase === 'formation' ? '' : x.n === 1 ? 'leader' : String(x.n) })),

@@ -22,8 +22,9 @@ const looks = {
   received: { glyph: '●', size: 'text-lg', style: 'text-zone' },
 }
 
+const whoOf = (said: NonNullable<Mark['said']>) => said.callsign ?? (said.who === 'tower' ? (said.magic ? ui.magic : ui.tower) : ui.you)
 const nameOf = ({ kind, t, said }: Mark) => {
-  const who = said && (said.callsign ?? (said.who === 'tower' ? ui.tower : ui.you))
+  const who = said && whoOf(said)
   return `${ui.marks[kind]}, ${clock(t)}${said ? `, ${who} : ${said.text}` : ''}`
 }
 const buttons = computed(() => {
@@ -111,7 +112,7 @@ const percent = (at: number) => `${100 * at}%`
         <p v-for="(x, n) in opened.marks" :key="n" class="py-0.5">
           <span class="font-bold" :class="looks[x.kind].style"><span class="inline-block w-4 text-sm">{{ looks[x.kind].glyph }}</span>{{ ui.marks[x.kind] }}</span>
           <span class="mx-2 font-mono text-ink-soft">{{ clock(x.t) }}</span>
-          <template v-if="x.said"><strong>{{ x.said.callsign ?? (x.said.who === 'tower' ? ui.tower : ui.you) }}</strong> {{ x.said.text }}</template>
+          <template v-if="x.said"><strong>{{ whoOf(x.said) }}</strong> {{ x.said.text }}</template>
         </p>
       </div>
     </div>

@@ -48,6 +48,10 @@ export interface Said {
   lacking?: true
   /** On the frequency of the pilot's flight, which the others do not hear. */
   flight?: true
+  /** On the frequency of the AWACS. */
+  magic?: true
+  /** Said while the radio of the pilot was on another frequency: see `live.ts`. */
+  unheard?: true
 }
 
 /** The mistakes made in one step. A step without a mistake has no score. */
@@ -193,8 +197,10 @@ export function extendTrail(trail: TrailPoint[], before: FlightState, after: Fli
 }
 
 /** Without the weather, the runway in use comes from the others: until one of them has said it, there is nothing to ask the pilot. A leader first talks to the wingmen. */
-export const listensForRunway = (s: Scenario, { route, stepIndex, phase, next, log }: Session): boolean =>
-  stepIndex === Number(asksWing(stepAt(s, route, 0))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && (whoDoes(s, 'laps') !== undefined || s.heardRunway === true || (s.stops === true && comesFromFar(visitorOf(s)))) && !runwayClue(s, log)
+export const listensForRunway = (s: Scenario, session: Session): boolean => {
+  const { route, stepIndex, phase, next, log } = session
+  return (s.mission ? stepAt(s, route, stepIndex).decideAt === 'inbound' && session.flight.t >= 0 : stepIndex === Number(asksWing(stepAt(s, route, 0)))) && phase === 'flying' && next === 'decision' && !s.weatherKnown && (whoDoes(s, 'laps') !== undefined || s.heardRunway === true || (s.stops === true && comesFromFar(visitorOf(s)))) && !runwayClue(s, log)
+}
 
 /** Stops the aircraft if it has reached the point where the pilot has something to do. */
 function settle(whole: Scenario, session: Session): Session {
@@ -268,7 +274,7 @@ function waitForPilot(s: Scenario, session: Session): Session {
     const lander = landerOnFinal(s, line, flight.t, detours, log)
     if (line.inBase && lander === 'gone') continue
     if (lander === 'wait' || towerWaits(s, line, flight.t, detours, log)) return { ...session, lineIndex, log, phase: 'flying', next: 'radio' }
-    log = [...log, { who: line.who, text: s.interpolate(line.text), t: flight.t }]
+    log = [...log, { who: line.who, text: s.interpolate(line.text), t: flight.t, ...(line.magic && { magic: true as const }) }]
   }
   return { ...session, lineIndex, log, phase: lineIndex < lines.length ? 'radio' : 'radioDone' }
 }
@@ -330,14 +336,16 @@ export function tick(whole: Scenario, session: Session, heard = false): Session 
   const { wing } = flown
   const astray = session.phase === 'consequence'
   const before = { detours: session.detours, owed: [], slips: session.slips, orders: session.orders, wing, route: session.route }
+  // Back from a mission: nobody at the airfield is heard yet, nor sees the pilot.
+  const far = flight.t < 0
   // Without a stop, nobody could answer: those who come to make a mistake do not move.
-  const others = s.stops ? moveOthers(s, before, flight, knowsRunway(s, session.route)) : makeWay(s, before, flight) ?? before
+  const others = far ? before : s.stops ? moveOthers(s, before, flight, knowsRunway(s, session.route)) : makeWay(s, before, flight) ?? before
   let { detours } = others
   const said: Said[] = [
     ...flown.says.flatMap((x) => ofWing(x, flight.t)),
     ...others.owed.map(({ callsign, text }): Said => ({ who: 'other', callsign, text, t: flight.t })),
   ]
-  const call = nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)
+  const call = far ? undefined : nextCall(s, session.flight.t, { flight, orders: session.orders }, detours, wing)
   // A mistake only comes where the flight stops for it: not while a wrong action is shown, nor once the pilot has said everything.
   const pilot = s.stops && s.slips && !astray && session.next !== 'end' ? pilotNow(s, session, flight) : undefined
   let slip = pilot && call && slipOf(s, call, pilot)

@@ -31,6 +31,8 @@ export type Move =
   | { do: 'say'; line: number; message: Message }
   /** No message: step by step, with a tower, there are no words for it. */
   | { do: 'answer'; message?: Reply }
+  /** Another frequency: see `Orders.tuned`. Nothing: the one of the airfield. */
+  | { do: 'tune'; to?: string }
   /** Step by step: nothing to answer to what the others have just said. `wrong`: there was. */
   | { do: 'quiet'; wrong?: true }
   | { do: 'comeBack' }
@@ -107,6 +109,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
     flight: {
       start: s.start,
       from: s.from,
+      ...(s.mission && { mission: true }),
       weatherKnown: s.weatherKnown,
       others,
       theirs: (s.theirs ?? s).aircraft.id,

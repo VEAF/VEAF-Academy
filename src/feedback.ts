@@ -1,6 +1,6 @@
 /** The remarks of the pilots: what goes with them, and how they are written when the pilot copies them. */
 import { circuitGivesRunway } from './exercise/route'
-import type { Scenario } from './exercise/scenario'
+import { startT, type Scenario } from './exercise/scenario'
 import type { Journal } from './journal/format'
 import { clock, format, ui } from './ui'
 
@@ -21,7 +21,7 @@ const LONGEST_DETAIL = 120
 
 /** The moment of a flight. The runway is not given to a pilot who still has to find it. `over`: nothing to find any more. */
 export const momentOf = (s: Scenario, view: Parameters<typeof circuitGivesRunway>[1], step: string, over: boolean): Moment => ({
-  step, runway: !over && circuitGivesRunway(s, view) ? ui.feedback.unknownRunway : s.runway, time: clock(view.flight.t),
+  step, runway: !over && circuitGivesRunway(s, view) ? ui.feedback.unknownRunway : s.runway, time: clock(view.flight.t - startT(s)),
 })
 
 const labels = ui.feedback.context

@@ -157,7 +157,7 @@
       "gist": "Vous rappelez la tour environ une minute avant le point.",
       "doing": "Vous descendez à {transit} ft MSL avant la zone, et vous ralentissez vers {downwind.speed} kt. Puis vous dites le nom du point.",
       "why": "La tour doit vous répondre, et vous devez répéter, avant d'entrer dans la zone. Sinon, l'avion attend devant.",
-      "note": "Quand le nom du point est aussi une direction, dites « point » devant : « au point Sud ». Sinon, on ne sait pas si vous parlez du point ou d'une direction. Sans ce mot, c'est moins clair, mais pas faux.",
+      "note": "Sur certaines cartes, un point s'appelle « North » ou « South ». Dites-le avec l'alphabet radio : « November », « Sierra ». « Nord » et « sud » restent des directions.",
       "ref": {
         "toValidate": "Texte à relire par la VEAF. Manuel de phraséologie de la DGAC, p. 149. Le moment de l'appel est un choix de l'exercice."
       }

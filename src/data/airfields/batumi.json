@@ -39,11 +39,11 @@
   "zoneCeilingFt": { "value": 3500, "ref": { "source": "dcs-batumi", "where": "VAD 07 : « D (HX), GND - 3500 »", "match": "exact", "note": "Altitude MSL, comme à Kobuleti. L'AIP a deux zones : 1 500 ft et 3 500 ft." } },
   "reportingPoints": {
     "value": [
-      { "name": "North", "radio": "Nord", "likeDirection": true, "lat": 41.71813, "lon": 41.72338 },
-      { "name": "East", "radio": "Est", "likeDirection": true, "by": "South", "lat": 41.54145, "lon": 41.71695 },
-      { "name": "South", "radio": "Sud", "likeDirection": true, "lat": 41.54182, "lon": 41.55225 }
+      { "name": "North", "radio": "November", "lat": 41.71813, "lon": 41.72338 },
+      { "name": "East", "radio": "Echo", "by": "South", "lat": 41.54145, "lon": 41.71695 },
+      { "name": "South", "radio": "Sierra", "lat": 41.54182, "lon": 41.55225 }
     ],
-    "ref": { "source": "dcs-batumi", "where": "VAD 07 : coordonnées des CRP North, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. Noms dits en français, avec « point » devant : règle donnée par la VEAF pour Kobuleti. L'AIP a d'autres points (AD 2.22) : VERTE, QOZON, DOQQA et ABUKO." }
+    "ref": { "source": "dcs-batumi", "where": "VAD 07 : coordonnées des CRP North, East et South", "match": "exact", "note": "Coordonnées converties en degrés décimaux. Noms dits avec l'alphabet radio : décision de la VEAF du 2027-01-01, comme à Kobuleti. L'AIP a d'autres points (AD 2.22) : VERTE, QOZON, DOQQA et ABUKO." }
   },
   "transitMaxFt": { "value": 3000, "ref": { "source": "dcs-batumi", "where": "VAD 07 : « ARR / DEP max. 3000 »", "match": "exact", "note": "Altitude MSL, comme à Kobuleti." } },
   "visualRoutes": {

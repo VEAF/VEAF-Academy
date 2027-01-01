@@ -1214,7 +1214,7 @@
           "traps": [
             { "text": "je rappelle en début de vent arrière {otherRunway}", "why": "Ce n'est pas la piste en service. Elle se lit dans la météo, ou s'entend dans les messages des autres." }
           ],
-          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report. Le point d'entrée remplace la direction : « au point d'entrée Sud » est la forme donnée par la VEAF." }
+          "ref": { "toValidate": "Phrase composée pour l'exercice, sur le modèle de l'arrivée sans points de report. Le point d'entrée remplace la direction : « au point d'entrée Sierra » est la forme donnée par la VEAF." }
         }
       ]
     },

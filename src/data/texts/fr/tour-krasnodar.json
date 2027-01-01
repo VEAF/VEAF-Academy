@@ -68,7 +68,7 @@
     "to-exit": {
       "ref": {
         "source": "dcs-krasnodar",
-        "where": "VAD 13 : trajets de départ de la piste 04R vers le point Est, et de la piste 22L vers le point Sud, 2 100 ft au plus",
+        "where": "VAD 13 : trajets de départ de la piste 04R vers le point East, et de la piste 22L vers le point South, 2 100 ft au plus",
         "match": "adapted"
       }
     },

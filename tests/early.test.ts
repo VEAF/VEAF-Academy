@@ -134,7 +134,7 @@ describe('the name of the airfield', () => {
     const x = fly(s, { 'entry-point': 'South' }, (y) => !y.onAir && due(s, y) === 'to-point' && y.openSinceT !== undefined)
     const line = lineNow(s, x)
     const raw = pilotLine(s, x.lineIndex, wholeRouteOf(s, x))
-    const [right, elsewhere] = [rightMessage(s, line, 'final').text, sentences(s, line).find((y) => y.problems && y.text.includes('entrée Est'))!.text]
+    const [right, elsewhere] = [rightMessage(s, line, 'final').text, sentences(s, line).find((y) => y.problems && y.text.includes('entrée Echo'))!.text]
     for (const text of [right, right.replace('Kobuleti, ', '')]) expect(judged(s, raw, x.flight, { text })).toEqual({ text, intent: 'final' })
     for (const text of [elsewhere, elsewhere.replace('Kobuleti, ', '')]) expect(judged(s, raw, x.flight, { text }).problems, text).toBeDefined()
   })

@@ -11,7 +11,7 @@ import { isOutOfLastTurn, reached } from './events'
 import { giveOrders, startOrders } from './orders'
 import { whoDoes, whoIs } from './participants'
 import { announce, announcedAfter, asksWing, choicesOf, endsHere, firstStep, insteadOf, intentsOf, onceGone, isEarly, isFork, isLeftOut, knowsRunway, laps, scenarioAt, stepAfter, stepAt, stepBack, textsAt, thenGoTo, usualIntent, waitingIntent, withoutChoice, wholeRoute, withoutLander, type Announced, type Route } from './route'
-import { hasWords, inFull, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
+import { hasWords, othersOf, sentence, startState, wordsOf, type Scenario } from './scenario'
 import { asksOf, extendTrail, type TrailPoint } from './session'
 import { blockerAhead, busy, forcedIntent, givesUp, keepsPlace, mustWait, type Blocker, type Where } from './spacing'
 import { talksToTower } from './lander'
@@ -935,7 +935,7 @@ export function shownText(s: Scenario, line: PilotLine, text: string): string {
 
 /** The sentence of the list with these words, or with the same ones but for the spare ones. */
 function sentenceOf(s: Scenario, line: PilotLine, said: Message): Message | undefined {
-  const text = inFull(s, said.text)
+  const { text } = said
   const all = sentences(s, line)
   const bare = all.find((x) => withoutSpare(s, line, x.text) === text)
   return all.find((x) => x.text === text) ?? (bare && { ...bare, text })
@@ -1191,8 +1191,7 @@ function misplaced(s: Scenario, { elements }: PilotLine, parts: string[], places
 export const isMisplaced = (s: Scenario, line: PilotLine, parts: string[]): boolean => line.elements.some((x) => x.block) && misplaced(s, line, parts, offeredTurns(s, line).filter((x) => parts.includes(x))) !== undefined
 
 /** The message made of these labels, in this order. */
-export function compose(s: Scenario, line: PilotLine, words: string[]): Message {
-  const parts = words.map((x) => inFull(s, x))
+export function compose(s: Scenario, line: PilotLine, parts: string[]): Message {
   const waits = composeWait(s, line, parts)
   if (waits) return waits
   const station = s.interpolate('{station}')

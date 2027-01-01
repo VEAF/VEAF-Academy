@@ -276,7 +276,8 @@ Un pilote qui perd le rôle garde son compte.
 ### Nommer un instructeur
 
 Dans **Compte**, puis **Administration**, choisissez « Nommer instructeur » à côté d'un compte.
-L'instructeur publie alors des exercices pour tous les pilotes, depuis l'éditeur de scénarios.
+L'instructeur publie alors des exercices et des examens pour tous les pilotes, depuis l'éditeur de scénarios.
+Il voit aussi les résultats d'examen de tous les pilotes, avec leur pseudo.
 « Retirer le droit d'instructeur » vaut tout de suite. Ses exercices restent : vous pouvez les retirer dans « Mes scénarios ».
 
 ### Préparer Discord

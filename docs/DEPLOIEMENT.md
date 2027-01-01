@@ -273,6 +273,12 @@ Il ne faut donc qu'un seul proxy devant l'app.
 Un pilote qui reçoit le rôle plus tard rend sa place publique à sa prochaine connexion avec Discord.
 Un pilote qui perd le rôle garde son compte.
 
+### Nommer un instructeur
+
+Dans **Compte**, puis **Administration**, choisissez « Nommer instructeur » à côté d'un compte.
+L'instructeur publie alors des exercices pour tous les pilotes, depuis l'éditeur de scénarios.
+« Retirer le droit d'instructeur » vaut tout de suite. Ses exercices restent : vous pouvez les retirer dans « Mes scénarios ».
+
 ### Préparer Discord
 
 Il faut une application Discord.

@@ -115,7 +115,7 @@ def test_migrates_the_database_of_today(environment, tmp_path) -> None:
     with closing(sqlite3.connect(database)) as db:
         after = db.execute("SELECT * FROM users").fetchall()
         assert [row[: len(before[0])] for row in after] == before
-        assert [row[len(before[0]) :] for row in after] == [(None, 0)]
+        assert [row[len(before[0]) :] for row in after] == [(None, 0, 0)]
         assert db.execute("SELECT count(*) FROM logins").fetchone()[0] == 1
         assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     forget()

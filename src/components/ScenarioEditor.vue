@@ -5,13 +5,15 @@ import { describeDrawn } from '../scenario/describe'
 import { isRandom, LONGEST_ABOUT, LONGEST_TITLE, plain, Refused, type Name, type ScenarioFile } from '../scenario/format'
 import { format, ui } from '../ui'
 import AidChoice from './AidChoice.vue'
+import LinkButton from './LinkButton.vue'
 import ParamEditor from './ParamEditor.vue'
+import type { Publishing } from './publishing'
 import type { Choices } from './useChoices'
 
 /** One scenario, choice by choice, with some of the flights that it gives. Whoever holds it keeps each change. */
-const props = defineProps<{ choices: Choices; /** Why the browser has not taken the last change. */ trouble?: string }>()
+const props = defineProps<{ choices: Choices; /** Why the browser has not taken the last change. */ trouble?: string; /** For an instructor: what « publish » does now. */ publishing?: Publishing }>()
 const file = defineModel<ScenarioFile>({ required: true })
-const emit = defineEmits<{ try: [flight: { file: ScenarioFile; number?: number }]; export: []; list: [] }>()
+const emit = defineEmits<{ try: [flight: { file: ScenarioFile; number?: number }]; export: []; publish: []; list: [] }>()
 const { pilot, aid, level } = props.choices
 const texts = ui.scenario.editor
 const groups: { title: string; names: Name[] }[] = [
@@ -138,9 +140,14 @@ onBeforeUnmount(() => clearTimeout(timer))
   <!-- Always in sight: the author reads at once that two choices do not go together. -->
   <div class="sticky -bottom-px -mx-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-paper px-5 py-3 sm:-mx-8 sm:px-8">
     <p role="status" class="min-w-0 flex-1 basis-60 text-sm break-words" :class="refused && 'font-bold text-magenta'">{{ refused || texts.possibleNow }}</p>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <button type="button" class="btn-main disabled:opacity-50" :disabled="Boolean(refused)" @click="emit('try', { file })">{{ texts.try }}</button>
       <button type="button" class="btn-second disabled:opacity-50" :disabled="Boolean(refused)" @click="emit('export')">{{ texts.export }}</button>
+      <button v-if="publishing" type="button" class="btn-second disabled:opacity-50" :disabled="Boolean(refused) || publishing.busy || publishing.same" @click="emit('publish')">{{ publishing.id === undefined ? ui.library.publish : ui.library.publishAgain }}</button>
+    </div>
+    <div v-if="publishing" class="flex basis-full flex-wrap items-center gap-x-4 text-sm">
+      <p role="status" class="break-words" :class="publishing.trouble && 'font-bold text-magenta'">{{ publishing.trouble || (publishing.id === undefined ? ui.library.notPublished : publishing.same ? ui.library.isPublished : ui.library.changedSince) }}</p>
+      <LinkButton v-if="publishing.id !== undefined" :id="publishing.id" :title="file.title || ui.scenario.untitled" />
     </div>
   </div>
 </template>

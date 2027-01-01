@@ -100,6 +100,7 @@ link_by_network = Limiter(20, QUARTER)
 discord_by_network = Limiter(20, QUARTER)
 feedback_by_network = Limiter(5, 60 * 60)
 feedback_in_all = Limiter(40, 60 * 60)
+exams_by_pilot = Limiter(30, 60 * 60)
 limiters = [
     login_by_name,
     login_by_network,
@@ -108,4 +109,5 @@ limiters = [
     discord_by_network,
     feedback_by_network,
     feedback_in_all,
+    exams_by_pilot,
 ]

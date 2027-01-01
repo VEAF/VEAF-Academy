@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { levelOf } from '../src/audio/parts'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, withKeys, placeKeys, placeOf } from '../src/settings/keys'
 import { defaultSettings, readSettings, writeSettings } from '../src/settings/settings'
 import { ui } from '../src/ui'
@@ -6,7 +7,7 @@ import { ui } from '../src/ui'
 describe('saved settings', () => {
   const mine = {
     ...defaultSettings(),
-    callsign: { name: 'Ninja' }, aircraft: 'f16c', role: 'wingman' as const, voices: false, beep: true, radioEffect: false,
+    callsign: { name: 'Ninja' }, aircraft: 'f16c', role: 'wingman' as const, voices: false, beep: true, radioEffect: false, volume: 40,
     keys: { ...defaultKeys, talk: 'n', undo: 'delete' },
   }
 
@@ -32,6 +33,12 @@ describe('saved settings', () => {
     for (const role of ['3', 'constructor', 1, undefined]) expect(change({ role })).toEqual({ ...mine, role: 'leader' })
     expect(change({ voices: 'yes', later: true })).toEqual({ ...mine, voices: true })
     expect(change({ keys: { ...mine.keys, talk: 'f5', send: '7' } }).keys).toEqual({ ...mine.keys, talk: 'r', send: 'enter' })
+  })
+  it('keep a volume that the pilot can hear, and begin with the whole of it', () => {
+    expect(readSettings('{}').volume).toBe(100)
+    for (const volume of [0, -20, 110, '50', null]) expect(readSettings(JSON.stringify({ volume })).volume).toBe(100)
+    expect(levelOf(100)).toBe(1)
+    expect(levelOf(50)).toBeLessThan(0.5)
   })
   it('keep the choice of the only box that was there once, for the voices and the beep', () => {
     for (const sound of [true, false]) expect(readSettings(JSON.stringify({ sound }))).toMatchObject({ voices: sound, beep: sound })

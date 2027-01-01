@@ -1,0 +1,108 @@
+{
+  "id": "remise-de-gaz",
+  "order": 21,
+  "group": "short",
+  "exercise": "auto-information",
+  "title": "La remise de gaz",
+  "summary": "Vous êtes en finale, et un avion entre sur la piste. Vous remontez, et vous refaites un tour.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "south",
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    },
+    "visitor": {
+      "name": "Ninja",
+      "when": "holding",
+      "deaf": true
+    }
+  },
+  "startsLate": true,
+  "stopsEarly": true,
+  "announces": {
+    "arrival": "downwind"
+  },
+  "reviews": {
+    "auto-information": {
+      "through": [],
+      "cards": {}
+    },
+    "auto-information-kutaisi": {
+      "through": [],
+      "cards": {
+        "go-around": "go-around"
+      }
+    },
+    "auto-information-krasnodar": {
+      "through": [],
+      "cards": {
+        "go-around": "go-around"
+      }
+    },
+    "auto-information-batumi": {
+      "through": [],
+      "cards": {
+        "go-around": "go-around"
+      }
+    }
+  },
+  "pauses": [
+    {
+      "title": "En finale",
+      "step": "final",
+      "at": "call",
+      "mark": "final",
+      "gist": "Vous annoncez la finale, et vous surveillez la piste jusqu'au bout.",
+      "doing": "Vous annoncez la finale dès que vous êtes dans l'axe. Un avion attend au point d'attente : gardez-le en vue.",
+      "why": "Votre annonce dit aux autres que la piste va servir. Mais rien ne prouve qu'ils l'ont entendue.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Annonce de la finale : celle de l'exercice."
+      }
+    },
+    {
+      "title": "Un avion s'aligne",
+      "step": "final",
+      "at": "mistake",
+      "mistake": "final",
+      "mark": "other",
+      "gist": "L'autre avion annonce qu'il entre sur la piste, alors que vous arrivez.",
+      "doing": "Vous lui dites non tout de suite, et vous dites où vous êtes. Vous continuez la descente, prêt à remonter.",
+      "why": "Il a encore le temps de s'arrêter avant la piste. Ici, il ne répond pas : vous devez prévoir qu'il n'a pas entendu.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Réponse proposée pour l'exercice, sur le modèle d'une phrase donnée par la VEAF. L'avion qui n'écoute pas est un choix de l'exercice."
+      }
+    },
+    {
+      "title": "Remettre les gaz",
+      "step": "go-around",
+      "at": "call",
+      "mark": "other",
+      "gist": "La piste n'est pas libre en courte finale : vous remontez.",
+      "doing": "D'abord l'avion : plein gaz, vous arrêtez la descente et vous montez dans l'axe. Ensuite la radio : vous dites que vous remettez les gaz.",
+      "why": "On ne se pose jamais sur une piste occupée. Une remise de gaz n'est pas une faute : dans le doute, remontez.",
+      "note": "Avec une tour, le contrôleur peut l'ordonner : « remettez les gaz ». Vous répétez, et vous le faites tout de suite.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. « Je remets les gaz » et « remettez les gaz » : manuel de phraséologie de la DGAC, p. 159. L'ordre, l'avion puis la radio, est une règle générale à confirmer."
+      }
+    },
+    {
+      "title": "Refaire un tour",
+      "step": "downwind",
+      "at": "call",
+      "mark": "downwind",
+      "gist": "Vous refaites un tour de piste, avec les annonces habituelles.",
+      "doing": "Vous virez au même endroit qu'après un décollage, et vous montez à {patternFull}. En vent arrière, vous vous annoncez comme d'habitude.",
+      "why": "Les autres savent de nouveau où vous êtes. Regardez aussi où est l'avion qui vient de décoller : il est peut-être dans le circuit.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Annonce du vent arrière : celle de l'exercice."
+      }
+    }
+  ]
+}

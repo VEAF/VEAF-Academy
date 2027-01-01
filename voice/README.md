@@ -24,14 +24,13 @@ Le reste du dépôt est sous licence MIT.
 | `/voice/health` | `ok` |
 
 Entre deux noms, `-` est une virgule, `_` une espace et `~` un point.
-Pour un autre pilote, `?as=2`, `?as=3` ou `?as=4` donne la voix de cet ailier.
+Pour un autre pilote, `?as=2`, `?as=3` ou `?as=4` donne la voix de cet ailier : voir `WINGMEN` dans `academy_voice/sentences.py`.
 
 ## Le modèle
 
 Le modèle est trop gros pour Git.
 Il est dans la version [`voice-1`](https://github.com/VEAF/VEAF-Academy/releases/tag/voice-1) du dépôt, et l'image Docker le télécharge pendant sa construction.
 Ses trois voix (pilote, tour, autre avion) sont inventées : elles n'imitent personne.
-Les voix des ailiers sont des mélanges de ces trois voix, rendus plus aigus ou plus graves : voir `WINGMEN` dans `academy_voice/speech.py`.
 
 | Origine | Licence | Rôle |
 |---|---|---|
@@ -43,10 +42,22 @@ Les voix des ailiers sont des mélanges de ces trois voix, rendus plus aigus ou 
 Le modèle et ses réglages sont sous la licence MIT du dépôt, comme nos sons.
 Si vous les réutilisez, citez aussi ces quatre origines.
 
+### Les voix de deux ailiers
+
+Le 2 et le 3 ont les voix « pierre » et « jessica » d'un autre modèle, [`fr_FR-upmc-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium) de Piper.
+L'image Docker le télécharge tel quel : nous ne l'avons pas modifié.
+
+| Origine | Licence | Rôle |
+|---|---|---|
+| Corpus [UPMC Pierre](https://github.com/marytts/upmc-pierre-data) et [UPMC Jessica](https://github.com/marytts/upmc-jessica-data), ISIR, université Pierre et Marie Curie | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Enregistrements de deux personnes, qui ont servi à entraîner ce modèle |
+| [Hi-Fi TTS](https://www.openslr.org/109/), NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Enregistrements qui ont servi à entraîner le modèle dont il est parti |
+
+Ce modèle n'est pas sous la licence MIT du dépôt : si vous le réutilisez ou le modifiez, gardez CC BY-SA 4.0 et citez ces origines.
+
 ## Travailler dessus
 
 Il faut [uv](https://docs.astral.sh/uv/).
-Téléchargez les deux fichiers de la version `voice-1` dans `voice/model`, puis, dans le dossier `voice` :
+Téléchargez dans `voice/model` les deux fichiers de la version `voice-1` et les deux de `fr_FR-upmc-medium` (les quatre adresses sont dans le `Dockerfile`), puis, dans le dossier `voice` :
 
 ```sh
 uv sync

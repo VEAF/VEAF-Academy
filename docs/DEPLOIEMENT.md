@@ -132,7 +132,7 @@ Si on change la voix de tous les sons, les adresses restent les mêmes : un pilo
 Ce service dit chaque phrase au moment où l'app en a besoin.
 S'il est arrêté, en panne ou trop lent, l'app joue les sons qu'elle a déjà. Une phrase sans son s'affiche, et le vol continue.
 
-Il lui faut deux cœurs au plus, 768 Mo de mémoire au plus, et 2 Go de disque : l'image, et 1 Go au plus de phrases gardées.
+Il lui faut deux cœurs au plus, 1 Go de mémoire au plus, et 2 Go de disque : l'image, et 1 Go au plus de phrases gardées.
 Ces limites sont dans `docker-compose.yml`. Il n'a ni secret, ni donnée à sauvegarder.
 
 ### Installer la voix
@@ -272,6 +272,13 @@ Il ne faut donc qu'un seul proxy devant l'app.
 
 Un pilote qui reçoit le rôle plus tard rend sa place publique à sa prochaine connexion avec Discord.
 Un pilote qui perd le rôle garde son compte.
+
+### Nommer un instructeur
+
+Dans **Compte**, puis **Administration**, choisissez « Nommer instructeur » à côté d'un compte.
+L'instructeur publie alors des exercices et des examens pour tous les pilotes, depuis l'éditeur de scénarios.
+Il voit aussi les résultats d'examen de tous les pilotes, avec leur pseudo.
+« Retirer le droit d'instructeur » vaut tout de suite. Ses exercices restent : vous pouvez les retirer dans « Mes scénarios ».
 
 ### Préparer Discord
 

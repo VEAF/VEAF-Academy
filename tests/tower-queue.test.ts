@@ -36,7 +36,10 @@ function fly(s: Scenario, live: boolean) {
   return { end, closest, offGround, touches, told: end.log.filter((x) => x.who === 'tower' && x.text.startsWith(`${me},`)).map((x) => x.text), said: end.log.filter((x) => x.who === 'pilot').map((x) => x.text) }
 }
 
-describe('who uses the runway before the pilot', () => {
+/** Whole flights of every aircraft: nearly two minutes on a slow machine, and sometimes more than the usual limit. */
+const SLOW = { timeout: 420_000 }
+
+describe('who uses the runway before the pilot', SLOW, () => {
   it.each(both.flatMap((id) => planes.map((aircraft, i) => ({ id, aircraft, i }))))('$id, $aircraft: every flight ends without a mistake', ({ id, aircraft, i }) => {
     let queued = 0
     for (let seed = i + 1; queued < 5; seed += planes.length) {

@@ -1,6 +1,7 @@
-import type { Aircraft, Airfield, AirfieldMap, Callsigns, Exercise, ExerciseTexts, Lesson, Sources, Tutorial } from './schema'
+import type { Aircraft, Airfield, AirfieldMap, Callsigns, Exercise, ExerciseTexts, Lesson, Lexicon, Sources, Tutorial } from './schema'
 import { textsWithLeaders, withBases, withLeaders, type WithBase } from './base'
 import callsignsFile from './callsigns.json'
+import lexiconFile from './lexicon.json'
 import sourcesFile from './sources.json'
 import tutorialFile from './tutorial.json'
 
@@ -20,4 +21,5 @@ export const exerciseTexts = textsWithLeaders(withBases<ExerciseTexts>(textFiles
 export const lessons = load<Lesson>(import.meta.glob('./lessons/*.json', { eager: true, import: 'default' }))
 export const callsigns = callsignsFile as Callsigns
 export const sources = sourcesFile as Sources
+export const lexicon = lexiconFile as Lexicon
 export const tutorial = tutorialFile as Tutorial

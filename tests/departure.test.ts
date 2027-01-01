@@ -80,7 +80,7 @@ describe('a flight that takes off', () => {
     if (!points) expect(inside(s.zone!.corners, end.flight)).toBe(false)
     const last = wingmen + 1
     const by = runway === '07' ? "par l'est" : "par l'ouest"
-    const point = runway === '07' ? 'Nord-Est' : 'Black Sea'
+    const point = runway === '07' ? 'November Echo' : 'Black Sea'
     expect(end.log.map((x) => x.text)).toEqual([
       "Flight, on s'annonce.", 'Archer 2.', ...(wingmen === 3 ? ['Archer 3.', 'Archer 4.'] : []),
       `Kobuleti, Archer, ${wingmen === 1 ? 'deux' : 'quatre'} A-10 au parking, bonjour.`,

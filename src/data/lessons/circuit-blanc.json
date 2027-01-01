@@ -1,0 +1,80 @@
+{
+  "id": "circuit-blanc",
+  "order": 20,
+  "group": "short",
+  "exercise": "tour-de-piste",
+  "title": "Le circuit blanc",
+  "summary": "À {airfield}, la tour ne vous autorise pas à faire le break. Vous passez la piste sans virer, et vous revenez à l'initial.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "north",
+    "wingmen": 3,
+    "wind": {
+      "fromDeg": 70,
+      "kt": 8
+    },
+    "taken": true,
+    "first": "Ninja"
+  },
+  "startsLate": true,
+  "stopsEarly": true,
+  "announces": {
+    "lead-arrival": "break"
+  },
+  "reviews": {},
+  "pauses": [
+    {
+      "title": "La place est prise",
+      "step": "tower-taken-call",
+      "at": "call",
+      "mark": "other",
+      "gist": "Vous appelez à l'initial, mais un autre avion est dans le circuit.",
+      "doing": "Vous appelez à l'initial, comme toujours. Écoutez bien la réponse : elle ne contient pas le mot « break ».",
+      "why": "L'autre avion n'a pas fini son tour. Un break maintenant vous mettrait trop près de lui.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF, sans document publié."
+      }
+    },
+    {
+      "title": "Collationner",
+      "step": "tower-taken-call",
+      "at": "call",
+      "message": 2,
+      "mark": "initial",
+      "gist": "Vous répétez « circuit blanc », et l'endroit du prochain appel.",
+      "doing": "Vous répétez les deux informations. Vous gardez l'axe, l'altitude et la vitesse, et la patrouille reste groupée.",
+      "why": "La tour sait ainsi que personne ne va virer au seuil. Elle vous attend de nouveau à l'initial.",
+      "note": "Sans réponse de la tour, c'est pareil : pas de break sans autorisation, donc vous faites un circuit blanc.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Circuit blanc demandé par la tour : document de simulation de la 3rd Wing, § 3.5.1. Phrase validée par la VEAF."
+      }
+    },
+    {
+      "title": "Passer la piste sans virer",
+      "step": "tower-taken-again",
+      "at": "now",
+      "mark": "runway",
+      "gist": "Vous passez au-dessus de la piste, sans break et sans descendre.",
+      "doing": "Vous restez à {initial} ft MSL, train[flaps: et volets] rentré[flaps:s]. Vous suivez ensuite le tracé du circuit, du côté {side}, jusqu'à l'initial.",
+      "why": "Vous volez plus haut que les avions du circuit : ils sont au-dessous de vous. Vous restez aussi dans la zone de contrôle.",
+      "note": "Ce n'est pas une remise de gaz. Une remise de gaz part de la finale, près du sol.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Trajet du circuit blanc : décision de la VEAF."
+      }
+    },
+    {
+      "title": "De nouveau à l'initial",
+      "step": "tower-initial-call",
+      "at": "call",
+      "mark": "initial",
+      "gist": "Vous rappelez la tour à l'initial, avec les mêmes mots que la première fois.",
+      "doing": "Vous vous alignez loin du seuil, et vous appelez sans attendre. Cette fois, la place est libre : la tour peut vous autoriser à faire le break.",
+      "why": "La tour ne vous rappelle pas d'elle-même. La suite est dans la leçon « Le break avec la tour ».",
+      "note": "Sans contrôleur, c'est vous qui décidez de faire un circuit blanc. Vous l'annoncez à tous : « circuit blanc, piste {runway}, {initial} ft ».",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Échange validé par la VEAF. Annonce sans contrôleur : celle de l'exercice en auto-information."
+      }
+    }
+  ]
+}

@@ -69,7 +69,7 @@ function flySteps(s: Scenario, plan: Plan, x = steps.startSession(s)): steps.Ses
 const ENTRIES = { '07': ['Black Sea', 'South'], '25': ['North-East', 'East'] }
 const EXITS = { '07': ['North-East', 'East'], '25': ['Black Sea', 'South'] }
 /** A pilot says a compass point in French. The chart keeps its own name. */
-const SAID: Record<string, string> = { 'Black Sea': 'Black Sea', 'North-East': 'Nord-Est', East: 'Est', South: 'Sud' }
+const SAID: Record<string, string> = { 'Black Sea': 'Black Sea', 'North-East': 'November Echo', East: 'Echo', South: 'Sierra' }
 const RUNWAYS = ['07', '25'] as const
 
 describe('from above the airfield to a direct final', () => {
@@ -402,9 +402,9 @@ describe('a departure by the reporting points', () => {
     for (const wingmen of [0, 1] as const) {
       const s = flight('07', { start: 'parking', wingmen })
       const line = raw(s, wingmen ? 'lead-airborne-point' : 'exit-point')
-      const message = sentences(s, line).find((x) => x.text.endsWith('rappelle au point de sortie Sud.'))!
+      const message = sentences(s, line).find((x) => x.text.endsWith('rappelle au point de sortie Sierra.'))!
       expect(message.problems).toBeUndefined()
-      expect(pointRemark(s, line, startState(s), 'South')).toContain('on sort par le point Sud après un décollage en 25')
+      expect(pointRemark(s, line, startState(s), 'South')).toContain('on sort par Sierra après un décollage en 25')
       for (const x of EXITS['07']) expect(pointRemark(s, line, startState(s), x)).toBeUndefined()
     }
   })

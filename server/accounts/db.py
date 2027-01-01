@@ -50,6 +50,8 @@ class User(Base):
     # How the account came in. Only `public` takes a place of the quota.
     origin: Mapped[str] = mapped_column(String(8))
     admin: Mapped[bool] = mapped_column(default=False)
+    # May publish exercises: see `library.py`. Given by the administrator.
+    instructor: Mapped[bool] = mapped_column(default=False, server_default="0")
     # The text that the app saves in the browser. The app checks each value when it reads it.
     settings: Mapped[str | None]
     # Where the pilot stands in the lessons, as the app writes it. The app checks each value when it reads it.
@@ -93,6 +95,55 @@ class PasswordLink(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime]
+
+
+class Exercise(Base):
+    """A scenario that an instructor gives to everybody. It stays when its author goes, without their name."""
+
+    __tablename__ = "exercises"
+    # A number is never given twice: the link of a withdrawn exercise must not open another one.
+    __table_args__ = ({"sqlite_autoincrement": True},)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    # The file of the app. The app checks it when it reads it.
+    scenario: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    updated_at: Mapped[datetime] = mapped_column(default=now)
+    # Goes up with each change of the scenario: a result says which one was flown.
+    version: Mapped[int] = mapped_column(default=1, server_default="1")
+    # Both, or none: with them, the exercise may also be passed as an exam. See `exams.py`.
+    exam_level: Mapped[str | None] = mapped_column(String(8))
+    exam_percent: Mapped[int | None]
+
+
+class Attempt(Base):
+    """An exam that a pilot has begun. Without `finished_at`, they have not finished it.
+
+    It keeps what the exam was on that day: the exercise may change, or go.
+    """
+
+    __tablename__ = "attempts"
+    __table_args__ = ({"sqlite_autoincrement": True},)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    exercise_id: Mapped[int | None] = mapped_column(
+        ForeignKey("exercises.id", ondelete="SET NULL"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(80))
+    version: Mapped[int]
+    level: Mapped[str] = mapped_column(String(8))
+    percent: Mapped[int]
+    # Of the draw: the same scenario and the same number give the same flight.
+    number: Mapped[int]
+    started_at: Mapped[datetime] = mapped_column(default=now)
+    finished_at: Mapped[datetime | None]
+    # The messages, as the report of the app counts them.
+    right: Mapped[int | None]
+    total: Mapped[int | None]
+    # The flight was stopped: the pilot went on without a clearance.
+    stopped: Mapped[bool | None]
 
 
 class Quota(Base):

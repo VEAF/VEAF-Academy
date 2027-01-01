@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from . import admin, api, feedback
+from . import admin, api, exams, feedback, library
 from .config import config
 from .security import limiters
 from .service import Refused, create_first_admin
@@ -40,6 +40,8 @@ app.add_middleware(Guard)
 app.include_router(api.router)
 app.include_router(admin.router)
 app.include_router(feedback.router)
+app.include_router(library.router)
+app.include_router(exams.router)
 
 
 @app.exception_handler(Refused)

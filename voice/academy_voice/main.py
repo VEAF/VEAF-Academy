@@ -42,7 +42,8 @@ def make_app(studio: Studio, sentences: Sentences) -> Starlette:
 
 def create() -> Starlette:
     """For uvicorn. The first sentence is slower than the others: nobody has to wait for it."""
-    speech = Speech(config.MODEL)
-    speech.say("tower", "Bonjour.")
-    studio = Studio(speech, Cache(config.CACHE, config.CACHE_BYTES), fingerprint(config.MODEL))
+    speech = Speech(config.MODEL, config.WINGMEN_MODEL)
+    for who in ("tower", "pierre"):
+        speech.say(who, "Bonjour.")
+    studio = Studio(speech, Cache(config.CACHE, config.CACHE_BYTES), fingerprint(config.MODEL, config.WINGMEN_MODEL))
     return make_app(studio, Sentences(config.SENTENCES))

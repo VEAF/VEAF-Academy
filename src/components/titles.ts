@@ -1,5 +1,5 @@
 import type { PilotLine } from '../data/schema'
-import { script, shownText, type LiveSession, type Message } from '../exercise/live'
+import { script, shownText, type Fault, type LiveSession, type Message } from '../exercise/live'
 import { choicesOf, laps, type Route } from '../exercise/route'
 import type { Scenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
@@ -25,6 +25,12 @@ export function liveTitle(s: Scenario, session: Pick<LiveSession, 'route' | 'ste
 export function placesOf(s: Scenario, route: Route): { title: string; lap: number }[] {
   const lap = laps(route)
   return route.map((step, i) => ({ title: titleOf(s, step, lap[i]!), lap: lap[i]! }))
+}
+
+/** What kind of mistake it is. `over`: in the report, a message that never came was forgotten. */
+export function faultTitle({ kind, saidLate, question }: Fault, over: boolean): string {
+  if (question) return ui.faults.incomplete
+  return kind === 'late' && over && !saidLate ? ui.faults.forgotten : ui.faults[kind]
 }
 
 /** What this message announces, in words. */

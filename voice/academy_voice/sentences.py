@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import LONGEST, LONGEST_WINGMAN, MOST_PIECES
-from .speech import WINGMEN
 
+# The places of the wingmen in a flight, and the voice of each one. Number 4 has the voice of the other pilots.
+WINGMEN = {"2": "pierre", "3": "jessica", "4": "other"}
 # How a piece follows the one before it: a comma, nothing, or a full stop.
 JOINTS = {"-": ", ", "_": " ", "~": ". "}
 _ASKED = re.compile(r"[0-9a-f]{16}(?:[-_~][0-9a-f]{16})*")
@@ -29,7 +30,7 @@ class Sentences:
         self.lines = {x["name"]: x for x in json.loads(path.read_text(encoding="utf-8"))}
 
     def find(self, asked: str, wingman: str | None = None) -> Sentence:
-        """`wingman`: « 2 », « 3 » or « 4 », for another pilot with a voice of their own."""
+        """`wingman`: the place of the pilot who talks, when it is a wingman."""
         if len(asked) > 17 * MOST_PIECES or not _ASKED.fullmatch(asked):
             raise Unknown
         names = re.split("[-_~]", asked)
@@ -47,7 +48,9 @@ class Sentences:
             raise Unknown
         who = lines[0]["who"]
         if wingman is not None:
-            if who != "other" or wingman not in WINGMEN or len(text) > LONGEST_WINGMAN:
+            if who != "other" or wingman not in WINGMEN:
                 raise Unknown
-            who = f"{who}-{wingman}"
+            who = WINGMEN[wingman]
+            if who != "other" and len(text) > LONGEST_WINGMAN:
+                raise Unknown
         return Sentence(who, text, lines[0]["mhz"])

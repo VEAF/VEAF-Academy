@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import SoundBoxes from './SoundBoxes.vue'
-import { nextTick, onMounted, ref } from 'vue'
+import SoundTrouble from './SoundTrouble.vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useAccount } from '../account/useAccount'
 import { actions, defaultKeys, keyName, ownerOf, usableKey, type Action } from '../settings/keys'
 import { chartChoices } from '../settings/settings'
 import { useSettings } from '../settings/useSettings'
 import { forgetFlights, kept, saveNow } from '../journal/store'
+import { lineText, soundOf } from '../audio/lines'
+import { usePlayer } from '../audio/player'
+import { loadScenario } from '../exercise/scenario'
 import { format, ui } from '../ui'
 
 const emit = defineEmits<{ close: [] }>()
@@ -24,6 +28,16 @@ function forget() {
   forgetFlights()
   hasFlights.value = false
 }
+
+// --- Sound -------------------------------------------------------------------------------------
+/** A message to set the volume with: the first one of a tower. */
+const player = usePlayer()
+function tryVolume() {
+  const s = loadScenario('tour-de-piste')
+  const line = Object.values(s.texts.steps).flatMap((x) => x.radio ?? []).find((x) => x.who === 'tower')
+  if (line) void player.play([soundOf(s, lineText(s, line))])
+}
+onBeforeUnmount(player.stop)
 
 // --- Keys --------------------------------------------------------------------------------------
 /** The action that waits for its new key. */
@@ -100,8 +114,9 @@ async function resetKeys() {
       <legend class="mb-1 font-bold">{{ texts.sound }}</legend>
       <p class="mb-1 text-sm text-ink-soft">{{ texts.soundHint }}</p>
       <SoundBoxes beep />
+      <button type="button" class="link text-sm" @click="tryVolume">{{ texts.tryVolume }}</button>
+      <SoundTrouble :why="player.failed.value" class="text-sm" />
     </fieldset>
-
 
     <label class="mb-7 block">
       <span class="mb-1 block font-bold">{{ texts.chart }}</span>

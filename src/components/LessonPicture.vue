@@ -3,6 +3,7 @@ import { wingCallsign } from '../exercise/wingmen'
 import { servingPoints } from '../exercise/arrival'
 import type { LessonSession } from '../exercise/lesson'
 import { circuitOutline } from '../exercise/reference'
+import { othersAt } from '../exercise/traffic'
 import { tacanWay } from '../exercise/tacan'
 import { paintedName, type Scenario } from '../exercise/scenario'
 import { fromAxis, type Point } from '../sim/geo'
@@ -20,11 +21,14 @@ const props = defineProps<{
   close?: boolean
   /** The pilot chooses a way in: all the ones that serve the runway, with their names. */
   entries?: boolean
+  /** What is marked is another aircraft: it is drawn there. */
+  other?: boolean
 }>()
 // Nothing here is reactive, on purpose.
 const { scenario: s, session, circuit, marked, close, entries } = props
 const { flight, trail, wing } = session
 const { runway } = s.world
+const other = props.other && marked[0] && othersAt(s, flight.t, session.detours).find((x) => x.flight.x === marked[0]!.x && x.flight.y === marked[0]!.y)?.flight
 const beside = s.parallel
 
 const [WIDTH, HEIGHT, EDGE] = [320, 180, 26]
@@ -84,6 +88,7 @@ const turned = (p: Point & { headingDeg: number }) => `${place(p)} rotate(${p.he
       <path :d="PLANE" :transform="turned(x.flight)" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round" />
       <text v-if="numbered" :transform="place(x.flight)" y="24" class="chart-text">{{ x.n }}</text>
     </template>
+    <path v-if="other" :d="PLANE" :transform="turned(other)" class="fill-paper stroke-ink" stroke-width="2" stroke-linejoin="round" />
     <path :d="PLANE" :transform="turned(flight)" class="fill-ink stroke-white" stroke-width="1.5" stroke-linejoin="round" />
   </svg>
 </template>

@@ -90,7 +90,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(30dvh+18.5rem)]" :aria-label="ui.talk.button">
+  <section ref="root" tabindex="-1" class="outline-none max-lg:scroll-mb-20 max-lg:portrait:scroll-mt-[calc(var(--display,0px)+0.75rem)]" :aria-label="ui.talk.button">
     <div class="mb-2 flex items-center justify-between gap-3 lg:mb-1" :class="level === 'choose' && 'lg:sr-only'">
       <p class="font-bold">{{ level === 'choose' ? ui.talk.chooseHint : ui.talk.composeHint }}</p>
       <!-- On a phone, the end of the sentences is far below. -->

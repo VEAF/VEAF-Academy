@@ -6,10 +6,27 @@
     "title": "Quitter ce vol ?",
     "text": "Le vol s'arrête là, et vous n'aurez pas son bilan.",
     "exam": "Pendant ce temps, l'examen continue.",
+    "official": "L'essai est déjà enregistré. Si vous quittez, il reste « non terminé », et l'examen n'est pas réussi.",
     "stay": "Continuer le vol",
     "leave": "Quitter le vol"
   },
   "sourcesShort": "Sources",
+  "lexicon": {
+    "title": "Lexique",
+    "intro": "Les mots et les sigles de l'app, en une ou deux phrases.",
+    "search": "Chercher un mot",
+    "none": "Aucun mot trouvé. Essayez un autre mot, ou signalez-nous celui qui manque avec « {feedback} ».",
+    "groups": {
+      "circuit": "Le circuit",
+      "ground": "Le terrain",
+      "radio": "La radio",
+      "flight": "La patrouille et le break",
+      "measures": "Les altitudes et les unités",
+      "instruments": "Le vol aux instruments"
+    },
+    "help": "Un mot ou un sigle vous échappe ? Le lexique l'explique. Vous pouvez aussi l'ouvrir en vol, sauf en examen blanc : le vol attend pendant que vous lisez.",
+    "open": "Ouvrir le lexique"
+  },
   "tutorial": {
     "title": "Tutoriel",
     "offer": "Première visite ?",
@@ -37,8 +54,8 @@
     "modes": "Quatre façons de s'entraîner",
     "levels": "Le niveau règle l'aide pendant le vol. Il ne change ni le terrain, ni la météo, ni les autres avions.",
     "keys": "Les touches",
-    "keysHint": "Voici vos touches pour le temps réel, sur un ordinateur. Vous pouvez aussi tout faire à la souris ou au doigt. Un seul appui suffit, sauf pour ×5, ×10 et ×20 : maintenez la touche.",
-    "digits": "Choisir une phrase, ou poser une étiquette",
+    "keysHint": "Voici vos touches pour le temps réel, sur un ordinateur. Au pas à pas, les chiffres choisissent une réponse, et la touche {send} continue. Vous pouvez aussi tout faire à la souris ou au doigt. Un seul appui suffit, sauf pour ×5, ×10 et ×20 : maintenez la touche.",
+    "digits": "Choisir une phrase ou une réponse, ou poser une étiquette",
     "digitsKeys": "1, 2, 3…",
     "changeKeys": "Changer les touches ou le son",
     "questions": "Questions courantes",
@@ -47,7 +64,7 @@
         "ask": "Je n'entends rien. Que faire ?",
         "answer": [
           "Vérifiez que la case « {voices} » est cochée. Elle est dans les réglages, et sous le journal radio pendant le vol.",
-          "Vérifiez aussi le volume de votre appareil. L'onglet du navigateur ne doit pas être muet.",
+          "Vérifiez aussi le volume, dans l'app et sur votre appareil. L'onglet du navigateur ne doit pas être muet.",
           "Si vous accélérez le temps, le message en cours s'arrête. C'est normal : il reste dans le journal radio, et vous pouvez le réentendre avec « {listen} »."
         ]
       },
@@ -79,6 +96,22 @@
           ]
         },
       {
+        "ask": "Comment donner un exercice à tous les pilotes ?",
+        "answer": [
+          "Il faut un compte d'instructeur : l'administrateur donne ce droit. Dans l'éditeur, choisissez ensuite « {publish} ».",
+          "L'exercice apparaît à l'accueil, sous « {library} ». Avec « {copyLink} », vous obtenez une adresse qui l'ouvre directement, par exemple pour Discord."
+        ]
+      },
+      {
+        "ask": "Comment passer un examen officiel ?",
+        "answer": [
+          "Connectez-vous à votre compte. À l'accueil, sous « {library} », choisissez un exercice avec un examen, puis « {take} ».",
+          "Chaque essai est un nouveau vol, sauf si l'instructeur a choisi le même pour tous. Vous pouvez recommencer : tous les essais sont gardés.",
+          "Vos résultats sont dans la page du compte. Les instructeurs les voient aussi, avec votre pseudo.",
+          "Un instructeur ajoute un examen à un exercice dans la liste de ses exercices publiés. Il choisit le pourcentage de messages justes pour réussir."
+        ]
+      },
+      {
         "ask": "Où noter la piste, le vent ou le QNH ?",
         "answer": [
           "Dans le Scratchpad, sur la carte. Sur un téléphone, il est sous la carte. C'est l'équivalent du mod Scratchpad de DCS, avec les mêmes touches : Ctrl+Maj+X.",
@@ -90,7 +123,7 @@
         "ask": "Faut-il un compte ?",
         "answer": [
           "Non. Tout marche sans compte : vos réglages et votre progression restent dans ce navigateur.",
-          "Un compte sert seulement à les retrouver sur un autre appareil."
+          "Un compte sert à les retrouver sur un autre appareil, et à passer un examen officiel."
         ]
       },
       {
@@ -119,7 +152,8 @@
     "groups": {
       "alone": "D'abord seul : Kobuleti, sans contrôleur",
       "tower": "Ensuite : Kutaisi, avec la tour",
-      "flight": "Enfin en patrouille"
+      "flight": "Enfin en patrouille",
+      "short": "Leçons courtes : un seul cas, en quelques fiches"
     },
     "first": "Commencez par ici",
     "doing": "Ce qu'on fait",
@@ -240,7 +274,89 @@
     "free": "Entraînement libre",
     "freeHint": "L'app tire tout au hasard, sauf votre avion, votre indicatif et votre place.",
     "listen": "Écoute seule",
-    "listenHint": "Vous ne volez pas et vous ne parlez pas. Vous écoutez la fréquence, puis vous dites ce qui s'y passe."
+    "listenHint": "Vous ne volez pas et vous ne parlez pas. Vous écoutez la fréquence, puis vous dites ce qui s'y passe.",
+    "library": "Exercice d'un instructeur",
+    "libraryHint": "Un instructeur a préparé le vol. Vous choisissez votre niveau d'aide."
+  },
+  "library": {
+    "which": "Quel exercice ?",
+    "choose": "Choisissez un exercice dans la liste.",
+    "by": "Par {author}",
+    "noAuthor": "L'auteur n'a plus de compte",
+    "notNow": "Vous ne pouvez pas voler cet exercice pour l'instant.",
+    "link": "Lien de l'exercice",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié.",
+    "linkGone": "Cet exercice n'est plus publié. Demandez un nouveau lien à l'instructeur, ou choisissez un autre vol.",
+    "linkFailed": "L'app n'a pas pu lire les exercices des instructeurs. Ouvrez le lien de nouveau dans un instant.",
+    "publish": "Publier",
+    "publishAgain": "Publier les changements",
+    "needsTitle": "Donnez d'abord un titre à ce scénario.",
+    "notPublished": "Pas publié : vous seul le voyez.",
+    "isPublished": "Publié : tous les pilotes le voient, avec votre pseudo.",
+    "changedSince": "Publié, mais les pilotes ne voient pas encore vos derniers changements.",
+    "published": "Exercices publiés",
+    "publishedHint": "Tous les pilotes les voient à l'accueil, même sans compte. Pour en ajouter un, ouvrez un scénario, puis choisissez « Publier ».",
+    "nonePublished": "Aucun exercice publié.",
+    "withdraw": "Retirer",
+    "withdrawAsk": "Les pilotes ne verront plus cet exercice, et son lien ne marchera plus. Vos scénarios ne changent pas.",
+    "withdrawn": "« {title} » est retiré.",
+    "cancel": "Annuler",
+    "errors": {
+      "forbidden": "Votre compte n'a pas le droit de faire cela. Demandez à l'administrateur.",
+      "gone": "Cet exercice n'est plus publié. Vous pouvez le publier de nouveau.",
+      "library-full": "Il y a trop d'exercices publiés. Retirez-en un d'abord.",
+      "unavailable": "Le service ne répond pas pour l'instant. Réessayez plus tard.",
+      "changed": "L'examen vient de changer. Lisez-le de nouveau, puis commencez.",
+      "too-many": "Trop d'essais en une heure. Réessayez plus tard."
+    }
+  },
+  "exams": {
+    "name": "Examen officiel",
+    "has": "Avec un examen officiel",
+    "toPass": "Il faut {percent} % de messages justes.",
+    "levels": {
+      "choose": "Vous choisissez vos phrases.",
+      "compose": "Vous composez vos phrases avec des étiquettes."
+    },
+    "talk": {
+      "choose": "Phrases à choisir.",
+      "compose": "Phrases à composer avec des étiquettes."
+    },
+    "rules": [
+      "Le vol est en temps réel, sans aide et sans pause. Le bilan arrive à la fin.",
+      "Si vous continuez sans une autorisation, le vol s'arrête et l'examen est échoué."
+    ],
+    "seenBy": "L'essai est enregistré dès que vous commencez. Les instructeurs voient votre pseudo et votre résultat.",
+    "take": "Passer l'examen",
+    "fly": "Commencer le vol",
+    "needsAccount": "Il faut un compte pour passer l'examen. Sans compte, vous pouvez voler cet exercice pour vous entraîner.",
+    "toAccount": "Ouvrir la page du compte",
+    "states": { "passed": "Réussi", "failed": "Échoué", "unfinished": "Non terminé" },
+    "stoppedFails": "Le vol s'est arrêté faute d'autorisation : l'examen est échoué.",
+    "sending": {
+      "sending": "Envoi du résultat…",
+      "sent": "Le résultat est enregistré dans votre compte.",
+      "kept": "Le résultat n'est pas encore envoyé. Il est gardé dans ce navigateur, et l'app réessaie quand vous la rouvrez."
+    },
+    "sendAgain": "Envoyer maintenant",
+    "mine": "Mes examens",
+    "everybody": "Résultats des examens",
+    "trust": "La note est calculée dans le navigateur du pilote. Confirmez toujours en vol.",
+    "none": "Aucun essai pour l'instant.",
+    "search": "Pilote ou examen",
+    "noMatch": "Rien ne correspond.",
+    "onlyLast": "Voici les {shown} derniers essais, sur {count}.",
+    "mark": "Messages justes : {right} sur {total}.",
+    "details": "Le {date}, version {version} de l'exercice, tirage {number}.",
+    "readAgain": "Réessayer",
+    "make": "En faire un examen",
+    "change": "Modifier l'examen",
+    "drop": "Retirer l'examen",
+    "makeHint": "Les pilotes qui ont un compte peuvent passer cet exercice en examen. Il reste ouvert à tous pour s'entraîner. Les résultats déjà enregistrés ne changent pas.",
+    "percent": "Messages justes pour réussir, en %",
+    "level": "Façon de parler du pilote",
+    "save": "Enregistrer"
   },
   "listenOnly": {
     "which": "Quelle fréquence ?",
@@ -557,7 +673,35 @@
     "waited": "Un plus : vous avez dit que vous attendiez. « {text} »",
     "replies": "Réponses aux autres avions",
     "reply": "Réponse à {callsign}",
-    "needless": "Message à un autre avion"
+    "needless": "Message à un autre avion",
+    "recovered": "Rattrapé",
+    "toReview": "À revoir",
+    "counts": {
+      "recovered": "Rattrapés : {n}. Il y a eu une erreur, puis vous avez passé le bon message.",
+      "toReview": "À revoir : {n}. L'erreur n'a pas été corrigée ensuite.",
+      "unsaid": "Pas passés : {n}. L'échange n'est pas allé jusque-là.",
+      "skipped": "Sautés : {n}. L'app a parlé à votre place."
+    },
+    "stepScore": "Étapes sans erreur : {n} sur {total}.",
+    "copy": {
+      "button": "Copier pour Discord",
+      "done": "Le bilan est copié. Collez-le sur Discord.",
+      "byHand": "Le navigateur refuse la copie. Copiez ce texte vous-même :",
+      "title": "VEAF-Academy, bilan",
+      "runway": "piste {runway}",
+      "right": "Messages sans erreur : {n} sur {total}",
+      "recovered": "Rattrapés : {n}",
+      "toReview": "À revoir : {n}",
+      "unsaid": "Pas passés : {n}",
+      "skipped": "Sautés : {n}",
+      "stepsRight": "Étapes sans erreur : {n} sur {total}",
+      "stepsWrong": "Étapes avec une erreur : {n}",
+      "item": "- {title} : {why}",
+      "said": "{why}, « {text} »",
+      "actions": "actions {n}",
+      "radio": "radio {n}",
+      "more": "- … et {n} de plus"
+    }
   },
   "settings": {
     "flights": {
@@ -575,8 +719,8 @@
     "chartHint": "La carte d'approche du terrain, en auto-information : zone, points de report, trajets, villes et relief.",
     "chartChoices": { "auto": "Pendant un départ ou une arrivée", "shown": "Toujours", "hidden": "Jamais" },
     "keys": "Touches",
-    "keysHint": "Elles servent en temps réel. Choisissez « Changer », puis appuyez sur la nouvelle touche. Échap annule.",
-    "fixed": "Les chiffres posent les étiquettes et choisissent les phrases : ils ne changent pas.",
+    "keysHint": "Elles servent en temps réel. Au pas à pas, « Envoyer le message » sert aussi à continuer. Choisissez « Changer », puis appuyez sur la nouvelle touche. Échap annule.",
+    "fixed": "Les chiffres posent les étiquettes, et choisissent les phrases et les réponses : ils ne changent pas.",
     "actions": {
       "talk": "Parler à la radio",
       "other": "Répondre à un autre avion",
@@ -600,7 +744,8 @@
     "resetKeys": "Revenir aux touches d'origine",
     "keysReset": "Les touches d'origine sont revenues.",
     "sound": "Son",
-    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Il annonce aussi un message sur la fréquence de votre patrouille. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol."
+    "soundHint": "« Voix » : les messages parlés, les vôtres et ceux des autres. « Bip » : en temps réel, il remplace la voix d'un autre avion quand vous accélérez. Il annonce aussi un message sur la fréquence de votre patrouille. « Volume » règle tous les sons de l'app. Ces réglages sont aussi sous la fenêtre des messages, pendant le vol.",
+    "tryVolume": "Écouter un message"
   },
   "feedback": {
     "title": "Suggérer / signaler",
@@ -827,7 +972,7 @@
     "button": "Compte",
     "title": "Mon compte",
     "back": "Retour à l'accueil",
-    "optional": "Le compte est facultatif : tous les exercices marchent sans lui. Il garde vos réglages et votre progression dans les leçons d'un appareil à l'autre.",
+    "optional": "Le compte est facultatif : tous les exercices marchent sans lui, sauf les examens officiels. Il garde vos réglages et votre progression dans les leçons d'un appareil à l'autre.",
     "unavailable": "Les comptes ne répondent pas pour l'instant. Vous pouvez voler sans compte, et réessayer plus tard.",
     "logIn": "Se connecter",
     "signUp": "Créer un compte",
@@ -849,7 +994,7 @@
     "logOut": "Se déconnecter",
     "admin": "Administration",
     "delete": "Supprimer mon compte",
-    "deleteAsk": "Le compte sera effacé pour de bon, avec sa copie de vos réglages et votre progression. Les réglages de ce navigateur restent.",
+    "deleteAsk": "Le compte sera effacé pour de bon, avec sa copie de vos réglages, votre progression et vos résultats d'examen. Les réglages de ce navigateur restent.",
     "deleteYes": "Supprimer pour de bon",
     "cancel": "Annuler",
     "deleted": "Votre compte est supprimé.",
@@ -859,15 +1004,17 @@
       "Votre progression dans les leçons : commencée, vue, et pour l'exercice le meilleur et le dernier résultat (la date, le nombre d'erreurs, les fiches à revoir). Sans compte, elle reste dans ce navigateur. « Repartir de zéro » l'efface.",
       "Votre mot de passe, sous une forme qui ne permet pas de le relire. Avec Discord : votre identifiant Discord, et pas de mot de passe.",
       "La date de création du compte et celle de la dernière connexion.",
+      "Si vous êtes instructeur : les exercices que vous publiez. Tout le monde les voit, avec votre pseudo. Si vous supprimez le compte, ils restent, sans votre pseudo. Retirez-les avant si vous ne voulez pas les laisser.",
+      "Vos examens officiels : la date, l'exercice, et le résultat de chaque essai, même non terminé. Vous les voyez, et les instructeurs aussi, avec votre pseudo. Un résultat qui n'a pas pu partir attend dans ce navigateur.",
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
-      "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement ces résultats.",
+      "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement les résultats.",
       "Avec ou sans compte, ce navigateur garde le déroulement de vos 10 derniers vols. Il ne part que si vous le joignez à un signalement. Vous pouvez l'effacer dans les réglages.",
       "Si vous relisez les leçons, vos changements restent aussi dans ce navigateur. « Tout effacer », dans la relecture, les efface.",
       "Avec « Suggérer / signaler », votre message part dans un salon Discord de la VEAF, avec les informations montrées avant l'envoi, et le déroulement de votre vol si vous le joignez. L'app n'en garde pas de copie.",
       "Votre adresse IP sert à limiter les essais de mot de passe et le nombre de messages envoyés. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",
       "Avec ou sans compte, le serveur web écrit aussi votre adresse IP dans son journal, comme la plupart des sites. Les anciennes lignes s'effacent au fur et à mesure.",
       "Avec Discord, l'app lit vos rôles sur le serveur de la VEAF au moment de la connexion, et ne les garde pas.",
-      "Quand vous supprimez le compte, tout est effacé tout de suite. Une sauvegarde du serveur peut encore le contenir quelque temps."
+      "Quand vous supprimez le compte, tout le reste est effacé tout de suite. Une sauvegarde du serveur peut encore le contenir quelque temps."
     ],
     "discordResults": {
       "complet": "Toutes les places sont prises, et ce compte Discord n'a pas de rôle de membre ou de cadet de la VEAF. Vous pouvez voler sans compte.",
@@ -919,6 +1066,10 @@
         "admin": "administrateur"
       },
       "dates": "Créé le {created}, dernière connexion le {last}",
+      "instructor": "instructeur",
+      "instructorOn": "Nommer instructeur",
+      "instructorOff": "Retirer le droit d'instructeur",
+      "instructorHint": "Un instructeur publie des exercices pour tous les pilotes, avec son pseudo. Il voit le bouton « Publier » quand il rouvre l'app.",
       "reset": "Lien de mot de passe",
       "resetHint": "Donnez ce lien à {name}. Il marche une seule fois, pendant 48 heures.",
       "delete": "Supprimer",
@@ -932,6 +1083,8 @@
   "step": "Étape {n} sur {total}",
   "voices": "Voix",
   "beep": "Bip",
+  "volume": "Volume",
+  "percent": "{n} %",
   "radioEffect": "Effet radio",
   "showCircuit": "Circuit affiché",
   "showAxis": "Axe de la piste affiché",
@@ -1058,16 +1211,29 @@
     "again": "Recommencer le vol"
   },
   "toValidate": "À valider",
-  "toValidateIntro": "Ces éléments n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
-  "sourced": "D'où vient le reste",
+  "toValidateIntro": "Ces phrases et ces valeurs n'ont pas de source publiée. Un instructeur de la VEAF doit les valider.",
+  "toValidateOpen": "Voir la liste « À valider » ({n})",
+  "sourced": "Phrases et valeurs sourcées",
+  "sourcedIntro": "Chaque phrase et chaque valeur, avec le document d'où elle vient.",
+  "sourcedOpen": "Voir ce qui a une source ({n})",
+  "sourcesBack": "Retour aux crédits et aux documents",
+  "sourcesShared": "Commun à plusieurs vols",
+  "sourcesAircraft": "Avion : {name}",
+  "sourcesCount": "{title} ({n})",
   "documents": "Documents",
+  "documentsIntro": "Les documents d'où viennent les phrases et les valeurs de l'app.",
   "credits": "Crédits",
-  "creditsLines": [
-    "Voix : inventées par le modèle Qwen3-TTS (Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.",
-    "Voix à la demande : Piper (GPL-3.0), dans un service à part. Son modèle français de départ a été entraîné avec les corpus SIWIS (université d'Édimbourg) et Hi-Fi TTS (NVIDIA), sous licence CC BY 4.0.",
-    "Effet radio : VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone.",
-    "Côtes, rivières, routes, lignes électriques, villes et sommets : © les contributeurs d'OpenStreetMap (ODbL).",
-    "Police : B612, dessinée pour les cockpits d'Airbus (licence OFL)."
+  "creditsList": [
+    { "name": "L'app", "text": "faite par la VEAF, sous licence MIT. Son code est public.", "url": "https://github.com/VEAF/VEAF-Academy" },
+    { "name": "Cartes", "text": "côtes, rivières, routes, lignes électriques, villes et sommets, © les contributeurs d'OpenStreetMap (licence ODbL).", "url": "https://www.openstreetmap.org/copyright" },
+    { "name": "Voix", "text": "inventées par le modèle Qwen3-TTS (licence Apache 2.0) à partir d'une description. Ce ne sont les voix de personne.", "url": "https://github.com/QwenLM/Qwen3-TTS" },
+    { "name": "Voix à la demande", "text": "Piper (licence GPL-3.0), dans un service à part.", "url": "https://github.com/OHF-Voice/piper1-gpl" },
+    { "name": "Modèle français de départ", "text": "points de départ de Piper (licence MIT). Nous l'avons entraîné de nouveau avec nos voix inventées.", "url": "https://huggingface.co/datasets/rhasspy/piper-checkpoints" },
+    { "name": "Corpus SIWIS", "text": "enregistrements de l'université d'Édimbourg, qui ont servi à entraîner ce modèle (licence CC BY 4.0).", "url": "https://datashare.ed.ac.uk/handle/10283/2353" },
+    { "name": "Corpus Hi-Fi TTS", "text": "enregistrements publiés par NVIDIA, qui ont servi à entraîner le modèle précédent (licence CC BY 4.0).", "url": "https://www.openslr.org/109/" },
+    { "name": "Voix de deux ailiers", "text": "« pierre » et « jessica », de Piper, apprises sur les corpus UPMC Pierre et UPMC Jessica de l'ISIR, université Pierre et Marie Curie (licence CC BY-SA 4.0). Modèle non modifié.", "url": "https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium" },
+    { "name": "Effet radio", "text": "VEAF-SRS-Gateway, d'après DCS-SimpleRadioStandalone (licence GPL-3.0).", "url": "https://github.com/VEAF/VEAF-SRS-Gateway" },
+    { "name": "Police", "text": "B612, dessinée pour les cockpits d'Airbus (licence OFL 1.1).", "url": "https://openfontlicense.org" }
   ],
   "disclaimer": "Pour la simulation seulement. Ne vous en servez pas pour un vol réel."
 }

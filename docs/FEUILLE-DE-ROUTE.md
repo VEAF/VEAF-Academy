@@ -32,6 +32,7 @@ La version du 1er janvier ajoute :
 - **Approche ILS** à Batumi et à Kobuleti.
 - **Approche TACAN** à Kutaisi, Batumi et Kobuleti, avec son cadran et le DME.
 - **Trafic** : des avions seuls et des patrouilles arrivent, partent ou font des tours de piste, au hasard.
+- **Écoute seule** : le pilote écoute la fréquence, puis dit ce qui s'y passe.
 
 ## Ensuite
 
@@ -68,19 +69,33 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont. Sur les quatre terrains, avec ou sans contrôleur. À valider : la durée de l'écoute, le nombre d'avions, et la règle « une patrouille compte pour un ».
 
-### 5. Une voix pour chaque ailier
+### 5. Un bilan plus clair
 
-**Fait** : le 2, le 3 et le 4 ont chacun leur voix, dans toutes les patrouilles. Elles sont faites des trois voix du modèle. À valider à l'oreille.
+**Fait** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord. À valider : ce qui compte comme « rattrapé ».
+
+### 6. Le petit lexique
+
+**Fait** : une page explique les mots et les sigles aux débutants, avec leur source. Elle s'ouvre aussi en vol, sauf en examen blanc. À valider : les mots sans source, comme « échelon », « longue finale » ou « arc DME ».
+
+### 7. Le confort
+
+**Fait** : l'affichage sur téléphone, debout et couché, les réponses au clavier en pas à pas, et le réglage du volume. À essayer sur un vrai téléphone.
+
+### 8. Les leçons courtes
+
+**Fait** : quatre leçons de trois ou quatre fiches, sur le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions. Le pilote joue ensuite le même cas avec « À vous ». À valider : les textes, et la manœuvre de la remise de gaz. Pour plus tard : la remise de gaz ordonnée par la tour, et un avion qui n'écoute pas dans les vols tirés au hasard.
+
+### 9. Une voix pour chaque ailier
+
+**Fait** : le 2 et le 3 ont chacun leur voix, dans toutes les patrouilles. Le 4 garde la voix des autres pilotes : il en manque une troisième qui soit naturelle.
 
 ### Puis, sans ordre pour l'instant
 
-- **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
+- **Examens officiels** : **fait**, en deux livraisons. Les choix de la conception restent à valider.
+  - La bibliothèque. Un instructeur publie un exercice depuis l'éditeur, et tous les pilotes le trouvent à l'accueil ou avec un lien. L'administrateur nomme les instructeurs.
+  - Les examens. L'instructeur choisit un seuil de réussite et la façon de parler. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
-- **Leçons courtes** : 360, circuit blanc, remise de gaz, erreurs des autres avions.
-- **Un bilan plus clair** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord.
-- **Un petit lexique**, pour les débutants.
-- **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
-- **Sources et crédits** : les crédits et les documents d'abord, et la liste « À valider » à part.
+- **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme
 

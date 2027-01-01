@@ -108,7 +108,7 @@ export interface Slips {
    * Somebody who comes only to make a mistake, once. `takeoff` and `landing`: on the final while the pilot is on the
    * runway. `holding`: lines up while the pilot is on the final.
    */
-  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding'; /** What it flies. Absent: the same as the others. */ aircraft?: string; /** It is on its way from the first second. Absent, as in older journals: `takeoff` and `landing` appear on the final. */ far?: true }
+  visitor?: { callsign: Callsign; when: 'takeoff' | 'landing' | 'holding'; /** What it flies. Absent: the same as the others. */ aircraft?: string; /** With `holding`: it goes on the runway whatever the pilot says. Never drawn: only a lesson asks for it. */ deaf?: true; /** It is on its way from the first second. Absent, as in older journals: `takeoff` and `landing` appear on the final. */ far?: true }
 }
 
 /** For each exchange with the tower, the mistake of the aircraft that lands first, if any: see `corrections.ts`. */
@@ -279,7 +279,7 @@ export const helicopterNames = namesOf('helicopter')
 /** What the flight of this name usually flies, if the exercise has it. */
 const typeOf = (name: string, types: readonly string[]): string | undefined => types.find((x) => x === otherNames.find((y) => y.short === name)?.aircraft)
 /** Another aircraft, that is not the pilot. Absent: the first of the list. A flight of before may have a name that is no longer given to the others. */
-const otherThan = (mine: string, name?: string): Callsign => {
+export const otherThan = (mine: string, name?: string): Callsign => {
   const free = namesOf('plane').filter((x) => x.short !== mine)
   return callsignOf({ name: name ?? '' }, [...otherNames.filter((x) => x.short !== mine).slice(0, 1), ...free])
 }
@@ -476,27 +476,12 @@ function noWord(key: string, text: string): string {
 /** What is true of a flight. */
 export type Holds = Record<Need, boolean>
 
-/** A reporting point in a sentence, after each kind of word. « Point » comes before a name that is also a direction: « au point Sud ». */
-export const pointForms = ({ said, likeDirection }: Pick<ApproachChart['points'][number], 'said' | 'likeDirection'>) =>
-  likeDirection
-    ? { at: `au point ${said}`, to: `au point ${said}`, the: `le point ${said}`, bare: `point ${said}` }
-    : { at: said, to: `à ${said}`, the: said, bare: said }
-
-/** Without « point », the name is less clear, not wrong: the same words in full, to judge them. */
-export function inFull({ gate, downwindGate }: Pick<Scenario, 'gate' | 'downwindGate'>, text: string): string {
-  return [...new Set([gate, downwindGate])].reduce((all, x) => (x?.likeDirection ? pointInFull(x, all) : all), text)
-}
-function pointInFull(gate: ApproachChart['points'][number], text: string): string {
-  const { at, the, bare } = pointForms(gate)
-  return text.replace(new RegExp(`(^|, |rappelle |par |verticale )${gate.said}(?=[,.]|$)`, 'g'), (_, before: string) => before + (before === 'par ' ? the : before === 'verticale ' ? bare : at))
-}
-
 /** The reporting points of the chart, the usual ones first, for each way. `off`: it serves the other runway. */
 type Ways = Record<'entry' | 'exit', Served[]>
 
 /** The message with a choice for each reporting point, where it asks for them. Each one is right: the pilot chooses. */
 function withPoints(line: PilotLine, ways: Ways, runwayKnown: boolean): PilotLine {
-  const named = (text: string, point: ApproachChart['points'][number]) => text.replaceAll('{point}', point.said).replaceAll('{thePoint}', pointForms(point).the)
+  const named = (text: string, point: ApproachChart['points'][number]) => text.replaceAll('{point}', point.said).replaceAll('{thePoint}', point.said)
   return {
     ...line,
     elements: line.elements.map((x) =>
@@ -839,8 +824,8 @@ export function buildScenario(
     }),
     ...(exercise.breakEveryS && { breakEvery: String(exercise.breakEveryS.value) }),
     airfield: field.name,
-    ...(gate && { gate: gate.said, gateAt: pointForms(gate).at, gateTo: pointForms(gate).to, gateThe: pointForms(gate).the, gatePoint: pointForms(gate).bare, gateBy: way!.by }),
-    ...(downwindGate && { joinAt: pointForms(downwindGate).at, joinTo: pointForms(downwindGate).to, joinThe: pointForms(downwindGate).the, joinPoint: pointForms(downwindGate).bare, joinBy: downwindWay.by }),
+    ...(gate && { gate: gate.said, gateAt: gate.said, gateTo: `à ${gate.said}`, gateThe: gate.said, gatePoint: gate.said, gateBy: way!.by }),
+    ...(downwindGate && { joinAt: downwindGate.said, joinTo: `à ${downwindGate.said}`, joinThe: downwindGate.said, joinPoint: downwindGate.said, joinBy: downwindWay.by }),
     ...(field.transitMaxFt && { transit: feet(field.transitMaxFt.value) }),
     // What gives this limit: each airfield has its own.
     transitBy: field.visualRoutes ? 'la carte VAC' : "l'AIP",

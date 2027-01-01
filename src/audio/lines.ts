@@ -35,7 +35,7 @@ export type Joint = '-' | '_' | '~'
 
 /** A sentence with its own sound, or one put together from pieces. `joints`: what comes before each piece but the first. */
 export type Sound = (SpokenLine | { parts: SpokenLine[]; joints?: Joint[] }) & {
-  /** The place in their flight of the wingman who says it: 2, 3 or 4, each with a voice. Only the voice on demand has them. */
+  /** The place in their flight of the wingman who says it: 2, 3 or 4. The voice on demand gives a voice to some of them. */
   wing?: number
 }
 
@@ -65,8 +65,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». */
-const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». « November » loses its end too. */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ', November: 'Novemmbeur' }
 
 const typesSpoken = Object.fromEntries(Object.values(aircraft).flatMap(({ radioName }) => (radioName ? [[radioName.value.short, radioName.value.spoken]] : [])))
 

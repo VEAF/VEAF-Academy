@@ -11,6 +11,8 @@ export interface Entry {
   scenario: unknown
   /** There is a file that says the same thing. */
   exported?: true
+  /** The number of the exercise that it was published as. It may have been withdrawn since. */
+  published?: number
 }
 /** `file` or `refused`: this version of the app reads it, or says why not. */
 /** `waits`: the browser did not take it. It lasts as long as the page. */
@@ -54,9 +56,9 @@ export function keptScenarios(): KeptScenario[] {
   })
 }
 /** A new one goes first. Says whether it is kept. */
-export function keepScenario({ id, scenario, exported }: Entry): boolean {
+export function keepScenario({ id, scenario, exported, published }: Entry): boolean {
   const all = entries()
-  const entry: Entry = { id, scenario, ...(exported && { exported }) }
+  const entry: Entry = { id, scenario, ...(exported && { exported }), ...(published !== undefined && { published }) }
   const isKept = all.some((x) => x.id === id) ? write(all.map((x) => (x.id === id ? entry : x))) : all.length < MOST_KEPT && write([entry, ...all])
   if (isKept) waiting.delete(id)
   else waiting.set(id, entry)
@@ -72,5 +74,5 @@ export function forgetScenario(id: string): boolean {
 export function markExported(id: string, file: ScenarioFile): void {
   const said = JSON.stringify(readScenario(file))
   const now = keptScenarios().find((x) => x.id === id)
-  if (now?.file && !now.waits && JSON.stringify(now.file) === said) keepScenario({ id, scenario: now.scenario, exported: true })
+  if (now?.file && !now.waits && JSON.stringify(now.file) === said) keepScenario({ id, scenario: now.scenario, exported: true, published: now.published })
 }

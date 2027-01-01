@@ -39,7 +39,7 @@ describe('what is asked of the voice', () => {
     const labels = soundOfLabels(s!, ['bonjour', 'Archer', 'je roule'])
     expect('parts' in labels && labels.joints).toEqual(['-', '-'])
   })
-  it('gives each wingman a voice, and the same words to all', () => {
+  it('tells the place of a wingman, and sends the same words', () => {
     const as = (who: 'other' | 'tower', callsign?: string) => voiceAddress(soundOf(s!, { who, text: '2, airborne.', callsign }), false).split('?')
     const [said] = as('other')
     for (const n of [2, 3, 4]) expect(as('other', `Archer ${n}`)).toEqual([said, `v=2&as=${n}`])
